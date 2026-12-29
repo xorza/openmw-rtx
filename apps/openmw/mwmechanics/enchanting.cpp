@@ -20,8 +20,7 @@
 #include "spellutil.hpp"
 #include "weapontype.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 Enchanting::Enchanting() = default;
 
 void Enchanting::setOldItem(const MWWorld::Ptr& oldItem) {

@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -18,22 +17,19 @@ class ESMWriter;
  * carried, bought and sold. It also includes keys.
  */
 
-struct Miscellaneous
-{
+struct Miscellaneous {
     constexpr static RecNameInts sRecordId = REC_MISC;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Miscellaneous"; }
 
-    struct MCDTstruct
-    {
+    struct MCDTstruct {
         float mWeight;
         std::int32_t mValue;
         std::int32_t mFlags;
     };
 
-    enum Flags
-    {
+    enum Flags {
         Key = 0x1 // Assigned as a key in the content file that defined the record
     };
 

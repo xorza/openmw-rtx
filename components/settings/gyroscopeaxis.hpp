@@ -1,9 +1,7 @@
 #pragma once
 
-namespace Settings
-{
-enum class GyroscopeAxis
-{
+namespace Settings {
+enum class GyroscopeAxis {
     X,
     Y,
     Z,

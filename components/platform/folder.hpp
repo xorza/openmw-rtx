@@ -5,8 +5,7 @@
 #include <optional>
 #include <vector>
 
-namespace Platform
-{
+namespace Platform {
 /// Every entry of `folder`, listed whole before the caller acts on any of them, or nothing where
 /// the folder could not be opened or the listing broke off: a caller that removes what it lists
 /// then removes from a list and not from under an iterator, which may or may not visit what
@@ -15,8 +14,7 @@ namespace Platform
 std::optional<std::vector<std::filesystem::directory_entry>> listFolder(const std::filesystem::path& folder);
 
 /// What one `removeSome` took away.
-struct RemovedSome
-{
+struct RemovedSome {
     /// Files and links removed, and folders removed once nothing stood in them.
     std::uint32_t mFiles = 0;
     std::uint32_t mFolders = 0;

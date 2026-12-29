@@ -12,29 +12,24 @@
 #include "obstacle.hpp"
 #include "pathfinding.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 struct Pathgrid;
 
-namespace AiSequence
-{
+namespace AiSequence {
 struct AiSequence;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class AiSequence;
 class CharacterController;
 class PathgridGraph;
 
 /// \brief Base class for AI packages
-class AiPackage
-{
+class AiPackage {
 public:
-    struct Options
-    {
+    struct Options {
         std::uint32_t mPriority = 0;
         bool mUseVariableSpeed = false;
         bool mSideWithTarget = false;

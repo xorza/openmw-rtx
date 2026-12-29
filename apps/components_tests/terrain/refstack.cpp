@@ -11,10 +11,8 @@
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Terrain
-{
-namespace
-{
+namespace Terrain {
+namespace {
 PagedCellRef at(std::uint32_t index, float x) {
     return PagedCellRef{ .mRefId = ESM::RefId::stringRefId("tree"),
         .mRefNum = ESM::RefNum{ .mIndex = index, .mContentFile = 0 },

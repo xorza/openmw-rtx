@@ -4,10 +4,8 @@
 
 #include "scenestats.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What compaction has left to give back, or nothing where there is none or the device would not say: left
 /// out rather than printed as nought, which would read as a saving of everything.
 std::string describeCompaction(const SceneStats& scene) {

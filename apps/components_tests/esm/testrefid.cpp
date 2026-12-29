@@ -12,17 +12,14 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/testing/expecterror.hpp>
 
-namespace
-{
+namespace {
 MATCHER(IsPrint, "") {
     return std::isprint(static_cast<std::uint8_t>(arg)) != 0;
 }
 } // namespace
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 using namespace ::testing;
 
 TEST(ESMRefIdTest, defaultConstructedIsEmpty) {
@@ -215,9 +212,7 @@ TEST(ESMRefIdTest, esm3ExteriorCellHasLexicographicalOrder) {
     EXPECT_TRUE(!(b < a));
 }
 
-struct ESMRefIdToStringTest : TestWithParam<std::pair<RefId, std::string>>
-{
-};
+struct ESMRefIdToStringTest : TestWithParam<std::pair<RefId, std::string>> {};
 
 TEST_P(ESMRefIdToStringTest, toString) {
     const RefId& refId = GetParam().first;
@@ -244,9 +239,7 @@ const std::vector<std::pair<RefId, std::string>> toStringParams = {
 
 INSTANTIATE_TEST_SUITE_P(ESMRefIdToString, ESMRefIdToStringTest, ValuesIn(toStringParams));
 
-struct ESMRefIdToDebugStringTest : TestWithParam<std::pair<RefId, std::string>>
-{
-};
+struct ESMRefIdToDebugStringTest : TestWithParam<std::pair<RefId, std::string>> {};
 
 TEST_P(ESMRefIdToDebugStringTest, toDebugString) {
     const RefId& refId = GetParam().first;
@@ -287,9 +280,7 @@ const std::vector<std::pair<RefId, std::string>> toDebugStringParams = {
 
 INSTANTIATE_TEST_SUITE_P(ESMRefIdToDebugString, ESMRefIdToDebugStringTest, ValuesIn(toDebugStringParams));
 
-struct ESMRefIdTextTest : TestWithParam<std::pair<RefId, std::string>>
-{
-};
+struct ESMRefIdTextTest : TestWithParam<std::pair<RefId, std::string>> {};
 
 TEST_P(ESMRefIdTextTest, serializeTextShouldReturnString) {
     EXPECT_EQ(GetParam().first.serializeText(), GetParam().second);
@@ -331,8 +322,7 @@ template <class>
 [[maybe_unused]] constexpr bool alwaysFalse = false;
 
 template <class T>
-struct GenerateRefId
-{
+struct GenerateRefId {
     static_assert(
         alwaysFalse<T>,
         "There should be specialization for each RefId type. If this assert fails, probably there are no tests "
@@ -341,45 +331,37 @@ struct GenerateRefId
 };
 
 template <>
-struct GenerateRefId<EmptyRefId>
-{
+struct GenerateRefId<EmptyRefId> {
     static RefId call() { return RefId(); }
 };
 
 template <>
-struct GenerateRefId<StringRefId>
-{
+struct GenerateRefId<StringRefId> {
     static RefId call() { return RefId::stringRefId("StringRefId"); }
 };
 
 template <>
-struct GenerateRefId<FormId>
-{
+struct GenerateRefId<FormId> {
     static RefId call() { return FormId{ .mIndex = 42, .mContentFile = 0 }; }
 };
 
 template <>
-struct GenerateRefId<GeneratedRefId>
-{
+struct GenerateRefId<GeneratedRefId> {
     static RefId call() { return RefId::generated(13); }
 };
 
 template <>
-struct GenerateRefId<IndexRefId>
-{
+struct GenerateRefId<IndexRefId> {
     static RefId call() { return RefId::index(REC_BOOK, 7); }
 };
 
 template <>
-struct GenerateRefId<ESM3ExteriorCellRefId>
-{
+struct GenerateRefId<ESM3ExteriorCellRefId> {
     static RefId call() { return RefId::esm3ExteriorCell(-12, 7); }
 };
 
 template <class T>
-struct ESMRefIdTypesTest : Test
-{
-};
+struct ESMRefIdTypesTest : Test {};
 
 TYPED_TEST_SUITE_P(ESMRefIdTypesTest);
 
@@ -466,8 +448,7 @@ template <class>
 struct RefIdTypes;
 
 template <class... Args>
-struct RefIdTypes<std::variant<Args...>>
-{
+struct RefIdTypes<std::variant<Args...>> {
     using Type = Types<Args...>;
 };
 

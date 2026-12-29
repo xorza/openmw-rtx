@@ -13,16 +13,13 @@
 
 class QTimer;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 
-class Loader : public QObject
-{
+class Loader : public QObject {
     Q_OBJECT
 
-    struct Stage
-    {
+    struct Stage {
         std::int32_t mFile = 0;
         std::int32_t mRecordsLoaded = 0;
         bool mRecordsLeft = false;

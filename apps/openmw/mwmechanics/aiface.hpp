@@ -2,11 +2,9 @@
 
 #include "typedaipackage.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// AiPackage which makes an actor face a certain direction.
-class AiFace final : public TypedAiPackage<AiFace>
-{
+class AiFace final : public TypedAiPackage<AiFace> {
 public:
     AiFace(float targetX, float targetY);
 

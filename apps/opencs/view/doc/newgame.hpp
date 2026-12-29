@@ -9,13 +9,11 @@
 
 class QPushButton;
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class FileWidget;
 class AdjusterWidget;
 
-class NewGameDialogue : public QDialog
-{
+class NewGameDialogue : public QDialog {
     Q_OBJECT
 
     QPushButton* mCreate;

@@ -1,78 +1,63 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 
 void registerExtensions(Extensions& extensions, bool consoleOnly = false);
 
-namespace Ai
-{
+namespace Ai {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Animation
-{
+namespace Animation {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Cell
-{
+namespace Cell {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Console
-{
+namespace Console {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Container
-{
+namespace Container {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Control
-{
+namespace Control {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Dialogue
-{
+namespace Dialogue {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Gui
-{
+namespace Gui {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Misc
-{
+namespace Misc {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Sky
-{
+namespace Sky {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Sound
-{
+namespace Sound {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Stats
-{
+namespace Stats {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace Transformation
-{
+namespace Transformation {
 void registerExtensions(Extensions& extensions);
 }
 
-namespace User
-{
+namespace User {
 void registerExtensions(Extensions& extensions);
 }
 } // namespace Compiler

@@ -10,8 +10,7 @@
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_stdinc.h>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 SDL_GamepadButtonLabel gamepadButtonLabel(SDL_Gamepad* gamepad, std::int32_t button) {
     const auto gamepadButton = static_cast<SDL_GamepadButton>(button);
     return gamepad != nullptr ? SDL_GetGamepadButtonLabel(gamepad, gamepadButton)
@@ -121,8 +120,7 @@ Uint8 myGuiMouseButtonToSdl(MyGUI::MouseButton button) {
     return value;
 }
 
-namespace
-{
+namespace {
 std::map<SDL_Keycode, MyGUI::KeyCode> initKeyMap() {
     std::map<SDL_Keycode, MyGUI::KeyCode> keyMap;
     keyMap[SDLK_UNKNOWN] = MyGUI::KeyCode::None;
@@ -256,8 +254,7 @@ MyGUI::KeyCode sdlKeyToMyGUI(SDL_Keycode code) {
     return kc;
 }
 
-namespace
-{
+namespace {
 /// Whether `key` is the Unicode code point of its character: SDL marks every other key code with one of the two
 /// bits.
 bool isCodePoint(SDL_Keycode key) {

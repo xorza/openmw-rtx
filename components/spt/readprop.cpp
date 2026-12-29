@@ -5,8 +5,7 @@
 #include "file.hpp"
 #include "stream.hpp"
 
-namespace Spt
-{
+namespace Spt {
 void SPTLightingMaterial::read(SPTStream& stream) {
     stream.read(mDiffuse);
     stream.read(mAmbient);

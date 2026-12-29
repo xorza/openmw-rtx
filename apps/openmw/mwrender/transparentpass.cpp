@@ -16,8 +16,7 @@
 #include "vismask.hpp"
 #include "water.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 TransparentDepthBinCallback::TransparentDepthBinCallback(Shader::ShaderManager& shaderManager, bool postPass)
     : mStateSet(new osg::StateSet)
     , mPostPass(postPass) {

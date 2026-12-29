@@ -9,13 +9,11 @@
 #include <string>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One of the forms a driver gives an executable of a pipeline in, as text: its name and what it
 /// says it is, as `VkPipelineExecutableInternalRepresentationKHR` holds them — RADV's NIR, its
 /// compiler's own IR and the instructions the card runs.
-struct PipelineCodeForm
-{
+struct PipelineCodeForm {
     std::string_view mName;
     std::string_view mDescription;
     std::string_view mText;
@@ -40,8 +38,7 @@ std::string pipelineCodeText(std::span<const PipelineCodeForm> forms);
 
 /// Where the driver's own code of every pipeline a device makes is written
 /// (`DeviceReport::mCodeFolder`), and how many of each name were.
-class PipelineCodeFolder
-{
+class PipelineCodeFolder {
 public:
     /// Makes `folder` where it is not there.
     explicit PipelineCodeFolder(std::filesystem::path folder);

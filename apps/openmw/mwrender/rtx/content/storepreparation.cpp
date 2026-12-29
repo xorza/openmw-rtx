@@ -18,10 +18,8 @@
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// What the loading screen keeps beside the preparation, out of what the system leaves the process: the
 /// store's queue of writes (64 MiB at most), the screen's own growth (51 MB on the Fullrest Repack),
 /// and the rest for a compile still running (`docs/research/2026-11-09-content-preparation-cost.md`,

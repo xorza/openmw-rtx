@@ -36,14 +36,11 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The world's shape as the game builds it (root, cell group, a transform per reference), walked
 /// through `SceneExtractor::WorldWalk`, the one walk that freezes, at the stamp depth production states.
-class RtxFrozenSubtreeTest : public RtxSceneExtractorTest
-{
+class RtxFrozenSubtreeTest : public RtxSceneExtractorTest {
 protected:
     RtxFrozenSubtreeTest() {
         mExtractor.setStampDepth(2);
@@ -400,8 +397,7 @@ TEST_F(RtxFrozenSubtreeTest, aReferenceFrozenBeforeAThrowFilesOnceAndLetsGoOfEve
 
 /// A world whose frozen roots have room for sixteen, which the table rounds up to what a table reserved alike
 /// holds.
-class RtxFrozenRootsRoomTest : public testing::Test
-{
+class RtxFrozenRootsRoomTest : public testing::Test {
 protected:
     static constexpr std::size_t sRoom = 16;
 

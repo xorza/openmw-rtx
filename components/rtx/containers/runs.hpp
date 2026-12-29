@@ -13,8 +13,7 @@
 
 #include <components/rtx/common/index.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Splits the items below `count` into runs whose bytes fit `room`, in order, each run worked over the room the
 /// one before used: an item that would carry its run past the room starts the next, and one larger than the room
 /// is a run of its own, whose room is then what it needs. `bytesOf(item)` is an item's bytes, or nothing for an
@@ -58,8 +57,7 @@ std::uint64_t splitIntoRuns(
 
 /// A run inside a buffer: where it starts, and how many elements it holds. A mesh's vertices,
 /// a material's layers, a layer's mask weights and an emitter's sprites are all runs.
-struct Run
-{
+struct Run {
     std::uint32_t mOffset = 0;
     std::uint32_t mCount = 0;
 
@@ -81,8 +79,7 @@ struct Run
 /// bottom-level acceleration structure was built from. Best fit and not first fit, because the
 /// free list is tens of entries and first fit would spend a cathedral's hole on a crate. Freed
 /// runs that touch are merged.
-class RunAllocator
-{
+class RunAllocator {
 public:
     /// @param block a boundary no run may straddle, or zero for a buffer with no such rule —
     ///        what makes appending to a device buffer possible, because a blocked buffer is a
@@ -137,8 +134,7 @@ private:
 /// `RunAllocator` of the block beside the `BlockedValues` it names, and `DeformerTable`'s bind
 /// runs name a table the backend owns, which is why `RunAllocator` also stands alone.
 template <class T>
-class RunBuffer
-{
+class RunBuffer {
 public:
     /// Holds room for `count` elements, so no allocation up to it moves the values.
     void reserve(std::uint32_t count) { mValues.reserve(count); }

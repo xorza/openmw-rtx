@@ -27,19 +27,16 @@
 
 #include "node.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 // Abstract
-struct NiDynamicEffect : public NiAVObject
-{
+struct NiDynamicEffect : public NiAVObject {
     bool mSwitchState{ true };
     void read(NIFStream* nif) override;
 };
 
 // Abstract light source
-struct NiLight : NiDynamicEffect
-{
+struct NiLight : NiDynamicEffect {
     float mDimmer{};
     osg::Vec3f mAmbient;
     osg::Vec3f mDiffuse;
@@ -48,8 +45,7 @@ struct NiLight : NiDynamicEffect
     void read(NIFStream* nif) override;
 };
 
-struct NiPointLight : public NiLight
-{
+struct NiPointLight : public NiLight {
     float mConstantAttenuation{};
     float mLinearAttenuation{};
     float mQuadraticAttenuation{};
@@ -57,26 +53,22 @@ struct NiPointLight : public NiLight
     void read(NIFStream* nif) override;
 };
 
-struct NiSpotLight : public NiPointLight
-{
+struct NiSpotLight : public NiPointLight {
     float mOuterSpotAngle{};
     float mInnerSpotAngle{ 0.f };
     float mExponent{};
     void read(NIFStream* nif) override;
 };
 
-struct NiTextureEffect : NiDynamicEffect
-{
-    enum class TextureType : std::uint32_t
-    {
+struct NiTextureEffect : NiDynamicEffect {
+    enum class TextureType : std::uint32_t {
         ProjectedLight = 0,
         ProjectedShadow = 1,
         EnvironmentMap = 2,
         FogMap = 3,
     };
 
-    enum class CoordGenType : std::uint32_t
-    {
+    enum class CoordGenType : std::uint32_t {
         WorldParallel = 0,
         WorldPerspective = 1,
         SphereMap = 2,

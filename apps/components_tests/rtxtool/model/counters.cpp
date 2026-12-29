@@ -12,10 +12,8 @@
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/residency/residency.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 using Platform::Process::MachineStalls;
 using Platform::Process::Usage;
 

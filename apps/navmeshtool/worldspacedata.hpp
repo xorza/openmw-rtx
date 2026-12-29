@@ -15,34 +15,28 @@
 #include <components/misc/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ReadersCache;
 } // namespace ESM
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Resource
-{
+namespace Resource {
 class BulletShapeManager;
 }
 
-namespace EsmLoader
-{
+namespace EsmLoader {
 struct EsmData;
 }
 
-namespace NavMeshTool
-{
+namespace NavMeshTool {
 using DetourNavigator::RecastSettings;
 using DetourNavigator::TileCachedRecastMeshManager;
 
-class BulletObject
-{
+class BulletObject {
 public:
     BulletObject(
         std::shared_ptr<Resource::BulletShapeInstance>&& shapeInstance,
@@ -69,8 +63,7 @@ private:
     std::unique_ptr<btCollisionObject> mCollisionObject;
 };
 
-struct TilesData
-{
+struct TilesData {
     const RecastSettings mSettings;
     TileCachedRecastMeshManager mTileCachedRecastMeshManager;
     std::vector<BulletObject> mObjects;
@@ -82,8 +75,7 @@ struct TilesData
         , mTileCachedRecastMeshManager(mSettings) {}
 };
 
-struct WorldspaceData
-{
+struct WorldspaceData {
     ESM::RefId mWorldspace;
     std::vector<DetourNavigator::TilePosition> mTiles;
     std::shared_ptr<TilesData> mTilesData;

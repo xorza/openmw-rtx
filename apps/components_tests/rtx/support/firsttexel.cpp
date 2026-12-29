@@ -8,8 +8,7 @@
 #include <rgbcx/bc7decomp.h>
 #include <rgbcx/rgbcx.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 Texel firstTexelOf(const TextureFormat format, const std::span<const std::byte> bytes) {
     Texel texel{};
     if (bytes.size() < std::size_t{ layoutOf(format).mBytes }) {

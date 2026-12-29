@@ -13,18 +13,15 @@ class QMouseEvent;
 class QObject;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
-class EditMode : public CSVWidget::ModeButton
-{
+class EditMode : public CSVWidget::ModeButton {
     Q_OBJECT
 
     WorldspaceWidget* mWorldspaceWidget;

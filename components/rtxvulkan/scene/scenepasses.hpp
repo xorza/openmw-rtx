@@ -8,8 +8,7 @@
 #include "skinpass.hpp"
 #include "toplevelpackpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What every scene is built and placed with, whichever it is, the doll's and the maps'
@@ -17,8 +16,7 @@ class Device;
 /// and the passes that pose its bodies, make its textures as they arrive and flatten its
 /// ground. What differs per scene is the tables, which each `DeviceScene` holds. The renderer
 /// keeps one, and every scene holds it.
-struct ScenePasses
-{
+struct ScenePasses {
     explicit ScenePasses(const Device& device)
         : mTextureLayout(TextureArray::describeLayout(device))
         , mSkin(device)

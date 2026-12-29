@@ -2,10 +2,8 @@
 
 #include <stdexcept>
 
-namespace DetourNavigator
-{
-struct NavigatorException : std::runtime_error
-{
+namespace DetourNavigator {
+struct NavigatorException : std::runtime_error {
     explicit NavigatorException(const std::string& message)
         : std::runtime_error(message) {}
 
@@ -13,8 +11,7 @@ struct NavigatorException : std::runtime_error
         : std::runtime_error(message) {}
 };
 
-struct InvalidArgument : std::invalid_argument
-{
+struct InvalidArgument : std::invalid_argument {
     explicit InvalidArgument(const std::string& message)
         : std::invalid_argument(message) {}
 

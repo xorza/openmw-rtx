@@ -7,10 +7,8 @@
 
 #include "farroom.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 /// **A step far from the origin lands where its velocity carries it, at a place no float holds.** 16
 /// and 8 units a second over a quarter of a second are 4 and 2 units, which x and y take to the bit.
 /// The body rises the 34 units of a step, crosses with nothing in its way, and comes down on the floor

@@ -14,14 +14,12 @@
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a run of frame times came to, in milliseconds.
 ///
 /// A distribution and not an average: "is this build faster" is answered by the middle of the run and
 /// "does this place play badly" by its tail, and a mean hides exactly the frames that stutter.
-struct FrameTimes
-{
+struct FrameTimes {
     double mMean = 0.0;
     double mMedian = 0.0;
 
@@ -45,8 +43,7 @@ struct FrameTimes
 /// One object because they are cleared, filled and summarised together: rows kept apart are a chance for
 /// a frame to reach all but one of them. One array, because named members are an edit apiece wherever a
 /// further figure is wanted.
-struct FrameSamples
-{
+struct FrameSamples {
     std::array<std::vector<double>, Rtx::sTimingCount> mRows;
 
     std::vector<double>& at(const Rtx::Timing timing) { return mRows[Rtx::indexOf(timing)]; }
@@ -97,8 +94,7 @@ Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, con
 FrameTimes summarise(std::vector<double>& times);
 
 /// One stretch of the device's frame, over a run of frames.
-struct GpuZone
-{
+struct GpuZone {
     Rtx::FrameZone mZone = Rtx::FrameZone::Count;
 
     /// What the zone cost on the frames that ran it, which for an occasional pass is a
@@ -136,8 +132,7 @@ struct GpuZone
 /// Kept in the order the zones first appeared, which is the order the work was recorded. A frame that
 /// skipped a pass leaves that zone one sample short rather than shifting every zone after it into the
 /// wrong row.
-class GpuBreakdown
-{
+class GpuBreakdown {
 public:
     /// Takes one frame's zones. The names are the backend's literals and are copied on first
     /// sight only, so a long run pushes a double per zone and nothing else, and a zone opened
@@ -176,8 +171,7 @@ public:
 
 private:
     /// One zone and what it has cost.
-    struct ZoneRow
-    {
+    struct ZoneRow {
         /// One sample a frame, never one a span.
         ///
         /// Its own vector, because the rows are pushed to independently: a flat buffer shared by all of

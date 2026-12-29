@@ -17,8 +17,7 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 RipplesSurface::RipplesSurface(Resource::ResourceSystem* resourceSystem)
     : osg::Geometry()
     , mResourceSystem(resourceSystem) {

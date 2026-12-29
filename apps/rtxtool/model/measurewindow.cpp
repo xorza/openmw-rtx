@@ -4,8 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace RtxTool
-{
+namespace RtxTool {
 MeasureWindow::MeasureWindow(
     const std::uint32_t warmup,
     const std::uint32_t pauseLimit,

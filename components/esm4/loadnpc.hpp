@@ -42,15 +42,12 @@
 #include "actor.hpp"
 #include "inventory.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Npc
-{
-    enum ActorBaseFlagsTes4
-    {
+struct Npc {
+    enum ActorBaseFlagsTes4 {
         TES4_Female = 0x000001,
         TES4_Essential = 0x000002,
         TES4_Respawn = 0x000008,
@@ -63,8 +60,7 @@ struct Npc
         TES4_CanCorpseCheck = 0x100000 // opposite of crea
     };
 
-    enum ActorBaseFlagsFo3
-    {
+    enum ActorBaseFlagsFo3 {
         FO3_Female = 0x00000001,
         FO3_Essential = 0x00000002,
         FO3_PresetFace = 0x00000004, // Is CharGen Face Preset
@@ -84,8 +80,7 @@ struct Npc
     };
 
     // In FO4 flags seem to be the same.
-    enum ActorBaseFlagsTes5 : std::uint32_t
-    {
+    enum ActorBaseFlagsTes5 : std::uint32_t {
         TES5_Female = 0x00000001,
         TES5_Essential = 0x00000002,
         TES5_PresetFace = 0x00000004, // Is CharGen Face Preset
@@ -108,8 +103,7 @@ struct Npc
     };
 
     // All FO3+ games.
-    enum TemplateFlags
-    {
+    enum TemplateFlags {
         Template_UseTraits = 0x0001, // Destructible Object; Traits tab, including race, gender, height, weight,
                                      // voice type, death item; Sounds tab; Animation tab; Character Gen tabs
         Template_UseStats = 0x0002, // Stats tab, including level, autocalc, skills, health/magicka/stamina,
@@ -137,8 +131,7 @@ struct Npc
 
 #pragma pack(push, 1)
 
-    struct SkillValues
-    {
+    struct SkillValues {
         std::uint8_t mArmorer;
         std::uint8_t mAthletics;
         std::uint8_t mBlade;
@@ -162,16 +155,14 @@ struct Npc
         std::uint8_t mSpeechcraft;
     };
 
-    struct HairColour
-    {
+    struct HairColour {
         std::uint8_t mRed;
         std::uint8_t mGreen;
         std::uint8_t mBlue;
         std::uint8_t mCustom; // alpha?
     };
 
-    struct Data
-    {
+    struct Data {
         SkillValues mSkills;
         std::uint32_t mHealth;
         AttributeValues mAttribs;

@@ -12,12 +12,10 @@
 
 #include <apps/rtxtool/instruments/numberof.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Where a number given on the line may lie, either end open or closed.
 template <class T>
-struct NumberRange
-{
+struct NumberRange {
     T mLow = std::numeric_limits<T>::lowest();
     T mHigh = std::numeric_limits<T>::max();
     bool mLowOpen = false;
@@ -69,8 +67,7 @@ NumberRange<T> between(T low, T high, bool highOpen = false) {
 /// it — and inside the range the option states, which the help prints where Boost prints `arg`.
 /// Boost's own reader takes `nan` and `inf`, and a range stated only in the help holds nothing.
 template <class T>
-class NumberValue final : public boost::program_options::typed_value<T>
-{
+class NumberValue final : public boost::program_options::typed_value<T> {
 public:
     explicit NumberValue(const NumberRange<T>& range)
         : boost::program_options::typed_value<T>(nullptr)

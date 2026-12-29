@@ -7,10 +7,8 @@
 #include <components/rtx/prepare/preparationdispatcher.hpp>
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Kind = Dispatch::Kind;
 
 /// A chain whose make needs `texels` bytes of texels, holding `image` bytes of images, for `seconds`.

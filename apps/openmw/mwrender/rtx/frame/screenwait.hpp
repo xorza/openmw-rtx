@@ -7,16 +7,13 @@
 
 #include <components/rtx/common/jobprogress.hpp>
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// How a wait under the loading screen ended.
-enum class ScreenWait : std::uint8_t
-{
+enum class ScreenWait : std::uint8_t {
     Done,
 
     /// The player asked to quit, and the job is left running: its owner stops it.
@@ -24,8 +21,7 @@ enum class ScreenWait : std::uint8_t
 };
 
 /// What `awaitOnScreen` waits for, and under what.
-struct ScreenWaitAsk
-{
+struct ScreenWaitAsk {
     std::string_view mLabel;
 
     /// What the step does and why it takes its time, empty for none.

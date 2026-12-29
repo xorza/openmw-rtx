@@ -13,10 +13,8 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 ///< Translate 8bit/24bit code (stored in refNum.mIndex) into a proper refNum. False for a reference whose 8
 ///< bits name a master its plugin does not list: no reference number holds it, as its 24 bits may be one of the
 ///< plugin's own, so it is left out, said, rather than handed on with the 8 bits in its index, where every
@@ -45,8 +43,7 @@ bool adjustRefNum(RefNum& refNum, const ESMReader& reader) {
 } // namespace
 } // namespace ESM
 
-namespace ESM
-{
+namespace ESM {
 const StringRefId Cell::sDefaultWorldspaceId("sys::default");
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.

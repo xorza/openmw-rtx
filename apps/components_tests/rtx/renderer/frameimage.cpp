@@ -16,10 +16,8 @@
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One texel, in the order a backend hands them over.
 constexpr std::array<std::uint8_t, 4> texel(std::uint8_t red, std::uint8_t green) {
     return { red, green, 0, 255 };

@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// Orders one compute pass over a storage buffer against the next, and against a host read of what the last of
 /// them left.
 ///

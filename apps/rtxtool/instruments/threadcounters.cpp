@@ -5,8 +5,7 @@
 #include <format>
 #include <span>
 
-namespace RtxTool
-{
+namespace RtxTool {
 ThreadCounts countsOf(const std::span<const GroupCounts> groups, const bool kernelCounted, const bool twoKinds) {
     ThreadCounts counts{ .mKernelCounted = kernelCounted, .mTwoKinds = twoKinds };
     std::uint64_t counted = 0;

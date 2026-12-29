@@ -15,10 +15,8 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/sdlutil/sdlvideowrapper.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// How long the window must report one size before the renderer is rebuilt for it: a new extent
 /// releases and allocates every target again, about a tenth of a second, and a window dragged across
 /// a screen passes through hundreds of extents. A gesture is followed once it stops, and until then

@@ -11,10 +11,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/sky/sundisc.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How long the day is, in hours.
 ///
 /// **A night that begins before the sunrise it followed belongs to the next day**, which is

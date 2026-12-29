@@ -5,8 +5,7 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/strings/conversion.hpp>
 
-namespace
-{
+namespace {
 std::mutex sLock;
 }
 

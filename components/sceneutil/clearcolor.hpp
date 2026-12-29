@@ -5,10 +5,8 @@
 #include <osg/StateAttribute>
 #include <osg/Vec4f>
 
-namespace SceneUtil
-{
-class ClearColor : public osg::StateAttribute
-{
+namespace SceneUtil {
+class ClearColor : public osg::StateAttribute {
 public:
     ClearColor()
         : mMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT) {}

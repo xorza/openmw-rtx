@@ -7,11 +7,9 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class LevelupDialog : public WindowBase
-{
+class LevelupDialog : public WindowBase {
 public:
     LevelupDialog();
 
@@ -20,8 +18,7 @@ public:
     std::string_view getWindowIdForLua() const override { return "LevelUpDialog"; }
 
 private:
-    struct Widgets
-    {
+    struct Widgets {
         MyGUI::Button* mButton;
         MyGUI::TextBox* mValue;
         MyGUI::TextBox* mMultiplier;

@@ -7,13 +7,11 @@
 
 #include <components/rtx/common/shaderset.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The compiled shaders of a folder the build wrote, read whole once and held: a harness's sets and the
 /// tests', which run only from the tree that built them. The game's are compiled into it
 /// (`shippedVulkanShaders`).
-class ShaderFolder
-{
+class ShaderFolder {
 public:
     /// Reads every `.spv` in `folder`, whose modules count into the census where `census` says they do.
     ///

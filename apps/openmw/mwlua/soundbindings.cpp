@@ -14,10 +14,8 @@
 #include "objectvariant.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
-struct PlaySoundArgs
-{
+namespace {
+struct PlaySoundArgs {
     bool mScale = true;
     bool mLoop = false;
     float mVolume = 1.f;
@@ -25,8 +23,7 @@ struct PlaySoundArgs
     float mTimeOffset = 0.f;
 };
 
-struct StreamMusicArgs
-{
+struct StreamMusicArgs {
     float mFade = 1.f;
 };
 
@@ -95,10 +92,8 @@ StreamMusicArgs getStreamMusicArgs(const sol::optional<sol::table>& options) {
 }
 } // namespace
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 template <class T>
 void addUserType(sol::state_view& lua, std::string_view name) {
     sol::usertype<T> record = lua.new_usertype<T>(name);

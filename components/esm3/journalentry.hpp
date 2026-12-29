@@ -5,21 +5,14 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct JournalEntry
-{
-    enum Type
-    {
-        Type_Journal = 0,
-        Type_Topic = 1,
-        Type_Quest = 2
-    };
+struct JournalEntry {
+    enum Type { Type_Journal = 0, Type_Topic = 1, Type_Quest = 2 };
 
     std::int32_t mType{};
     ESM::RefId mTopic;

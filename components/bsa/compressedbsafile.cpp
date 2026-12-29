@@ -43,8 +43,7 @@
 
 #include "memorystream.hpp"
 
-namespace Bsa
-{
+namespace Bsa {
 /// Read header information from the input source
 void CompressedBSAFile::readHeader(std::istream& input) {
     assert(!mIsLoaded);
@@ -73,8 +72,7 @@ void CompressedBSAFile::readHeader(std::istream& input) {
         fail("Failed to read compressed BSA folder record offset: " + std::generic_category().message(errno));
     }
 
-    struct FlatFolderRecord
-    {
+    struct FlatFolderRecord {
         std::uint64_t mHash{};
         std::string mName;
         std::uint32_t mCount{};

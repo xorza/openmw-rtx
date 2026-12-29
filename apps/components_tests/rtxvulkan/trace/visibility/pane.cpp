@@ -38,18 +38,15 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 constexpr std::uint32_t sSize = 64;
 
 /// A grey pane at half its opacity, the whole frame wide, 200 units in front of an eye at the
 /// origin, with nothing behind it but a black sky — and four lamps of four colours a hundred
 /// units in front of it. The lamps' one draw a pixel, weighed by its luminance, is the whole
 /// of the pane's noise, and the pane is the whole of the frame's light.
-struct PaneUnderLamps
-{
+struct PaneUnderLamps {
     SceneDesc mScene;
 
     /// The pane's slot, which a test moves it by.
@@ -302,8 +299,7 @@ TEST_F(RtxVisibilityTest, aPaneTheEyeWalksTowardKeepsItsHistory) {
 TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
     SceneIdentities identities;
 
-    struct Read
-    {
+    struct Read {
         std::vector<float> mPane;
         std::vector<float> mAlbedo;
     };

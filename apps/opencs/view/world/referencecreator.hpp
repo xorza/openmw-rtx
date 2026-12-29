@@ -10,28 +10,23 @@
 class QObject;
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdCompletionManager;
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class DropLineEdit;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 
-class ReferenceCreator : public GenericCreator
-{
+class ReferenceCreator : public GenericCreator {
     Q_OBJECT
 
     CSVWidget::DropLineEdit* mCell;
@@ -66,8 +61,7 @@ private slots:
     void cellChanged();
 };
 
-class ReferenceCreatorFactory : public CreatorFactoryBase
-{
+class ReferenceCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
     ///< The ownership of the returned Creator is transferred to the caller.

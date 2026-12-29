@@ -22,10 +22,8 @@
 #include "record.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
-namespace
-{
+namespace CSMWorld {
+namespace {
 float getLandHeight(const CSMWorld::Cell& cell, CSMWorld::Data& data) {
     const IdCollection<Land>& lands = data.getLand();
     std::int32_t landIndex = lands.searchId(cell.mId);

@@ -1,20 +1,16 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// \brief Script functionality limited to the console
-namespace Console
-{
+namespace Console {
 inline void installOpcodes(Interpreter::Interpreter& interpreter) {}
 } // namespace Console
 } // namespace MWScript

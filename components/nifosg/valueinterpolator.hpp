@@ -12,12 +12,10 @@
 #include <components/nif/nifkey.hpp>
 #include <components/resource/heldbytes.hpp>
 
-namespace NifOsg
-{
+namespace NifOsg {
 // interpolation of keyframes
 template <typename MapT>
-class ValueInterpolator
-{
+class ValueInterpolator {
     typename MapT::MapType::const_iterator retrieveKey(float time) const {
         // retrieve the current position in the map, optimized for the most common case
         // where time moves linearly along the keyframe track

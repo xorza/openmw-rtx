@@ -6,15 +6,13 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **How many asks stand at each step of a scale, and the finest of them**: a multiset of small integers that
 /// answers its least in constant time, so an ask taken back as its asker moves away costs a count, never a pass
 /// over the askers. What a texture's want and a material's distance are kept as
 /// (`docs/architecture.md`, "A texture stands from the level its nearest user asks").
 template <std::size_t Steps>
-class LevelAsks
-{
+class LevelAsks {
 public:
     static_assert(Steps > 0 && Steps < 256, "a step is a byte");
 

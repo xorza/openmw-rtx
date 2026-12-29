@@ -19,10 +19,8 @@
 #include "imagedescription.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
 /// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
 /// pays for otherwise.

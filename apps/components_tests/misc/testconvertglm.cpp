@@ -17,10 +17,8 @@
 
 #include <components/misc/convert.hpp>
 
-namespace Misc::Convert
-{
-namespace
-{
+namespace Misc::Convert {
+namespace {
 constexpr float kEps = 1e-6f;
 
 TEST(MiscConvertGlm, Vec2RoundTrip) {
@@ -155,9 +153,7 @@ TEST(MiscConvertGlm, BulletQuaternionRoundTrip) {
     EXPECT_NEAR(back.w, g.w, kEps);
 }
 
-struct MiscConvertMakeGlmQuatTest : testing::TestWithParam<std::array<float, 3>>
-{
-};
+struct MiscConvertMakeGlmQuatTest : testing::TestWithParam<std::array<float, 3>> {};
 
 // makeGlmQuat composes natively in glm; it must stay the same rotation as makeOsgQuat, which the
 // rest of the engine still uses.

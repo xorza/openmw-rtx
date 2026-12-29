@@ -27,14 +27,11 @@
 
 #include "spirvfile.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// An instruction the pass owns and rewrites, read through `operandAt` alone as a module's is through
 /// `Instruction::operand`.
-struct OwnedInstruction
-{
+struct OwnedInstruction {
     spv::Op mOp;
 
     /// Every word after the one holding the opcode and the count.
@@ -43,8 +40,7 @@ struct OwnedInstruction
 
 /// Where an instruction keeps its result and its result's type, which the headers know for
 /// every opcode they name.
-struct Layout
-{
+struct Layout {
     bool mResult = false;
     bool mType = false;
 };
@@ -107,8 +103,7 @@ std::string readString(std::span<const std::uint32_t> words) {
 
 /// What happens to an instruction of `GLSL.std.450`, from the precision the Vulkan
 /// specification's appendix "Precision of GLSL.std.450 Instructions" gives it.
-enum class Treatment : std::uint8_t
-{
+enum class Treatment : std::uint8_t {
     /// Not one this set defines, or one reserved: refused.
     Unknown,
 
@@ -415,8 +410,7 @@ bool isAnnotation(spv::Op op) {
     }
 }
 
-enum class Kind : std::uint8_t
-{
+enum class Kind : std::uint8_t {
     Float,
     Vector,
     Matrix,
@@ -424,8 +418,7 @@ enum class Kind : std::uint8_t
     Other,
 };
 
-struct Type
-{
+struct Type {
     Kind mKind = Kind::Other;
 
     /// A float's bits.
@@ -438,8 +431,7 @@ struct Type
     std::uint32_t mCount = 0;
 };
 
-class Pinner
-{
+class Pinner {
 public:
     explicit Pinner(std::span<const std::uint32_t> words);
 

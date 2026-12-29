@@ -21,8 +21,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Lockpick::Lockpick()
     : MWWorld::RegisteredClass<Lockpick>(ESM::Lockpick::sRecordId) {}
 

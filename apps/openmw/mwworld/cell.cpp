@@ -13,10 +13,8 @@
 
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 std::string getDescription(const ESM4::World& value) {
     if (!value.mEditorId.empty()) {
         return value.mEditorId;

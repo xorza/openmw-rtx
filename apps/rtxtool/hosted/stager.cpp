@@ -46,19 +46,15 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The pause tag `Staging::stage` holds a stop's world under while it arrives (`Staging::releaseHold`).
 constexpr std::string_view sHold = "rtxtool: the stop's world arriving";
 
 /// One thing that pauses the world: a script's tag by its name, or one of the game's own reasons as a report
 /// names it.
-struct PauseReason
-{
-    enum class Kind : std::uint8_t
-    {
+struct PauseReason {
+    enum class Kind : std::uint8_t {
         Tag,
         Game,
     };

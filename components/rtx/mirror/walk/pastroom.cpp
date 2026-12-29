@@ -6,11 +6,9 @@
 #include <string>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 std::string describe(const PastRoom& past) {
-    struct Table
-    {
+    struct Table {
         std::string_view mName;
         std::uint32_t mPast;
     };

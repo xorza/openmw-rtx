@@ -5,18 +5,15 @@
 
 #include <osgUtil/RenderBin>
 
-namespace osg
-{
+namespace osg {
 class AlphaFunc;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Material;
 
 /// renderbin which culls redundant state for shadow map rendering
-class ShadowsBin : public osgUtil::RenderBin
-{
+class ShadowsBin : public osgUtil::RenderBin {
 public:
     template <class T>
     using Array = std::array<T, GL_ALWAYS - GL_NEVER + 1>;
@@ -34,8 +31,7 @@ public:
 
     void sortImplementation() override;
 
-    struct State
-    {
+    struct State {
         State() = default;
 
         bool mAlphaBlend = false;

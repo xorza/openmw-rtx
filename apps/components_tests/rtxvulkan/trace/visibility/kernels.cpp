@@ -32,18 +32,15 @@
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Every tuple compiled once for the binary**, and read by every test that reads the
 /// specialized table: two tests that each made it compiled every tuple twice, 57 s between them.
 ///
 /// **On a device of its own over the shipped shaders** (`getShippedShaders`), on the unvalidated
 /// harness's instance: what the driver compiled is measured of what the game runs, and the census's
 /// counting, which the harness's devices carry, is no part of a ceiling.
-struct SpecializedKernels
-{
+struct SpecializedKernels {
     explicit SpecializedKernels(const Instance& instance)
         : mDevice(
               instance,
@@ -86,8 +83,7 @@ const SpecializedKernels& specialized() {
 ///
 /// **On the unvalidated device**, for the reason `getUnvalidatedHarness` gives: the layers
 /// took a second over the seven kernels the suite's renderer made and they checked already.
-class RtxVisibilityKernelsTest : public Testing::DeviceTest
-{
+class RtxVisibilityKernelsTest : public Testing::DeviceTest {
 protected:
     RtxVisibilityKernelsTest()
         : Testing::DeviceTest(Testing::Validation::Unvalidated) {}
@@ -175,8 +171,7 @@ TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWi
 TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
     /// The tuples a row holds: those that agree with each constant it names, every tuple where it names
     /// none.
-    struct TupleSet
-    {
+    struct TupleSet {
         std::optional<bool> mSea = std::nullopt;
         std::optional<bool> mMaps = std::nullopt;
         std::optional<bool> mRelief = std::nullopt;
@@ -195,22 +190,19 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
         }
     };
 
-    struct Ceiling
-    {
+    struct Ceiling {
         std::uint64_t mScratch;
         std::uint64_t mRegisters;
         std::uint64_t mShared;
     };
 
-    struct Row
-    {
+    struct Row {
         std::string_view mName;
         TupleSet mTuples;
         Ceiling mCeiling;
     };
 
-    struct DriverCeilings
-    {
+    struct DriverCeilings {
         VkDriverId mDriver;
 
         /// What holds a kernel no row does.

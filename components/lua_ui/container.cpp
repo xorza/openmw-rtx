@@ -2,8 +2,7 @@
 
 #include <algorithm>
 
-namespace LuaUi
-{
+namespace LuaUi {
 void LuaContainer::updateChildren() {
     WidgetExtension::updateChildren();
     updateSizeToFit();

@@ -9,8 +9,7 @@
 #include <string_view>
 #include <utility>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::string describeThrottle(std::uint64_t mask) {
     // NVML's `nvmlClocksEventReason*` bits, in its own order. Idle is among them because a
     // reading taken from an idle card is a reading of the wrong thing, and saying so is the
@@ -111,8 +110,7 @@ GpuClock GpuClock::reading(
     };
 }
 
-namespace
-{
+namespace {
 /// The ends, where the clock moved between them.
 std::string spreadOf(const ClockRange& range) {
     if (range.mLowestMhz == range.mHighestMhz) {

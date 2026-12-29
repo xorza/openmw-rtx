@@ -6,8 +6,7 @@
 #include "ffmpegdecoder.hpp"
 #include "headcache.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 WarmQueue::WarmQueue(const VFS::Manager& vfs, HeadCache& cache)
     : mVfs(vfs)
     , mCache(cache)

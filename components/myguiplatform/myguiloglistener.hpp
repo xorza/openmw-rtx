@@ -11,14 +11,12 @@
 #include <MyGUI_LevelLogFilter.h>
 #include <MyGUI_LogSource.h>
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 /// \brief  Custom MyGUI::ILogListener interface implementation
 /// being able to portably handle UTF-8 encoded path.
 /// \todo try patching MyGUI to make this easier
-class CustomLogListener : public MyGUI::ILogListener
-{
+class CustomLogListener : public MyGUI::ILogListener {
 public:
     explicit CustomLogListener(std::filesystem::path name)
         : mFileName(std::move(name)) {}
@@ -45,8 +43,7 @@ private:
 
 /// \brief Helper class holding data that required during
 /// MyGUI log creation
-class LogFacility
-{
+class LogFacility {
     MyGUI::ConsoleLogListener mConsole;
     CustomLogListener mFile;
     MyGUI::LevelLogFilter mFilter;

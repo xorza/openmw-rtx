@@ -11,28 +11,23 @@
 class QUndoStack;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 ///< \brief Getting the data out of an editor widget
 ///
 /// Really, Qt? Really?
-class NastyTableModelHack : public QAbstractTableModel
-{
+class NastyTableModelHack : public QAbstractTableModel {
     QAbstractItemModel& mModel;
     QVariant mData;
 
@@ -52,8 +47,7 @@ public:
 
 class CommandDelegate;
 
-class CommandDelegateFactory
-{
+class CommandDelegateFactory {
 public:
     virtual ~CommandDelegateFactory() = default;
 
@@ -65,8 +59,7 @@ public:
     ///< The ownership of the returned CommandDelegate is transferred to the caller.
 };
 
-class CommandDelegateFactoryCollection
-{
+class CommandDelegateFactoryCollection {
     static CommandDelegateFactoryCollection* sThis;
     std::map<CSMWorld::ColumnBase::Display, CommandDelegateFactory*> mFactories;
 
@@ -99,8 +92,7 @@ public:
 };
 
 ///< \brief Use commands instead of manipulating the model directly
-class CommandDelegate : public QStyledItemDelegate
-{
+class CommandDelegate : public QStyledItemDelegate {
     Q_OBJECT
 
     bool mEditLock = false;

@@ -12,10 +12,8 @@
 #include "instance.hpp"
 #include "lossreporter.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a report says of a device nobody answers for.
 constexpr const char* sNoReporter = "\nthe device was being made or taken apart";
 } // namespace

@@ -2,8 +2,7 @@
 
 #include <algorithm>
 
-namespace Rtx
-{
+namespace Rtx {
 void SpriteListSize::sizeFor(
     const std::uint32_t tiles,
     const std::uint32_t sprites,

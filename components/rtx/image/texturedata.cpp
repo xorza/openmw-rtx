@@ -5,8 +5,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace Rtx
-{
+namespace Rtx {
 std::size_t MipPyramid::layOutTo1x1(const std::uint32_t width, const std::uint32_t height, const TexelLayout& laid) {
     mLevels.clear();
 

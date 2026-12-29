@@ -30,10 +30,8 @@
 #include <components/interpreter/types.hpp>
 #include <components/misc/strings/lower.hpp>
 
-namespace MWScript
-{
-namespace
-{
+namespace MWScript {
+namespace {
 /// The global the game advances on every frame, `VisibilityGates::hourMoved`. Made where first asked
 /// rather than at load, because an id is interned and the table it goes in has its own
 /// order of construction.
@@ -48,8 +46,7 @@ bool isHour(const VisibilityInput& input) {
 
 /// What a script's code enables or disables: the reference it runs on, and every record it
 /// names.
-struct Toggled
-{
+struct Toggled {
     bool mItself = false;
     std::vector<ESM::RefId> mNames;
 };
@@ -100,8 +97,7 @@ Toggled toggledBy(const Interpreter::Program& program) {
 
 /// One `set id.local to …` of some script or dialogue result: the id and the local, each in
 /// lower case as the compiler compares them.
-struct MemberWrite
-{
+struct MemberWrite {
     ESM::RefId mId;
     std::string mLocal;
 };
@@ -110,8 +106,7 @@ struct MemberWrite
 /// string, a comment and a keyword, and a member write is the four tokens `set`, a name, `.` and a
 /// name however the text spaces or quotes them. Not off the code, because a dialogue result compiles
 /// only against its speaker's locals (`CSVWorld::ScriptHighlighter` reads scripts the same way).
-class MemberWrites final : public Compiler::Parser
-{
+class MemberWrites final : public Compiler::Parser {
 public:
     MemberWrites(Compiler::ErrorHandler& errors, const Compiler::Context& context, std::vector<MemberWrite>& found)
         : Compiler::Parser(errors, context)
@@ -155,8 +150,7 @@ public:
     }
 
 private:
-    enum class State
-    {
+    enum class State {
         Line,
         Set,
         Id,
@@ -175,8 +169,7 @@ private:
 
 /// A compiler context the scanner asks nothing of: `MemberWrites` reads tokens and parses no
 /// expression.
-class NoContext final : public Compiler::Context
-{
+class NoContext final : public Compiler::Context {
 public:
     bool canDeclareLocals() const override { return false; }
 
@@ -189,8 +182,7 @@ public:
 
 /// What a script's text says that the scanner refuses is not a member write it could find:
 /// the text compiles nowhere, and the game reports it where it runs.
-class Unheard final : public Compiler::ErrorHandler
-{
+class Unheard final : public Compiler::ErrorHandler {
     void report(const std::string&, const Compiler::TokenLoc&, Type) override {}
 
     void report(const std::string&, Type) override {}

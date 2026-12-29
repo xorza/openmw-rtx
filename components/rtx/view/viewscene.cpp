@@ -6,8 +6,7 @@
 #include <components/rtx/renderer/sceneholder.hpp>
 #include <components/rtx/residency/residency.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ViewScene::ViewScene(SceneHolder& scenes, Residency& residency, TextureFeed& feed)
     : mScenes(&scenes)
     , mResidency(&residency)

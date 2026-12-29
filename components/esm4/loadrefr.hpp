@@ -38,13 +38,11 @@
 
 #include "reference.hpp" // EnableParent
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-enum MapMarkerType
-{
+enum MapMarkerType {
     Map_None = 0x00, // ?
     Map_Camp = 0x01,
     Map_Cave = 0x02,
@@ -60,16 +58,14 @@ enum MapMarkerType
     Map_Unknown = 0x0C // ? (door icon)
 };
 
-struct TeleportDest
-{
+struct TeleportDest {
     ESM::FormId destDoor;
     ESM::Position destPos;
     std::uint32_t flags = 0; // 0x01 no alarm (only in TES5)
     ESM::FormId transitionInterior;
 };
 
-struct RadioStationData
-{
+struct RadioStationData {
     float rangeRadius{};
     // 0 radius, 1 everywhere, 2 worldspace and linked int, 3 linked int, 4 current cell only
     std::uint32_t broadcastRange{};
@@ -77,8 +73,7 @@ struct RadioStationData
     ESM::FormId posReference; // only used if broadcastRange == 0
 };
 
-struct Reference
-{
+struct Reference {
     ESM::FormId mId; // from the header
 
     ESM::RefId mParent; // cell FormId, from the loading sequence

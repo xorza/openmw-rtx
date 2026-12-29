@@ -6,8 +6,7 @@
 #include <apps/opencs/model/world/scope.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 

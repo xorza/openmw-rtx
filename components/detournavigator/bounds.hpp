@@ -2,10 +2,8 @@
 
 #include <osg/Vec3f>
 
-namespace DetourNavigator
-{
-struct Bounds
-{
+namespace DetourNavigator {
+struct Bounds {
     osg::Vec3f mMin;
     osg::Vec3f mMax;
 };

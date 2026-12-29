@@ -21,15 +21,13 @@
 #include "nestedtablewrapper.hpp"
 #include "variantconversion.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Faction;
 struct Region;
 struct Race;
 } // namespace ESM
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Pathgrid;
 struct Info;
 struct Cell;
@@ -37,8 +35,7 @@ struct Cell;
 template <typename ESXRecordT>
 struct Record;
 
-class PathgridPointListAdapter : public NestedColumnAdapter<Pathgrid>
-{
+class PathgridPointListAdapter : public NestedColumnAdapter<Pathgrid> {
 public:
     PathgridPointListAdapter() = default;
 
@@ -64,8 +61,7 @@ public:
     std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
 };
 
-class PathgridEdgeListAdapter : public NestedColumnAdapter<Pathgrid>
-{
+class PathgridEdgeListAdapter : public NestedColumnAdapter<Pathgrid> {
 public:
     PathgridEdgeListAdapter() = default;
 
@@ -91,8 +87,7 @@ public:
     std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
 };
 
-class FactionReactionsAdapter : public NestedColumnAdapter<ESM::Faction>
-{
+class FactionReactionsAdapter : public NestedColumnAdapter<ESM::Faction> {
 public:
     FactionReactionsAdapter() = default;
 
@@ -122,8 +117,7 @@ public:
     std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
 };
 
-class FactionRanksAdapter : public NestedColumnAdapter<ESM::Faction>
-{
+class FactionRanksAdapter : public NestedColumnAdapter<ESM::Faction> {
 public:
     FactionRanksAdapter() = default;
 
@@ -153,8 +147,7 @@ public:
     std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
 };
 
-class RegionSoundListAdapter : public NestedColumnAdapter<ESM::Region>
-{
+class RegionSoundListAdapter : public NestedColumnAdapter<ESM::Region> {
 public:
     RegionSoundListAdapter() = default;
 
@@ -185,8 +178,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class SpellListAdapter : public NestedColumnAdapter<ESXRecordT>
-{
+class SpellListAdapter : public NestedColumnAdapter<ESXRecordT> {
 public:
     SpellListAdapter() = default;
 
@@ -288,8 +280,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class EffectsListAdapter : public NestedColumnAdapter<ESXRecordT>
-{
+class EffectsListAdapter : public NestedColumnAdapter<ESXRecordT> {
     const IdCollection<ESM::MagicEffect>& mMagicEffects;
 
 public:
@@ -471,8 +462,7 @@ public:
     }
 };
 
-class InfoListAdapter : public NestedColumnAdapter<Info>
-{
+class InfoListAdapter : public NestedColumnAdapter<Info> {
 public:
     InfoListAdapter() = default;
 
@@ -498,8 +488,7 @@ public:
     std::int32_t getRowsCount(const Record<Info>& record) const override;
 };
 
-class InfoConditionAdapter : public NestedColumnAdapter<Info>
-{
+class InfoConditionAdapter : public NestedColumnAdapter<Info> {
 public:
     InfoConditionAdapter() = default;
 
@@ -525,8 +514,7 @@ public:
     std::int32_t getRowsCount(const Record<Info>& record) const override;
 };
 
-class RaceAttributeAdapter : public NestedColumnAdapter<ESM::Race>
-{
+class RaceAttributeAdapter : public NestedColumnAdapter<ESM::Race> {
 public:
     RaceAttributeAdapter() = default;
 
@@ -556,8 +544,7 @@ public:
     std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
 };
 
-class RaceSkillsBonusAdapter : public NestedColumnAdapter<ESM::Race>
-{
+class RaceSkillsBonusAdapter : public NestedColumnAdapter<ESM::Race> {
 public:
     RaceSkillsBonusAdapter() = default;
 
@@ -587,8 +574,7 @@ public:
     std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
 };
 
-class CellListAdapter : public NestedColumnAdapter<CSMWorld::Cell>
-{
+class CellListAdapter : public NestedColumnAdapter<CSMWorld::Cell> {
 public:
     CellListAdapter() = default;
 
@@ -618,8 +604,7 @@ public:
     std::int32_t getRowsCount(const Record<CSMWorld::Cell>& record) const override;
 };
 
-class RegionWeatherAdapter : public NestedColumnAdapter<ESM::Region>
-{
+class RegionWeatherAdapter : public NestedColumnAdapter<ESM::Region> {
 public:
     RegionWeatherAdapter() = default;
 

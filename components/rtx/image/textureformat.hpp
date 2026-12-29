@@ -10,21 +10,18 @@
 
 #include "textureencoding.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Every format OpenSceneGraph decodes a texture into: the ones this renderer uploads first, then the ones it
 /// widens to one of those on the way in, then the ones it only counts, because a file the uploader refuses is still
 /// a file the report has to name. A colour's formats are sRGB, because the files hold display-encoded bytes and the
 /// hardware converts inside the filter; data's are the same blocks read linearly (`TextureEncoding`). `readFormat`
 /// names one by the image's pixel format and its data type together. What each one is, is its row of
 /// `sFormatTraits`.
-enum class TextureFormat : std::uint8_t
-{
+enum class TextureFormat : std::uint8_t {
     /// BC1 with its punch-through alpha bit read. Both DXT1 spellings land here, and
     /// `readFormat`'s table says why the header's alpha flag is not consulted.
     Bc1RgbaSrgb,
@@ -115,8 +112,7 @@ inline constexpr std::size_t sTextureFormatCount = static_cast<std::size_t>(Text
 /// upload and every reader of a description's bytes go through. `describeImage` holds it
 /// against what OpenSceneGraph says of the same image, so a format whose bytes the two count
 /// differently is refused by name before any of them is read.
-struct TexelLayout
-{
+struct TexelLayout {
     std::uint32_t mSide = 1;
     std::uint32_t mBytes = 0;
 
@@ -138,8 +134,7 @@ struct TexelLayout
 };
 
 /// How `describeImage` lays a format on the way in.
-enum class Widening : std::uint8_t
-{
+enum class Widening : std::uint8_t {
     /// Not at all: the backend takes it as it is.
     None,
 
@@ -152,8 +147,7 @@ enum class Widening : std::uint8_t
 
 /// How many bits each channel of a sixteen-bit format takes, from the high bit down: alpha,
 /// red, green and blue. Nought alpha bits is an opaque texel.
-struct ChannelBits
-{
+struct ChannelBits {
     std::uint8_t mAlpha = 0;
     std::uint8_t mRed = 0;
     std::uint8_t mGreen = 0;
@@ -161,8 +155,7 @@ struct ChannelBits
 };
 
 /// What one channel of a loose texel is stored as.
-enum class ChannelType : std::uint8_t
-{
+enum class ChannelType : std::uint8_t {
     Unorm8,
     Unorm16,
     Half,
@@ -172,8 +165,7 @@ enum class ChannelType : std::uint8_t
 /// A loose texel of `mCount` channels of `mType`, and which of them each of red, green, blue
 /// and alpha reads: an index into the texel, or `sMissing` for a channel the file lacks, which
 /// GL samples as nought for a colour and one for alpha.
-struct LooseTexel
-{
+struct LooseTexel {
     static constexpr std::int8_t sMissing = -1;
 
     ChannelType mType = ChannelType::Unorm8;
@@ -182,8 +174,7 @@ struct LooseTexel
 };
 
 /// How the host reads a colour out of a format's bytes (`walkBand`, `texelAt`).
-enum class ColourRead : std::uint8_t
-{
+enum class ColourRead : std::uint8_t {
     /// Not at all: BC4 and BC5, whose blocks hold one or two channels of data, and every format
     /// `describeImage` widens or refuses before a reader sees it.
     None,
@@ -201,8 +192,7 @@ enum class ColourRead : std::uint8_t
 /// What a format is, one row a format, in the enum's order: the one statement of its name, its
 /// layout, its encoding and how it arrives. A format added to the enum without a row is a
 /// build failure (`sFormatTraitsInOrder`).
-struct FormatTraits
-{
+struct FormatTraits {
     TextureFormat mFormat;
     std::string_view mName;
     TexelLayout mLayout{};
@@ -223,8 +213,7 @@ struct FormatTraits
     LooseTexel mLoose{};
 };
 
-namespace FormatRows
-{
+namespace FormatRows {
 constexpr FormatTraits block(
     TextureFormat format,
     std::string_view name,

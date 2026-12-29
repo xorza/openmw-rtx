@@ -6,10 +6,8 @@
 #include <cmath>
 #include <cstdint>
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 using Linear = std::array<double, 3>;
 
 double decode(std::int32_t channel) {

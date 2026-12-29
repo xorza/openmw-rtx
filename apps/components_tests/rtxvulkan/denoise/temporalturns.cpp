@@ -5,16 +5,13 @@
 
 #include <components/rtxvulkan/denoise/temporalturns.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 TemporalFlags flags(const bool accumulate, const bool sky, const bool lamps, const bool specular, const bool pane) {
     return TemporalFlags{ { accumulate, sky, lamps, specular, pane, accumulate } };
 }
 
-struct Frame
-{
+struct Frame {
     bool mResetBefore{};
     TemporalFlags mRuns;
     std::size_t mBefore{};

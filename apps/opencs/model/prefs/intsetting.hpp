@@ -9,12 +9,10 @@ class QMutex;
 class QObject;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class IntSetting final : public TypedSetting<std::int32_t>
-{
+class IntSetting final : public TypedSetting<std::int32_t> {
     Q_OBJECT
 
     std::int32_t mMin = 0;

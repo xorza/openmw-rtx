@@ -29,48 +29,31 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<LuaUtil::Vec2> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::Vec2> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::Vec3> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::Vec3> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::Vec4> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::Vec4> : std::false_type {};
 
 template <>
-struct is_automagical<Misc::Color> : std::false_type
-{
-};
+struct is_automagical<Misc::Color> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::TransformM> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::TransformM> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::TransformQ> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::TransformQ> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::Box> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::Box> : std::false_type {};
 } // namespace sol
 
-namespace LuaUtil
-{
-namespace
-{
+namespace LuaUtil {
+namespace {
 template <typename T>
 float zero(const T& v) {
     return 0.f;

@@ -5,10 +5,8 @@
 #include "container.hpp"
 #include "element.hpp"
 
-namespace LuaUi
-{
-namespace
-{
+namespace LuaUi {
+namespace {
 sol::state luaState;
 }
 

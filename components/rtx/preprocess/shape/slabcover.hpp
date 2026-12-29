@@ -9,8 +9,7 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether a triangle has a surface standing over every point of it: for each point, one of a set
 /// of triangles met along the triangle's normal within a reach on either side. What `ShapeFold`
 /// asks before it lets a wall of a pocket go, so that nothing it drops leaves a hole: every point
@@ -21,8 +20,7 @@ namespace Rtx
 /// polygon less a convex polygon is the piece outside each of the second's edges in turn, each
 /// edge cutting what the edges before it left inside, as Sutherland and Hodgman's reentrant
 /// clipper (1974) cuts a polygon one edge at a time.
-class SlabCover
-{
+class SlabCover {
 public:
     /// Whether `candidates` cover triangle `t` of `indices` over `positions` along its normal
     /// within `reach` on either side. `t` has an area and is not among `candidates`. A candidate

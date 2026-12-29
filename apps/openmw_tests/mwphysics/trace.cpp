@@ -9,10 +9,8 @@
 
 #include "farroom.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 /// **A trace that meets nothing ends where it was sent, and one that meets a wall ends on its own
 /// line, at places no float holds**, whether or not it tries a short trace first. Fifty units east is
 /// short of the wall and ends at -966,884.37109375. Two hundred units east meets the wall's near face

@@ -10,22 +10,18 @@
 #include <components/interpreter/interpreter.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 struct Program;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// What a visibility run may read of the game: its globals and its journal. An interface, so a
 /// test answers without a world.
-class VisibilityReads
-{
+class VisibilityReads {
 public:
     virtual ~VisibilityReads() = default;
 
@@ -47,16 +43,14 @@ public:
 };
 
 /// Which kind of value a run read.
-enum class VisibilitySource
-{
+enum class VisibilitySource {
     Global,
     Journal,
 };
 
 /// One value a run read, and what it was: a gate is evaluated again when one of these moves.
 /// Also one global a run wrote, and what it wrote.
-struct VisibilityInput
-{
+struct VisibilityInput {
     /// What was read: a global by its id, or a journal entry by its quest. The kind beside the id, so a
     /// global never names a quest; an id and not a name, so a read keeps no string of its own.
     VisibilitySource mSource = VisibilitySource::Global;
@@ -73,8 +67,7 @@ struct VisibilityInput
 
 /// What a run left a reference its script names by `Enable` and `Disable` as: `Undecided` where
 /// the paths the run tried did not all leave it the same way, or some left it alone.
-struct VisibilityNamed
-{
+struct VisibilityNamed {
     ESM::RefId mName;
     Terrain::GateState mState = Terrain::GateState::Undecided;
 
@@ -83,8 +76,7 @@ struct VisibilityNamed
 
 /// What one way of a run stands at between two frames: what the next frame starts from, and all
 /// it starts from.
-struct VisibilityWay
-{
+struct VisibilityWay {
     std::vector<std::int32_t> mShorts;
     std::vector<std::int32_t> mLongs;
     std::vector<float> mFloats;
@@ -103,8 +95,7 @@ struct VisibilityWay
 
 /// One local of a script: its type as `Compiler::Locals` spells it, `s`, `l` or `f`, and its index
 /// among the locals of that type.
-struct VisibilityLocal
-{
+struct VisibilityLocal {
     char mType = 's';
     std::int32_t mIndex = 0;
 
@@ -113,8 +104,7 @@ struct VisibilityLocal
 
 /// A script as a run reads it: its code and its locals as the compiler made them, and the locals
 /// something outside it writes — another script or a dialogue result, by `set id.local`.
-struct VisibilityScript
-{
+struct VisibilityScript {
     const Interpreter::Program* mProgram = nullptr;
     const Compiler::Locals* mLocals = nullptr;
     std::span<const VisibilityLocal> mWrittenOutside;
@@ -132,8 +122,7 @@ struct VisibilityScript
 /// `MenuMode` is nought: the distance is seen with the menus closed. Any other instruction the run does
 /// not model makes the answer `Undecided`, as does a read of a local something outside the script writes,
 /// since the run starts every local at nought. Nothing the run does reaches the game.
-class VisibilityRun
-{
+class VisibilityRun {
 public:
     VisibilityRun();
 

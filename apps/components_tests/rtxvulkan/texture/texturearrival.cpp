@@ -14,12 +14,9 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxTextureArrivalTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxTextureArrivalTest : Testing::DeviceTest {
     /// Stands `count` textures of `file` in one run and says how many barrier commands the
     /// run recorded.
     std::size_t barriersFor(const TextureData& file, std::size_t count) {

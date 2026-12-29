@@ -6,8 +6,7 @@
 
 #include <components/misc/strings/lower.hpp>
 
-namespace
-{
+namespace {
 template <typename T1, typename T2>
 bool selectCompareImp(ESM::DialogueCondition::Comparison comp, T1 first, T2 second) {
     using Common = std::common_type_t<T1, T2>;

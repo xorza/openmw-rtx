@@ -2,17 +2,13 @@
 
 #include <components/fx/lexer.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Fx::Lexer;
 
-struct LexerTest : Test
-{
-};
+struct LexerTest : Test {};
 
-struct LexerSingleTokenTest : Test
-{
+struct LexerSingleTokenTest : Test {
     template <class Token>
     void test() {
         const std::string content = std::string(Token::mRepresentation);

@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Repair : public MWWorld::RegisteredClass<Repair>
-{
+namespace MWClass {
+class Repair : public MWWorld::RegisteredClass<Repair> {
     friend MWWorld::RegisteredClass<Repair>;
 
     Repair();

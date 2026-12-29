@@ -4,8 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace
-{
+namespace {
 std::int32_t parseNumber(std::size_t& i, std::string_view m, std::int32_t fallback) {
     if (i < m.size() && m[i] >= '0' && m[i] <= '9') {
         const char* start = m.data() + i;
@@ -20,8 +19,7 @@ std::int32_t parseNumber(std::size_t& i, std::string_view m, std::int32_t fallba
 }
 } // namespace
 
-namespace Misc
-{
+namespace Misc {
 MessageFormatParser::~MessageFormatParser() = default;
 
 void MessageFormatParser::process(std::string_view m) {

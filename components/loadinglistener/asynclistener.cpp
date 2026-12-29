@@ -9,8 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace Loading
-{
+namespace Loading {
 void AsyncListener::setLabel(std::string_view label, bool important) {
     addCall([label = std::string(label), important](Listener& listener) { listener.setLabel(label, important); });
 }

@@ -7,8 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 
 /// The ray tracer as the log and a crash report name it.

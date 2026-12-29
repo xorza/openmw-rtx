@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct InputCategory : WithIndex
-{
+namespace Settings {
+struct InputCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mGrabCursor{ mIndex, "Input", "grab cursor" };

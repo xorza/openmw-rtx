@@ -9,8 +9,7 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx
-{
+namespace Rtx {
 Specialization::Specialization(
     const Device& device,
     const std::string_view module,

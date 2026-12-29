@@ -2,13 +2,11 @@
 
 #include "errorhandler.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class ContextOverride;
 /// \brief Error handler implementation: Write errors into logging stream
 
-class StreamErrorHandler : public ErrorHandler
-{
+class StreamErrorHandler : public ErrorHandler {
     std::string mContext;
 
     friend class ContextOverride;
@@ -31,8 +29,7 @@ public:
     StreamErrorHandler& operator=(const StreamErrorHandler&) = delete;
 };
 
-class ContextOverride
-{
+class ContextOverride {
     StreamErrorHandler& mHandler;
     const std::string mContext;
 

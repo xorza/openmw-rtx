@@ -13,8 +13,7 @@
 
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 class PipelineCodeFolder;
 class PipelineTally;
@@ -24,8 +23,7 @@ struct PipelineFeedback;
 /// reports under names each driver picks, read by the target drivers' own names — AMD's own
 /// driver's, RADV's and NVIDIA's — and a launch's stack, which every driver answers. A figure the
 /// driver does not give is nothing.
-struct CompiledUse
-{
+struct CompiledUse {
     /// The scratch memory a lane uses, in bytes — what the compiler spilled out of the registers, and
     /// any array indexed at run time: AMD's `scratchMemUsageInBytes`, RADV's `Scratch size` over its
     /// subgroup's lanes and NVIDIA's `Local Memory Size` (`StatisticNames::laneScratchBytes`). On RADV a
@@ -63,8 +61,7 @@ std::string describeStatistics(
 /// What the pipelines made on a device say of themselves: each one's making and what its compiler made of it,
 /// counted towards a summary, and its code where a run asks for it. The device's, and pinned, as every part
 /// the device makes is: it holds the device it asks.
-class PipelineReport
-{
+class PipelineReport {
 public:
     /// @param codeFolder where each pipeline's code is written (`DeviceReport::mCodeFolder`), or empty for
     ///        none.

@@ -12,15 +12,13 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 class RunRecord;
 
 /// What a stop asked for and what it came to, beside the frame it drew. Named for the reason `FrameContext` is:
 /// each is read by one claim and by nothing else, so one value carries them past `StopWriter::write`,
 /// which reads only the frame series. Borrowed and valid for one stop.
-struct StopFacts
-{
+struct StopFacts {
     /// Every measured frame's figures, which only the frame series reads.
     const FrameSamples& mSamples;
 

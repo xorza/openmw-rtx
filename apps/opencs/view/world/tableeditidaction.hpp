@@ -11,15 +11,12 @@
 
 class QTableView;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSVWorld
-{
-class TableEditIdAction : public QAction
-{
+namespace CSVWorld {
+class TableEditIdAction : public QAction {
     const QTableView& mTable;
     CSMWorld::Data& mData;
     CSMWorld::UniversalId mCurrentId;

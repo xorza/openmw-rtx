@@ -11,8 +11,7 @@
 
 #include "digestwords.hpp"
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
 inline constexpr bool sIsSpan = false;
 
@@ -23,8 +22,7 @@ inline constexpr bool sIsSpan<std::span<T, Extent>> = true;
 /// whole 128-bit state: each run is hashed with the state as its seed, so a digest of many runs
 /// needs no copy of them laid end to end, and nothing added early is narrowed on the way. The
 /// content keys, the shaders' digest, the SPIR-V digest and the harness all hash with this.
-class HashState
-{
+class HashState {
 public:
     /// Defined here and not in a source file, because the SPIR-V tools hash with it and link
     /// nothing of the core.

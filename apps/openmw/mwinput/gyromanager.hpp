@@ -2,10 +2,8 @@
 
 #include <array>
 
-namespace MWInput
-{
-class GyroManager
-{
+namespace MWInput {
+class GyroManager {
 public:
     void update(float dt, std::array<float, 3> values) const;
 

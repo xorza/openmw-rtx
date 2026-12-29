@@ -12,10 +12,8 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 const MWState::Character* findCharacter(std::string_view characterDir) {
     MWBase::StateManager* manager = MWBase::Environment::get().getStateManager();
     for (auto it = manager->characterBegin(); it != manager->characterEnd(); ++it) {

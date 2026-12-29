@@ -23,8 +23,7 @@
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 MouseManager::MouseManager(
     BindingsManager* bindingsManager,
     SDLUtil::InputWrapper* inputWrapper,

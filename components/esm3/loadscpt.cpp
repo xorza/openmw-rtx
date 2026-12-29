@@ -13,8 +13,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 template <Misc::SameAsWithoutCvref<Script::SCHD> T>
@@ -24,8 +23,7 @@ static void decompose(T&& v, const auto& f) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
+namespace {
 void loadVarNames(const Script::SCHD& header, std::vector<std::string>& varNames, ESMReader& esm) {
     std::uint32_t s = header.mStringTableSize;
 

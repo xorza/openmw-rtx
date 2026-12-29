@@ -3,10 +3,8 @@
 
 #include "object.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 // Lua number keys use packed doubles.
 static_assert(std::numeric_limits<double>::digits >= 53);
 
@@ -16,14 +14,7 @@ constexpr double packId(const ObjectId& id) {
     );
 }
 
-enum CacheSlot
-{
-    LocalObjects,
-    GlobalObjects,
-    LocalCells,
-    GlobalCells,
-    SlotCount
-};
+enum CacheSlot { LocalObjects, GlobalObjects, LocalCells, GlobalCells, SlotCount };
 
 // Registry-local keys avoid cross-state references.
 const char sSlotKeys[SlotCount] = {};

@@ -3,12 +3,10 @@
 #include <cstdint>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many entries arrived past the room of each table the world's mirror fills, ever: each a rehash on the
 /// frame it happened. Nought is what the rooms promise, and a harness's `rooms-held` names the table that grew.
-struct PastRoom
-{
+struct PastRoom {
     std::uint32_t mPlacements = 0;
     std::uint32_t mMeshes = 0;
     std::uint32_t mMaterials = 0;

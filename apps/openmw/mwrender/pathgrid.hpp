@@ -7,27 +7,22 @@
 
 #include <osg/ref_ptr>
 
-namespace ESM
-{
+namespace ESM {
 struct Pathgrid;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 } // namespace osg
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class CellStore;
 } // namespace MWWorld
 
-namespace MWRender
-{
-class Pathgrid
-{
+namespace MWRender {
+class Pathgrid {
     bool mPathgridEnabled = false;
 
     void togglePathgrid();

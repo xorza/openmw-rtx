@@ -8,12 +8,10 @@
 
 class QCheckBox;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class BoolSetting final : public TypedSetting<bool>
-{
+class BoolSetting final : public TypedSetting<bool> {
     Q_OBJECT
 
     std::string mTooltip;

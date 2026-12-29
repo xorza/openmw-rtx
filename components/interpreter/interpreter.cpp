@@ -10,10 +10,8 @@
 #include "opcodes.hpp"
 #include "program.hpp"
 
-namespace Interpreter
-{
-namespace
-{
+namespace Interpreter {
+namespace {
 [[noreturn]] void abortUnknownCode(std::int32_t segment, std::int32_t opcode) {
     const std::string error = std::format("unknown opcode {} in segment {}", opcode, segment);
     throw std::runtime_error(error);

@@ -2,22 +2,18 @@
 
 #include <components/lua/luastate.hpp>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class LuaState;
 class UserdataSerializer;
 } // namespace LuaUtil
 
-namespace MWLua
-{
+namespace MWLua {
 class LuaEvents;
 class LuaManager;
 class ObjectLists;
 
-struct Context
-{
-    enum Type
-    {
+struct Context {
+    enum Type {
         Menu,
         Global,
         Local,

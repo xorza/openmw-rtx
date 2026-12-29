@@ -8,8 +8,7 @@
 
 #include "operation.hpp"
 
-namespace
-{
+namespace {
 constexpr std::int32_t operationLineHeight = 36;
 }
 

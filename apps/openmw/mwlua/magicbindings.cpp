@@ -39,13 +39,10 @@
 #include "objectvariant.hpp"
 #include "recordstore.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 template <typename Store>
-struct ActorStore
-{
+struct ActorStore {
     using Collection = typename Store::Collection;
     using Iterator = typename Collection::const_iterator;
 
@@ -121,16 +118,13 @@ MWMechanics::ActiveSpells* ActorStore<MWMechanics::ActiveSpells>::getStore() con
     return &ptr.getClass().getCreatureStats(ptr).getActiveSpells();
 }
 
-namespace
-{
-struct ActiveEffect
-{
+namespace {
+struct ActiveEffect {
     MWMechanics::EffectKey key;
     MWMechanics::EffectParam param;
 };
 
-struct ActiveSpell
-{
+struct ActiveSpell {
     ObjectVariant mActor;
     MWMechanics::ActiveSpells::ActiveSpellParams mParams;
 };
@@ -144,24 +138,17 @@ using ActorActiveEffects = ActorStore<MWMechanics::MagicEffects>;
 using ActorActiveSpells = ActorStore<MWMechanics::ActiveSpells>;
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <typename T>
-struct is_automagical<MWLua::ActorStore<T>> : std::false_type
-{
-};
+struct is_automagical<MWLua::ActorStore<T>> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::ActiveSpell> : std::false_type
-{
-};
+struct is_automagical<MWLua::ActiveSpell> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 /// The id of the record `object` holds, which `is` has said it does: sol answers null only for nil.
 template <class Record>
 const ESM::RefId& idOf(const sol::object& object) {
@@ -465,8 +452,7 @@ sol::table initCoreMagicBindings(const Context& context) {
     return LuaUtil::makeReadOnly(magicApi);
 }
 
-namespace
-{
+namespace {
 // Override the effect's magnitude range and duration, keeping unspecified values.
 void applyEffectParams(ESM::ENAMstruct& effect, const sol::table& params) {
     effect.mMagnMin = params.get_or<std::int32_t>("magnitudeMin", effect.mMagnMin);

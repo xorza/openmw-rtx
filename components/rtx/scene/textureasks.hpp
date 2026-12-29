@@ -7,8 +7,7 @@
 
 #include "levelasks.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many levels a texture's asks name: every level a chain may hold (`sChainLevelsMost`), a 16384-square
 /// chain's fifteen and one past them.
 inline constexpr std::size_t sTextureLevels = sChainLevelsMost;

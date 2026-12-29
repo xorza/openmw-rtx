@@ -20,14 +20,12 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 struct FrameContext;
 struct FrameReport;
 } // namespace MWRender
 
-namespace RtxTool
-{
+namespace RtxTool {
 class RunRecord;
 class StopWriter;
 struct SessionRequest;
@@ -39,12 +37,10 @@ struct Stop;
 ///
 /// **Holds the run's instruments**, the card watch, perf's fifo and the scene digester, because
 /// each is a thread or a history that outlives a stop.
-class Measurer
-{
+class Measurer {
 public:
     /// What one frame came to for the stop.
-    enum class Verdict
-    {
+    enum class Verdict {
         Going,
         Ended,
 
@@ -151,8 +147,7 @@ private:
 
     /// What one stop has come to so far. `restart` rather than an assignment from a default,
     /// because the series are reserved once for the longest stop of the run.
-    struct Progress
-    {
+    struct Progress {
         /// Which frames are measured, and which span each closes.
         MeasureWindow mWindow;
 
@@ -173,8 +168,7 @@ private:
         /// comes back a frame or two after the frame it was traced as, and is numbered by that.
         /// Room for one on the device in each slot and one finished in each that the ring has
         /// not reported yet.
-        struct FilmFrame
-        {
+        struct FilmFrame {
             std::uint64_t mFrame = 0;
             std::uint32_t mNumber = 0;
         };

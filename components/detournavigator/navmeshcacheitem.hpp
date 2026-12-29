@@ -16,12 +16,10 @@
 
 struct dtMeshTile;
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 
-enum class UpdateNavMeshStatus : std::uint32_t
-{
+enum class UpdateNavMeshStatus : std::uint32_t {
     ignored = 0,
     removed = 1 << 0,
     added = 1 << 1,
@@ -39,8 +37,7 @@ inline bool isSuccess(UpdateNavMeshStatus value) {
 
 std::ostream& operator<<(std::ostream& stream, UpdateNavMeshStatus value);
 
-class UpdateNavMeshStatusBuilder
-{
+class UpdateNavMeshStatusBuilder {
 public:
     UpdateNavMeshStatusBuilder() = default;
 
@@ -102,8 +99,7 @@ private:
 
 const dtMeshTile* getTile(const dtNavMesh& navMesh, const TilePosition& position);
 
-class NavMeshCacheItem
-{
+class NavMeshCacheItem {
 public:
     explicit NavMeshCacheItem(std::size_t generation, const Settings& settings);
 
@@ -145,8 +141,7 @@ public:
     }
 
 private:
-    struct Tile
-    {
+    struct Tile {
         Version mVersion;
         NavMeshTilesCache::Value mCached;
         NavMeshData mData;

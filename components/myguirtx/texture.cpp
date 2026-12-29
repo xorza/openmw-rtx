@@ -16,10 +16,8 @@
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MyGUIRtx
-{
-namespace
-{
+namespace MyGUIRtx {
+namespace {
 std::size_t elementsOf(MyGUI::PixelFormat format) {
     switch (format.getValue()) {
         case MyGUI::PixelFormat::L8:

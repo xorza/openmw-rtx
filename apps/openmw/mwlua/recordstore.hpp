@@ -21,18 +21,14 @@
 #include "context.hpp"
 #include "object.hpp"
 
-namespace sol
-{
+namespace sol {
 // Ensure sol does not try to create the automatic Container or usertype bindings for Store.
 // They include write operations and we want the store to be read-only.
 template <typename T>
-struct is_automagical<typename MWWorld::Store<T>> : std::false_type
-{
-};
+struct is_automagical<typename MWWorld::Store<T>> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 template <class StoreT, class T>
 void addRecordStoreType(sol::state_view lua, const std::string& recordName) {
     sol::usertype<StoreT> storeT = lua.new_usertype<StoreT>(recordName + "WorldStore");

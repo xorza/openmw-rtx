@@ -28,10 +28,8 @@
 
 #include "offscreen.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// Every page the launcher and the wizard are built from.
 std::vector<std::filesystem::path> pages() {
     std::vector<std::filesystem::path> found;

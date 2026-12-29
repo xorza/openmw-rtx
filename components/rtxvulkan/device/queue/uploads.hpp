@@ -11,8 +11,7 @@
 
 #include "batch.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Appends `run` to `into`, as part of the last run where it carries that run on in both what it
 /// is written from and where it lands, and nothing for a run of no bytes.
 void appendRun(std::vector<CopyRun>& into, const CopyRun& run);
@@ -29,8 +28,7 @@ void appendRowRuns(std::span<const std::uint32_t> rows, VkDeviceSize stride, std
 ///
 /// **What a write is read by is recorded after `order`**: into `batch` itself, or into a
 /// recording `batch` is deferred ahead of (`Batch::defer`), which the pool submits first.
-class Uploads
-{
+class Uploads {
 public:
     explicit Uploads(Batch& batch)
         : mBatch(batch) {}

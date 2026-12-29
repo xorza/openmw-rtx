@@ -22,12 +22,10 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
 
-namespace
-{
+namespace {
 constexpr float kEps = 1e-5f;
 
-struct Decomposed
-{
+struct Decomposed {
     glm::vec3 mScale;
     glm::quat mRotation;
     glm::vec3 mTranslation;

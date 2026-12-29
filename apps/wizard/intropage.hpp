@@ -6,12 +6,10 @@
 
 #include "ui_intropage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class IntroPage : public QWizardPage, private Ui::IntroPage
-{
+class IntroPage : public QWizardPage, private Ui::IntroPage {
     Q_OBJECT
 public:
     explicit IntroPage(QWidget* parent);

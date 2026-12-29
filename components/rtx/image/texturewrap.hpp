@@ -3,15 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How a texture is addressed past its edges, along `s` and along `t`, as the content file
 /// states it on the texture and not on the image. Two bits, because the four combinations are
 /// what a sampler is made for; `Repeat` is what nearly everything states, and `Clamp` is what
 /// every banner, flag, tapestry and torch flame in the game states, so that its sheet's edge
 /// stops at the edge rather than bleeding the opposite one through the filter.
-enum class TextureWrap : std::uint8_t
-{
+enum class TextureWrap : std::uint8_t {
     Repeat = 0,
     ClampS = 1,
     ClampT = 2,

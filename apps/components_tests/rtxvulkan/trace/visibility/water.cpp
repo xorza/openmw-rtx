@@ -38,10 +38,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What the centre pixel must read over `depth` units of flat water with a bed under it.
 ///
 /// The bed is the tests' grey, an albedo of 0.5, and **the water is crossed twice**: the sun

@@ -7,8 +7,7 @@
 #include <components/esm4/loadland.hpp>
 #include <components/misc/constants.hpp>
 
-namespace
-{
+namespace {
 constexpr std::uint16_t textures[ESM::LandRecordData::sLandNumTextures]{ 0 };
 
 std::unique_ptr<const ESM::LandRecordData> loadData(const ESM::Land& land, std::int32_t loadFlags) {
@@ -18,8 +17,7 @@ std::unique_ptr<const ESM::LandRecordData> loadData(const ESM::Land& land, std::
 }
 } // namespace
 
-namespace ESM
-{
+namespace ESM {
 LandData::LandData() = default;
 }
 
@@ -76,7 +74,6 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
     }
 }
 
-namespace ESM
-{
+namespace ESM {
 LandData::~LandData() = default;
 }

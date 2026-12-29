@@ -9,8 +9,7 @@
 #include "mathopcodes.hpp"
 #include "miscopcodes.hpp"
 
-namespace Interpreter
-{
+namespace Interpreter {
 void installOpcodes(Interpreter& interpreter) {
     // generic
     interpreter.installSegment0<OpPushInt>(0);

@@ -9,10 +9,8 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/shaders/shared/medium.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Simpson's rule over `[0, length]` in double, at enough intervals that its own error is
 /// under any tolerance below.
 double integral(const std::function<double(double)>& integrand, double length) {

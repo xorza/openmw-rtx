@@ -12,8 +12,7 @@
 #include "colour.hpp"
 #include "colourblock.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 bool readsColour(const TextureData& texture) {
     return !texture.mBytes.empty() && !texture.mLevels.empty() && colourReadOf(texture.mFormat) != ColourRead::None;
 }
@@ -38,8 +37,7 @@ osg::Vec3f texelAt(const TextureData& texture, const MipLevel& level, std::uint3
     return block.mPalette[block.indexAt(std::size_t{ y % 4 } * 4 + x % 4)];
 }
 
-namespace
-{
+namespace {
 /// `walkBand` into a band of `level.mWidth` texels a row, each colour handed through `turn`.
 template <class Turn>
 void readBand(

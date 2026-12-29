@@ -6,13 +6,11 @@
 #include <tuple>
 #include <variant>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-enum VarType
-{
+enum VarType {
     VT_Unknown = 0,
     VT_None,
     VT_Short, // stored as a float, kinda
@@ -22,14 +20,12 @@ enum VarType
     VT_String
 };
 
-class Variant
-{
+class Variant {
     VarType mType;
     std::variant<std::monostate, std::int32_t, float, std::string> mData;
 
 public:
-    enum Format
-    {
+    enum Format {
         Format_Global,
         Format_Gmst,
         Format_Info,

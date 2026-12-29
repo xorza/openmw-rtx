@@ -14,10 +14,8 @@
 
 #include "valueinterpolator.hpp"
 
-namespace NifOsg
-{
-class PathInterpolator
-{
+namespace NifOsg {
+class PathInterpolator {
 public:
     PathInterpolator() = default;
     explicit PathInterpolator(const Nif::NiPathController& controller);

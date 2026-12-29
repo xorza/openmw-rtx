@@ -12,18 +12,15 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 class PushButton;
 
 ///< \brief Multi-Toggle tool
-class SceneToolToggle : public SceneTool
-{
+class SceneToolToggle : public SceneTool {
     Q_OBJECT
 
-    struct ButtonDesc
-    {
+    struct ButtonDesc {
         std::uint32_t mMask{};
         std::string mSmallIcon;
         QString mName;

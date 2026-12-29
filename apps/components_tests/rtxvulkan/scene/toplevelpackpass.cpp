@@ -20,13 +20,9 @@
 #include <components/rtxvulkan/scene/toplevelpackpass.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxTopLevelPackPassTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxTopLevelPackPassTest : Testing::DeviceTest {};
 
 /// **The rows that place an instance, packed in slot order, and no others.** 700 rows by slot, of which slots
 /// 0, 255, 256, 300, 511, 512 and 699 place one: the first and last row of a block, the first of the next and

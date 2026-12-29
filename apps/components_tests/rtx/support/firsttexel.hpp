@@ -9,8 +9,7 @@
 
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// One texel's four bytes, in the order its format stores them.
 using Texel = std::array<std::uint8_t, 4>;
 

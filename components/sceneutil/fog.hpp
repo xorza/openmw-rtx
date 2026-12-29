@@ -2,14 +2,12 @@
 
 #include <osg/StateAttribute>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 class Vec4f;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void setFogEnd(osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 

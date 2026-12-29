@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/device/memory/largestowed.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The largest figure any owner owes, and not their sum**: owners of 64, 128 and 32 leave 128; the 128 owing
 /// 16 instead leaves 64; two owners of one figure stand apart, so one taking its figure back leaves the
 /// other's; and every owner owing nothing leaves nought.

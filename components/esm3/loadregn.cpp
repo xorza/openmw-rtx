@@ -8,8 +8,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace
-{
+namespace {
 const std::array<ESM::RefId, 10> sWeatherIds = {
     ESM::StringRefId("Clear"),
     ESM::StringRefId("Cloudy"),
@@ -24,10 +23,8 @@ const std::array<ESM::RefId, 10> sWeatherIds = {
 };
 }
 
-namespace ESM
-{
-namespace Weather
-{
+namespace ESM {
+namespace Weather {
 std::int32_t refIdToIndex(ESM::RefId id) {
     for (std::size_t i = 0; i < sWeatherIds.size(); ++i) {
         if (id == sWeatherIds[i]) {

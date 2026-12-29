@@ -7,8 +7,7 @@
 #include <osgUtil/RenderStage>
 #include <osgUtil/StateGraph>
 
-namespace Rtx
-{
+namespace Rtx {
 PoseCull::PoseCull() {
     setCullingMode(osg::CullSettings::NO_CULLING);
     setStateGraph(new osgUtil::StateGraph);

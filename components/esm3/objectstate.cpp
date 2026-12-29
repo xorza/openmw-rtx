@@ -8,8 +8,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void ObjectState::load(ESMReader& esm) {
     mVersion = esm.getFormatVersion();

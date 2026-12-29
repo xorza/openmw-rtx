@@ -44,13 +44,11 @@
 
 #include "filestamps.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One thread that walks models and makes chains: the cell reader's walk, whose content makes the chains
 /// as well, the scratch a model and a chain are read into, what its walk claimed and met, and the
 /// thread, last.
-struct ContentPreparation::Hand
-{
+struct ContentPreparation::Hand {
     explicit Hand(ContentStore::Store& store)
         : mContent(&store)
         , mWalk(nullptr) {}
@@ -83,8 +81,7 @@ struct ContentPreparation::Hand
     std::jthread mWorker;
 };
 
-namespace
-{
+namespace {
 /// Whether `image` is a file's of its own, which a walk that read it stands or falls with: one a model
 /// carries inside it is its model's file's, which the model's stamp stands for.
 bool standsInAFile(const osg::Image& image) {

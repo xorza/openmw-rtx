@@ -6,13 +6,11 @@ class QMouseEvent;
 class QObject;
 class QPoint;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 
 ///< \brief Tool base class
-class SceneTool : public PushButton
-{
+class SceneTool : public PushButton {
     Q_OBJECT
 
 public:

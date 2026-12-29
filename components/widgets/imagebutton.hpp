@@ -4,14 +4,12 @@
 
 #include <MyGUI_ImageBox.h>
 
-namespace Gui
-{
+namespace Gui {
 
 /**
  * @brief allows using different image textures depending on the button state
  */
-class ImageButton final : public MyGUI::ImageBox
-{
+class ImageButton final : public MyGUI::ImageBox {
     MYGUI_RTTI_DERIVED(ImageButton)
 
 public:

@@ -11,10 +11,8 @@
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sSize = Shaders::SPECULAR_TABLE_SIZE;
 
 /// How many half vectors a node averages. Drawn from the normals the eye can see, so what is

@@ -6,10 +6,8 @@
 
 #include "reader.hpp"
 
-namespace ESM4
-{
-namespace
-{
+namespace ESM4 {
+namespace {
 GameSetting::Data readData(ESM::FormId formId, std::string_view editorId, Reader& reader) {
     if (editorId.empty()) {
         reader.skipSubRecordData();

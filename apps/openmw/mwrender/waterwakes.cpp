@@ -8,8 +8,7 @@
 
 #include "ripplerules.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 void WaterWakes::add(const MWWorld::Ptr& actor) {
     if (std::ranges::find(mActors, MWWorld::ConstPtr(actor)) == mActors.end()) {
         mActors.emplace_back(actor);

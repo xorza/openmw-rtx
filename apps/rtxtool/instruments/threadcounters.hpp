@@ -6,13 +6,11 @@
 #include <string>
 #include <string_view>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What the processor counted of one thread through a place's measured frames: it says which state a leg's host
 /// rows ran in. Six legs of one build read walk medians of 1.02 to 1.53 ms at a steady clock, and the misses per
 /// thousand instructions moved with them (3.14 to 4.75): a heap laid out worse in one process than another.
-struct ThreadCounts
-{
+struct ThreadCounts {
     std::uint64_t mCycles = 0;
     std::uint64_t mInstructions = 0;
 
@@ -46,8 +44,7 @@ struct ThreadCounts
 /// What one group of counters read of a thread over a window: its counts, how long the
 /// processor counted it, how long it was enabled for the thread, and whether it is the group of
 /// a part's efficiency cores.
-struct GroupCounts
-{
+struct GroupCounts {
     std::uint64_t mCycles = 0;
     std::uint64_t mInstructions = 0;
     std::uint64_t mCacheMisses = 0;
@@ -65,8 +62,7 @@ ThreadCounts countsOf(std::span<const GroupCounts> groups, bool kernelCounted, b
 /// Counters on the thread that makes them, started and stopped around a place's measured frames. The frame
 /// thread alone: its rows are what the report reads as the host's, and a counter per thread would add each
 /// loader's to the walk's.
-class ThreadCounters
-{
+class ThreadCounters {
 public:
     /// Opens the counters on the calling thread, stopped. Where the system has none or refuses
     /// them, every count says why.

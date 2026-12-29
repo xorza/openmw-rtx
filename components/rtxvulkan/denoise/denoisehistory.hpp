@@ -16,14 +16,12 @@
 
 #include "temporalturns.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// Every image one camera's denoisers keep, named once: the table in `denoisehistory.cpp` gives
 /// each its format, its role, its grid and the filter it belongs to.
-enum class DenoiseImage : std::uint8_t
-{
+enum class DenoiseImage : std::uint8_t {
     Colour,
     Moments,
     Blended,
@@ -62,8 +60,7 @@ inline constexpr std::size_t sDenoiseImages = static_cast<std::size_t>(DenoiseIm
 /// lamps', `CHANNEL_LAMPED`. Each has a history of its own, and the composite scales each light
 /// by its own field. Numbered as the passes are told (`SHADOW_FIELD_SKY`), which seeds each
 /// field's rounding apart.
-enum class ShadowField : std::uint8_t
-{
+enum class ShadowField : std::uint8_t {
     Sky = Shaders::SHADOW_FIELD_SKY,
     Lamps = Shaders::SHADOW_FIELD_LAMPS,
 };
@@ -79,8 +76,7 @@ inline constexpr std::size_t sShadowFields = static_cast<std::size_t>(ShadowFiel
 /// is fresh, what it would have read) is discarded in one barrier ahead of every pass, and the table
 /// checks each image's format against its role: a history read back into its own blend is never
 /// stored in a format whose store may round toward nought (`Shaders::mayRoundTowardNought`).
-class DenoiseHistory
-{
+class DenoiseHistory {
 public:
     /// The images are the frame's targets, as the chain's are. Where `past` drops what a trace
     /// leaves, a pair is one image, which a frame both reads as last frame's and writes,
@@ -134,8 +130,7 @@ public:
     /// The accumulator's and the wavelet's images: the histories the accumulator reads and
     /// writes, the blend it hands the cascade, and the narrow image its later levels ping-pong
     /// through with the blend.
-    struct AccumulateImages
-    {
+    struct AccumulateImages {
         const Image& mMomentsBefore;
 
         /// Read by the accumulator as last frame's and written by the cascade's first level — SVGF's
@@ -177,8 +172,7 @@ public:
     /// first filter level writes the history the next frame's temporal pass reads, the second
     /// writes the scratch again — where a cleared tile keeps the temporal pass's exact value —
     /// and the third writes what the composite reads.
-    struct ShadowImages
-    {
+    struct ShadowImages {
         const Image& mMomentsBefore;
         const Image& mMoments;
         const Image& mHistory;
@@ -206,8 +200,7 @@ public:
     /// and its frame count, the last frame's and this one's; and the fast mean
     /// (`HISTORY_CLAMP_FAST`), which the filter reads as last frame's and the clamp writes, and the
     /// filter's blend of it, which the clamp reads at a pixel's neighbours as it writes the pixel's.
-    struct LayerImages
-    {
+    struct LayerImages {
         const Image& mMeanBefore;
         const Image& mMean;
         const Image& mFast;

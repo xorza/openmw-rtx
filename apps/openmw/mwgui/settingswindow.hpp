@@ -10,15 +10,12 @@
 
 #include "windowbase.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 }
 
-namespace MWGui
-{
-class SettingsWindow : public WindowBase
-{
+namespace MWGui {
+class SettingsWindow : public WindowBase {
 public:
     /// @param renderer asked what it offers the player, and outlives the window.
     SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer);

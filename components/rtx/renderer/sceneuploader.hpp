@@ -10,17 +10,14 @@
 #include "framespend.hpp"
 #include "sceneholder.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CompositeQueue;
 class SceneDesc;
 class TextureFeed;
 
 /// What handing a mirrored scene to a renderer came to.
-struct SceneUpload
-{
-    enum class Kind
-    {
+struct SceneUpload {
+    enum class Kind {
         /// Nothing arrived: what residency issued was done and the slots that moved had their transforms
         /// rewritten.
         Placed,
@@ -46,8 +43,7 @@ struct SceneUpload
 };
 
 /// What one hand-over is of.
-struct SceneHanding
-{
+struct SceneHanding {
     /// Which of the renderer's scenes. A doll takes the same branches a cell does: a slider drag redraws the
     /// same subject sixty times a second.
     SceneSlot mSlot;

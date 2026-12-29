@@ -40,13 +40,11 @@
 #include "cellcommon.hpp"
 #include "grid.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct World
-{
+struct World {
     enum WorldFlags // TES4                 TES5
     { // -------------------- -----------------
         WLD_Small = 0x01, // Small World          Small World
@@ -59,8 +57,7 @@ struct World
         WLD_NoGrass = 0x80 //                      No Grass
     };
 
-    enum UseFlags
-    {
+    enum UseFlags {
         UseFlag_Land = 0x01,
         UseFlag_LOD = 0x02,
         UseFlag_Map = 0x04,
@@ -72,8 +69,7 @@ struct World
     };
 
     // Map size struct, either 16 (old format) or 28 (new format) byte structure
-    struct Map
-    {
+    struct Map {
         std::uint32_t width; // usable width of the map
         std::uint32_t height; // usable height of the map
         std::int16_t NWcellX;

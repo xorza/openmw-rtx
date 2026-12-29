@@ -5,11 +5,9 @@
 
 #include "ptr.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 /// \brief Abstract base for actions
-class Action
-{
+class Action {
     ESM::RefId mSoundId;
     bool mKeepSound;
     float mSoundOffset = 0;

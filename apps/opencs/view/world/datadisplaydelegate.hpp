@@ -13,46 +13,35 @@ class QObject;
 class QPainter;
 class QPixmap;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 
-struct Icon
-{
+struct Icon {
     std::int32_t mValue{};
     QIcon mIcon;
     QString mName;
 };
 
-class DataDisplayDelegate : public EnumDelegate
-{
+class DataDisplayDelegate : public EnumDelegate {
     Q_OBJECT
 public:
     using IconList = std::vector<Icon>;
     using ValueList = std::vector<std::pair<std::int32_t, QString>>;
 
 protected:
-    enum DisplayMode
-    {
-        Mode_TextOnly,
-        Mode_IconOnly,
-        Mode_IconAndText
-    };
+    enum DisplayMode { Mode_TextOnly, Mode_IconOnly, Mode_IconAndText };
 
     DisplayMode mDisplayMode = Mode_TextOnly;
     IconList mIcons;
@@ -105,8 +94,7 @@ private:
     void settingChanged(const CSMPrefs::Setting* setting) override;
 };
 
-class DataDisplayDelegateFactory : public EnumDelegateFactory
-{
+class DataDisplayDelegateFactory : public EnumDelegateFactory {
 protected:
     DataDisplayDelegate::IconList mIcons;
 

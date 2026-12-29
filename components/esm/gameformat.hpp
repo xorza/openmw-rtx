@@ -7,10 +7,8 @@
 
 #include "common.hpp"
 
-namespace ESM
-{
-enum class GameFormat
-{
+namespace ESM {
+enum class GameFormat {
     Unknown,
     TES3,
     TES4,

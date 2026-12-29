@@ -9,8 +9,7 @@
 #include "esmwriter.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
+namespace ESM {
 ESM::RefId& Faction::FADTstruct::getSkill(std::size_t index, bool) {
     return mSkills.at(index);
 }

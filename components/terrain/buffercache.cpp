@@ -8,8 +8,7 @@
 
 #include "defs.hpp"
 
-namespace
-{
+namespace {
 
 template <typename IndexArrayType>
 osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_t verts) {
@@ -171,8 +170,7 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
 
 } // namespace
 
-namespace Terrain
-{
+namespace Terrain {
 
 osg::ref_ptr<osg::Vec2Array> BufferCache::getUVBuffer(std::uint32_t numVerts) {
     std::scoped_lock lock(mUvBufferMutex);

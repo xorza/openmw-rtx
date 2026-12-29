@@ -16,13 +16,11 @@
 #include "residencyop.hpp"
 #include "texturefeed.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// What a mesh's structure is, as a device prices its first build.
-struct StructureShape
-{
+struct StructureShape {
     std::uint32_t mTriangles = 0;
     std::uint32_t mVertices = 0;
 
@@ -33,8 +31,7 @@ struct StructureShape
 };
 
 /// What a device charges for one resource: its bytes, and the alignment its range starts at.
-struct ContentPrice
-{
+struct ContentPrice {
     std::uint64_t mBytes = 0;
     std::uint64_t mAlignment = 1;
 
@@ -42,8 +39,7 @@ struct ContentPrice
 };
 
 /// A loose structure's size once made tight, as the device answered it.
-struct TightSize
-{
+struct TightSize {
     SceneSlot mScene;
     MeshIndex mMesh = sNoRow;
     std::uint32_t mGeneration = 0;
@@ -53,8 +49,7 @@ struct TightSize
 };
 
 /// What the device finished and what it found since the frame before was opened.
-struct DeviceEvents
-{
+struct DeviceEvents {
     /// Every submit up to it is done reading.
     DeviceEpoch mFinished;
     std::vector<TightSize> mTightSizes;
@@ -71,8 +66,7 @@ struct DeviceEvents
 };
 
 /// What content may take of the device this frame (`docs/architecture.md`, "The arena's cap").
-struct ContentBudget
-{
+struct ContentBudget {
     std::uint64_t mCapBytes = 0;
 };
 
@@ -80,8 +74,7 @@ struct ContentBudget
 /// and what it found, stands what an operation names in the slot it names, and acquires and releases blocks. The
 /// core keeps every slot (`SlotLedger`) and every decision (`Residency`), so a device that is no card keeps the
 /// same contract and the policy is tested with none (`NullDevice`).
-class ResidencyDevice
-{
+class ResidencyDevice {
 public:
     /// Which arena each kind stands in, read once as the layout is made.
     virtual ArenaIndex arenaOf(SlotKind kind) const = 0;

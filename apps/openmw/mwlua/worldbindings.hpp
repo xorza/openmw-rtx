@@ -2,8 +2,7 @@
 
 #include <sol/forward.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initWorldPackage(const Context& context);

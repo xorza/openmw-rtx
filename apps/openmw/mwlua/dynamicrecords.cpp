@@ -2,10 +2,8 @@
 
 #include <cstdint>
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 // Registry keys: addresses, so they can't collide with anything else in the registry.
 const char sDynamicRecordsKey = 0;
 const char sExpiredRecordMetatableKey = 0;

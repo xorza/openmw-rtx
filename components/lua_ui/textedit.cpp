@@ -5,8 +5,7 @@
 
 #include "alignment.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 void LuaTextEdit::initialize() {
     mEditBox = createWidget<MyGUI::EditBox>("LuaTextEdit", MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default);
     mEditBox->eventEditTextChange += MyGUI::newDelegate(this, &LuaTextEdit::textChange);

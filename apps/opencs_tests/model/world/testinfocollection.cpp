@@ -13,8 +13,7 @@
 #include <components/esm3/loaddial.hpp>
 #include <components/esm3/loadinfo.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 static std::ostream& operator<<(std::ostream& stream, const Record<Info>* value) {
@@ -23,12 +22,10 @@ static std::ostream& operator<<(std::ostream& stream, const Record<Info>* value)
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
+namespace {
 using namespace ::testing;
 
-struct DialInfoData
-{
+struct DialInfoData {
     ESM::DialInfo mValue;
     bool mDeleted = false;
 
@@ -36,8 +33,7 @@ struct DialInfoData
 };
 
 template <class T>
-struct DialogueData
-{
+struct DialogueData {
     ESM::Dialogue mDialogue;
     std::vector<T> mInfos;
 };

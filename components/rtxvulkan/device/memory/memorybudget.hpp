@@ -10,16 +10,14 @@
 #include "contentcap.hpp"
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What the device's thread decides of the video heap**: the limit a run holds it to, the bound the host's
 /// sampler holds it to, what the frame reserves and what stands for it outside the allocator, and from them the
 /// content arena's cap. Apart from the allocator, which every thread takes memory from: these are written once a
 /// frame or a change of mode and read by nothing off the device's thread, which each member asserts. What another
 /// thread needs of them, the arena's refusing a block past the limit, the allocator keeps as one atomic
 /// (`MemoryAllocator::setBlockLimit`).
-class MemoryBudget
-{
+class MemoryBudget {
 public:
     explicit MemoryBudget(MemoryAllocator& allocator)
         : mAllocator(allocator) {}

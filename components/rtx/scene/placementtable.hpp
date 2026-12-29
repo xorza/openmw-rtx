@@ -14,12 +14,10 @@
 #include "sceneroom.hpp"
 #include "worldtransform.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A slot's place in one list of slots threaded through the table, doubly linked so a drop
 /// leaves it in constant time.
-struct PlacementLinks
-{
+struct PlacementLinks {
     PlacementIndex mNext = sNoRow;
     PlacementIndex mPrevious = sNoRow;
 };
@@ -27,8 +25,7 @@ struct PlacementLinks
 /// One slot of the table: the placement, and everything the table knows about the slot beside
 /// it. One row and not a row with arrays beside it, so nothing can fall out of step with the
 /// slot it describes.
-struct PlacementRow
-{
+struct PlacementRow {
     MeshInstance mInstance;
 
     /// Where the slot stood before the last `advance`, which is what a motion vector is the
@@ -62,8 +59,7 @@ struct PlacementRow
 /// by its material's traversal facts, its class and its opacity, all of which this table is the
 /// last to see; a backend that recounted from the rows it was handed needed a second flag per
 /// row to take a departed row's share back.
-class PlacementTable
-{
+class PlacementTable {
 public:
     /// Room for `room`'s placements in the rows and the sets beside them, and for its meshes and
     /// materials in the lists keyed on them, so no arrival up to the room moves a row.

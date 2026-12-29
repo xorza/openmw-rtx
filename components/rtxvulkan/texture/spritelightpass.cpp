@@ -8,10 +8,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/spritelight.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The source in, one level of the bake out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPRITE_LIGHT_BINDINGS> sBindings{
     computeBinding(Shaders::SPRITE_LIGHT_BIND_SOURCE, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE),

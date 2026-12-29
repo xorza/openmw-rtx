@@ -9,16 +9,13 @@
 
 #include <components/misc/endianness.hpp>
 
-namespace Serialization
-{
-struct NotEnoughData : std::runtime_error
-{
+namespace Serialization {
+struct NotEnoughData : std::runtime_error {
     NotEnoughData()
         : std::runtime_error("Not enough data") {}
 };
 
-class BinaryReader
-{
+class BinaryReader {
 public:
     explicit BinaryReader(const std::byte* pos, const std::byte* end)
         : mPos(pos)

@@ -9,12 +9,9 @@
 #include <apps/opencs/model/world/refidcollection.hpp>
 #include <components/esm3/loadmgef.hpp>
 
-namespace CSMWorld
-{
-namespace
-{
-struct RefIdCollectionColumnsTest : public ::testing::Test
-{
+namespace CSMWorld {
+namespace {
+struct RefIdCollectionColumnsTest : public ::testing::Test {
     IdCollection<ESM::MagicEffect> mMagicEffects;
     RefIdCollection mCollection{ mMagicEffects };
 

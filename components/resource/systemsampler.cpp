@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace Resource
-{
+namespace Resource {
 SystemSampler::SystemSampler(Sources sources)
     : mSources(std::move(sources)) {}
 

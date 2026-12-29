@@ -34,8 +34,7 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
     assert(ownTimeScale > 0.0f && "a session that started under a stopped clock has no speed of its own");
     *this = CameraDriver{};

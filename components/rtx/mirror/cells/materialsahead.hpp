@@ -15,13 +15,11 @@
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/threads/ownedby.hpp>
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneAdopter;
 class SceneDesc;
 class TemplateWalk;
@@ -49,13 +47,11 @@ struct ThreadContent;
 /// **Every list has its bound**: the models read and not yet adopted, past which one told is dropped and counted;
 /// the materials adopted a walk; the models held, past which those told longest ago are let go of, so nothing
 /// asks the game when a preload ended.
-class MaterialsAhead
-{
+class MaterialsAhead {
 public:
     /// What a model is read under, as the frame's walk reads its clone: the state set every reference of the world
     /// stands under, the walk's mask, and the content store the reading thread reaches.
-    struct World
-    {
+    struct World {
         osg::ref_ptr<const osg::StateSet> mAbove;
         osg::Node::NodeMask mMask = 0;
         ContentStore::Store* mStore = nullptr;
@@ -102,8 +98,7 @@ public:
     void release(SceneAdopter& into);
 
     /// What it holds and what it dropped, for a report and a test.
-    struct Counts
-    {
+    struct Counts {
         std::uint32_t mModelsHeld = 0;
         std::uint32_t mMaterialsHeld = 0;
         std::uint32_t mModelsWaiting = 0;
@@ -117,8 +112,7 @@ public:
 private:
     /// One material held ahead: the key the resolver holds it under, and the scene's hold and ask on its row,
     /// both empty where the table had no room for it.
-    struct HeldMaterial
-    {
+    struct HeldMaterial {
         const osg::StateSet* mKey = nullptr;
         MaterialHold mHidden;
         MaterialAsk mAsked;
@@ -126,15 +120,13 @@ private:
 
     /// One model held: its template, whose state sets its materials are keyed on, and what they were adopted as.
     /// What was read of it went back for the next read as it was adopted.
-    struct HeldModel
-    {
+    struct HeldModel {
         osg::ref_ptr<const osg::Node> mTemplate;
         std::vector<HeldMaterial> mMaterials;
     };
 
     /// Where a held model stands in `mHeld`, by its template, and when it was last told.
-    struct Indexed
-    {
+    struct Indexed {
         const osg::Node* mModel = nullptr;
         std::uint32_t mSlot = 0;
         std::uint64_t mTold = 0;

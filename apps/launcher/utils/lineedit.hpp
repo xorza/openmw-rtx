@@ -15,8 +15,7 @@
 
 class QToolButton;
 
-class LineEdit : public QLineEdit
-{
+class LineEdit : public QLineEdit {
     Q_OBJECT
 
     QString mPlaceholderText;

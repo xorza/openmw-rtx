@@ -3,13 +3,11 @@
 #include <cstdint>
 #include <vector>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct FogTexture
-{
+struct FogTexture {
     std::int32_t mX{}, mY{}; // Only used for interior cells
     std::vector<char> mImageData;
 
@@ -21,13 +19,11 @@ struct FogTexture
 
 // format 0, saved games only
 // Fog of war state
-struct FogState
-{
+struct FogState {
     // Only used for interior cells
     float mNorthMarkerAngle{};
 
-    struct Bounds
-    {
+    struct Bounds {
         float mMinX;
         float mMinY;
         float mMaxX;

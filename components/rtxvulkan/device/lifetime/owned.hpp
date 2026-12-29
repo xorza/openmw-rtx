@@ -10,12 +10,10 @@
 
 #include "graveyard.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Ends a handle through a graveyard, which knows the device it is made on.
 template <class Handle, auto& Destroy>
-struct Buried
-{
+struct Buried {
     /// Implicit, so an owner is made from the graveyard its handle ends in.
     // A graveyard converts to the burial its handles wait in.
     // NOLINTNEXTLINE(google-explicit-constructor)

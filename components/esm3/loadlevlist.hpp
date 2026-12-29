@@ -8,8 +8,7 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -22,15 +21,13 @@ class ESMWriter;
  * several files.
  */
 
-struct LevelledListBase
-{
+struct LevelledListBase {
     std::int32_t mFlags{};
     std::uint8_t mChanceNone{}; // Chance that none are selected (0-100)
     std::uint32_t mRecordFlags{};
     RefId mId;
 
-    struct LevelItem
-    {
+    struct LevelItem {
         RefId mId;
         std::uint16_t mLevel{};
     };
@@ -47,15 +44,13 @@ struct LevelledListBase
 // Records are brace-initialized aggregates, whose construction must reach this base's.
 template <class Base>
 // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
-struct CustomLevelledListBase : LevelledListBase
-{
+struct CustomLevelledListBase : LevelledListBase {
     void load(ESMReader& esm, bool& isDeleted) { LevelledListBase::load(esm, Base::sRecName, isDeleted); }
 
     void save(ESMWriter& esm, bool isDeleted = false) const { LevelledListBase::save(esm, Base::sRecName, isDeleted); }
 };
 
-struct CreatureLevList : CustomLevelledListBase<CreatureLevList>
-{
+struct CreatureLevList : CustomLevelledListBase<CreatureLevList> {
     /// Record name used to read references.
     static constexpr NAME sRecName{ "CNAM" };
     static constexpr RecNameInts sRecordId = RecNameInts::REC_LEVC;
@@ -63,8 +58,7 @@ struct CreatureLevList : CustomLevelledListBase<CreatureLevList>
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "CreatureLevList"; }
 
-    enum Flags
-    {
+    enum Flags {
 
         AllLevels = 0x01 // Calculate from all levels <= player
                          // level, not just the closest below
@@ -72,8 +66,7 @@ struct CreatureLevList : CustomLevelledListBase<CreatureLevList>
     };
 };
 
-struct ItemLevList : CustomLevelledListBase<ItemLevList>
-{
+struct ItemLevList : CustomLevelledListBase<ItemLevList> {
     /// Record name used to read references.
     static constexpr NAME sRecName{ "INAM" };
     static constexpr RecNameInts sRecordId = RecNameInts::REC_LEVI;
@@ -81,8 +74,7 @@ struct ItemLevList : CustomLevelledListBase<ItemLevList>
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "ItemLevList"; }
 
-    enum Flags
-    {
+    enum Flags {
 
         Each = 0x01, // Select a new item each time this
                      // list is instantiated, instead of

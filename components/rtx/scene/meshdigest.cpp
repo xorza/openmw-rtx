@@ -15,13 +15,10 @@
 
 #include "mesharrivals.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One corner of a triangle, as the picture sees it.
-struct Corner
-{
+struct Corner {
     osg::Vec3f mPosition;
     std::uint32_t mNormal = 0;
     osg::Vec2f mTexCoord;

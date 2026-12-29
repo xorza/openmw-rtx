@@ -13,14 +13,12 @@
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/misc/result.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 
 /// What two renderings of one picture came to: a magnitude and not a verdict, because "worst 2 of
 /// 255 on 5% of the pixels" is a rounding difference and "worst 37 on 20%" is a bug. `rayAt` is
 /// `precise` so that the driver's second compile of the trace pipeline cannot be the difference.
-struct FrameDifference
-{
+struct FrameDifference {
     /// The two are not the same size, so there is nothing to subtract. Also what a missing or
     /// unreadable reference reads as.
     bool mMismatched = false;
@@ -51,8 +49,7 @@ FrameDifference compareFrames(const PngImage& before, const PngImage& after);
 inline constexpr std::uint32_t sDenoiserNoiseLevels = 1;
 
 /// What a picture of a run is held to against the same picture of its reference.
-enum class PictureRule
-{
+enum class PictureRule {
     /// The wavelet put it together — a doll, a map tile, a frame denoised and not upscaled:
     /// within `sDenoiserNoiseLevels` is the card's, and past it a difference.
     Denoised,
@@ -63,8 +60,7 @@ enum class PictureRule
 };
 
 /// What one picture came to under its rule.
-enum class PictureVerdict
-{
+enum class PictureVerdict {
     Same,
     WithinDenoiserNoise,
     Moved,
@@ -75,16 +71,14 @@ enum class PictureVerdict
 PictureVerdict judgePicture(const FrameDifference& difference, PictureRule rule);
 
 /// A picture a run wrote, named relative to where it wrote them, and what it is held to.
-struct WrittenPicture
-{
+struct WrittenPicture {
     std::string mFile;
     PictureRule mRule;
 };
 
 /// How far a picture stands from the one it should converge to, in levels of 255. A pixel's error
 /// is its worst colour channel, as `FrameDifference` counts a pixel.
-struct PictureError
-{
+struct PictureError {
     /// The two are not the same size, or either is empty.
     bool mMismatched = false;
 
@@ -110,8 +104,7 @@ inline constexpr std::uint32_t sNoiseTileRows = 8;
 /// The noisiest tile of a frame, `worstTile`'s answer: its corner and its side in pixels, and its noise and the
 /// bar's in the same tile, each the mean of the tile's pixels' worst colour channel against their own picture's
 /// limit, out of 255.
-struct TileNoise
-{
+struct TileNoise {
     std::uint32_t mX = 0;
     std::uint32_t mY = 0;
     std::uint32_t mSide = 0;

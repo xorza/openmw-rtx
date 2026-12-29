@@ -9,28 +9,20 @@
 #include <utility>
 #include <vector>
 
-namespace Serialization
-{
-enum class Mode
-{
+namespace Serialization {
+enum class Mode {
     Read,
     Write,
 };
 
 template <class>
-struct IsContiguousContainer : std::false_type
-{
-};
+struct IsContiguousContainer : std::false_type {};
 
 template <class... Args>
-struct IsContiguousContainer<std::vector<Args...>> : std::true_type
-{
-};
+struct IsContiguousContainer<std::vector<Args...>> : std::true_type {};
 
 template <class T, std::size_t n>
-struct IsContiguousContainer<std::array<T, n>> : std::true_type
-{
-};
+struct IsContiguousContainer<std::array<T, n>> : std::true_type {};
 
 template <class T>
 inline constexpr bool isContiguousContainer = IsContiguousContainer<std::decay_t<T>>::value;
@@ -38,8 +30,7 @@ inline constexpr bool isContiguousContainer = IsContiguousContainer<std::decay_t
 // Formats are brace-initialized aggregates, whose construction must reach this base's.
 template <Mode mode, class Derived>
 // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
-struct Format
-{
+struct Format {
     template <class Visitor, class T>
     void operator()(Visitor&& visitor, T* data, std::size_t size) const {
         if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {

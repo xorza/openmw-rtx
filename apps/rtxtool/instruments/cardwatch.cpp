@@ -11,8 +11,7 @@
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void CardTally::take(const std::uint32_t pid, const std::string_view name) {
     ++mSamples;
     if (pid == mSelf) {

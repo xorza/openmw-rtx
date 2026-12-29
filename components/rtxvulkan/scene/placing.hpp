@@ -4,16 +4,14 @@
 
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuTimer;
 class Uploads;
 
 /// Where a placement records, which copy it writes, what writes the host's rows and what times
 /// it — the placement's own context and not the frame's, handed to both halves of one placement
 /// so the two cannot be told two things. What a placement buries goes to the device's graveyard.
-struct Placing
-{
+struct Placing {
     VkCommandBuffer mCommands = VK_NULL_HANDLE;
 
     /// Which copy of the per-slot tables this writes. The caller has made sure no frame in

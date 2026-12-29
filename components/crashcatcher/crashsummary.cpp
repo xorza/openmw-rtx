@@ -16,10 +16,8 @@
 
 #include "crash.hpp"
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// Whether `left` and `right` spell the same character of a path: either separator for
 /// the other, and an ASCII letter in either case, as Windows reads a path.
 bool samePathCharacter(const char left, const char right) {

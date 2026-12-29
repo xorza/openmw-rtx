@@ -7,8 +7,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -17,11 +16,9 @@ class ESMWriter;
  * Script definitions
  */
 
-class Script
-{
+class Script {
 public:
-    struct SCHD
-    {
+    struct SCHD {
         /// Data from script-precompling in the editor.
         /// \warning Do not use them. OpenCS currently does not precompile scripts.
         std::uint32_t mNumShorts = 0;

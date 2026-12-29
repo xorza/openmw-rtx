@@ -16,8 +16,7 @@
 #include "contentstats.hpp"
 #include "headerderived.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch) {
     assert(!Resource::isHeader(texels) && "a header's key hashed, which its derivation holds");
 

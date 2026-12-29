@@ -9,10 +9,8 @@
 
 #include "palette.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// Lucide 0.460.0, ISC (`files/licenses/Lucide.txt`): each glyph's shapes, drawn on a 24 × 24 grid with
 /// a stroke of 2 in the ink the icon is made with.
 const char* shapesOf(Glyph glyph) {
@@ -36,8 +34,7 @@ QByteArray svgOf(Glyph glyph, QRgb ink) {
 }
 
 /// A glyph rendered from its SVG at the size and scale asked, so it stays sharp at any.
-class GlyphEngine final : public QIconEngine
-{
+class GlyphEngine final : public QIconEngine {
 public:
     GlyphEngine(Glyph glyph, QRgb ink)
         : mGlyph(glyph)

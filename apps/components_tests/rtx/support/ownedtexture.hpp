@@ -10,13 +10,11 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A four-channel texture this process built and owns, which describes itself the way a file
 /// does. The description spans this object's storage, so it is valid only while this is, and
 /// only until the next `open`.
-class OwnedTexture
-{
+class OwnedTexture {
 public:
     static constexpr std::size_t sStride = 4;
     static constexpr TexelLayout sLayout{ .mBytes = sStride };

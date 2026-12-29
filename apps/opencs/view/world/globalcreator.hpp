@@ -7,16 +7,13 @@ class QUndoStack;
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-class GlobalCreator : public GenericCreator
-{
+namespace CSVWorld {
+class GlobalCreator : public GenericCreator {
     Q_OBJECT
 
 public:

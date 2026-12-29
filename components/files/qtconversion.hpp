@@ -4,8 +4,7 @@
 
 #include <QString>
 
-namespace Files
-{
+namespace Files {
 QString pathToQString(const std::filesystem::path& path);
 
 QString pathToQString(std::filesystem::path&& path);

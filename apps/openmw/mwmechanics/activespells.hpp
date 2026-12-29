@@ -14,25 +14,21 @@
 
 #include "spellcasting.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Enchantment;
 struct Spell;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief Lasting spell effects
 ///
 /// \note The name of this class is slightly misleading, since it also handles lasting potion
 /// effects.
-class ActiveSpells
-{
+class ActiveSpells {
 public:
     using ActiveEffect = ESM::ActiveEffect;
 
-    class ActiveSpellParams
-    {
+    class ActiveSpellParams {
         ESM::RefId mActiveSpellId;
         ESM::RefId mSourceSpellId;
         std::vector<ActiveEffect> mEffects;
@@ -119,8 +115,7 @@ private:
     using EffectPredicate = std::function<bool(const ActiveSpellParams&, const ESM::ActiveEffect&)>;
     using Predicate = std::variant<ParamsPredicate, EffectPredicate>;
 
-    struct IterationGuard
-    {
+    struct IterationGuard {
         ActiveSpells& mActiveSpells;
 
         explicit IterationGuard(ActiveSpells& spells);

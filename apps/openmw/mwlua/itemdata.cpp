@@ -13,10 +13,8 @@
 #include "context.hpp"
 #include "objectvariant.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 using Index = const SelfObject::CachedStat::Index&;
 
 constexpr std::array properties = { "condition", "enchantmentCharge", "soul" };
@@ -25,8 +23,7 @@ void valueErr(std::string_view prop, const std::string& type) {
     throw std::logic_error("'" + std::string(prop) + "'" + " received invalid value type (" + type + ")");
 }
 
-class ItemData
-{
+class ItemData {
     ObjectVariant mObject;
 
 public:
@@ -140,16 +137,12 @@ public:
 } // namespace
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::ItemData> : std::false_type
-{
-};
+struct is_automagical<MWLua::ItemData> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 void addItemDataBindings(sol::table& item, const Context& context) {
     item["itemData"] = [](const sol::object& object) -> sol::optional<ItemData> {
         ObjectVariant o(object);

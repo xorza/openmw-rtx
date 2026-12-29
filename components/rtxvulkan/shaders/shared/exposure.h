@@ -9,8 +9,7 @@
 // the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `histogram.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -42,8 +41,7 @@ const uint EXPOSURE_BINS = HISTOGRAM_WORKGROUP * HISTOGRAM_WORKGROUP;
 
 /// What the binning pass needs to place a luminance: the frame's extent, and the traced one and the
 /// frame's number, which say where `CHANNEL_LIFT` keeps the traced pixel under a pixel of it.
-struct HistogramConstants
-{
+struct HistogramConstants {
     uint mWidth;
     uint mHeight;
     uint mTracedWidth;
@@ -52,8 +50,7 @@ struct HistogramConstants
 };
 
 /// What the reduction needs to undo the binning.
-struct ExposureConstants
-{
+struct ExposureConstants {
     /// Pixels binned, so the black bin can be discounted from the divisor.
     uint mPixels;
 

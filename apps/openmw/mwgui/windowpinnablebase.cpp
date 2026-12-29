@@ -4,8 +4,7 @@
 
 #include "exposedwindow.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 WindowPinnableBase::WindowPinnableBase(const std::string& parLayout)
     : WindowBase(parLayout) {
     auto* window = mMainWidget->castType<Window>();

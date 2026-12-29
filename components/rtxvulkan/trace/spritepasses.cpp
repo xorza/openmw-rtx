@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 SpriteBinPass::SpriteBinPass(const Device& device)
     : mLayout(computeLayout<Shaders::SpriteBinConstants>(device, {}))
     , mRects(device, { .mLayout = mLayout, .mModule = "spriterects.comp.spv", .mName = "sprite rects" })

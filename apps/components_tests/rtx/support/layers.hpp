@@ -7,8 +7,7 @@
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/material.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// One terrain layer over a mask the scene already holds: `wholeLayer` with its texture, its
 /// mask and its grid filled in, and the identity transforms unless a tiling is named. A
 /// helper rather than a designated initialiser, because the row is the device's and a

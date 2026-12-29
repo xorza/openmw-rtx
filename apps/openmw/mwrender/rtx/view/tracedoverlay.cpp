@@ -14,8 +14,7 @@
 
 #include "viewregister.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 TracedOverlay::TracedOverlay(const MapOverlaySpec& spec, ViewRegister& views, MyGUIRtx::RenderManager& gui)
     : mViews(views)
     , mLandAlpha(spec.mLandAlpha) {

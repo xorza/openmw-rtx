@@ -5,8 +5,7 @@
 
 #include "texture.hpp" // IWYU pragma: keep: the records whole, which the record pointers' templates read
 
-namespace Nif
-{
+namespace Nif {
 
 void NiTextureTransform::read(NIFStream* nif) {
     nif->read(mOffset);

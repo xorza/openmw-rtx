@@ -19,8 +19,7 @@
 #include "placefigures.hpp"
 #include "residencymost.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One place as the report prints it: what it stood in, what it was built out of, the four
 /// distributions, the device's own account, the clock and the frame rate.
 ///

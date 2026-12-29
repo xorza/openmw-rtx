@@ -6,8 +6,7 @@
 
 #include <components/sceneutil/lightmanager.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The bit the game marks a light node with, as `MWRender::Mask_Lighting` spells it.
 inline constexpr osg::Node::NodeMask sLightMask = 1u << 19;
 

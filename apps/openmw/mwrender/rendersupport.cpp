@@ -1,7 +1,6 @@
 #include "rendersupport.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 std::string notAvailable(std::string_view what, std::string_view declined) {
     std::string answer(what);
     answer += " -> not available under this renderer: ";

@@ -22,8 +22,7 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 Pathgrid::Pathgrid(osg::ref_ptr<osg::Group> root)
     : mRootNode(std::move(root))

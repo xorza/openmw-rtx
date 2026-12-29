@@ -6,15 +6,13 @@
 
 #include "refnum.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, savegames only
 
-struct BaseProjectileState
-{
+struct BaseProjectileState {
     RefId mId;
 
     Vector3 mPosition{};
@@ -26,8 +24,7 @@ struct BaseProjectileState
     void save(ESMWriter& esm) const;
 };
 
-struct MagicBoltState : public BaseProjectileState
-{
+struct MagicBoltState : public BaseProjectileState {
     RefId mSpellId;
     float mSpeed{};
     RefNum mItem;
@@ -40,8 +37,7 @@ struct MagicBoltState : public BaseProjectileState
     void save(ESMWriter& esm) const;
 };
 
-struct ProjectileState : public BaseProjectileState
-{
+struct ProjectileState : public BaseProjectileState {
     RefId mBowId;
     Vector3 mVelocity{};
     float mAttackStrength{};

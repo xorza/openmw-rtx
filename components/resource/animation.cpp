@@ -3,8 +3,7 @@
 #include <osg/ref_ptr>
 #include <osgAnimation/Channel>
 
-namespace Resource
-{
+namespace Resource {
 Animation::Animation(const Animation& anim, const osg::CopyOp& copyop)
     : osg::Object(anim, copyop)
     , mDuration(0.0f)

@@ -5,10 +5,8 @@
 
 #include <components/rtx/scene/placementkey.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A key is FNV-1a over the kind and the words, then the final mix**, held to values an implementation
 /// of its own computed (Python over the same constants): FNV-1a 64 from `0xcbf29ce484222325` by
 /// `0x100000001b3` over each word, then `x ^= x >> 29; x *= 0xbf58476d1ce4e5b9; x ^= x >> 32`, its low 32

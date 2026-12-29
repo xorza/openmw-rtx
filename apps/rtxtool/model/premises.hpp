@@ -14,13 +14,11 @@
 #include "frameuse.hpp"
 #include "runidentity.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What every place of a run stood under: the premises every figure rests on, so two records
 /// that are not one run twice cannot be read as an A/B. The report opens with it, and the record
 /// writes it whole.
-struct BenchHeader
-{
+struct BenchHeader {
     /// Which suite this came from. Empty where the places were named on the command line, and
     /// where the run is the game measuring itself.
     std::string mSuite;
@@ -77,8 +75,7 @@ struct BenchHeader
 };
 
 /// Whose word a premise is, which says whether an A/B's two sides may differ in it.
-enum class PremiseScope : std::uint8_t
-{
+enum class PremiseScope : std::uint8_t {
     /// The machine's, the build's or the command's: no switch is about it, so two records that differ here are
     /// not two sides of one.
     Run,
@@ -88,8 +85,7 @@ enum class PremiseScope : std::uint8_t
 };
 
 /// One premise of a run, as the record writes it and as the report says it.
-struct Premise
-{
+struct Premise {
     std::string_view mKey;
     std::string mValueJson;
 

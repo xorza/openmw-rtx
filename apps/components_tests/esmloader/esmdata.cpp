@@ -13,22 +13,18 @@
 #include <components/esm3/variant.hpp>
 #include <components/esmloader/esmdata.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace EsmLoader;
 
-struct Params
-{
+struct Params {
     std::string mRefId;
     ESM::RecNameInts mType;
     VFS::Path::NormalizedView mResult;
     std::function<void(EsmData&)> mPushBack;
 };
 
-struct EsmLoaderGetModelTest : TestWithParam<Params>
-{
-};
+struct EsmLoaderGetModelTest : TestWithParam<Params> {};
 
 TEST_P(EsmLoaderGetModelTest, shouldReturnFoundModelName) {
     EsmData data;
@@ -55,8 +51,7 @@ void pushBack(ESM::Static&& value, EsmData& esmData) {
 }
 
 template <class T>
-struct PushBack
-{
+struct PushBack {
     std::string mId;
     std::string mModel;
 

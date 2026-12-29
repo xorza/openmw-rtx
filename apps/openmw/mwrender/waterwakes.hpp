@@ -9,20 +9,17 @@
 
 #include "sceneframe.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// **What rings the water, decided once a frame above the seam**: the actors that may wade, kept as the game
 /// adds, moves and removes them, and what struck the surface since the last frame. A frame carries the rings
 /// decided for it (`SceneFrame::mRings`), so no renderer keeps an actor's handle or asks the world while it
 /// draws. An actor that leaves one loaded cell for another is told here (`updatePtr`), where a list that
 /// was not let go of it once the cell it left unloaded.
-class WaterWakes
-{
+class WaterWakes {
 public:
     /// An actor that may wade, once however often it is added.
     void add(const MWWorld::Ptr& actor);

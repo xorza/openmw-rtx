@@ -24,10 +24,8 @@
 
 #include "crashtestssystem.hpp"
 
-namespace CrashTests
-{
-namespace
-{
+namespace CrashTests {
+namespace {
 /// Whether this process is the application a keeper forked: its parent runs the command line
 /// a fork copies, and the variable the keeper sets stands.
 bool kept() {

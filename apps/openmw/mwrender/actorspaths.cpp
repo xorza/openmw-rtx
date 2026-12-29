@@ -16,10 +16,8 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 osg::ref_ptr<osg::StateSet> makeGroupStateSet() {
     osg::ref_ptr<SceneUtil::Material> material
         = new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse });

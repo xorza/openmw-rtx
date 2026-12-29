@@ -7,8 +7,7 @@
 
 #include "classmodel.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 BodyPart::BodyPart()
     : MWWorld::RegisteredClass<BodyPart>(ESM::BodyPart::sRecordId) {}
 

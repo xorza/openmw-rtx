@@ -11,12 +11,9 @@
 #include <components/sceneutil/texturetype.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWRender
-{
-namespace
-{
-struct TextureOverrideVisitor : osg::NodeVisitor
-{
+namespace MWRender {
+namespace {
+struct TextureOverrideVisitor : osg::NodeVisitor {
     explicit TextureOverrideVisitor(VFS::Path::NormalizedView texture, Resource::ResourceSystem* resourcesystem)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mTexture(texture)

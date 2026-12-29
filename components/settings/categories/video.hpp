@@ -9,10 +9,8 @@
 #include <components/settings/settingvalue.hpp>
 #include <components/settings/windowmode.hpp>
 
-namespace Settings
-{
-struct VideoCategory : WithIndex
-{
+namespace Settings {
+struct VideoCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::int32_t> mResolutionX{ mIndex, "Video", "resolution x", makeMaxSanitizerInt(0) };

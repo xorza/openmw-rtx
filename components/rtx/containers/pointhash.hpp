@@ -7,8 +7,7 @@
 
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The bits of a run of points, mixed to a hash: a triangle's three corners, an edge's two ends,
 /// or one position. Mixed here rather than through `Misc::hashCombine`, which reaches
 /// `std::hash<float>` — a byte-wise murmur over four bytes — and eighteen of those per triangle

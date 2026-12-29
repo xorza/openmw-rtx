@@ -8,8 +8,7 @@
 
 #include <components/misc/strings/lower.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 const std::vector<std::string>& Locals::get(char type) const {
     switch (type) {
         case 's':

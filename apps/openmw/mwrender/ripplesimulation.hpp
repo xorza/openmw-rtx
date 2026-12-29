@@ -8,32 +8,26 @@
 
 #include "ripples.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace osgParticle
-{
+namespace osgParticle {
 class ParticleSystem;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Fallback
-{
+namespace Fallback {
 class Map;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
-struct Emitter
-{
+struct Emitter {
     MWWorld::ConstPtr mPtr;
     osg::Vec3f mLastEmitPosition;
     float mScale{};
@@ -41,8 +35,7 @@ struct Emitter
     float mTimer{};
 };
 
-class RippleSimulation
-{
+class RippleSimulation {
 public:
     RippleSimulation(osg::Group* parent, Resource::ResourceSystem* resourceSystem);
     ~RippleSimulation();

@@ -36,15 +36,12 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/gameformat.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Sound
-{
-    enum Flags
-    {
+struct Sound {
+    enum Flags {
         Flag_RandomFreqShift = 0x0001,
         Flag_PlayAtRandom = 0x0002,
         Flag_EnvIgnored = 0x0004,
@@ -63,8 +60,7 @@ struct Sound
 
 #pragma pack(push, 1)
 
-    struct SoundData
-    {
+    struct SoundData {
         std::uint8_t mMinAttenuation; // min attenuation distance
         std::uint8_t mMaxAttenuation; // max attenuation distance
         std::int8_t mFreqAdjustment; // %, signed
@@ -75,8 +71,7 @@ struct Sound
         std::uint8_t mStartTime; // multiply by 1440/256 to get value in minutes
     };
 
-    struct SoundExtra
-    {
+    struct SoundExtra {
         std::int16_t mAttenuationPoint1;
         std::int16_t mAttenuationPoint2;
         std::int16_t mAttenuationPoint3;

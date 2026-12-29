@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
+namespace Rtx {
 DigestImages::DigestImages(
     const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
     const std::uint32_t channelsInFields,
@@ -55,8 +54,7 @@ DigestImages::Run DigestImages::run(const std::uint32_t run, const Image& noFloa
 
     // Which image of the frame stands at each place of a kind, for the run to say which it holds.
     constexpr auto sImagesOfKind = [] {
-        struct Images
-        {
+        struct Images {
             std::array<std::size_t, sFloats> mFloats{};
             std::array<std::size_t, sWords> mWords{};
         } images;

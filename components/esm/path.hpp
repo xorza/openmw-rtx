@@ -6,10 +6,8 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
-class Path
-{
+namespace ESM {
+class Path {
 public:
     const std::string& getOriginal() const { return mOriginal; }
 

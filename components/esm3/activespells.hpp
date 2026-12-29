@@ -11,18 +11,15 @@
 #include "cellref.hpp"
 #include "timestamp.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 class ActorIdConverter;
 
 // Parameters of an effect concerning lasting effects.
 // Note we are not using ENAMstruct since the magnitude may be modified by magic resistance, etc.
-struct ActiveEffect
-{
-    enum Flags
-    {
+struct ActiveEffect {
+    enum Flags {
         Flag_None = 0,
         Flag_Applied = 1 << 0,
         Flag_Remove = 1 << 1,
@@ -47,10 +44,8 @@ struct ActiveEffect
 };
 
 // format 0, saved games only
-struct ActiveSpells
-{
-    enum Flags : std::uint32_t
-    {
+struct ActiveSpells {
+    enum Flags : std::uint32_t {
         Flag_None = 0,
         Flag_Temporary = 1 << 0, //!< Effect will end automatically once its duration ends.
         Flag_Equipment = 1 << 1, //!< Effect will end automatically if item is unequipped.
@@ -61,8 +56,7 @@ struct ActiveSpells
         Flag_Lua = 1 << 5, //!< Effect was added via Lua. Should not do any vfx/sound as this is handled by Lua scripts.
     };
 
-    struct ActiveSpellParams
-    {
+    struct ActiveSpellParams {
         RefId mActiveSpellId;
         RefId mSourceSpellId;
         std::vector<ActiveEffect> mEffects;
@@ -82,12 +76,9 @@ struct ActiveSpells
     void save(ESMWriter& esm) const;
 };
 
-namespace Compatibility
-{
-namespace ActiveSpells
-{
-enum EffectType
-{
+namespace Compatibility {
+namespace ActiveSpells {
+enum EffectType {
     Type_Temporary,
     Type_Ability,
     Type_Enchantment,

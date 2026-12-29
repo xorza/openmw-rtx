@@ -21,8 +21,7 @@
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 GroundFlattening GroundAdopter::flatteningOf(
     const osg::Vec2i& cell,
     const Material& ground,

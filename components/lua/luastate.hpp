@@ -13,26 +13,22 @@
 #include "configuration.hpp"
 #include "luastateptr.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 
 std::string getLuaVersion();
 
 class ScriptsContainer;
 
-struct ScriptId
-{
+struct ScriptId {
     ScriptsContainer* mContainer = nullptr;
     std::int32_t mIndex = -1; // index in LuaUtil::ScriptsConfiguration
 };
 
-struct LuaStateSettings
-{
+struct LuaStateSettings {
     std::uint64_t mInstructionLimit = 0; // 0 is unlimited
     std::uint64_t mMemoryLimit = 0; // 0 is unlimited
     std::uint64_t mSmallAllocMaxSize = 1024 * 1024; // big default value efficiently disables memory tracking
@@ -41,8 +37,7 @@ struct LuaStateSettings
 
 class LuaState;
 
-class LuaView
-{
+class LuaView {
     sol::state_view mSol;
 
     explicit LuaView(lua_State* state)
@@ -121,8 +116,7 @@ void protectedCall(lua_State* luaState, Lambda&& f) {
 //         Lua libraries (only source, no dll's) in the virtual filesystem;
 //   - Make `print` to add the script name to every message and
 //         write to the Log rather than directly to stdout;
-class LuaState
-{
+class LuaState {
 public:
     explicit LuaState(
         const VFS::Manager* vfs,
@@ -212,8 +206,7 @@ private:
 
     static LuaStatePtr createLuaRuntime(LuaState* luaState);
 
-    struct AllocOwner
-    {
+    struct AllocOwner {
         std::shared_ptr<ScriptsContainer*> mContainer;
         std::int32_t mScriptIndex;
     };
@@ -335,8 +328,7 @@ void setDeepField(sol::table& table, const sol::object& value, std::string_view 
 // String representation of a Lua object. Should be used for debugging/logging purposes only.
 std::string toString(const sol::object&);
 
-namespace Internal
-{
+namespace Internal {
 std::string formatCastingError(const sol::object& obj, const std::type_info&);
 }
 

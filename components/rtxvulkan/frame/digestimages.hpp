@@ -11,8 +11,7 @@
 #include <components/rtx/shaders/digest.h>
 #include <components/rtxvulkan/shaders/shared/channeldigest.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Image;
 
 /// The frame's images a read of them takes — the digest's (`DigestPass`) and what a counting device keeps
@@ -20,8 +19,7 @@ class Image;
 /// the denoiser (`DenoiserImage`), each null where the frame has none of it. Bound in runs of
 /// `DIGEST_FLOAT_SLOTS` images of floats and `DIGEST_WORD_SLOTS` of words, since a pass's set is pushed:
 /// the floats, the channels first, then the words, each image at its place in that order.
-class DigestImages
-{
+class DigestImages {
 public:
     static constexpr std::size_t sCount = Shaders::DIGEST_IMAGES + sDenoiserImageCount;
 
@@ -41,8 +39,7 @@ public:
 
     /// Where image `image` of the frame stands, counted as `sCount` counts them: among the floats or
     /// among the words, and its place among its own kind.
-    struct Slot
-    {
+    struct Slot {
         bool mWords;
         std::uint32_t mAt;
     };
@@ -70,8 +67,7 @@ public:
     /// What one run binds: the views of its slots, a stand-in's where nothing is, which image of the
     /// frame each slot holds, `sCount` where none, which slots are bound, a bit each, and which float
     /// slots are stored in fields (`storedOf`), read through the mapping as every word slot is.
-    struct Run
-    {
+    struct Run {
         std::array<VkDescriptorImageInfo, Shaders::DIGEST_FLOAT_SLOTS> mFloatViews{};
         std::array<VkDescriptorImageInfo, Shaders::DIGEST_WORD_SLOTS> mWordViews{};
         std::array<std::size_t, Shaders::DIGEST_FLOAT_SLOTS> mFloatImages{};

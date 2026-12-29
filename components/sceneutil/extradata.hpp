@@ -1,21 +1,17 @@
 #pragma once
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace SceneUtil
-{
-struct SoftEffectConfig
-{
+namespace SceneUtil {
+struct SoftEffectConfig {
     float mSize = 45.f;
     float mFalloffDepth = 300.f;
     bool mFalloff = false;
 };
 
-struct DistortionConfig
-{
+struct DistortionConfig {
     float mStrength = 0.1f;
 };
 

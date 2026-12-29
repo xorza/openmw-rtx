@@ -17,26 +17,22 @@
 
 #include "soundoutput.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 class SoundManager;
 class SoundBase;
 class Sound;
 class Stream;
 
-class OpenALOutput : public SoundOutput
-{
+class OpenALOutput : public SoundOutput {
     ALCdevice* mDevice = nullptr;
     ALCcontext* mContext = nullptr;
 
-    struct
-    {
+    struct {
         bool EXT_EFX : 1;
         bool SOFT_HRTF : 1;
     } ALC = { .EXT_EFX = false, .SOFT_HRTF = false };
 
-    struct
-    {
+    struct {
         bool SOFT_source_spatialize : 1;
     } AL = { false };
 

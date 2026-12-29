@@ -16,15 +16,12 @@
 
 #include "luminancecalculator.hpp"
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace MWRender
-{
-class PingPongCanvas : public osg::Geometry
-{
+namespace MWRender {
+class PingPongCanvas : public osg::Geometry {
 public:
     PingPongCanvas(
         Shader::ShaderManager& shaderManager,

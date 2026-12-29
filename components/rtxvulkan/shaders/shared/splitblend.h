@@ -8,8 +8,7 @@
 // cascade composed the frame. Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `splitblend.comp` binds what it reads and writes in set 0, and how many there are.
@@ -27,8 +26,7 @@ const uint SPLIT_BLEND_SPEC_UPSCALE_MASKS = 0u;
 const uint SPLIT_BLEND_SPEC_COUNT = 1u;
 
 /// The frame's extent, and its number, which says how its fields lie (`fieldSwapOf`).
-struct SplitBlendConstants
-{
+struct SplitBlendConstants {
     uint mWidth;
     uint mHeight;
     uint mFrame;

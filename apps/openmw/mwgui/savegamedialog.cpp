@@ -29,8 +29,7 @@
 
 #include "confirmationdialog.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 SaveGameDialog::SaveGameDialog()
     : WindowModal("openmw_savegame_dialog.layout") {
     getWidget(mScreenshot, "Screenshot");
@@ -342,8 +341,7 @@ void SaveGameDialog::fillSaveList() {
     }
 }
 
-namespace
-{
+namespace {
 std::string formatTimeplayed(const double timeInSeconds) {
     auto l10n = MWBase::Environment::get().getL10nManager()->getContext("Interface");
     auto duration = static_cast<std::int32_t>(timeInSeconds);

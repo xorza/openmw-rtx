@@ -11,8 +11,7 @@
 #include "nestedtablewrapper.hpp"
 #include "record.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 NestedInfoCollection::~NestedInfoCollection() {
     for (auto& [_, info] : mAdapters) {
         delete info;

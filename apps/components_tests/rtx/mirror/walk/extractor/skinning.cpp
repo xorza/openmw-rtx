@@ -33,10 +33,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The third row of the one bone of the quad's rig, as the scene holds it: the identity's
 /// last row with the bone's height in its last column. `RiggedQuad` binds with the identity
 /// and no skin transform, so a translated bone is exactly what the walk has to hand over.
@@ -49,8 +47,7 @@ osg::Vec4f boneRow(const Rtx::SceneDesc& scene, Rtx::MeshIndex mesh) {
 ///
 /// **Setting the matrix from outside would prove nothing**: the bone would move whether
 /// or not the traversal ran, and the traversal running is the entire question.
-struct BoneClock : osg::NodeCallback
-{
+struct BoneClock : osg::NodeCallback {
     void operator()(osg::Node* node, osg::NodeVisitor* nv) override {
         static_cast<osg::MatrixTransform*>(node)->setMatrix(
             osg::Matrix::translate(0.0, 0.0, static_cast<double>(nv->getTraversalNumber()))

@@ -33,10 +33,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 osg::Vec3f waterScatter() {
     // The content's water colour at its weight, and not the air's share `FogManager` mixes in: read
     // as the water's albedo that share would turn a clear noon's sea a muddy grey and undo the

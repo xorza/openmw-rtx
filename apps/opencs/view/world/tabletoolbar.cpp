@@ -13,16 +13,14 @@
 
 #include "table.hpp"
 
-namespace
-{
+namespace {
 void configureButton(QToolButton& button, std::int32_t iconSize) {
     button.setIconSize(QSize(iconSize, iconSize));
     button.setFixedSize(CSVWorld::TableToolbar::sButtonSize, CSVWorld::TableToolbar::sButtonSize);
     button.setToolButtonStyle(Qt::ToolButtonIconOnly);
 }
 
-class TableActionButton final : public QToolButton
-{
+class TableActionButton final : public QToolButton {
 public:
     TableActionButton(QAction& action, std::int32_t iconSize, QWidget* parent)
         : QToolButton(parent) {
@@ -41,8 +39,7 @@ private:
     }
 };
 
-class TableMenuButton final : public QToolButton
-{
+class TableMenuButton final : public QToolButton {
 public:
     explicit TableMenuButton(QWidget* parent = nullptr)
         : QToolButton(parent) {}

@@ -12,12 +12,10 @@
 
 class QComboBox;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class EnumSetting final : public TypedSetting<std::string>
-{
+class EnumSetting final : public TypedSetting<std::string> {
     Q_OBJECT
 
     std::string mTooltip;

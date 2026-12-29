@@ -7,8 +7,7 @@
 
 #include <components/fallback/fallback.hpp>
 
-namespace Sky
-{
+namespace Sky {
 SunGlareFader SunGlareFader::read() {
     const glm::vec4 colour = Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color") * 2.f;
     return SunGlareFader{

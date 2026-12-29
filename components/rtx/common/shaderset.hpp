@@ -8,11 +8,9 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One compiled shader, under the file name the build gave it, and its words as a driver takes them.
-struct ShaderModule
-{
+struct ShaderModule {
     std::string_view mName;
     std::span<const std::uint32_t> mWords;
 };
@@ -31,8 +29,7 @@ inline Misc::DigestWords digestShaders(const std::span<const ShaderModule> modul
 
 /// The compiled shaders a renderer makes its pipelines of, borrowed for as long as the renderer lives: the
 /// game's, compiled into it by the build, or a harness's, read from the tree that built it. Sorted by name.
-struct ShaderSet
-{
+struct ShaderSet {
     std::span<const ShaderModule> mModules;
 
     /// `digestShaders` of the modules, which the driver's caches are keyed on.

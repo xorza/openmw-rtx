@@ -2,12 +2,9 @@
 
 #include <components/rtx/threads/stepped.hpp>
 
-namespace Rtx
-{
-namespace
-{
-enum class Turn
-{
+namespace Rtx {
+namespace {
+enum class Turn {
     Idle,
     Begun,
     Submitted,

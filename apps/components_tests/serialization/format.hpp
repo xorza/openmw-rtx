@@ -7,10 +7,8 @@
 
 #include <components/serialization/format.hpp>
 
-namespace SerializationTesting
-{
-struct Pod
-{
+namespace SerializationTesting {
+struct Pod {
     std::int32_t mInt = 42;
     double mDouble = 3.14;
 
@@ -20,15 +18,13 @@ struct Pod
     }
 };
 
-enum Enum : std::int32_t
-{
+enum Enum : std::int32_t {
     A,
     B,
     C,
 };
 
-struct Composite
-{
+struct Composite {
     std::int16_t mFloatArray[3] = { 0 };
     std::vector<std::int32_t> mIntVector;
     std::vector<Enum> mEnumVector;
@@ -40,8 +36,7 @@ struct Composite
 };
 
 template <Serialization::Mode mode>
-struct TestFormat : Serialization::Format<mode, TestFormat<mode>>
-{
+struct TestFormat : Serialization::Format<mode, TestFormat<mode>> {
     using Serialization::Format<mode, TestFormat<mode>>::operator();
 
     template <class Visitor, class T>

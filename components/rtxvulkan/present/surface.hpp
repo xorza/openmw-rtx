@@ -8,19 +8,16 @@
 
 struct SDL_Window;
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class SurfaceProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Instance;
 
 /// A window's `VkSurfaceKHR`, and the questions a swapchain asks of it. The instance must
 /// outlive it.
-class Surface
-{
+class Surface {
 public:
     /// What SDL says an instance needs before a window can have a surface: the instance has to
     /// be made with these before a surface can be made on it.

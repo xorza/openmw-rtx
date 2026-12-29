@@ -12,10 +12,8 @@
 
 #include "facecross.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The most triangles a leaf holds.
 constexpr std::uint32_t sLeafTriangles = 8;
 

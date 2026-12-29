@@ -2,10 +2,8 @@
 
 #include <QVariant>
 
-namespace CSMWorld
-{
-class DisableTag
-{
+namespace CSMWorld {
+class DisableTag {
 public:
     static QVariant getVariant() { return QVariant::fromValue(CSMWorld::DisableTag()); }
 

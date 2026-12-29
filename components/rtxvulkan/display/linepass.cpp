@@ -20,10 +20,8 @@
 
 #include "tonepass.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The two stages both pipelines of the pass run.
 constexpr std::array<std::string_view, 2> sModules{ "line.vert.spv", "line.frag.spv" };
 

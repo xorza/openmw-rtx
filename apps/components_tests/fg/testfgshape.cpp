@@ -6,10 +6,8 @@
 #include <components/fg/egm.hpp>
 #include <components/fg/shape.hpp>
 
-namespace Fg
-{
-namespace
-{
+namespace Fg {
+namespace {
 Egm makeEgm() {
     Egm egm;
     egm.mNumVertices = 2;

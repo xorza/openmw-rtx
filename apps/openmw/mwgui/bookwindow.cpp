@@ -16,8 +16,7 @@
 
 #include "formatting.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 BookWindow::BookWindow()
     : BookWindowBase("openmw_book.layout") {

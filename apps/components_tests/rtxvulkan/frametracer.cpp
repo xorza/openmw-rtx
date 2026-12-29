@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/frametracer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A chain made again loses the past as an extent that moved does**: its histories and its air's volume
 /// start empty, at whatever extents. Under an upscaler that filters the light, Native against Off makes the
 /// chain again and moves no extent, and the frame after once blended the empty volume as its past. The

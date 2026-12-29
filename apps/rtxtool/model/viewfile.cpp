@@ -15,8 +15,7 @@
 
 #include "blockfile.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::vector<BenchSuite> loadSuites(const std::filesystem::path& path) {
     return readSuites(BlockFile::load(path));
 }
@@ -83,12 +82,10 @@ std::string stopNameOf(std::string_view name) {
     return safe;
 }
 
-namespace
-{
+namespace {
 /// A field a view names another view by, `to` or `like` or the `speed` beside a `to`,
 /// waiting for every view to be read: the view that wrote it, and the field, for its line.
-struct Pending
-{
+struct Pending {
     std::size_t mView = 0;
     const BlockField* mField = nullptr;
 };

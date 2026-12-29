@@ -5,19 +5,16 @@
 
 #include "editmode.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class PathgridSelectionMode;
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
-class PathgridMode : public EditMode
-{
+class PathgridMode : public EditMode {
     Q_OBJECT
 
 public:
@@ -50,12 +47,7 @@ public:
     void dragAborted() override;
 
 private:
-    enum class DragMode
-    {
-        None,
-        Move,
-        Edge
-    };
+    enum class DragMode { None, Move, Edge };
 
     DragMode mDragMode = DragMode::None;
     std::string mLastId, mEdgeId;

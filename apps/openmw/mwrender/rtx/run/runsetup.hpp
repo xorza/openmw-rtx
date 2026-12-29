@@ -16,11 +16,9 @@
 #include "mirrorknobs.hpp"
 #include "rtxbackend.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// What a run with a stated step keeps of what the game builds in its caches kept by time.
-enum class SteppedExpiry
-{
+enum class SteppedExpiry {
     /// Everything, for as long as the run lasts: an expiry is decided on a loading thread and keeps what is
     /// referenced at that moment, which the other loading threads change, so two runs that must agree frame for
     /// frame would drop different models (`RtxRenderer::setResourceExpiry`).
@@ -32,8 +30,7 @@ enum class SteppedExpiry
 
 /// Everything a run decides once, before anything is built, that the game's renderer reads: the harness
 /// fills one from its command line and a played session from `[RTX]`, so a knob added here reaches both.
-struct RunSetup
-{
+struct RunSetup {
     /// The profile, the layers and the budget, which the renderer hands the backend whole.
     Rtx::RunProfile mRun;
 

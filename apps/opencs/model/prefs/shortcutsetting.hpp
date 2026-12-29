@@ -15,12 +15,10 @@ class QObject;
 class QPushButton;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class ShortcutSetting final : public TypedSetting<std::string>
-{
+class ShortcutSetting final : public TypedSetting<std::string> {
     Q_OBJECT
 
 public:

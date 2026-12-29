@@ -7,24 +7,20 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/loadweap.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class InventoryStore;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Animation;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 struct Movement;
 class CreatureStats;
 
-enum Priority
-{
+enum Priority {
     Priority_Default,
     Priority_WeaponLowerBody,
     Priority_SneakIdleLowerBody,
@@ -43,8 +39,7 @@ enum Priority
     Num_Priorities
 };
 
-enum CharacterState
-{
+enum CharacterState {
     CharState_None,
 
     CharState_SpecialIdle,
@@ -102,8 +97,7 @@ enum CharacterState
     CharState_Block
 };
 
-enum class UpperBodyState
-{
+enum class UpperBodyState {
     None,
     Equipping,
     Unequipping,
@@ -114,23 +108,16 @@ enum class UpperBodyState
     Casting
 };
 
-enum JumpingState
-{
-    JumpState_None,
-    JumpState_InAir,
-    JumpState_Landing
-};
+enum JumpingState { JumpState_None, JumpState_InAir, JumpState_Landing };
 
 struct WeaponInfo;
 
-class CharacterController : public MWRender::Animation::TextKeyListener
-{
+class CharacterController : public MWRender::Animation::TextKeyListener {
     MWWorld::Ptr mPtr;
     MWWorld::Ptr mWeapon;
     MWRender::Animation* mAnimation;
 
-    struct AnimationQueueEntry
-    {
+    struct AnimationQueueEntry {
         std::string mGroup;
         std::uint32_t mLoopCount{};
         float mTime{};
@@ -313,8 +300,7 @@ public:
     bool isScriptedAnimPlaying() const;
     void clearAnimQueue(bool clearScriptedAnims = false);
 
-    enum KillResult
-    {
+    enum KillResult {
         Result_DeathAnimStarted,
         Result_DeathAnimPlaying,
         Result_DeathAnimJustFinished,

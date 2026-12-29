@@ -1,10 +1,8 @@
 #pragma once
 
-namespace Settings
-{
+namespace Settings {
 template <class T>
-struct Sanitizer
-{
+struct Sanitizer {
     virtual ~Sanitizer() = default;
 
     virtual T apply(const T& value) const = 0;

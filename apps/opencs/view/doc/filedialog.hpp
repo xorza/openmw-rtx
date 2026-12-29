@@ -11,22 +11,18 @@
 
 class QModelIndex;
 
-namespace ContentSelectorView
-{
+namespace ContentSelectorView {
 class ContentSelector;
 }
 
-namespace Ui
-{
+namespace Ui {
 class FileDialog;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class FileWidget;
 
-class FileDialog : public QDialog
-{
+class FileDialog : public QDialog {
     Q_OBJECT
 
 private:

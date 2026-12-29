@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/shaders/shared/composite.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The channels in, the frame written, the shadow denoiser's two answers and the running
 /// sum — all storage images, all pushed.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::COMPOSITE_BINDINGS> sBindings

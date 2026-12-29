@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -17,28 +16,17 @@ class ESMWriter;
  * Weapon definition
  */
 
-struct Weapon
-{
+struct Weapon {
     constexpr static RecNameInts sRecordId = REC_WEAP;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Weapon"; }
 
-    enum AttackType
-    {
-        AT_Chop,
-        AT_Slash,
-        AT_Thrust
-    };
+    enum AttackType { AT_Chop, AT_Slash, AT_Thrust };
 
-    enum Flags
-    {
-        Magical = 0x01,
-        Silver = 0x02
-    };
+    enum Flags { Magical = 0x01, Silver = 0x02 };
 
-    struct WPDTstruct
-    {
+    struct WPDTstruct {
         float mWeight{};
         std::int32_t mValue{};
         RefId mType;
@@ -67,8 +55,7 @@ struct Weapon
     ///< Set record to default state (does not touch the ID).
 };
 
-struct WeaponType
-{
+struct WeaponType {
     constexpr static RecNameInts sRecordId = REC_WTYP;
 
     static std::string_view getRecordType() { return "WeaponType"; }
@@ -92,19 +79,9 @@ struct WeaponType
     static const TypeId Arrow;
     static const TypeId Bolt;
 
-    enum Flags
-    {
-        TwoHanded = 0x01,
-        HasHealth = 0x02
-    };
+    enum Flags { TwoHanded = 0x01, HasHealth = 0x02 };
 
-    enum Class
-    {
-        Melee = 0,
-        Ranged = 1,
-        Thrown = 2,
-        Ammo = 3
-    };
+    enum Class { Melee = 0, Ranged = 1, Thrown = 2, Ammo = 3 };
 
     ESM::RefId mId;
     // std::string mDisplayName; // TODO: will be needed later for editor

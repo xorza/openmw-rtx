@@ -9,21 +9,18 @@
 #include <osg/Vec3>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 class Geometry;
 class RenderInfo;
 } // namespace osg
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace Debug
-{
+namespace Debug {
 static const osg::Vec3f colorWhite = osg::Vec3(1., 1., 1.);
 static const osg::Vec3f colorRed = osg::Vec3(1., 0., 0.);
 static const osg::Vec3f colorBlue = osg::Vec3(0., 0., 1.);
@@ -36,16 +33,14 @@ static const osg::Vec3f colorDarkGrey = osg::Vec3(0.25, 0.25, 0.25);
 
 class DebugDrawCallback;
 
-enum class DrawShape
-{
+enum class DrawShape {
     Cube,
     Cylinder,
     Sphere,
     WireCube,
 };
 
-struct DrawCall
-{
+struct DrawCall {
     osg::Vec3f mPosition;
     osg::Vec3f mDims;
     osg::Vec3f mColor;
@@ -69,8 +64,7 @@ struct DrawCall
     }
 };
 
-class DebugCustomDraw : public osg::Drawable
-{
+class DebugCustomDraw : public osg::Drawable {
 public:
     DebugCustomDraw();
     DebugCustomDraw(const DebugCustomDraw& copy, const osg::CopyOp& copyop);
@@ -88,8 +82,7 @@ public:
     void drawImplementation(osg::RenderInfo&) const override;
 };
 
-struct DebugDrawer : public osg::Node
-{
+struct DebugDrawer : public osg::Node {
     DebugDrawer() = default;
     DebugDrawer(const DebugDrawer& copy, const osg::CopyOp& copyop);
     explicit DebugDrawer(Shader::ShaderManager& shaderManager);

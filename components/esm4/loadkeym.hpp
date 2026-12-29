@@ -36,17 +36,14 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Key
-{
+struct Key {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint32_t value; // gold
         float weight;
     };

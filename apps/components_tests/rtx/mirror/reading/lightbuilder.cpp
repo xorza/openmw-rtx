@@ -32,10 +32,8 @@
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/lightutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A `LIGH` record reduced the way the engine reduces one, which is what every rule about a
 /// light reads. The flags are `ESM::Light`'s, because that is what the file carries.
 /// The three things a light's numbers come to: a lamp, nothing where the game casts none
@@ -61,8 +59,7 @@ SceneUtil::LightCommon describe(std::int32_t radius, std::uint32_t colour, std::
 }
 
 /// One light's animation, sampled.
-struct Lamp
-{
+struct Lamp {
     SceneUtil::LightController::LightType mType{};
     std::int32_t mId = 1;
 

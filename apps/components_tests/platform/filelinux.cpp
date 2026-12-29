@@ -8,8 +8,7 @@
 #include <components/platform/file.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **A read the system fails is answered with the system's error, and nothing is thrown**: a folder opens for
 /// reading on Linux and reads as `EISDIR`.
 TEST(PlatformFileLinuxTest, aPositionedReadTheSystemFailsAnswersItsError) {

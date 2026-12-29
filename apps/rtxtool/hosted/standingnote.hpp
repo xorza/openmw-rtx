@@ -8,14 +8,12 @@
 #include <components/esm/refid.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Where the run stands and under what sky, as a stop a person could paste: noted every frame, kept whole with
 /// its picture where Home goes down (`HomeKey`), written into the window's title, and handed back as where the
 /// run was left. Taken on a frame that still has a world, because `OMW::Engine::~Engine` clears the world
 /// before the renderer that holds the run, so what a run ends at cannot be asked of the world once it ended.
-class StandingNote
-{
+class StandingNote {
 public:
     /// Starts the note of a stop at `place`: its name, its note and its cell. The eye and the sky are the
     /// frame's, from the next `take`.

@@ -32,8 +32,7 @@
 #include <components/myguiplatform/scalinglayer.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace
-{
+namespace {
 MyGUI::xml::ElementPtr getProperty(MyGUI::xml::ElementPtr resourceNode, std::string_view propertyName) {
     MyGUI::xml::ElementPtr propertyNode = nullptr;
     MyGUI::xml::ElementEnumerator propertyIterator = resourceNode->getElementEnumerator();
@@ -207,8 +206,7 @@ std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::F
 }
 } // namespace
 
-namespace Gui
-{
+namespace Gui {
 
 FontLoader::FontLoader(
     ToUTF8::FromType encoding,
@@ -373,16 +371,13 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     }
 }
 
-namespace
-{
-struct Point
-{
+namespace {
+struct Point {
     float x;
     float y;
 };
 
-struct GlyphInfo
-{
+struct GlyphInfo {
     float mUnknown; // appears unused, always 0
     Point mTopLeft;
     Point mTopRight;

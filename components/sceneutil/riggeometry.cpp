@@ -13,8 +13,7 @@
 #include "skeleton.hpp"
 #include "util.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 RigGeometry::RigGeometry() {
     setNumChildrenRequiringUpdateTraversal(1);

@@ -7,21 +7,18 @@
 
 #include <components/esm/refid.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 class World;
 
 /**
  * @Brief Handles the debug cell borders.
  */
-class CellBorder
-{
+class CellBorder {
 public:
     using CellGrid = std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::Node>>;
 

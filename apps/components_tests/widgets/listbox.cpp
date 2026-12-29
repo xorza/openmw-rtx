@@ -16,10 +16,8 @@
 #include <components/vfs/pathutil.hpp>
 #include <components/widgets/listbox.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 /// A list of `items` items, 200 high, with the shipped list skin.
 MyGUI::ListBox* makeList(std::string_view skin, std::size_t items) {
     auto* const list = MyGUI::Gui::getInstance().createWidget<MyGUI::ListBox>(

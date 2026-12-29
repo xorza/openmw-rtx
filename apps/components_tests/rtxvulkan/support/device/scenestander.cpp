@@ -23,10 +23,8 @@
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The shape `texture` stands as from its want: a file's levels from there, a bake shaped by what it is made
 /// of.
 ImageShape shapeOf(const TextureData& texture) {
@@ -332,8 +330,7 @@ void SceneStander::handedOver(const DeviceEpoch epoch) {
     mFreed.clear();
 }
 
-namespace
-{
+namespace {
 /// One a renderer the binary shares, kept for the run as the renderer is, and let go of before it.
 std::map<const ResidencyDevice*, std::unique_ptr<SceneStander>>& standers() {
     static std::map<const ResidencyDevice*, std::unique_ptr<SceneStander>> held;

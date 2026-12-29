@@ -9,8 +9,7 @@
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -22,8 +21,7 @@ const uint SHARE_PROBE_BIND_VALUES = 0;
 const uint SHARE_PROBE_BIND_TERMS = 1;
 const uint SHARE_PROBE_BIND_SUMS = 2;
 
-struct ShareProbeConstants
-{
+struct ShareProbeConstants {
     /// How many floats there are.
     uint mCount;
 };

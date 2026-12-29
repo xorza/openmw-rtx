@@ -14,19 +14,16 @@
 
 #include <components/platform/processhold.hpp>
 
-namespace crashpad
-{
+namespace crashpad {
 class ExceptionSnapshot;
 class ProcessSnapshot;
 } // namespace crashpad
 
 /// **The monitor's side of the catcher that each system spells its own way**, in
 /// `crashpadmonitorposix.cpp` and `crashpadmonitorwin32.cpp`.
-namespace Crash::Monitor
-{
+namespace Crash::Monitor {
 /// What a snapshot the monitor takes itself carries, as Crashpad's handler stamps its own.
-struct SnapshotStamp
-{
+struct SnapshotStamp {
     crashpad::UUID mReport;
     crashpad::UUID mClient;
 
@@ -53,8 +50,7 @@ bool readWhole(
 );
 
 /// What the monitor's handler needs beside its command line.
-struct HandlerParts
-{
+struct HandlerParts {
     /// What every dump Crashpad writes carries beside its own streams: the summary.
     const crashpad::UserStreamDataSources& mSources;
 

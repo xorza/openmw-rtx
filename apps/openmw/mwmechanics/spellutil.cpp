@@ -16,10 +16,8 @@
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
 
-namespace MWMechanics
-{
-namespace
-{
+namespace MWMechanics {
+namespace {
 float getTotalCost(const ESM::EffectList& list, const EffectCostMethod method = EffectCostMethod::GameSpell) {
     float cost = 0;
 

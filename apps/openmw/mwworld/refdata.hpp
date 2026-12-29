@@ -15,36 +15,30 @@
 
 #include "customdata.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PositionAttitudeTransform;
 }
 
-namespace ESM
-{
+namespace ESM {
 class Script;
 class CellRef;
 struct ObjectState;
 } // namespace ESM
 
-namespace ESM4
-{
+namespace ESM4 {
 struct ActorCharacter;
 struct Reference;
 } // namespace ESM4
 
-namespace MWLua
-{
+namespace MWLua {
 class LocalScripts;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 class CustomData;
 
-class RefData
-{
+class RefData {
     osg::ref_ptr<SceneUtil::PositionAttitudeTransform> mBaseNode;
 
     MWScript::Locals mLocals;

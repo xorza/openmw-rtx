@@ -6,21 +6,17 @@
 #include <QObject>
 #include <osg/Vec3d>
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Group;
 } // namespace osg
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Shortcut;
 }
 
-namespace CSVRender
-{
-class CameraController : public QObject
-{
+namespace CSVRender {
+class CameraController : public QObject {
     Q_OBJECT
 
 public:
@@ -69,8 +65,7 @@ private:
     std::vector<CSMPrefs::Shortcut*> mShortcuts;
 };
 
-class FreeCameraController : public CameraController
-{
+class FreeCameraController : public CameraController {
     Q_OBJECT
 
 public:
@@ -124,8 +119,7 @@ private slots:
     void swapSpeedMode();
 };
 
-class OrbitCameraController : public CameraController
-{
+class OrbitCameraController : public CameraController {
     Q_OBJECT
 
 public:

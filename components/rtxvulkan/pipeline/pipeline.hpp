@@ -19,15 +19,12 @@
 
 #include "pipelinelayout.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What a pipeline that is pushed nothing is pushed: its constants moved into a buffer, or it
 /// never had any.
-struct NoConstants
-{
-};
+struct NoConstants {};
 
 /// The push range `Constants` needs, whole and from nought, read by `stages`: of no size for
 /// `NoConstants`, whose layout then declares no range, because Vulkan takes no empty one.
@@ -67,8 +64,7 @@ PipelineLayout layoutAt(
 ///
 /// And the census's word after them, where the device counts (`counts.h`): the module's own,
 /// which every stage is handed, so no module can be made that counts into another's.
-class Specialization
-{
+class Specialization {
 public:
     /// @param module the stage's module among the device's shaders, which names its word of
     ///        the census.
@@ -91,8 +87,7 @@ private:
 /// afterwards, and the creation feedback that says whether the driver compiled it or found it
 /// cached. Afterwards the pipeline is named and reported, with its compile time where there is
 /// one.
-class PipelineCreation
-{
+class PipelineCreation {
 public:
     PipelineCreation(const Device& device, std::string_view name, VkPipelineBindPoint point);
 
@@ -119,8 +114,7 @@ private:
 /// What the three kinds of pipeline share: the handle, the layout descriptors are pushed
 /// against and push constants written through, which the pipeline borrows of the pass that made it
 /// (`PipelineLayout`), and the bind point the two are addressed at.
-class Pipeline
-{
+class Pipeline {
 public:
     VkPipeline getHandle() const { return mHandle.get(); }
 
@@ -156,8 +150,7 @@ private:
 /// pass cannot push another struct, whatever its size. What the three kinds share once their
 /// constants are known.
 template <class Constants>
-class TypedPipeline : public Pipeline
-{
+class TypedPipeline : public Pipeline {
 public:
     /// Writes the whole range, to the stages the layout declared it for. Copied by Vulkan
     /// before this returns.
@@ -194,8 +187,7 @@ inline void bind(VkCommandBuffer commands, const Pipeline& pipeline) {
 
 /// Where a set is pushed or bound: a bind point, and the layout it is stated against. Every pipeline of that
 /// bind point made against the layout reads what stands bound there.
-struct BindTarget
-{
+struct BindTarget {
     VkPipelineBindPoint mPoint;
     const PipelineLayout& mLayout;
 

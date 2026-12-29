@@ -67,8 +67,7 @@
 #include "weightedsearch.hpp"
 #include "windowbase.hpp"
 
-namespace
-{
+namespace {
 const std::string_view checkButtonType = "CheckButton";
 const std::string_view sliderType = "Slider";
 
@@ -154,8 +153,7 @@ void addMenuItems(MyGUI::ComboBox* box, std::span<const Rtx::MenuLabel<Enum>> la
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
     MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
     while (widgets.next()) {
@@ -829,8 +827,7 @@ void SettingsWindow::renderScriptSettings() {
     mScriptList->removeAllItems();
     mScriptView->setCanvasSize({ 0, 0 });
 
-    struct WeightedPage
-    {
+    struct WeightedPage {
         std::size_t mIndex;
         std::string mName;
         std::size_t mNameWeight;

@@ -30,13 +30,10 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/skinning.h>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A digest that no order of its parts can tell: each part's words are added into the whole.
-class Unordered
-{
+class Unordered {
 public:
     void add(const Misc::HashState& part) {
         mWords[0] += part.getWords()[0];
@@ -225,8 +222,7 @@ auto fieldsOf(const Rtx::MeshInstance& instance) {
 
 /// A deformer in one order of fields whichever kind it is, the runs it has none of empty: the words a digest
 /// of it is.
-struct FlatDeformer
-{
+struct FlatDeformer {
     Rtx::Deform mKind = Rtx::Deform::None;
     Rtx::Run mRuns{};
     Rtx::Run mInfluences{};
@@ -263,8 +259,7 @@ Misc::DigestWords wordsOf(const std::span<const T> table) {
 
 /// A column of rows: every field of every row laid end to end in one buffer, so the column
 /// is one hash over its bytes and not one hash per field.
-class Column
-{
+class Column {
 public:
     explicit Column(std::vector<std::byte>& scratch)
         : mScratch(scratch) {

@@ -15,8 +15,7 @@
 
 class dtNavMesh;
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Version;
 struct TilesPositionsRange;
 struct AreaCosts;
@@ -38,8 +37,7 @@ std::ostream& operator<<(std::ostream& s, CollisionShapeType v);
 
 std::ostream& operator<<(std::ostream& s, const AgentBounds& v);
 
-struct WriteDtStatus
-{
+struct WriteDtStatus {
     dtStatus mStatus;
 };
 
@@ -47,8 +45,7 @@ std::ostream& operator<<(std::ostream& stream, const WriteDtStatus& value);
 
 std::ostream& operator<<(std::ostream& stream, const Flag value);
 
-struct WriteFlags
-{
+struct WriteFlags {
     Flags mValue;
 };
 

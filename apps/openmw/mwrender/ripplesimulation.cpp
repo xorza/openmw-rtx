@@ -26,8 +26,7 @@
 #include "ripplerules.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 void createWaterRippleStateSet(Resource::ResourceSystem* resourceSystem, osg::Node* node) {
     std::int32_t rippleFrameCount = Fallback::Map::getInt("Water_RippleFrameCount");
     if (rippleFrameCount <= 0) {
@@ -98,8 +97,7 @@ std::int32_t findOldestParticleAlive(const osgParticle::ParticleSystem* partsys)
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 
 RippleSimulation::RippleSimulation(osg::Group* parent, Resource::ResourceSystem* resourceSystem)
     : mParent(parent)

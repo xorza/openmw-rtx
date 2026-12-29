@@ -40,10 +40,8 @@
 #include "texturecost.hpp"
 #include "texturepasses.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a written texture is stored as, which is what the shaders that write it declare.
 constexpr VkFormat sWrittenFormat = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
 
@@ -102,8 +100,7 @@ std::array<Sampler, sTextureWrapCount> makeFootprintSamplers(const Device& devic
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// What an image of `shape` is made as.
 ImageDescription describeImage(const ImageShape& shape) {
     ImageDescription image{ .mWidth = shape.mWidth,

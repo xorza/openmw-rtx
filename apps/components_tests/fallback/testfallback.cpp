@@ -6,10 +6,8 @@
 
 #include <components/fallback/fallback.hpp>
 
-namespace Fallback
-{
-namespace
-{
+namespace Fallback {
+namespace {
 using Colour = glm::vec4;
 
 std::array<float, 4> components(const Colour& value) {
@@ -17,8 +15,7 @@ std::array<float, 4> components(const Colour& value) {
 }
 
 // Map::init never overwrites a key and has no reset, so every case uses its own key.
-struct FallbackGetColourTest : testing::Test
-{
+struct FallbackGetColourTest : testing::Test {
     static void SetUpTestSuite() {
         Map::init(
             {

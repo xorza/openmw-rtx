@@ -29,8 +29,7 @@
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 #include <components/rtxvulkan/trace/tracesubject.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 PictureTracer::PictureTracer(const Device& device, const TracePasses& passes, const RadianceWidth radiance)
     : mDevice(device)
     , mChain(device, passes, 1)
@@ -54,8 +53,7 @@ PictureTracer::PictureTracer(const Device& device, const TracePasses& passes, co
       )
     , mZones(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false) {}
 
-namespace
-{
+namespace {
 ImageDescription targetDescription(const VkExtent2D room) {
     return ImageDescription{ .mWidth = room.width,
         .mHeight = room.height,

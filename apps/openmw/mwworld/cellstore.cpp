@@ -82,41 +82,34 @@
 #include "ptr.hpp"
 #include "worldmodel.hpp"
 
-namespace
-{
+namespace {
 template <typename Record>
-struct RecordToState
-{
+struct RecordToState {
     using StateType = ESM::ObjectState;
 };
 
 template <>
-struct RecordToState<ESM::NPC>
-{
+struct RecordToState<ESM::NPC> {
     using StateType = ESM::NpcState;
 };
 
 template <>
-struct RecordToState<ESM::Creature>
-{
+struct RecordToState<ESM::Creature> {
     using StateType = ESM::CreatureState;
 };
 
 template <>
-struct RecordToState<ESM::Door>
-{
+struct RecordToState<ESM::Door> {
     using StateType = ESM::DoorState;
 };
 
 template <>
-struct RecordToState<ESM::Container>
-{
+struct RecordToState<ESM::Container> {
     using StateType = ESM::ContainerState;
 };
 
 template <>
-struct RecordToState<ESM::CreatureLevList>
-{
+struct RecordToState<ESM::CreatureLevList> {
     using StateType = ESM::CreatureLevListState;
 };
 
@@ -322,10 +315,8 @@ bool forEachImp(Visitor& visitor, List& list, MWWorld::CellStore& cellStore, boo
 }
 } // namespace
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 template <class T>
 bool isEnabled(const T& ref, const ESMStore& store) {
     if (ref.mEsp.parent.isZeroOrUnset()) {
@@ -352,8 +343,7 @@ bool isEnabled(const T& ref, const ESMStore& store) {
 }
 } // namespace
 
-struct CellStoreImp
-{
+struct CellStoreImp {
     CellStoreTuple mRefLists;
 
     template <typename T>
@@ -405,8 +395,7 @@ void CellRefList<X>::load(ESM::CellRef& ref, bool deleted, bool replaceExisting,
     }
 }
 
-namespace
-{
+namespace {
 constexpr bool isESM4ActorRec(std::uint32_t rec) {
     return rec == ESM::REC_NPC_4 || rec == ESM::REC_CREA4;
 }
@@ -525,10 +514,8 @@ MWWorld::Ptr CellStore::moveTo(const Ptr& object, CellStore* cellToMoveTo) {
     return MWWorld::Ptr(object.getBase(), cellToMoveTo);
 }
 
-namespace
-{
-struct MergeVisitor
-{
+namespace {
+struct MergeVisitor {
     MergeVisitor(
         std::vector<LiveCellRefBase*>& mergeTo,
         const std::map<LiveCellRefBase*, MWWorld::CellStore*>& movedHere,
@@ -637,11 +624,9 @@ bool CellStore::hasId(const ESM::RefId& id) const {
     return std::ranges::binary_search(mMergedIdHashes, std::hash<ESM::RefId>{}(id));
 }
 
-namespace
-{
+namespace {
 template <typename PtrType>
-struct SearchVisitor
-{
+struct SearchVisitor {
     PtrType mFound;
     const ESM::RefId& mIdToFind;
 
@@ -679,10 +664,8 @@ ConstPtr CellStore::searchConst(const ESM::RefId& id) const {
     return searchVisitor.mFound;
 }
 
-namespace
-{
-class RefNumSearchVisitor
-{
+namespace {
+class RefNumSearchVisitor {
     ESM::RefNum mRefNum;
 
 public:
@@ -788,8 +771,7 @@ void CellStore::listRefs(const ESM::Cell& cell) {
     }
 }
 
-namespace
-{
+namespace {
 template <typename ReferenceInvocable>
 void visitCell4References(
     const ESM4::Cell& cell,
@@ -1122,8 +1104,7 @@ ESM::FogState* CellStore::getFog() const {
     return mFogState.get();
 }
 
-namespace
-{
+namespace {
 void clearCorpse(const MWWorld::Ptr& ptr, const ESMStore& store) {
     const MWMechanics::CreatureStats& creatureStats = ptr.getClass().getCreatureStats(ptr);
     static const float fCorpseClearDelay = store.get<ESM::GameSetting>().find("fCorpseClearDelay")->mValue.getFloat();

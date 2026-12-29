@@ -10,8 +10,7 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 void ChainPass::describe(const Input& input) {
     const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> texels
         = readTexels(input.mImage, input.mWhy, mReads);
@@ -32,8 +31,7 @@ void ChainPass::digest(const Input& input, ContentStore::Digest& digest) {
     digest.add(input.mEncoding);
 }
 
-namespace
-{
+namespace {
 /// Whether a run builds the chain of a file read as `encoding`: every map's, and a colour's where it carried
 /// none, a colour's own chain standing.
 bool builds(const TextureEncoding encoding, const bool chainless) {
@@ -43,8 +41,7 @@ bool builds(const TextureEncoding encoding, const bool chainless) {
 /// **What a run makes of a file's header**, the one derivation `run`, `madeLayout` and `scratchOf` read: a
 /// file with no chain is built to a texel and every other to its own count of levels, and a colour's own
 /// chain stands where it carries one, every other chain built.
-struct ChainPlan
-{
+struct ChainPlan {
     std::uint32_t mWidth;
     std::uint32_t mHeight;
     std::uint32_t mFileLevels;

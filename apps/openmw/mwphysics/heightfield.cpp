@@ -10,8 +10,7 @@
 
 #include "mtphysics.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 HeightField::HeightField(
     const float* heights,
     std::int32_t x,

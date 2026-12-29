@@ -4,17 +4,14 @@
 
 #include "importinventory.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Changed container contents
-struct CNTC
-{
+struct CNTC {
     std::int32_t mIndex{};
 
     Inventory mInventory;

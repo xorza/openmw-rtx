@@ -2,8 +2,7 @@
 
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 WindowSettingValues makeAlchemyWindowSettingValues() {
     return WindowSettingValues{
             .mRegular = WindowRectSettingValues {

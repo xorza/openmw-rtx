@@ -1,7 +1,6 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 template <class T>
 void decompose(T&& value, const auto& apply) = delete;
 

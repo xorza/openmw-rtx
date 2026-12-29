@@ -9,16 +9,13 @@
 
 class QMimeData;
 
-namespace ContentSelectorModel
-{
-class EsmFile : public ModelItem
-{
+namespace ContentSelectorModel {
+class EsmFile : public ModelItem {
     Q_OBJECT
     Q_PROPERTY(QString filename READ fileName)
 
 public:
-    enum FileProperty
-    {
+    enum FileProperty {
         FileProperty_FileName = 0,
         FileProperty_Author = 1,
         FileProperty_Format = 2,

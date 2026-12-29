@@ -1,7 +1,6 @@
 #pragma once
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 void initCellBindingsForLocalScripts(const Context& context);

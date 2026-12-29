@@ -4,12 +4,10 @@
 
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // format 0, saved games only
 
-struct DoorState final : public ObjectState
-{
+struct DoorState final : public ObjectState {
     std::int32_t mDoorState = 0;
 
     void load(ESMReader& esm) override;

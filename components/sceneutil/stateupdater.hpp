@@ -9,22 +9,18 @@
 
 #include "statesetupdater.hpp"
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class RTTNode;
 
-class PerViewUniformStateUpdater final : public StateSetUpdater
-{
+class PerViewUniformStateUpdater final : public StateSetUpdater {
 public:
     explicit PerViewUniformStateUpdater(
         Resource::SceneManager* sceneManager,
@@ -58,8 +54,7 @@ private:
     std::int32_t mOpaqueColorTextureUnit = -1;
 };
 
-class SharedUniformStateUpdater : public StateSetUpdater
-{
+class SharedUniformStateUpdater : public StateSetUpdater {
 public:
     explicit SharedUniformStateUpdater(float skyBlendingStartCoef);
 
@@ -84,8 +79,7 @@ private:
     osg::Vec2f mScreenRes;
 };
 
-class StateUpdater : public StateSetUpdater
-{
+class StateUpdater : public StateSetUpdater {
 public:
     void setDefaults(osg::StateSet* stateset) override;
 

@@ -43,10 +43,8 @@
 
 #include "mirroridentity.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Why a distortion node is left out: `drawsIntoDistortion`.
 constexpr std::string_view sDistortion = "it bends the rasterizer's picture behind it and draws nothing of its own";
 
@@ -83,8 +81,7 @@ std::size_t identityStamped(std::size_t seed, const std::uint64_t id) {
 /// Runs an `osg::Sequence`'s clock, and reaches nothing. A visitor of its own, because
 /// `Sequence::traverse` moves its clock only for an update traversal in
 /// `TRAVERSE_ACTIVE_CHILDREN`, and neither claim is true of the mirror.
-struct SequenceClock : osg::NodeVisitor
-{
+struct SequenceClock : osg::NodeVisitor {
     SequenceClock()
         : osg::NodeVisitor(UPDATE_VISITOR, TRAVERSE_ACTIVE_CHILDREN) {}
 
@@ -94,8 +91,7 @@ struct SequenceClock : osg::NodeVisitor
 };
 } // namespace
 
-class SceneExtractor::Traversal : public osg::NodeVisitor
-{
+class SceneExtractor::Traversal : public osg::NodeVisitor {
 public:
     Traversal(SceneExtractor& extractor, const NodeKinds& kinds);
 

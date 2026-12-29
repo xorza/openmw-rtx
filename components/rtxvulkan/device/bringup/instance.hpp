@@ -16,15 +16,13 @@
 #include "loaderlayers.hpp"
 #include "validation.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct ValidationOptions;
 
 /// What a run's validation asks of the layer once it is loaded: at most one finer check with the one setting of
 /// the layer's own it needs, the two finer checks never together, and at most one part of the core checks left
 /// out.
-struct LayerAsk
-{
+struct LayerAsk {
     std::optional<VkValidationFeatureEnableEXT> mEnabled;
 
     /// The layer's setting turned on beside `mEnabled`, or null where the level needs none.
@@ -46,8 +44,7 @@ LayerAsk askOfLayer(const ValidationOptions& options);
 std::vector<const char*> surfaceMaintenanceAmong(std::span<const VkExtensionProperties> offered);
 
 /// A `VkInstance` and, when validation is on, the messenger and the log behind it.
-class Instance
-{
+class Instance {
 public:
     /// @param validation the layers and what an error does, as the renderer was asked. A
     ///        developer feature: nobody enables it in a run they care about the frame rate of.

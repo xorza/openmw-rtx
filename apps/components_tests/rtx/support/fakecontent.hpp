@@ -52,13 +52,11 @@
 #include "graph.hpp"
 #include "image.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 inline constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits);
 
 /// One reference a storage stands.
-struct Placed
-{
+struct Placed {
     osg::Vec2i mCell;
     const char* mModel = nullptr;
     ESM::RefNum mRefNum{};
@@ -74,8 +72,7 @@ struct Placed
 
 /// One `LIGH` reference a storage stands, and the record it names. The id is the record's
 /// own, so two lamps with two records are two ids.
-struct Lit
-{
+struct Lit {
     osg::Vec2i mCell;
     const char* mRecord = nullptr;
     ESM::RefNum mRefNum;
@@ -96,8 +93,7 @@ inline SceneUtil::LightCommon describeLamp(std::int32_t flags) {
 /// A storage of a handful of statics and lamps, each in a cell of its own choosing. One
 /// walk of a cell answers both kinds, as the game's does, and a lamp is a reference whose
 /// record `getLight` knows.
-class FewStatics final : public Terrain::ObjectStorage
-{
+class FewStatics final : public Terrain::ObjectStorage {
 public:
     std::vector<Placed> mPlaced;
     std::vector<Lit> mLit;
@@ -189,8 +185,7 @@ public:
 };
 
 /// One plant a groundcover file places, a `grass` each.
-struct Grown
-{
+struct Grown {
     osg::Vec2i mCell;
     osg::Vec3f mPosition{};
     std::uint32_t mIndex = 0;
@@ -198,8 +193,7 @@ struct Grown
 
 /// Groundcover of a handful of plants, each in a cell of its own choosing. The record
 /// `grass` names the fern's model, under `meshes/` as the store corrects it.
-class FewPlants final : public GroundcoverSource
-{
+class FewPlants final : public GroundcoverSource {
 public:
     std::vector<Grown> mGrown;
 
@@ -245,8 +239,7 @@ private:
 
 /// Templates by name — square sheets of a radius the size rule can be asked about, each
 /// lifted under a transform of its own — and an image for every path the ground asks.
-class FewContent final : public ContentSource
-{
+class FewContent final : public ContentSource {
 public:
     /// By the corrected path, which is what a reader asks for: `correctMeshPath` puts
     /// every model under `meshes/`.
@@ -427,8 +420,7 @@ private:
 
 /// Content whose first image is held until the test lets it go, which holds the reading
 /// thread inside the first cell of its list.
-class HeldContent final : public ContentSource
-{
+class HeldContent final : public ContentSource {
 public:
     osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView) override { return nullptr; }
 
@@ -451,8 +443,7 @@ public:
 
 /// A land whose next cell asked of it is held until the test lets it go, which holds the reading thread
 /// inside a cell of a band already standing.
-class ArmedLand final : public FakeLand
-{
+class ArmedLand final : public FakeLand {
 public:
     bool hasData(const ESM::ExteriorCellLocation cell) override {
         if (mArmed.exchange(false)) {

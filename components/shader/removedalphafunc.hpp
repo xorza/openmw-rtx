@@ -4,12 +4,10 @@
 
 #include <osg/AlphaFunc>
 
-namespace Shader
-{
+namespace Shader {
 // State attribute used when shader visitor replaces the deprecated alpha function with a shader
 // Prevents redundant glAlphaFunc calls and lets the shadowsbin know the stateset had alpha testing
-class RemovedAlphaFunc : public osg::AlphaFunc
-{
+class RemovedAlphaFunc : public osg::AlphaFunc {
 public:
     // Get a singleton-like instance with the right func (but a default threshold)
     static osg::ref_ptr<RemovedAlphaFunc> getInstance(GLenum func);

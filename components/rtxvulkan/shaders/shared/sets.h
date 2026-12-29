@@ -20,8 +20,7 @@
 // reads them.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The pass's own bindings, pushed with every dispatch — `bindings.h` and each pass's header

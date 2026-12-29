@@ -22,8 +22,7 @@
 
 #include "textcolours.hpp"
 
-namespace MWGui::Widgets
-{
+namespace MWGui::Widgets {
 /* MWSkill */
 
 MWSkill::MWSkill() = default;

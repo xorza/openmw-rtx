@@ -4,10 +4,8 @@
 
 #include <components/rtx/frame/historylength.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A history is a span of time over a smoothed frame time**, NRD's low pass. With no clock a frame is a
 /// sixtieth, so a quarter of a second is 15 frames and half of one 30. One frame of a thirtieth moves the
 /// smoothed time by a thirteenth of the step, the previous rate's sixty times 0.2 spreading it over twelve

@@ -32,10 +32,8 @@
 #include <components/settings/settings.hpp>
 #include <components/widgets/box.hpp>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, std::size_t selected) {
     return *list.getItemDataAt<std::shared_ptr<Fx::Technique>>(selected);
 }

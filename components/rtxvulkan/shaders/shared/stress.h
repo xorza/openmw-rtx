@@ -8,8 +8,7 @@
 // both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `stress.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -23,8 +22,7 @@ const uint STRESS_BINDINGS = 1;
 /// the rest of the card idle — the frame behind it is what the hold is supposed to overlap.
 const uint STRESS_WORKGROUP = 64;
 
-struct StressConstants
-{
+struct StressConstants {
     /// How long the loop holds, in ticks of the device's real-time clock, whose rate is the
     /// device's own: a nanosecond on NVIDIA's, ten on RDNA's 100 MHz counter. Thirty-two bits
     /// is four seconds at the faster, and a hold is milliseconds.

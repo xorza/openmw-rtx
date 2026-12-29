@@ -6,10 +6,8 @@
 
 #include <apps/openmw/mwworld/lowestpoints.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 constexpr float nothingHeld = std::numeric_limits<float>::max();
 
 // Elements of one array, since MSVC's identical data folding may give equal constants one address. Cast,

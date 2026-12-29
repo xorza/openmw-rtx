@@ -6,8 +6,7 @@
 
 #include <components/crashcatcher/crashnote.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 // **Four failures and no common base**, so a catch of one never takes another. A contract this
 // code broke is none of them: it is an assert, or `Crash::contract` where release must not go on.
 
@@ -35,8 +34,7 @@ inline std::string withNote(std::string_view what) {
 /// Content is not this: a mesh a mod shipped past what one block holds is refused item by item
 /// and the frame goes on, so a reader of content answers with a `Result` and the code that
 /// decides what becomes of it reports the refusal (`Refusals`).
-class InputError : public std::runtime_error
-{
+class InputError : public std::runtime_error {
 public:
     explicit InputError(std::string_view what)
         : std::runtime_error(withNote(what)) {}
@@ -45,8 +43,7 @@ public:
 /// This machine cannot run the backend — so a test suite can skip on a machine with no driver
 /// and fail on a fault, where one type for both is a whole GPU suite reporting success after it
 /// ran nothing. Thrown only where the code asked what this machine can do and was told no.
-class Unsupported : public std::runtime_error
-{
+class Unsupported : public std::runtime_error {
 public:
     explicit Unsupported(std::string_view what)
         : std::runtime_error(withNote(what)) {}
@@ -56,8 +53,7 @@ public:
 /// its card refused it. Apart from `Unsupported`, which says the machine cannot ray trace at all,
 /// so an `auto` choice falls back from this alone and a start that fails on it says which choice
 /// to change.
-class UpscalerRefused : public std::runtime_error
-{
+class UpscalerRefused : public std::runtime_error {
 public:
     explicit UpscalerRefused(std::string_view what)
         : std::runtime_error(withNote(what)) {}
@@ -67,8 +63,7 @@ public:
 /// no room for, a list that never settled. A lost device and a wait that never ended are not
 /// raised: the backend ends the process as a crash where it finds them, so the report shows
 /// the call that found them.
-class DeviceError : public std::runtime_error
-{
+class DeviceError : public std::runtime_error {
 public:
     explicit DeviceError(std::string_view what)
         : std::runtime_error(withNote(what)) {}

@@ -24,8 +24,7 @@
 
 #include "tooltips.hpp"
 
-namespace
-{
+namespace {
 
 bool sortClasses(const std::pair<ESM::RefId, std::string>& left, const std::pair<ESM::RefId, std::string>& right) {
     return left.second.compare(right.second) < 0;
@@ -33,8 +32,7 @@ bool sortClasses(const std::pair<ESM::RefId, std::string>& left, const std::pair
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 /* GenerateClassResultDialog */
 

@@ -8,11 +8,9 @@
 #include <string_view>
 #include <utility>
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 // These are all the currently supported code pages
-enum FromType
-{
+enum FromType {
     WINDOWS_1250, // Central ane Eastern European languages
     WINDOWS_1251, // Cyrillic languages
     WINDOWS_1252, // Used by English version of Morrowind (and
@@ -21,8 +19,7 @@ enum FromType
           // files.
 };
 
-enum class BufferAllocationPolicy
-{
+enum class BufferAllocationPolicy {
     FitToRequiredSize,
     UseGrowFactor,
 };
@@ -30,8 +27,7 @@ enum class BufferAllocationPolicy
 FromType calculateEncoding(std::string_view encodingName);
 std::string encodingUsingMessage(std::string_view encodingName);
 
-class StatelessUtf8Encoder
-{
+class StatelessUtf8Encoder {
 public:
     explicit StatelessUtf8Encoder(FromType sourceEncoding);
 
@@ -64,8 +60,7 @@ private:
     const std::span<const std::int8_t> mTranslationArray;
 };
 
-class Utf8Encoder
-{
+class Utf8Encoder {
 public:
     explicit Utf8Encoder(FromType sourceEncoding);
 

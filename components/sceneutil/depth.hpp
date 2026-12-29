@@ -8,8 +8,7 @@
 
 #include "util.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 // Sets camera clear depth to 0 if reversed depth buffer is in use, 1 otherwise.
 void setCameraClearDepth(osg::Camera* camera);
 
@@ -45,8 +44,7 @@ GLenum getDepthFormatOfDepthStencilFormat(GLenum internalFormat);
 
 // Brief wrapper around an osg::Depth that applies the reversed depth function when a reversed depth buffer is in
 // use
-class AutoDepth : public osg::Depth
-{
+class AutoDepth : public osg::Depth {
 public:
     explicit AutoDepth(
         // NB: OSG uses LESS test function by default, Morrowind uses LEQUAL
@@ -116,8 +114,7 @@ private:
 };
 
 // Replaces all nodes osg::Depth state attributes with SceneUtil::AutoDepth.
-class ReplaceDepthVisitor : public osg::NodeVisitor
-{
+class ReplaceDepthVisitor : public osg::NodeVisitor {
 public:
     ReplaceDepthVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -135,8 +132,7 @@ public:
     }
 };
 
-class SelectDepthFormatOperation : public osg::GraphicsOperation
-{
+class SelectDepthFormatOperation : public osg::GraphicsOperation {
 public:
     SelectDepthFormatOperation()
         : GraphicsOperation("SelectDepthFormatOperation", false) {}

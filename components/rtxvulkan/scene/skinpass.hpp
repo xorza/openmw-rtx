@@ -15,8 +15,7 @@
 
 #include "skintables.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 class SceneDesc;
@@ -25,8 +24,7 @@ class Uploads;
 /// What one scene's posing is done into. A record and not an argument list, because `mPoses`,
 /// `mNormals` and `mTangents` are the same type and the tables they name are not
 /// interchangeable.
-struct Skinning
-{
+struct Skinning {
     const SceneDesc& mScene;
 
     /// Which copy of the tables is written.
@@ -49,8 +47,7 @@ struct Skinning
 /// them: per bone on the host and per vertex on the device. `SlotBlocks` says which runs each
 /// copy owes — this frame's movers and the ones the frame before last missed — and one
 /// dispatch writes both tables. Shared by every scene; what differs per scene is `SkinTables`.
-class SkinPass
-{
+class SkinPass {
 public:
     explicit SkinPass(const Device& device);
 

@@ -19,10 +19,8 @@
 #include "modelfold.hpp"
 #include "nodekind.hpp"
 
-namespace Rtx
-{
-struct ModelDerivation::Hand
-{
+namespace Rtx {
+struct ModelDerivation::Hand {
     explicit Hand(ContentStore::Store* store)
         : mContent(store) {}
 
@@ -31,12 +29,10 @@ struct ModelDerivation::Hand
     NodeKinds mKinds;
 };
 
-namespace
-{
+namespace {
 /// Every drawable of a model, every branch and every mask: what a reader may meet of it, however the game
 /// switches it, each folded as its reader would fold it, in the model its path names (`modelOf`).
-class FoldWalk final : public osg::NodeVisitor
-{
+class FoldWalk final : public osg::NodeVisitor {
 public:
     FoldWalk(ContentPreprocessor& content, MeshReader& reader, const NodeKinds& kinds)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)

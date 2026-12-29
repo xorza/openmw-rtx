@@ -10,8 +10,7 @@
 
 #include "postprocessor.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 PingPongCanvas::PingPongCanvas(
     Shader::ShaderManager& shaderManager,
     const std::shared_ptr<LuminanceCalculator>& luminanceCalculator
@@ -86,8 +85,7 @@ void PingPongCanvas::resizeGLObjectBuffers(std::uint32_t maxSize) {
     mEmptyUniformStacks.resize(maxSize);
 }
 
-namespace
-{
+namespace {
 void attachCloneOfTemplate(osg::FrameBufferObject* fbo, osg::Camera::BufferComponent component, osg::Texture* tex) {
     osg::ref_ptr<osg::Texture> clone = static_cast<osg::Texture*>(tex->clone(osg::CopyOp::SHALLOW_COPY));
     fbo->setAttachment(component, Stereo::createMultiviewCompatibleAttachment(clone));

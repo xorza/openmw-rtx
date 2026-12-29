@@ -5,8 +5,7 @@
 
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
@@ -14,8 +13,7 @@ class ESMWriter;
 ///
 /// \note This is not a top-level record.
 
-struct Locals
-{
+struct Locals {
     std::vector<std::pair<std::string, Variant>> mVariables;
 
     void load(ESMReader& esm);

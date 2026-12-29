@@ -40,13 +40,11 @@
 
 #include "actor.hpp" // BodyTemplate
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct ArmorAddon
-{
+struct ArmorAddon {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
     ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues

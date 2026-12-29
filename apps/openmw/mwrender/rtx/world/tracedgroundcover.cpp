@@ -9,8 +9,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/esmreader.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 TracedGroundcover::TracedGroundcover(const MWWorld::GroundcoverStore& store, const float density, const bool lampLit)
     : mStore(store)
     , mDensity(density)

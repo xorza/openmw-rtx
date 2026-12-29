@@ -8,35 +8,29 @@
 #include <components/esm/refid.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct ESM_Context;
 struct Static;
 struct Cell;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace Files
-{
+namespace Files {
 class Collections;
 }
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class Utf8Encoder;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 template <class T>
 class Store;
 
-class GroundcoverStore
-{
+class GroundcoverStore {
 private:
     std::map<ESM::RefId, VFS::Path::Normalized> mMeshCache;
     std::map<std::pair<std::int32_t, std::int32_t>, std::vector<ESM::ESM_Context>> mCellContexts;

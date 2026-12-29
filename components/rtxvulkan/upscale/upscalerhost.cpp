@@ -8,8 +8,7 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 UpscalerHost::UpscalerHost(const UpscalerChoice choice, const HostFolders& folders)
     : mChoice(choice)
     , mFolders(DlssLibrary::foldersIn(folders.mUserLocalData, folders.mGame)) {

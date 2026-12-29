@@ -10,8 +10,7 @@
 
 #include "movement.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 bool smoothTurn(const MWWorld::Ptr& actor, float targetAngleRadians, std::int32_t axis, float epsilonRadians) {
     MWMechanics::Movement& movement = actor.getClass().getMovementSettings(actor);

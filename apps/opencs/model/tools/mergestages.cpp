@@ -19,8 +19,7 @@
 
 #include "mergestate.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 

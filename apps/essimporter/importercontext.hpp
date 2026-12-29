@@ -16,11 +16,9 @@
 #include "importnpcc.hpp"
 #include "importsplm.h"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct Context
-{
+struct Context {
     // set from the TES3 header
     std::string mPlayerCellName;
 

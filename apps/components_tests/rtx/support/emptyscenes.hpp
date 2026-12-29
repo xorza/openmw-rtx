@@ -8,11 +8,9 @@
 #include <components/resource/sptfilemanager.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A scene manager over an empty archive, and the managers it reads through.
-class EmptyScenes
-{
+class EmptyScenes {
 public:
     EmptyScenes() {
         // The programs are the rasterizer's, and an empty archive holds none of them.

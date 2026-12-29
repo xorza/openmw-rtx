@@ -33,10 +33,8 @@
 #include <components/rtx/shaders/skinning.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// An eight-cornered box, mirrored in x where `mirrored`, which is the pair of sibling shapes
 /// the host hands over in heap order. `shuffled` stores the same vertices in reverse and
 /// spells the same triangles from another corner, which is what the host's geometry merge
@@ -419,8 +417,7 @@ TEST(RtxSceneDigestTest, wherePlacementsStoodAndTheRipplesAreTheContent) {
 }
 
 /// One field of a fixture's placement, lamp or sprite set off its default.
-enum class Field
-{
+enum class Field {
     None,
     Clockwise,
     LampBody,

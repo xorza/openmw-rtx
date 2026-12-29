@@ -10,18 +10,15 @@
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 /// A picture the GUI draws with, held as a slot in the renderer's own table: what the two
 /// kinds of texture here share, which is the slot, its size and its name. `Texture` is one the
 /// interface makes and writes; a `MirrorTexture` mirrors a picture the game holds.
-class SlotTexture : public MyGUI::ITexture
-{
+class SlotTexture : public MyGUI::ITexture {
 public:
     ~SlotTexture() override;
 

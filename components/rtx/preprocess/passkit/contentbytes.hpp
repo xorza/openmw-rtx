@@ -11,16 +11,14 @@
 
 #include <components/misc/bytebuffer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 // **A stored output is its fields' bytes in a fixed order, little-endian as every target is**, and
 // never the struct's own bytes: a struct's padding holds whatever the memory held, which would make
 // one output two payloads with two digests.
 static_assert(std::endian::native == std::endian::little, "a stored output is little-endian bytes");
 
 /// The bytes a codec writes and reads, a value at a time.
-namespace ContentBytes
-{
+namespace ContentBytes {
 /// Appends `value`'s bytes to `into`.
 template <class T>
     requires std::is_arithmetic_v<T>

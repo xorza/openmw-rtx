@@ -8,18 +8,15 @@
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// **The rule of a wait for the world to stand whole**, with no device and no clock of its own: its caller
 /// covers a frame, hands what the frame left and the time, and is told what to do next. It counts what is left
 /// by `Rtx::WorldLack`'s one statement of whole, gives up once `patience` has passed with the count no lower,
 /// and keeps what a crossing's hold reports of itself.
-class StandWait
-{
+class StandWait {
 public:
     /// What a covered frame left to stand.
-    struct Covered
-    {
+    struct Covered {
         /// Of the tier the change waits on. `mArriving` where the whole reach is waited for and the hand-over
         /// did more than place: the distant geometry arriving behind a wait for what is near extends every
         /// hand-over, which that wait asks nothing of.
@@ -30,8 +27,7 @@ public:
         Rtx::WorldLack mNearLack;
     };
 
-    enum class Next : std::uint8_t
-    {
+    enum class Next : std::uint8_t {
         /// Nothing is left: the wait is over.
         Whole,
 

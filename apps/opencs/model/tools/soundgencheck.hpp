@@ -5,27 +5,22 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdCollection;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct SoundGenerator;
 struct Sound;
 } // namespace ESM
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that sound gen records are internally consistent
-class SoundGenCheckStage : public CSMDoc::Stage
-{
+class SoundGenCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::SoundGenerator>& mSoundGens;
     const CSMWorld::IdCollection<ESM::Sound>& mSounds;
     const CSMWorld::RefIdCollection& mObjects;

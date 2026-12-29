@@ -11,16 +11,13 @@
 #include "esmwriter.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
+namespace ESM {
 const std::string_view Class::sGmstSpecializationIds[3]
     = { "sSpecializationCombat", "sSpecializationMagic", "sSpecializationStealth" };
 const std::array<std::string_view, 3> Class::specializationIndexToLuaId = { "combat", "magic", "stealth" };
 
-namespace
-{
-struct EsmCLDTstruct
-{
+namespace {
+struct EsmCLDTstruct {
     std::array<std::int32_t, 2> mAttribute;
     std::int32_t mSpecialization;
     std::array<std::array<std::int32_t, 2>, 5> mSkills;

@@ -10,8 +10,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace Crash
-{
+namespace Crash {
 class SharedPage;
 
 /// **What the monitor adds to the game's log, on a thread of its own**, stamped as the log stamps its own lines:
@@ -21,8 +20,7 @@ class SharedPage;
 /// **Nothing written before the game names its log is lost**: it waits until the game does, and
 /// where the game never does, as one that crashed while reading its configuration, `finish` puts
 /// it in a file of the monitor's own.
-class MonitorLog
-{
+class MonitorLog {
 public:
     /// Entries waiting at the most: a few a report, and reports are rare. Past it an entry is
     /// dropped, and counted among those `finish` says were not written.

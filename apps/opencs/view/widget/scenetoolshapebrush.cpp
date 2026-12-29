@@ -26,13 +26,11 @@
 #include "pushbutton.hpp"
 #include "scenetool.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 

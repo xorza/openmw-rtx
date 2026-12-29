@@ -6,28 +6,23 @@ class QModelIndex;
 class QObject;
 class QPainter;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
-class ColorDelegate : public CommandDelegate
-{
+namespace CSVWorld {
+class ColorDelegate : public CommandDelegate {
 public:
     ColorDelegate(CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 };
 
-class ColorDelegateFactory : public CommandDelegateFactory
-{
+class ColorDelegateFactory : public CommandDelegateFactory {
 public:
     CommandDelegate* makeDelegate(
         CSMWorld::CommandDispatcher* dispatcher,

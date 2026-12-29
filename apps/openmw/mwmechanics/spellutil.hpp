@@ -5,8 +5,7 @@
 
 #include <components/esm3/loadskil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct EffectList;
 struct ENAMstruct;
 struct Enchantment;
@@ -17,15 +16,12 @@ struct Potion;
 struct Spell;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
-enum class EffectCostMethod
-{
+namespace MWMechanics {
+enum class EffectCostMethod {
     GameSpell,
     PlayerSpell,
     GameEnchantment,

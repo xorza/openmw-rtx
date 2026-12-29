@@ -29,16 +29,13 @@
 #include "review.hpp"
 #include "textinput.hpp"
 
-namespace
-{
-struct Response
-{
+namespace {
+struct Response {
     const std::string_view mAnswer;
     const ESM::Class::Specialization mSpecialization;
 };
 
-struct Step
-{
+struct Step {
     const std::string_view mQuestion;
     const std::array<Response, 3> mResponses;
     const VFS::Path::Normalized mSound;
@@ -85,8 +82,7 @@ Step generateClassSteps(std::int32_t number) {
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 CharacterCreation::CharacterCreation() {
     mCreationStage = CSE_NotStarted;

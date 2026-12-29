@@ -10,10 +10,8 @@
 #include <components/rtx/containers/rowspan.hpp>
 #include <components/rtx/containers/rowvector.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Row = RowIndex<struct TestRows>;
 
 /// **A row made at nothing is no row, whichever way it is spelled**, and a row at any position is a row:

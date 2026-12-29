@@ -38,15 +38,13 @@
 
 #include "script.hpp" // TargetCondition, ScriptDefinition
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
 #pragma pack(push, 1)
 
-struct QuestData
-{
+struct QuestData {
     std::uint8_t flags; // Quest_Flags
     std::uint8_t priority;
     std::uint16_t padding; // FO3
@@ -55,15 +53,9 @@ struct QuestData
 
 #pragma pack(pop)
 
-struct Quest
-{
+struct Quest {
     // NOTE: these values are for TES4
-    enum QuestFlags
-    {
-        Flag_StartGameEnabled = 0x01,
-        Flag_AllowRepeatConvTopic = 0x04,
-        Flag_AllowRepeatStages = 0x08
-    };
+    enum QuestFlags { Flag_StartGameEnabled = 0x01, Flag_AllowRepeatConvTopic = 0x04, Flag_AllowRepeatStages = 0x08 };
 
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details

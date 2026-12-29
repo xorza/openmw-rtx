@@ -6,8 +6,7 @@
 #include <components/lua/luastate.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace TestingOpenMW;
 
@@ -107,8 +106,7 @@ unnamed_string:
     pattern: "{gmst:sFormatString}"
 )X");
 
-struct LuaL10nTest : Test
-{
+struct LuaL10nTest : Test {
     std::unique_ptr<VFS::Manager> mVFS = createTestVFS(
         {
             { test1EnPath, &test1En },

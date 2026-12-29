@@ -8,8 +8,7 @@
 
 #include <components/platform/file.hpp>
 
-namespace Files
-{
+namespace Files {
 /// A file opened once and read by position, which every stream over it shares and which closes after the last.
 using SharedFile = std::shared_ptr<const Platform::File::ScopedHandle>;
 
@@ -17,8 +16,7 @@ SharedFile openSharedFile(const std::filesystem::path& path);
 
 /// A file streambuf constrained to a specific region in the file, specified by the 'start' and 'length' parameters.
 /// It keeps its own position and reads by offset, so any number of them read one shared handle at once.
-class ConstrainedFileStreamBuf final : public std::streambuf
-{
+class ConstrainedFileStreamBuf final : public std::streambuf {
 public:
     ConstrainedFileStreamBuf(SharedFile file, std::size_t start, std::size_t length);
 

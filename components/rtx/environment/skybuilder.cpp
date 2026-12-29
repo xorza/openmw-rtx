@@ -26,8 +26,7 @@
 #include "skysheet.hpp"
 #include "starmesh.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 std::uint32_t addCloudSheet(
     SceneDesc& scene,
     Resource::SceneManager& scenes,

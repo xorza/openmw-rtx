@@ -5,8 +5,7 @@
 #include <components/resource/imagemanager.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 constexpr VFS::Path::NormalizedView techniquePropertiesPath("shaders/technique_properties.omwfx");
 
 TestingOpenMW::VFSTestFile techniqueProperties(R"(
@@ -141,8 +140,7 @@ TestingOpenMW::VFSTestFile invalidNumberDouble{ R"(
 using namespace testing;
 using namespace Fx;
 
-struct TechniqueTest : Test
-{
+struct TechniqueTest : Test {
     std::unique_ptr<VFS::Manager> mVFS;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImageManager;

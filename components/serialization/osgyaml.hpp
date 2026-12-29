@@ -7,8 +7,7 @@
 #include <osg/Vec4f>
 #include <yaml-cpp/yaml.h>
 
-namespace Serialization
-{
+namespace Serialization {
 template <class OSGVec>
 YAML::Node encodeOSGVec(const OSGVec& rhs) {
     YAML::Node node;
@@ -33,28 +32,24 @@ bool decodeOSGVec(const YAML::Node& node, OSGVec& rhs) {
 }
 } // namespace Serialization
 
-namespace YAML
-{
+namespace YAML {
 
 template <>
-struct convert<osg::Vec2f>
-{
+struct convert<osg::Vec2f> {
     static Node encode(const osg::Vec2f& rhs) { return Serialization::encodeOSGVec(rhs); }
 
     static bool decode(const Node& node, osg::Vec2f& rhs) { return Serialization::decodeOSGVec(node, rhs); }
 };
 
 template <>
-struct convert<osg::Vec3f>
-{
+struct convert<osg::Vec3f> {
     static Node encode(const osg::Vec3f& rhs) { return Serialization::encodeOSGVec(rhs); }
 
     static bool decode(const Node& node, osg::Vec3f& rhs) { return Serialization::decodeOSGVec(node, rhs); }
 };
 
 template <>
-struct convert<osg::Vec4f>
-{
+struct convert<osg::Vec4f> {
     static Node encode(const osg::Vec4f& rhs) { return Serialization::encodeOSGVec(rhs); }
 
     static bool decode(const Node& node, osg::Vec4f& rhs) { return Serialization::decodeOSGVec(node, rhs); }

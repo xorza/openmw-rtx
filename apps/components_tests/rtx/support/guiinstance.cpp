@@ -24,13 +24,10 @@
 #include <components/vfs/pathutil.hpp>
 #include <components/widgets/widgets.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A file of `files/data` that counts each time it is opened.
-class CountedFile final : public VFS::File
-{
+class CountedFile final : public VFS::File {
 public:
     CountedFile(VFS::File& file, std::uint32_t& reads)
         : mFile(file)
@@ -52,8 +49,7 @@ private:
 
 /// `files/data`, each of its files counted where it is opened, and a test's own files over it,
 /// which are not.
-class CountedArchive final : public VFS::Archive
-{
+class CountedArchive final : public VFS::Archive {
 public:
     CountedArchive(const std::filesystem::path& path, VFS::FileMap overrides, std::uint32_t& reads)
         : mArchive(path, {})

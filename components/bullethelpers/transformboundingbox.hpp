@@ -5,8 +5,7 @@
 #include <LinearMath/btTransform.h>
 #include <LinearMath/btVector3.h>
 
-namespace BulletHelpers
-{
+namespace BulletHelpers {
 inline btVector3 min(const btVector3& a, const btVector3& b) {
     return btVector3(std::min(a.x(), b.x()), std::min(a.y(), b.y()), std::min(a.z(), b.z()));
 }

@@ -10,18 +10,15 @@
 
 #include "globalscripts.hpp"
 
-namespace MWScript
-{
+namespace MWScript {
 class Locals;
 
-class MissingImplicitRefError : public std::runtime_error
-{
+class MissingImplicitRefError : public std::runtime_error {
 public:
     MissingImplicitRefError();
 };
 
-class InterpreterContext : public Interpreter::Context
-{
+class InterpreterContext : public Interpreter::Context {
     Locals* mLocals;
     mutable MWWorld::Ptr mReference;
     std::shared_ptr<GlobalScriptDesc> mGlobalScriptDesc;

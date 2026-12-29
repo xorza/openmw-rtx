@@ -33,8 +33,7 @@
 #include "tooltips.hpp"
 #include "tradeitemmodel.hpp"
 
-namespace
-{
+namespace {
 
 std::int32_t getEffectiveValue(MWWorld::Ptr item, std::int32_t count) {
     float price = static_cast<float>(item.getClass().getValue(item));
@@ -117,8 +116,7 @@ bool haggle(
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 TradeWindow::TradeWindow()
     : WindowBase("openmw_trade_window.layout") {
     getWidget(mFilterAll, "AllButton");

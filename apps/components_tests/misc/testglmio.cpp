@@ -8,8 +8,7 @@
 #include <components/misc/convert.hpp>
 #include <components/misc/glmio.hpp> // IWYU pragma: keep: the glm types' operator<<, which the templates here call
 
-namespace
-{
+namespace {
 template <class T>
 std::string toString(const T& value) {
     std::ostringstream stream;

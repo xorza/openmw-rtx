@@ -57,13 +57,11 @@
 #include <components/files/collections.hpp>
 #include <components/files/multidircollection.hpp>
 
-namespace
-{
+namespace {
 Loading::Listener dummyListener;
 
 /// Base class for tests of ESMStore that rely on external content files to produce the test results
-struct ContentFileTest : public ::testing::Test
-{
+struct ContentFileTest : public ::testing::Test {
 protected:
     void SetUp() override {
         readContentFiles();
@@ -237,9 +235,7 @@ TEST_F(ContentFileTest, autocalc_test)
 
 /// Base class for tests of ESMStore that do not rely on external content files
 template <class T>
-struct StoreTest : public ::testing::Test
-{
-};
+struct StoreTest : public ::testing::Test {};
 
 TYPED_TEST_SUITE_P(StoreTest);
 
@@ -282,14 +278,10 @@ std::vector<ESM::FormatVersion> getFormats() {
 }
 
 template <class T, class = std::void_t<>>
-struct HasBlankFunction : std::false_type
-{
-};
+struct HasBlankFunction : std::false_type {};
 
 template <class T>
-struct HasBlankFunction<T, std::void_t<decltype(std::declval<T>().blank())>> : std::true_type
-{
-};
+struct HasBlankFunction<T, std::void_t<decltype(std::declval<T>().blank())>> : std::true_type {};
 
 template <class T>
 constexpr bool hasBlankFunction = HasBlankFunction<T>::value;
@@ -421,9 +413,7 @@ TYPED_TEST_P(StoreTest, overwrite_test) {
 using namespace ::testing;
 
 template <class T>
-struct StoreSaveLoadTest : public Test
-{
-};
+struct StoreSaveLoadTest : public Test {};
 
 TYPED_TEST_SUITE_P(StoreSaveLoadTest);
 
@@ -505,26 +495,19 @@ template <class T>
 concept CanSave = requires(T& record, ESM::ESMWriter& writer) { record.save(writer, bool()); };
 
 template <class T>
-struct HasSaveFunction : std::bool_constant<CanSave<T>>
-{
-};
+struct HasSaveFunction : std::bool_constant<CanSave<T>> {};
 
 template <class T>
-struct HasId : std::bool_constant<ESM::HasId<T>>
-{
-};
+struct HasId : std::bool_constant<ESM::HasId<T>> {};
 
 template <class T>
-struct HasModel : std::bool_constant<ESM::HasModel<T>>
-{
-};
+struct HasModel : std::bool_constant<ESM::HasModel<T>> {};
 
 template <class Head, class List>
 struct ConcatTypes;
 
 template <class Head, class... Ts>
-struct ConcatTypes<Head, std::tuple<Ts...>>
-{
+struct ConcatTypes<Head, std::tuple<Ts...>> {
     using Type = std::tuple<Head, Ts...>;
 };
 
@@ -532,8 +515,7 @@ template <template <class...> class Predicate, class Out, class... Ins>
 struct FilterTypesImpl;
 
 template <template <class...> class Predicate, class Out, class Head, class... Tail>
-struct FilterTypesImpl<Predicate, Out, Head, Tail...>
-{
+struct FilterTypesImpl<Predicate, Out, Head, Tail...> {
     using Type = typename FilterTypesImpl<
         Predicate,
         std::conditional_t<Predicate<Head>::value, typename ConcatTypes<Head, Out>::Type, Out>,
@@ -541,8 +523,7 @@ struct FilterTypesImpl<Predicate, Out, Head, Tail...>
 };
 
 template <template <class...> class Predicate, class Out>
-struct FilterTypesImpl<Predicate, Out>
-{
+struct FilterTypesImpl<Predicate, Out> {
     using Type = Out;
 };
 
@@ -550,8 +531,7 @@ template <template <class...> class Predicate, class List>
 struct FilterTypes;
 
 template <template <class...> class Predicate, class... Ts>
-struct FilterTypes<Predicate, std::tuple<Ts...>>
-{
+struct FilterTypes<Predicate, std::tuple<Ts...>> {
     using Type = typename FilterTypesImpl<Predicate, std::tuple<>, Ts...>::Type;
 };
 
@@ -559,8 +539,7 @@ template <class... T>
 struct ToRecordTypes;
 
 template <class... T>
-struct ToRecordTypes<std::tuple<MWWorld::Store<T>...>>
-{
+struct ToRecordTypes<std::tuple<MWWorld::Store<T>...>> {
     using Type = std::tuple<T...>;
 };
 
@@ -568,8 +547,7 @@ template <class... T>
 struct AsTestingTypes;
 
 template <class... T>
-struct AsTestingTypes<std::tuple<T...>>
-{
+struct AsTestingTypes<std::tuple<T...>> {
     using Type = Types<T...>;
 };
 
@@ -591,8 +569,7 @@ static_assert(std::tuple_size_v<RecordTypesWithModel> == 19);
 INSTANTIATE_TYPED_TEST_SUITE_P(RecordTypesTest, StoreTest, typename AsTestingTypes<RecordTypesWithModel>::Type);
 } // namespace
 
-namespace ESM
-{
+namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTNEXTLINE(misc-use-anonymous-namespace)
 static std::ostream& operator<<(std::ostream& stream, const ESM::DialInfo& value) {
@@ -600,12 +577,10 @@ static std::ostream& operator<<(std::ostream& stream, const ESM::DialInfo& value
 }
 } // namespace ESM
 
-namespace
-{
+namespace {
 using namespace ::testing;
 
-struct DialogueData
-{
+struct DialogueData {
     ESM::Dialogue mDialogue;
     std::vector<ESM::DialInfo> mInfos;
 };

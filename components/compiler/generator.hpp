@@ -7,12 +7,10 @@
 
 #include <components/interpreter/types.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 class Literals;
 
-namespace Generator
-{
+namespace Generator {
 using CodeContainer = std::vector<Interpreter::Type_Code>;
 
 inline Interpreter::Type_Code segment0(std::uint32_t c, std::uint32_t arg0) {

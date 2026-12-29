@@ -2,11 +2,9 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
-class Repair
-{
+class Repair {
 public:
     void setTool(const MWWorld::Ptr& tool) { mTool = tool; }
 

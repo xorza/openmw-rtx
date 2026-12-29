@@ -37,13 +37,11 @@
 class QPoint;
 class QWidget;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 

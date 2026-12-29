@@ -8,12 +8,9 @@
 
 #include <components/widgets/box.hpp>
 
-namespace MWGui
-{
-namespace Formatting
-{
-struct TextStyle
-{
+namespace MWGui {
+namespace Formatting {
+struct TextStyle {
     TextStyle()
         : mColour(0, 0, 0)
         , mFont("Journalbook DefaultFont") {}
@@ -23,21 +20,18 @@ struct TextStyle
     std::int32_t mTextSize = 16;
 };
 
-struct BlockStyle
-{
+struct BlockStyle {
     BlockStyle()
         : mAlign(MyGUI::Align::Left | MyGUI::Align::Top) {}
 
     MyGUI::Align mAlign;
 };
 
-class BookTextParser
-{
+class BookTextParser {
 public:
     using Attributes = std::map<std::string, std::string>;
 
-    enum Events
-    {
+    enum Events {
         Event_None = -2,
         Event_EOF = -1,
         Event_BrTag = 0,
@@ -76,8 +70,7 @@ private:
     std::size_t mPlainTextEnd;
 };
 
-class Paginator
-{
+class Paginator {
 public:
     using Page = std::pair<std::int32_t, std::int32_t>;
     using Pages = std::vector<Page>;
@@ -117,8 +110,7 @@ private:
 };
 
 /// \brief utilities for parsing book/scroll text as mygui widgets
-class BookFormatter
-{
+class BookFormatter {
 public:
     Paginator::Pages markupToWidget(
         MyGUI::Widget* parent,
@@ -139,8 +131,7 @@ private:
     BlockStyle mBlockStyle;
 };
 
-class GraphicElement
-{
+class GraphicElement {
 public:
     GraphicElement(MyGUI::Widget* parent, Paginator& pag, const BlockStyle& blockStyle);
     virtual std::int32_t getHeight() = 0;
@@ -154,8 +145,7 @@ protected:
     BlockStyle mBlockStyle;
 };
 
-class TextElement : public GraphicElement
-{
+class TextElement : public GraphicElement {
 public:
     TextElement(
         MyGUI::Widget* parent,
@@ -173,8 +163,7 @@ private:
     Gui::EditBox* mEditBox;
 };
 
-class ImageElement : public GraphicElement
-{
+class ImageElement : public GraphicElement {
 public:
     ImageElement(
         MyGUI::Widget* parent,

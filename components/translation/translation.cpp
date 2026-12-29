@@ -5,8 +5,7 @@
 
 #include <components/misc/pathhelpers.hpp>
 
-namespace Translation
-{
+namespace Translation {
 Storage::Storage() = default;
 
 void Storage::loadTranslationData(const Files::Collections& dataFileCollections, std::string_view esmFileName) {

@@ -24,17 +24,14 @@
 #include "stepper.hpp"
 #include "trace.h"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 bool isActor(const btCollisionObject* obj) {
     assert(obj);
     return obj->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Actor;
 }
 
-class ContactCollectionCallback : public btCollisionWorld::ContactResultCallback
-{
+class ContactCollectionCallback : public btCollisionWorld::ContactResultCallback {
 public:
     explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
         : mVelocity(Misc::Convert::toBullet(velocity)) {
@@ -462,8 +459,7 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
         = Misc::Convert::toOsg(projectile.mProjectile->isActive() ? btTo : resultCallback.m_hitPointWorld);
 }
 
-namespace
-{
+namespace {
 btVector3 addMarginToDelta(btVector3 delta) {
     if (delta.length2() == 0.0) {
         return delta;

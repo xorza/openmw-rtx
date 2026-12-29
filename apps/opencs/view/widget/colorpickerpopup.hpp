@@ -4,10 +4,8 @@
 
 class QColorDialog;
 
-namespace CSVWidget
-{
-class ColorPickerPopup : public QFrame
-{
+namespace CSVWidget {
+class ColorPickerPopup : public QFrame {
     Q_OBJECT
 
     QColorDialog* mColorPicker;

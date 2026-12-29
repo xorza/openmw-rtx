@@ -9,13 +9,11 @@
 
 class QCompleter;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 
 /// \brief Creates and stores all ID completers
-class IdCompletionManager
-{
+class IdCompletionManager {
     static const std::map<ColumnBase::Display, UniversalId::Type> sCompleterModelTypes;
 
     std::map<ColumnBase::Display, std::shared_ptr<QCompleter>> mCompleters;

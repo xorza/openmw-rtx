@@ -13,8 +13,7 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/settings/categories.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 std::optional<Rtx::LandReach> FrameSettings::take(
     const Settings::CategorySettingVector& changed,
     const RtxSettings& settings,

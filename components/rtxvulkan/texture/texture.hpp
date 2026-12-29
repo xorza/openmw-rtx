@@ -38,8 +38,7 @@
 
 #include "texturearrival.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CommandPool;
 class Batch;
 class Device;
@@ -51,26 +50,22 @@ struct TexturePasses;
 
 /// **Where a texture's images stand**: at an offset of the content arena's memory, the slot residency reserved for
 /// it, or, with no memory named, memory of their own that nothing stands in for (`MemoryUse::Essential`).
-struct TexturePlace
-{
+struct TexturePlace {
     const DeviceMemory* mMemory = nullptr;
     VkDeviceSize mOffset = 0;
 };
 
 /// Which of a ground's two maps a composite stands as (`TextureSource::GroundComposite` or `GroundGloss`), and
 /// the format its description names for it.
-struct GroundMapStood
-{
+struct GroundMapStood {
     TextureSource mSource;
     TextureFormat mFormat;
 };
 
 /// Where a texture's image and its companion stand in the room one price sizes.
-struct TextureLayout
-{
+struct TextureLayout {
     /// The companion, and where it begins from the image's own offset: after the image, at its own alignment.
-    struct Beside
-    {
+    struct Beside {
         ImageDescription mImage;
         VkDeviceSize mOffset = 0;
     };
@@ -85,8 +80,7 @@ struct TextureLayout
 /// (`TextureCompanion`): for a normal map, the spread its levels lost, and none for anything else. The companion
 /// travels with the texture because it is measured on it and read at its coordinates, and stands after it in its
 /// slot.
-class Texture
-{
+class Texture {
 public:
     /// A slot with nothing in it yet, which is what the array holds while it is being filled.
     Texture() = default;
@@ -222,8 +216,7 @@ private:
 
 /// What a texture array stands: how many of its slots hold a texture, and what those come to, kept as each slot
 /// changes, so neither is a walk of the array. A slot that draws the stand-in holds none.
-struct TexturesHeld
-{
+struct TexturesHeld {
     std::uint32_t mCount = 0;
     VkDeviceSize mBytes = 0;
 
@@ -245,8 +238,7 @@ struct TexturesHeld
 /// One set per frame in flight, and a debt per set, the way `SlotTable` keeps its copies: an operation writes the
 /// slots it touched into the set the next placement binds and owes them to the other, which is paid when that
 /// set's frame comes round.
-class TextureArray
-{
+class TextureArray {
 public:
     /// An array of `slots` textures, every one drawing the stand-in until residency stands something in it.
     ///
@@ -270,8 +262,7 @@ public:
 
     /// What one `execute` is of: the batch and the arrival it records into, the arena whose memory the slots
     /// stand in, and where the work is timed, or null.
-    struct Executing
-    {
+    struct Executing {
         Batch& mBatch;
         const TexturePasses& mPasses;
         TextureArrival& mArrival;
@@ -336,8 +327,7 @@ public:
 private:
     /// One slot of the array: the texture standing in it, or none, and it draws the stand-in, which stands once
     /// beside the array for every slot that does.
-    struct Slot
-    {
+    struct Slot {
         /// Its own object, so the work an arrival records names it wherever the slot moves as the array grows.
         std::unique_ptr<Texture> mTexture;
 
@@ -400,8 +390,7 @@ private:
 
     /// Where a chunk is baked before it is encoded into its slot, and the blocks each is encoded through: each made
     /// at the scene's first composite that needs it, and kept.
-    struct CompositeCanvas
-    {
+    struct CompositeCanvas {
         std::optional<Image> mAlbedo;
         std::optional<Image> mGloss;
         std::optional<Buffer> mBlocks;
@@ -441,8 +430,7 @@ private:
 
     /// Which composites arrived and stand empty, whose ground each is and which of its two images: what the next
     /// placement bakes. Cleared by `bakeComposites` and never freed.
-    struct PendingComposite
-    {
+    struct PendingComposite {
         TextureIndex mSlot;
         MaterialIndex mMaterial;
 

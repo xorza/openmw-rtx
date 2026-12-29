@@ -4,8 +4,7 @@
 
 #include "idtableproxymodel.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 LandTextureTableProxyModel::LandTextureTableProxyModel(QObject* parent)
     : IdTableProxyModel(parent) {}
 

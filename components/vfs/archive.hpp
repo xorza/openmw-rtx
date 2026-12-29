@@ -5,10 +5,8 @@
 #include "filemap.hpp"
 #include "pathutil.hpp"
 
-namespace VFS
-{
-class Archive
-{
+namespace VFS {
+class Archive {
 public:
     virtual ~Archive() = default;
 

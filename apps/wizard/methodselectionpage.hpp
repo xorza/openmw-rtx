@@ -4,12 +4,10 @@
 
 #include "ui_methodselectionpage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class MethodSelectionPage : public QWizardPage, private Ui::MethodSelectionPage
-{
+class MethodSelectionPage : public QWizardPage, private Ui::MethodSelectionPage {
     Q_OBJECT
 public:
     explicit MethodSelectionPage(QWidget* parent);

@@ -11,8 +11,7 @@
 #include <rgbcx/bc7decomp.h>
 #include <rgbcx/rgbcx.h>
 
-namespace Rtx
-{
+namespace Rtx {
 void decodeBc7(const std::span<const std::byte, 16> block, const std::span<std::uint8_t, 64> into) {
     // `color_rgba` is four bytes, red first, so sixteen of them are the RGBA8 row the caller holds; a block of the
     // reserved mode comes back false and zeroed, which is the transparent black it decodes to.
@@ -59,8 +58,7 @@ void decodeBc3Alpha(const std::span<const std::byte, 8> alpha, BlockAlpha& into)
     }
 }
 
-namespace
-{
+namespace {
 using Block = std::array<std::uint8_t, 16 * 4>;
 
 /// BC2's and BC3's colour, which is BC1's in four colours whatever its endpoints' order: the

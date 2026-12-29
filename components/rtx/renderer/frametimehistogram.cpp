@@ -5,8 +5,7 @@
 #include <format>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 void FrameTimeHistogram::add(const FrameSpend& frame) {
     ++mFrames;
     const double ms = frame.at(Timing::Frame);

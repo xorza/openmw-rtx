@@ -11,8 +11,7 @@
 
 #include "tour.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **Every how many land legs and rooms a tour flies where the line names none** (`tour --every`): a sample of
 /// both, in about a quarter of the time, whose legs' p99 median stood within 3.1 ms and 12% of the whole tour's
 /// over twelve tours of the handheld's and Windows' contents, and which a whole tour's same legs, by name, hold
@@ -25,8 +24,7 @@ inline constexpr std::uint32_t sEveryLeg = 4;
 /// What a question asks of a tour flies and nothing else — a fix verified at the places it concerns, an A/B of the
 /// rooms alone — while the release's verdict flies every leg. A leg flown stands as the whole tour stood it
 /// (`stopsFor`), so its figures are held against the same leg of a whole tour by its name.
-class LegSelection
-{
+class LegSelection {
 public:
     /// Every leg.
     LegSelection() = default;
@@ -43,8 +41,7 @@ public:
 
 private:
     /// Legs from `mFirst` to `mLast`, counted from one, or to the plan's last where `mLast` is nothing.
-    struct Run
-    {
+    struct Run {
         std::size_t mFirst = 1;
         std::optional<std::size_t> mLast;
     };

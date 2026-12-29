@@ -24,10 +24,8 @@
 #include <components/misc/hashstate.hpp>
 #include <components/testing/util.hpp>
 
-namespace ContentStore
-{
-namespace
-{
+namespace ContentStore {
+namespace {
 constexpr std::array<std::uint32_t, 1> sVersions{ 1 };
 constexpr Policy sPolicy{ .mVersions = sVersions };
 constexpr Key sKey{ { 0x0123456789abcdefull, 0xfedcba9876543210ull } };

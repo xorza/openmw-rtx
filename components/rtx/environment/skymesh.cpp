@@ -8,8 +8,7 @@
 #include <osg/Transform>
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 bool placedVertices(const osg::Geometry& geometry, const osg::NodePath& path, std::vector<osg::Vec3f>& into) {
     const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geometry.getVertexArray());
     if (vertices == nullptr) {

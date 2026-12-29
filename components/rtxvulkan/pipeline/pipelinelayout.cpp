@@ -9,10 +9,8 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `bindings`, and the census after them where `counted`: past every binding a pass numbers.
 BindingTable withCensus(std::span<const VkDescriptorSetLayoutBinding> bindings, const bool counted) {
     std::array<VkDescriptorSetLayoutBinding, BindingTable::sMost> all{};

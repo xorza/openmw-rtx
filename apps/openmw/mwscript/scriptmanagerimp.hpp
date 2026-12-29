@@ -18,34 +18,28 @@
 #include "globalscripts.hpp"
 #include "visibilitygates.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 class Context;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Context;
 class Interpreter;
 } // namespace Interpreter
 
-namespace MWScript
-{
-class ScriptManager : public MWBase::ScriptManager
-{
+namespace MWScript {
+class ScriptManager : public MWBase::ScriptManager {
     Compiler::StreamErrorHandler mErrorHandler;
     const MWWorld::ESMStore& mStore;
     Compiler::Context& mCompilerContext;
     Compiler::FileParser mParser;
     Interpreter::Interpreter mInterpreter;
 
-    struct CompiledScript
-    {
+    struct CompiledScript {
         Interpreter::Program mProgram;
         Compiler::Locals mLocals;
         std::set<ESM::RefId> mInactive;

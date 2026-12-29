@@ -3,12 +3,10 @@
 #include <components/lua/luastate.hpp>
 #include <components/lua_ui/content.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
-struct LuaUiContentTest : Test
-{
+struct LuaUiContentTest : Test {
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
     sol::protected_function mNew;
 

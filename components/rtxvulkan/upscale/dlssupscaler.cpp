@@ -35,12 +35,10 @@
 #include "dlssapplication.hpp"
 #include "ngx.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 namespace Ngx = Dlss::Ngx;
 
-namespace
-{
+namespace {
 /// What the guide pass binds, in the shader's own numbering. The channels are storage images:
 /// the trace left them in `GENERAL`, and the pass only ever loads texels.
 constexpr std::array sGuideBindings{
@@ -186,8 +184,7 @@ Ngx::Resource viewOf(const Image& image, const bool readWrite) {
 }
 
 /// NGX opened for one device, and shut down for it with this.
-class Session
-{
+class Session {
 public:
     Session(const Ngx::Api& api, const Device& device, const Dlss::Application& application)
         : mApi(api)
@@ -221,8 +218,7 @@ private:
 
 /// A parameter map NGX hands out, destroyed with this: `make` is the call that allocates it,
 /// `GetCapabilityParameters` or `AllocateParameters`.
-class ParameterMap
-{
+class ParameterMap {
 public:
     ParameterMap(const Ngx::Api& api, Ngx::Result (*make)(Ngx::Parameter**), std::string_view what)
         : mApi(api) {
@@ -247,8 +243,7 @@ private:
 /// One Ray Reconstruction feature, created on the device's pool as NGX's Vulkan integration
 /// asks, and released with this. Creation loads the player's feature library, so a missing or
 /// unusable one is the refusal this throws.
-class Feature
-{
+class Feature {
 public:
     Feature(
         const Ngx::Api& api,
@@ -306,8 +301,7 @@ bool sameExtent(const VkExtent2D a, const VkExtent2D b) {
 /// NGX's state for one device, made in the DLSS upscaler's constructor. A configuration that
 /// only runs FSR never constructs one, so it never loads the runtime. Destroyed in reverse, so
 /// the parameter maps go before the session that handed them out.
-struct DlssUpscaler::Context
-{
+struct DlssUpscaler::Context {
     Context(const Ngx::Api& api, const Device& device, const Dlss::Application& application)
         : mApi(api)
         , mSession(api, device, application)
@@ -372,8 +366,7 @@ struct DlssUpscaler::Context
     Buffer mBlocks;
 };
 
-struct DlssUpscaler::Targets
-{
+struct DlssUpscaler::Targets {
     Targets(
         const Context& context,
         const Device& device,

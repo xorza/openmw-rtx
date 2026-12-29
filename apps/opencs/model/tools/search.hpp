@@ -13,31 +13,19 @@
 class QModelIndex;
 class QUndoStack;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 class UniversalId;
 } // namespace CSMWorld
 
-namespace CSMTools
-{
-class Search
-{
+namespace CSMTools {
+class Search {
 public:
-    enum Type
-    {
-        Type_Text = 0,
-        Type_TextRegEx = 1,
-        Type_Id = 2,
-        Type_IdRegEx = 3,
-        Type_RecordState = 4,
-        Type_None = 5
-    };
+    enum Type { Type_Text = 0, Type_TextRegEx = 1, Type_Id = 2, Type_IdRegEx = 3, Type_RecordState = 4, Type_None = 5 };
 
 private:
     Type mType;
@@ -85,8 +73,7 @@ private:
     ) const;
 
     // Location of a search match, serialized into CSMDoc::Message::mHint.
-    struct Hint
-    {
+    struct Hint {
         bool mWritable = false;
         std::int32_t mColumnId = 0;
         std::int32_t mPos = 0;

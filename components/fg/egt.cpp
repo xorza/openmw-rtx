@@ -32,8 +32,7 @@
 
 #include "stream.hpp"
 
-namespace Fg
-{
+namespace Fg {
 Egt readEgt(Files::IStreamPtr&& stream) {
     Stream egt(std::move(stream));
 

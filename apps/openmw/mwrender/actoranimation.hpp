@@ -10,27 +10,22 @@
 
 #include "animation.hpp"
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ConstPtr;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightSource;
 class LightListCallback;
 } // namespace SceneUtil
 
-namespace MWRender
-{
+namespace MWRender {
 
-class ActorAnimation : public Animation, public MWWorld::ContainerStoreListener
-{
+class ActorAnimation : public Animation, public MWWorld::ContainerStoreListener {
 public:
     ActorAnimation(
         const MWWorld::Ptr& ptr,

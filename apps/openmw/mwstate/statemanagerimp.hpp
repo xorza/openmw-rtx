@@ -9,13 +9,10 @@
 
 #include "charactermanager.hpp"
 
-namespace MWState
-{
-class StateManager : public MWBase::StateManager
-{
+namespace MWState {
+class StateManager : public MWBase::StateManager {
 private:
-    struct NewGameRequest
-    {
+    struct NewGameRequest {
         bool mBypass;
     };
 

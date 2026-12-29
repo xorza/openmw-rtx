@@ -1,9 +1,7 @@
 #pragma once
 
-namespace CSMDoc
-{
-enum State
-{
+namespace CSMDoc {
+enum State {
     State_Modified = 1,
     State_Locked = 2,
     State_Operation = 4,

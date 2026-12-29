@@ -27,10 +27,8 @@
 #include "groundcoverdensity.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using value_type = osgUtil::CullVisitor::value_type;
 
 // From OSG's CullVisitor.cpp
@@ -60,8 +58,7 @@ osg::Polytope::PlaneList getPlanesCrossingDrawable(const osg::Polytope& drawable
     return planes;
 }
 
-class InstancedComputeNearFarCullCallback : public osg::DrawableCullCallback
-{
+class InstancedComputeNearFarCullCallback : public osg::DrawableCullCallback {
 public:
     explicit InstancedComputeNearFarCullCallback(
         std::span<const Groundcover::GroundcoverEntry> instances,
@@ -198,8 +195,7 @@ private:
     osg::BoundingBox mInstanceBounds;
 };
 
-class InstancingVisitor : public osg::NodeVisitor
-{
+class InstancingVisitor : public osg::NodeVisitor {
 public:
     explicit InstancingVisitor(std::span<const Groundcover::GroundcoverEntry> instances, osg::Vec3f& chunkPosition)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -259,8 +255,7 @@ private:
     osg::Vec3f mChunkPosition;
 };
 
-class ViewDistanceCallback : public SceneUtil::NodeCallback<ViewDistanceCallback>
-{
+class ViewDistanceCallback : public SceneUtil::NodeCallback<ViewDistanceCallback> {
 public:
     ViewDistanceCallback(float dist, const osg::BoundingBox& box)
         : mViewDistance(dist)

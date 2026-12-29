@@ -11,18 +11,15 @@
 
 #include <components/rtx/common/align.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t ceilDiv(const std::uint64_t value, const std::uint64_t by) {
     return (value + by - 1) / by;
 }
 
 /// What a drain would empty, and the live bytes it would move.
 template <class Index>
-struct DrainCandidate
-{
+struct DrainCandidate {
     Index mRow{};
     std::uint64_t mBytes = 0;
 };

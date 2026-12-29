@@ -11,12 +11,10 @@
 #include <components/misc/result.hpp>
 #include <components/resource/imageheader.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Why a thread asked a header for its file's texels (`Resource::ImageHeader`): each ask its manager answers from
 /// its cache or by reading the file again.
-enum class TexelRead : std::uint8_t
-{
+enum class TexelRead : std::uint8_t {
     /// A slot's file, for its chain's key, its chain made again or its levels handed over (`TextureHands`).
     File,
 
@@ -32,8 +30,7 @@ inline constexpr std::size_t sTexelReadCount = static_cast<std::size_t>(TexelRea
 /// The asks for a header's texels by why, with the bytes of the texels each was answered, how many chains made
 /// again were found whole in the store, so nothing of their file is read for the upload, and how many reads were
 /// cancelled before they started, their slot gone. Counted by the thread that asked, as `ContentStats` are.
-struct TexelReads
-{
+struct TexelReads {
     std::array<std::uint32_t, sTexelReadCount> mCounts{};
     std::array<std::uint64_t, sTexelReadCount> mBytes{};
     std::uint32_t mChainsFoundWhole = 0;

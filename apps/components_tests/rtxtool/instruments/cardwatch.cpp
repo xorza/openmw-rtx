@@ -10,10 +10,8 @@
 #include <apps/rtxtool/instruments/nvml.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A tally counts every sample, tells its own process's from the rest, keeps a process's
 /// first name, and orders the others so two runs print the same line.
 TEST(RtxCardTallyTest, theOthersAreCountedByProcessAndOrderedMostFirst) {

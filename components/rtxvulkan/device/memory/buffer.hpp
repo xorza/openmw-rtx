@@ -19,14 +19,12 @@
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 
 /// Which memory a buffer is made in — the kinds this renderer uses, named rather than
 /// spelled as a property bitmask at every call site.
-enum class BufferKind
-{
+enum class BufferKind {
     /// Memory the device reads and the host cannot: everything a shader owns and every
     /// structure built for it.
     DeviceLocal,
@@ -73,8 +71,7 @@ constexpr bool readsOnHost(const BufferKind kind) {
 }
 
 /// A `VkBuffer` and the allocation behind it.
-class Buffer final
-{
+class Buffer final {
 public:
     /// A slot with nothing in it yet, which is what a table holds before it is first grown.
     Buffer() = default;

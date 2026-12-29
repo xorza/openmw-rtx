@@ -7,24 +7,20 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 enum class GameFormat;
 } // namespace ESM
 
-namespace Misc
-{
+namespace Misc {
 // Workarounds for messy resource handling in vanilla games
 // The below functions are provided on a opt-in basis, instead of built into the VFS,
 // so we have the opportunity to use proper resource handling for content created in OpenMW-CS.
-namespace ResourceHelpers
-{
+namespace ResourceHelpers {
 bool changeExtensionToDds(std::string& path);
 
 // Corrects the resource path by checking top-level directories and alternate extensions. A record's

@@ -18,10 +18,8 @@
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// `text` cut at its commas into exactly `into.size()` pieces, each trimmed, or false where
 /// it has any other number of them.
 bool splitExactly(std::string_view text, std::span<std::string_view> into) {

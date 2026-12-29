@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void Locals::load(ESMReader& esm) {
     while (esm.isNextSub("LOCA")) {

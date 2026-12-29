@@ -70,10 +70,8 @@
 #include "matrixtransform.hpp"
 #include "particle.hpp"
 
-namespace
-{
-struct DisableOptimizer : osg::NodeVisitor
-{
+namespace {
+struct DisableOptimizer : osg::NodeVisitor {
     explicit DisableOptimizer(osg::NodeVisitor::TraversalMode mode = TRAVERSE_ALL_CHILDREN)
         : osg::NodeVisitor(mode) {}
 
@@ -85,8 +83,7 @@ struct DisableOptimizer : osg::NodeVisitor
     void apply(osg::Drawable& node) override { traverse(node); }
 };
 
-struct RemoveLodOverlapVisitor : public osg::NodeVisitor
-{
+struct RemoveLodOverlapVisitor : public osg::NodeVisitor {
     RemoveLodOverlapVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 
@@ -226,8 +223,7 @@ void applyToSavedParticles(osgParticle::ModularProgram& program, osgParticle::Op
 }
 } // namespace
 
-namespace NifOsg
-{
+namespace NifOsg {
 bool Loader::sShowMarkers = false;
 
 void Loader::setShowMarkers(bool show) {
@@ -268,10 +264,8 @@ bool Loader::getSoftEffectEnabled() {
     return sSoftEffectEnabled;
 }
 
-namespace
-{
-class LoaderImpl
-{
+namespace {
+class LoaderImpl {
 public:
     /// @param filename used for warning messages.
     LoaderImpl(VFS::Path::Normalized filename, std::uint32_t ver, std::uint32_t userver, std::uint32_t bethver)
@@ -375,8 +369,7 @@ public:
         }
     }
 
-    struct HandleNodeArgs
-    {
+    struct HandleNodeArgs {
         std::uint32_t mNifVersion;
         SceneUtil::TextKeyMap* mTextKeys;
         std::vector<std::uint32_t> mBoundTextures = {};
@@ -2823,8 +2816,7 @@ public:
         }
     }
 
-    struct CompareStateAttribute
-    {
+    struct CompareStateAttribute {
         bool operator()(
             const osg::ref_ptr<osg::StateAttribute>& left,
             const osg::ref_ptr<osg::StateAttribute>& right

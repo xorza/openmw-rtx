@@ -14,8 +14,7 @@
 #include "idtableproxymodel.hpp"
 #include "universalid.hpp"
 
-namespace
-{
+namespace {
 QString toLower(const QString& str) {
     return QString::fromUtf8(Misc::StringUtils::lowerCase(str.toUtf8().constData()).c_str());
 }

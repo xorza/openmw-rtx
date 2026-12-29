@@ -6,18 +6,15 @@
 
 #include "resourcemanager.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Resource
-{
+namespace Resource {
 
 /// @brief Handles caching of NIFFiles.
 /// @note May be used from any thread.
-class NifFileManager : public BudgetedResourceManager<Nif::NIFFilePtr>
-{
+class NifFileManager : public BudgetedResourceManager<Nif::NIFFilePtr> {
     const ToUTF8::StatelessUtf8Encoder* mEncoder;
 
 public:

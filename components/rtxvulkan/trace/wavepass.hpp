@@ -17,8 +17,7 @@
 #include <components/rtxvulkan/shaders/shared/wavetransform.h>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -27,8 +26,7 @@ class GpuTimer;
 /// derivatives, because the normal is the gradient and the caustics are the curvature, with the second moments
 /// beside them: a mip level carries the mean of what it covers and of its square, and the difference is the
 /// variance averaged away — LEAN mapping, for one fetch that was happening anyway.
-class WavePass
-{
+class WavePass {
 public:
     /// Draws the amplitudes of `SeaState{}` and synthesises the first frame's tiles. Submits and
     /// waits.
@@ -81,8 +79,7 @@ public:
 
 private:
     /// What one tile of the sea occupies.
-    struct Tile
-    {
+    struct Tile {
         /// The complex amplitudes and how fast each turns, drawn by `describe` and device-local
         /// — a frame reads every one of them, and three megabytes fetched across the bus each
         /// time is what a host-visible table would cost.

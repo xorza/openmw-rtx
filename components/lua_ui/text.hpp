@@ -6,10 +6,8 @@
 
 #include "widget.hpp"
 
-namespace LuaUi
-{
-class LuaText : public MyGUI::EditBox, public WidgetExtension
-{
+namespace LuaUi {
+class LuaText : public MyGUI::EditBox, public WidgetExtension {
     MYGUI_RTTI_DERIVED(LuaText)
 
 public:

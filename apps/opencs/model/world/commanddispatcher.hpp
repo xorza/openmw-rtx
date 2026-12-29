@@ -13,15 +13,12 @@
 class QModelIndex;
 class QAbstractItemModel;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
-class CommandDispatcher : public QObject
-{
+namespace CSMWorld {
+class CommandDispatcher : public QObject {
     Q_OBJECT
 
     bool mLocked = false;

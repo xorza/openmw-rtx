@@ -10,13 +10,11 @@
 
 class QString;
 
-class ProfilesComboBox : public ContentSelectorView::ComboBox
-{
+class ProfilesComboBox : public ContentSelectorView::ComboBox {
     Q_OBJECT
 
 public:
-    class ComboBoxLineEdit : public LineEdit
-    {
+    class ComboBoxLineEdit : public LineEdit {
     public:
         explicit ComboBoxLineEdit(QWidget* parent = nullptr);
     };

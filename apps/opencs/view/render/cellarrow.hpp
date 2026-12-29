@@ -7,19 +7,16 @@
 
 #include "tagbase.hpp"
 
-namespace osg
-{
+namespace osg {
 class PositionAttitudeTransform;
 class Group;
 } // namespace osg
 
-namespace CSVRender
-{
+namespace CSVRender {
 class CellArrow;
 struct WorldspaceHitResult;
 
-class CellArrowTag : public TagBase
-{
+class CellArrowTag : public TagBase {
     CellArrow* mArrow;
 
 public:
@@ -30,19 +27,12 @@ public:
     QString getToolTip(bool hideBasics, const WorldspaceHitResult& hit) const override;
 };
 
-class CellArrow
-{
+class CellArrow {
 public:
     CellArrow(const CellArrow&) = delete;
     CellArrow& operator=(const CellArrow&) = delete;
 
-    enum Direction
-    {
-        Direction_North = 1,
-        Direction_West = 2,
-        Direction_South = 4,
-        Direction_East = 8
-    };
+    enum Direction { Direction_North = 1, Direction_West = 2, Direction_South = 4, Direction_East = 8 };
 
 private:
     // not implemented

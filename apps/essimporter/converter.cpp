@@ -16,8 +16,7 @@
 #include "convertcrec.hpp"
 #include "convertscri.hpp"
 
-namespace
-{
+namespace {
 void convertCellRef(const ESSImport::CellRef& cellref, ESM::ObjectState& objstate) {
     objstate.mEnabled = cellref.mEnabled;
     objstate.mPosition = cellref.mPos;
@@ -73,13 +72,10 @@ ESM::RefNum convertActorId(const std::string& indexedRefId, ESSImport::Context& 
 }
 } // namespace
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-namespace
-{
-struct MAPH
-{
+namespace {
+struct MAPH {
     std::uint32_t size;
     std::uint32_t value;
 };

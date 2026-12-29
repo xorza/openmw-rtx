@@ -15,21 +15,18 @@
 #include "recastmeshprovider.hpp"
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class OffMeshConnectionsManager;
 class RecastMesh;
 struct NavMeshTileConsumer;
 struct OffMeshConnection;
 struct Settings;
 
-struct NavMeshTileConsumerStats
-{
+struct NavMeshTileConsumerStats {
     std::int32_t mPolyCount;
 };
 
-struct NavMeshTileConsumer
-{
+struct NavMeshTileConsumer {
     virtual ~NavMeshTileConsumer() = default;
 
     /// Whether the store holds the tile under `key`, with nothing of it read.
@@ -48,8 +45,7 @@ struct NavMeshTileConsumer
     virtual void updateStats(const NavMeshTileConsumerStats& value) = 0;
 };
 
-class GenerateNavMeshTile final : public SceneUtil::WorkItem
-{
+class GenerateNavMeshTile final : public SceneUtil::WorkItem {
 public:
     GenerateNavMeshTile(
         ESM::RefId worldspace,

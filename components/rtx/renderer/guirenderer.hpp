@@ -7,12 +7,10 @@
 #include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One vertex of the GUI, in MyGUI's own layout: a position already in clip space, a colour
 /// packed a byte a channel, and a texture coordinate. MyGUI fills these by the thousand a frame.
-struct GuiVertex
-{
+struct GuiVertex {
     float mX;
     float mY;
     float mZ;
@@ -29,8 +27,7 @@ static_assert(sizeof(GuiVertex) == 24, "a GUI vertex is what MyGUI writes, and t
 static_assert(std::is_trivial_v<GuiVertex>);
 
 /// How a run of GUI reaches what is already on the screen.
-enum class GuiBlend : std::uint32_t
-{
+enum class GuiBlend : std::uint32_t {
     /// Source alpha over the destination, which is every widget there is.
     Over,
 
@@ -41,8 +38,7 @@ enum class GuiBlend : std::uint32_t
 
 /// One run of vertices drawn with one texture. A run and not an index range, because MyGUI
 /// hands over triangle lists and no indices.
-struct GuiBatch
-{
+struct GuiBatch {
     /// A slot from `addGuiTexture`.
     GuiSlot mTexture;
     std::uint32_t mFirstVertex = 0;
@@ -51,8 +47,7 @@ struct GuiBatch
 };
 
 /// Which part of a GUI texture a write covers, with the origin at the top left.
-struct GuiRegion
-{
+struct GuiRegion {
     std::uint32_t mX = 0;
     std::uint32_t mY = 0;
     std::uint32_t mWidth = 0;
@@ -63,8 +58,7 @@ struct GuiRegion
 /// `Renderer` the GUI's backend consumes, as an interface of its own, so it depends on neither
 /// the scene nor the frame halves; the pictures traced into its textures are
 /// `PictureRenderer`'s, because a picture is of a scene.
-class GuiRenderer
-{
+class GuiRenderer {
 public:
     virtual ~GuiRenderer() = default;
 

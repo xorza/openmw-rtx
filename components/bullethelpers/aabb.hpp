@@ -12,8 +12,7 @@ inline bool operator!=(const btAABB& lhs, const btAABB& rhs) {
     return !(lhs == rhs);
 }
 
-namespace BulletHelpers
-{
+namespace BulletHelpers {
 inline btAABB getAabb(const btCollisionShape& shape, const btTransform& transform) {
     btAABB result;
     shape.getAabb(transform, result.m_min, result.m_max);

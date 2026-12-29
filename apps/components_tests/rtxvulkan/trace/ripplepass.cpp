@@ -25,13 +25,9 @@
 #include <components/rtxvulkan/trace/ripplepass.hpp>
 #include <components/rtxvulkan/trace/tracemedia.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxRipplePassTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxRipplePassTest : Testing::DeviceTest {};
 
 /// Where texel `(x, y)` of the finest level begins in a read-back of it: four halves a texel.
 std::size_t texelOf(const std::int32_t x, const std::int32_t y) {

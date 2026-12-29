@@ -1,11 +1,9 @@
 #pragma once
 
-namespace Nif
-{
+namespace Nif {
 struct NiNode;
 
-struct Parent
-{
+struct Parent {
     const NiNode& mNiNode;
     const Parent* mParent;
 };

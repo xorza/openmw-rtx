@@ -37,13 +37,11 @@
 
 #include "script.hpp" // TargetCondition
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-enum InfoFlag
-{
+enum InfoFlag {
     INFO_Goodbye = 0x0001,
     INFO_Random = 0x0002,
     INFO_SayOnce = 0x0004,
@@ -56,8 +54,7 @@ enum InfoFlag
     INFO_AlwaysDarken = 0x0200
 };
 
-struct DialogInfo
-{
+struct DialogInfo {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

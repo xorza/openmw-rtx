@@ -14,12 +14,9 @@
 #include "nodecallback.hpp"
 #include "util.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
-class CullCallback : public SceneUtil::NodeCallback<CullCallback, RTTNode*, osgUtil::CullVisitor*>
-{
+namespace SceneUtil {
+namespace {
+class CullCallback : public SceneUtil::NodeCallback<CullCallback, RTTNode*, osgUtil::CullVisitor*> {
 public:
     void operator()(RTTNode* node, osgUtil::CullVisitor* cv) { node->cull(cv); }
 };

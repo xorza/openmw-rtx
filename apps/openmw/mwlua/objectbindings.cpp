@@ -29,44 +29,29 @@
 #include "luaevents.hpp"
 #include "luamanagerimp.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::LObject> : std::false_type
-{
-};
+struct is_automagical<MWLua::LObject> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::GObject> : std::false_type
-{
-};
+struct is_automagical<MWLua::GObject> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::LObjectList> : std::false_type
-{
-};
+struct is_automagical<MWLua::LObjectList> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::GObjectList> : std::false_type
-{
-};
+struct is_automagical<MWLua::GObjectList> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::Inventory<MWLua::LObject>> : std::false_type
-{
-};
+struct is_automagical<MWLua::Inventory<MWLua::LObject>> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::Inventory<MWLua::GObject>> : std::false_type
-{
-};
+struct is_automagical<MWLua::Inventory<MWLua::GObject>> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 MWWorld::CellStore* findCell(const sol::object& cellOrName, const osg::Vec3f& pos) {
     MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
     MWWorld::CellStore* cell = nullptr;

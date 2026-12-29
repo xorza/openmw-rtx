@@ -15,8 +15,7 @@
 // display, and the one that reads it back as the SDR picture's bytes.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `hdrencode.comp` and `sdrread.comp` each bind the picture in set 0.
@@ -31,8 +30,7 @@ const uint HDR_WORKGROUP = 8;
 /// One step of the ten bits a channel an HDR10 image holds: how far its dither reaches either way.
 const float HDR_DITHER_STEP = 1.0f / 1023.0f;
 
-struct HdrEncodeConstants
-{
+struct HdrEncodeConstants {
     /// The blue-noise tile the dither draws from.
     uint64 mBlueNoise;
 
@@ -50,8 +48,7 @@ struct HdrEncodeConstants
     uint mFrame;
 };
 
-struct SdrReadConstants
-{
+struct SdrReadConstants {
     /// One word a pixel, four bytes as an SDR picture's texel holds them, row by row.
     uint64 mInto;
 

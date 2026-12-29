@@ -6,8 +6,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Misc
-{
+namespace Misc {
 void setCurrentThreadIdlePriority() {
     if (const std::error_code refused = Platform::lowerThisThreadToIdle(); !refused) {
         Log(Debug::Verbose) << "Using idle priority for thread=" << std::this_thread::get_id();

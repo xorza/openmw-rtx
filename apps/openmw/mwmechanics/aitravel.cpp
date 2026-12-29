@@ -13,8 +13,7 @@
 #include "greetingstate.hpp"
 #include "movement.hpp"
 
-namespace
-{
+namespace {
 
 constexpr float TRAVEL_FINISH_TIME = 2.f;
 
@@ -28,8 +27,7 @@ bool isWithinMaxRange(const osg::Vec3f& pos1, const osg::Vec3f& pos2) {
 
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 AiTravel::AiTravel(float x, float y, float z, bool repeat, AiTravel*)
     : TypedAiPackage<AiTravel>(repeat)
     , mX(x)

@@ -6,8 +6,7 @@
 #include <shared_mutex>
 #include <utility>
 
-namespace Resource
-{
+namespace Resource {
 std::uint64_t CacheBudget::derive(
     const std::optional<std::uint64_t> available,
     const std::uint64_t held,

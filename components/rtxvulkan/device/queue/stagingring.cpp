@@ -4,8 +4,7 @@
 #include <cassert>
 #include <utility>
 
-namespace Rtx
-{
+namespace Rtx {
 std::size_t StagingRing::take(const DeviceMakers makers, const VkDeviceSize bytes) {
     const std::optional<std::size_t> fits
         = bestFit(mSpare, [&](const std::size_t block) { return mBlocks[block].getSize(); }, bytes);

@@ -5,8 +5,7 @@
 
 #include "vulkanrenderer.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 std::unique_ptr<Renderer> createVulkanRenderer(const RendererOptions& options) {
     return std::make_unique<VulkanRenderer>(options);
 }

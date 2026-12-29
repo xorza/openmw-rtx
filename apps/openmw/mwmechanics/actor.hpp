@@ -12,21 +12,17 @@
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class Animation;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// @brief Holds temporary state for an actor that will be discarded when the actor leaves the scene.
-class Actor
-{
+class Actor {
 public:
     Actor(const MWWorld::Ptr& ptr, MWRender::Animation& animation)
         : mCharacterController(ptr, animation)

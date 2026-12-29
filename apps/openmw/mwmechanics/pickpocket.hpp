@@ -4,11 +4,9 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
-class Pickpocket
-{
+class Pickpocket {
 public:
     Pickpocket(const MWWorld::Ptr& thief, const MWWorld::Ptr& victim);
 

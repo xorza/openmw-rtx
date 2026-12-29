@@ -14,56 +14,45 @@
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 struct CellReturns;
 struct PreparedCell;
 struct PreparedGrass;
 
 /// What of a cell the reader reads: its ground, lamps and references, or its groundcover.
-enum class ReadKind : std::uint8_t
-{
+enum class ReadKind : std::uint8_t {
     Cell,
     Grass,
 };
 
 /// No band wants the read, and nothing of it is held.
-struct Unwanted
-{
-};
+struct Unwanted {};
 
 /// A band wants it, and the reader has not begun it.
-struct Wanted
-{
-};
+struct Wanted {};
 
 /// In the reader's hands, and whether a band still wants it as the read ends: one no band wants is given back by
 /// the reader and never handed.
-struct Reading
-{
+struct Reading {
     bool mWanted = true;
 };
 
 /// Read, and waiting for the frame to adopt it. Known once the frame has counted the models it names
 /// (`CellTable::collectFiled`), so a model a cell let go of and a read cell names again keeps its holds.
 template <class Prepared>
-struct Read
-{
+struct Read {
     Prepared* mPrepared = nullptr;
     bool mKnown = false;
 };
 
 /// The frame holds it (`CellPlacer`), and lets go of it there.
-struct Adopted
-{
-};
+struct Adopted {};
 
 template <class Prepared>
 using CellStage = std::variant<Unwanted, Wanted, Reading, Read<Prepared>, Adopted>;
 
 /// One cell's two reads, each a stage the reader and the frame move it through in turn.
-struct CellRecord
-{
+struct CellRecord {
     osg::Vec2i mCell;
     CellStage<PreparedCell> mCellStage;
     CellStage<PreparedGrass> mGrassStage;
@@ -75,8 +64,7 @@ struct CellRecord
 };
 
 /// A read the reader took.
-struct CellPick
-{
+struct CellPick {
     osg::Vec2i mCell;
     ReadKind mKind = ReadKind::Cell;
 };
@@ -85,8 +73,7 @@ struct CellPick
 /// adopted is let go past `mKept` of every one, a cell further out, so that an eye walking to and fro across the
 /// band's edge reads no cell again that it stood; the groundcover's likewise about the eye alone, nought where
 /// the world has none.
-struct CellTarget
-{
+struct CellTarget {
     /// **The most predicted centres a target keeps**, by the user's decision: each is a whole band of cells read
     /// and held beside the eye's, and nothing else bounds how many views the game preloads into. Two, a door
     /// ahead and the cell the eye walks toward.
@@ -132,8 +119,7 @@ struct CellTarget
 
 /// What a retarget let go of that the frame knew: each still read and never adopted, the frame's holds on its
 /// models to give back with it.
-struct CellsDropped
-{
+struct CellsDropped {
     std::vector<PreparedCell*> mCells;
     std::vector<PreparedGrass*> mGrass;
 
@@ -148,8 +134,7 @@ struct CellsDropped
 /// request list, the lists handed over, the cells on their way and the counts of takes between them were seven
 /// containers kept in step by hand. No lock of its own: `CellSupply` holds it under the monitor between the frame
 /// and the reader. Bounded by the band's cells and the ring kept past it.
-class CellTable
-{
+class CellTable {
 public:
     /// **The most reads waiting for the frame**, cells and groundcover together: the frame adopts one of each a
     /// frame, and a reader let run read every cell of a band ahead of it, 429 at the Repack's busiest crossing. A

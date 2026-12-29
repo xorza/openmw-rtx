@@ -3,11 +3,9 @@
 #include <istream>
 #include <memory>
 
-namespace Files
-{
+namespace Files {
 template <class Buffer>
-class StreamWithBuffer final : public std::istream
-{
+class StreamWithBuffer final : public std::istream {
 public:
     explicit StreamWithBuffer(std::unique_ptr<Buffer>&& buffer)
         : std::istream(buffer.get())

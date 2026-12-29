@@ -6,10 +6,8 @@
 #include <apps/openmw/mwphysics/ptrholder.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 /// **What the physics holds of a body is its place in doubles, the one a frame is shown at included.**
 /// A float steps by a sixteenth past 524,288, so -966,934.37109375 and -966,934.33984375, a 256th
 /// short of one float and a 256th past the next, are places no float holds; a quarter of the way from

@@ -15,10 +15,8 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWClass
-{
-namespace
-{
+namespace MWClass {
+namespace {
 std::vector<std::string> namesOf(const std::vector<VFS::Path::NormalizedView>& models) {
     std::vector<std::string> names;
     names.reserve(models.size());

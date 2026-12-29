@@ -5,14 +5,12 @@
 #include <unordered_map>
 #include <vector>
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class State;
 class Setting;
 class Subcategory;
 
-class Category
-{
+class Category {
 public:
     using Container = std::vector<Setting*>;
     using Iterator = Container::iterator;

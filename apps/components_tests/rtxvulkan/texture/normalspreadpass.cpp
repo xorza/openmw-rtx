@@ -27,14 +27,11 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A map to measure the spread of: its texels, four bytes each unless `mFormat` says
 /// otherwise.
-struct SpreadMap
-{
+struct SpreadMap {
     std::span<const std::uint8_t> mTexels;
     std::uint32_t mWidth = 1;
     std::uint32_t mHeight = 1;
@@ -43,14 +40,12 @@ struct SpreadMap
 
 /// What a run measured: every map's spread, level by level, a byte a texel, and the means as
 /// the device left them, four floats a texel, in the room of the run's last group.
-struct Spreads
-{
+struct Spreads {
     std::vector<std::vector<std::vector<std::uint8_t>>> mLevels;
     std::vector<float> mMeans;
 };
 
-struct RtxNormalSpreadPassTest : Testing::DeviceTest
-{
+struct RtxNormalSpreadPassTest : Testing::DeviceTest {
     /// Uploads `maps`, measures their spreads on the device in one run whose groups work in
     /// `room`, into images of the test's own, and hands them back with the means. The test's
     /// own images and not `Texture`'s, because a spread the trace samples is never copied

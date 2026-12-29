@@ -22,8 +22,7 @@
 #include "ptr.hpp"
 #include "worldmodel.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 std::map<std::uint32_t, Class*>& Class::getClasses() {
     static std::map<std::uint32_t, Class*> values;
     return values;

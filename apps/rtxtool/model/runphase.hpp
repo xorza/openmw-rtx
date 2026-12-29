@@ -5,11 +5,9 @@
 #include <optional>
 #include <variant>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// No stop stands: the next to begin is `mNext`, once the run's stops are adopted and the world is played.
-struct AwaitingStop
-{
+struct AwaitingStop {
     std::size_t mNext = 0;
 
     /// Whether the stop before it measured its place, which a stop that goes on from it needs: nothing stands
@@ -20,16 +18,14 @@ struct AwaitingStop
 };
 
 /// Stop `mStop` began and has not ended: arriving, warming up or measured, which its window says.
-struct Running
-{
+struct Running {
     std::size_t mStop = 0;
 
     bool operator==(const Running&) const = default;
 };
 
 /// Stop `mStop` measured, and stands one frame more for its probe, traced with the sample `mSample`.
-struct Probing
-{
+struct Probing {
     std::size_t mStop = 0;
     std::uint32_t mSample = 0;
 
@@ -37,8 +33,7 @@ struct Probing
 };
 
 /// The run is over: its last stop ended, it had none, or it was abandoned.
-struct Done
-{
+struct Done {
     bool operator==(const Done&) const = default;
 };
 
@@ -48,8 +43,7 @@ using RunPhase = std::variant<AwaitingStop, Running, Probing, Done>;
 /// probe's sample exists only while a probe is due and a stop's number only while one stands; each step is
 /// legal from the phases that have it alone, which an assert holds. It knows no world, no stop and no measurer:
 /// what a stop is and what ends it are its caller's.
-class RunSequence
-{
+class RunSequence {
 public:
     const RunPhase& getPhase() const { return mPhase; }
 

@@ -4,12 +4,10 @@
 
 #include "ui_conclusionpage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class ConclusionPage : public QWizardPage, private Ui::ConclusionPage
-{
+class ConclusionPage : public QWizardPage, private Ui::ConclusionPage {
     Q_OBJECT
 public:
     explicit ConclusionPage(QWidget* parent);

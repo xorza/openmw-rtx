@@ -6,10 +6,8 @@
 
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct StereoCategory : WithIndex
-{
+namespace Settings {
+struct StereoCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mStereoEnabled{ mIndex, "Stereo", "stereo enabled" };

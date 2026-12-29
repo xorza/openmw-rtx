@@ -74,8 +74,7 @@
 #include "interpretercontext.hpp"
 #include "ref.hpp"
 
-namespace
-{
+namespace {
 /// Whether the renderer the game runs declines `mode`, which a toggle asks before it toggles,
 /// and the reason reported as `what`'s answer where it does.
 bool declines(Interpreter::Runtime& runtime, MWRender::RenderMode mode, std::string_view what) {
@@ -118,22 +117,17 @@ void removeFromLevList(ESM::LevelledListBase* list, const ESM::RefId& itemId, st
 }
 } // namespace
 
-namespace MWScript
-{
-namespace Misc
-{
-namespace
-{
-class OpMenuMode : public Interpreter::Opcode0
-{
+namespace MWScript {
+namespace Misc {
+namespace {
+class OpMenuMode : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWindowManager()->isGuiMode());
     }
 };
 
-class OpRandom : public Interpreter::Opcode0
-{
+class OpRandom : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Integer limit = runtime[0].mInteger;
@@ -149,8 +143,7 @@ public:
 };
 
 template <class R>
-class OpStartScript : public Interpreter::Opcode0
-{
+class OpStartScript : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr target = R()(runtime, false);
@@ -168,8 +161,7 @@ public:
     }
 };
 
-class OpScriptRunning : public Interpreter::Opcode0
-{
+class OpScriptRunning : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& name = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -178,8 +170,7 @@ public:
     }
 };
 
-class OpStopScript : public Interpreter::Opcode0
-{
+class OpStopScript : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& name = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -196,8 +187,7 @@ public:
     }
 };
 
-class OpGetSecondsPassed : public Interpreter::Opcode0
-{
+class OpGetSecondsPassed : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getFrameDuration());
@@ -205,8 +195,7 @@ public:
 };
 
 template <class R>
-class OpEnable : public Interpreter::Opcode0
-{
+class OpEnable : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -215,8 +204,7 @@ public:
 };
 
 template <class R>
-class OpDisable : public Interpreter::Opcode0
-{
+class OpDisable : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr;
@@ -240,8 +228,7 @@ public:
 };
 
 template <class R>
-class OpGetDisabled : public Interpreter::Opcode0
-{
+class OpGetDisabled : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -249,8 +236,7 @@ public:
     }
 };
 
-class OpPlayBink : public Interpreter::Opcode0
-{
+class OpPlayBink : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         std::string_view name = runtime.getStringLiteral(runtime[0].mInteger);
@@ -263,16 +249,14 @@ public:
     }
 };
 
-class OpGetPcSleep : public Interpreter::Opcode0
-{
+class OpGetPcSleep : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWindowManager()->getPlayerSleeping());
     }
 };
 
-class OpGetPcJumping : public Interpreter::Opcode0
-{
+class OpGetPcJumping : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -280,23 +264,20 @@ public:
     }
 };
 
-class OpWakeUpPc : public Interpreter::Opcode0
-{
+class OpWakeUpPc : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::Environment::get().getWindowManager()->wakeUpPlayer();
     }
 };
 
-class OpXBox : public Interpreter::Opcode0
-{
+class OpXBox : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.push(0); }
 };
 
 template <class R>
-class OpOnActivate : public Interpreter::Opcode0
-{
+class OpOnActivate : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -306,8 +287,7 @@ public:
 };
 
 template <class R>
-class OpActivate : public Interpreter::Opcode0
-{
+class OpActivate : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         auto& context = static_cast<InterpreterContext&>(runtime.getContext());
@@ -321,8 +301,7 @@ public:
 };
 
 template <class R>
-class OpLock : public Interpreter::Opcode1
-{
+class OpLock : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -348,8 +327,7 @@ public:
 };
 
 template <class R>
-class OpUnlock : public Interpreter::Opcode0
-{
+class OpUnlock : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -359,8 +337,7 @@ public:
     }
 };
 
-class OpToggleCollisionDebug : public Interpreter::Opcode0
-{
+class OpToggleCollisionDebug : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering")) {
@@ -373,8 +350,7 @@ public:
     }
 };
 
-class OpToggleCollisionBoxes : public Interpreter::Opcode0
-{
+class OpToggleCollisionBoxes : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering")) {
@@ -387,8 +363,7 @@ public:
     }
 };
 
-class OpToggleWireframe : public Interpreter::Opcode0
-{
+class OpToggleWireframe : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_Wireframe, "Wireframe Rendering")) {
@@ -401,8 +376,7 @@ public:
     }
 };
 
-class OpToggleBorders : public Interpreter::Opcode0
-{
+class OpToggleBorders : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getWorld()->toggleBorders();
@@ -411,8 +385,7 @@ public:
     }
 };
 
-class OpTogglePathgrid : public Interpreter::Opcode0
-{
+class OpTogglePathgrid : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_Pathgrid, "Path Grid Rendering")) {
@@ -425,8 +398,7 @@ public:
     }
 };
 
-class OpFadeIn : public Interpreter::Opcode0
-{
+class OpFadeIn : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Float time = runtime[0].mFloat;
@@ -436,8 +408,7 @@ public:
     }
 };
 
-class OpFadeOut : public Interpreter::Opcode0
-{
+class OpFadeOut : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Float time = runtime[0].mFloat;
@@ -447,8 +418,7 @@ public:
     }
 };
 
-class OpFadeTo : public Interpreter::Opcode0
-{
+class OpFadeTo : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Float alpha = runtime[0].mFloat;
@@ -461,8 +431,7 @@ public:
     }
 };
 
-class OpToggleWater : public Interpreter::Opcode0
-{
+class OpToggleWater : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
@@ -471,8 +440,7 @@ public:
     }
 };
 
-class OpToggleWorld : public Interpreter::Opcode0
-{
+class OpToggleWorld : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
@@ -481,8 +449,7 @@ public:
     }
 };
 
-class OpDontSaveObject : public Interpreter::Opcode0
-{
+class OpDontSaveObject : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         // We are ignoring the DontSaveObject statement for now. Probably not worth
@@ -490,8 +457,7 @@ public:
     }
 };
 
-class OpPcForce1stPerson : public Interpreter::Opcode0
-{
+class OpPcForce1stPerson : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (!MWBase::Environment::get().getWorld()->isFirstPerson()) {
@@ -500,8 +466,7 @@ public:
     }
 };
 
-class OpPcForce3rdPerson : public Interpreter::Opcode0
-{
+class OpPcForce3rdPerson : public Interpreter::Opcode0 {
     void execute(Interpreter::Runtime& runtime) override {
         if (MWBase::Environment::get().getWorld()->isFirstPerson()) {
             MWBase::Environment::get().getWorld()->togglePOV(true);
@@ -509,16 +474,14 @@ class OpPcForce3rdPerson : public Interpreter::Opcode0
     }
 };
 
-class OpPcGet3rdPerson : public Interpreter::Opcode0
-{
+class OpPcGet3rdPerson : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(!MWBase::Environment::get().getWorld()->isFirstPerson());
     }
 };
 
-class OpToggleVanityMode : public Interpreter::Opcode0
-{
+class OpToggleVanityMode : public Interpreter::Opcode0 {
     static bool sActivate;
 
 public:
@@ -537,11 +500,9 @@ public:
 
 bool OpToggleVanityMode::sActivate = true;
 
-namespace
-{
+namespace {
 template <class R>
-class OpGetLocked : public Interpreter::Opcode0
-{
+class OpGetLocked : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -551,8 +512,7 @@ public:
 };
 
 template <class R>
-class OpGetEffect : public Interpreter::Opcode0
-{
+class OpGetEffect : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -588,8 +548,7 @@ public:
 };
 
 template <class R>
-class OpAddSoulGem : public Interpreter::Opcode0
-{
+class OpAddSoulGem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -619,8 +578,7 @@ public:
 };
 
 template <class R>
-class OpRemoveSoulGem : public Interpreter::Opcode1
-{
+class OpRemoveSoulGem : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -648,8 +606,7 @@ public:
 };
 
 template <class R>
-class OpDrop : public Interpreter::Opcode0
-{
+class OpDrop : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
 
@@ -732,8 +689,7 @@ public:
 };
 
 template <class R>
-class OpDropSoulGem : public Interpreter::Opcode0
-{
+class OpDropSoulGem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
 
@@ -759,8 +715,7 @@ public:
 };
 
 template <class R>
-class OpGetAttacked : public Interpreter::Opcode0
-{
+class OpGetAttacked : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -770,8 +725,7 @@ public:
 };
 
 template <class R>
-class OpGetWeaponDrawn : public Interpreter::Opcode0
-{
+class OpGetWeaponDrawn : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -792,8 +746,7 @@ public:
 };
 
 template <class R>
-class OpGetSpellReadied : public Interpreter::Opcode0
-{
+class OpGetSpellReadied : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -803,8 +756,7 @@ public:
 };
 
 template <class R>
-class OpGetSpellEffects : public Interpreter::Opcode0
-{
+class OpGetSpellEffects : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -821,8 +773,7 @@ public:
     }
 };
 
-class OpGetCurrentTime : public Interpreter::Opcode0
-{
+class OpGetCurrentTime : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->getTimeStamp().getHour());
@@ -830,8 +781,7 @@ public:
 };
 
 template <class R>
-class OpSetDelete : public Interpreter::Opcode0
-{
+class OpSetDelete : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -848,8 +798,7 @@ public:
     }
 };
 
-class OpGetSquareRoot : public Interpreter::Opcode0
-{
+class OpGetSquareRoot : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         float param = runtime[0].mFloat;
@@ -864,15 +813,13 @@ public:
 };
 
 template <class R>
-class OpFall : public Interpreter::Opcode0
-{
+class OpFall : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {}
 };
 
 template <class R>
-class OpGetStandingPc : public Interpreter::Opcode0
-{
+class OpGetStandingPc : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -881,8 +828,7 @@ public:
 };
 
 template <class R>
-class OpGetStandingActor : public Interpreter::Opcode0
-{
+class OpGetStandingActor : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -891,8 +837,7 @@ public:
 };
 
 template <class R>
-class OpGetCollidingPc : public Interpreter::Opcode0
-{
+class OpGetCollidingPc : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -901,8 +846,7 @@ public:
 };
 
 template <class R>
-class OpGetCollidingActor : public Interpreter::Opcode0
-{
+class OpGetCollidingActor : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -911,8 +855,7 @@ public:
 };
 
 template <class R>
-class OpHurtStandingActor : public Interpreter::Opcode0
-{
+class OpHurtStandingActor : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -924,8 +867,7 @@ public:
 };
 
 template <class R>
-class OpHurtCollidingActor : public Interpreter::Opcode0
-{
+class OpHurtCollidingActor : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -936,8 +878,7 @@ public:
     }
 };
 
-class OpGetWindSpeed : public Interpreter::Opcode0
-{
+class OpGetWindSpeed : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->getWindSpeed());
@@ -945,8 +886,7 @@ public:
 };
 
 template <class R>
-class OpHitOnMe : public Interpreter::Opcode0
-{
+class OpHitOnMe : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -964,8 +904,7 @@ public:
 };
 
 template <class R>
-class OpHitAttemptOnMe : public Interpreter::Opcode0
-{
+class OpHitAttemptOnMe : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -983,8 +922,7 @@ public:
 };
 
 template <bool Enable>
-class OpEnableTeleporting : public Interpreter::Opcode0
-{
+class OpEnableTeleporting : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -993,8 +931,7 @@ public:
 };
 
 template <bool Enable>
-class OpEnableLevitation : public Interpreter::Opcode0
-{
+class OpEnableLevitation : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -1003,8 +940,7 @@ public:
 };
 
 template <class R>
-class OpShow : public Interpreter::Opcode0
-{
+class OpShow : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false);
@@ -1058,8 +994,7 @@ public:
 };
 
 template <class R>
-class OpShowVars : public Interpreter::Opcode0
-{
+class OpShowVars : public Interpreter::Opcode0 {
     void printLocalVars(Interpreter::Runtime& runtime, const MWWorld::Ptr& ptr) {
         std::ostringstream str;
 
@@ -1175,8 +1110,7 @@ public:
     }
 };
 
-class OpToggleScripts : public Interpreter::Opcode0
-{
+class OpToggleScripts : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getWorld()->toggleScripts();
@@ -1185,8 +1119,7 @@ public:
     }
 };
 
-class OpToggleGodMode : public Interpreter::Opcode0
-{
+class OpToggleGodMode : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getWorld()->toggleGodMode();
@@ -1196,8 +1129,7 @@ public:
 };
 
 template <class R>
-class OpCast : public Interpreter::Opcode0
-{
+class OpCast : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1241,8 +1173,7 @@ public:
 };
 
 template <class R>
-class OpExplodeSpell : public Interpreter::Opcode0
-{
+class OpExplodeSpell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1276,8 +1207,7 @@ public:
     }
 };
 
-class OpGoToJail : public Interpreter::Opcode0
-{
+class OpGoToJail : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -1285,8 +1215,7 @@ public:
     }
 };
 
-class OpPayFine : public Interpreter::Opcode0
-{
+class OpPayFine : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -1298,8 +1227,7 @@ public:
     }
 };
 
-class OpPayFineThief : public Interpreter::Opcode0
-{
+class OpPayFineThief : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -1308,16 +1236,14 @@ public:
     }
 };
 
-class OpGetPcInJail : public Interpreter::Opcode0
-{
+class OpGetPcInJail : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->isPlayerInJail());
     }
 };
 
-class OpGetPcTraveling : public Interpreter::Opcode0
-{
+class OpGetPcTraveling : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->isPlayerTraveling());
@@ -1325,8 +1251,7 @@ public:
 };
 
 template <class R>
-class OpBetaComment : public Interpreter::Opcode1
-{
+class OpBetaComment : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1401,8 +1326,7 @@ public:
     }
 };
 
-class OpAddToLevCreature : public Interpreter::Opcode0
-{
+class OpAddToLevCreature : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& levId = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -1419,8 +1343,7 @@ public:
     }
 };
 
-class OpRemoveFromLevCreature : public Interpreter::Opcode0
-{
+class OpRemoveFromLevCreature : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& levId = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -1437,8 +1360,7 @@ public:
     }
 };
 
-class OpAddToLevItem : public Interpreter::Opcode0
-{
+class OpAddToLevItem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& levId = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -1454,8 +1376,7 @@ public:
     }
 };
 
-class OpRemoveFromLevItem : public Interpreter::Opcode0
-{
+class OpRemoveFromLevItem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId& levId = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -1472,8 +1393,7 @@ public:
 };
 
 template <class R>
-class OpShowSceneGraph : public Interpreter::Opcode1
-{
+class OpShowSceneGraph : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime, false);
@@ -1496,8 +1416,7 @@ public:
     }
 };
 
-class OpToggleNavMesh : public Interpreter::Opcode0
-{
+class OpToggleNavMesh : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_NavMesh, "Navigation Mesh Rendering")) {
@@ -1510,8 +1429,7 @@ public:
     }
 };
 
-class OpToggleActorsPaths : public Interpreter::Opcode0
-{
+class OpToggleActorsPaths : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_ActorsPaths, "Agents Paths Rendering")) {
@@ -1524,8 +1442,7 @@ public:
     }
 };
 
-class OpSetNavMeshNumberToRender : public Interpreter::Opcode0
-{
+class OpSetNavMeshNumberToRender : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const auto navMeshNumber = runtime[0].mInteger;
@@ -1541,8 +1458,7 @@ public:
 };
 
 template <class R>
-class OpRepairedOnMe : public Interpreter::Opcode0
-{
+class OpRepairedOnMe : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         // Broken in vanilla and deliberately no-op.
@@ -1550,8 +1466,7 @@ public:
     }
 };
 
-class OpToggleRecastMesh : public Interpreter::Opcode0
-{
+class OpToggleRecastMesh : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (declines(runtime, MWRender::Render_RecastMesh, "Recast Mesh Rendering")) {
@@ -1564,8 +1479,7 @@ public:
     }
 };
 
-class OpHelp : public Interpreter::Opcode0
-{
+class OpHelp : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         std::stringstream message;
@@ -1579,8 +1493,7 @@ public:
     }
 };
 
-class OpReloadLua : public Interpreter::Opcode0
-{
+class OpReloadLua : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::Environment::get().getLuaManager()->reloadAllScripts();
@@ -1588,8 +1501,7 @@ public:
     }
 };
 
-class OpTestModels : public Interpreter::Opcode0
-{
+class OpTestModels : public Interpreter::Opcode0 {
     template <class T>
     void test(std::int32_t& count) const {
         Resource::SceneManager* sceneManager = MWBase::Environment::get().getResourceSystem()->getSceneManager();

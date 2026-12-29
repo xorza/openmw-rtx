@@ -6,10 +6,8 @@
 #include <components/graphite/look.hpp>
 #include <components/misc/scalableicon.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 void qtMessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& msg) {
     const Debug::Level level = [&] {
         switch (type) {

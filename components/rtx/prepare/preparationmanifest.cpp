@@ -18,10 +18,8 @@
 
 #include "filestamps.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" }; // "RTXM"
 
 /// The digest of the stamps of `names`, a range of the files' names, in their order.

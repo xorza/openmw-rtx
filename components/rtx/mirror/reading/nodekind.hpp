@@ -6,11 +6,9 @@
 
 #include <components/rtx/containers/classanswers.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The classes the mirror treats specially. Everything else is walked as a plain node.
-enum class NodeKind : std::uint8_t
-{
+enum class NodeKind : std::uint8_t {
     Other,
     Skeleton,
     LightSource,
@@ -31,8 +29,7 @@ enum class NodeKind : std::uint8_t
 /// Answers what kind a node is by its class, learning each class once (`ClassAnswers`). Each class is its own
 /// key, where the literals `META_Object` answers are shared by a subclass that declares none. A class is learned as
 /// the kind it derives from, which is what makes the `static_cast` in `as` sound. One per walking thread.
-class NodeKinds
-{
+class NodeKinds {
 public:
     NodeKind of(const osg::Object& object) const;
 

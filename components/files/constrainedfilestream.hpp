@@ -10,8 +10,7 @@
 #include "istreamptr.hpp"
 #include "streamwithbuffer.hpp"
 
-namespace Files
-{
+namespace Files {
 
 /// A file stream constrained to a specific region in the file, specified by the 'start' and 'length' parameters.
 using ConstrainedFileStream = StreamWithBuffer<ConstrainedFileStreamBuf>;

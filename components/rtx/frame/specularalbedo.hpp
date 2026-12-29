@@ -7,8 +7,7 @@
 
 #include <components/rtx/shaders/brdf.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many values `sSpecularAlbedo` holds: two a node of a `SPECULAR_TABLE_SIZE` square.
 inline constexpr std::size_t sSpecularAlbedoValues
     = std::size_t{ Shaders::SPECULAR_TABLE_SIZE } * Shaders::SPECULAR_TABLE_SIZE * 2;

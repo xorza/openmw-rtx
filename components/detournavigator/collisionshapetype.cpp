@@ -4,8 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 CollisionShapeType toCollisionShapeType(std::int32_t value) {
     switch (static_cast<CollisionShapeType>(value)) {
         case CollisionShapeType::Aabb:

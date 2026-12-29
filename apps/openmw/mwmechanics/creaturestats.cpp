@@ -15,8 +15,7 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadmgef.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 CreatureStats::CreatureStats() {
     for (const ESM::Attribute& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>()) {
         mAttributes.emplace(attribute.mId, AttributeValue{});

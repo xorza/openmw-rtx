@@ -10,28 +10,23 @@
 class QObject;
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class IdCompletionManager;
 class IdTable;
 } // namespace CSMWorld
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class DropLineEdit;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Record creator for start scripts.
-class StartScriptCreator : public GenericCreator
-{
+class StartScriptCreator : public GenericCreator {
     Q_OBJECT
 
     CSVWidget::DropLineEdit* mScript;
@@ -72,8 +67,7 @@ private slots:
 };
 
 /// \brief Creator factory for start script record creator.
-class StartScriptCreatorFactory : public CreatorFactoryBase
-{
+class StartScriptCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
 };

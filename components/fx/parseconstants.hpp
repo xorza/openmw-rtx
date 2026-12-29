@@ -13,10 +13,8 @@
 
 #include "technique.hpp"
 
-namespace Fx
-{
-namespace Constants
-{
+namespace Fx {
+namespace Constants {
 constexpr std::array<std::pair<std::string_view, Fx::FlagsType>, 6> TechniqueFlag = { {
     { "disable_interiors", Technique::Flag_Disable_Interiors },
     { "disable_exteriors", Technique::Flag_Disable_Exteriors },

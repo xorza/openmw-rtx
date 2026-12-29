@@ -21,8 +21,7 @@
 
 #include "scripthighlighter.hpp"
 
-namespace
-{
+namespace {
 void prependToEachLine(QTextCursor begin, const QString& text) {
     QTextCursor end = begin;
     begin.setPosition(begin.selectionStart());

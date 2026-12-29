@@ -2,10 +2,8 @@
 
 #include <MyGUI_Colour.h>
 
-namespace MWGui
-{
-struct TextColours
-{
+namespace MWGui {
+struct TextColours {
     MyGUI::Colour header;
     MyGUI::Colour normal;
     MyGUI::Colour notify;

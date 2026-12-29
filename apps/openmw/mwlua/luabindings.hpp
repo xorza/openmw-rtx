@@ -5,8 +5,7 @@
 
 #include <sol/forward.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 // Initialize Lua packages that are available for all scripts.

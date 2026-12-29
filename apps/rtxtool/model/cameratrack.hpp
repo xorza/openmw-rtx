@@ -15,12 +15,10 @@
 #include "camerapath.hpp"
 #include "cruise.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// When a camera track passes one point of its path, and facing where and under what: the path says where the
 /// eye is (`PathPoint`), so a track's eyes have the one owner.
-struct KeyTiming
-{
+struct KeyTiming {
     /// Frames from the take's first, strictly increasing along a track: a whole number at the
     /// take's last key, and between two frames wherever a flight at one speed passes a key.
     double mFrame = 0.0;
@@ -40,8 +38,7 @@ struct KeyTiming
 };
 
 /// Where a track stands at one frame, and under what.
-struct TrackPose
-{
+struct TrackPose {
     Misc::WorldPosition mEye;
 
     /// `(pitch, 0, yaw)` in radians, as `KeyTiming::mRotation`.
@@ -61,8 +58,7 @@ struct TrackPose
 /// A sky that turns on its own through a film or a tour, whatever the keys name: the weather turned through a
 /// list, round and round. Counted in frames of the run and not of the take, so a cut keeps the turn where it
 /// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`Schedule::mClockTimes`).
-struct SkyRun
-{
+struct SkyRun {
     /// The weathers turned through, or none for the crossings the keys make.
     std::vector<Rtx::Weather> mWeathers{};
 
@@ -101,8 +97,7 @@ float hoursForward(float from, float to);
 /// change sign or one is flat, and a segment's pair is scaled into the circle of radius three. So the hour never
 /// runs backwards and a yaw never turns past a key. The ends of a take and the sides of a hold rest, so two keys
 /// alone turn by exactly smoothstep, `3u² − 2u³`.
-class CameraTrack
-{
+class CameraTrack {
 public:
     /// `path` is the line the eye flies, and `timings` when it passes each of the path's points: one a point,
     /// in order of frame, strictly increasing, the last at a whole frame. A contract, since the planner that
@@ -120,8 +115,7 @@ private:
     /// The yaw, the pitch, and the hours since the first key.
     static constexpr std::size_t sChannels = 3;
 
-    struct Knot
-    {
+    struct Knot {
         double mFrame = 0.0;
         Rtx::Weather mWeather = Rtx::Weather::Clear;
 

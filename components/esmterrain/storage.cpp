@@ -24,10 +24,8 @@
 
 #include "gridsampling.hpp"
 
-namespace ESMTerrain
-{
-namespace
-{
+namespace ESMTerrain {
+namespace {
 UniqueTextureId getTextureIdAt(const LandObject* land, std::size_t x, std::size_t y) {
     assert(x < ESM::Land::LAND_TEXTURE_SIZE);
     assert(y < ESM::Land::LAND_TEXTURE_SIZE);
@@ -50,8 +48,7 @@ UniqueTextureId getTextureIdAt(const LandObject* land, std::size_t x, std::size_
 }
 } // namespace
 
-class LandCache
-{
+class LandCache {
 public:
     explicit LandCache(std::int32_t offsetX, std::int32_t offsetY, std::size_t size)
         : mOffsetX(offsetX)

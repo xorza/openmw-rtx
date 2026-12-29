@@ -16,23 +16,19 @@ class QDragMoveEvent;
 class QDropEvent;
 class QObject;
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class UniversalId;
 } // namespace CSMWorld
 
-namespace CSVFilter
-{
+namespace CSVFilter {
 class RecordFilterBox;
 
-class FilterBox : public QWidget
-{
+class FilterBox : public QWidget {
     Q_OBJECT
 
     RecordFilterBox* mRecordFilterBox;

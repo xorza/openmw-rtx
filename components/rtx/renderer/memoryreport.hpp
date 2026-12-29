@@ -7,13 +7,11 @@
 
 #include <components/rtx/common/mebibytes.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 struct SceneStats;
 
 /// One of the device's memory heaps, and what this renderer has taken out of it.
-struct HeapUse
-{
+struct HeapUse {
     /// The heap itself, as the device states it.
     std::uint64_t mSize = 0;
 
@@ -38,8 +36,7 @@ struct HeapUse
 
 /// What the renderer holds of its video memory by what each part is for, in the order the room
 /// is given in. All nought from a renderer that does not say.
-struct MemoryUses
-{
+struct MemoryUses {
     /// The frame's targets, an upscaler's own memory among them where its runtime allocates it
     /// (DLSS's feature), and the most they take at any mode the output allows, which content
     /// leaves room for.
@@ -58,8 +55,7 @@ struct MemoryUses
 };
 
 /// Every heap of the device the renderer is running on.
-struct MemoryReport
-{
+struct MemoryReport {
     /// Fixed, so that a report can be copied into a bench record without an allocation: the
     /// most heaps a device may state, which the backend holds this to.
     static constexpr std::size_t sMaxHeaps = 16;

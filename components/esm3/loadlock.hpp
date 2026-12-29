@@ -7,21 +7,18 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct Lockpick
-{
+struct Lockpick {
     constexpr static RecNameInts sRecordId = REC_LOCK;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Lockpick"; }
 
-    struct Data
-    {
+    struct Data {
         float mWeight;
         std::int32_t mValue;
 

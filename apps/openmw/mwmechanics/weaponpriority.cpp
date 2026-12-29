@@ -17,8 +17,7 @@
 #include "spellutil.hpp"
 #include "weapontype.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 float rateWeapon(
     const MWWorld::Ptr& item,
     const MWWorld::Ptr& actor,

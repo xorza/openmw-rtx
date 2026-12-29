@@ -28,10 +28,8 @@
 
 #include "worldspacedata.hpp"
 
-namespace NavMeshTool
-{
-namespace
-{
+namespace NavMeshTool {
+namespace {
 using DetourNavigator::AgentBounds;
 using DetourNavigator::GenerateNavMeshTile;
 using DetourNavigator::NavMeshTileConsumerStats;
@@ -62,13 +60,11 @@ void logGeneratedTilesMessage(std::size_t number) {
     serializeToStderr(GeneratedTiles{ static_cast<std::uint64_t>(number) });
 }
 
-struct LogGeneratedTiles
-{
+struct LogGeneratedTiles {
     void operator()(std::size_t provided, std::size_t expected) const { logGeneratedTiles(provided, expected); }
 };
 
-class RecastMeshProvider final : public DetourNavigator::RecastMeshProvider
-{
+class RecastMeshProvider final : public DetourNavigator::RecastMeshProvider {
 public:
     explicit RecastMeshProvider(std::shared_ptr<TilesData> tilesData)
         : mTilesData(std::move(tilesData)) {}
@@ -81,8 +77,7 @@ private:
     std::shared_ptr<TilesData> mTilesData;
 };
 
-struct WorldspaceProgress
-{
+struct WorldspaceProgress {
     std::size_t mExpected = 0;
     std::size_t mProvided = 0;
     std::shared_ptr<RecastMeshProvider> mProvider;
@@ -90,8 +85,7 @@ struct WorldspaceProgress
 
 } // namespace
 
-class NavMeshTileConsumer final : public DetourNavigator::NavMeshTileConsumer
-{
+class NavMeshTileConsumer final : public DetourNavigator::NavMeshTileConsumer {
 public:
     explicit NavMeshTileConsumer(NavMeshTileStore& store, const GenerateAllNavMeshTilesOptions& options)
         : mWriteBinaryLog(options.mWriteBinaryLog)

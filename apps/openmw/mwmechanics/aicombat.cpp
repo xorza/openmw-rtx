@@ -29,8 +29,7 @@
 #include "steering.hpp"
 #include "weapontype.hpp"
 
-namespace
-{
+namespace {
 
 // chooses an attack depending on probability to avoid uniformity
 std::string_view chooseBestAttack(const ESM::Weapon* weapon);
@@ -41,8 +40,7 @@ bool hitAttemptMatchesTarget(const MWWorld::Ptr& actor, const MWWorld::Ptr& targ
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 AiCombat::AiCombat(const MWWorld::Ptr& actor) {
     mTargetActor = actor.getCellRef().getRefNum();
 }
@@ -702,8 +700,7 @@ bool AiCombatStorage::isFleeing() const {
 }
 } // namespace MWMechanics
 
-namespace
-{
+namespace {
 
 std::string_view chooseBestAttack(const ESM::Weapon* weapon) {
     if (weapon != nullptr) {

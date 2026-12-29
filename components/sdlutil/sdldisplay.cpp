@@ -10,8 +10,7 @@
 
 #include "sdlvideowrapper.hpp"
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 SDL_DisplayID displayAt(std::int32_t index) {
     std::int32_t count = 0;
     SDL_DisplayID* displays = SDL_GetDisplays(&count);

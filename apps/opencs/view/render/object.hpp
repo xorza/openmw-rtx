@@ -15,36 +15,31 @@
 
 class QModelIndex;
 
-namespace osg
-{
+namespace osg {
 class PositionAttitudeTransform;
 class Geometry;
 class Group;
 class Node;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 struct CellRef;
 class CommandMacro;
 } // namespace CSMWorld
 
-namespace CSVRender
-{
+namespace CSVRender {
 class Actor;
 class Object;
 struct WorldspaceHitResult;
 
 // An object to attach as user data to the osg::Node, allows us to get an Object back from a Node when we are doing
 // a ray query
-class ObjectTag : public TagBase
-{
+class ObjectTag : public TagBase {
 public:
     explicit ObjectTag(Object* object);
 
@@ -53,30 +48,18 @@ public:
     QString getToolTip(bool hideBasics, const WorldspaceHitResult& hit) const override;
 };
 
-class Object
-{
+class Object {
 public:
-    enum OverrideFlags
-    {
-        Override_Position = 1,
-        Override_Rotation = 2,
-        Override_Scale = 4
-    };
+    enum OverrideFlags { Override_Position = 1, Override_Rotation = 2, Override_Scale = 4 };
 
-    enum SubMode
-    {
+    enum SubMode {
         Mode_Move,
         Mode_Rotate,
         Mode_Scale,
         Mode_None,
     };
 
-    enum Axis
-    {
-        Axis_X,
-        Axis_Y,
-        Axis_Z
-    };
+    enum Axis { Axis_X, Axis_Y, Axis_Z };
 
 private:
     CSMWorld::Data& mData;

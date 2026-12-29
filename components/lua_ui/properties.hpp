@@ -10,8 +10,7 @@
 #include <components/lua/utilpackage.hpp>
 #include <components/misc/color.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 template <typename T>
 constexpr bool isMyGuiIntVector() {
     return std::is_same<T, MyGUI::IntPoint>() || std::is_same<T, MyGUI::IntSize>();

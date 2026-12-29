@@ -14,10 +14,8 @@
 
 /// **Starting the crash catcher**, which `main` and the log's setup do once: apart from `crash.hpp`,
 /// so that the hundreds of files that only report or die through it compile none of this.
-namespace Crash
-{
-struct Settings
-{
+namespace Crash {
+struct Settings {
     /// Names the reports: "OpenMW".
     std::string mApplication;
 
@@ -33,8 +31,7 @@ struct Settings
 };
 
 /// What a started catcher is, said for the log.
-struct Installed
-{
+struct Installed {
     /// The monitor's process id.
     std::uint32_t mMonitor = 0;
 
@@ -94,8 +91,7 @@ void setHangLimit(std::chrono::seconds limit);
 /// A stretch the thread that draws spends drawing nothing by design — a wait for work it chose
 /// to have whole before its next frame — and so no hang: the watch is off while any one stands,
 /// on any thread, and counts afresh from the end of the last.
-class HangPause
-{
+class HangPause {
 public:
     HangPause();
     ~HangPause();

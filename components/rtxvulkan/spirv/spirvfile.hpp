@@ -14,8 +14,7 @@
 
 #include <components/rtx/common/error.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The words of the SPIR-V module at `path`, checked for being whole words and for beginning
 /// with the magic number: the one reader, for the modules the harness and the tests load and for
 /// the build's tool (`openmw-rtx-build`) alike.
@@ -33,8 +32,7 @@ inline constexpr std::size_t sSpirvHeaderWords = 5;
 /// One instruction of a module, as `walkInstructions` hands it. **`operand` never reads outside the instruction**:
 /// the accessors are the only way to its words, so an instruction shorter than its opcode's is refused where it
 /// is read and never read past.
-class Instruction
-{
+class Instruction {
 public:
     /// @param at the word of the module the instruction starts at.
     /// @param operands every word after the one holding the opcode and the count, which outlive this.

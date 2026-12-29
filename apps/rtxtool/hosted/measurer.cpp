@@ -63,10 +63,8 @@
 #include "stager.hpp"
 #include "stopwriter.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How long a stop waits on a paused world before it gives up, in seconds of world: what the session can
 /// lift, a menu, lifts within a frame or two, so a pause that outlasts a hundred times that is one it cannot.
 constexpr float sPauseSeconds = 2.0f;

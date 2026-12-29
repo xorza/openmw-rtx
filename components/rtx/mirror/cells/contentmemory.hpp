@@ -6,14 +6,12 @@
 
 #include "ringstanding.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the content holds on the host beyond what stands in the scene, for a report taken once a place: how far
 /// the mesh runs reach against what they hold, since a freed mesh leaves a hole nothing moves to close, and what of
 /// that the meshes that rest hold; how far each table of runs reaches, which its room is held to (`SceneRoom`), and
 /// what the cell reader keeps of the models it read.
-struct ContentMemory
-{
+struct ContentMemory {
     std::uint32_t mVertexEnd = 0;
     std::uint32_t mVerticesUsed = 0;
     std::uint32_t mIndexEnd = 0;

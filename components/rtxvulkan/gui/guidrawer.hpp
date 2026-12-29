@@ -16,8 +16,7 @@
 #include "guipass.hpp"
 #include "guitextures.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 class Presenter;
@@ -26,8 +25,7 @@ class Presenter;
 /// the frame's. Taken after the frame is submitted, recorded into the present's submit or one of
 /// its own, and waited for by nobody but the draw two behind it, because a menu is drawn on
 /// frames with no world and the frame has nothing to gain by being held open for it.
-class GuiDrawer
-{
+class GuiDrawer {
 public:
     explicit GuiDrawer(const Device& device);
 
@@ -65,8 +63,7 @@ private:
 
     /// What one draw records into and draws out of. The vertices carry the submit that bound
     /// them, which is what says the slot is free again.
-    struct Slot
-    {
+    struct Slot {
         LentCommands mCommands;
 
         /// Rewritten every draw and grown to the busiest one so far, staged as every host write is

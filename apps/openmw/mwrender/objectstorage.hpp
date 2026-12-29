@@ -13,24 +13,20 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// The game's records a thread other than the main one may ask: the static ones alone, which stand from
 /// the content's load to the session's end. The dynamic records a save makes are cleared on the main thread
 /// at every `World::clear`, so a lookup that reads them first from a reader thread races that clear.
 /// Defined in `objectpaging.cpp`, beside the walk that asks it.
-class StaticRecords
-{
+class StaticRecords {
 public:
     explicit StaticRecords(const MWWorld::ESMStore& store)
         : mStore(store) {}
@@ -53,8 +49,7 @@ private:
 /// chunks through, offered to a renderer that stands the distance itself, whose reader threads ask it.
 /// Holds nothing; every answer comes out of the game's `StaticRecords`. Defined in `objectpaging.cpp`,
 /// beside the walk.
-class ObjectStorage final : public Terrain::ObjectStorage
-{
+class ObjectStorage final : public Terrain::ObjectStorage {
 public:
     /// Whether `collect` hands a cell's reference of record `type` to a chunk as near as one
     /// cell, lamps included: what the distance stands of a cell, and so which references a

@@ -6,8 +6,7 @@
 #include <stdexcept>
 #include <system_error>
 
-namespace Files
-{
+namespace Files {
 inline std::streamsize getStreamSizeLeft(std::istream& stream) {
     const auto begin = stream.tellg();
     if (stream.fail()) {

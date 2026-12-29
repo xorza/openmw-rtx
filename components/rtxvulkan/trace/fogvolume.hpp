@@ -15,8 +15,7 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuTimer;
 class TraceKernels;
 
@@ -24,8 +23,7 @@ class Device;
 
 /// The fog's fractal field, on the device, drawn once for the run: what the weather, the hour
 /// and the cell decide are numbers the shader already has. `Rtx::sFogNoise` says what is in it.
-class FogTile
-{
+class FogTile {
 public:
     /// Submits the upload of `noise` and waits for it. Not on the frame path.
     FogTile(const Device& device, FogField noise);
@@ -52,8 +50,7 @@ private:
 /// reprojects into nothing: the point pair is filtered and the integral taken afterwards, every frame. The sun
 /// keeps a channel of its own with its phase divided out, because Mie scattering peaks within a degree of the sun's
 /// line and a column is a quarter of a degree across; the trace puts the phase back.
-class FogVolume
-{
+class FogVolume {
 public:
     /// Lays every image out and empties it in one submit it waits for: `begin` does not discard the point pair, so
     /// the first frame reads a history nothing has written. `width` and `height` are the camera's, in pixels; the
@@ -98,8 +95,7 @@ public:
     VkDescriptorSet getSet() const { return mSets.get(mNow); }
 
     /// What the air's passes of one trace are recorded with.
-    struct Passes
-    {
+    struct Passes {
         const TraceKernels& mKernels;
 
         /// The tuple the frame runs (`TraceKernels::tupleFor`).

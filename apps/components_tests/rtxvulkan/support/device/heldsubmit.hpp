@@ -11,16 +11,14 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A submit the queue cannot start until the host says so: it waits on a timeline semaphore of its own that only
 /// `release` signals.
 ///
 /// **What makes "a submit still on the queue" a state a test can stand in.** A copy or a dispatch is finished
 /// before the host has asked whether it is, so a test of what a host write must wait for would otherwise race a
 /// device that always wins.
-class HeldSubmit
-{
+class HeldSubmit {
 public:
     explicit HeldSubmit(const Device& device);
 

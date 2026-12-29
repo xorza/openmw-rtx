@@ -7,14 +7,11 @@
 #include <components/lua/luastate.hpp>
 #include <components/lua/utilpackage.hpp>
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 /// `scripts/omw/surfacelight/common.lua` run over the util package and over the names it
 /// reads of `openmw.core`, with every lamp and position read back as a string of its numbers.
-class SurfaceLightTest : public testing::Test
-{
+class SurfaceLightTest : public testing::Test {
 protected:
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
 

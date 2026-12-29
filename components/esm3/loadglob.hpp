@@ -8,8 +8,7 @@
 
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -18,8 +17,7 @@ class ESMWriter;
  * Global script variables
  */
 
-struct Global
-{
+struct Global {
     constexpr static RecNameInts sRecordId = REC_GLOB;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

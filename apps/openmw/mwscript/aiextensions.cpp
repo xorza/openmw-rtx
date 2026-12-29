@@ -29,15 +29,11 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Ai
-{
-namespace
-{
+namespace MWScript {
+namespace Ai {
+namespace {
 template <class R>
-class OpAiActivate : public Interpreter::Opcode1
-{
+class OpAiActivate : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -62,8 +58,7 @@ public:
 };
 
 template <class R>
-class OpAiTravel : public Interpreter::Opcode1
-{
+class OpAiTravel : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -95,8 +90,7 @@ public:
 };
 
 template <class R>
-class OpAiEscort : public Interpreter::Opcode1
-{
+class OpAiEscort : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -134,8 +128,7 @@ public:
 };
 
 template <class R>
-class OpAiEscortCell : public Interpreter::Opcode1
-{
+class OpAiEscortCell : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -184,8 +177,7 @@ public:
 };
 
 template <class R>
-class OpGetAiPackageDone : public Interpreter::Opcode0
-{
+class OpGetAiPackageDone : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -200,8 +192,7 @@ public:
 };
 
 template <class R>
-class OpAiWander : public Interpreter::Opcode1
-{
+class OpAiWander : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -256,8 +247,7 @@ public:
 };
 
 template <class R>
-class OpGetAiSetting : public Interpreter::Opcode0
-{
+class OpGetAiSetting : public Interpreter::Opcode0 {
     MWMechanics::AiSetting mIndex;
 
 public:
@@ -276,8 +266,7 @@ public:
 };
 
 template <class R>
-class OpModAiSetting : public Interpreter::Opcode0
-{
+class OpModAiSetting : public Interpreter::Opcode0 {
     MWMechanics::AiSetting mIndex;
 
 public:
@@ -301,8 +290,7 @@ public:
 };
 
 template <class R>
-class OpSetAiSetting : public Interpreter::Opcode0
-{
+class OpSetAiSetting : public Interpreter::Opcode0 {
     MWMechanics::AiSetting mIndex;
 
 public:
@@ -321,8 +309,7 @@ public:
 };
 
 template <class R>
-class OpAiFollow : public Interpreter::Opcode1
-{
+class OpAiFollow : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -360,8 +347,7 @@ public:
 };
 
 template <class R>
-class OpAiFollowCell : public Interpreter::Opcode1
-{
+class OpAiFollowCell : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -401,8 +387,7 @@ public:
 };
 
 template <class R>
-class OpGetCurrentAIPackage : public Interpreter::Opcode0
-{
+class OpGetCurrentAIPackage : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -420,8 +405,7 @@ public:
 };
 
 template <class R>
-class OpGetDetected : public Interpreter::Opcode0
-{
+class OpGetDetected : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr observer = R()(runtime, false); // required=false
@@ -441,8 +425,7 @@ public:
 };
 
 template <class R>
-class OpGetLineOfSight : public Interpreter::Opcode0
-{
+class OpGetLineOfSight : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
 
@@ -461,8 +444,7 @@ public:
 };
 
 template <class R>
-class OpGetTarget : public Interpreter::Opcode0
-{
+class OpGetTarget : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = R()(runtime);
@@ -490,8 +472,7 @@ public:
 };
 
 template <class R>
-class OpStartCombat : public Interpreter::Opcode0
-{
+class OpStartCombat : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = R()(runtime);
@@ -507,8 +488,7 @@ public:
 };
 
 template <class R>
-class OpStopCombat : public Interpreter::Opcode0
-{
+class OpStopCombat : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = R()(runtime);
@@ -519,8 +499,7 @@ public:
     }
 };
 
-class OpToggleAI : public Interpreter::Opcode0
-{
+class OpToggleAI : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getMechanicsManager()->toggleAI();
@@ -530,8 +509,7 @@ public:
 };
 
 template <class R>
-class OpFace : public Interpreter::Opcode0
-{
+class OpFace : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = R()(runtime);

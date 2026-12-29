@@ -4,16 +4,14 @@
 #include <string>
 #include <string_view>
 
-namespace Misc
-{
+namespace Misc {
 /// A view of text that ends in a nought, for a C API that reads up to one: `std::string_view` with the
 /// terminator its type promises, which `std::string_view::data()` does not. The shape of P3655's
 /// `std::cstring_view`, which targets C++29, and of Chromium's `base::cstring_view`.
 ///
 /// Made from a literal or a `std::string` only, the two whose terminator is known, and converted to
 /// `std::string_view` wherever text is read as text.
-class CStringView
-{
+class CStringView {
 public:
     /// A literal, refused where a nought stands inside it, which a C API would stop at short of the view.
     template <std::size_t size>

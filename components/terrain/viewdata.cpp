@@ -6,8 +6,7 @@
 
 #include "quadtreenode.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 ViewData::ViewData() = default;
 

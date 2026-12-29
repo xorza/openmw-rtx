@@ -47,10 +47,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What colour the air is. Named for the reason `sFoggySky` is: each expectation computes
 /// with it as well as handing it to the shader. Deliberately not grey, so a fog scattering
 /// the wrong colour cannot pass by matching a total.
@@ -244,8 +242,7 @@ TEST_F(RtxVisibilityTest, whatTheWaterShowsFadesThroughTheAirItsRayCrosses) {
     constexpr std::size_t centre = centreValueOf(size);
     constexpr float sigma = 2.0e-3f;
 
-    struct Row
-    {
+    struct Row {
         const char* mWhat;
         float mEye;
         float mCeiling;
@@ -573,8 +570,7 @@ TEST_F(RtxVisibilityTest, aLampLightsTheAirItStandsInByTheFogsPhaseOfWhatItDeliv
 /// column of a thirty-three pixel frame spans twenty-two, so the ray the middle pixel reads its air
 /// along leaves the ray it was traced along by hundreds of units. Ten degrees puts that under forty,
 /// small against a reach of five hundred.
-struct LampInTheAir
-{
+struct LampInTheAir {
     /// How far the wall stands, and so how long the ray the middle pixel reads is.
     static constexpr float sDistance = 2000.0f;
 
@@ -851,8 +847,7 @@ TEST_F(RtxSettlingTest, theLampLightBesideAnEdgeHoldsStillAndAsBrightAsOpenAir) 
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
 
-    struct Settled
-    {
+    struct Settled {
         double mMean = 0.0;
         double mStep = 0.0;
     };
@@ -929,8 +924,7 @@ TEST_F(RtxVisibilityTest, aFrameClosedUntracedLeavesTheAirsHistoryWhereTheLastTr
     litThroughFog(camera, Fixture::sExtinction);
     camera.mFogUniform = sVolumeOverEvenAir;
 
-    enum class Between
-    {
+    enum class Between {
         Nothing,
         Untraced,
         Lost,
@@ -1498,8 +1492,7 @@ TEST_F(RtxVisibilityTest, aPointUnderABanksTopIsLitThroughTheClearAirItsSlantCro
         return noise;
     };
 
-    struct Restored
-    {
+    struct Restored {
         RendererProbe& mProbe;
 
         explicit Restored(RendererProbe& probe)

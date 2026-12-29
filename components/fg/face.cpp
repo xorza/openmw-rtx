@@ -9,12 +9,9 @@
 
 #include "morph.hpp"
 
-namespace Fg
-{
-namespace
-{
-class ResetTransformsVisitor : public osg::NodeVisitor
-{
+namespace Fg {
+namespace {
+class ResetTransformsVisitor : public osg::NodeVisitor {
 public:
     ResetTransformsVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}

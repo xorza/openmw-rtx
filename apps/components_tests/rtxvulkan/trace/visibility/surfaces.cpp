@@ -67,10 +67,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The six walls of a cube `half` either way of the origin, every one wearing `walls` but the
 /// one the eye looks at along +Y, which wears `ahead`.
 void addBox(SceneDesc& scene, float half, MaterialIndex walls, MaterialIndex ahead) {
@@ -91,9 +89,7 @@ void addBox(SceneDesc& scene, float half, MaterialIndex walls, MaterialIndex ahe
 
 /// The tests in this file that ask the tables rather than the picture, so they want a device
 /// where the others want a renderer.
-struct RtxSceneTableTest : DeviceTest
-{
-};
+struct RtxSceneTableTest : DeviceTest {};
 
 /// A scene with nothing in it still has a table at every address the frame carries.
 ///
@@ -137,8 +133,7 @@ TEST_F(RtxSceneTableTest, aSceneWithNothingInItStillAddressesATableForEverything
     addressed.mSprites = binned.mSprites;
     addressed.mSpriteTileList = binned.mTileList;
 
-    struct Named
-    {
+    struct Named {
         const char* mWhat;
         std::uint64_t mAddress;
         std::uint32_t mAlign;
@@ -1428,8 +1423,7 @@ TEST_F(RtxVisibilityTest, theDetailAndTheDecalMapsAreLaidIntoTheAlbedoOnTheSetsT
 
     const osg::Vec4f identity(1.0f, 1.0f, 0.0f, 0.0f);
 
-    struct Laid
-    {
+    struct Laid {
         TextureIndex mDetail = sNoRow;
         TextureIndex mDecal = sNoRow;
         std::uint8_t mDecalUnit = 0;
@@ -1651,8 +1645,7 @@ TEST_F(RtxVisibilityTest, aBumpMapMovesAndDimsTheSheetAndAGlossMapScalesIt) {
         osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
-    struct Sheeted
-    {
+    struct Sheeted {
         bool mSheet = true;
         TextureIndex mBump = sNoRow;
         osg::Vec4f mBumpMatrix{ 0.0f, 0.0f, 0.25f, 0.0f };
@@ -2951,8 +2944,7 @@ TEST_F(RtxVisibilityTest, groundInsideTheActiveGridShowsTheEyeItsStackAndABounce
         )
     );
 
-    struct Case
-    {
+    struct Case {
         GroundFlattening mFlattening;
         bool mComposite;
     };
@@ -3232,8 +3224,7 @@ Testing::TestTexture paintPlateau() {
 /// What `RtxReliefTest::plateauShown` shoots: the eye, the relief, the channel the centre pixel is read
 /// off, the way to the sun, and the tangent and the normal the mesh carries at every corner, along the
 /// sheet's `u` and square to the wall unless named.
-struct PlateauShot
-{
+struct PlateauShot {
     osg::Vec3f mEye;
     std::optional<AlphaRange> mRelief;
     SurfaceView mView = SurfaceView::Albedo;
@@ -3247,8 +3238,7 @@ struct PlateauShot
 };
 
 /// The parallax tests over a plateau (`paintPlateau`).
-class RtxReliefTest : public RtxVisibilityTest
-{
+class RtxReliefTest : public RtxVisibilityTest {
 protected:
     /// The ramp of `paintRamp` on the wall of the parallax tests, its normal map `paintPlateau`'s, as
     /// `shot` names it, lit by its sun in a black sky with no bounce: the centre pixel's channel.

@@ -5,15 +5,12 @@
 #include <DebugDraw.h>
 #include <osg/Geometry>
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace SceneUtil
-{
-class DebugDraw : public duDebugDraw
-{
+namespace SceneUtil {
+class DebugDraw : public duDebugDraw {
 public:
     explicit DebugDraw(
         osg::Group& group,

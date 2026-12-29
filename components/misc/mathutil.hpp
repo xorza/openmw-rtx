@@ -14,8 +14,7 @@
 
 #include "convert.hpp"
 
-namespace Misc
-{
+namespace Misc {
 /// Normalizes given angle to the range [-PI, PI]. E.g. PI*3/2 -> -PI/2.
 inline double normalizeAngle(double angle) {
     double fullTurns = angle / glm::two_pi<double>() + 0.5;
@@ -33,8 +32,7 @@ inline osg::Vec2f rotateVec2f(const osg::Vec2f& vec, float angle) {
     return Misc::Convert::toOsg(rotateVec2f(Misc::Convert::toGlm(vec), angle));
 }
 
-namespace Detail
-{
+namespace Detail {
 // Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
 // Pass a glm::dquat to keep double-precision input.
 

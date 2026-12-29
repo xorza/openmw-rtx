@@ -10,11 +10,9 @@
 
 #include "postprocessor.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
-class NotifyDrawCompletedCallback : public osg::Camera::DrawCallback
-{
+class NotifyDrawCompletedCallback : public osg::Camera::DrawCallback {
 public:
     NotifyDrawCompletedCallback() = default;
 
@@ -46,10 +44,8 @@ public:
     std::uint32_t mFrame = 0;
 };
 
-namespace
-{
-class ReadImageFromFramebufferCallback : public osg::Drawable::DrawCallback
-{
+namespace {
+class ReadImageFromFramebufferCallback : public osg::Drawable::DrawCallback {
 public:
     ReadImageFromFramebufferCallback(osg::Image* image, std::int32_t width, std::int32_t height)
         : mWidth(width)

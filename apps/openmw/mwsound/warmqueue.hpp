@@ -9,18 +9,15 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWSound
-{
+namespace MWSound {
 class HeadCache;
 
 // Warms likely sounds off the frame thread.
-class WarmQueue
-{
+class WarmQueue {
 public:
     WarmQueue(const VFS::Manager& vfs, HeadCache& cache);
     ~WarmQueue();
@@ -30,8 +27,7 @@ public:
     void enqueueStreamed(VFS::Path::Normalized path);
 
 private:
-    struct Item
-    {
+    struct Item {
         VFS::Path::Normalized mPath;
         bool mUrgent{};
         bool mWholeFile{};

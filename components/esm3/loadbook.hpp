@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 /*
  * Books, magic scrolls, notes and so on
  */
@@ -16,15 +15,13 @@ namespace ESM
 class ESMReader;
 class ESMWriter;
 
-struct Book
-{
+struct Book {
     constexpr static RecNameInts sRecordId = REC_BOOK;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Book"; }
 
-    struct BKDTstruct
-    {
+    struct BKDTstruct {
         ESM::RefId mSkillId;
         float mWeight{};
         std::int32_t mValue{}, mIsScroll{}, mEnchant{};

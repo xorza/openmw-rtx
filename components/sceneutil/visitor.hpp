@@ -9,13 +9,11 @@
 #include <components/misc/strings/algorithm.hpp>
 
 // Commonly used scene graph visitors
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 // Find a Group by name, case-insensitive
 // If not found, mFoundNode will be nullptr
-class FindByNameVisitor : public osg::NodeVisitor
-{
+class FindByNameVisitor : public osg::NodeVisitor {
 public:
     explicit FindByNameVisitor(std::string_view nameToFind)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -31,8 +29,7 @@ public:
     osg::Group* mFoundNode = nullptr;
 };
 
-class FindByClassVisitor : public osg::NodeVisitor
-{
+class FindByClassVisitor : public osg::NodeVisitor {
 public:
     explicit FindByClassVisitor(std::string_view nameToFind)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -51,8 +48,7 @@ using NodeMap = std::unordered_map<
     Misc::StringUtils::CiEqual>;
 
 /// Maps names to nodes
-class NodeMapVisitor : public osg::NodeVisitor
-{
+class NodeMapVisitor : public osg::NodeVisitor {
 public:
     explicit NodeMapVisitor(NodeMap& map)
         : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
@@ -65,8 +61,7 @@ private:
 };
 
 /// Maps names to bone nodes
-class NodeMapVisitorBoneOnly : public osg::NodeVisitor
-{
+class NodeMapVisitorBoneOnly : public osg::NodeVisitor {
 public:
     explicit NodeMapVisitorBoneOnly(NodeMap& map)
         : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
@@ -81,8 +76,7 @@ private:
 /// @brief Base class for visitors that remove nodes from a scene graph.
 /// Subclasses need to fill the mToRemove vector.
 /// To use, node->accept(removeVisitor); removeVisitor.remove();
-class RemoveVisitor : public osg::NodeVisitor
-{
+class RemoveVisitor : public osg::NodeVisitor {
 public:
     RemoveVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -96,8 +90,7 @@ protected:
 };
 
 // Removes all drawables from a graph.
-class CleanObjectRootVisitor : public RemoveVisitor
-{
+class CleanObjectRootVisitor : public RemoveVisitor {
 public:
     void apply(osg::Drawable& drw) override;
     void apply(osg::Group& node) override;
@@ -108,8 +101,7 @@ public:
     void applyDrawable(osg::Node& node);
 };
 
-class RemoveTriBipVisitor : public RemoveVisitor
-{
+class RemoveTriBipVisitor : public RemoveVisitor {
 public:
     void apply(osg::Drawable& drw) override;
     void apply(osg::Group& node) override;

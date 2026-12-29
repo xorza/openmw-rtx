@@ -20,12 +20,9 @@
 
 #include "bulletshapemanager.hpp"
 
-namespace Resource
-{
-namespace
-{
-struct CellRef
-{
+namespace Resource {
+namespace {
+struct CellRef {
     ESM::RecNameInts mType;
     ESM::RefNum mRefNum;
     ESM::RefId mRefId;

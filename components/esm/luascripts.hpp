@@ -8,15 +8,13 @@
 
 #include "refid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // LuaScriptCfg, LuaScriptsCfg are used in content files.
 
-struct LuaScriptCfg
-{
+struct LuaScriptCfg {
     using Flags = std::uint32_t;
     static constexpr Flags sGlobal = 1ull << 0; // start as a global script
     static constexpr Flags sCustom = 1ull << 1; // local; can be attached/detached by a global script
@@ -36,8 +34,7 @@ struct LuaScriptCfg
     std::vector<std::uint32_t> mTypes; // values are ESM::RecNameInts
 
     // Auto attach as a local script to objects with specific recordIds (i.e. specific door type, or an unique NPC)
-    struct PerRecordCfg
-    {
+    struct PerRecordCfg {
         bool mAttach{}; // true - attach, false - don't attach (overrides previous attach)
         ESM::RefId mRecordId;
         // Initialization data for this specific record. If empty than LuaScriptCfg::mInitializationData is used.
@@ -48,8 +45,7 @@ struct LuaScriptCfg
 
     // Auto attach as a local script to specific objects by their Refnums. The reference must be defined in the same
     // content file as this LuaScriptCfg or in one of its deps.
-    struct PerRefCfg
-    {
+    struct PerRefCfg {
         bool mAttach{}; // true - attach, false - don't attach (overrides previous attach)
         std::uint32_t mRefnumIndex{};
         std::int32_t mRefnumContentFile{};
@@ -60,8 +56,7 @@ struct LuaScriptCfg
     std::vector<PerRefCfg> mRefs;
 };
 
-struct LuaScriptsCfg
-{
+struct LuaScriptsCfg {
     std::vector<LuaScriptCfg> mScripts;
 
     void load(ESMReader& esm);
@@ -74,10 +69,8 @@ struct LuaScriptsCfg
 // Storage structure for LuaUtil::ScriptsContainer. These are not top-level records.
 // Used either for global scripts or for local scripts on a specific object.
 
-struct LuaTimer
-{
-    enum class Type : std::uint8_t
-    {
+struct LuaTimer {
+    enum class Type : std::uint8_t {
         SIMULATION_TIME = 0,
         GAME_TIME = 1,
         REAL_TIME = 2,
@@ -89,15 +82,13 @@ struct LuaTimer
     std::string mCallbackArgument; // Serialized Lua table. It is a binary data. Can contain '\0'.
 };
 
-struct LuaScript
-{
+struct LuaScript {
     std::int32_t mScriptId{};
     std::string mData; // Serialized Lua table. It is a binary data. Can contain '\0'.
     std::vector<LuaTimer> mTimers;
 };
 
-struct LuaScripts
-{
+struct LuaScripts {
     std::vector<LuaScript> mScripts;
 
     void load(ESMReader& esm);

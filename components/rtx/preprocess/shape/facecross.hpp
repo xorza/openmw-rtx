@@ -2,13 +2,11 @@
 
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A triangle's cross product as the shape passes read a face: its unit normal, nought for a
 /// triangle with no area, and its area twice over. One rounding rule for a face, which every
 /// pass reads alike.
-struct FaceCross
-{
+struct FaceCross {
     osg::Vec3f mUnit;
     float mTwiceArea = 0.0f;
 

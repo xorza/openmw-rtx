@@ -3,10 +3,8 @@
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx::Shaders
-{
-namespace
-{
+namespace Rtx::Shaders {
+namespace {
 /// **A light's traits are its kind and, a byte up, its class bits**, and a view shows it
 /// where its ray mask keeps any one of them: a static's lamp goes dark under `tws`, which
 /// keeps every class but the statics', and an actor's stays. A light made by hand answers to

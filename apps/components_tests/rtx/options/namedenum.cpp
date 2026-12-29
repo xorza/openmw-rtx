@@ -9,12 +9,9 @@
 #include <components/rtx/options/menu.hpp>
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
-namespace
-{
-enum class Fruit
-{
+namespace Rtx {
+namespace {
+enum class Fruit {
     Apple,
     Pear,
     Plum,

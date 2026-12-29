@@ -69,8 +69,7 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
         mDelegateFactories->add(display, new CSVWorld::IdCompletionDelegateFactory());
     }
 
-    struct Mapping
-    {
+    struct Mapping {
         CSMWorld::ColumnBase::Display mDisplay;
         CSMWorld::Columns::ColumnId mColumnId;
         bool mAllowNone;

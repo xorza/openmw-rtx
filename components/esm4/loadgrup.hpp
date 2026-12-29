@@ -36,8 +36,7 @@
 
 #include "reader.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 // http://www.uesp.net/wiki/Tes4Mod:Mod_File_Format#Hierarchical_Top_Groups
 //
 //  Type | Info                                 |
@@ -80,8 +79,7 @@ namespace ESM4
 //     R |               PGRD                   |
 //     R |               REFR, ACHR, ACRE       |
 //
-struct WorldGroup
-{
+struct WorldGroup {
     ESM::FormId mWorld; // WRLD record for this group
 
     // occurs only after World Child (type 1)
@@ -103,8 +101,7 @@ struct WorldGroup
 // So each block contains 1024 cells (32x32).
 //
 // NOTE: There may be many CELL records in one subblock
-struct CellGroup
-{
+struct CellGroup {
     ESM::FormId mCell; // CELL record for this cell group
     std::int32_t mCellModIndex; // from which file to get the CELL record (e.g. may have been updated)
 

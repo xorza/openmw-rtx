@@ -10,10 +10,8 @@
 #include <osg/Vec2d>
 #include <osg/Vec3d>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What share of the triangle may stay uncovered and still count as covered. **The clip's own
 /// rounding**: a cut point is rounded at about 1e-16 of the coordinates, so two covering
 /// triangles meeting along a shared edge leave slivers around that share between them. A gap
@@ -84,8 +82,7 @@ void splitByLine(
     }
 }
 
-struct Box2
-{
+struct Box2 {
     osg::Vec2d mMin;
     osg::Vec2d mMax;
 };

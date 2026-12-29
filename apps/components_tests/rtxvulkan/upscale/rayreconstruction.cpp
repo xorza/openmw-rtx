@@ -38,10 +38,8 @@
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxRayReconstructionTest = Testing::DeviceTest;
 
 /// Where the test finds Ray Reconstruction's library: beside the test binary, the folder NGX
@@ -87,8 +85,7 @@ std::optional<std::string> dlssMissing() {
 /// instance, the device, the pipelines and NGX started, where a feature is 40 ms. Reset before each
 /// test as the binary's is (`RendererTest::SetUp`), and every test resizes it to what it needs. The
 /// suite is skipped where DLSS cannot run (`dlssMissing`).
-class RtxDlssRendererTest : public Testing::RendererTest
-{
+class RtxDlssRendererTest : public Testing::RendererTest {
 public:
     static void SetUpTestSuite() {
         if (const std::optional<std::string> missing = dlssMissing()) {

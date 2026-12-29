@@ -15,12 +15,9 @@
 
 #include "spellutil.hpp"
 
-namespace MWMechanics
-{
-namespace
-{
-struct SchoolCaps
-{
+namespace MWMechanics {
+namespace {
+struct SchoolCaps {
     const ESM::Spell* mWeakestSpell = nullptr;
     std::int32_t mCount = 0;
     std::int32_t mLimit = 0;

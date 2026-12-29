@@ -1,7 +1,6 @@
 #pragma once
 
-namespace MWClass
-{
+namespace MWClass {
 void registerClasses();
 ///< register all known classes
 } // namespace MWClass

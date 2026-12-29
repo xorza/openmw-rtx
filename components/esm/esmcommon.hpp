@@ -11,10 +11,8 @@
 #include <type_traits>
 #include <vector>
 
-namespace ESM
-{
-enum RecordFlag
-{
+namespace ESM {
+enum RecordFlag {
     // This flag exists, but is not used to determine if a record has been deleted while loading
     FLAG_Deleted = 0x00000020,
     FLAG_Persistent = 0x00000400,
@@ -25,8 +23,7 @@ enum RecordFlag
 using StringSizeType = std::uint32_t;
 
 template <std::size_t capacity>
-struct FixedString
-{
+struct FixedString {
     static_assert(capacity > 0);
 
     static constexpr std::size_t sCapacity = capacity;
@@ -179,8 +176,7 @@ static_assert(sizeof(NAME64) == 64);
    a file, and when restored will let you read from that position as
    if you never left it.
  */
-struct ESM_Context
-{
+struct ESM_Context {
     std::filesystem::path filename;
     std::streamsize leftRec{};
     std::uint32_t leftSub{};

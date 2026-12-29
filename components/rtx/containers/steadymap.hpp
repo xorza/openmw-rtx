@@ -13,8 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A hash map whose load is its size over its slots, however much it churns**: a world's mirror fills and empties
 /// its tables cell by cell for as long as the game runs, and a table reserved for the most it holds at once must
 /// then never move its entries on a frame (`fillsRoom`).
@@ -32,8 +31,7 @@ namespace Rtx
 ///
 /// `Hash` and `Equal` may be one transparent type, as `ByAddress` is, so a lookup takes the raw key.
 template <class Key, class Value, class Hash = std::hash<Key>, class Equal = std::equal_to<>>
-class SteadyMap
-{
+class SteadyMap {
 public:
     using key_type = Key;
     using mapped_type = Value;
@@ -148,8 +146,7 @@ public:
 private:
     /// A slot: the entry it names, one past its index so nought is empty, and its key's hash, which says the slot
     /// a probe for it starts at.
-    struct Slot
-    {
+    struct Slot {
         std::uint32_t mEntry = 0;
         std::uint32_t mHash = 0;
     };

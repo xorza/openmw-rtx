@@ -13,17 +13,14 @@
 
 #include "ptrholder.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class BulletShapeInstance;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsTaskScheduler;
 
-enum ScriptedCollisionType : std::uint8_t
-{
+enum ScriptedCollisionType : std::uint8_t {
     ScriptedCollisionType_Actor = 1,
     // Note that this isn't 3, colliding with a player doesn't count as colliding with an actor
     ScriptedCollisionType_Player = 2
@@ -32,8 +29,7 @@ enum ScriptedCollisionType : std::uint8_t
 using GetNodeTransformRelativeToBase
     = std::function<std::optional<osg::Matrixf>(const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex)>;
 
-class Object final : public PtrHolder
-{
+class Object final : public PtrHolder {
 public:
     Object(
         const MWWorld::Ptr& ptr,
@@ -61,8 +57,7 @@ public:
     void addCollision(ScriptedCollisionType type);
 
 private:
-    struct alignas(std::uint64_t) ScriptedCollisionState
-    {
+    struct alignas(std::uint64_t) ScriptedCollisionState {
         std::uint32_t mFrame = 0;
         std::uint32_t mFlags = 0;
     };

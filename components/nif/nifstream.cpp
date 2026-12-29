@@ -12,8 +12,7 @@
 
 #include "niffile.hpp"
 
-namespace
-{
+namespace {
 
 // Read a range of elements into a dynamic buffer per-element
 // This one should be used if the type cannot be read contiguously
@@ -38,8 +37,7 @@ void readAlignedRange(Files::IStreamPtr& stream, T* dest, std::size_t size) {
 
 } // namespace
 
-namespace Nif
-{
+namespace Nif {
 
 std::uint32_t NIFStream::getVersion() const {
     return mReader.getVersion();

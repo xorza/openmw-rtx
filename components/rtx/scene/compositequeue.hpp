@@ -10,8 +10,7 @@
 #include "sceneroom.hpp"
 #include "texturetable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many chunks one `advance` may hand to the device to flatten — a bound on what an
 /// arrival frame pays, because every composite taken is a texture stood in the array and a
 /// dispatch over a quarter of a million texels of it. The rest wait a frame each, shading from
@@ -26,8 +25,7 @@ inline constexpr std::size_t sCompositeLooksPerFrame = 32 * sCompositesPerFrame;
 
 /// **Whether a texture stands on the device**, which residency says and the queue asks of a chunk's layers: an
 /// interface, since what stands is decided past the scene's folder (`Residency::standsFrom`).
-class LayerStanding
-{
+class LayerStanding {
 public:
     /// Whether `texture` stands on the device, or never will: a layer whose file failed is flattened as what
     /// stands for it, all it will ever read, where waited for it kept its chunk in the queue for good.
@@ -57,8 +55,7 @@ protected:
 ///
 /// **At most one ask a material waits**, an ask a newer one replaced being dropped before the ring grows: made
 /// with a scene's room, the ring grows only where the material table has outgrown that room itself.
-class CompositeQueue
-{
+class CompositeQueue {
 public:
     CompositeQueue() = default;
 
@@ -74,8 +71,7 @@ public:
 private:
     /// Which chunk asked: the material's slot and where its layers sat when it did, so a slot
     /// another chunk took over in the meantime is not handed the first one's ground.
-    struct Asked
-    {
+    struct Asked {
         MaterialIndex mMaterial = sNoRow;
         Run mLayers;
 

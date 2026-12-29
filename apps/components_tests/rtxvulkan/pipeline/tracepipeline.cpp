@@ -27,10 +27,8 @@
 #include <components/rtxvulkan/shaders/shared/probe.h>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Where each invocation writes what its launch index was.
 constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
     VkDescriptorSetLayoutBinding{
@@ -43,15 +41,12 @@ constexpr std::uint32_t sWidth = 37;
 constexpr std::uint32_t sHeight = 11;
 
 /// One launch index, as the shader writes it.
-struct Launched
-{
+struct Launched {
     std::uint32_t mX;
     std::uint32_t mY;
 };
 
-struct RtxTracePipelineTest : Testing::DeviceTest
-{
-};
+struct RtxTracePipelineTest : Testing::DeviceTest {};
 
 /// A launch runs once at every index of the grid it was given.
 ///

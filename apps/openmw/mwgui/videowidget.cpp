@@ -11,8 +11,7 @@
 #include <components/myguiplatform/guirendermanager.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 VideoWidget::VideoWidget() {
     mPlayer = std::make_unique<Video::VideoPlayer>();

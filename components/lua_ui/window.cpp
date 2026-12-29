@@ -7,8 +7,7 @@
 #include <MyGUI_Types.h>
 #include <glm/ext/vector_float2.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 LuaWindow::LuaWindow() = default;
 
 void LuaWindow::updateTemplate() {

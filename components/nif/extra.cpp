@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace Nif
-{
+namespace Nif {
 void NiExtraData::read(NIFStream* nif) {
     Extra::read(nif);
 

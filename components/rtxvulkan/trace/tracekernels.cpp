@@ -18,13 +18,10 @@
 
 #include "tracesubject.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a hand makes: a stage's kernel of a tuple, the froxels' of a sea, or one no tuple changes.
-enum class KernelKind : std::uint8_t
-{
+enum class KernelKind : std::uint8_t {
     Stage,
     Scatter,
     Depth,
@@ -38,8 +35,7 @@ enum class KernelKind : std::uint8_t
 constexpr std::string_view sScatterModule = "fogscatter.comp.spv";
 
 /// A kernel no tuple changes: the module it runs and the name it is listed under.
-struct SingleRow
-{
+struct SingleRow {
     KernelKind mKind;
     std::string_view mModule;
     std::string_view mName;
@@ -114,8 +110,7 @@ bool tupled(const std::array<std::uint8_t, TraceTuple::sCount>& canonical) {
 }
 } // namespace
 
-struct TraceKernels::Slot
-{
+struct TraceKernels::Slot {
     KernelKind mKind = KernelKind::Stage;
 
     /// A stage's row of `sStages`, for a stage's kernel.

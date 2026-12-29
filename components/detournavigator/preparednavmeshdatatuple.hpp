@@ -36,8 +36,7 @@ inline bool operator==(const rcPolyMeshDetail& lhs, const rcPolyMeshDetail& rhs)
     return makeTuple(lhs) == makeTuple(rhs);
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 inline auto makeTuple(const PreparedNavMeshData& v) noexcept {
     return std::tuple(v.mUserId, v.mCellHeight, v.mCellSize, Ref(v.mPolyMesh), Ref(v.mPolyMeshDetail));
 }

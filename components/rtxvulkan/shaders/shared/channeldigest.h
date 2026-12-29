@@ -9,8 +9,7 @@
 // `digest.h` says how a texel is digested.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `digest.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -39,8 +38,7 @@ const uint DIGEST_SLOTS = DIGEST_FLOAT_SLOTS + DIGEST_WORD_SLOTS;
 /// of one texel, which nothing reads, and digest as nothing; which float slots are stored in
 /// fields (`storedOf`), read through the mapping as every word slot is; and the frame's number,
 /// which says how its fields lie (`fieldSwapOf`).
-struct DigestConstants
-{
+struct DigestConstants {
     uint mWidth;
     uint mHeight;
     uint mFloatFirst;

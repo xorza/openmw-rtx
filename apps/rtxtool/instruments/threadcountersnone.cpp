@@ -1,10 +1,7 @@
 #include "threadcounters.hpp"
 
-namespace RtxTool
-{
-struct ThreadCounters::Events
-{
-};
+namespace RtxTool {
+struct ThreadCounters::Events {};
 
 ThreadCounters::ThreadCounters()
     : mWhyNot("this system gives a process no counters of its own threads") {}

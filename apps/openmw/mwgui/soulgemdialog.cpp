@@ -7,8 +7,7 @@
 
 #include "messagebox.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 void SoulgemDialog::show(const MWWorld::Ptr& soulgem) {
     mSoulgem = soulgem;

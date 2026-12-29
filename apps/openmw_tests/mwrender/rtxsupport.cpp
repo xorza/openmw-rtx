@@ -13,10 +13,8 @@
 #include <apps/openmw/mwrender/rendersupport.hpp>
 #include <apps/openmw/mwrender/rtx/rtxsupport.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using Key = std::pair<std::string, std::string>;
 
 std::filesystem::path sourceRoot() {
@@ -31,8 +29,7 @@ std::string contentsOf(const std::filesystem::path& path) {
 /// The key each `Settings::category().mMember` names, as the category files declare them:
 /// the accessor's struct out of `values.hpp`, the member's category and name out of its
 /// struct's file.
-class SettingNames
-{
+class SettingNames {
 public:
     SettingNames() {
         const std::string values = contentsOf(sourceRoot() / "components/settings/values.hpp");

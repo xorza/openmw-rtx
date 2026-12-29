@@ -30,8 +30,7 @@
 
 #include "ctl.hpp"
 
-namespace Fg
-{
+namespace Fg {
 struct Egm;
 
 // Returns combined race and NPC coefficients.

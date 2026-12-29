@@ -31,10 +31,8 @@
 
 #include <cstdint>
 
-namespace ESM4
-{
-struct Grid
-{
+namespace ESM4 {
+struct Grid {
     std::int16_t x;
     std::int16_t y;
 };

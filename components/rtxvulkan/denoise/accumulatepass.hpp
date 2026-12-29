@@ -11,8 +11,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 
@@ -20,8 +19,7 @@ class GBuffer;
 /// the frames before it. SVGF, A-SVGF, ReLAX and ReBLUR are all a temporal accumulator with a
 /// cascade attached, and the cascade fills in where the accumulator was rejected rather than
 /// doing the averaging itself. It runs on every frame the denoisers do, as the wavelet does.
-class AccumulatePass
-{
+class AccumulatePass {
 public:
     explicit AccumulatePass(const Device& device);
 

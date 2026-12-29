@@ -9,10 +9,8 @@
 #include <components/rtx/common/maproom.hpp>
 #include <components/rtx/containers/steadymap.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Map = SteadyMap<std::uint64_t, std::uint64_t>;
 
 /// **A reservation is half the slots, and it holds under a world's churn**: room for 6400 makes 16,384 slots,
@@ -112,8 +110,7 @@ TEST(RtxSteadyMapTest, aSweepThatErasesAsItGoesVisitsEachEntryOnce) {
 }
 
 /// Every key hashed alike, the worst a hash can do: one probe run through every entry.
-struct OneHash
-{
+struct OneHash {
     std::size_t operator()(std::uint64_t /*key*/) const { return 42; }
 };
 

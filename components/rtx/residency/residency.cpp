@@ -24,10 +24,8 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The first level whose longer side is `side` texels or fewer, and the coarsest the chain has where none is.
 std::uint8_t floorLevelOf(const ImageShape& shape, const std::uint32_t side) {
     std::uint8_t level = 0;
@@ -127,8 +125,7 @@ constexpr std::uint32_t ownersOf(const std::uint8_t scene) {
 }
 
 /// The owner a slot's ledger entry packs: the scene's place, whether a structure, and the row.
-struct OwnerParts
-{
+struct OwnerParts {
     std::uint8_t mScene = 0;
     bool mStructure = false;
     std::uint32_t mRow = 0;

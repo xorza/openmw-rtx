@@ -17,8 +17,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 MessageBoxManager::MessageBoxManager(float timePerChar) {
     mStaticMessageBox = nullptr;

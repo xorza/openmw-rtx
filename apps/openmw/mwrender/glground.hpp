@@ -10,21 +10,18 @@
 
 #include "ground.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 class World;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Groundcover;
 class ObjectPaging;
 
 /// The ground as the rasterizer builds it: upstream's chunked world with the paging and the
 /// groundcover that ride on its chunks. The five answers below are upstream's, from
 /// `RenderingManager`'s paging members, with a null paging as "object paging is off".
-class GlGround final : public Ground
-{
+class GlGround final : public Ground {
 public:
     GlGround(
         std::unique_ptr<Terrain::World> terrain,

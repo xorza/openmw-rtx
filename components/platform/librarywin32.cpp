@@ -2,8 +2,7 @@
 
 #include <components/misc/windows.hpp>
 
-namespace Platform::Library
-{
+namespace Platform::Library {
 Handle open(const char* name) {
     // The system's own directories and nothing relative to the process, which is where a
     // driver's library is and where a stray copy beside the binary is not.

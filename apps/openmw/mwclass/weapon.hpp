@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Weapon : public MWWorld::RegisteredClass<Weapon>
-{
+namespace MWClass {
+class Weapon : public MWWorld::RegisteredClass<Weapon> {
     friend MWWorld::RegisteredClass<Weapon>;
 
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;

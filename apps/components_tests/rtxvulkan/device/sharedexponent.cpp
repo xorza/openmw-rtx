@@ -16,19 +16,15 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/sharedexponent.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the probe made of each colour: its word, and the colour the word holds.
-struct Packed
-{
+struct Packed {
     std::vector<std::uint32_t> mWords;
     std::vector<osg::Vec3f> mColours;
 };
 
-struct RtxSharedExponentTest : Testing::DeviceTest
-{
+struct RtxSharedExponentTest : Testing::DeviceTest {
     Packed pack(std::span<const osg::Vec3f> colours) {
         const Device& device = getDevice();
         const auto count = static_cast<std::uint32_t>(colours.size());

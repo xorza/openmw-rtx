@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct LuaCategory : WithIndex
-{
+namespace Settings {
+struct LuaCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mLuaDebug{ mIndex, "Lua", "lua debug" };

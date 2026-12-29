@@ -29,10 +29,8 @@
 */
 #pragma once
 
-namespace ESM4
-{
-struct Vertex
-{
+namespace ESM4 {
+struct Vertex {
     float x;
     float y;
     float z;

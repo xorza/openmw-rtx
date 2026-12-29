@@ -6,18 +6,15 @@
 #include "esmreader.hpp"
 #include "variantimp.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 constexpr std::uint32_t STRV = fourCC("STRV");
 constexpr std::uint32_t INTV = fourCC("INTV");
 constexpr std::uint32_t FLTV = fourCC("FLTV");
 constexpr std::uint32_t STTV = fourCC("STTV");
 
 template <typename T, bool orDefault = false>
-struct GetValue
-{
+struct GetValue {
     constexpr T operator()(std::int32_t value) const { return static_cast<T>(value); }
 
     constexpr T operator()(float value) const { return static_cast<T>(value); }
@@ -33,8 +30,7 @@ struct GetValue
 };
 
 template <typename T>
-struct SetValue
-{
+struct SetValue {
     T mValue;
 
     explicit SetValue(T value)

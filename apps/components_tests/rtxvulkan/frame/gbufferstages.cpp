@@ -13,17 +13,14 @@
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 TEST(RtxGBufferStagesTest, aLandingKeepsBothCoordinatesAndItsDrawInOneWord) {
     constexpr std::uint32_t last = sLargestFrameSide - 1;
     const std::array pixels{ Shaders::uvec2(0, 0), Shaders::uvec2(last, 0), Shaders::uvec2(0, last),
         Shaders::uvec2(291, 1110), Shaders::uvec2(last, last) };
 
-    struct Draw
-    {
+    struct Draw {
         std::uint32_t mKind;
         std::uint32_t mBits;
         bool mStoredWeight;

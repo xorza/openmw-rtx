@@ -32,8 +32,7 @@
 #include "globalscripts.hpp"
 #include "locals.hpp"
 
-namespace MWScript
-{
+namespace MWScript {
 MWWorld::Ptr InterpreterContext::getReferenceImp(const ESM::RefId& id, bool activeOnly, bool doThrow) const {
     if (!id.empty()) {
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);

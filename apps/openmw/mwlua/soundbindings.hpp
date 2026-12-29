@@ -2,13 +2,11 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Sound;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initCoreSoundBindings(const Context& context);

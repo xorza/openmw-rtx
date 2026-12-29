@@ -4,21 +4,12 @@
 
 #include <components/esm3/loadinfo.hpp>
 
-namespace MWDialogue
-{
-class SelectWrapper
-{
+namespace MWDialogue {
+class SelectWrapper {
     const ESM::DialogueCondition& mSelect;
 
 public:
-    enum Type
-    {
-        Type_None,
-        Type_Integer,
-        Type_Numeric,
-        Type_Boolean,
-        Type_Inverted
-    };
+    enum Type { Type_None, Type_Integer, Type_Numeric, Type_Boolean, Type_Inverted };
 
 public:
     // A condition is read through its wrapper wherever one is asked for.

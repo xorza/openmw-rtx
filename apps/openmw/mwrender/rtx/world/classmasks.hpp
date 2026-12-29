@@ -8,12 +8,10 @@
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// One class of thing the ray tracer sorts a placement by, and the node mask the game puts on
 /// the root of it.
-struct ClassMask
-{
+struct ClassMask {
     Rtx::InstanceClass mClass;
     osg::Node::NodeMask mNodes;
 };
@@ -45,8 +43,7 @@ inline constexpr osg::Node::NodeMask sWorldTraversal
     = ~static_cast<osg::Node::NodeMask>(Mask_Sky | Mask_Sun | Mask_SimpleWater | Mask_Terrain | Mask_UpdateVisitor);
 
 /// What a camera's cull mask says to the trace.
-struct ViewDescription
-{
+struct ViewDescription {
     /// Which `Rtx::InstanceClass`es its rays meet, and whether it draws the sprites and the
     /// water.
     std::uint32_t mRayMask = 0;

@@ -6,8 +6,7 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/misc/resourcehelpers.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 
 void ObjectLists::update() {
     mActivatorsInScene.updateList();

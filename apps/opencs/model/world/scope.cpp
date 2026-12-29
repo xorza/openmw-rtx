@@ -5,12 +5,9 @@
 #include <components/esm/refid.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace CSMWorld
-{
-namespace
-{
-struct GetScope
-{
+namespace CSMWorld {
+namespace {
+struct GetScope {
     Scope operator()(ESM::StringRefId v) const {
         std::string_view namespaceValue;
 

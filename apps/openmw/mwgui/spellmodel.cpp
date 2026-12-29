@@ -18,8 +18,7 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/misc/utf8stream.hpp>
 
-namespace
-{
+namespace {
 
 bool sortSpells(const MWGui::Spell& left, const MWGui::Spell& right) {
     if (left.mType != right.mType) {
@@ -30,8 +29,7 @@ bool sortSpells(const MWGui::Spell& left, const MWGui::Spell& right) {
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 SpellModel::SpellModel(const MWWorld::Ptr& actor, std::string filter)
     : mActor(actor)

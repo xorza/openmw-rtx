@@ -21,14 +21,8 @@
 #include "weaponpriority.hpp"
 #include "weapontype.hpp"
 
-namespace
-{
-enum Stats
-{
-    Health = 0,
-    Magicka = 1,
-    Fatigue = 2
-};
+namespace {
+enum Stats { Health = 0, Magicka = 1, Fatigue = 2 };
 
 std::int32_t numEffectsToDispel(
     const MWWorld::Ptr& actor,
@@ -113,8 +107,7 @@ float getRestoreMagickaPriority(const MWWorld::Ptr& actor) {
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 std::int32_t getRangeTypes(const ESM::EffectList& effects) {
     std::int32_t types = 0;
     for (const ESM::IndexedENAMstruct& effect : effects.mList) {

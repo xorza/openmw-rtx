@@ -15,10 +15,8 @@
 #include <components/rtxvulkan/trace/stagesteps.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A tuple is one of six, dense**: a sea or none by the three classes, each its own index and the index
 /// its own tuple, the whole tuple the last. A relief without the maps has no spelling, so no table over
 /// tuples holds a place nothing fills.
@@ -125,8 +123,7 @@ TEST(RtxTraceStagesTest, everyRowNamesAShippedModuleAndTheRaysRowsStandTogether)
 /// are `direct`'s one run, where a zone a row read the lamp lists' counters as the zone's, and a ray's
 /// bounce and landing open theirs once a ray.
 TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
-    struct Run
-    {
+    struct Run {
         FrameZone mZone;
         std::vector<StageStep> mSteps;
     };

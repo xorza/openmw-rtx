@@ -7,10 +7,8 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace DetourNavigator
-{
-struct RecastSettings
-{
+namespace DetourNavigator {
+struct RecastSettings {
     float mCellHeight = 0;
     float mCellSize = 0;
     float mDetailSampleDist = 0;
@@ -29,16 +27,14 @@ struct RecastSettings
     Debug::Level mMaxLogLevel = Debug::Error;
 };
 
-struct DetourSettings
-{
+struct DetourSettings {
     std::int32_t mMaxPolys = 0;
     std::int32_t mMaxNavMeshQueryNodes = 0;
     std::size_t mMaxPolygonPathSize = 0;
     std::size_t mMaxSmoothPathSize = 0;
 };
 
-struct Settings
-{
+struct Settings {
     bool mEnableWriteRecastMeshToFile = false;
     bool mEnableWriteNavMeshToFile = false;
     bool mEnableRecastMeshFileNameRevision = false;

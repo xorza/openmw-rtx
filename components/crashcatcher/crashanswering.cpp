@@ -3,10 +3,8 @@
 #include <charconv>
 #include <system_error>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 constexpr std::string_view sAfter = "end-after-";
 }
 

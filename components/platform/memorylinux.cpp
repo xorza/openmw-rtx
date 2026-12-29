@@ -13,8 +13,7 @@
 #include "kernelfilelinux.hpp"
 #include "linuxtext.hpp"
 
-namespace Platform
-{
+namespace Platform {
 Result<std::uint64_t, MemoryUnread> availableMemory() {
     // Each file is under a page, and 64 KiB is the largest page x86-64 and arm64 have.
     std::array<char, 65536> buffer{};

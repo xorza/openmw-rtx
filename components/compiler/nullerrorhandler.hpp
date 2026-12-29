@@ -2,12 +2,10 @@
 
 #include "errorhandler.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Error handler implementation: Ignore all error messages
 
-class NullErrorHandler : public ErrorHandler
-{
+class NullErrorHandler : public ErrorHandler {
     void report(const std::string& message, const TokenLoc& loc, Type type) override {}
 
     ///< Report error to the user.

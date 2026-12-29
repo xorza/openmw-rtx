@@ -3,10 +3,8 @@
 #include "action.hpp"
 #include "ptr.hpp"
 
-namespace MWWorld
-{
-class FailedAction : public Action
-{
+namespace MWWorld {
+class FailedAction : public Action {
     std::string_view mMessage;
 
     void executeImp(const Ptr& actor) override;

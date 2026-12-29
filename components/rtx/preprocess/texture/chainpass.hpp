@@ -27,11 +27,9 @@
 
 #include "chainscratch.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a chain made of a file is (`MadeChain`).
-enum class ChainForm : std::uint8_t
-{
+enum class ChainForm : std::uint8_t {
     /// Nothing made: the file's own chain stands.
     Stands,
 
@@ -48,8 +46,7 @@ enum class ChainForm : std::uint8_t
 inline constexpr std::uint32_t sLargestBc7ChainSide = 512;
 
 /// A chain `ChainPass` made, and in which form.
-struct MadeChain
-{
+struct MadeChain {
     ChainForm mForm = ChainForm::Stands;
     Misc::ByteBuffer mBytes{};
 
@@ -95,11 +92,9 @@ void segmentEndsOfLayout(
 /// **The key is everything the run reads**: the file's (`FileKeys`) and the encoding. A header's key reads
 /// nothing, so a chain the store holds whole comes back with no read of its file; a run reads the file's texels
 /// through the header.
-class ChainPass
-{
+class ChainPass {
 public:
-    struct Input
-    {
+    struct Input {
         const osg::Image& mImage;
         TextureEncoding mEncoding{};
 
@@ -201,8 +196,7 @@ private:
 /// **The form last, so a read takes the payload whole** (`take`): the bytes become the chain's by a
 /// move and a resize, where a byte at the front moved every byte after it.
 template <>
-struct ContentCodec<MadeChain>
-{
+struct ContentCodec<MadeChain> {
     static void encode(const MadeChain& chain, Misc::ByteBuffer& into) {
         into.reserve(into.size() + chain.mBytes.size() + 1);
         into.insert(into.end(), chain.mBytes.begin(), chain.mBytes.end());

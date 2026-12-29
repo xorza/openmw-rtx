@@ -13,8 +13,7 @@
 
 #include <components/rtx/containers/scratch.hpp>
 
-namespace
-{
+namespace {
 /// How many cells what the lamps reach may span, and how many lamp entries the grid may hold
 /// across all of its cells. Two budgets, because a wide exterior overruns the first and one
 /// lamp with an enormous reach overruns the second, and doubling the cell until both fit
@@ -94,8 +93,7 @@ CellBox boxAround(
 }
 } // namespace
 
-namespace Rtx
-{
+namespace Rtx {
 void LightGrid::rebuild(std::span<const Light> lights) {
     mMadeAgain = false;
     mRewritten.clear();

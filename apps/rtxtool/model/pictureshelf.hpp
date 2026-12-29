@@ -7,8 +7,7 @@
 
 #include <apps/rtxtool/instruments/png.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Every picture a run's stops write, kept as it was written, for the verb that judges them once the run is
 /// over: `shot --against` and `noise` read their own pictures here instead of decoding each file right after
 /// it was encoded. A run hands its stops a shelf only where its verb judges what they drew
@@ -16,8 +15,7 @@ namespace RtxTool
 ///
 /// Held until the shelf goes, on `PngImage`'s scale: 29 MB a picture at 2560x1440, so a noise suite of three
 /// places, five pictures each, holds 440 MB.
-class PictureShelf
-{
+class PictureShelf {
 public:
     /// Keeps the eight-bit picture written to `file`, as `readPng` would read it back.
     void keep(

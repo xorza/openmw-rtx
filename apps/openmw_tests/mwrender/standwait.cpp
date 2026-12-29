@@ -8,10 +8,8 @@
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using Next = StandWait::Next;
 
 std::chrono::steady_clock::time_point at(const double seconds) {

@@ -6,12 +6,9 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/upscale/dlssapplication.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct NgxLine
-{
+namespace Rtx {
+namespace {
+struct NgxLine {
     std::string_view mMessage;
     Debug::Level mLevel;
 };

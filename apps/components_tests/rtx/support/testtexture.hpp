@@ -15,8 +15,7 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// One level over one texel, which is what most of the textures these tests build are.
 ///
 /// **A constant of static storage, because a description spans its levels rather than holding
@@ -57,8 +56,7 @@ inline TextureData describeTexel(std::span<const std::uint8_t> texel, TextureInd
 ///
 /// **Moved and never copied**: `mData` carries spans into the two vectors beside it, and a copy would
 /// read the original's buffers. A move keeps the vectors' buffers where they are.
-struct TestTexture
-{
+struct TestTexture {
     std::vector<std::uint8_t> mBytes;
     std::vector<MipLevel> mLevels;
     TextureData mData;

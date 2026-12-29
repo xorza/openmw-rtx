@@ -13,11 +13,9 @@
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a source file came to where it was last read: the header's shape, and what was derived of its texels.
-struct SourceRecord
-{
+struct SourceRecord {
     Resource::HeaderShape mShape;
     FileFacts mFacts;
 };
@@ -34,8 +32,7 @@ struct SourceRecord
 /// wrong picture and not a miss.
 ///
 /// Asked and filed from every loader's thread at once, under its lock.
-class SourceIndex
-{
+class SourceIndex {
 public:
     /// **How long before it was stamped a file must have last been written for its stamp to stand for it**: a
     /// write that follows the stamp inside the time one tick of the file system's clock spans leaves the times,

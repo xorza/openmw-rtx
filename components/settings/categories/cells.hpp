@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct CellsCategory : WithIndex
-{
+namespace Settings {
+struct CellsCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mPreloadEnabled{ mIndex, "Cells", "preload enabled" };

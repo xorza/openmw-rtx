@@ -3,11 +3,9 @@
 #include <cassert>
 #include <cstddef>
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
-class NotNullPtr
-{
+class NotNullPtr {
 public:
     // A pointer converts to the not-null pointer, which checks it.
     // NOLINTNEXTLINE(google-explicit-constructor)

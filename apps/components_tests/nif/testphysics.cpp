@@ -2,10 +2,8 @@
 
 #include <components/nif/physics.hpp>
 
-namespace Nif
-{
-namespace
-{
+namespace Nif {
+namespace {
 using namespace testing;
 
 constexpr VFS::Path::NormalizedView path("test");
@@ -42,8 +40,7 @@ void writeFloat(float value, std::ostream& stream) {
     stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
 }
 
-struct NifBhkRagdollTemplateTest : Test
-{
+struct NifBhkRagdollTemplateTest : Test {
     NifBhkRagdollTemplateTest() { Nif::Reader::setWriteNifDebugLog(true); }
 };
 

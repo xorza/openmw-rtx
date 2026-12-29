@@ -9,16 +9,14 @@
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/residency/residency.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **Every count of a run that only grows, read at one moment**: what the process took of its machine and what
 /// the machine stalled on, the texels asked of the files' headers, what residency's frames issued, what crossed
 /// to the device and back, what the content store read and wrote, and what the game's caches were asked. One
 /// shape for all of them (`docs/architecture.md`, "A place's figures are what stood, the most and what was
 /// spent"): a reading, and two readings' difference (`since`), which is what a place spent, its loading with its
 /// frames, where a sum over the frames a stop measures left out the frames the game stood covered for.
-struct Counters
-{
+struct Counters {
     /// Nothing where the system does not say.
     std::optional<Platform::Process::Usage> mProcess;
     std::optional<Platform::Process::MachineStalls> mMachine;

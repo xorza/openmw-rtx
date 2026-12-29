@@ -21,10 +21,8 @@
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A chain's making is admitted against what the system had left at the arbiter's last tick less what the
 /// makings admitted hold**: of 10 GiB left, two makings of six each pass alone, and the second beside the
 /// first does not; its ticket moved holds what it held, and both gone hold nothing. With no arbiter, or one

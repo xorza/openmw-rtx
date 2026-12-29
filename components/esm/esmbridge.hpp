@@ -8,13 +8,11 @@
 #include <components/esm4/loadachr.hpp>
 #include <components/esm4/loadrefr.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Cell;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 class RefId;
 
@@ -28,8 +26,7 @@ using VisitReturnType = std::enable_if_t<
     (std::is_base_of_v<CellVariant, std::decay_t<T>> && ...),
     typename std::invoke_result<F, Substitute<T, const Cell&>...>::type>;
 
-class CellVariant
-{
+class CellVariant {
 protected:
     std::variant<const ESM4::Cell*, const ESM::Cell*> mVariant;
 
@@ -49,8 +46,7 @@ public:
     friend VisitReturnType<F, T...> visit(F&& f, T&&... v);
 };
 
-struct ReferenceVariant
-{
+struct ReferenceVariant {
     std::variant<ESM::CellRef, ESM4::Reference, ESM4::ActorCharacter> mVariant;
 
     explicit ReferenceVariant(const ESM4::Reference& ref)
@@ -69,8 +65,7 @@ VisitReturnType<F, T...> visit(F&& f, T&&... v) {
 }
 
 template <class... Ts>
-struct VisitOverload : Ts...
-{
+struct VisitOverload : Ts... {
     using Ts::operator()...;
 };
 

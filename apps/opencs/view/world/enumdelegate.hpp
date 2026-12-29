@@ -11,21 +11,17 @@
 
 #include "util.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Integer value that represents an enum and is interacted with via a combobox
-class EnumDelegate : public CommandDelegate
-{
+class EnumDelegate : public CommandDelegate {
 protected:
     std::vector<std::pair<std::int32_t, QString>> mValues;
 
@@ -60,8 +56,7 @@ public:
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 };
 
-class EnumDelegateFactory : public CommandDelegateFactory
-{
+class EnumDelegateFactory : public CommandDelegateFactory {
 protected:
     std::vector<std::pair<std::int32_t, QString>> mValues;
 

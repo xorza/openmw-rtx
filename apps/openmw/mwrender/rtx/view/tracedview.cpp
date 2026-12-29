@@ -26,10 +26,8 @@
 
 #include "viewregister.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 std::uint8_t channel(float value) {
     return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.f, 1.f) * 255.f));
 }

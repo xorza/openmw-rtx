@@ -7,10 +7,8 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/systemshare.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 constexpr std::uint64_t sGiB = std::uint64_t{ 1 } << 30;
 using Seconds = std::chrono::duration<double>;
 

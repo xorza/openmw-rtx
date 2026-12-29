@@ -16,77 +16,61 @@
 #include "positioncellgrid.hpp"
 #include "ptr.hpp"
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Position;
 }
 
-namespace Files
-{
+namespace Files {
 class Collections;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Navigator;
 class UpdateGuard;
 } // namespace DetourNavigator
 
-namespace MWRender
-{
+namespace MWRender {
 class SkyManager;
 class RenderingManager;
 } // namespace MWRender
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Object;
 class PhysicsSystem;
 } // namespace MWPhysics
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkItem;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Player;
 class CellStore;
 class CellPreloader;
 class World;
 
-enum class RotationOrder
-{
-    direct,
-    inverse
-};
+enum class RotationOrder { direct, inverse };
 
-class Scene
-{
+class Scene {
 public:
     /// In the order the cells loaded, so every walk over them — the unloads a cell change makes among them — runs
     /// in one order from run to run, where a set of pointers runs in the order of their addresses.
     using CellStoreCollection = std::vector<CellStore*>;
 
 private:
-    struct ChangeCellGridRequest
-    {
+    struct ChangeCellGridRequest {
         osg::Vec3f mPosition;
         ESM::ExteriorCellLocation mCellIndex;
         bool mChangeEvent;

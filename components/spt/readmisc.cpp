@@ -5,8 +5,7 @@
 #include "file.hpp"
 #include "stream.hpp"
 
-namespace Spt
-{
+namespace Spt {
 void SPTCollisionData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();

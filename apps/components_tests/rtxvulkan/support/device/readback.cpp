@@ -20,10 +20,8 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// One half float, as the number it stands for.
 ///
 /// **Spelled out rather than shared with the renderer, and by arithmetic rather than by bits.** A test that

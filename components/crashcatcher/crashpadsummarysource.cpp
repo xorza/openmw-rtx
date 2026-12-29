@@ -34,10 +34,8 @@
 #include "crashnote.hpp"
 #include "crashpadmonitorsystem.hpp"
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// The module an address lies in, and the offset in it: "openmw.exe+0x112a9a7".
 std::string locate(const std::vector<const crashpad::ModuleSnapshot*>& modules, std::uint64_t address) {
     for (const crashpad::ModuleSnapshot* module : modules) {
@@ -52,8 +50,7 @@ std::string locate(const std::vector<const crashpad::ModuleSnapshot*>& modules, 
     return {};
 }
 
-class Collect final : public crashpad::MemorySnapshot::Delegate
-{
+class Collect final : public crashpad::MemorySnapshot::Delegate {
 public:
     explicit Collect(std::vector<std::uint8_t>& into)
         : mInto(into) {}
@@ -121,8 +118,7 @@ const crashpad::CPUContext* contextOf(const crashpad::ProcessSnapshot& snapshot,
     return nullptr;
 }
 
-class TextStream final : public crashpad::MinidumpUserExtensionStreamDataSource
-{
+class TextStream final : public crashpad::MinidumpUserExtensionStreamDataSource {
 public:
     explicit TextStream(std::string text)
         : MinidumpUserExtensionStreamDataSource(sSummaryStream)

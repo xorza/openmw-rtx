@@ -12,24 +12,20 @@
 
 #include "offscreenview.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class NpcAnimation;
 class Renderer;
 
-class CharacterPreview
-{
+class CharacterPreview {
 public:
     CharacterPreview(const CharacterPreview&) = delete;
     CharacterPreview& operator=(const CharacterPreview&) = delete;
@@ -83,8 +79,7 @@ protected:
     std::int32_t mSizeY;
 };
 
-class InventoryPreview : public CharacterPreview
-{
+class InventoryPreview : public CharacterPreview {
 public:
     InventoryPreview(Renderer& renderer, Resource::ResourceSystem* resourceSystem, const MWWorld::Ptr& character);
 
@@ -106,8 +101,7 @@ private:
 
 class UpdateCameraCallback;
 
-class RaceSelectionPreview : public CharacterPreview
-{
+class RaceSelectionPreview : public CharacterPreview {
     ESM::NPC mBase;
     MWWorld::LiveCellRef<ESM::NPC> mRef;
 

@@ -6,8 +6,7 @@
 
 #include "collisiontype.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 bool ClosestNotMeRayResultCallback::needsCollision(btBroadphaseProxy* proxy) const {
     if (!btCollisionWorld::ClosestRayResultCallback::needsCollision(proxy)) {
         return false;

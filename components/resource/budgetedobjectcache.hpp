@@ -21,20 +21,17 @@
 #include "cachestats.hpp"
 #include "objectcache.hpp"
 
-namespace osg
-{
+namespace osg {
 class Object;
 class State;
 class NodeVisitor;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 /// What a load hands `BudgetedObjectCache::getOrLoad`: the value, and the bytes it holds that no other entry of
 /// a cache counts, which the budget holds the entry to.
 template <class ValueType>
-struct Loaded
-{
+struct Loaded {
     ValueType mValue{};
     std::uint64_t mBytes = 0;
 };
@@ -44,8 +41,7 @@ struct Loaded
 /// least recently used, and each is loaded once however many threads ask at once. Upstream's `GenericObjectCache`
 /// keeps what the game builds from memory by time, beside it.
 template <typename KeyType, typename ValueType>
-class BudgetedObjectCache final : private BudgetedCache
-{
+class BudgetedObjectCache final : private BudgetedCache {
 public:
     /// A cache kept by `budget`, which outlives it.
     explicit BudgetedObjectCache(CacheBudget& budget)
@@ -246,8 +242,7 @@ private:
     struct Item;
     using Entry = std::pair<const KeyType, Item>;
 
-    struct Item
-    {
+    struct Item {
         ValueType mValue;
 
         /// What the entry holds that no other entry of the cache counts.
@@ -288,8 +283,7 @@ private:
     std::unordered_set<std::size_t> mGone;
 
     /// An evicted value and the bytes it held, until `destroyEvicted`.
-    struct Evicted
-    {
+    struct Evicted {
         ValueType mValue{};
         std::uint64_t mBytes = 0;
     };

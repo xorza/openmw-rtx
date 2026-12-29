@@ -6,8 +6,7 @@
 
 #include "events.hpp"
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 class GraphicsListener;
 
 /// The pointer's motion in a window of `density` pixels a point: its place in the window's pixels, and its relative
@@ -15,8 +14,7 @@ class GraphicsListener;
 MouseMotionEvent packagePointerMotion(const SDL_MouseMotionEvent& motion, float density);
 
 /// \brief A wrapper around SDL's event queue, mostly used for handling input-related events.
-class InputWrapper
-{
+class InputWrapper {
 public:
     /// @param graphics whoever draws into the window, told the moments that are its own
     InputWrapper(SDL_Window* window, GraphicsListener& graphics, bool grab);

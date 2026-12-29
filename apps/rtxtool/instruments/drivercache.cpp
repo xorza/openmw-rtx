@@ -11,10 +11,8 @@
 
 #include "digest.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Far past what one set of these shaders takes, which is under a hundred megabytes: the
 /// size the driver prunes a cache at. In bytes for NVIDIA's variable, and in gibibytes, the
 /// unit Mesa's `MESA_SHADER_CACHE_MAX_SIZE` reads a bare `G` as, for Mesa's.

@@ -14,15 +14,13 @@
 
 #include <cmath>
 
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Morrowind's cloud deck, as a ray that reached nothing finds it. **A layer at a height rather
 /// than the dome the game shipped**: that mesh has UVs painted into the file, which suits
 /// rasterizing and not intersecting. `CloudShell` reads its height and curvature off the mesh.
-struct CloudDeck
-{
+struct CloudDeck {
     /// How much deck there is, from none of it to all. **Nought is no sky at all, and it is
     /// nought by default**: a `VisibilityConstants` is a plain C structure with no constructor, so
     /// "nothing here" has to be what zeroing says, and a texture index cannot (zero is a real
@@ -101,8 +99,7 @@ const uint SKY_PATCH_COUNT = 6u;
 /// **Laid in one of two planes, whichever the mesh's unwrap is straight in.** Morrowind's sheets are
 /// laid straight over the azimuth and the elevation, but the one at the zenith, where an azimuth means
 /// nothing and the sheet lies straight over the bearing scaled by the angle down from overhead.
-struct SkyPatch
-{
+struct SkyPatch {
     /// The middle of the patch, unit, and the cosine of the angle to its furthest corner: past it
     /// there is no mesh.
     vec3 mDirection;
@@ -147,8 +144,7 @@ RTX_SHADER vec2 skyPatchAt(SkyPatch sheet, vec2 overhead, float azimuth, float e
 /// The star field. **Stars are on a sphere and clouds are on a plane**: a cloud layer converges
 /// at the horizon and a star does not move as the eye does. The sheet is laid on that sphere at
 /// the scale the engine's own mesh lays it at.
-struct StarField
-{
+struct StarField {
     /// How much of the sheet is there: the engine's `Stars` ramp times the weather's glare, so
     /// stars come out at dusk and an overcast keeps them in — and times the day's gain, which
     /// `Rtx::describeWorld` lifts the whole sky by, so past one while a dusk is still lifted.
@@ -188,8 +184,7 @@ struct StarField
 /// unshadowed, draw one, trace to it and divide by the draw, as the lamps do. In daylight the moons
 /// weigh nothing; at night the sun weighs nothing; around dusk one ray carries the noise.
 /// `skySourceAt` reads the three off the frame.
-struct SkySource
-{
+struct SkySource {
     /// Unit, from a point toward the source.
     vec3 mDirection;
 
@@ -216,8 +211,7 @@ const uint SKY_SOURCE_SECUNDA = 2u;
 /// One of the two moons, as a disc a ray that reached nothing can find. **A disc and not a body**,
 /// as the sun is: nothing puts a sphere in an acceleration structure, and water's reflection ray
 /// finds the moon for nothing, with one place a moon's size lives.
-struct MoonDisc
-{
+struct MoonDisc {
     /// The moon as a light: unit toward it, what it delivers to a surface facing it, and the sine
     /// of half the angle its disc subtends (the sine and not the angle, as every reader wants it through `sin`).
     /// **The record itself and not its three fields**, so `skySourceAt` and the fog read one field.
@@ -294,8 +288,7 @@ inline SkySource skySource(const vec3& direction, const vec3& irradiance, float 
 /// **All nought is a frame built by hand, and draws the sky colour above the horizon.** No
 /// atmosphere at all is `mBottom` and `mTop` above one, which draws the fog colour everywhere, as
 /// the rasterizer does with no mesh to draw.
-struct SkyRamp
-{
+struct SkyRamp {
     /// The sines of the two rings' elevations: none of the sky colour below the first, all of
     /// it above the second.
     float mBottom;

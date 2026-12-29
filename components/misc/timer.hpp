@@ -2,16 +2,13 @@
 
 #include "rng.hpp"
 
-namespace Misc
-{
-enum class TimerStatus
-{
+namespace Misc {
+enum class TimerStatus {
     Waiting,
     Elapsed,
 };
 
-class DeviatingPeriodicTimer
-{
+class DeviatingPeriodicTimer {
 public:
     explicit DeviatingPeriodicTimer(float period, float deviation, float timeLeft)
         : mPeriod(period)

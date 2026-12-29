@@ -8,10 +8,8 @@
 
 #include <components/contentstore/key.hpp>
 
-namespace ContentStore
-{
-namespace
-{
+namespace ContentStore {
+namespace {
 const std::array<std::uint32_t, 3> sRun{ 1, 2, 3 };
 
 Key keyOf(

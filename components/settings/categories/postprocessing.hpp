@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct PostProcessingCategory : WithIndex
-{
+namespace Settings {
+struct PostProcessingCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mEnabled{ mIndex, "Post Processing", "enabled" };

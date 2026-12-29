@@ -7,10 +7,8 @@
 class QCheckBox;
 class QPainter;
 
-namespace CSVWorld
-{
-class CheckableHeaderView final : public QHeaderView
-{
+namespace CSVWorld {
+class CheckableHeaderView final : public QHeaderView {
     QCheckBox* mCheckBox;
 
     std::int32_t headerMargin() const;

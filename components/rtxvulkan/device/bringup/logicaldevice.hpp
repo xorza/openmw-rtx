@@ -19,16 +19,14 @@
 #include "requirements.hpp"
 #include "result.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Instance;
 class LossReporter;
 class ValidationLog;
 
 /// What a device is made to say of the work on it: every pipeline of itself
 /// (`PipelineReport`), and every zone of a frame what its counters read.
-struct DeviceReport
-{
+struct DeviceReport {
     /// Where the driver's own code of each pipeline is written as text, a file a pipeline
     /// (`PipelineCodeFolder`), or empty for none: the instructions a profiler's view shows, for
     /// a device no profiler there reads. Asked for at creation, as the statistics are, and
@@ -58,57 +56,48 @@ template <class Handle>
 struct ObjectTypeOf;
 
 template <>
-struct ObjectTypeOf<VkBuffer>
-{
+struct ObjectTypeOf<VkBuffer> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_BUFFER;
 };
 
 template <>
-struct ObjectTypeOf<VkImage>
-{
+struct ObjectTypeOf<VkImage> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_IMAGE;
 };
 
 template <>
-struct ObjectTypeOf<VkImageView>
-{
+struct ObjectTypeOf<VkImageView> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_IMAGE_VIEW;
 };
 
 template <>
-struct ObjectTypeOf<VkSampler>
-{
+struct ObjectTypeOf<VkSampler> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_SAMPLER;
 };
 
 template <>
-struct ObjectTypeOf<VkPipeline>
-{
+struct ObjectTypeOf<VkPipeline> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_PIPELINE;
 };
 
 template <>
-struct ObjectTypeOf<VkSemaphore>
-{
+struct ObjectTypeOf<VkSemaphore> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_SEMAPHORE;
 };
 
 template <>
-struct ObjectTypeOf<VkQueryPool>
-{
+struct ObjectTypeOf<VkQueryPool> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_QUERY_POOL;
 };
 
 template <>
-struct ObjectTypeOf<VkAccelerationStructureKHR>
-{
+struct ObjectTypeOf<VkAccelerationStructureKHR> {
     static constexpr VkObjectType value = VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR;
 };
 
 /// **The `VkDevice`, its one queue, and what was enabled on it.** It knows nothing made on it: what is takes this,
 /// and this outlives it, which the order `Device` declares its parts in holds.
-class LogicalDevice
-{
+class LogicalDevice {
 public:
     /// Takes the swapchain where `instance` loaded a surface, which it does for a window and
     /// never headless, and each option (`getOptionalExtensions`) the device offers whole whose
@@ -199,8 +188,7 @@ public:
     std::string describeStall() const;
 
     /// Who answers `describeLoss` and `describeStall`, for as long as this stands. One at a time, asserted.
-    class [[nodiscard]] Reporting
-    {
+    class [[nodiscard]] Reporting {
     public:
         Reporting(LogicalDevice& device, const LossReporter& reporter);
         ~Reporting();

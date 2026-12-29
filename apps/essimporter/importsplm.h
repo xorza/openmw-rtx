@@ -5,16 +5,13 @@
 
 #include <components/esm/esmcommon.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct SPLM
-{
+struct SPLM {
 
     struct SPDT // 160 bytes
     {
@@ -53,13 +50,11 @@ struct SPLM
         std::int32_t mUnknown;
     };
 
-    struct ActiveEffect
-    {
+    struct ActiveEffect {
         NPDT mNPDT;
     };
 
-    struct ActiveSpell
-    {
+    struct ActiveSpell {
         std::int32_t mIndex{};
         SPDT mSPDT{};
         std::string mTarget;

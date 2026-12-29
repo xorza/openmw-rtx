@@ -8,16 +8,12 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Light> : std::false_type
-{
-};
+struct is_automagical<ESM::Light> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 void setRecordFlag(const sol::table& rec, std::string_view key, std::int32_t flag, ESM::Light& record) {
     if (auto luaFlag = rec[key]; luaFlag != sol::nil) {
         if (luaFlag) {
@@ -29,10 +25,8 @@ void setRecordFlag(const sol::table& rec, std::string_view key, std::int32_t fla
 }
 } // namespace
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 template <class T>
 void addUserType(sol::state_view& lua, std::string_view name) {
     sol::usertype<T> record = lua.new_usertype<T>(name);

@@ -3,8 +3,7 @@
 #include <DetourNavMesh.h>
 #include <DetourNavMeshQuery.h>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
     const dtNavMeshQuery& navMeshQuery,
     const osg::Vec3f& halfExtents,

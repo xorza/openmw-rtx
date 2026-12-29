@@ -37,10 +37,8 @@
 #include <components/settings/settings.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace
-{
-class SkipDistortionCallback : public osgUtil::RenderBin::DrawCallback
-{
+namespace {
+class SkipDistortionCallback : public osgUtil::RenderBin::DrawCallback {
 public:
     void drawImplementation(osgUtil::RenderBin*, osg::RenderInfo&, osgUtil::RenderLeaf*&) override {}
 };

@@ -9,10 +9,8 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 TEST(Esm3ReaderTest, getStringViewShouldReadStringEndingAtEndOfFile) {
     const std::string data(200 * 1024, 'a');
     ESMReader reader;

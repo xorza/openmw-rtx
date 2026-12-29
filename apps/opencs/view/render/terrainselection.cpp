@@ -24,8 +24,7 @@
 #include "cell.hpp"
 #include "worldspacewidget.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 }
 

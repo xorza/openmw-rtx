@@ -14,12 +14,10 @@
 #include "heldcell.hpp"
 #include "stood.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One part of a plant the ring may stand. No reference's word reaches it: no script names a reference of a
 /// groundcover file, and the game moves none.
-struct GrassPlacement
-{
+struct GrassPlacement {
     Stood mStood;
 
     /// The modes its part is shown in — `PreparedPart::mModes`.
@@ -30,8 +28,7 @@ struct GrassPlacement
 /// together while the cell is within the groundcover's reach and dropped all together past it.
 /// No size rule, no gate and no script: a plant is small everywhere, and no script names a
 /// reference of a groundcover file. Its vectors are kept when it is dropped, as a cell's are.
-struct HeldGrass
-{
+struct HeldGrass {
     osg::Vec2i mCell;
 
     std::vector<GrassPlacement> mPlacements;

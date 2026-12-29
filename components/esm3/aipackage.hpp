@@ -7,13 +7,11 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/misc/concepts.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct AIData
-{
+struct AIData {
     std::uint16_t mHello; // This is the base value for greeting distance [0, 65535]
     std::uint8_t mFight, mFlee, mAlarm; // These are probabilities [0, 100]
     std::int32_t mServices; // See the Services enum
@@ -22,8 +20,7 @@ struct AIData
     ///< Set record to default state (does not touch the ID).
 }; // 12 bytes
 
-struct AIWander
-{
+struct AIWander {
     std::int16_t mDistance;
     std::int16_t mDuration;
     std::uint8_t mTimeOfDay;
@@ -31,28 +28,24 @@ struct AIWander
     std::uint8_t mShouldRepeat;
 };
 
-struct AITravel
-{
+struct AITravel {
     float mX, mY, mZ;
     std::uint8_t mShouldRepeat;
 };
 
-struct AITarget
-{
+struct AITarget {
     float mX, mY, mZ;
     std::int16_t mDuration;
     NAME32 mId;
     std::uint8_t mShouldRepeat;
 };
 
-struct AIActivate
-{
+struct AIActivate {
     NAME32 mName;
     std::uint8_t mShouldRepeat;
 };
 
-enum AiPackageType : std::uint32_t
-{
+enum AiPackageType : std::uint32_t {
     /// A package not read yet, which no file holds.
     AI_None = 0,
     AI_Wander = 0x575f4941,
@@ -66,13 +59,11 @@ inline constexpr std::uint32_t AI_CNDT = 0x54444e43;
 
 /// \note Used for storaging packages in a single container
 /// w/o manual memory allocation accordingly to policy standards
-struct AIPackage
-{
+struct AIPackage {
     AiPackageType mType{};
 
     // Anonymous union
-    union
-    {
+    union {
         AIWander mWander{};
         AITravel mTravel;
         AITarget mTarget;
@@ -84,8 +75,7 @@ struct AIPackage
     std::string mCellName;
 };
 
-struct AIPackageList
-{
+struct AIPackageList {
     std::vector<AIPackage> mList;
 
     /// Add a single AIPackage, assumes subrecord name was already read

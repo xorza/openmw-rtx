@@ -33,14 +33,8 @@
 #include "spellutil.hpp"
 #include "summoning.hpp"
 
-namespace
-{
-enum Stats
-{
-    Health = 0,
-    Magicka = 1,
-    Fatigue = 2
-};
+namespace {
+enum Stats { Health = 0, Magicka = 1, Fatigue = 2 };
 
 float roll(const ESM::ActiveEffect& effect) {
     if (effect.mMinMagnitude == effect.mMaxMagnitude) {
@@ -434,10 +428,8 @@ void playMagicSound(const MWWorld::Ptr& target, float magnitude) {
 }
 } // namespace
 
-namespace MWMechanics
-{
-namespace
-{
+namespace MWMechanics {
+namespace {
 ESM::ActiveEffect::Flags applyActorMagicEffect(
     const MWWorld::Ptr& target,
     const MWWorld::Ptr& caster,

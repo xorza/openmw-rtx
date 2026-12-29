@@ -5,10 +5,8 @@
 
 #include <components/esm3/savedgame.hpp>
 
-namespace MWState
-{
-struct Slot
-{
+namespace MWState {
+struct Slot {
     std::filesystem::path mPath;
     ESM::SavedGame mProfile;
     std::filesystem::file_time_type mTimeStamp;
@@ -16,8 +14,7 @@ struct Slot
 
 std::string_view getFirstGameFile(const std::vector<std::string>& contentFiles);
 
-class Character
-{
+class Character {
 public:
     using SlotIterator = std::vector<Slot>::const_reverse_iterator;
 

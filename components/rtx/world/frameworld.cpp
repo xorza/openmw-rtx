@@ -18,8 +18,7 @@
 
 #include "fogbuilder.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 void FogDrift::advance(const osg::Vec2f& heading, const float wind, const double seconds) {
     if (mLastSeconds.has_value()) {
         assert(seconds >= *mLastSeconds && "the clock the air is carried by ran backwards");

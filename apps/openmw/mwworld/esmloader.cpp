@@ -17,8 +17,7 @@
 
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 EsmLoader::EsmLoader(
     MWWorld::ESMStore& store,

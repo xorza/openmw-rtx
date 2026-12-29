@@ -45,10 +45,8 @@
 
 #include "debuglog.hpp"
 
-namespace Debug
-{
-namespace
-{
+namespace Debug {
+namespace {
 LogListener logListener;
 }
 
@@ -59,12 +57,10 @@ void setLogListener(LogListener listener) {
     logListener = std::move(listener);
 }
 
-namespace
-{
+namespace {
 /// The catcher `wrapApplication` started, none where it did not: with the folder `OPENMW_CRASH_REPORTS`
 /// named, which stands over the one the configuration names (`setupLogging`).
-struct Catcher
-{
+struct Catcher {
     std::optional<std::filesystem::path> mNamedReports;
 };
 
@@ -74,8 +70,7 @@ std::optional<Catcher> sCatcher;
 /// names that folder and after.
 constexpr std::string_view sReportFolder = "crashes";
 
-class DebugOutputBase : public boost::iostreams::sink
-{
+class DebugOutputBase : public boost::iostreams::sink {
 public:
     virtual std::streamsize write(const char* str, std::streamsize size) {
         if (size <= 0) {
@@ -153,8 +148,7 @@ private:
     std::string mLine;
 };
 
-struct Record
-{
+struct Record {
     std::string mValue;
     Level mLevel;
 };
@@ -185,8 +179,7 @@ bool useColoredOutput() {
 /// The log's own file, written as it was said, at its end whoever else wrote there since: the
 /// crash catcher's monitor appends its summaries from a process of its own
 /// (`Platform::AppendFile`).
-class Identity
-{
+class Identity {
 public:
     explicit Identity(const Platform::AppendFile& file)
         : mFile(file) {}
@@ -199,8 +192,7 @@ private:
     const Platform::AppendFile& mFile;
 };
 
-class Coloured
-{
+class Coloured {
 public:
     explicit Coloured(std::ostream& stream)
         : mStream(stream)
@@ -223,8 +215,7 @@ private:
     bool mUseColor;
 };
 
-class Buffer
-{
+class Buffer {
 public:
     explicit Buffer(std::size_t capacity, std::deque<Record>& buffer)
         : mCapacity(capacity)
@@ -243,8 +234,7 @@ private:
 };
 
 template <class First, class Second>
-class Tee : public DebugOutputBase
-{
+class Tee : public DebugOutputBase {
 public:
     explicit Tee(First first, Second second)
         : mFirst(first)

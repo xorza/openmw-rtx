@@ -8,21 +8,18 @@
 // Windows' names stop at GL 1.1.
 #include <GL/glext.h>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 bool isColorFormat(GLenum format);
 bool isFloatingPointColorFormat(GLenum format);
 std::int32_t getColorFormatChannelCount(GLenum format);
 void getColorFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceFormat, GLenum& sourceType);
 
-namespace Color
-{
+namespace Color {
 GLenum colorSourceFormat();
 GLenum colorSourceType();
 GLenum colorInternalFormat();
 
-class SelectColorFormatOperation final : public osg::GraphicsOperation
-{
+class SelectColorFormatOperation final : public osg::GraphicsOperation {
 public:
     SelectColorFormatOperation()
         : GraphicsOperation("SelectColorFormatOperation", false) {}

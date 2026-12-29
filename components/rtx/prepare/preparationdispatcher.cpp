@@ -4,8 +4,7 @@
 #include <cassert>
 #include <utility>
 
-namespace Rtx
-{
+namespace Rtx {
 PreparationDispatcher::PreparationDispatcher(
     const std::size_t threads,
     const std::size_t walks,

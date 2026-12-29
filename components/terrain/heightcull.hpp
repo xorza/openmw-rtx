@@ -7,16 +7,13 @@
 
 #include <components/sceneutil/nodecallback.hpp>
 
-namespace osg
-{
+namespace osg {
 class Node;
 class NodeVisitor;
 } // namespace osg
 
-namespace Terrain
-{
-class HeightCullCallback : public SceneUtil::NodeCallback<HeightCullCallback>
-{
+namespace Terrain {
+class HeightCullCallback : public SceneUtil::NodeCallback<HeightCullCallback> {
 public:
     void setLowZ(float z) { mLowZ = z; }
 

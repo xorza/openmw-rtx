@@ -10,10 +10,8 @@
 class btCollisionObject;
 struct btCollisionObjectWrapper;
 
-namespace MWPhysics
-{
-class ContactTestResultCallback : public btCollisionWorld::ContactResultCallback
-{
+namespace MWPhysics {
+class ContactTestResultCallback : public btCollisionWorld::ContactResultCallback {
 public:
     explicit ContactTestResultCallback(const btCollisionObject* testedAgainst)
         : mTestedAgainst(testedAgainst) {}

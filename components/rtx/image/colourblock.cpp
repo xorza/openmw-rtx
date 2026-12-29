@@ -1,9 +1,7 @@
 #include "colourblock.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One endpoint out of the five-six-five pair a block stores its ends as: five and six bits
 /// replicated into eight, which is what every decoder does and what makes the endpoints
 /// exactly representable as bytes.

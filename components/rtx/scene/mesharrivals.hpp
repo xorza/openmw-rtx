@@ -13,12 +13,10 @@
 #include <components/rtx/containers/slots.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One mesh's geometry in the device's form, as a hand-over writes it: each stream a run as long as the mesh's
 /// vertices, the texture coordinates past the first set as many times as long, empty where it brought none.
-struct MeshGeometry
-{
+struct MeshGeometry {
     std::span<const osg::Vec3f> mPositions;
 
     /// `Shaders::packNormal`'s words, nought where the mesh brought none.
@@ -38,8 +36,7 @@ struct MeshGeometry
 /// **A run of indices several meshes share, as it arrived**: an arrival of its own, since the run stands for as
 /// long as any mesh names it, whichever made it. Riding the arrival of the mesh that made it, a run whose maker
 /// was freed before the hand-over stood unwritten under the meshes that stayed.
-struct SharedIndices
-{
+struct SharedIndices {
     Run mRun;
     std::span<const std::uint32_t> mIndices;
 };
@@ -48,8 +45,7 @@ struct SharedIndices
 /// buffer a stream, a record a mesh, emptied by `clear` once the device has it (`docs/architecture.md`, "The
 /// geometry has one host copy, for one hand-over"). Bounded by the arrivals of one hand-over, at most every
 /// standing mesh at a world's first; what it keeps between hand-overs is bounded by `sKeptBytes`.
-class MeshArrivals
-{
+class MeshArrivals {
 public:
     /// What the buffers keep of their capacity past `clear`, so a crossing's arrivals allocate nothing: a world's
     /// first hand-over, hundreds of mebibytes of it, is cut back to this.
@@ -60,16 +56,14 @@ public:
         : mKeptBytes(keptBytes) {}
 
     /// How long each of an arrival's runs is.
-    struct Lengths
-    {
+    struct Lengths {
         std::uint32_t mVertices = 0;
         std::uint32_t mExtraTexCoords = 0;
         std::uint32_t mIndices = 0;
     };
 
     /// An arrival's runs, for its mesh to fill whole before anything else arrives.
-    struct Filling
-    {
+    struct Filling {
         std::span<osg::Vec3f> mPositions;
         std::span<std::uint32_t> mNormals;
         std::span<osg::Vec2f> mTexCoords;
@@ -111,8 +105,7 @@ public:
 private:
     std::size_t mKeptBytes;
 
-    struct Record
-    {
+    struct Record {
         std::uint32_t mVertexStart = 0;
         std::uint32_t mExtraStart = 0;
         std::uint32_t mIndexStart = 0;
@@ -129,8 +122,7 @@ private:
     std::vector<MeshIndex> mHolding;
 
     /// The shared runs that arrived, each with where its indices start in `mIndices`.
-    struct SharedRecord
-    {
+    struct SharedRecord {
         Run mRun;
         std::uint32_t mIndexStart = 0;
     };

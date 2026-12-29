@@ -11,10 +11,8 @@
 #include <apps/openmw/mwrender/ripples.hpp>
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The value `source` gives `const float <name> = <value>;`, or nothing where it gives none.
 std::optional<float> constantIn(std::string_view source, std::string_view name) {
     const std::string declared = "const float " + std::string(name) + " = ";

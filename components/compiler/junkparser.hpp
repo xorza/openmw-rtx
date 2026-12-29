@@ -4,11 +4,9 @@
 
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Parse an optional single junk token
-class JunkParser : public Parser
-{
+class JunkParser : public Parser {
     std::int32_t mIgnoreKeyword;
 
 public:

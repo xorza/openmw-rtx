@@ -13,13 +13,11 @@
 
 #include "cellref.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
@@ -28,8 +26,7 @@ class ESMWriter;
         plugin tries to move it independently.
     Unfortunately, we need to implement this here.
     */
-class MovedCellRef
-{
+class MovedCellRef {
 public:
     RefNum mRefNum;
 
@@ -48,8 +45,7 @@ bool operator==(const CellRef& ref, const RefNum& refNum);
 using MovedCellRefTracker = std::list<MovedCellRef>;
 using CellRefTracker = std::list<std::pair<CellRef, bool>>;
 
-struct CellRefTrackerPredicate
-{
+struct CellRefTrackerPredicate {
     RefNum mRefNum;
 
     explicit CellRefTrackerPredicate(const RefNum& refNum)
@@ -66,8 +62,7 @@ struct CellRefTrackerPredicate
    (using ESMReader::getContext()) and jumping back into place
    whenever we need to load a given cell.
  */
-struct Cell
-{
+struct Cell {
     static const ESM::StringRefId sDefaultWorldspaceId;
 
     constexpr static RecNameInts sRecordId = REC_CELL;
@@ -77,15 +72,13 @@ struct Cell
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Cell"; }
 
-    enum class GetNextRefMode
-    {
+    enum class GetNextRefMode {
         LoadAll,
         LoadOnlyMoved,
         LoadOnlyNotMoved,
     };
 
-    enum Flags
-    {
+    enum Flags {
         Interior = 0x01, // Interior cell
         HasWater = 0x02, // Does this cell have a water surface
         NoSleep = 0x04, // Is it allowed to sleep here (without a bed)
@@ -93,14 +86,12 @@ struct Cell
                        // skybox and weather
     };
 
-    struct DATAstruct
-    {
+    struct DATAstruct {
         std::int32_t mFlags{ 0 };
         std::int32_t mX{ 0 }, mY{ 0 };
     };
 
-    struct AMBIstruct
-    {
+    struct AMBIstruct {
         Color mAmbient{ 0 }, mSunlight{ 0 }, mFog{ 0 };
         float mFogDensity{ 0.f };
     };

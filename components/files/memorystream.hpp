@@ -3,11 +3,9 @@
 #include <cstddef>
 #include <istream>
 
-namespace Files
-{
+namespace Files {
 
-struct MemBuf : std::streambuf
-{
+struct MemBuf : std::streambuf {
     MemBuf(char const* buffer, std::size_t size)
         // a streambuf isn't specific to istreams, so we need a non-const pointer :/
         : mBufferStart(const_cast<char*>(buffer))
@@ -35,8 +33,7 @@ protected:
 };
 
 /// @brief A variant of std::istream that reads from a constant in-memory buffer.
-struct IMemStream : virtual MemBuf, std::istream
-{
+struct IMemStream : virtual MemBuf, std::istream {
     IMemStream(char const* buffer, std::size_t size)
         : MemBuf(buffer, size)
         , std::istream(static_cast<std::streambuf*>(this)) {}

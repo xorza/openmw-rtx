@@ -14,13 +14,11 @@
 
 #include "toolline.hpp"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How long `check` holds the queue after every frame's trace, in milliseconds, where the line
 /// names no `--hold` of its own.
 ///
@@ -61,8 +59,7 @@ inline constexpr Rtx::Upscale sTourUpscale = Rtx::Upscale::Balanced;
 
 /// Where a hosted run's frames are presented: what goes into the settings the engine makes its
 /// window from, and nothing the renderer is made with.
-struct WindowRequest
-{
+struct WindowRequest {
     /// The size the frame is presented at. What it is traced at follows from the profile's
     /// upscaling.
     std::uint32_t mWidth = 1920;
@@ -87,16 +84,14 @@ struct WindowRequest
 /// **What a hosted run asks of the engine's settings and of the process besides its window**, read off the line
 /// where a command is framed and asked in the one place a run is hosted (`runHosted`): framing a command
 /// writes no setting and touches no process, so a frame can be made, and tested, without a run.
-struct HostAsks
-{
+struct HostAsks {
     /// `[Groundcover] enabled`: the world reads the groundcover files only where it says
     /// (`World::loadGroundcoverFiles`), so the run's answer is written where the world reads it, as the
     /// companion maps' rules are.
     bool mGroundcover = false;
 
     /// What a window's line typed of the bounced light.
-    struct MenuBounces
-    {
+    struct MenuBounces {
         bool mIndirectLighting = false;
         std::int32_t mBounceRays = 0;
 
@@ -122,8 +117,7 @@ struct HostAsks
 /// the engine takes — the window, and the `RunSetup` the renderer is made with — and the one
 /// thing the place takes. Where a run stands is not here: the hour and the sky belong to the
 /// place, and `stopFor` is where the command line meets it.
-struct Framed
-{
+struct Framed {
     WindowRequest mWindow;
 
     /// What the renderer is made with, whole: the line's profile, mirror, layers,
@@ -147,8 +141,7 @@ struct Framed
 /// runs are one run whatever a settings file says. Not `Settings::Manager::mDefaultSettings`, which
 /// layers every configuration directory but the last over the shipped file, and the harness's own
 /// directory is the last.
-class ShippedDefaults
-{
+class ShippedDefaults {
 public:
     explicit ShippedDefaults(const Files::ConfigurationManager& config);
 
@@ -185,8 +178,7 @@ inline constexpr float sTourCells = 10.0f;
 MWRender::RtxSettingValues touredSettings(const ShippedDefaults& shipped, MWRender::RtxSettingValues measured);
 
 /// How the game streams cells in ahead of the player, as `[Cells]` states it, written before the engine reads it.
-struct CellPreload
-{
+struct CellPreload {
     float mDistance = 0.0f;
     std::int32_t mThreads = 0;
     std::int32_t mCacheMin = 0;

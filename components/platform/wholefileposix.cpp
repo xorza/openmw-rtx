@@ -11,12 +11,9 @@
 #include "uniquehold.hpp"
 #include "wholefilesystem.hpp"
 
-namespace Platform::WholeFileSystem
-{
-namespace
-{
-struct Descriptor
-{
+namespace Platform::WholeFileSystem {
+namespace {
+struct Descriptor {
     using Handle = std::int32_t;
     static constexpr Handle sNone = -1;
 

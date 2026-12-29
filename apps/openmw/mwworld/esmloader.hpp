@@ -7,25 +7,21 @@
 
 #include "contentloader.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class Utf8Encoder;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ReadersCache;
 struct Dialogue;
 enum class GameFormat;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 class ESMStore;
 
-struct EsmLoader : public ContentLoader
-{
+struct EsmLoader : public ContentLoader {
     explicit EsmLoader(
         MWWorld::ESMStore& store,
         ESM::ReadersCache& readers,

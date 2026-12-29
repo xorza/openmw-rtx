@@ -6,8 +6,7 @@
 #include "esmwriter.hpp"
 #include "loadmgef.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void MagicEffects::save(ESMWriter& esm) const {
     for (const auto& [key, params] : mEffects) {

@@ -20,10 +20,8 @@
 
 #include "tooltips.hpp"
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 MyGUI::ImageBox* createIcon(MyGUI::Widget& parent, std::string_view name, std::string_view icon, std::int32_t size) {
     const VFS::Manager& vfs = *MWBase::Environment::get().getResourceSystem()->getVFS();
 

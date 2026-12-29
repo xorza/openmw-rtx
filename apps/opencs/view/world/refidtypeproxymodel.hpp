@@ -11,11 +11,9 @@ class QAbstractItemModel;
 class QModelIndex;
 class QObject;
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Shows only referenceable records of a single type, optionally narrowed by an ID substring.
-class RefIdTypeProxyModel : public CSMWorld::IdTableProxyModel
-{
+class RefIdTypeProxyModel : public CSMWorld::IdTableProxyModel {
     Q_OBJECT
 
     CSMWorld::UniversalId::Type mRecordType;

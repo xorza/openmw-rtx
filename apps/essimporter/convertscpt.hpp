@@ -4,8 +4,7 @@
 
 #include "importscpt.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertSCPT(const SCPT& scpt, ESM::GlobalScript& out);
 

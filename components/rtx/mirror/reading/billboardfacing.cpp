@@ -5,8 +5,7 @@
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/frame/camera.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 osg::Matrixd facingEye(
     const NifOsg::AutoTransform& billboard,
     const osg::Matrixd& parentToWorld,

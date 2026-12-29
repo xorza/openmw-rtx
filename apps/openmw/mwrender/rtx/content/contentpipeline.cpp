@@ -13,8 +13,7 @@
 #include "headersources.hpp"
 #include "keptsources.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 ContentPipeline::ContentPipeline(const std::optional<std::filesystem::path>& store, const std::size_t threads)
     : mStore(store.has_value() ? std::make_unique<ContentStore::Store>(*store, Rtx::sContentStorePolicy) : nullptr)
     , mDay(

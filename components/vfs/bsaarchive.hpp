@@ -15,14 +15,12 @@
 #include "file.hpp"
 #include "pathutil.hpp"
 
-namespace VFS
-{
+namespace VFS {
 template <typename BSAFileType>
 class BsaArchive;
 
 template <typename FileType>
-class BsaArchiveFile : public File
-{
+class BsaArchiveFile : public File {
 public:
     BsaArchiveFile(const Bsa::BSAFile::FileStruct* info, const BsaArchive<FileType>* bsa)
         : mInfo(info)
@@ -67,8 +65,7 @@ public:
 };
 
 template <typename BSAFileType>
-class BsaArchive : public Archive
-{
+class BsaArchive : public Archive {
 public:
     BsaArchive(const std::filesystem::path& filename, const ToUTF8::StatelessUtf8Encoder* encoder)
         : Archive()

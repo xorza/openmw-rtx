@@ -7,8 +7,7 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 SDL_WindowFlags surfaceFlagsOf(const RtxBackend backend) {
     switch (backend) {
         case RtxBackend::Vulkan:

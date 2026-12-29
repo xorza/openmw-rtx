@@ -10,10 +10,8 @@
 #include "character.hpp"
 #include "steering.hpp"
 
-namespace MWMechanics
-{
-namespace
-{
+namespace MWMechanics {
+namespace {
 float getInitialDistance(const ESM::RefId& spellId) {
     ActionSpell action = ActionSpell(spellId);
     bool isRanged = false;

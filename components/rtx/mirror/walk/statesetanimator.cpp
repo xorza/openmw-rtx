@@ -15,10 +15,8 @@
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every state-set controller on `node`'s two chains, into `into`, in the order the
 /// rasterizer runs them: the update traversal's chain before the cull traversal's, so a fade
 /// applied at cull lands over a glow applied at update. `NifOsg` hangs anything marked

@@ -29,8 +29,7 @@
 #include "saving.hpp"
 #include "state.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdCompletionManager;
 }
 

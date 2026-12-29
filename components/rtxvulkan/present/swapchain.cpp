@@ -22,10 +22,8 @@
 #include "presentfence.hpp"
 #include "surface.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How long a wait on the presentation engine stands before the frame goes on without it:
 /// an image to acquire, or a present to land. A tenth of a second, six refreshes at sixty,
 /// and not the lost device's `sPatience`: an engine that withholds images from a window it

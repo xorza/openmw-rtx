@@ -12,41 +12,29 @@
 #include "pathfinding.hpp"
 #include "typedaipackage.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 
-namespace AiSequence
-{
+namespace AiSequence {
 struct AiWander;
 }
 } // namespace ESM
 
-namespace Misc
-{
+namespace Misc {
 class CoordinateConverter;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief This class holds the variables AiWander needs which are deleted if the package becomes inactive.
-struct AiWanderStorage : AiTemporaryBase
-{
+struct AiWanderStorage : AiTemporaryBase {
     AiReactionTimer mReaction;
 
     // AiWander states
-    enum WanderState
-    {
-        Wander_ChooseAction,
-        Wander_IdleNow,
-        Wander_MoveNow,
-        Wander_Walking
-    };
+    enum WanderState { Wander_ChooseAction, Wander_IdleNow, Wander_MoveNow, Wander_Walking };
 
     WanderState mState = Wander_ChooseAction;
 
@@ -78,8 +66,7 @@ struct AiWanderStorage : AiTemporaryBase
 };
 
 /// \brief Causes the Actor to wander within a specified range
-class AiWander final : public TypedAiPackage<AiWander>
-{
+class AiWander final : public TypedAiPackage<AiWander> {
 public:
     /// Constructor
     /** \param distance Max distance the ACtor will wander
@@ -193,11 +180,7 @@ private:
     void fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& storage);
 
     // constants for converting idleSelect values into groupNames
-    enum GroupIndex
-    {
-        GroupIndex_MinIdle = 2,
-        GroupIndex_MaxIdle = 9
-    };
+    enum GroupIndex { GroupIndex_MinIdle = 2, GroupIndex_MaxIdle = 9 };
 
     void setCurrentPositionToClosestAllowedPosition(AiWanderStorage& storage);
 

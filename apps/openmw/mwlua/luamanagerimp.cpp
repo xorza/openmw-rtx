@@ -42,12 +42,9 @@
 #include "playerscripts.hpp"
 #include "userdataserializer.hpp"
 
-namespace MWLua
-{
-namespace
-{
-struct BoolScopeGuard
-{
+namespace MWLua {
+namespace {
+struct BoolScopeGuard {
     bool& mValue;
 
     explicit BoolScopeGuard(bool& value)

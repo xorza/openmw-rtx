@@ -48,14 +48,11 @@
 #include "heldgrass.hpp"
 #include "stood.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A reference's name where nothing else names it, in room of its own: a refusal the scene already holds is
 /// named again on every move of its reference, and allocates nothing.
-class RefNumName
-{
+class RefNumName {
 public:
     explicit RefNumName(const ESM::RefNum refnum) {
         const auto written = std::format_to_n(

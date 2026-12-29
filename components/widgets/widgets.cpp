@@ -10,8 +10,7 @@
 #include "sharedstatebutton.hpp"
 #include "windowcaption.hpp"
 
-namespace Gui
-{
+namespace Gui {
 
 void registerAllWidgets() {
     MyGUI::FactoryManager::getInstance().registerFactory<Gui::MWList>("Widget");

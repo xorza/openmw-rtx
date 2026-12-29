@@ -14,8 +14,7 @@
 
 #include "pipelinelayout.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// The first binding a module declares that `sets` — its pipeline layout's, each set as its
@@ -66,8 +65,7 @@ std::optional<std::string> inputDisagreement(
 ///
 /// Every module is read where this is made, so nothing after reads again. Read-only once made, so
 /// the hands of a parallel compile share one.
-class ShaderCode
-{
+class ShaderCode {
 public:
     /// Reads every one of `modules`, each checked for being a whole module, because a truncated
     /// one is otherwise a driver crash with no explanation.
@@ -116,8 +114,7 @@ private:
 
     /// One module's words, the set's, and the structures a stage chains, which point into the
     /// words and at one another: a deque, so a later read moves none of them.
-    struct Read
-    {
+    struct Read {
         std::string mModule;
 
         /// The set's words, or `mRewritten`'s where the driver is handed other words than the set holds

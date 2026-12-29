@@ -4,8 +4,7 @@
 
 #include <LinearMath/btVector3.h>
 
-namespace BulletHelpers
-{
+namespace BulletHelpers {
 inline btVector3 getHeightfieldShift(
     std::int32_t x,
     std::int32_t y,

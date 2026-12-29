@@ -51,10 +51,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What a white lamp of radius 100 radiates once `makeLight` has derived it: the square of the
 /// radius by a quarter of pi, 7853.98, and white decodes to one.
 ///
@@ -473,8 +471,7 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
     const osg::Vec3f middle(0.0f, 0.0f, 30.0f);
     const osg::Vec3f glass(20.0f, 20.0f, 24.0f);
 
-    struct Hung
-    {
+    struct Hung {
         const char* mWhat;
         float mOpens;
         float mHangs = 30.0f;

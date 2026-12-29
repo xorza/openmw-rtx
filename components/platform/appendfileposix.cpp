@@ -7,8 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace Platform
-{
+namespace Platform {
 AppendFile AppendFile::open(const std::filesystem::path& path, const AppendStart start) {
     AppendFile file;
     const bool emptied = start == AppendStart::Emptied;

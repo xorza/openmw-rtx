@@ -11,8 +11,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace
-{
+namespace {
 
 bool check(std::string_view str, std::string_view escword, std::size_t& i, std::size_t& start) {
     bool found = Misc::StringUtils::ciStartsWith(str, escword);
@@ -158,8 +157,7 @@ std::string fixDefinesReal(std::string_view text, bool dialogue, Interpreter::Co
 
 } // namespace
 
-namespace Interpreter
-{
+namespace Interpreter {
 std::string fixDefinesDialog(std::string_view text, Context& context) {
     return fixDefinesReal(text, true, context);
 }

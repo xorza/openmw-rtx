@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace Graphite
-{
+namespace Graphite {
 /// The text's size, palantir's title step, in logical pixels (`docs/look.md`, "The system's family at
 /// 16 px").
 inline constexpr std::int32_t sBodyPixels = 16;

@@ -7,8 +7,7 @@
 #include <osg/BoundingBox>
 #include <osg/Matrix>
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class FrameBufferObject;
 class Texture2D;
@@ -16,30 +15,25 @@ class Texture2DMultisample;
 class Texture2DArray;
 } // namespace osg
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace osgUtil
-{
+namespace osgUtil {
 class CullVisitor;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class MWShadowTechnique;
 }
 
-namespace Stereo
-{
+namespace Stereo {
 struct MultiviewFrustumCallback;
 struct ShadowFrustumCallback;
 
 void joinBoundingBoxes(const osg::Matrix& masterProjection, const osg::Matrix& slaveProjection, osg::BoundingBoxd& bb);
 
-class StereoFrustumManager
-{
+class StereoFrustumManager {
 public:
     StereoFrustumManager(bool sharedShadowMaps, osg::Camera* camera);
     ~StereoFrustumManager();

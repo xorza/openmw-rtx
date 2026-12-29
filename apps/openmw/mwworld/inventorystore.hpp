@@ -5,20 +5,16 @@
 
 #include "containerstore.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct MagicEffect;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class NpcStats;
 }
 
-namespace MWWorld
-{
-class InventoryStoreListener
-{
+namespace MWWorld {
+class InventoryStoreListener {
 public:
     /**
      * Fired when items are equipped or unequipped
@@ -29,8 +25,7 @@ public:
 };
 
 ///< \brief Variant of the ContainerStore for NPCs
-class InventoryStore : public ContainerStore
-{
+class InventoryStore : public ContainerStore {
 public:
     static constexpr std::int32_t Slot_Helmet = 0;
     static constexpr std::int32_t Slot_Cuirass = 1;

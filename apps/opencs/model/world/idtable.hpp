@@ -16,20 +16,17 @@
 
 class QObject;
 
-namespace ESM
-{
+namespace ESM {
 struct LandTexture;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CollectionBase;
 struct RecordBase;
 template <typename ESXRecordT>
 struct Record;
 
-class IdTable : public IdTableBase
-{
+class IdTable : public IdTableBase {
     Q_OBJECT
 
 private:
@@ -123,8 +120,7 @@ protected:
     virtual CollectionBase* idCollection() const;
 };
 
-class LandTextureIdTable : public IdTable
-{
+class LandTextureIdTable : public IdTable {
 public:
     explicit LandTextureIdTable(CollectionBase* idCollection, std::uint32_t features = 0);
 

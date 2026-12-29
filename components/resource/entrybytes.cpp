@@ -56,10 +56,8 @@
 #include "heldbytes.hpp"
 #include "treenodebytes.hpp"
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 /// A text key map's two trees, a node a key and a node a group, each with its text.
 std::uint64_t textKeyBytes(const SceneUtil::TextKeyMap& keys) {
     using Keys = std::multimap<float, std::string>;
@@ -122,8 +120,7 @@ std::uint64_t containerBytes(const osgAnimation::KeyframeContainer& keys) {
 }
 
 /// `templateBytes`'s walk.
-class TemplateBytesVisitor final : public osg::NodeVisitor
-{
+class TemplateBytesVisitor final : public osg::NodeVisitor {
 public:
     TemplateBytesVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {

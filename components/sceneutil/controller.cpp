@@ -9,8 +9,7 @@
 
 #include "statesetupdater.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 Controller::Controller() = default;
 

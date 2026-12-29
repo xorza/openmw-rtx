@@ -8,13 +8,11 @@
 
 #include "mirrorknobs.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// The ray tracer's settings as values, before anything reads their meaning. The player's registry fills
 /// one for a played session, and a harness's own sources for a run; the meaning is `RtxSettings::derive`'s
 /// alone. The upscaler and the map layout arrive parsed, each source parsing its own text where it enters.
-struct RtxSettingValues
-{
+struct RtxSettingValues {
     /// A mode an upscaler runs at, never `Off`: no upscaler is `mUpscaler`'s to say.
     Rtx::Upscale mUpscale = Rtx::Upscale::Balanced;
     Rtx::UpscalerChoice mUpscaler = Rtx::UpscalerChoice::Fsr;
@@ -40,8 +38,7 @@ struct RtxSettingValues
 };
 
 /// What those values mean for a ray tracer: the one derivation, for both hosts.
-struct RtxSettings
-{
+struct RtxSettings {
     /// The mode the upscaler runs at, never `Off`: `RenderProfile::mUpscale` under an upscaler, and
     /// waiting under none.
     Rtx::Upscale mUpscale = Rtx::Upscale::Balanced;

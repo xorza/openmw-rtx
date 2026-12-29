@@ -11,19 +11,16 @@
 #include "widgets.hpp"
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class MWList;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 class SelectSkillDialog;
 class SelectAttributeDialog;
 
-class EditEffectDialog : public WindowModal
-{
+class EditEffectDialog : public WindowModal {
 public:
     EditEffectDialog();
 
@@ -99,14 +96,9 @@ private:
     std::vector<MyGUI::TextBox*> mButtons;
 };
 
-class EffectEditorBase
-{
+class EffectEditorBase {
 public:
-    enum Type
-    {
-        Spellmaking,
-        Enchanting
-    };
+    enum Type { Spellmaking, Enchanting };
 
     explicit EffectEditorBase(Type type);
     virtual ~EffectEditorBase();
@@ -159,8 +151,7 @@ private:
     std::vector<std::pair<Widgets::MWSpellEffectPtr, MyGUI::Button*>> mEffectButtons;
 };
 
-class SpellCreationDialog : public WindowBase, public ReferenceInterface, public EffectEditorBase
-{
+class SpellCreationDialog : public WindowBase, public ReferenceInterface, public EffectEditorBase {
 public:
     SpellCreationDialog();
 

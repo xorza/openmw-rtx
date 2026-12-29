@@ -12,16 +12,14 @@
 #include "heldcell.hpp"
 #include "worldaround.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// **A cell's ground adopted into the scene**: its mesh, its layers' textures and masks and its material, on
 /// rows held on the scene, because the ground is the one thing the ring stands that no model was read for and
 /// no drawable or state set will ever name. What stands of it in the top level is `CellPlacer`'s, as every
 /// placement's is.
-class GroundAdopter
-{
+class GroundAdopter {
 public:
     explicit GroundAdopter(SceneDesc& scene)
         : mScene(scene) {}

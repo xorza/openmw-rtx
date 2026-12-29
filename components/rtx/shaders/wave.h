@@ -13,8 +13,7 @@
 // read twice per water pixel (normal and curvature), with one synthesis pass a frame over a few grids.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The largest grid any tile is sampled on, along each axis. **Large, because the component count

@@ -7,13 +7,11 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Instance;
 }
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// An instance with `options`, or why this machine cannot build one.
 ///
 /// The two ways a machine legitimately has nothing to trace with: no loader, or a loader with no driver behind it,

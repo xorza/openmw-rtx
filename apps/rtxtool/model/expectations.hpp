@@ -8,14 +8,12 @@
 
 #include "findingkind.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 class BlockFile;
 
 /// One finding a content is known to meet: its kind and its detail as the report spells them, under a section
 /// whose name says why it is known.
-struct Expectation
-{
+struct Expectation {
     std::string mName;
     FindingKind mKind = FindingKind::Count;
     std::string mDetail;
@@ -25,8 +23,7 @@ struct Expectation
 /// says which of them it never met: a mod that packs a normal map as a colour, a blend no trace can make, met on
 /// every run of that content and on no other. Kept beside the profile's tour task, as web-platform-tests and
 /// Chromium keep a suite's known failures beside the suite.
-class Expectations
-{
+class Expectations {
 public:
     Expectations() = default;
 

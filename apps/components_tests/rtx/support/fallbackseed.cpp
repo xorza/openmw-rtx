@@ -5,10 +5,8 @@
 
 #include <components/fallback/fallback.hpp>
 
-namespace TestingOpenMW
-{
-namespace
-{
+namespace TestingOpenMW {
+namespace {
 /// Every fallback key this fork's tests read, planted once before any of them runs.
 ///
 /// `Fallback::Map::init` keeps whichever value arrives first, so planting the lot here stops the
@@ -168,8 +166,7 @@ std::map<std::string, std::string> fallbackSeed() {
 /// Plants the seed before any test runs. A global environment and not a fixture, because
 /// `SetUp` runs before the first test; registered from a static initialiser, which is what
 /// makes both binaries pick it up by listing this file.
-class SeedFallback : public ::testing::Environment
-{
+class SeedFallback : public ::testing::Environment {
 public:
     void SetUp() override { Fallback::Map::init(fallbackSeed()); }
 };

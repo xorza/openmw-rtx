@@ -39,13 +39,11 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Static
-{
+struct Static {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
     ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues

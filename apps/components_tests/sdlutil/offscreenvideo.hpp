@@ -4,11 +4,9 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_video.h>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// SDL's video on its offscreen driver, which needs no display, and the driver hint put back.
-struct OffscreenVideo
-{
+struct OffscreenVideo {
     OffscreenVideo() {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
         mStarted = SDL_InitSubSystem(SDL_INIT_VIDEO);

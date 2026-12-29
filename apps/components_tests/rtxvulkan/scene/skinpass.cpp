@@ -41,10 +41,8 @@
 #include <components/rtxvulkan/scene/skinpass.hpp>
 #include <components/rtxvulkan/scene/skintables.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The element at `vertex` of a block copied back whole.
 template <class T>
 T readAt(const Buffer& copied, std::uint32_t vertex) {
@@ -53,9 +51,7 @@ T readAt(const Buffer& copied, std::uint32_t vertex) {
     return value;
 }
 
-struct RtxSkinPassTest : Testing::DeviceTest
-{
-};
+struct RtxSkinPassTest : Testing::DeviceTest {};
 
 /// What the two kernels write, read back and compared against arithmetic done by hand.
 ///

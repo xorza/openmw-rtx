@@ -5,10 +5,8 @@
 #include <stdexcept>
 #include <string>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 bool isValidFormat(std::uint32_t value) {
     return value == static_cast<std::uint32_t>(Format::Tes3) || value == static_cast<std::uint32_t>(Format::Tes4);
 }

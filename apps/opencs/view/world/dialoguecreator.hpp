@@ -9,21 +9,17 @@
 
 class QUndoStack;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-class DialogueCreator : public GenericCreator
-{
+namespace CSVWorld {
+class DialogueCreator : public GenericCreator {
     std::int32_t mType;
 
 protected:
@@ -38,15 +34,13 @@ public:
     );
 };
 
-class TopicCreatorFactory : public CreatorFactoryBase
-{
+class TopicCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
     ///< The ownership of the returned Creator is transferred to the caller.
 };
 
-class JournalCreatorFactory : public CreatorFactoryBase
-{
+class JournalCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
     ///< The ownership of the returned Creator is transferred to the caller.

@@ -3,8 +3,7 @@
 #include <components/nif/data.hpp>
 #include <components/nif/node.hpp>
 
-namespace Nif::Testing
-{
+namespace Nif::Testing {
 inline void init(NiTransform& value) {
     value = NiTransform::getIdentity();
 }

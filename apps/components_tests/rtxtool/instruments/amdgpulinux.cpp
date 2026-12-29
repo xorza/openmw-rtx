@@ -12,10 +12,8 @@
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **The AMD card at the address and no other**: two AMD cards and an NVIDIA one under a
 /// folder laid out as `/sys/bus/pci/devices` is, each AMD card at its own clock.
 TEST(RtxAmdGpuTest, theCardAtTheAddressIsReadAndNoOther) {

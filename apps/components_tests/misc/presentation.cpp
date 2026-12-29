@@ -8,12 +8,9 @@
 #include <components/misc/display.hpp>
 #include <components/misc/presentation.hpp>
 
-namespace Misc
-{
-namespace
-{
-struct Expected
-{
+namespace Misc {
+namespace {
+struct Expected {
     const char* mCase{};
     osg::Vec2i mAsked;
     osg::Vec2i mDrawable;
@@ -113,8 +110,7 @@ TEST(MiscPresentationTest, theInterfaceKeepsOneSizeOnTheDisplay) {
     const osg::Vec2i window(7680, 2160);
     constexpr float display = 1.5f;
 
-    const struct
-    {
+    const struct {
         osg::Vec2i mAsked;
         osg::Vec2i mWindow;
         float mSetting{};

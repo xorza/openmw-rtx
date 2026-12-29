@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct CameraCategory : WithIndex
-{
+namespace Settings {
+struct CameraCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<float> mNearClip{ mIndex, "Camera", "near clip", makeMaxSanitizerFloat(0.005f) };

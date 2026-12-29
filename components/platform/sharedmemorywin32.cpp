@@ -8,10 +8,8 @@
 
 #include <components/misc/windows.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// In the session's own namespace, which a process needs no privilege to make a name in.
 std::string systemName(std::string_view name) {
     return "Local\\" + std::string(name);

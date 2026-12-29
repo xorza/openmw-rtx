@@ -8,8 +8,7 @@
 
 #include "blockencode.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Bc7EncodePass::Bc7EncodePass(const Device& device)
     : mLayout(computeLayout<Shaders::Bc7Constants>(device, sBlockEncodeBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "bc7encode.comp.spv", .mName = "bc7 encode" })

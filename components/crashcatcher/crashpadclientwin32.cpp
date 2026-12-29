@@ -20,10 +20,8 @@
 #include "crashpadclientsystem.hpp"
 #include "crashsummary.hpp"
 
-namespace Crash::Client
-{
-namespace
-{
+namespace Crash::Client {
+namespace {
 /// A crash reported the way the system's own would not be, which ends the process.
 ///
 /// **Through Crashpad's unhandled-exception path and not its simulated crash**, which waits for the

@@ -15,10 +15,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 static_assert(Shaders::KEEP_DENOISER_IMAGES == sDenoiserImageCount, "a denoiser image the keep has no room for");
 static_assert(Shaders::KEEP_IMAGES == DigestImages::sCount, "the keep and the digest read other images");
 static_assert(Shaders::KEEP_RADIUS == NotFiniteImage::sRadius, "a window the host reads another size of");

@@ -9,10 +9,8 @@
 #include "nifkey.hpp"
 #include "node.hpp"
 
-namespace Nif
-{
-namespace
-{
+namespace Nif {
+namespace {
 void readNiSkinDataVertWeight(NIFStream& stream, NiSkinData::VertWeight& value) {
     auto& [vertex, weight] = value;
     stream.read(vertex);
@@ -23,15 +21,13 @@ void readNiTriShapeDataMatchGroup(NIFStream& stream, std::vector<std::uint16_t>&
     stream.readVector(value, stream.get<std::uint16_t>());
 }
 
-struct ReadNiGeometryDataUVSet
-{
+struct ReadNiGeometryDataUVSet {
     std::uint16_t mNumVertices;
 
     void operator()(NIFStream& stream, std::vector<osg::Vec2f>& value) const { stream.readVector(value, mNumVertices); }
 };
 
-struct ReadNiSkinDataBoneInfo
-{
+struct ReadNiSkinDataBoneInfo {
     bool mHasVertexWeights;
 
     void operator()(NIFStream& stream, NiSkinData::BoneInfo& value) const {
@@ -48,8 +44,7 @@ struct ReadNiSkinDataBoneInfo
     }
 };
 
-struct ReadNiMorphDataMorphData
-{
+struct ReadNiMorphDataMorphData {
     std::uint32_t mNumVerts;
 
     void operator()(NIFStream& stream, NiMorphData::MorphData& value) const {
@@ -59,8 +54,7 @@ struct ReadNiMorphDataMorphData
     }
 };
 
-struct ReadNiAdditionalGeometryDataDataBlock
-{
+struct ReadNiAdditionalGeometryDataDataBlock {
     bool mBSPacked;
 
     void operator()(NIFStream& stream, NiAdditionalGeometryData::DataBlock& value) const {

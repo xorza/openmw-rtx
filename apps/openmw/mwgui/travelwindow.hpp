@@ -6,16 +6,13 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Gui;
 class Widget;
 } // namespace MyGUI
 
-namespace MWGui
-{
-class TravelWindow : public ReferenceInterface, public WindowBase
-{
+namespace MWGui {
+class TravelWindow : public ReferenceInterface, public WindowBase {
 public:
     TravelWindow();
 

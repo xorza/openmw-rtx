@@ -29,8 +29,7 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 WorldAttachment::WorldAttachment(WorldAttachment&& other) noexcept
     : mRenderer(std::exchange(other.mRenderer, nullptr)) {}
 

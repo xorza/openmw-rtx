@@ -7,10 +7,8 @@
 
 #include "recast.hpp"
 
-namespace DetourNavigator
-{
-struct PreparedNavMeshData
-{
+namespace DetourNavigator {
+struct PreparedNavMeshData {
     std::uint32_t mUserId = 0;
     float mCellSize = 0;
     float mCellHeight = 0;

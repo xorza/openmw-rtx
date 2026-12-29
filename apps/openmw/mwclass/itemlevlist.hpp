@@ -2,10 +2,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class ItemLevList : public MWWorld::RegisteredClass<ItemLevList>
-{
+namespace MWClass {
+class ItemLevList : public MWWorld::RegisteredClass<ItemLevList> {
     friend MWWorld::RegisteredClass<ItemLevList>;
 
     ItemLevList();

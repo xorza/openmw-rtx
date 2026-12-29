@@ -4,12 +4,10 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace MWWorld
-{
+namespace MWWorld {
 inline const double maxFloatHour = static_cast<double>(std::nextafter(24.0f, 0.0f));
 
-class Duration
-{
+class Duration {
 public:
     static Duration fromHours(double hours) {
         if (hours < 0) {

@@ -15,14 +15,12 @@
 #include <components/rtx/scene/sprite.hpp>
 #include <components/sceneutil/lightcontroller.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightSource;
 struct LightCommon;
 } // namespace SceneUtil
 
-namespace Rtx
-{
+namespace Rtx {
 struct Material;
 
 /// Whether a `LIGH` reference standing in a cell casts at all, as the game rules it: off by
@@ -119,8 +117,7 @@ float lightBrightness(SceneUtil::LightController::LightType type, std::int32_t i
 ///
 /// **An actor's flames make one too**, an atronach's body being a cloud of them: its flames and not its meshes,
 /// which a creature's material states no glow of. `SceneExtractor::flameGlow` opens it.
-struct Glow
-{
+struct Glow {
     /// What the sheets radiate, summed, per unit of area — `addSheet` says the arithmetic.
     osg::Vec3f mRadiance;
 

@@ -25,10 +25,8 @@
 
 #include "skintables.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Whether a mesh has a pose to compute. A slot owed from before it went, or one taken over
 /// by a mesh that stands, has nothing: its run in the poses holds what the arrival wrote.
 bool posable(const MeshRange& mesh) {

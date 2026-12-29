@@ -4,16 +4,14 @@
 
 class QVariant;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct NestedTableWrapperBase;
 
 template <typename ESXRecordT>
 struct Record;
 
 template <typename ESXRecordT>
-class NestedColumnAdapter
-{
+class NestedColumnAdapter {
 public:
     NestedColumnAdapter() = default;
 

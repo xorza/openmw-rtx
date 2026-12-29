@@ -12,15 +12,13 @@
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// NVIDIA's management library (what `nvidia-smi` reads), opened by name at run time and never linked, because
 /// only one vendor's driver ships it and a build must start on any card; a box without it answers no clock and
 /// no card line. Asked directly, not through the tool: forking `nvidia-smi` costs tens of milliseconds a time, and
 /// the driver's process samples come five times a second and are lost between slower polls. The card is found by
 /// PCI address, never NVML's index, which numbers cards in an order of its own.
-class Nvml
-{
+class Nvml {
 public:
     /// Opens the library and the card at `card`.
     explicit Nvml(const Rtx::PciAddress& card);
@@ -67,8 +65,7 @@ public:
 
 private:
     /// `nvmlProcessUtilizationSample_t`, laid out as the driver writes it.
-    struct RawSample
-    {
+    struct RawSample {
         std::uint32_t mPid;
         std::uint64_t mStamp;
         std::uint32_t mSm;
@@ -82,8 +79,7 @@ private:
 
     /// A started library, ended as it goes: held by the shutdown it is ended with, and built
     /// only once `nvmlInit_v2` answered success.
-    struct Shutting
-    {
+    struct Shutting {
         using Handle = Return (*)();
         static constexpr Handle sNone = nullptr;
 

@@ -2,7 +2,6 @@
 
 #include <osg/Vec2i>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 using TilePosition = osg::Vec2i;
 }

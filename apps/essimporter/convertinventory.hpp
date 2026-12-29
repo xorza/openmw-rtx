@@ -4,8 +4,7 @@
 
 #include "importinventory.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertInventory(const Inventory& inventory, ESM::InventoryState& state);
 

@@ -3,8 +3,7 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace Platform
-{
+namespace Platform {
 bool sleepUnlessStopped(const std::stop_token& stop, const std::chrono::nanoseconds period) {
     std::mutex mutex;
     std::condition_variable_any woken;

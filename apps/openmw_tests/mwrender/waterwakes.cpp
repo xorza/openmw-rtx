@@ -15,10 +15,8 @@
 
 #include "shore.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 constexpr WaterState sWater{ .mHeight = 100.0f, .mEnabled = true, .mToggled = true };
 
 const auto sNobodyWades = [](const MWWorld::ConstPtr&) { return false; };

@@ -1,7 +1,6 @@
 #include "crashsessionend.hpp"
 
-namespace Crash
-{
+namespace Crash {
 SessionEnd describeSessionEnd(const SessionEndFacts& facts) {
     const std::string left
         = ", and the session left " + std::to_string(facts.mReports) + (facts.mReports == 1 ? " report" : " reports");

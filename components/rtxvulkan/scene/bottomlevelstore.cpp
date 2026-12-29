@@ -23,10 +23,8 @@
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// After one run of builds, and after one copy: the structures for whatever reads them, as
 /// `barrierAfterBuild` orders them, and the scratch for the next run's build, which writes it again.
 void barrierAfterRun(const VkCommandBuffer commands) {

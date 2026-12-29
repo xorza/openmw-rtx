@@ -37,10 +37,8 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How many vertices a geometry has, or nought where it holds none it can be read for.
 /// Asked on its own where the count is the whole question, so a body met again does not
 /// spread its normals to find out.

@@ -32,8 +32,7 @@
 #include "spellicons.hpp"
 #include "worlditemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 HUD::HUD(CustomMarkerCollection& customMarkers, DragAndDrop* dragAndDrop, MWRender::LocalMap* localMapRender)
     : WindowBase("openmw_hud.layout")
     , LocalMapBase(customMarkers, localMapRender, Settings::map().mLocalMapHudFogOfWar)

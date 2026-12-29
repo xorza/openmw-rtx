@@ -7,8 +7,7 @@
 #include "navigator.hpp"
 #include "raycast.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
     const Navigator& navigator,
     const AgentBounds& agentBounds,

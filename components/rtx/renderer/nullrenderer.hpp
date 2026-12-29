@@ -33,16 +33,14 @@
 #include "scenestats.hpp"
 #include "verticalsync.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A renderer that keeps every promise and draws nothing**, with no graphics API under it: the
 /// game's ray tracer, its mirror, its ring, its interface and its pictures run whole above it,
 /// on a machine with no device — CI's runners. What a picture comes to is black: `readPixels`
 /// and `readDeepPixels` answer a frame of noughts, and `takeGuiCopy` a copy of noughts once a
 /// trace left one. Not final: a test's double records what it is handed over it, and keeps every
 /// other promise by it (`Rtx::Testing::CountingRenderer`).
-class NullRenderer : public Renderer
-{
+class NullRenderer : public Renderer {
 public:
     explicit NullRenderer(const RendererOptions& options);
 
@@ -173,16 +171,14 @@ private:
 
     /// What a GUI slot holds: whether it is handed out, and whether a trace into it left a copy,
     /// which stands, as a device's does, until the slot is dropped.
-    struct GuiTexture
-    {
+    struct GuiTexture {
         std::uint32_t mWidth = 0;
         std::uint32_t mHeight = 0;
         bool mCopied = false;
     };
 
     /// The frame a report will hand back, and how many frames the ring held when it closed.
-    struct Unreported
-    {
+    struct Unreported {
         std::uint64_t mFrame = 0;
         std::uint32_t mInFlight = 0;
 

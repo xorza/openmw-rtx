@@ -8,20 +8,16 @@
 
 #include "esmreader.hpp"
 
-namespace ESM
-{
-class ReadersCache
-{
+namespace ESM {
+class ReadersCache {
 private:
-    enum class State
-    {
+    enum class State {
         Busy,
         Free,
         Closed,
     };
 
-    struct Item
-    {
+    struct Item {
         State mState = State::Busy;
         ESMReader mReader;
         std::optional<std::filesystem::path> mName;
@@ -31,8 +27,7 @@ private:
     };
 
 public:
-    class BusyItem
-    {
+    class BusyItem {
     public:
         explicit BusyItem(ReadersCache& owner, std::list<Item>::iterator item) noexcept;
 

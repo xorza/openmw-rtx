@@ -5,8 +5,7 @@
 #include <QApplication>
 #include <QByteArray>
 
-namespace Graphite
-{
+namespace Graphite {
 QApplication& offscreenApplication() {
     // Kept for the process's life, as `QApplication` keeps references to both, and the application
     // never taken apart: among the statics at exit, it would outlive Qt's own.

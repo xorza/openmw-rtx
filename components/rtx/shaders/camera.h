@@ -7,14 +7,12 @@
 // How a pixel becomes a ray, and nothing else about the frame.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Which way an eye looks and how wide its image plane is: what a previous frame's eye is kept as,
 /// where its jitter, extent and projection are this frame's.
-struct Basis
-{
+struct Basis {
     /// `mRight` and `mUp` are already scaled by the half-extents of the image plane at unit
     /// distance, so a ray is `mForward + mRight * x - mUp * y` for `x` and `y` in [-1, 1] less
     /// `mCentre`, and no trigonometry in the shader. **`y` runs down the image**, because it is
@@ -49,8 +47,7 @@ struct Basis
 /// distance, and a position reconstructed from a ray that differs from the one that was shaded
 /// — by the jitter, by the projection, by half a pixel — is not the position of the surface it
 /// is filtering.
-struct Camera
-{
+struct Camera {
     /// Which way the eye looks, how wide its image plane is and where its axis crosses it.
     Basis mBasis;
 
@@ -102,8 +99,7 @@ struct Camera
 /// `NpcAnimation`'s `OverrideFieldOfViewCallback` swaps the projection to under
 /// `Mask_FirstPerson`. The world's where nobody widened it, which is what every pair built here
 /// starts as. Which of the two cast a pixel's ray the surface channel says, `eyeOfPixel`.
-struct Eyes
-{
+struct Eyes {
     Camera mWorld;
     Camera mArms;
 };
@@ -114,8 +110,7 @@ struct Eyes
 /// block is written** (`Rtx::screenBasisOf`), where every projection would take four dot
 /// products and two divisions of what is a constant of the frame. Nought where the basis is, which is
 /// what a frame with no eye before it carries.
-struct ScreenBasis
-{
+struct ScreenBasis {
     vec3 mForward;
     vec3 mAcross;
     vec3 mDown;
@@ -187,8 +182,7 @@ RTX_SHADER uint shownPixelsFrom(uint traced, uint extent, uint tracedExtent) {
 /// every ray out of one point, so a pixel's offset turns the direction and the origin is nothing; a
 /// parallel one sends them all the same way from wherever on the box the pixel sits, so the same
 /// offset is a position instead.
-struct Ray
-{
+struct Ray {
     /// From the eye to where this ray begins. Zero under a pinhole projection.
     vec3 mOffset;
 
@@ -260,8 +254,7 @@ RTX_SHADER Ray rayAt(Camera camera, vec2 pixel) {
 }
 
 /// Where a point lands on the image plane a basis spans, and how far ahead of the eye it stands.
-struct Screen
-{
+struct Screen {
     /// Minus one to one across and down the plane, as `rayAt` reads its `uv` — before the divide by
     /// `mAhead`, which the caller makes, because a point behind the eye has no place on the plane
     /// and only the caller knows what it answers there.
@@ -296,8 +289,7 @@ vec2 pixelOfScreen(Screen screen, vec2 extent) {
 }
 
 /// How wide a pixel's cone is where the ray starts, and how much wider it gets per unit travelled.
-struct Cone
-{
+struct Cone {
     float mWidth;
     float mSpread;
 };

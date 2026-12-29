@@ -13,12 +13,10 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Spt
-{
+namespace Spt {
 class SPTStream;
 
-struct ControlPoint
-{
+struct ControlPoint {
     float mPosX{};
     float mPosY{};
     float mTanX{};
@@ -26,8 +24,7 @@ struct ControlPoint
     float mTanLen{};
 };
 
-struct Curve
-{
+struct Curve {
     float mMin{};
     float mMax{};
     float mVariance{};
@@ -36,8 +33,7 @@ struct Curve
     float evaluate(float t) const;
 };
 
-struct SPTLevelData
-{
+struct SPTLevelData {
     Curve mDisturbance;
     Curve mGravity;
     Curve mFlexibility;
@@ -61,8 +57,7 @@ struct SPTLevelData
     void read(SPTStream& stream);
 };
 
-struct SPTLeafTextureMap
-{
+struct SPTLeafTextureMap {
     std::int8_t mMakeBlossom{};
     osg::Vec3f mColor;
     float mOrientationVariance{};
@@ -73,8 +68,7 @@ struct SPTLeafTextureMap
     float mUnknown4007{};
 };
 
-struct SPTLeafData
-{
+struct SPTLeafData {
     float mBlossomDistance{};
     std::int32_t mBlossomDepth{};
     float mBlossomWeight{};
@@ -93,8 +87,7 @@ struct SPTLeafData
     void read(SPTStream& stream);
 };
 
-struct SPTLightingMaterial
-{
+struct SPTLightingMaterial {
     osg::Vec3f mDiffuse;
     osg::Vec3f mAmbient;
     osg::Vec3f mSpecular;
@@ -104,8 +97,7 @@ struct SPTLightingMaterial
     void read(SPTStream& stream);
 };
 
-struct SPTLightingData
-{
+struct SPTLightingData {
     std::int32_t mBranchStyle{};
     SPTLightingMaterial mBranchMaterial;
     std::int32_t mLeafStyle{};
@@ -118,8 +110,7 @@ struct SPTLightingData
     void read(SPTStream& stream);
 };
 
-struct SPTLodBranchesData
-{
+struct SPTLodBranchesData {
     std::int32_t mBranchNumLods{};
     float mBranchMinVol{};
     float mLeafReduction{};
@@ -131,8 +122,7 @@ struct SPTLodBranchesData
     void read(SPTStream& stream);
 };
 
-struct SPTLodData
-{
+struct SPTLodData {
     std::int32_t mLeafTransitionMethod{};
     float mLeafRadius{};
     float mLeafExponent{};
@@ -143,17 +133,14 @@ struct SPTLodData
     void read(SPTStream& stream);
 };
 
-struct SPTWindData
-{
+struct SPTWindData {
     std::int32_t mFirstWindLevel{};
 
     void read(SPTStream& stream);
 };
 
-struct SPTCompositeMapData
-{
-    struct Quad
-    {
+struct SPTCompositeMapData {
+    struct Quad {
         osg::Vec2f mCorners[4];
     };
 
@@ -167,8 +154,7 @@ struct SPTCompositeMapData
     void read(SPTStream& stream);
 };
 
-struct SPTFrondTextureMap
-{
+struct SPTFrondTextureMap {
     std::string mFilename;
     float mUnknown14003{};
     float mSizeFactor{};
@@ -178,8 +164,7 @@ struct SPTFrondTextureMap
     void read(SPTStream& stream);
 };
 
-struct SPTFrondData
-{
+struct SPTFrondData {
     std::int32_t mGenerationLevel{};
     std::int32_t mBladesOrExtruded{};
     std::int32_t mBladeCount{};
@@ -199,15 +184,9 @@ struct SPTFrondData
     void read(SPTStream& stream);
 };
 
-enum class SPTCollisionType
-{
-    Sphere,
-    Capsule,
-    Box
-};
+enum class SPTCollisionType { Sphere, Capsule, Box };
 
-struct SPTCollisionObject
-{
+struct SPTCollisionObject {
     SPTCollisionType mType{};
     osg::Vec3f mPosition;
     float mRadius{};
@@ -216,28 +195,24 @@ struct SPTCollisionObject
     osg::Vec3f mBoxMax;
 };
 
-struct SPTCollisionData
-{
+struct SPTCollisionData {
     std::vector<SPTCollisionObject> mObjects;
 
     void read(SPTStream& stream);
 };
 
-struct SPTTrunkTilingEntry
-{
+struct SPTTrunkTilingEntry {
     std::int8_t mRandomVOffset{};
     float mTwist{};
 };
 
-struct SPTTrunkTilingData
-{
+struct SPTTrunkTilingData {
     std::vector<SPTTrunkTilingEntry> mEntries;
 
     void read(SPTStream& stream);
 };
 
-struct SPTFlaresEntry
-{
+struct SPTFlaresEntry {
     float mSegmentsPack{};
     std::int32_t mFlaresNumber{};
     float mFlaresBalance{};
@@ -253,16 +228,14 @@ struct SPTFlaresEntry
     bool readField(SPTStream& stream, std::int32_t section);
 };
 
-struct SPTFlaresData
-{
+struct SPTFlaresData {
     std::vector<SPTFlaresEntry> mEntries;
     std::int32_t mFlareSeed{};
 
     void read(SPTStream& stream);
 };
 
-struct SPTShadowData
-{
+struct SPTShadowData {
     osg::Vec3f mUnknown18002;
     osg::Vec3f mUnknown18003;
     osg::Vec3f mUnknown18004;
@@ -271,15 +244,13 @@ struct SPTShadowData
     void read(SPTStream& stream);
 };
 
-struct SPTUserData
-{
+struct SPTUserData {
     std::string mText;
 
     void read(SPTStream& stream);
 };
 
-struct SPTGlobalCompositeMapData
-{
+struct SPTGlobalCompositeMapData {
     std::string mFilename;
     std::uint8_t mUnknown20003{};
     std::uint8_t mUnknown20004{};
@@ -289,8 +260,7 @@ struct SPTGlobalCompositeMapData
 };
 
 // Precomputed leaf cards per leaf LOD, written by the runtime library right after the header
-struct SPTLeafLodCard
-{
+struct SPTLeafLodCard {
     std::int32_t mUnknown7006{};
     std::uint8_t mUnknown7007{};
     std::uint8_t mUnknown7008{};
@@ -302,8 +272,7 @@ struct SPTLeafLodCard
     float mUnknown7016{};
 };
 
-struct SPTLeafLodData
-{
+struct SPTLeafLodData {
     std::vector<std::vector<SPTLeafLodCard>> mLods;
 
     void read(SPTStream& stream);
@@ -312,29 +281,25 @@ struct SPTLeafLodData
 // SpeedTree 4.1+ blocks. Version 4.1/4.2 files carry them after 22000;
 // Oblivion's older runtime stops before them. Names follow the 4.2 editor UI.
 
-struct SPTLightSeamEntry
-{
+struct SPTLightSeamEntry {
     float mUnknown23002{};
     float mUnknown23003{};
 };
 
-struct SPTLightSeamData
-{
+struct SPTLightSeamData {
     std::vector<SPTLightSeamEntry> mEntries;
 
     void read(SPTStream& stream);
 };
 
-struct SPTLeafPlacementData
-{
+struct SPTLeafPlacementData {
     float mUnknown24002{};
     std::int32_t mUnknown24003{};
 
     void read(SPTStream& stream);
 };
 
-struct SPTSupplementalFrondData
-{
+struct SPTSupplementalFrondData {
     float mGenerationDistance{};
     std::int32_t mGenerationDepth{};
     std::int32_t mAboveCondition{};
@@ -345,8 +310,7 @@ struct SPTSupplementalFrondData
     void read(SPTStream& stream);
 };
 
-struct SPTSupplementalBranchLevel
-{
+struct SPTSupplementalBranchLevel {
     float mRoughnessAmount{};
     float mSegmentsLengthKeep{};
     float mSegmentsCrossSectionKeep{};
@@ -371,15 +335,13 @@ struct SPTSupplementalBranchLevel
     bool readField(SPTStream& stream, std::int32_t section);
 };
 
-struct SPTSupplementalBranchData
-{
+struct SPTSupplementalBranchData {
     std::vector<SPTSupplementalBranchLevel> mLevels;
 
     void read(SPTStream& stream);
 };
 
-struct SPTFloorData
-{
+struct SPTFloorData {
     std::int8_t mEnabled{};
     float mValue{};
     std::int32_t mLevel{};
@@ -389,8 +351,7 @@ struct SPTFloorData
     void read(SPTStream& stream);
 };
 
-struct SPTLeafSmoothingData
-{
+struct SPTLeafSmoothingData {
     std::int8_t mEnabled{};
     float mAmount{};
     std::int32_t mDimmingDepth{};
@@ -398,8 +359,7 @@ struct SPTLeafSmoothingData
     void read(SPTStream& stream);
 };
 
-struct SPTStandardShaderData
-{
+struct SPTStandardShaderData {
     float mBranchLightScalar{};
     float mFrondLightScalar{};
     float mLeafLightScalar{};
@@ -412,8 +372,7 @@ struct SPTStandardShaderData
     void read(SPTStream& stream);
 };
 
-struct SPTRootData
-{
+struct SPTRootData {
     std::int32_t mRootLevel{};
     float mGenerationFirst{};
     float mGenerationLast{};
@@ -427,8 +386,7 @@ struct SPTRootData
     void read(SPTStream& stream);
 };
 
-struct SPTTexCoordControls
-{
+struct SPTTexCoordControls {
     float mSTiling{};
     float mTTiling{};
     std::int8_t mSTilingAbsolute{};
@@ -446,21 +404,18 @@ struct SPTTexCoordControls
     std::int8_t mSynchToDiffuse{};
 };
 
-struct SPTTexCoordData
-{
+struct SPTTexCoordData {
     std::vector<SPTTexCoordControls> mLayers;
 
     void read(SPTStream& stream);
 };
 
-struct SPTTextureMap
-{
+struct SPTTextureMap {
     // Diffuse, detail, normal, height, specular, user 1, user 2
     std::array<std::string, 7> mLayers;
 };
 
-struct SPTMapBank
-{
+struct SPTMapBank {
     SPTTextureMap mBranchMap;
     std::vector<SPTTextureMap> mLeafMaps;
     std::vector<SPTTextureMap> mFrondMaps;
@@ -472,8 +427,7 @@ struct SPTMapBank
     void read(SPTStream& stream);
 };
 
-struct SPTLeafMeshVertex
-{
+struct SPTLeafMeshVertex {
     osg::Vec3f mPosition;
     osg::Vec3f mNormal;
     osg::Vec3f mBinormal;
@@ -481,22 +435,19 @@ struct SPTLeafMeshVertex
     osg::Vec2f mTexCoord;
 };
 
-struct SPTLeafMesh
-{
+struct SPTLeafMesh {
     std::string mName;
     std::vector<SPTLeafMeshVertex> mVertices;
     std::vector<std::int32_t> mIndices;
 };
 
-struct SPTMeshInfo
-{
+struct SPTMeshInfo {
     std::vector<SPTLeafMesh> mMeshes;
 
     void read(SPTStream& stream);
 };
 
-struct SPTLeafMeshEntry
-{
+struct SPTLeafMeshEntry {
     std::int8_t mUnknown72001{};
     std::int32_t mUnknown72002{};
     std::int32_t mUnknown72003{};
@@ -504,22 +455,19 @@ struct SPTLeafMeshEntry
     float mUnknown72006{};
 };
 
-struct SPTLeafMeshData
-{
+struct SPTLeafMeshData {
     std::vector<SPTLeafMeshEntry> mEntries;
 
     void read(SPTStream& stream);
 };
 
-struct SPTCollisionExtraData
-{
+struct SPTCollisionExtraData {
     std::vector<osg::Vec3f> mObjects;
 
     void read(SPTStream& stream);
 };
 
-struct SPTLodFadeData
-{
+struct SPTLodFadeData {
     float mBranchFadeDistance{};
     float mFrondFadeDistance{};
     std::int8_t mFadeExtrudedFronds{};
@@ -528,8 +476,7 @@ struct SPTLodFadeData
     void read(SPTStream& stream);
 };
 
-struct SPTHeader
-{
+struct SPTHeader {
     std::string mVersionId;
     std::string mTextureMap;
     float mLodFarDistance{};
@@ -547,8 +494,7 @@ struct SPTHeader
     void read(SPTStream& stream);
 };
 
-struct SPTFile
-{
+struct SPTFile {
     SPTHeader mHeader;
     SPTLeafLodData mLeafLods;
     SPTLightingData mLighting;

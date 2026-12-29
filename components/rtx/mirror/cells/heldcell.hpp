@@ -26,13 +26,11 @@
 
 #include "stood.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the game says of one reference the ring holds, which the content files cannot: one a reference
 /// (`HeldReference::mState`), so its every placement and its lamp's light hear one word —
 /// `ReferenceWord::standsBy`.
-struct ReferenceState
-{
+struct ReferenceState {
     ESM::RefNum mRefNum;
 
     /// The gate the game decides its standing by, or `Terrain::sNoGate` — `CellPlacer::setGate`.
@@ -55,8 +53,7 @@ struct ReferenceState
 /// reads, its model, where the content stands it, its placements and its lamp. A row a reference where a
 /// placement of each of its parts once carried a copy, 136 bytes a part and an index entry beside it, written
 /// one by one whenever the game spoke.
-struct HeldReference
-{
+struct HeldReference {
     ReferenceState mState;
 
     /// What the size rule reads. A cell's references are held largest first, as the reader sorted them, so what
@@ -83,8 +80,7 @@ static_assert(sizeof(HeldReference) == 112, "a reference's row grew: one stands 
 
 /// One placement the ring may stand: a part of a model at a reference. Its model, its part and what the game
 /// says of it are its reference's (`HeldCell::referenceOf`, `partOf`).
-struct Placement
-{
+struct Placement {
     Stood mStood;
 
     /// Which of the cell's references it is a part of (`HeldCell::mReferences`).
@@ -104,8 +100,7 @@ static_assert(sizeof(Placement) == 96, "a placement grew: tens of thousands stan
 /// eye on every walk: its slot in its cell's placements, the model and the part its transform is made again from
 /// (`CellPlacer::standingOf`), and where its reference stands now, the content's place or where the game moved it,
 /// which the turn is made under.
-struct TurnedPlacement
-{
+struct TurnedPlacement {
     std::uint32_t mAt = 0;
     const PreparedModel* mModel = nullptr;
     const PreparedPart* mPart = nullptr;
@@ -114,8 +109,7 @@ struct TurnedPlacement
 
 /// One lamp's light the ring may stand: what `CellPlacer::place` builds a light from on every
 /// walk, and what the game says of the lamp.
-struct HeldLight
-{
+struct HeldLight {
     /// Stands the light where `place` stands its reference: the content's transform, or the game's where it
     /// moved the lamp.
     void standAt(const osg::Matrixf& place) {
@@ -150,8 +144,7 @@ struct HeldLight
 /// lay before any distance, `0.5 log2(UvDensity / scale²)` at its least (`footprintStep`), and the ask it last
 /// made by its distance, or none yet. One a material a cell, so a band crossing re-asks each material once
 /// (`RingAsks::askByDistance`).
-struct RingAsk
-{
+struct RingAsk {
     MaterialIndex mMaterial = sNoRow;
     float mFootprint = 0.0f;
     MaterialAsk mAsk{};
@@ -160,8 +153,7 @@ struct RingAsk
 /// A cell's ground as the frame holds it: its rows and where it stands. Its own type, because they are empty
 /// together. How many layers it has and whether it is flattened are its material row's, which is read and not
 /// copied, and its textures are that row's layers', which the texture table holds.
-struct HeldGround
-{
+struct HeldGround {
     /// Whether the land stands anything, and so whether the rows below name anything.
     bool mStands = false;
 
@@ -179,8 +171,7 @@ struct HeldGround
 
 /// A cell the frame has adopted. Its vectors are kept when it is dropped, so a cell that arrives
 /// later refills them rather than growing new ones (`CellRows`).
-struct HeldCell
-{
+struct HeldCell {
     osg::Vec2i mCell;
 
     /// What it asks of each material it holds, by material (`RingAsk`), and how far its placements reach past

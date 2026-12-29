@@ -6,18 +6,15 @@
 #include <cstdint>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What structures came to once made tight against as first built, by their meshes' triangles**, an octave each:
 /// the sizes a structure's slot classes are cut by, which a driver states only once a structure is built.
-class StructureTightness
-{
+class StructureTightness {
 public:
     /// How many octaves are kept: from one triangle up, the last holding every mesh of 2^19 triangles or more.
     static constexpr std::size_t sOctaves = 20;
 
-    struct Octave
-    {
+    struct Octave {
         std::uint32_t mCount = 0;
         std::uint64_t mTriangles = 0;
         std::uint64_t mBuiltBytes = 0;

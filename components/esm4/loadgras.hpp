@@ -36,18 +36,15 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Grass
-{
+struct Grass {
 #pragma pack(push, 1)
 
     // unused fields are probably packing
-    struct Data
-    {
+    struct Data {
         std::uint8_t density;
         std::uint8_t minSlope;
         std::uint8_t maxSlope;

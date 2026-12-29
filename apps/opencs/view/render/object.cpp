@@ -35,18 +35,15 @@
 #include "mask.hpp"
 #include "tagbase.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 struct WorldspaceHitResult;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Light;
 }
 
-namespace
-{
+namespace {
 
 osg::ref_ptr<osg::Group> createErrorCube() {
     osg::ref_ptr<osg::Box> shape(new osg::Box(osg::Vec3f(0, 0, 0), 50.f));

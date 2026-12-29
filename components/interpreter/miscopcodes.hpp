@@ -13,10 +13,8 @@
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
-namespace Interpreter
-{
-class RuntimeMessageFormatter : public Misc::MessageFormatParser
-{
+namespace Interpreter {
+class RuntimeMessageFormatter : public Misc::MessageFormatParser {
 private:
     std::string mFormattedMessage;
     Runtime& mRuntime;
@@ -137,8 +135,7 @@ inline std::string formatMessage(std::string_view message, Runtime& runtime) {
     return formattedMessage;
 }
 
-class OpMessageBox : public Opcode1
-{
+class OpMessageBox : public Opcode1 {
 public:
     void execute(Runtime& runtime, std::uint32_t arg0) override {
         // message
@@ -164,8 +161,7 @@ public:
     }
 };
 
-class OpReport : public Opcode0
-{
+class OpReport : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         // message

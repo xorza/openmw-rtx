@@ -7,10 +7,8 @@
 
 #include <components/misc/framestats.hpp>
 
-namespace OMW
-{
-struct UserStats
-{
+namespace OMW {
+struct UserStats {
     const std::string mLabel;
     const std::string mBegin;
     const std::string mEnd;
@@ -23,8 +21,7 @@ struct UserStats
         , mTaken(prefix + "_time_taken") {}
 };
 
-enum class UserStatsType : std::size_t
-{
+enum class UserStatsType : std::size_t {
     Input,
     Sound,
     LuaSyncUpdate,
@@ -41,8 +38,7 @@ enum class UserStatsType : std::size_t
 };
 
 template <UserStatsType type>
-struct UserStatsValue
-{
+struct UserStatsValue {
     static const UserStats sValue;
 };
 
@@ -83,8 +79,7 @@ template <>
 inline const UserStats UserStatsValue<UserStatsType::Focus>::sValue{ "Focus", "focusobject" };
 
 template <UserStatsType type>
-struct ForEachUserStatsValue
-{
+struct ForEachUserStatsValue {
     template <class F>
     static void apply(F&& f) {
         f(UserStatsValue<type>::sValue);
@@ -94,8 +89,7 @@ struct ForEachUserStatsValue
 };
 
 template <>
-struct ForEachUserStatsValue<UserStatsType::Number>
-{
+struct ForEachUserStatsValue<UserStatsType::Number> {
     template <class F>
     static void apply(F&&) {}
 };
@@ -106,8 +100,7 @@ void forEachUserStatsValue(F&& f) {
 }
 
 template <UserStatsType type>
-class ScopedProfile
-{
+class ScopedProfile {
 public:
     explicit ScopedProfile(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats)
         : mScopeStart(Misc::FrameClock::now())

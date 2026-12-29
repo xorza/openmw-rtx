@@ -20,13 +20,11 @@
 
 #include "viewscene.hpp"
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Residency;
 class PoseCull;
 class PoseUpdate;
@@ -37,8 +35,7 @@ class SceneExtractor;
 
 /// What a picture traced from somewhere other than the eye is asked for, once, when it is
 /// made. What changes between redraws — the view and the extent — is asked of the trace.
-struct ViewRequest
-{
+struct ViewRequest {
     /// The picture, in pixels. `OffscreenTrace::setExtent` may go on to fill less of it.
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
@@ -78,8 +75,7 @@ struct ViewRequest
 
 /// **What a picture is made within**, the renderer's own, each of which outlives every picture: references, so
 /// none can be made before the residency and the feed exist.
-struct PictureHost
-{
+struct PictureHost {
     PictureRenderer& mRenderer;
 
     /// What decides what stands of a subject's scene, as of the world's.
@@ -105,8 +101,7 @@ struct PictureHost
 /// (`ViewRequest::mSubject`) is of a group mirrored into a scene of its own and walked again
 /// whenever it is asked for. The slot is handed to `traceInto` rather than owned here, so the
 /// harness can draw a doll with no GUI under it.
-class OffscreenTrace
-{
+class OffscreenTrace {
 public:
     OffscreenTrace(const PictureHost& host, const ViewRequest& request);
 
@@ -159,8 +154,7 @@ public:
     bool awaitsImages() const;
 
     /// Whether a trace leaves a copy of its picture for `takeCopy`.
-    enum class Copy : std::uint8_t
-    {
+    enum class Copy : std::uint8_t {
         None,
         Kept,
     };
@@ -193,8 +187,7 @@ private:
 
     /// Everything a picture of its own subject needs, and a picture of the world has none of:
     /// `mSubject` being null is the whole of what "this is a picture of the world" means.
-    struct Subject
-    {
+    struct Subject {
         /// Out of line with the destructor, because a constructor that unwinds needs the
         /// forward-declared types complete too.
         Subject() = default;

@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 template <class Function>
 void load(const VkInstance instance, Function& out, const char* name) {
     out = reinterpret_cast<Function>(vkGetInstanceProcAddr(instance, name));
@@ -66,11 +64,9 @@ void Surface::remake() {
     }
 }
 
-namespace
-{
+namespace {
 /// `checkVkWithoutDevice`, but for a lost surface, which it notes in `lost` and does not raise.
-struct SurfaceCheck
-{
+struct SurfaceCheck {
     bool& mLost;
 
     void operator()(const VkResult result, const char* const call) const {

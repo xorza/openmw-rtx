@@ -4,10 +4,8 @@
 #include <components/misc/resourcehelpers.hpp>
 #include <components/testing/util.hpp>
 
-namespace Misc::ResourceHelpers
-{
-namespace
-{
+namespace Misc::ResourceHelpers {
+namespace {
 using namespace ::testing;
 
 constexpr VFS::Path::NormalizedView sound("sound");
@@ -223,9 +221,7 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldHandlePathEqualToDirectory) {
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, { { mp3 } }), "sound/sound");
 }
 
-struct MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix : TestWithParam<VFS::Path::NormalizedView>
-{
-};
+struct MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix : TestWithParam<VFS::Path::NormalizedView> {};
 
 TEST_P(MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix, shouldMatchExpected) {
     const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
@@ -275,8 +271,7 @@ TEST(MiscResourceHelpersChangeExtensionToDds, does_not_change_when_no_extension)
     EXPECT_EQ(path, "texture/bar");
 }
 
-struct MiscResourceHelpersGetLODMeshName : Test
-{
+struct MiscResourceHelpersGetLODMeshName : Test {
     const std::unique_ptr<const VFS::Manager> mVFS = TestingOpenMW::createTestVFS(
         {
             { VFS::Path::NormalizedView("meshes/foo_dist.nif"), nullptr },

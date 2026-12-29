@@ -4,11 +4,9 @@
 
 struct SDL_Window;
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a display that takes HDR shows, in the light a picture encoded for it is written in.
-struct HdrDisplay
-{
+struct HdrDisplay {
     /// What the desktop's own white, and so a menu's, is written at, in nits.
     float mWhiteNits = 0.0f;
 
@@ -21,8 +19,7 @@ struct HdrDisplay
 };
 
 /// What a window system says of the display a window stands on, in SDL's words.
-struct HdrReport
-{
+struct HdrReport {
     bool mEnabled = false;
 
     /// SDR white in scRGB, where one is 80 nits.
@@ -33,8 +30,7 @@ struct HdrReport
 };
 
 /// What the nits a picture is encoded in mean to the window system that shows it.
-enum class NitScale
-{
+enum class NitScale {
     /// Light on the screen, as Windows takes them: the desktop's white stands where the user's slider put it, and
     /// a picture has to be written there to match it.
     Absolute,

@@ -9,14 +9,12 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-namespace Weather
-{
+namespace Weather {
 // Clear, Cloudy, Foggy, Overcast, Rain, Thunder, Ash, Blight, Snow, Blizzard
 ESM::RefId indexToRefId(std::int32_t index);
 std::int32_t refIdToIndex(ESM::RefId id);
@@ -28,22 +26,19 @@ constexpr std::int32_t Length = 10;
  * Region data
  */
 
-struct Region
-{
+struct Region {
     constexpr static RecNameInts sRecordId = REC_REGN;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Region"; }
 
-    struct WEATstruct
-    {
+    struct WEATstruct {
         // These are probabilities that add up to 100
         std::map<RefId, std::uint8_t> mProbabilities;
     };
 
     // Reference to a sound that is played randomly in this region
-    struct SoundRef
-    {
+    struct SoundRef {
         ESM::RefId mSound;
         std::uint8_t mChance{};
     };

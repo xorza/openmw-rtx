@@ -7,13 +7,11 @@
 #include "texturedata.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a made chain's levels stand in a `width` by `height` file: `mCount` levels from the finest
 /// down, in `mFormat`. A file's chain made again by the host (`ChainPass`), in BC7 or the file's own format,
 /// which a slot describes as it stands and reads nothing of its file for.
-struct MadeLayout
-{
+struct MadeLayout {
     TextureFormat mFormat{};
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;

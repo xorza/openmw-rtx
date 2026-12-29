@@ -9,11 +9,9 @@
 #include <thread>
 #include <vector>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
-class WorkItem
-{
+class WorkItem {
 public:
     virtual ~WorkItem() = default;
 
@@ -42,8 +40,7 @@ class WorkThread;
 /// @brief A work queue that users can push work items onto, to be completed by one or more background threads.
 /// @note Work items will be processed in the order that they were given in, however
 /// if multiple work threads are involved then it is possible for a later item to complete before earlier items.
-class WorkQueue
-{
+class WorkQueue {
 public:
     explicit WorkQueue(std::size_t workerThreads);
     ~WorkQueue();
@@ -77,8 +74,7 @@ private:
 };
 
 /// Internally used by WorkQueue.
-class WorkThread
-{
+class WorkThread {
 public:
     explicit WorkThread(WorkQueue& workQueue);
 

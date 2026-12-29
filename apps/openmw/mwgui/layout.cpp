@@ -9,8 +9,7 @@
 #include <MyGUI_Widget.h>
 #include <MyGUI_Window.h>
 
-namespace MWGui
-{
+namespace MWGui {
 void Layout::initialise(std::string_view layout) {
     constexpr char mainWindow[] = "_Main";
     mLayoutName = layout;

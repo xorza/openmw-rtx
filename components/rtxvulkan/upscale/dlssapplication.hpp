@@ -13,14 +13,12 @@
 
 #include "ngx.hpp"
 
-namespace Rtx::Dlss
-{
+namespace Rtx::Dlss {
 /// What NGX is told of the application at every call that takes it, from the folders the host names: the folder it
 /// searches for the feature library besides the game's own, the folder it keeps its own files in, and where its log
 /// goes. Pinned, and held by the renderer for its whole life, ahead of the instance: NGX keeps the pointers past
 /// the call that first hands them over. Made only where a run may use DLSS.
-class Application
-{
+class Application {
 public:
     explicit Application(const DlssLibrary::Folders& folders);
 

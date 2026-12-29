@@ -8,10 +8,8 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/scene/mesharrivals.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Fills an arrival of `vertices` vertices, every position at `x`, its indices counting up.
 void arrive(
     MeshArrivals& arrivals,

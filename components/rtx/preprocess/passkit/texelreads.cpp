@@ -2,8 +2,7 @@
 
 #include <components/resource/imageheader.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 TexelReads& TexelReads::operator+=(const TexelReads& other) {
     for (std::size_t at = 0; at < sTexelReadCount; ++at) {
         mCounts[at] += other.mCounts[at];

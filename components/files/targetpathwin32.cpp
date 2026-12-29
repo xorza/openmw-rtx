@@ -18,12 +18,9 @@
 /**
  * \namespace Files
  */
-namespace Files
-{
-namespace
-{
-struct RegistryKey
-{
+namespace Files {
+namespace {
+struct RegistryKey {
     HKEY mKey = nullptr;
 
     RegistryKey() = default;

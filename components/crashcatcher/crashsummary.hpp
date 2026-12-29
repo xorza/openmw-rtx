@@ -11,8 +11,7 @@
 
 #include "crashnote.hpp"
 
-namespace Crash
-{
+namespace Crash {
 /// The minidump stream the monitor writes the summary into, so the dump carries the text the
 /// log got: "OMW" and a version.
 inline constexpr std::uint32_t sSummaryStream = 0x4F4D5701;
@@ -24,15 +23,13 @@ inline constexpr std::uint32_t sSimulatedException = 0x517a7ed;
 
 /// What a report is: a crash, which Crashpad's handler took, or a hang, which the monitor's watch
 /// found and took a dump of itself.
-enum class ReportKind : std::uint8_t
-{
+enum class ReportKind : std::uint8_t {
     Crash,
     Hang,
 };
 
 /// What the monitor learnt of one report, in words and numbers it can print on any system.
-struct CrashFacts
-{
+struct CrashFacts {
     ReportKind mKind = ReportKind::Crash;
 
     NotesRead mNotes;
@@ -73,8 +70,7 @@ std::string_view terminateReason(std::span<char, sNoteCapacity> into);
 
 /// Who reads a summary: the player, in the log and the report the package holds, or anybody,
 /// in the public issue the player is offered to open.
-struct SummaryReaders
-{
+struct SummaryReaders {
     /// Whether anybody does. **What the public reads names no folder of the user's**, which
     /// names the account and often the player: the dump by its file alone, since the package
     /// carries it, and `mHome` as `~` wherever a line spells it — an exception's message

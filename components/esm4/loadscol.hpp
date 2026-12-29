@@ -38,13 +38,11 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct StaticCollection
-{
+struct StaticCollection {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

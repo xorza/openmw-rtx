@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace Rtx
-{
+namespace Rtx {
 void MemoryBudget::reserveFrame(const VkDeviceSize bytes) {
     mThread.check();
     mFrameReserve = bytes;

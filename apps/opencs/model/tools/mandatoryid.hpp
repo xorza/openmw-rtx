@@ -8,21 +8,17 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/esm/refid.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CollectionBase;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief Verify stage: make sure that records with specific IDs exist.
-class MandatoryIdStage : public CSMDoc::Stage
-{
+class MandatoryIdStage : public CSMDoc::Stage {
     const CSMWorld::CollectionBase& mIdCollection;
     CSMWorld::UniversalId mCollectionId;
     std::vector<ESM::RefId> mIds;

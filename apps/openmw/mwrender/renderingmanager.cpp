@@ -79,12 +79,9 @@
 #include "vismask.hpp"
 #include "water.hpp"
 
-namespace MWRender
-{
-namespace
-{
-class PreloadCommonAssetsWorkItem : public SceneUtil::WorkItem
-{
+namespace MWRender {
+namespace {
+class PreloadCommonAssetsWorkItem : public SceneUtil::WorkItem {
 public:
     explicit PreloadCommonAssetsWorkItem(Resource::ResourceSystem* resourceSystem)
         : mResourceSystem(resourceSystem) {}
@@ -634,8 +631,7 @@ osg::Vec2f RenderingManager::getScreenCoords(const osg::BoundingBox& bb) {
     return osg::Vec2f(0.5f, 0.f);
 }
 
-namespace
-{
+namespace {
 RenderingManager::RayResult getIntersectionResult(
     osgUtil::LineSegmentIntersector* intersector,
     const osg::ref_ptr<osgUtil::IntersectionVisitor>& visitor,
@@ -717,8 +713,7 @@ RenderingManager::RayResult getIntersectionResult(
 }
 } // namespace
 
-class IntersectionVisitorWithIgnoreList : public osgUtil::IntersectionVisitor
-{
+class IntersectionVisitorWithIgnoreList : public osgUtil::IntersectionVisitor {
 public:
     explicit IntersectionVisitorWithIgnoreList(Renderer& renderer)
         : mRenderer(renderer) {}

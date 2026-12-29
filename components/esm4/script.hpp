@@ -38,10 +38,8 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
-enum EmotionType
-{
+namespace ESM4 {
+enum EmotionType {
     EMO_Neutral = 0,
     EMO_Anger = 1,
     EMO_Disgust = 2,
@@ -52,8 +50,7 @@ enum EmotionType
     EMO_Pained = 7 // FO3/FNV
 };
 
-enum ConditionTypeAndFlag
-{
+enum ConditionTypeAndFlag {
     // flag
     CTF_Combine = 0x01,
     CTF_RunOnTarget = 0x02,
@@ -67,8 +64,7 @@ enum ConditionTypeAndFlag
     CTF_LeThOrEqTo = 0xA0
 };
 
-enum FunctionIndices
-{
+enum FunctionIndices {
     FUN_GetDistance = 1,
     FUN_GetLocked = 5,
     FUN_GetPos = 6,
@@ -323,8 +319,7 @@ enum FunctionIndices
 
 #pragma pack(push, 1)
 
-struct TargetResponseData
-{
+struct TargetResponseData {
     std::uint32_t emoType; // EmotionType
     std::int32_t emoValue;
     std::uint32_t unknown1;
@@ -334,8 +329,7 @@ struct TargetResponseData
     std::uint32_t flags; // 1 byte + padding (0x01 = use emotion anim)
 };
 
-struct TargetCondition
-{
+struct TargetCondition {
     std::uint32_t condition; // ConditionTypeAndFlag + padding
     float comparison; // WARN: can be GLOB FormId if flag set
     std::uint32_t functionIndex;
@@ -346,8 +340,7 @@ struct TargetCondition
     ESM::FormId32 reference;
 };
 
-struct ScriptHeader
-{
+struct ScriptHeader {
     std::uint32_t unused;
     std::uint32_t refCount;
     std::uint32_t compiledSize;
@@ -358,8 +351,7 @@ struct ScriptHeader
 
 #pragma pack(pop)
 
-struct ScriptLocalVariableData
-{
+struct ScriptLocalVariableData {
     // SLSD
     std::uint32_t index{};
     std::uint32_t unknown1{};
@@ -371,8 +363,7 @@ struct ScriptLocalVariableData
     std::string variableName;
 };
 
-struct ScriptDefinition
-{
+struct ScriptDefinition {
     ScriptHeader scriptHeader{};
     // SDCA compiled source
     std::string scriptSource;

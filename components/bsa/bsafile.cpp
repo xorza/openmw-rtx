@@ -49,8 +49,7 @@ using namespace Bsa;
     throw std::runtime_error("BSA Error: " + msg + "\nArchive: " + Files::pathToUnicodeString(mFilepath));
 }
 
-namespace
-{
+namespace {
 // the getHash code is from bsapack from ghostwheel
 // the code is also the same as in
 // https://github.com/arviceblot/bsatool_rs/commit/67cb59ec3aaeedc0849222ea387f031c33e48c81

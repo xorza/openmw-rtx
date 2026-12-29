@@ -44,8 +44,7 @@
 #include "static.hpp"
 #include "weapon.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 void registerClasses() {
     Activator::registerSelf();
     Creature::registerSelf();

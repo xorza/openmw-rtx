@@ -9,8 +9,7 @@
 // verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `composite.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -59,8 +58,7 @@ const uint COMPOSITE_WORKGROUP = 8;
 /// **The trace left the hard part done.** Water's absorption and the fog's transmittance were folded into
 /// the modulation term, so one multiply and one add are left, which is why the filter can sit between the
 /// two without knowing anything about either. The display curve is the last pass, after whatever upscales.
-struct CompositeConstants
-{
+struct CompositeConstants {
     uint mWidth;
     uint mHeight;
 

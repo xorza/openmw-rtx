@@ -9,8 +9,7 @@
 #include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/bringup/handled.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 
 /// The timeline semaphore the queue's clock is, starting at nought.
@@ -32,8 +31,7 @@ Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(const LogicalDe
 /// Every wait is the queue's (`CommandPool::waitFor`, `CommandPool::waitIdle`): a wait is where what the
 /// queue may still read changes, and the pool is what collects that. **And the device's thread's**,
 /// asserted where a value is taken or waited for: what a wait leaves behind is read unlocked.
-class Timeline
-{
+class Timeline {
 public:
     explicit Timeline(const LogicalDevice& device);
 

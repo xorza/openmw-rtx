@@ -20,10 +20,8 @@
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 #include <components/rtxvulkan/shaders/shared/temporallayer.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr VkImageUsageFlags sStorage = VK_IMAGE_USAGE_STORAGE_BIT;
 
 /// `SAMPLED` beside `STORAGE` on what the cascade reads. `AtrousPass` takes its taps
@@ -32,8 +30,7 @@ constexpr VkImageUsageFlags sReadAndWrite = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAG
 
 /// What an image holds from one frame to the next, which is what decides how a frame
 /// discards it and which formats it may be stored in.
-enum class Role : std::uint8_t
-{
+enum class Role : std::uint8_t {
     /// Read back into its own blend on the next frame: a running mean, its moments, a
     /// filtered history. Never stored where a store may round toward nought, unless the shader
     /// rounds every value it stores there first (`Store::RoundedAtRandom`).
@@ -55,8 +52,7 @@ enum class Role : std::uint8_t
 /// to one the format holds exactly, so what the store does with what it is handed decides
 /// nothing — at random (`roundedToHalf`), which a blend may read back, or to the nearest
 /// (`nearestHalf`), which none may.
-enum class Store : std::uint8_t
-{
+enum class Store : std::uint8_t {
     AsComputed,
     RoundedToNearest,
     RoundedAtRandom,
@@ -64,16 +60,14 @@ enum class Store : std::uint8_t
 
 /// Which grid an image is made on: one texel a pixel, a tile of the shadow's classification,
 /// or a word of its mask.
-enum class Grid : std::uint8_t
-{
+enum class Grid : std::uint8_t {
     Pixels,
     ShadowTiles,
     ShadowMask,
 };
 
 /// One row of the table.
-struct Declared
-{
+struct Declared {
     DenoiseImage mImage;
     std::string_view mName;
     Shaders::StorageFormat mFormat;
@@ -207,8 +201,7 @@ static_assert(inOrder(), "the table is indexed by DenoiseImage");
 static_assert(loopsKeepTheirPrecision(), "a step of a history's loop is stored where a store may round toward nought");
 
 /// The rows each of the shadow's fields takes, indexed by `ShadowField`.
-struct ShadowRows
-{
+struct ShadowRows {
     DenoiseImage mMoments;
     DenoiseImage mHistory;
     DenoiseImage mScratch;

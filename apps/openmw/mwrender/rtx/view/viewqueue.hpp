@@ -6,19 +6,16 @@
 
 #include "viewregister.hpp"
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class CellStreamer;
 class Released;
 } // namespace Rtx
 
-namespace MWRender
-{
+namespace MWRender {
 class TracedView;
 
 /// The pictures inside the interface that the ray tracer holds — the views and the map's
@@ -26,8 +23,7 @@ class TracedView;
 /// window, after the world's placement and before its trace, where the copy of the tables a
 /// picture reads is the frame's own. Drawn where asked, a picture made a wait of every
 /// placement that could still follow it.
-class ViewQueue
-{
+class ViewQueue {
 public:
     /// Where the views and the overlays write themselves in.
     ViewRegister& getRegister() { return mRegister; }

@@ -2,11 +2,9 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 
-class BodyPart : public MWWorld::RegisteredClass<BodyPart>
-{
+class BodyPart : public MWWorld::RegisteredClass<BodyPart> {
     friend MWWorld::RegisteredClass<BodyPart>;
 
     BodyPart();

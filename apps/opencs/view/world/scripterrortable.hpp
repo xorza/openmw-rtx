@@ -10,25 +10,20 @@
 #include <components/compiler/errorhandler.hpp>
 #include <components/compiler/extensions.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 struct TokenLoc;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
-class ScriptErrorTable : public QTableWidget, private Compiler::ErrorHandler
-{
+namespace CSVWorld {
+class ScriptErrorTable : public QTableWidget, private Compiler::ErrorHandler {
     Q_OBJECT
 
     Compiler::Extensions mExtensions;

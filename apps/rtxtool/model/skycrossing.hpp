@@ -6,8 +6,7 @@
 
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How long a sky asked to turn takes to cross into each weather, in seconds of world, which is also how often
 /// the next is asked for. One number, so every ask is a crossing and every crossing swaps: an ask before a
 /// crossing lands turns it away before its precipitation swaps (`SkyCrossing::ask`), and at a weather's own
@@ -21,8 +20,7 @@ inline constexpr float sTurnSeconds = 4.0f;
 /// Here and not the game's queue, because the queue answers a person too late: the game runs one crossing and
 /// keeps one weather asked behind it, so a second ask during a crossing only replaced the one behind. Here an
 /// ask turns the crossing it lands on toward itself at once.
-class SkyCrossing
-{
+class SkyCrossing {
 public:
     /// Stands where the world stood when the harness took the sky: leaving `from` for `to`,
     /// `crossed` of the way, or standing at `from` where the two are one and at `to` where the

@@ -8,16 +8,13 @@
 #include <components/files/conversion.hpp>
 #include <components/files/pathinside.hpp>
 
-namespace Files
-{
-namespace
-{
+namespace Files {
+namespace {
 /// **An archive's file stands inside the folder it is unpacked to, or nowhere**: a name that climbs out has no
 /// place, by either slash, one that climbs no further than it went down stays, and one that begins at a root
 /// begins at the folder. One that names a folder is no file's, and has none either.
 TEST(FilesPathInsideTest, aNameThatLeadsOutOfTheFolderHasNoPlace) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::optional<std::string_view> mPlace;
     };

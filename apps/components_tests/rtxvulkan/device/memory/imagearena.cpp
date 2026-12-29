@@ -6,10 +6,8 @@
 
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 template <std::size_t Count>
 std::array<VkDeviceSize, Count> layOut(const std::array<ArenaNeed, Count>& needs, VkDeviceSize& covered) {
     std::array<VkDeviceSize, Count> offsets{};

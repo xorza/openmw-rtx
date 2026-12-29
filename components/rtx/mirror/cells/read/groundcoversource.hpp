@@ -10,14 +10,12 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where the world's groundcover is read from: the references the files `groundcover=` names
 /// place in each exterior cell, after the density rule, and the model each record names. An
 /// interface, as `ContentSource` is, so a ring can be handed grass by a test that has no files.
 /// The game answers out of `MWWorld::GroundcoverStore` (`MWRender::TracedGroundcover`).
-class GroundcoverSource
-{
+class GroundcoverSource {
 public:
     virtual ~GroundcoverSource() = default;
 

@@ -5,17 +5,14 @@
 
 #include <components/esm3/variant.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Local variable assignments for a running script
-struct SCRI
-{
+struct SCRI {
     std::string mScript;
 
     std::vector<std::int16_t> mShorts;

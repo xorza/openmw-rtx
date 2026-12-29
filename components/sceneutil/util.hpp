@@ -13,15 +13,12 @@
 
 #include "statesetupdater.hpp"
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Renderer;
 }
 
-namespace SceneUtil
-{
-class GlowUpdater : public SceneUtil::StateSetUpdater
-{
+namespace SceneUtil {
+class GlowUpdater : public SceneUtil::StateSetUpdater {
 public:
     GlowUpdater(
         std::int32_t texUnit,
@@ -132,8 +129,7 @@ void attachAlphaToCoverageFriendlyFramebufferToCamera(
     bool addMSAAIntermediateTarget
 );
 
-class OperationSequence : public osg::Operation
-{
+class OperationSequence : public osg::Operation {
 public:
     explicit OperationSequence(bool keep);
 

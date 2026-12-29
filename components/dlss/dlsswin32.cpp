@@ -2,10 +2,8 @@
 
 #include <Windows.h>
 
-namespace DlssLibrary
-{
-namespace
-{
+namespace DlssLibrary {
+namespace {
 constexpr Download sDownload{
     .mUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.16/lib/Windows_x86_64/rel/nvngx_dlssd.dll",
     .mFileName = "nvngx_dlssd.dll",

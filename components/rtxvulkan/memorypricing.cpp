@@ -24,8 +24,7 @@
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/scene/structurebuild.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 MemoryPrices priceMemory(const Device& device) {
     // What the card states of itself was asked once, where it was chosen (`PhysicalDevice`).
     const DeviceProperties& card = device.getLogical().getPhysicalDevice().getProperties();

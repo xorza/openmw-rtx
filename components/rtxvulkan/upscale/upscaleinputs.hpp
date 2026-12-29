@@ -5,12 +5,10 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Everything one reconstruction reads. Every image is created with `VK_IMAGE_USAGE_SAMPLED_BIT`,
 /// since an upscaler samples all of them.
-struct UpscaleInputs
-{
+struct UpscaleInputs {
     /// The frame at render resolution, as the trace chain composed it: denoised where the denoisers
     /// ran, the trace's own composite elsewhere. An upscaler reading it in another layout transitions
     /// from the use the chain left it in, and back.

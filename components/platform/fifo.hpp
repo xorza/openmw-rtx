@@ -11,8 +11,7 @@
 /// are its own. One header over `fifoposix.cpp` and `fifowin32.cpp`, the way `file.hpp` sits over
 /// its two. Windows has neither fifos in its file system nor perf, so opening one there is refused
 /// by name rather than answered with a handle to nothing.
-namespace Platform::Fifo
-{
+namespace Platform::Fifo {
 /// Opens the fifo at `path` for writing without blocking. A fifo nobody is reading is a
 /// `std::system_error` naming it, never a wait: a profiling run that hung would look like the
 /// benchmark being slow.

@@ -2,14 +2,12 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Attribute;
 struct Skill;
 } // namespace ESM
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 void addActorStatsBindings(sol::table& actor, const Context& context);

@@ -10,12 +10,9 @@
 #include "contacttestwrapper.h"
 #include "projectile.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
-struct ActorOverlapTester : public btCollisionWorld::ContactResultCallback
-{
+namespace MWPhysics {
+namespace {
+struct ActorOverlapTester : public btCollisionWorld::ContactResultCallback {
     bool mOverlapping = false;
 
     btScalar addSingleResult(

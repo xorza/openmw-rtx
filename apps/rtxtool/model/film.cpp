@@ -27,10 +27,8 @@
 #include "blockfile.hpp"
 #include "hourdescription.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The keys `file` states, refused where it states none.
 std::vector<FilmKey> keysOf(const BlockFile& file) {
     std::vector<FilmKey> keys;
@@ -96,8 +94,7 @@ std::uint32_t FilmPlan::getFrames() const {
     return mTakes.empty() ? 0 : mTakes.back().mFirstFrame + mTakes.back().getFrames();
 }
 
-namespace
-{
+namespace {
 /// What a length leaves no frame of to the flights, as `TakeDraft::mFixed` counts it.
 constexpr std::string_view sFixedFrames
     = "the holds, the stills, what stands on the spot, the keys' own seconds and each take's first frame";
@@ -170,8 +167,7 @@ KeyTiming timingOf(const FilmKey& key) {
 }
 
 /// Where a take begins and ends among the plan's keys, and why it cuts in.
-struct TakeRange
-{
+struct TakeRange {
     std::size_t mFirst = 0;
     std::size_t mEnd = 0;
     FilmCut mCut = FilmCut::First;
@@ -180,8 +176,7 @@ struct TakeRange
 
 /// A stretch of the film from a key whose time is named to the next, or from the last of
 /// them on: its flights share one speed, which fills it where its end is named.
-struct FilmSpan
-{
+struct FilmSpan {
     /// The film's frame its first key arrives at, and the one its last arrives at where that
     /// is named: by a key's `at`, or by a length, as the film's last frame.
     std::uint32_t mFrom = 0;
@@ -202,8 +197,7 @@ struct FilmSpan
 
 /// One take's flights inside one span, `TakeDraft::mLegs` from `mFirst` to `mEnd`: they share
 /// a speed, and the last of them ends on a whole frame of the take.
-struct FlightRun
-{
+struct FlightRun {
     std::size_t mFirst = 0;
     std::size_t mEnd = 0;
     std::size_t mSpan = 0;
@@ -212,8 +206,7 @@ struct FlightRun
 
 /// A take as far as it goes before a speed is chosen: its keys laid out and the path through
 /// them, every segment the speed has no say in timed, and the flights that are left.
-struct TakeDraft
-{
+struct TakeDraft {
     FilmTake mTake;
 
     /// Per key of the take, the index in the track of the key the eye leaves it from: the
@@ -657,8 +650,7 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
     // in whole frames; the rest at `mSpeed`, each take's rounded to the whole frame.
     const Cruise cruise = pacing.getCruise();
 
-    struct RunAt
-    {
+    struct RunAt {
         TakeDraft* mDraft = nullptr;
         FlightRun* mRun = nullptr;
 
@@ -882,8 +874,7 @@ std::vector<Stop> stopsFor(const FilmPlan& plan, const std::filesystem::path& fr
     return stops;
 }
 
-namespace
-{
+namespace {
 constexpr std::size_t sFrameDigits = 6;
 constexpr std::string_view sFrameExtension = ".png";
 } // namespace

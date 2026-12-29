@@ -6,31 +6,17 @@
 
 #include "defs.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
-enum ChildDirection
-{
-    NW = 0,
-    NE = 1,
-    SW = 2,
-    SE = 3,
-    Root = 4
-};
+enum ChildDirection { NW = 0, NE = 1, SW = 2, SE = 3, Root = 4 };
 
 class QuadTreeNode;
 
-class LodCallback
-{
+class LodCallback {
 public:
     virtual ~LodCallback() = default;
 
-    enum ReturnValue
-    {
-        Deeper,
-        StopTraversal,
-        StopTraversalAndUse
-    };
+    enum ReturnValue { Deeper, StopTraversal, StopTraversalAndUse };
 
     virtual ReturnValue isSufficientDetail(QuadTreeNode* node, float dist) = 0;
 };
@@ -39,8 +25,7 @@ class ViewData;
 
 float distance(const osg::BoundingBox&, const osg::Vec3f& v);
 
-class QuadTreeNode : public osg::Group
-{
+class QuadTreeNode : public osg::Group {
 public:
     QuadTreeNode(QuadTreeNode* parent, ChildDirection dir, float size, const osg::Vec2f& center);
     ~QuadTreeNode() override;

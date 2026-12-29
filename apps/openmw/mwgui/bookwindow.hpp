@@ -7,10 +7,8 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class BookWindow : public BookWindowBase
-{
+namespace MWGui {
+class BookWindow : public BookWindowBase {
 public:
     BookWindow();
 

@@ -1,6 +1,5 @@
 #pragma once
 
-namespace Misc
-{
+namespace Misc {
 void setCurrentThreadIdlePriority();
 }

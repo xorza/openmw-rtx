@@ -13,8 +13,7 @@
 #include <components/platform/process.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **The running file, and not a name a shell was given**: this binary itself, which stands on
 /// the disk where the system says.
 TEST(RtxPlatformProcessTest, theExecutableIsTheRunningFile) {

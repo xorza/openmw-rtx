@@ -19,10 +19,8 @@
 #include "imagetosurface.hpp"
 #include "sdlvideowrapper.hpp"
 
-namespace SDLUtil
-{
-namespace
-{
+namespace SDLUtil {
+namespace {
 /// The video driver SDL runs on, or nothing before SDL's video is up.
 std::string_view currentDriver() {
     const char* const driver = SDL_GetCurrentVideoDriver();
@@ -102,8 +100,7 @@ void SDLCursorManager::_setGUICursor(std::string_view name) {
     }
 }
 
-namespace
-{
+namespace {
 /// What SDL said of the call that failed, after `what`, as `createCursor` reports it.
 [[noreturn]] void fail(const char* what) {
     throw std::runtime_error(std::string(what) + ": " + SDL_GetError());

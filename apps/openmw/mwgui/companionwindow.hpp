@@ -8,10 +8,8 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-namespace Widgets
-{
+namespace MWGui {
+namespace Widgets {
 class MWDynamicStat;
 }
 
@@ -22,8 +20,7 @@ class SortFilterItemModel;
 class CompanionItemModel;
 class ItemTransfer;
 
-class CompanionWindow : public WindowBase, public ReferenceInterface
-{
+class CompanionWindow : public WindowBase, public ReferenceInterface {
 public:
     explicit CompanionWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer, MessageBoxManager* manager);
 

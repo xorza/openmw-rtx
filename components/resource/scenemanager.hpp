@@ -21,13 +21,11 @@
 
 #include "resourcemanager.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Node;
 class Program;
@@ -35,8 +33,7 @@ class State;
 class Stats;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 class NifFileManager;
 class BgsmFileManager;
@@ -44,22 +41,18 @@ class SptFileManager;
 class SharedStateManager;
 } // namespace Resource
 
-namespace osgUtil
-{
+namespace osgUtil {
 class IncrementalCompileOperation;
 }
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 class ShaderVisitor;
 } // namespace Shader
 
-namespace Resource
-{
+namespace Resource {
 /// Whether a loaded model is given the shader programs the rasterizer draws it with.
-enum class ModelPrograms
-{
+enum class ModelPrograms {
     Rasterized,
 
     /// None: for a renderer that compiles no GLSL.
@@ -69,8 +62,7 @@ enum class ModelPrograms
 /// **What a renderer derives of a model where it is loaded**, handed the template on the thread that loaded it,
 /// before any other thread sees it (`SceneManager::setModelDeriver`), as `ImageManager::setModelImages` hands a
 /// renderer each image read. Asked from every loader's thread at once.
-class ModelDeriver
-{
+class ModelDeriver {
 public:
     virtual ~ModelDeriver() = default;
     virtual void derive(osg::Node& model) = 0;
@@ -79,8 +71,7 @@ public:
 /// @brief Handles loading and caching of scenes, e.g. .nif files or .osg files
 /// @note Some methods of the scene manager can be used from any thread, see the methods documentation for more
 /// details.
-class SceneManager : public BudgetedNodeResourceManager<std::string>
-{
+class SceneManager : public BudgetedNodeResourceManager<std::string> {
 public:
     SceneManager(const SceneManager&) = delete;
     void operator=(const SceneManager&) = delete;
@@ -134,8 +125,7 @@ public:
         std::size_t markerSize
     ) const;
 
-    enum class UBOBinding
-    {
+    enum class UBOBinding {
         // If we add more UBO's, we should probably assign their bindings dynamically according to the current count
         // of UBO's in the programTemplate
         LightBuffer,

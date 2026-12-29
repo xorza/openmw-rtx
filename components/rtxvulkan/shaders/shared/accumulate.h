@@ -47,8 +47,7 @@
 #define ACCUMULATE_MATCH STORAGE_R8UI
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `accumulate.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -91,8 +90,7 @@ const uint ACCUMULATE_CLAMP_BINDINGS = 9;
 const uint ACCUMULATE_CLAMP_REACH = 2;
 
 /// What the clamp reads that is not an image.
-struct AccumulateClampConstants
-{
+struct AccumulateClampConstants {
     /// The eyes the frame was traced with, which the short history's variance rebuilds each
     /// tap's point through (`HistoryConstants::mEyes`).
     Eyes mEyes;
@@ -165,8 +163,7 @@ RTX_SHADER float clampedFill(float slow, float slowFill, float fast, float fastF
 /// pixels. One record, because all four are filled from one frame by one rule
 /// (`DenoiseFrame::history`) and hold their histories to a pixel's surface by one
 /// (`heldSurfaceMatches`).
-struct HistoryConstants
-{
+struct HistoryConstants {
     /// The eyes the frame was traced with. **The jitter is why this is here**: the motion vector
     /// is written against the jittered pixel centre the ray was actually aimed at, so undoing
     /// it needs the same offset added back; the arms' eye, for the glossy filter, which keeps
@@ -200,8 +197,7 @@ struct HistoryConstants
 /// What the accumulator is handed: the history's record, and whether a surface the previous
 /// frame did not see takes the history along its occluder's motion (`occluderMotion`), nought
 /// or one.
-struct AccumulateConstants
-{
+struct AccumulateConstants {
     HistoryConstants mHistory;
     uint mDualMotion;
 

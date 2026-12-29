@@ -1,20 +1,16 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// \brief Dialogue/Journal-related script functionality
-namespace Dialogue
-{
+namespace Dialogue {
 void installOpcodes(Interpreter::Interpreter& interpreter);
 }
 } // namespace MWScript

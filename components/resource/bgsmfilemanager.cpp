@@ -6,8 +6,7 @@
 
 #include "objectcache.hpp"
 
-namespace Resource
-{
+namespace Resource {
 
 BgsmFileManager::BgsmFileManager(const VFS::Manager* vfs, double expiryDelay)
     : ResourceManager(vfs, expiryDelay) {}

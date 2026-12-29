@@ -9,13 +9,11 @@
 #include "nestedcollection.hpp"
 #include "nestedcolumnadapter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct NestedTableWrapperBase;
 struct Cell;
 struct ColumnBase;
@@ -27,8 +25,7 @@ template <typename ESXRecordT>
 class NestedColumnAdapter;
 
 template <typename ESXRecordT>
-class NestedIdCollection : public IdCollection<ESXRecordT>, public NestedCollection
-{
+class NestedIdCollection : public IdCollection<ESXRecordT>, public NestedCollection {
     std::map<const ColumnBase*, NestedColumnAdapter<ESXRecordT>*> mAdapters;
 
     const NestedColumnAdapter<ESXRecordT>& getAdapter(const ColumnBase& column) const;

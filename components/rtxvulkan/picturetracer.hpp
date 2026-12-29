@@ -15,8 +15,7 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class DeviceScene;
 class DisplayChain;
@@ -26,21 +25,18 @@ class TraceMedia;
 /// A picture inside the interface — a map tile, the inventory doll, the race preview — traced
 /// into a GUI texture. Its own chain and not the frame's, because borrowing the frame's images
 /// would mean resizing them away from the frame and back between two of them.
-class PictureTracer
-{
+class PictureTracer {
 public:
     /// What a picture is traced through beside its own chain, the renderer's and the frame's
     /// as well, handed at each `trace`.
-    struct Parts
-    {
+    struct Parts {
         TraceMedia& mMedia;
         DisplayChain& mDisplay;
         GuiTextures& mTextures;
     };
 
     /// One picture to trace.
-    struct Picture
-    {
+    struct Picture {
         /// The texture the picture is copied into, which `holds` the camera's extent.
         GuiSlot mTexture;
 

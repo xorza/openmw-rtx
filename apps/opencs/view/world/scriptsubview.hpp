@@ -14,30 +14,25 @@ class QObject;
 class QSplitter;
 class QTimer;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class ScriptEdit;
 class RecordButtonBar;
 class TableBottomBox;
 class ScriptErrorTable;
 
-class ScriptSubView : public CSVDoc::SubView
-{
+class ScriptSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     ScriptEdit* mEditor;

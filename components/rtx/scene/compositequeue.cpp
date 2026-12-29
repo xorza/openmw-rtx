@@ -8,10 +8,8 @@
 
 #include "material.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The one take `mRefused` records.
 constexpr std::uint16_t sCompositeTake = 1;
 

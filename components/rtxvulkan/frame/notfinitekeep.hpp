@@ -14,8 +14,7 @@
 
 #include "digestimages.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What a counting device keeps of the first frame whose census counted a store that was not finite by
@@ -23,8 +22,7 @@ class Device;
 /// searched for its first texel that is not finite, and a window of every one around the first image's.
 /// Decided on the device as the frame runs, since the census's report comes back after later frames
 /// wrote over the images; every other frame dispatches nothing. Made only where the device counts.
-class NotFiniteKeep
-{
+class NotFiniteKeep {
 public:
     explicit NotFiniteKeep(const Device& device);
 

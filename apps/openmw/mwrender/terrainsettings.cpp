@@ -6,8 +6,7 @@
 
 #include "terrainstorage.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources) {
     const Settings::ShadersCategory& shaders = Settings::shaders();
     return std::make_unique<TerrainStorage>(

@@ -20,29 +20,24 @@
 #include "type.hpp"
 #include "watersoundupdater.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Sound;
 struct Cell;
 } // namespace ESM
 
-namespace ESM4
-{
+namespace ESM4 {
 struct AcousticSpace;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 }
 
-namespace MWSound
-{
+namespace MWSound {
 class SoundOutput;
 struct SoundDecoder;
 class SoundBase;
@@ -54,8 +49,7 @@ class WarmQueue;
 using SoundPtr = Misc::ObjectPtr<Sound>;
 using StreamPtr = Misc::ObjectPtr<Stream>;
 
-class SoundManager : public MWBase::SoundManager
-{
+class SoundManager : public MWBase::SoundManager {
     const VFS::Manager* mVFS;
 
     std::unique_ptr<HeadCache> mHeadCache;
@@ -75,8 +69,7 @@ class SoundManager : public MWBase::SoundManager
     using SoundBufferRefPair = std::pair<SoundPtr, SoundBuffer*>;
     using SoundBufferRefPairList = std::vector<SoundBufferRefPair>;
 
-    struct ActiveSound
-    {
+    struct ActiveSound {
         const MWWorld::CellStore* mCell = nullptr;
         SoundBufferRefPairList mList;
     };
@@ -84,8 +77,7 @@ class SoundManager : public MWBase::SoundManager
     using SoundMap = std::map<const MWWorld::LiveCellRefBase*, ActiveSound>;
     SoundMap mActiveSounds;
 
-    struct SaySound
-    {
+    struct SaySound {
         const MWWorld::CellStore* mCell;
         StreamPtr mStream;
     };
@@ -169,8 +161,7 @@ class SoundManager : public MWBase::SoundManager
     void updateWaterSound();
     void updateMusic(float duration);
 
-    enum class WaterSoundAction
-    {
+    enum class WaterSoundAction {
         DoNothing,
         SetVolume,
         FinishSound,

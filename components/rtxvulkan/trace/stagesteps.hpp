@@ -13,18 +13,15 @@
 #include "stage.hpp"
 #include "tracetuple.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One recording of a stage: its row, and the bounce ray it is recorded for, nought where its row is no ray's.
-struct StageStep
-{
+struct StageStep {
     Stage mStage = Stage::Visibility;
     std::uint32_t mRay = 0;
 };
 
 /// The stages one frame records, in the order it records them.
-class StageSteps
-{
+class StageSteps {
 public:
     /// Room for every row once and a bounce ray's rows a ray: one more than any frame records, since the
     /// ambient's stage stands in for the rays' and never beside them.

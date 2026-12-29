@@ -9,10 +9,8 @@
 #include <components/sceneutil/imageregion.hpp>
 #include <components/sceneutil/paintedtexture.hpp>
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 /// A picture sixteen texels wide and eight high, RGBA8 as both painters allocate it.
 osg::ref_ptr<osg::Image> picture() {
     osg::ref_ptr<osg::Image> image = new osg::Image;

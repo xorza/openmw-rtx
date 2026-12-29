@@ -13,22 +13,18 @@
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
 
-namespace Bsa
-{
-namespace
-{
+namespace Bsa {
+namespace {
 using namespace ::testing;
 
-struct FileRecord
-{
+struct FileRecord {
     std::uint64_t mHash;
     std::uint32_t mSize;
     std::uint32_t mOffset;
     std::string mName;
 };
 
-struct NonSSEFolderRecord
-{
+struct NonSSEFolderRecord {
     std::uint64_t mHash;
     std::uint32_t mCount;
     std::int32_t mOffset;
@@ -36,8 +32,7 @@ struct NonSSEFolderRecord
     std::vector<FileRecord> mFiles;
 };
 
-struct Archive
-{
+struct Archive {
     CompressedBSAFile::Header mHeader;
     std::vector<NonSSEFolderRecord> mFolders;
 };

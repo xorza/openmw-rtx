@@ -14,18 +14,15 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class AutoSizedTextBox;
 class MWList;
 } // namespace Gui
 
-namespace MWGui
-{
+namespace MWGui {
 class DialogueWindow;
 
-class ResponseCallback : public MWBase::DialogueManager::ResponseCallback
-{
+class ResponseCallback : public MWBase::DialogueManager::ResponseCallback {
     DialogueWindow* mWindow;
     bool mNeedMargin;
 
@@ -39,8 +36,7 @@ public:
     void updateTopics() const;
 };
 
-class PersuasionDialog : public WindowModal
-{
+class PersuasionDialog : public WindowModal {
 public:
     explicit PersuasionDialog(std::unique_ptr<ResponseCallback> callback);
 
@@ -76,14 +72,12 @@ private:
     void onPersuade(MyGUI::Widget* sender);
 };
 
-struct Link
-{
+struct Link {
     virtual ~Link() = default;
     virtual void activated() = 0;
 };
 
-struct Topic : Link
-{
+struct Topic : Link {
     MyGUI::delegates::MultiDelegate<const std::string&> eventTopicActivated;
 
     explicit Topic(std::string id)
@@ -93,8 +87,7 @@ struct Topic : Link
     void activated() override;
 };
 
-struct Choice : Link
-{
+struct Choice : Link {
     MyGUI::delegates::MultiDelegate<std::int32_t> eventChoiceActivated;
 
     explicit Choice(std::int32_t id)
@@ -104,14 +97,12 @@ struct Choice : Link
     void activated() override;
 };
 
-struct Goodbye : Link
-{
+struct Goodbye : Link {
     MyGUI::delegates::MultiDelegate<> eventActivated;
     void activated() override;
 };
 
-struct DialogueText
-{
+struct DialogueText {
     virtual ~DialogueText() = default;
     virtual void write(
         std::shared_ptr<BookTypesetter> typesetter,
@@ -121,8 +112,7 @@ struct DialogueText
     std::string mText;
 };
 
-struct Response : DialogueText
-{
+struct Response : DialogueText {
     explicit Response(std::string_view text, std::string_view title = {}, bool needMargin = true);
     void write(
         std::shared_ptr<BookTypesetter> typesetter,
@@ -133,8 +123,7 @@ struct Response : DialogueText
     bool mNeedMargin;
 };
 
-struct Message : DialogueText
-{
+struct Message : DialogueText {
     explicit Message(std::string_view text);
     void write(
         std::shared_ptr<BookTypesetter> typesetter,
@@ -143,8 +132,7 @@ struct Message : DialogueText
     ) const override;
 };
 
-class DialogueWindow : public WindowBase, public ReferenceInterface
-{
+class DialogueWindow : public WindowBase, public ReferenceInterface {
 public:
     DialogueWindow();
 

@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <type_traits>
 
-namespace Serialization
-{
-class SizeAccumulator
-{
+namespace Serialization {
+class SizeAccumulator {
 public:
     SizeAccumulator() = default;
 

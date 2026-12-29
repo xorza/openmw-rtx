@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/timestamp.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 TEST(MWWorldTimeStampTest, operatorPlusShouldNotChangeTimeStampForZero) {
     TimeStamp timeStamp;
     timeStamp += 0;

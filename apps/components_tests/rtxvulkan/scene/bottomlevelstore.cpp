@@ -38,10 +38,8 @@
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A level grid of `side` quads a side at height `z`: a cell's ground at sixty-four, which
 /// is large enough that a tight copy of its structure is smaller than the loose one.
 MeshIndex addGrid(SceneDesc& scene, const std::uint32_t side, const float z) {
@@ -67,14 +65,12 @@ MeshIndex addGrid(SceneDesc& scene, const std::uint32_t side, const float z) {
 
 /// A store's scene, its geometry on the device, and a ledger of the device's arena to reserve the slots an
 /// operation names, as residency would.
-struct RtxBottomLevelStoreTest : Testing::DeviceTest
-{
+struct RtxBottomLevelStoreTest : Testing::DeviceTest {
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities };
 
     /// What a build reads through, made at the first `stage`, once the device stands.
-    struct Staged
-    {
+    struct Staged {
         explicit Staged(const Device& device)
             : mPoses(device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
             , mPositions(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")

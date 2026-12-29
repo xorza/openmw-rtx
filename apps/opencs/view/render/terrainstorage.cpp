@@ -17,8 +17,7 @@
 #include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcesystem.hpp> // IWYU pragma: keep: the resource system whole, which a shared pointer to it is read through
 
-namespace CSVRender
-{
+namespace CSVRender {
 TerrainStorage::TerrainStorage(const CSMWorld::Data& data)
     : ESMTerrain::Storage(data.getResourceSystem()->getVFS())
     , mData(data) {

@@ -21,10 +21,8 @@
 
 #include "verbs.hpp"
 
-namespace RtxBuild
-{
-namespace
-{
+namespace RtxBuild {
+namespace {
 /// Written whole (`Platform::writeWhole`), so a build stopped part way leaves the file as it was, or a
 /// source it would take as made, and never part of either.
 void writeWhole(const std::filesystem::path& path, const std::span<const std::byte> bytes) {
@@ -51,8 +49,7 @@ void rewriteModule(const std::filesystem::path& path, Rewrite&& rewrite) {
 /// How many words a line of the embedded source holds.
 constexpr std::size_t sPerLine = 8;
 
-struct Module
-{
+struct Module {
     std::string mName;
     std::vector<std::uint32_t> mWords;
 };

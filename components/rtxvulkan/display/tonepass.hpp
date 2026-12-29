@@ -10,8 +10,7 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -19,8 +18,7 @@ class GpuTimer;
 /// in the pyramid and the sun's share and in nothing else, so the two are one record and not
 /// two argument lists — four of the fields below are an `Image`, and a list of them takes any
 /// two of the four in either order.
-struct Tone
-{
+struct Tone {
     /// The finished frame in linear radiance, in `VK_IMAGE_LAYOUT_GENERAL`.
     const Image& mColour;
 
@@ -64,8 +62,7 @@ struct Tone
 /// whatever resolution the frame reached. Also the only place a point source can be drawn,
 /// because a temporal upscaler is built to remove exactly a sub-pixel high-contrast star.
 /// `ToneConstants::mStars` carries the measurements.
-class TonePass
-{
+class TonePass {
 public:
     /// @param textureLayout the scene's bindless textures, which this samples the star sheet
     ///        out of — `ToneConstants::mStars` says why the field is drawn here.

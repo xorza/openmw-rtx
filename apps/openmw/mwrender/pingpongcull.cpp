@@ -10,8 +10,7 @@
 
 #include "postprocessor.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 PingPongCull::PingPongCull(PostProcessor* pp)
     : mViewportStateset(nullptr)

@@ -9,13 +9,11 @@
 class QEvent;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Shortcut;
 
 /// Users of this class should install it as an event handler
-class ShortcutEventHandler : public QObject
-{
+class ShortcutEventHandler : public QObject {
     Q_OBJECT
 
 public:
@@ -33,12 +31,7 @@ private:
     using WidgetMap = std::map<QWidget*, QWidget*>;
     using ShortcutMap = std::map<QWidget*, ShortcutList>;
 
-    enum MatchResult
-    {
-        Matches_WithMod,
-        Matches_NoMod,
-        Matches_Not
-    };
+    enum MatchResult { Matches_WithMod, Matches_NoMod, Matches_Not };
 
     void updateParent(QWidget* widget);
 

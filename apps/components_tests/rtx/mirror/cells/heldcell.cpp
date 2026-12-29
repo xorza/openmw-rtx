@@ -5,10 +5,8 @@
 
 #include <components/rtx/mirror/cells/heldcell.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// **A held cell reused for the next cell is that cell's from its first field**: every
 /// scalar back at its default, every list empty with the room it grew, so a field added to
 /// `HeldCell` is reset with no line of its own.

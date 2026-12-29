@@ -15,13 +15,11 @@
 
 #include "wavespectrum.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct SeaState;
 
 /// How wide a tile is and how finely it is sampled, before any amplitudes are drawn.
-struct WaveTile
-{
+struct WaveTile {
     /// World units across. Its wavevectors are multiples of `TAU / mExtent`.
     float mExtent;
 
@@ -64,8 +62,7 @@ static_assert(
 /// One tile of the sea, as the complex amplitudes an inverse transform turns into a field.
 /// Built once for a sea state: a frame turns its phases, which is a multiply, where deriving
 /// the amplitudes is a spectrum evaluation and a Gaussian draw per wavevector.
-struct WaveCascade
-{
+struct WaveCascade {
     /// The tile of `sWaveTiles` this is drawn on: how wide it is and how many samples across.
     WaveTile mTile{};
 
@@ -89,8 +86,7 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
 /// How much curvature these tiles carry, and how much of it survives each level of their chains
 /// — the caustic's own normaliser, a property of the sea rather than of a place, because
 /// `causticGain` is the mean of the estimator conditioned on how far the map has folded.
-struct WaveCurvature
-{
+struct WaveCurvature {
     /// Mean square of the curvature's trace over the whole spectrum. What the caustic's `bend` is
     /// sized against, so that one number sets how far the map runs whatever the sea state is.
     float mWhole = 0.0f;

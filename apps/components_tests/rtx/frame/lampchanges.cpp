@@ -14,10 +14,8 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Shaders::GpuLampChange;
 using Shaders::GpuLampSphere;
 

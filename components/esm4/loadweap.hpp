@@ -37,15 +37,12 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Weapon
-{
-    struct Data
-    {
+struct Weapon {
+    struct Data {
         // type
         // 0 = Blade One Hand
         // 1 = Blade Two Hand

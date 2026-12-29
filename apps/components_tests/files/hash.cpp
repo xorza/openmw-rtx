@@ -12,21 +12,17 @@
 #include <components/files/hash.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace TestingOpenMW;
 using namespace Files;
 
-struct Params
-{
+struct Params {
     std::size_t mSize;
     std::array<std::uint64_t, 2> mHash;
 };
 
-struct FilesGetHash : TestWithParam<Params>
-{
-};
+struct FilesGetHash : TestWithParam<Params> {};
 
 TEST(FilesGetHash, shouldClearErrors) {
     const auto fileName = outputFilePath("fileName");

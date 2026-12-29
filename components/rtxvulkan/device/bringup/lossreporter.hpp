@@ -2,12 +2,10 @@
 
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What a lost or a stalled device was doing**, asked by the failed call that found it. Whoever owns the clock,
 /// the memory and the queue's markers answers, which the logical device knows nothing of.
-class LossReporter
-{
+class LossReporter {
 public:
     /// What the report of a lost device says after the call that met it: the driver's account of the fault, and
     /// what was in flight.

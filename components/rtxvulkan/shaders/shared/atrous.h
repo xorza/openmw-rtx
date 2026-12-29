@@ -30,8 +30,7 @@
 #define ATROUS_CHANNEL STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `atrous.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -92,8 +91,7 @@ const uint ATROUS_WORKGROUP = 8;
 /// distance.** A position is `origin + direction * distance` and the difference between two of them drops
 /// the origin, so the basis is enough; the rays are rebuilt by the same `rayAt` the trace built them with,
 /// which makes the reconstructed positions the ones that were actually shaded.
-struct AtrousConstants
-{
+struct AtrousConstants {
     /// The eyes the frame was traced through, `VisibilityConstants::mEyes`. The two stand at one
     /// place, so positions rebuilt through either still differ by a vector that drops it.
     Eyes mEyes;

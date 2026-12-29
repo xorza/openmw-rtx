@@ -19,10 +19,8 @@
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 /// Every TrueType font the loader makes of `files/data`: each face, and its book font.
 constexpr std::array<std::string_view, 6> sFonts{ "DefaultFont", "ScrollFont", "MonoFont", "Journalbook DefaultFont",
     "Journalbook ScrollFont", "Journalbook MonoFont" };
@@ -38,8 +36,7 @@ Rtx::GuiSlot slotOf(MyGUI::IFont& font) {
 }
 
 /// What a font's rasterization comes to, as far as anything drawn with it reads.
-struct Raster
-{
+struct Raster {
     std::int32_t mHeight = 0;
     std::int32_t mAtlasWidth = 0;
     std::int32_t mAtlasHeight = 0;

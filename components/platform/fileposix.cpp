@@ -15,11 +15,9 @@
 
 #include <components/files/conversion.hpp>
 
-namespace Platform::File
-{
+namespace Platform::File {
 
-namespace
-{
+namespace {
 auto getNativeHandle(Handle handle) {
     assert(handle != Handle::Invalid);
 

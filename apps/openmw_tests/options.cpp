@@ -14,8 +14,7 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace OpenMW;
 
@@ -184,9 +183,7 @@ TEST(OpenMWOptionsFromArguments, should_throw_on_multiple_load_savegame) {
     EXPECT_THROW(parseArgs(arguments, variables, description), std::exception);
 }
 
-struct OpenMWOptionsFromArgumentsStrings : TestWithParam<std::string>
-{
-};
+struct OpenMWOptionsFromArgumentsStrings : TestWithParam<std::string> {};
 
 TEST_P(OpenMWOptionsFromArgumentsStrings, should_support_paths_with_certain_characters_in_load_savegame_path) {
     bpo::options_description description = makeOptionsDescription();
@@ -360,9 +357,7 @@ TEST(OpenMWOptionsFromConfig, should_support_load_savegame_path_with_ampersand) 
     EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), "save&.omwsave");
 }
 
-struct OpenMWOptionsFromConfigStrings : TestWithParam<std::string>
-{
-};
+struct OpenMWOptionsFromConfigStrings : TestWithParam<std::string> {};
 
 TEST_P(OpenMWOptionsFromConfigStrings, should_support_paths_with_certain_characters_in_load_savegame_path) {
     bpo::options_description description = makeOptionsDescription();

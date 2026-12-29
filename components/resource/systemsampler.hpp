@@ -11,12 +11,10 @@
 
 #include "cachebudget.hpp"
 
-namespace Resource
-{
+namespace Resource {
 /// One reading of the system's memory: what it leaves the process, nothing where it states none, and what the
 /// process's heap took and holds free, which is the process's own to take again.
-struct SystemReading
-{
+struct SystemReading {
     std::optional<std::uint64_t> mAvailable;
     std::uint64_t mHeapFree = 0;
     std::chrono::steady_clock::time_point mAt;
@@ -27,8 +25,7 @@ struct SystemReading
 /// what an eviction frees into the heap's arenas is in no other term: the caches hold it no more, the system
 /// was never given it, and a heap figure half a minute old leaves it out, so the budget fell by every eviction
 /// and the next tick evicted for it again, until the next read of the heap gave it all back at once.
-class SystemSampler
-{
+class SystemSampler {
 public:
     /// **How often the heap is read**: glibc's report walks every arena under its locks, which every thread
     /// that allocates meanwhile waits on, and a read of the system with it took up to 11 ms on the handheld's
@@ -37,8 +34,7 @@ public:
 
     /// Where the two figures are read: the system's (`Platform::availableMemory`, `Platform::heapHeld`), or a
     /// test's.
-    struct Sources
-    {
+    struct Sources {
         std::function<Result<std::uint64_t, Platform::MemoryUnread>()> mAvailable;
         std::function<std::optional<Platform::HeapHeld>()> mHeap;
     };

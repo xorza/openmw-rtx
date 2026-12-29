@@ -4,10 +4,8 @@
 
 #include <MyGUI_LanguageManager.h>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 MyGUI::Colour getTextColour(const std::string& type) {
     return MyGUI::Colour::parse(MyGUI::LanguageManager::getInstance().replaceTags("#{fontcolour=" + type + "}"));
 }

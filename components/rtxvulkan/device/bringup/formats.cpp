@@ -2,8 +2,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 FormatInfo formatInfoOf(const VkFormat format) {
     for (const StorageFormatRow& row : sStorageFormats) {
         if (row.mVulkan == format) {

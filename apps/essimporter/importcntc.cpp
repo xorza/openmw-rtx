@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void CNTC::load(ESM::ESMReader& esm) {
     mIndex = 0;

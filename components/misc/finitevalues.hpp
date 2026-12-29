@@ -12,11 +12,9 @@
 
 #include <components/lua/luastate.hpp>
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
-struct FiniteValue
-{
+struct FiniteValue {
     T mValue;
 
     // A finite value converts from and to the value it checks.
@@ -54,8 +52,7 @@ using FiniteVec3f = FiniteValue<glm::vec3>;
 using FiniteVec4f = FiniteValue<glm::vec4>;
 } // namespace Misc
 
-namespace sol
-{
+namespace sol {
 template <class Handler, class T>
 bool sol_lua_check(
     types<Misc::FiniteValue<T>>,

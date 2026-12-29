@@ -4,22 +4,18 @@
 
 class QObject;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 
-class IdTypeDelegate : public DataDisplayDelegate
-{
+class IdTypeDelegate : public DataDisplayDelegate {
 public:
     IdTypeDelegate(
         const ValueList& mValues,
@@ -30,8 +26,7 @@ public:
     );
 };
 
-class IdTypeDelegateFactory : public DataDisplayDelegateFactory
-{
+class IdTypeDelegateFactory : public DataDisplayDelegateFactory {
 public:
     IdTypeDelegateFactory();
 

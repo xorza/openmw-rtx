@@ -10,8 +10,7 @@
 // Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -23,8 +22,7 @@ const uint SHADOW_MOMENTS_PROBE_BIND_BITS = 0;
 const uint SHADOW_MOMENTS_PROBE_BIND_DAMPING = 1;
 const uint SHADOW_MOMENTS_PROBE_BIND_MOMENTS = 2;
 
-struct ShadowMomentsProbeConstants
-{
+struct ShadowMomentsProbeConstants {
     uint mLanes;
     uint mFrames;
 

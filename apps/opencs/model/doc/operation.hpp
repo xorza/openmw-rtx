@@ -11,12 +11,10 @@
 #include "messages.hpp"
 #include "state.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Stage;
 
-class Operation : public QObject
-{
+class Operation : public QObject {
     Q_OBJECT
 
     State mType;

@@ -11,10 +11,8 @@
 #include <components/rtx/tables/tablesource.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 std::string textOf(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());

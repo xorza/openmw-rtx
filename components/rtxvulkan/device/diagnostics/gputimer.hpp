@@ -12,8 +12,7 @@
 
 #include "faultreport.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuZone;
 class GpuZones;
 class ZoneCounters;
@@ -26,8 +25,7 @@ class ZoneCounters;
 /// query of them, begun and ended in the command buffer that opens and closes it. A frame opens each
 /// zone as often as the zone states and no more (`frameOpensMax`): a second piece of work filed under
 /// a zone's name is a second query, and the zone's counters are then neither's.
-class GpuTimer
-{
+class GpuTimer {
 public:
     /// @param counters what each zone reads of the device's counters, or null for none.
     /// @param faults where each zone sets the queue's checkpoint.
@@ -78,8 +76,7 @@ private:
     bool mTimes = false;
 
     /// The first of the two queries bracketing a zone.
-    struct Zone
-    {
+    struct Zone {
         FrameZone mZone = FrameZone::Count;
         std::uint32_t mFirstQuery = 0;
     };
@@ -99,8 +96,7 @@ private:
 /// frame, so zones opened there with the frame's timer would land in whichever report came next; a
 /// picture inside the interface has an untimed timer of its own. A zone that must end before the work
 /// after it is made in a block of its own.
-class [[nodiscard]] GpuZone
-{
+class [[nodiscard]] GpuZone {
 public:
     GpuZone(GpuTimer* timer, VkCommandBuffer commands, FrameZone zone)
         : mTimer(timer)

@@ -8,13 +8,11 @@
 
 #include <components/toutf8/toutf8.hpp>
 
-namespace Wizard
-{
+namespace Wizard {
 
 using SettingsMap = QHash<QString, QVariant>;
 
-class IniSettings
-{
+class IniSettings {
 public:
     explicit IniSettings() = default;
 

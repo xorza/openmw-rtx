@@ -35,23 +35,19 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/position.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 // REFR, ACHR, ACRE
-struct EnableParent
-{
+struct EnableParent {
     ESM::FormId parent;
     std::uint32_t flags{};
 
-    enum Flags
-    {
+    enum Flags {
         Flag_Inversed = 0x1, // Set enable state opposite to the parent
         Flag_PopIn = 0x2,
     };
 };
 
-struct LODReference
-{
+struct LODReference {
     ESM::FormId baseObj;
     ESM::Position placement;
     float scale{};

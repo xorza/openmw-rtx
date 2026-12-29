@@ -9,8 +9,7 @@
 
 #include <components/toutf8/toutf8.hpp>
 
-class MwIniImporter
-{
+class MwIniImporter {
 public:
     using strmap = std::map<std::string, std::string>;
     using multistrmap = std::map<std::string, std::vector<std::string>>;

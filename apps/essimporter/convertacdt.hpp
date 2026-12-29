@@ -9,8 +9,7 @@
 
 #include "importacdt.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 // OpenMW uses Health,Magicka,Fatigue, MW uses Health,Fatigue,Magicka
 std::int32_t translateDynamicIndex(std::int32_t mwIndex);

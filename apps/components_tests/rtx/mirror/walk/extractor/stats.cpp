@@ -23,10 +23,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A surface nothing described is a canary rather than a guess.
 ///
 /// Every state set the content pipeline produces carries a description; one that does not was built

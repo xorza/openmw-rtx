@@ -6,29 +6,24 @@
 
 #include <components/nif/niffile.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 struct KeyframeHolder;
 }
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 class BgsmFileManager;
 } // namespace Resource
 
-namespace NifOsg
-{
+namespace NifOsg {
 /// The main class responsible for loading NIF files into an OSG-Scenegraph.
 /// @par This scene graph is self-contained and can be cloned using osg::clone if desired. Particle emitters
 ///      and programs hold a pointer to their ParticleSystem, which would need to be manually updated when cloning.
-class Loader
-{
+class Loader {
 public:
     /// Create a scene graph for the given NIF. Auto-detects when skinning is used and wraps the graph in a Skeleton
     /// if so.

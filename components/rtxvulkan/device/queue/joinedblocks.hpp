@@ -15,8 +15,7 @@
 #include "frameslots.hpp"
 #include "slottable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 
 /// Blocks every frame slot shares and blocks each slot owns, resolved through one table of block
@@ -24,8 +23,7 @@ class Batch;
 /// shader that reads either kind by an id resolves it through one table and selects nothing,
 /// where an id that named its table was a select on every read. What sits in the table between
 /// the two is nought, and nothing resolves an id there.
-class JoinedBlocks
-{
+class JoinedBlocks {
 public:
     /// @param slots how many copies of its own blocks, and so how many tables, a scene keeps.
     /// @param ownFirst the block a slot's own blocks start at, past any block the shared ones

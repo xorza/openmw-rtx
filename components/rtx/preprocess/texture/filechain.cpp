@@ -15,10 +15,8 @@
 #include "chainpass.hpp"
 #include "conversionpass.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 TextureCompanion companionOf(const TextureEncoding encoding) {
     return encoding == TextureEncoding::Normal ? TextureCompanion::Spread : TextureCompanion::Neutral;
 }

@@ -8,11 +8,9 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 template <class T>
-class InfoOrder
-{
+class InfoOrder {
 public:
     const std::list<T>& getOrderedInfo() const { return mOrderedInfo; }
 
@@ -84,8 +82,7 @@ public:
     }
 
 private:
-    struct Item
-    {
+    struct Item {
         typename std::list<T>::iterator mPosition;
         bool mDeleted = false;
     };

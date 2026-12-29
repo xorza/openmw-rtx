@@ -11,10 +11,8 @@
 #include <components/esm4/common.hpp>
 #include <components/esm4/loadstat.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **The model the ray tracer's cells stand is the paging's near answer**: a TES5 static flagged a marker
 /// that has a distant LOD stands only in the distance, as `createChunk` skips it in the active grid, and a
 /// marker without one nowhere. Each flag matters alone, and a marker flag counts only in the formats that

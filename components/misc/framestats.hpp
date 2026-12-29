@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Misc
-{
+namespace Misc {
 // Per-frame profiling values reported by engine subsystems. The renderer owns the actual store and the on-screen
 // display, so code outside of it reports through this interface and the engine adapts it to the renderer.
 //
@@ -16,8 +15,7 @@ namespace Misc
 //
 // Timing attributes (*_time_begin, *_time_end) are seconds since a single epoch shared by every reporter, the
 // viewer start, so engine spans line up with each other and with GPU spans. *_time_taken is a plain duration.
-class FrameStats
-{
+class FrameStats {
 public:
     virtual ~FrameStats() = default;
 

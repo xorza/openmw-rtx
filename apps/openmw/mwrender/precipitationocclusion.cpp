@@ -15,10 +15,8 @@
 
 #include "vismask.hpp"
 
-namespace
-{
-class PrecipitationOcclusionUpdater : public SceneUtil::StateSetUpdater
-{
+namespace {
+class PrecipitationOcclusionUpdater : public SceneUtil::StateSetUpdater {
 public:
     explicit PrecipitationOcclusionUpdater(osg::ref_ptr<osg::Texture2D> depthTexture)
         : mDepthTexture(std::move(depthTexture)) {}
@@ -39,8 +37,7 @@ private:
     osg::ref_ptr<osg::Texture2D> mDepthTexture;
 };
 
-class DepthCameraUpdater : public SceneUtil::StateSetUpdater
-{
+class DepthCameraUpdater : public SceneUtil::StateSetUpdater {
 public:
     DepthCameraUpdater()
         : mDummyTexture(new osg::Texture2D) {
@@ -75,8 +72,7 @@ private:
 };
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 PrecipitationOccluder::PrecipitationOccluder(
     osg::Group* skyNode,
     osg::Group* sceneNode,

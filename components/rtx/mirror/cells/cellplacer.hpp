@@ -37,8 +37,7 @@
 #include "stood.hpp"
 #include "worldaround.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CellHolds;
 class SceneDesc;
 struct PreparedCell;
@@ -46,15 +45,13 @@ struct PreparedGrass;
 
 /// Where a moved reference stands against the cell its content placed it in: there, or away in another, which the
 /// game shows once that cell is loaded (`CellPlacer::moveReference`).
-enum class ReferenceStands : std::uint8_t
-{
+enum class ReferenceStands : std::uint8_t {
     InItsCell,
     Away,
 };
 
 /// What a gate that decided says of one reference: whether it stands.
-struct GateVerdict
-{
+struct GateVerdict {
     ESM::RefNum mRefNum;
     bool mStands = false;
 };
@@ -64,8 +61,7 @@ struct GateVerdict
 /// decides what is prepared and adopted; this holds it and decides what of it stands. What the game says
 /// of a reference is `ReferenceWord`'s, which this applies to the cells held; a ground's rows are
 /// `GroundAdopter`'s and the asks by distance `RingAsks`'.
-class CellPlacer
-{
+class CellPlacer {
 public:
     explicit CellPlacer(SceneDesc& scene)
         : mScene(scene)

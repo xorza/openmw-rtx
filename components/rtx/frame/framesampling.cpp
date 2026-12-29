@@ -14,10 +14,8 @@
 #include "frameoptions.hpp"
 #include "renderprofile.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How much wider the arms' image plane is than the eye's, per axis —
 /// `VisibilityConstants::mArmsSpread`.
 osg::Vec2f armsSpreadOf(const Shaders::VisibilityConstants& frame) {

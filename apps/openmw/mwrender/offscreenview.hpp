@@ -8,26 +8,22 @@
 
 #include <components/sceneutil/offscreenframing.hpp>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 /// A picture taken somewhere other than the eye, described in numbers the game already has:
 /// sample counts, formats, cull modes and blend functions are the renderer's. Every field but
 /// the reference carries its own initializer, because a caller that names some of them reads
 /// to GCC as a short aggregate otherwise. Which of the two kinds of picture it describes is
 /// said by the call that takes it — `Renderer::createWorldView` or `createSubjectView`.
-struct OffscreenViewSpec
-{
+struct OffscreenViewSpec {
     /// The subtree to draw: the world's own scene root for a world view, which arrives already
     /// lit, already placed relative to the eye and already brought up to date this frame; a
     /// group the game assembled for this picture alone for a subject view, which has none of
@@ -58,8 +54,7 @@ struct OffscreenViewSpec
 /// One such picture, alive for as long as the GUI shows it: what every kind of picture has —
 /// a viewpoint, a redraw, a copy and a texture. A tile of the world is one of these and
 /// nothing more.
-class OffscreenView
-{
+class OffscreenView {
 public:
     virtual ~OffscreenView() = default;
 
@@ -102,8 +97,7 @@ protected:
 
 /// A picture of a subject the game assembled for it — the inventory doll, the race preview —
 /// which is also resized under its window, rebuilt when the subject is dressed, and picked at.
-class SubjectView : public OffscreenView
-{
+class SubjectView : public OffscreenView {
 public:
     /// Fill only this much of the image and leave the rest at the clear colour: the inventory
     /// doll, whose window resizes while the texture behind it does not. A description like

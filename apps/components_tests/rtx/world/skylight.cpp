@@ -16,10 +16,8 @@
 #include <components/rtx/world/skylight.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A night's deck is painted with the weather's fog and the content's flat lift over it, decoded, and
 /// a day's with nothing. A fog of 0.12 is lifted to 0.25, which decodes to
 /// `((0.25 + 0.055) / 1.055)^2.4` = 0.050876, and one past white is held at it.

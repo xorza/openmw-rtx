@@ -10,8 +10,7 @@
 // the host packs what the device unpacks and the skin pass packs again.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The word for `direction`, with the bitangent's handedness `flipped`, or nought — no tangent —

@@ -24,10 +24,8 @@
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/camera.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 osg::Vec3f irradianceOf(const osg::Vec4f& colour) {
     return decodeColour(colour) * std::numbers::pi_v<float>;
 }

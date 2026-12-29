@@ -41,11 +41,9 @@
 #include <components/sceneutil/skeleton.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A node whose walk ends the walk, as a content file the walk cannot read does.
-struct Throwing : osg::Node
-{
+struct Throwing : osg::Node {
     void accept(osg::NodeVisitor&) override { throw std::runtime_error("a node the walk cannot read"); }
 };
 
@@ -55,8 +53,7 @@ struct Throwing : osg::Node
 /// The emitter's own state set sets none of them, which is what makes this a test of the walk up the path
 /// rather than of the drawable: a `ParticleSystem` carries an empty state set of its own in the shipped
 /// content, and asking it for the blend answers "covers" for every flame in the game.
-struct Plume
-{
+struct Plume {
     osg::ref_ptr<osg::MatrixTransform> mRoot;
     osg::ref_ptr<osgParticle::ParticleSystem> mParticles;
 };
@@ -130,8 +127,7 @@ inline void resetRandom() {
 ///
 /// **Held by the fixture rather than opened by each test**, because the transform and the anchor a walk
 /// takes are the same in nearly all of them. A test that wants a second scene still builds its own.
-class RtxSceneExtractorTest : public ::testing::Test
-{
+class RtxSceneExtractorTest : public ::testing::Test {
 protected:
     /// Walks `node` into `mScene` from the world's own origin.
     ///
@@ -173,8 +169,7 @@ inline osg::Vec3f placedAt(const Rtx::SceneDesc& scene, Rtx::PlacementIndex inde
 /// Every weight on one bone with an identity bind matrix makes the skinning arithmetic the
 /// bone's own transform and nothing else, so what a test expects is what it moved the bone
 /// by — rather than a fit against whatever a weighted sum happened to produce.
-struct RiggedQuad
-{
+struct RiggedQuad {
     osg::ref_ptr<SceneUtil::Skeleton> mSkeleton = new SceneUtil::Skeleton;
     osg::ref_ptr<osg::MatrixTransform> mBone = new osg::MatrixTransform;
     osg::ref_ptr<SceneUtil::RigGeometry> mRig = new SceneUtil::RigGeometry;
@@ -218,8 +213,7 @@ struct RiggedQuad
 /// A state-set controller of the shape `NifOsg` builds out of a `NiMaterialColorController`:
 /// it rewrites one attribute every time it is applied, and it hangs from whichever callback
 /// chain the content asked for.
-class ColourController : public SceneUtil::StateSetUpdater
-{
+class ColourController : public SceneUtil::StateSetUpdater {
 public:
     float mRed = 0.0f;
 

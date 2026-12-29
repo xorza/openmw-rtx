@@ -8,8 +8,7 @@
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// Lets go of a row nothing else holds, as its last holder would: a row a test added arrives
 /// with no holds, and the drop after which nothing holds it is the one way it goes.
 inline void letGoMesh(SceneDesc& scene, MeshIndex mesh) {
@@ -23,8 +22,7 @@ inline void letGoMaterial(SceneDesc& scene, MaterialIndex material) {
 /// Holds a test takes on its scene's rows, given back when the test ends however it ends. An
 /// `ASSERT` that returns early would otherwise leave a hold to die undropped, which asserts; a
 /// holder the test declares after its scene goes before the scene does.
-class SceneHolds
-{
+class SceneHolds {
 public:
     explicit SceneHolds(SceneDesc& scene)
         : mScene(scene) {}

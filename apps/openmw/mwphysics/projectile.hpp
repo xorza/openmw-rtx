@@ -12,18 +12,15 @@ class btCollisionObject;
 class btCollisionShape;
 class btConvexShape;
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsTaskScheduler;
 class PhysicsSystem;
 
-class Projectile final : public PtrHolder
-{
+class Projectile final : public PtrHolder {
 public:
     Projectile(const Projectile&) = delete;
     Projectile& operator=(const Projectile&) = delete;

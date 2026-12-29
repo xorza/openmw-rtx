@@ -8,10 +8,8 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/openmw/mwrender/rtx/frame/frametimer.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A second closes on the frame that fills it, the title describes exactly that second, and
 /// the next second starts from nothing — without reaching the heap on the frame that closes
 /// one, which is a frame like any other.

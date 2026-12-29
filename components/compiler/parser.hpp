@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Compiler
-{
+namespace Compiler {
 class Scanner;
 struct TokenLoc;
 class ErrorHandler;
@@ -14,8 +13,7 @@ class Context;
 ///
 /// This class defines a callback-parser.
 
-class Parser
-{
+class Parser {
     ErrorHandler& mErrorHandler;
     const Context& mContext;
     bool mOptional = false;

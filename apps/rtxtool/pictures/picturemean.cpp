@@ -5,8 +5,7 @@
 
 #include <apps/rtxtool/instruments/png.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void PictureMean::add(std::span<const std::uint8_t> pixels, std::uint32_t width, std::uint32_t height) {
     assert(pixels.size() == std::size_t{ width } * height * 4 && "a picture that is not its size");
     if (mCount == 0) {

@@ -7,8 +7,7 @@
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 DrawablePoser::DrawablePoser(Traversals& traversals)
     : mTraversals(traversals) {
     mCull.setFrameStamp(mStamp);

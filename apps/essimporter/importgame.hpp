@@ -2,19 +2,15 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Weather data
-struct GAME
-{
-    struct GMDT
-    {
+struct GAME {
+    struct GMDT {
         char mCellName[64]{};
         std::int32_t mFogColour{ 0 };
         float mFogDensity{ 0.f };

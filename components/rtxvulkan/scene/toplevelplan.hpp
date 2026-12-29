@@ -5,8 +5,7 @@
 
 #include <components/rtx/scene/sceneorigin.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Whether a placement leaves the top level as it stands, updates it or builds it whole**: the rule alone, over
 /// counts its owner keeps, with no structure and no device, so each case of it is a row of a test.
 ///
@@ -15,12 +14,10 @@ namespace Rtx
 /// row was written since, nothing was refit and the frame is about the same origin. Recorded again, it is
 /// **updated** where only the instances' places moved, which keeps every instance and its place in the packing,
 /// and **built** whole where its shape did or the structure was made anew, which an update cannot start from.
-class TopLevelPlan
-{
+class TopLevelPlan {
 public:
     /// What a top level is recorded over.
-    struct Recorded
-    {
+    struct Recorded {
         /// The rows' writes so far (`SlotTable::getWrites`).
         std::uint64_t mWrites = 0;
 
@@ -33,8 +30,7 @@ public:
         std::uint32_t mPlaced = 0;
     };
 
-    enum class Mode : std::uint8_t
-    {
+    enum class Mode : std::uint8_t {
         Update,
         Build,
     };

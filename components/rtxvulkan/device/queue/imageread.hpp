@@ -11,8 +11,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class CommandPool;
 class GrowableBuffer;

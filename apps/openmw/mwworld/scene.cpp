@@ -82,8 +82,7 @@
 #include "store.hpp"
 #include "worldimp.hpp"
 
-namespace
-{
+namespace {
 using MWWorld::RotationOrder;
 
 osg::Quat makeActorOsgQuat(const ESM::Position& position) {
@@ -251,8 +250,7 @@ void addObject(
     }
 }
 
-struct InsertVisitor
-{
+struct InsertVisitor {
     MWWorld::CellStore& mCell;
     Loading::Listener* mLoadingListener;
 
@@ -347,8 +345,7 @@ void sortCellsToLoad(
 }
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 void Scene::removeFromPagedRefs(const Ptr& ptr) {
     ESM::RefNum refnum = ptr.getCellRef().getRefNum();
     if (refnum.hasContentFile() && removeFromSorted(refnum, mPagedRefs)) {
@@ -1134,10 +1131,8 @@ bool Scene::isCellActive(const CellStore& cell) {
     return std::ranges::find(mActiveCells, &cell) != mActiveCells.end();
 }
 
-namespace
-{
-class PreloadMeshItem : public SceneUtil::WorkItem
-{
+namespace {
+class PreloadMeshItem : public SceneUtil::WorkItem {
 public:
     explicit PreloadMeshItem(VFS::Path::NormalizedView mesh, Resource::SceneManager* sceneManager)
         : mMesh(mesh)
@@ -1367,10 +1362,8 @@ void Scene::reloadTerrain() {
     mPreloader->setTerrainPreloadPositions({});
 }
 
-namespace
-{
-struct ListFastTravelDestinationsVisitor
-{
+namespace {
+struct ListFastTravelDestinationsVisitor {
     ListFastTravelDestinationsVisitor(float preloadDist, const osg::Vec3f& playerPos)
         : mPreloadDist(preloadDist)
         , mPlayerPos(playerPos) {}

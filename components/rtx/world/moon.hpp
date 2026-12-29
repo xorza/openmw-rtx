@@ -12,11 +12,9 @@
 #include <components/rtx/shaders/sky.h>
 #include <components/sky/moonstate.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which of the two moons over Vvardenfell.
-enum class Moon
-{
+enum class Moon {
     Masser,
     Secunda,
 
@@ -38,8 +36,7 @@ inline constexpr std::size_t sMoonCount = indexOf(Moon::Count);
 /// Where a moon stands, how big it is, and how much of it the sun has — a disc rather than a
 /// body, found by a ray that reaches nothing: a direction, an angular size, and the two axes
 /// its face is painted along.
-struct MoonPlacement
-{
+struct MoonPlacement {
     /// Unit vector toward the moon.
     osg::Vec3f mDirection;
 
@@ -98,8 +95,7 @@ inline const osg::Vec3f sShippedSecundaFace(0.04356f, 0.03686f, 0.02912f);
 /// One painted face, in a scene's texture table, held through the list `addMoonFaces` fills rather
 /// than named by a material (the disc is drawn by a ray that reached nothing, and a slot nothing
 /// holds is freed), with how wide it is drawn and what it averages, fixed for the run.
-struct MoonFace
-{
+struct MoonFace {
     TextureIndex mSlot = sNoRow;
 
     /// `moonAngularRadius` of the moon's `Moons_<name>_Size`, in radians.
@@ -111,8 +107,7 @@ struct MoonFace
 };
 
 /// Both moons' faces, indexed by `Moon`.
-struct MoonFaces
-{
+struct MoonFaces {
     std::array<MoonFace, sMoonCount> mFaces{ MoonFace{ .mMean = sShippedMasserFace },
         MoonFace{ .mMean = sShippedSecundaFace } };
 

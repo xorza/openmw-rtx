@@ -11,10 +11,8 @@
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPLIT_BLEND_BINDINGS> sBindings{
     computeBinding(Shaders::SPLIT_BLEND_BIND_LIGHT, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
     computeBinding(Shaders::SPLIT_BLEND_BIND_COMPOSED, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),

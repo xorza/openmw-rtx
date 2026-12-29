@@ -1,11 +1,9 @@
 #pragma once
 
-namespace MWRender
-{
+namespace MWRender {
 
 /// Defines the render bin numbers used in the OpenMW scene graph. The bin with the lowest number is rendered first.
-enum RenderBins
-{
+enum RenderBins {
     RenderBin_Sky = -1,
     RenderBin_Default = 0, // osg::StateSet::OPAQUE_BIN
     RenderBin_OpaqueResolve = 9,

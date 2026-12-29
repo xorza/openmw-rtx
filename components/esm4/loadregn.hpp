@@ -39,50 +39,34 @@
 
 #include "cellcommon.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Region
-{
-    enum RegionDataOverride : std::uint8_t
-    {
-        RDAT_NoOverride = 0x00,
-        RDAT_Override = 0x01
-    };
+struct Region {
+    enum RegionDataOverride : std::uint8_t { RDAT_NoOverride = 0x00, RDAT_Override = 0x01 };
 
-    enum RegionSoundFlags
-    {
-        RDSD_Pleasant = 0x01,
-        RDSD_Cloudy = 0x02,
-        RDSD_Rainy = 0x04,
-        RDSD_Snowy = 0x08
-    };
+    enum RegionSoundFlags { RDSD_Pleasant = 0x01, RDSD_Cloudy = 0x02, RDSD_Rainy = 0x04, RDSD_Snowy = 0x08 };
 
-    struct RegionData
-    {
+    struct RegionData {
         ESM::RegionDataType mType = ESM::RegionDataType::None;
         RegionDataOverride mFlag = RDAT_NoOverride;
         std::uint8_t mPriority = 0;
         std::uint16_t mUnknown = 0;
     };
 
-    struct RegionPoint
-    {
+    struct RegionPoint {
         float mX{};
         float mY{};
     };
 
     // FIXME: Purpose still unclear. Map names use the areas, but not sounds?
-    struct RegionArea
-    {
+    struct RegionArea {
         std::uint32_t mEdgeFalloff = 0;
         std::vector<RegionPoint> mPoints;
     };
 
-    struct RegionSound
-    {
+    struct RegionSound {
         ESM::FormId mSoundId;
         std::uint32_t mFlags = 0;
         float mChance = 0.f; // seems unused for loops

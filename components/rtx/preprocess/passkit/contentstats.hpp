@@ -7,11 +7,9 @@
 #include "contentpass.hpp"
 #include "texelreads.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What one pass cost, over however many times it was asked.
-struct PassStats
-{
+struct PassStats {
     /// How often it was asked, and how many of those its cache answered: nought where the cache
     /// holds nothing for the pass (`ContentCache::holds`), as the two key figures below are.
     std::uint32_t mAsked = 0;
@@ -31,8 +29,7 @@ struct PassStats
 };
 
 /// What every pass cost, by pass.
-struct ContentStats
-{
+struct ContentStats {
     std::array<PassStats, sContentPassCount> mPasses{};
     TexelReads mTexelReads{};
 
@@ -55,8 +52,7 @@ struct ContentStats
 /// adopted, the threads that make chains again (`TextureHands`), the loading screen's
 /// (`ContentPreparation`), and the loaders that first read a file (`ImageDerivation`). Apart, because only the
 /// first is a frame's time.
-struct Preprocessed
-{
+struct Preprocessed {
     ContentStats mOnFrame;
     ContentStats mOffFrame{};
     ContentStats mPrepared{};

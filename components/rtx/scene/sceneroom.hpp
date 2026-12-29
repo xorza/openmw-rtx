@@ -4,14 +4,12 @@
 
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a scene's tables are made with room for before one grows, which makes the table again on
 /// the frame that needs it and rewrites it whole: the backend's on the device, and the scene's own
 /// rows on the host (`SceneDesc`), so both grow at the same points. A picture's scene is opened at
 /// what it holds, nought, since a doll grows by a piece of armour and not by a town.
-struct SceneRoom
-{
+struct SceneRoom {
     /// Placement slots: the top level, its rows and the instance rows.
     std::uint32_t mPlacements = 0;
 

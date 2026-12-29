@@ -16,8 +16,7 @@
 class QObject;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 ModifierSetting::ModifierSetting(
     Category* parent,
     QMutex* mutex,

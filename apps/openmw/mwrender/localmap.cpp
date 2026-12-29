@@ -49,8 +49,7 @@
 #include "renderer.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 float square(float val) {
     return val * val;
 }
@@ -65,8 +64,7 @@ std::pair<std::int32_t, std::int32_t> divideIntoSegments(const osg::BoundingBox&
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<DepthRange>& land) {
     // Upstream's numbers, whatever the sphere is: a scene with nothing in it has no better answer.
     DepthRange range{ .mMin = scene.center().z() - scene.radius(), .mMax = scene.center().z() + scene.radius() };
@@ -312,8 +310,7 @@ void LocalMap::requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& se
     }
 }
 
-namespace
-{
+namespace {
 osg::Vec2f getNorthVector(const MWWorld::CellStore* cell) {
     MWWorld::ConstPtr northmarker = cell->searchConst(ESM::RefId::stringRefId("northmarker"));
 

@@ -3,13 +3,11 @@
 #include <osg/GLExtensions>
 #include <osg/GraphicsThread>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 bool glExtensionsReady();
 osg::GLExtensions& getGLExtensions();
 
-class GetGLExtensionsOperation : public osg::GraphicsOperation
-{
+class GetGLExtensionsOperation : public osg::GraphicsOperation {
 public:
     GetGLExtensionsOperation();
 

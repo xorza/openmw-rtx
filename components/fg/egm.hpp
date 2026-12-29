@@ -32,11 +32,9 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Fg
-{
+namespace Fg {
 // A FaceGen EGM file (FREGM002). Morph modes of a statistical face model.
-struct Egm
-{
+struct Egm {
     std::size_t mNumVertices = 0;
     std::uint32_t mGeometryBasisVersion = 0;
     std::vector<std::vector<osg::Vec3f>> mSymMorphModes; // Should be 50

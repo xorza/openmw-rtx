@@ -8,8 +8,7 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether every component of `value` is a finite number.
 inline bool isFinite(const osg::Vec2f& value) {
     return std::isfinite(value.x()) && std::isfinite(value.y());

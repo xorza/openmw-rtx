@@ -17,16 +17,13 @@
 #include "statstate.hpp"
 #include "timestamp.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
-struct CreatureStats
-{
-    struct CorprusStats
-    {
+struct CreatureStats {
+    struct CorprusStats {
         std::array<std::int32_t, Attribute::Length> mWorsenings;
         TimeStamp mNextWorsening;
     };
@@ -49,8 +46,7 @@ struct CreatureStats
     std::int32_t mGoldPool{};
     std::int32_t mActorId{};
 
-    enum Flags
-    {
+    enum Flags {
         Dead = 0x0001,
         DeathAnimationFinished = 0x0002,
         Died = 0x0004,

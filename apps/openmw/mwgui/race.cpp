@@ -25,16 +25,14 @@
 
 #include "tooltips.hpp"
 
-namespace
-{
+namespace {
 bool sortRaces(const std::pair<ESM::RefId, std::string>& left, const std::pair<ESM::RefId, std::string>& right) {
     return left.second.compare(right.second) < 0;
 }
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 RaceDialog::RaceDialog()
     : WindowModal("openmw_chargen_race.layout") {

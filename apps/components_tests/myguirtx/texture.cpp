@@ -12,10 +12,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/myguirtx/texture.hpp>
 
-namespace MyGUIRtx
-{
-namespace
-{
+namespace MyGUIRtx {
+namespace {
 /// **A texture of a size the renderer refused is locked, filled and unlocked, and draws as
 /// nothing**: a font's atlas past the device's side, which MyGUI makes with `createManual`
 /// and fills whole. Each lock hands out the surface's bytes at the format's width, and

@@ -36,8 +36,7 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 Session::Session(SessionRequest request)
     : mRequest(std::move(request))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }

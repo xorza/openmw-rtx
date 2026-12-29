@@ -5,8 +5,7 @@
 #include <format>
 #include <utility>
 
-namespace Rtx
-{
+namespace Rtx {
 PipelineTally::PipelineTally(const std::chrono::steady_clock::time_point start, const std::uint64_t scratchFreeBytes)
     : mScratchFreeBytes(scratchFreeBytes)
     , mStart(start) {}

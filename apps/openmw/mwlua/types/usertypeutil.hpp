@@ -10,11 +10,9 @@
 
 #include "modelproperty.hpp"
 
-namespace MWLua::Types
-{
+namespace MWLua::Types {
 template <class Type, class M>
-struct Getter
-{
+struct Getter {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec) -> const M& { return accessor(rec); };
@@ -22,8 +20,7 @@ struct Getter
 };
 
 template <class Type>
-struct Getter<Type, ESM::Path>
-{
+struct Getter<Type, ESM::Path> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec) -> std::string_view { return accessor(rec).getOriginal(); };
@@ -31,8 +28,7 @@ struct Getter<Type, ESM::Path>
 };
 
 template <class Type, class M>
-struct Setter
-{
+struct Setter {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec, const M& value) { accessor(rec) = value; };
@@ -40,8 +36,7 @@ struct Setter
 };
 
 template <class Type>
-struct Setter<Type, ESM::RefId>
-{
+struct Setter<Type, ESM::RefId> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec, std::optional<std::string_view> value) {
@@ -51,8 +46,7 @@ struct Setter<Type, ESM::RefId>
 };
 
 template <class Type>
-struct Setter<Type, std::string>
-{
+struct Setter<Type, std::string> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec, std::string_view value) { accessor(rec) = value; };
@@ -60,8 +54,7 @@ struct Setter<Type, std::string>
 };
 
 template <class Type, std::floating_point Float>
-struct Setter<Type, Float>
-{
+struct Setter<Type, Float> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec, Misc::FiniteValue<Float> value) { accessor(rec) = value; };
@@ -69,8 +62,7 @@ struct Setter<Type, Float>
 };
 
 template <class Type>
-struct Setter<Type, ESM::Path>
-{
+struct Setter<Type, ESM::Path> {
     template <class Accessor>
     auto operator()(Accessor&& accessor) const {
         return [=](Type& rec, std::string_view value) { accessor(rec) = value; };
@@ -78,8 +70,7 @@ struct Setter<Type, ESM::Path>
 };
 
 template <class T>
-struct RecordType
-{
+struct RecordType {
     using Record = T;
     constexpr static bool isMutable = false;
 
@@ -91,8 +82,7 @@ struct RecordType
 };
 
 template <class T>
-struct RecordType<MutableRecord<T>>
-{
+struct RecordType<MutableRecord<T>> {
     using Record = T;
     constexpr static bool isMutable = true;
 

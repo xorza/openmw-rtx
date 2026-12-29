@@ -3,27 +3,21 @@
 #include <cstdint>
 #include <string>
 
-namespace Compiler
-{
+namespace Compiler {
 struct TokenLoc;
 
 /// \brief Error handling
 ///
 /// This class collects errors and provides an interface for reporting them to the user.
 
-class ErrorHandler
-{
+class ErrorHandler {
     std::int32_t mWarnings = 0;
     std::int32_t mErrors = 0;
     std::int32_t mWarningsMode = 1;
     bool mDowngradeErrors = false;
 
 protected:
-    enum Type
-    {
-        WarningMessage,
-        ErrorMessage
-    };
+    enum Type { WarningMessage, ErrorMessage };
 
 private:
     // mutators
@@ -69,8 +63,7 @@ public:
     void downgradeErrors(bool downgrade);
 };
 
-class ErrorDowngrade
-{
+class ErrorDowngrade {
     ErrorHandler& mHandler;
 
     /// not implemented

@@ -16,26 +16,22 @@
 #include <components/sky/moonstate.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 class SceneManager;
 } // namespace Resource
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Weather;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 struct MoonUpdater;
 class SunUpdater;
 class SunFlashCallback;
 class SunGlareCallback;
 
-struct WeatherResult
-{
+struct WeatherResult {
     VFS::Path::NormalizedView mCloudTexture;
     VFS::Path::NormalizedView mNextCloudTexture;
 
@@ -88,8 +84,7 @@ struct WeatherResult
 
 using MoonState = Sky::MoonState;
 
-class OcclusionCallback
-{
+class OcclusionCallback {
 public:
     OcclusionCallback(osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
 
@@ -103,8 +98,7 @@ private:
     std::map<osg::observer_ptr<osg::Camera>, float> mLastRatio;
 };
 
-class AtmosphereUpdater : public SceneUtil::StateSetUpdater
-{
+class AtmosphereUpdater : public SceneUtil::StateSetUpdater {
 public:
     void setEmissionColor(const osg::Vec4f& emissionColor);
 
@@ -116,8 +110,7 @@ private:
     osg::Vec4f mEmissionColor;
 };
 
-class AtmosphereNightUpdater : public SceneUtil::StateSetUpdater
-{
+class AtmosphereNightUpdater : public SceneUtil::StateSetUpdater {
 public:
     explicit AtmosphereNightUpdater(Resource::ImageManager* imageManager);
 
@@ -133,8 +126,7 @@ private:
     osg::ref_ptr<osg::Texture2D> mTexture;
 };
 
-class CloudUpdater : public SceneUtil::StateSetUpdater
-{
+class CloudUpdater : public SceneUtil::StateSetUpdater {
 public:
     CloudUpdater();
 
@@ -157,8 +149,7 @@ private:
 
 /// Transform that removes the eyepoint of the modelview matrix,
 /// i.e. its children are positioned relative to the camera.
-class CameraRelativeTransform : public osg::Transform
-{
+class CameraRelativeTransform : public osg::Transform {
 public:
     CameraRelativeTransform();
 
@@ -184,8 +175,7 @@ private:
 /// @note Meant to be used on a node that is child of a CameraRelativeTransform.
 /// The current view point must be retrieved by the CameraRelativeTransform since we can't get it anymore once we
 /// are in camera-relative space.
-class UnderwaterSwitchCallback : public SceneUtil::NodeCallback<UnderwaterSwitchCallback>
-{
+class UnderwaterSwitchCallback : public SceneUtil::NodeCallback<UnderwaterSwitchCallback> {
 public:
     explicit UnderwaterSwitchCallback(CameraRelativeTransform* cameraRelativeTransform);
     bool isUnderwater();
@@ -202,8 +192,7 @@ private:
 };
 
 /// A base class for the sun and moons.
-class CelestialBody
-{
+class CelestialBody {
 public:
     CelestialBody(osg::Group* parentNode, float scaleFactor, std::int32_t numUvSets, std::uint32_t visibleMask = ~0u);
 
@@ -220,8 +209,7 @@ protected:
     osg::ref_ptr<osg::Geometry> mGeom;
 };
 
-class Sun : public CelestialBody
-{
+class Sun : public CelestialBody {
 public:
     Sun(osg::Group* parentNode, Resource::SceneManager& sceneManager);
 
@@ -256,14 +244,9 @@ private:
     osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryTotalPixels;
 };
 
-class Moon : public CelestialBody
-{
+class Moon : public CelestialBody {
 public:
-    enum Type
-    {
-        Type_Masser = 0,
-        Type_Secunda
-    };
+    enum Type { Type_Masser = 0, Type_Secunda };
 
     Moon(osg::Group* parentNode, Resource::SceneManager& sceneManager, float scaleFactor, Type type);
 
@@ -284,14 +267,12 @@ private:
     void setPhase(const MoonState::Phase& phase);
 };
 
-class RainCounter : public osgParticle::ConstantRateCounter
-{
+class RainCounter : public osgParticle::ConstantRateCounter {
 public:
     std::int32_t numParticlesToCreate(double dt) const override;
 };
 
-class RainShooter : public osgParticle::Shooter
-{
+class RainShooter : public osgParticle::Shooter {
 public:
     RainShooter();
 
@@ -309,15 +290,9 @@ private:
     float mAngle = 0.f;
 };
 
-class ModVertexAlphaVisitor : public osg::NodeVisitor
-{
+class ModVertexAlphaVisitor : public osg::NodeVisitor {
 public:
-    enum MeshType
-    {
-        Atmosphere,
-        Stars,
-        Clouds
-    };
+    enum MeshType { Atmosphere, Stars, Clouds };
 
     explicit ModVertexAlphaVisitor(MeshType type);
 

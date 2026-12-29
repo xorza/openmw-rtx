@@ -41,17 +41,13 @@
 #include "tagbase.hpp"
 #include "worldspacewidget.hpp"
 
-namespace osg
-{
+namespace osg {
 class NodeVisitor;
 }
 
-namespace CSVRender
-{
-namespace
-{
-class PathgridNodeCallback : public osg::NodeCallback
-{
+namespace CSVRender {
+namespace {
+class PathgridNodeCallback : public osg::NodeCallback {
 public:
     void operator()(osg::Node* node, osg::NodeVisitor* nv) override {
         auto* tag = static_cast<PathgridTag*>(node->getUserData());

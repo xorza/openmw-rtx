@@ -48,10 +48,8 @@
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Two by two RGBA8, as a file would arrive.
 osg::ref_ptr<osg::Image> makeImage(const std::array<std::uint8_t, 16>& bytes, const char* name) {
     return Testing::makeImageOf(name, 2, 2, GL_RGBA, bytes);
@@ -101,8 +99,7 @@ ChainScratch heldBy(const ContentPreprocessor& content) {
 /// · 4 · 12 = 3072`, and a normal map reads through none: its ring is eight rows of each level at sixteen bytes
 /// a texel, `8 · (32 + 16 + 8 + 4 + 2 + 1) · 16 = 8064`.
 TEST(RtxContentPreprocessorTest, aChainsScratchIsPredictedOffItsHeaderAndGrowsToNoMore) {
-    struct Case
-    {
+    struct Case {
         osg::ref_ptr<osg::Image> mImage;
         TextureEncoding mEncoding;
         std::size_t mTexels;
@@ -608,8 +605,7 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
     ContentStore::Digest digest(sContentPasses.name(ContentPassId::Shape), ShapePass::sVersion);
     ShapePass::digest(input, digest);
 
-    struct Misfit
-    {
+    struct Misfit {
         std::string_view mName;
         std::vector<std::uint32_t> mKept;
         std::vector<osg::Vec3f> mNormals;
@@ -925,8 +921,7 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
         pass.digest(input, digest);
     }
 
-    struct Misfit
-    {
+    struct Misfit {
         std::string_view mName;
         ChainForm mForm;
         std::size_t mBytes;

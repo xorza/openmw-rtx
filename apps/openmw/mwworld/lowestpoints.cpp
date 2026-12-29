@@ -4,8 +4,7 @@
 #include <limits>
 #include <utility>
 
-namespace MWWorld
-{
+namespace MWWorld {
 void LowestPoints::set(const MWPhysics::Object* object, float z) {
     if (std::isnan(z)) {
         remove(object);

@@ -9,13 +9,10 @@
 
 #include <components/esm/refid.hpp>
 
-namespace CSMWorld
-{
-class UniversalId
-{
+namespace CSMWorld {
+class UniversalId {
 public:
-    enum Class
-    {
+    enum Class {
         Class_None = 0,
         Class_Record = 1,
         Class_RefRecord = 2, // referenceable record
@@ -29,8 +26,7 @@ public:
         Class_ResourceList = 256
     };
 
-    enum ArgumentType
-    {
+    enum ArgumentType {
         ArgumentType_None,
         ArgumentType_Id,
         ArgumentType_Index,
@@ -39,8 +35,7 @@ public:
 
     /// \note A record list type must always be immediately followed by the matching
     /// record type, if this type is of class SubRecord or Record.
-    enum Type
-    {
+    enum Type {
         Type_None = 0,
         Type_Globals,
         Type_Global,
@@ -143,10 +138,7 @@ public:
         Type_RunLog
     };
 
-    enum
-    {
-        NumberOfTypes = Type_RunLog + 1
-    };
+    enum { NumberOfTypes = Type_RunLog + 1 };
 
     // An id converts from the string or the type that names it.
     // NOLINTNEXTLINE(google-explicit-constructor)

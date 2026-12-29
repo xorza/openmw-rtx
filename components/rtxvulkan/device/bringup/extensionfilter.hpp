@@ -5,8 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The names in `requested` that `offered` holds, kept in `requested`'s order. The device's own
 /// extension list, never the renderer's optional-extension list: NGX asks for names that list
 /// does not know.

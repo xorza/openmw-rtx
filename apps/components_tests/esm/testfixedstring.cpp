@@ -5,8 +5,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
 
-namespace
-{
+namespace {
 TEST(EsmFixedString, operator__eq_ne) {
     {
         SCOPED_TRACE("asdc == asdc");

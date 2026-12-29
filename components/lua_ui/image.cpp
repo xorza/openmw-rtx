@@ -7,8 +7,7 @@
 
 #include "resources.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 void LuaTileRect::_setAlign(const MyGUI::IntSize& /*oldSize*/) {
     const std::int32_t width = std::max(0, mCroppedParent->getWidth() - mPadding.mLeft - mPadding.mRight);
     const std::int32_t height = std::max(0, mCroppedParent->getHeight() - mPadding.mTop - mPadding.mBottom);

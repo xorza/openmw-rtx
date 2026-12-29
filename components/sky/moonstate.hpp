@@ -2,18 +2,15 @@
 
 #include <cstdint>
 
-namespace Sky
-{
+namespace Sky {
 /// Where a moon stands and how much of it is lit, at one moment. `MWWorld::MoonModel` computes
 /// it and both renderers read it, which is why it is here rather than beside either.
-struct MoonState
-{
+struct MoonState {
     /// **The order is the game's own and two things depend on it.** It is the order the eight
     /// `tx_masser_*` faces are listed in and, the steps being even, an angle: a phase is
     /// `index * 45 degrees` round the cycle, zero at full and 180 at new, so the lit share of the disc
     /// is `(1 + cos) / 2`. The limb that keeps the light is the one toward the sun.
-    enum class Phase
-    {
+    enum class Phase {
         Full,
         WaningGibbous,
         ThirdQuarter,

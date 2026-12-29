@@ -11,10 +11,8 @@
 
 #include "uvdensity.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `count` more elements at the end of `values`, as a run starting where it was.
 template <class T>
 std::span<T> grow(std::vector<T>& values, const std::uint32_t count) {

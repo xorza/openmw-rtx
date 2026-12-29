@@ -23,8 +23,7 @@
 #include "renderer.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 CharacterPreview::CharacterPreview(
     Renderer& renderer,
@@ -263,8 +262,7 @@ void RaceSelectionPreview::setPrototype(const ESM::NPC& proto) {
 
 // On the subtree, because the head is only posed once the keyframe controllers under it have run, and the
 // view's own update is the only traversal that runs them
-class UpdateCameraCallback : public SceneUtil::NodeCallback<UpdateCameraCallback>
-{
+class UpdateCameraCallback : public SceneUtil::NodeCallback<UpdateCameraCallback> {
 public:
     UpdateCameraCallback(
         OffscreenView& view,

@@ -23,23 +23,19 @@
 #include "renderer.hpp"
 #include "rendermode.hpp"
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class OSGTexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Geometry;
 class FrameBufferObject;
@@ -47,30 +43,25 @@ class Group;
 class Texture2D;
 } // namespace osg
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class AsyncScreenCaptureOperation;
 class LightManager;
 class SelectDepthFormatOperation;
 
-namespace Color
-{
+namespace Color {
 class SelectColorFormatOperation;
 }
 } // namespace SceneUtil
 
-namespace Stereo
-{
+namespace Stereo {
 class Manager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class CopyFramebufferToTextureCallback;
 class GlWindow;
 class FrameCapture;
@@ -86,8 +77,7 @@ class GlMapOverlay;
 /// renderer do this correctly" answerable by comparison. Its picture is upstream's but for the
 /// changes `.notes/UPSTREAM.md` records: four the ray tracer needs, the frame shown scaled into the window
 /// (`applyPresentation`), and the gamma its canvas applies in its last draw.
-class GlRenderer final : public Renderer
-{
+class GlRenderer final : public Renderer {
 public:
     explicit GlRenderer(const RendererSpec& spec);
     ~GlRenderer() override;

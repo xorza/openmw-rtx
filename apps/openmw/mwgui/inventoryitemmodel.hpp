@@ -5,11 +5,9 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class InventoryItemModel : public ItemModel
-{
+class InventoryItemModel : public ItemModel {
 public:
     explicit InventoryItemModel(const MWWorld::Ptr& actor);
 

@@ -10,38 +10,32 @@
 
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 template <typename ESXRecordT>
 struct Record;
 
-struct ColumnBase
-{
-    enum TableEditModes
-    {
+struct ColumnBase {
+    enum TableEditModes {
         TableEdit_None, // no editing
         TableEdit_Full, // edit cells and add/remove rows
         TableEdit_FixedRows // edit cells only
     };
 
-    enum Roles
-    {
+    enum Roles {
         Role_Flags = Qt::UserRole,
         Role_Display = Qt::UserRole + 1,
         Role_ColumnId = Qt::UserRole + 2,
         Role_RecordTypes = Qt::UserRole + 3
     };
 
-    enum Flags
-    {
+    enum Flags {
         Flag_Table = 1, // column should be displayed in table view
         Flag_Dialogue = 2, // column should be displayed in dialogue view
         Flag_Dialogue_List = 4, // column should be diaplyed in dialogue view
         Flag_Dialogue_Refresh = 8 // refresh dialogue view if this column is modified
     };
 
-    enum Display
-    {
+    enum Display {
         Display_None, // Do not use
         Display_String,
         Display_LongString,
@@ -181,8 +175,7 @@ struct ColumnBase
     static bool isScript(Display display);
 };
 
-class NestableColumn : public ColumnBase
-{
+class NestableColumn : public ColumnBase {
     std::vector<NestableColumn*> mNestedColumns;
 
 public:
@@ -207,8 +200,7 @@ public:
 };
 
 template <typename ESXRecordT>
-struct Column : public NestableColumn
-{
+struct Column : public NestableColumn {
     Column(std::int32_t columnId, Display displayType, std::int32_t flags = Flag_Table | Flag_Dialogue)
         : NestableColumn(columnId, displayType, flags) {}
 
@@ -220,8 +212,7 @@ struct Column : public NestableColumn
 };
 
 template <typename ESXRecordT>
-struct NestedParentColumn : public Column<ESXRecordT>
-{
+struct NestedParentColumn : public Column<ESXRecordT> {
     explicit NestedParentColumn(std::int32_t id, std::int32_t flags = ColumnBase::Flag_Dialogue, bool fixedRows = false)
         : Column<ESXRecordT>(id, ColumnBase::Display_NestedHeader, flags)
         , mFixedRows(fixedRows) {}
@@ -245,8 +236,7 @@ private:
     bool mFixedRows;
 };
 
-struct NestedChildColumn : public NestableColumn
-{
+struct NestedChildColumn : public NestableColumn {
     NestedChildColumn(
         std::int32_t id,
         Display display,

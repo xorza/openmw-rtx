@@ -8,13 +8,11 @@
 
 #include "surfacedescription.hpp"
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct Shading;
 struct ThreadContent;
 
@@ -22,8 +20,7 @@ struct ThreadContent;
 /// scene is. Everything here points into the state sets it was read from, so a reading is good
 /// for as long as the model that carries them stands. **No key**: the frame keys a reading as
 /// it adopts it, off the chain `chainOf` kept beside it, with the walk's own `ChainKeys`.
-struct MaterialReading
-{
+struct MaterialReading {
     /// What the content said, or nothing where nothing did.
     std::optional<SurfaceDescription> mDescribed{};
 

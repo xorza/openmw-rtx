@@ -27,10 +27,8 @@
 #include <components/widgets/fontusers.hpp>
 #include <components/widgets/trackedtext.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 MyGUI::TextBox* makeText(std::string_view font, std::int32_t top) {
     auto* const text = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
         "SandText", MyGUI::IntCoord(10, top, 300, 30), MyGUI::Align::Default, "Windows"

@@ -9,8 +9,7 @@
 #include <components/resource/objectcache.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 
 LandManager::LandManager(std::int32_t loadFlags)
     : GenericResourceManager<ESM::ExteriorCellLocation, std::shared_ptr<const ESMTerrain::LandObject>>(

@@ -16,8 +16,7 @@
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// Every texture the GUI draws with, addressed by slot — a font atlas, a skin sheet, a map, a
@@ -27,8 +26,7 @@ class Device;
 /// copies ordered, and waiting for them finished would wait for the whole traced frame;
 /// `finish` is the exception. A texture rests in `VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL`
 /// between the calls here, which is why device-command writes go through `writeWith`.
-class GuiTextures
-{
+class GuiTextures {
 public:
     explicit GuiTextures(const Device& device);
 
@@ -121,8 +119,7 @@ private:
     /// submit that carried the copy into it (not a count of frames, because the batch rides
     /// whatever submits next). Nought where nothing was asked: a value the timeline has always
     /// passed and no submit ever signals.
-    struct Copy
-    {
+    struct Copy {
         static constexpr std::uint64_t sNever = 0;
 
         GrowableBuffer mBuffer;
@@ -131,8 +128,7 @@ private:
 
     /// A slot: its texture, empty where the slot is free and `mFree` lists it, what the texture holds, and the
     /// read-back buffer a copy asked of its tenant lands in.
-    struct Entry
-    {
+    struct Entry {
         Image mImage;
         AlphaForm mForm = AlphaForm::Straight;
         Copy mCopy;

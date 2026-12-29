@@ -7,14 +7,12 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct Door
-{
+struct Door {
     constexpr static RecNameInts sRecordId = REC_DOOR;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

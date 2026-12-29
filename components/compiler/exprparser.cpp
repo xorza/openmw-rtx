@@ -23,8 +23,7 @@
 #include "scanner.hpp"
 #include "stringparser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 std::int32_t ExprParser::getPriority(char op) {
     switch (op) {
         case '(':

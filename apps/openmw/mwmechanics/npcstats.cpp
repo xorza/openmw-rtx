@@ -145,8 +145,7 @@ void MWMechanics::NpcStats::setFactionReputation(const ESM::RefId& faction, std:
     mFactionReputation[faction] = value;
 }
 
-namespace
-{
+namespace {
 float getTypeFactor(ESM::RefId id, const ESM::Class& npcClass) {
     const auto& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
     for (const auto& skill : npcClass.mData.mMinorSkills) {

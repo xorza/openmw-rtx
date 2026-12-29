@@ -15,13 +15,11 @@
 #include <components/misc/result.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 
 /// What a header holds of its file's image: its size, its format and its levels' layout, with no texel.
-struct HeaderShape
-{
+struct HeaderShape {
     std::int32_t mWidth = 0;
     std::int32_t mHeight = 0;
     std::int32_t mDepth = 0;
@@ -41,8 +39,7 @@ HeaderShape shapeOf(const osg::Image& image);
 
 /// Why a header's texels were not handed over: the file is content, which a player replaces and a disk loses
 /// while the game runs.
-enum class TexelsUnread : std::uint8_t
-{
+enum class TexelsUnread : std::uint8_t {
     /// The manager could not read the file again, and answered its warning image.
     Unreadable,
 
@@ -56,8 +53,7 @@ enum class TexelsUnread : std::uint8_t
 /// `docs/architecture.md`, "A model holds a texture's header, not its texels"). The texels are its manager's to
 /// read again (`texelsOf`), the handle's server as an asset handle names it. Asked of only while its manager
 /// lives, which the resource system that owns both sees to.
-class ImageHeader final : public osg::Image
-{
+class ImageHeader final : public osg::Image {
 public:
     /// The header of the file `fileName`, of `shape`, whose texels `source` reads again, carrying what its
     /// manager's deriver made of them (`HeaderDeriver`).
@@ -106,8 +102,7 @@ private:
 };
 
 /// A header a deriver knew with no read of its file: its shape, and what was derived of it.
-struct HeaderFound
-{
+struct HeaderFound {
     HeaderShape mShape;
     osg::ref_ptr<const osg::Referenced> mDerived;
 };
@@ -115,8 +110,7 @@ struct HeaderFound
 /// What a deriver answers of a file before it is read: the header it knows, or none; and the file's stamp as it
 /// stood before the read, which a derivation is filed under (`HeaderDeriver::derive`), or none where what is
 /// derived of this read is filed under nothing.
-struct HeaderLookup
-{
+struct HeaderLookup {
     std::optional<HeaderFound> mFound;
     std::optional<std::uint64_t> mStamp;
 };
@@ -126,13 +120,11 @@ struct HeaderLookup
 /// file again for it, as OpenSceneGraph hooks every read through its registry's `ReadFileCallback`. **Asked first
 /// for what it knows of the file unread**, as Git's index answers a file whose stat stands, so a session whose
 /// files stood as they were reads none of them for a header. Asked from every loader's thread at once.
-class HeaderDeriver
-{
+class HeaderDeriver {
 public:
     /// A file read after `find` answered it unknown: its path, its stamp as `find` answered it, its header's
     /// shape and its texels.
-    struct Read
-    {
+    struct Read {
         VFS::Path::NormalizedView mPath;
         std::optional<std::uint64_t> mStamp;
         const HeaderShape& mShape;

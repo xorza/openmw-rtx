@@ -39,24 +39,20 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class GroundcoverStore;
 } // namespace MWWorld
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class UnrefQueue;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 struct SceneFrame;
 class TracedGroundcover;
 
@@ -64,8 +60,7 @@ class TracedGroundcover;
 /// and "trace it". Nothing here touches a window, an event, the interface or a benchmark. The maps live
 /// across frames, which makes the mirror incremental: the same crate met again resolves to the mesh
 /// already uploaded, and a cell that left gives its slots back on the frame the sweep misses it.
-class WorldMirror
-{
+class WorldMirror {
 public:
     /// @param store the process's content store, or null for none: the frame's walks reach its
     ///        memory alone, and the cell reader its files too.

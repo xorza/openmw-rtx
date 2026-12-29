@@ -10,21 +10,17 @@
 #include "movement.hpp"
 #include "typedaipackage.hpp"
 
-namespace ESM
-{
-namespace AiSequence
-{
+namespace ESM {
+namespace AiSequence {
 struct AiCombat;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class Action;
 
 /// \brief This class holds the variables AiCombat needs which are deleted if the package becomes inactive.
-struct AiCombatStorage : AiTemporaryBase
-{
+struct AiCombatStorage : AiTemporaryBase {
     float mAttackCooldown = 0.0f;
     AiReactionTimer mReaction;
     float mTimerCombatMove = 0.0f;
@@ -42,13 +38,7 @@ struct AiCombatStorage : AiTemporaryBase
     ESM::Position mShortcutFailPos;
     MWMechanics::Movement mMovement;
 
-    enum FleeState
-    {
-        FleeState_None,
-        FleeState_Idle,
-        FleeState_RunBlindly,
-        FleeState_RunToDestination
-    };
+    enum FleeState { FleeState_None, FleeState_Idle, FleeState_RunBlindly, FleeState_RunToDestination };
 
     FleeState mFleeState = FleeState_None;
     bool mLOS = false;
@@ -85,8 +75,7 @@ struct AiCombatStorage : AiTemporaryBase
 };
 
 /// \brief Causes the actor to fight another actor
-class AiCombat final : public TypedAiPackage<AiCombat>
-{
+class AiCombat final : public TypedAiPackage<AiCombat> {
 public:
     /// Constructor
     /** \param actor Actor to fight **/

@@ -10,15 +10,13 @@
 /// **What the crash matrix knows of the system it runs on**: how each system names the crashes the
 /// modes raise, and the modes only one system has, in `crashtestsposix.cpp` and
 /// `crashtestswin32.cpp`.
-namespace CrashTests
-{
+namespace CrashTests {
 /// What one mode must leave: the summary's first line holds `mHeadline` and one of `mRaised`
 /// where that is not empty, and a dump carries the same summary. A mode the game lives through
 /// leaves `mFollows` after it, and a mode that reports nothing leaves no line. A crash ends the
 /// game with a status other than nought, a mode that throws with one, and every other mode with
 /// nought, but where `mEndsBy` names the signal.
-struct Mode
-{
+struct Mode {
     std::string_view mName;
     std::string_view mHeadline;
     std::vector<std::string_view> mRaised;
@@ -58,8 +56,7 @@ struct Mode
 };
 
 /// How this system names what the modes every system has raise, one of each list.
-struct Raised
-{
+struct Raised {
     std::vector<std::string_view> mFault;
     std::vector<std::string_view> mOverflow;
     std::vector<std::string_view> mIllegal;

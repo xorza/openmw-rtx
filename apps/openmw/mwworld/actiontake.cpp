@@ -11,8 +11,7 @@
 #include "class.hpp"
 #include "containerstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionTake::ActionTake(const MWWorld::Ptr& object)
     : Action(true, object) {}
 

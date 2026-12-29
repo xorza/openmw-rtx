@@ -10,20 +10,16 @@
 #include "loadmgef.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 // IRDT format defined by Morrowind.esm
-struct EsmIRDTstruct
-{
+struct EsmIRDTstruct {
     float mWeight;
     std::int32_t mValue, mEffectID[4], mSkills[4], mAttributes[4];
 };
 
 // IRDT format used in saves
-struct ValueAndWeight
-{
+struct ValueAndWeight {
     float mWeight;
     std::int32_t mValue;
 };

@@ -7,10 +7,8 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How far an ease has carried the eye `u` of the way through it, in units of the cruising
 /// speed times the ease: the integral of smoothstep, a half at its end.
 double eased(const double u) {
@@ -24,8 +22,7 @@ double easesFitUpTo(const CruiseLeg& leg, const double ease) {
 
 /// One end of a leg as it is flown: the speed the key is passed at and how long the ease
 /// beside it takes.
-struct LegEnd
-{
+struct LegEnd {
     double mSpeed = 0.0;
     double mEase = 0.0;
 };

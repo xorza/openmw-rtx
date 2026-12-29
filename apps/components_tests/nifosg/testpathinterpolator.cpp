@@ -10,12 +10,10 @@
 #include <components/nif/data.hpp>
 #include <components/nifosg/pathinterpolator.hpp>
 
-namespace
-{
+namespace {
 using Flags = Nif::NiPathController::Flags;
 
-struct NifOsgPathInterpolatorTest : testing::Test
-{
+struct NifOsgPathInterpolatorTest : testing::Test {
     Nif::NiPosData mPath;
     Nif::NiFloatData mPercent;
     Nif::NiPathInterpolator mInterpolator;

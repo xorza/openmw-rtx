@@ -29,10 +29,8 @@
 #include <components/rtxvulkan/shaders/shared/halfmean.h>
 #include <components/rtxvulkan/shaders/shared/halfstore.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, 5> sBindings{
     VkDescriptorSetLayoutBinding{
         Shaders::HALF_STORE_BIND_VALUES, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
@@ -49,16 +47,14 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 5> sBindings{
 /// What the probe made of each float: stored into a half-float image, packed by
 /// `packHalf2x16` and widened again on the host, stored into an eight-bit normalized image,
 /// as the byte, and rounded to the nearest half by the shader (`nearestHalf`).
-struct Converted
-{
+struct Converted {
     std::vector<float> mStored;
     std::vector<float> mPacked;
     std::vector<std::uint8_t> mBytes;
     std::vector<float> mNearest;
 };
 
-struct RtxHalfStoreTest : Testing::DeviceTest
-{
+struct RtxHalfStoreTest : Testing::DeviceTest {
     Converted convert(std::span<const float> values) {
         const Device& device = getDevice();
         const PipelineLayout layout = computeLayout<Shaders::HalfStoreConstants>(device, sBindings);
@@ -133,8 +129,7 @@ struct RtxHalfStoreTest : Testing::DeviceTest
 /// the subnormal 2^-23, either sign, where the step is 2^-10 of the value and 2^-24 under the
 /// least normal half; and each one's base, the half under it in size. Every base's mantissa
 /// is even.
-struct BetweenHalves
-{
+struct BetweenHalves {
     std::vector<float> mValues;
     std::vector<float> mBases;
     std::vector<float> mFractions;

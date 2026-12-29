@@ -5,8 +5,7 @@
 #include "counters.hpp"
 #include "placefigures.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **A place's line of the record** (`recordHeaderLine`), its line break its last.
 ///
 /// `spent` is what the place's counts grew by since the place before's (`RunRecord::spentAt`): written, and not

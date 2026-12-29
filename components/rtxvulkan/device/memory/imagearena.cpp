@@ -7,14 +7,11 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What every image of `declared` asks, and the one request covering them all: the layout's
 /// size, the coarsest alignment, and the memory types every image takes.
-struct Laid
-{
+struct Laid {
     std::vector<VkDeviceSize> mOffsets;
     VkMemoryRequirements mWhole{};
     std::vector<ArenaNeed> mNeeds;

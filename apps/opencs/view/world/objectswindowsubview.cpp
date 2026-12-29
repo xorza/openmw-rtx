@@ -46,15 +46,13 @@
 #include "tablebottombox.hpp"
 #include "tabletoolbar.hpp"
 
-namespace
-{
+namespace {
 // The same style as the status bar of a table, so the bottom rows of subviews line up
 constexpr const char* sStatusBarStyle = "QStatusBar::item { border: 0px }";
 
 constexpr std::int32_t sTypeRole = Qt::UserRole;
 
-class ObjectsSplitter final : public QSplitter
-{
+class ObjectsSplitter final : public QSplitter {
     const QWidget& mTablePanel;
     std::int32_t mNavigationWidth = 0;
 
@@ -78,14 +76,12 @@ public:
     }
 };
 
-struct NavigationEntry
-{
+struct NavigationEntry {
     const char* mLabel;
     CSMWorld::UniversalId::Type mType;
 };
 
-struct NavigationGroup
-{
+struct NavigationGroup {
     const char* mLabel;
     std::vector<NavigationEntry> mEntries;
 };
@@ -166,8 +162,7 @@ QIcon makeBranchIcon(const QTreeWidget& view, bool open) {
     return QIcon(pixmap);
 }
 
-class NavigationItemDelegate final : public QStyledItemDelegate
-{
+class NavigationItemDelegate final : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
 
@@ -178,8 +173,7 @@ public:
     }
 };
 
-class WholeRowNavigationTree final : public QTreeWidget
-{
+class WholeRowNavigationTree final : public QTreeWidget {
     QWidget* mRowRemainder;
 
 protected:
@@ -209,8 +203,7 @@ public:
 };
 
 /// \brief Makes creators which only add records of a single referenceable type
-class FixedTypeCreatorFactory : public CSVWorld::CreatorFactoryBase
-{
+class FixedTypeCreatorFactory : public CSVWorld::CreatorFactoryBase {
     CSMWorld::UniversalId::Type mType;
 
 public:
@@ -229,11 +222,9 @@ public:
 };
 } // namespace
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Label which elides its text when it does not fit
-class ElidedLabel : public QLabel
-{
+class ElidedLabel : public QLabel {
     QString mFullText;
 
     void updateText() {

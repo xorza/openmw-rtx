@@ -12,14 +12,11 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The renderer the binary shares, as residency's device**, its world stood empty of a scene of its own,
 /// which every hand-over places: what the conformance suite runs over on a card.
-class SharedRenderer final : public ResidencyDevice
-{
+class SharedRenderer final : public ResidencyDevice {
 public:
     SharedRenderer()
         : mRenderer(Testing::getRenderer()) {
@@ -57,8 +54,7 @@ private:
     SceneDesc mScene{ mIdentities };
 };
 
-struct VulkanFactory
-{
+struct VulkanFactory {
     using Device = SharedRenderer;
 
     /// Frames the finished epoch may take to reach the last handed over.
@@ -73,8 +69,7 @@ struct VulkanFactory
 } // namespace
 
 // gtest names the suite in identifiers it builds, so it is instantiated in the suite's own namespace.
-namespace Testing
-{
+namespace Testing {
 INSTANTIATE_TYPED_TEST_SUITE_P(Vulkan, ResidencyDeviceConformance, VulkanFactory);
 }
 } // namespace Rtx

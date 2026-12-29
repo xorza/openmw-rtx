@@ -50,8 +50,7 @@
 #include "mode.hpp"
 #include "widgets.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 ToolTips::ToolTips()
     : Layout("openmw_tooltips.layout")
     , mRemainingDelay(Settings::gui().mTooltipDelay) {

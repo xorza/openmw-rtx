@@ -4,10 +4,8 @@
 
 #include <apps/opencs/view/world/scripttext.hpp>
 
-namespace CSVWorld
-{
-namespace
-{
+namespace CSVWorld {
+namespace {
 TEST(CSVWorldScriptTextTest, returnsUnchangedTextWithoutDetachingWhenNoCarriageReturnIsPresent) {
     const QString source = QString::fromLatin1("begin test\nend test\n");
     QString text = source;

@@ -4,10 +4,8 @@
 #include <cassert>
 #include <functional>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 bool isListed(const std::vector<ESM::RefNum>& sorted, const ESM::RefNum refnum) {
     return std::ranges::binary_search(sorted, refnum, std::less<>{});
 }

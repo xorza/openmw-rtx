@@ -2,18 +2,14 @@
 
 #include <components/compiler/context.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace MWScript
-{
-class CompilerContext : public Compiler::Context
-{
+namespace MWScript {
+class CompilerContext : public Compiler::Context {
 public:
-    enum Type
-    {
+    enum Type {
         Type_Full, // global, local, targeted
         Type_Dialogue,
         Type_Console

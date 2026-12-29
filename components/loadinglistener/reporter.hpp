@@ -4,12 +4,10 @@
 #include <cstddef>
 #include <mutex>
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 
-class Reporter
-{
+class Reporter {
 public:
     void addTotal(std::size_t value);
 

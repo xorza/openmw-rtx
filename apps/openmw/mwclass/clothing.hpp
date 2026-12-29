@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Clothing : public MWWorld::RegisteredClass<Clothing>
-{
+namespace MWClass {
+class Clothing : public MWWorld::RegisteredClass<Clothing> {
     friend MWWorld::RegisteredClass<Clothing>;
 
     Clothing();

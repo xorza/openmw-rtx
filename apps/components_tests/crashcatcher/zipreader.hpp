@@ -15,11 +15,9 @@
 
 #include <components/files/conversion.hpp>
 
-namespace CrashTests
-{
+namespace CrashTests {
 /// One entry of a zip, inflated.
-struct ZipEntry
-{
+struct ZipEntry {
     std::string mName;
     std::uint16_t mFlags = 0;
     std::uint16_t mMethod = 0;

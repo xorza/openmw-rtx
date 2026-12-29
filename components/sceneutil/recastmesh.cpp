@@ -14,8 +14,7 @@
 
 #include "detourdebugdraw.hpp"
 
-namespace
-{
+namespace {
 std::vector<float> calculateNormals(const std::vector<float>& vertices, const std::vector<std::int32_t>& indices) {
     std::vector<float> result(indices.size());
     for (std::size_t i = 0, n = indices.size(); i < n; i += 3) {
@@ -37,8 +36,7 @@ std::vector<float> calculateNormals(const std::vector<float>& vertices, const st
 }
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 osg::ref_ptr<osg::Group> createRecastMeshGroup(
     const DetourNavigator::RecastMesh& recastMesh,
     const DetourNavigator::RecastSettings& settings,

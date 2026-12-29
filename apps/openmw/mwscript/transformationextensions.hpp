@@ -1,20 +1,16 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// \brief stats-related script functionality (creatures and NPCs)
-namespace Transformation
-{
+namespace Transformation {
 void installOpcodes(Interpreter::Interpreter& interpreter);
 }
 } // namespace MWScript

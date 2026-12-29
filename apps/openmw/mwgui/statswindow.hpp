@@ -8,10 +8,8 @@
 #include "statswatcher.hpp"
 #include "windowpinnablebase.hpp"
 
-namespace MWGui
-{
-class StatsWindow : public WindowPinnableBase, public NoDrop, public StatsListener
-{
+namespace MWGui {
+class StatsWindow : public WindowPinnableBase, public NoDrop, public StatsListener {
 public:
     using FactionList = std::map<ESM::RefId, std::int32_t>;
 

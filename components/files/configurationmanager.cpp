@@ -18,13 +18,11 @@
 /**
  * \namespace Files
  */
-namespace Files
-{
+namespace Files {
 
 namespace bpo = boost::program_options;
 
-namespace
-{
+namespace {
 using GetPath = const std::filesystem::path& (Files::FixedPath<>::*)() const;
 constexpr std::array<std::pair<std::u8string_view, GetPath>, 4> sTokenMappings = {
     std::make_pair(u8"?local?", &FixedPath<>::getLocalPath),
@@ -44,8 +42,7 @@ ConfigurationManager::ConfigurationManager(bool silent)
 
 ConfigurationManager::~ConfigurationManager() = default;
 
-namespace
-{
+namespace {
 bool hasReplaceConfig(const bpo::variables_map& variables) {
     if (variables["replace"].empty()) {
         return false;

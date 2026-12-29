@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace Misc
-{
+namespace Misc {
 /// Implemented similar to the boost::hash_combine
 template <class Seed, class T>
 inline void hashCombine(Seed& seed, const T& v) {

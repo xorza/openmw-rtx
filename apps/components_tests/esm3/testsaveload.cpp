@@ -39,10 +39,8 @@
 #include <components/esm3/quickkeys.hpp>
 #include <components/esm3/spellstate.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 auto tie(const ContItem& value) {
     return std::tie(value.mCount, value.mItem);
 }
@@ -96,8 +94,7 @@ static bool operator==(const ESM::Path& lhs, const ESM::Path& rhs) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
+namespace {
 using namespace ::testing;
 
 std::vector<ESM::FormatVersion> getFormats() {
@@ -201,8 +198,7 @@ void saveAndLoadRecord(const T& record, FormatVersion formatVersion, T& result) 
 
 // The same sequence each run, on purpose.
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
-struct Esm3SaveLoadRecordTest : public TestWithParam<FormatVersion>
-{
+struct Esm3SaveLoadRecordTest : public TestWithParam<FormatVersion> {
     std::minstd_rand mRandom;
     std::uniform_int_distribution<std::int16_t> mRefIdDistribution{ 'a', 'z' };
 

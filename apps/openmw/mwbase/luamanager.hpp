@@ -18,19 +18,16 @@
 #include <components/esm3/refnum.hpp>
 #include <components/sdlutil/events.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Ptr;
 } // namespace MWWorld
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 class RefId;
@@ -40,21 +37,17 @@ struct Dialogue;
 struct IndexedENAMstruct;
 } // namespace ESM
 
-namespace LuaUtil
-{
-namespace InputAction
-{
+namespace LuaUtil {
+namespace InputAction {
 class Registry;
 }
 } // namespace LuaUtil
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 // \brief LuaManager is the central interface through which the engine invokes lua scripts.
 //
 // The native side invokes functions on this interface, which queues events to be handled by the
@@ -63,8 +56,7 @@ namespace MWBase
 // The main implementation is in apps/openmw/mwlua/luamanagerimp.cpp.
 // Lua logic in general lives under apps/openmw/mwlua and this interface is
 // the main way for the rest of the engine to interact with the logic there.
-class LuaManager
-{
+class LuaManager {
 public:
     virtual ~LuaManager() = default;
 
@@ -166,16 +158,13 @@ public:
     //                          const MWWorld::Ptr &attacker, const osg::Vec3f &hitPosition, bool successful,
     //                          DamageSourceType sourceType) = 0;
 
-    struct InputEvent
-    {
-        struct WheelChange
-        {
+    struct InputEvent {
+        struct WheelChange {
             std::int32_t x;
             std::int32_t y;
         };
 
-        enum
-        {
+        enum {
             KeyPressed,
             KeyReleased,
             ControllerPressed,
@@ -194,8 +183,7 @@ public:
 
     virtual void inputEvent(const InputEvent& event) = 0;
 
-    struct ActorControls
-    {
+    struct ActorControls {
         bool mDisableAI = false;
         bool mChanged = false;
 

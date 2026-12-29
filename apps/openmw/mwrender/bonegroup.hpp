@@ -1,9 +1,7 @@
 #pragma once
 
-namespace MWRender
-{
-enum BoneGroup
-{
+namespace MWRender {
+enum BoneGroup {
     BoneGroup_LowerBody = 0,
     BoneGroup_Torso,
     BoneGroup_LeftArm,

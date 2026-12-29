@@ -7,8 +7,7 @@
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/walk/sceneextractor.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The world's walk with its ring collected inside it, as `MWRender::WorldMirror::mirror` makes it.
 inline ExtractionStats walkWorld(
     SceneExtractor& extractor,

@@ -14,10 +14,8 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 using BlendMask = MWRender::Animation::BlendMask;
 using BoneGroup = MWRender::Animation::BoneGroup;
 using Priority = MWMechanics::Priority;

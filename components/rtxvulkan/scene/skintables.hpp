@@ -15,8 +15,7 @@
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class CommandPool;
 class Batch;
 class Device;
@@ -32,8 +31,7 @@ class Uploads;
 /// queue. The poses are per frame in flight and host-written, because `SkinPass::record` writes
 /// and reads them in one placement, and never rewritten on growth — one table for both kinds,
 /// in the words `Rtx::PoseWord` lays either in.
-class SkinTables
-{
+class SkinTables {
 public:
     /// @param batch what the first arrival rides, which is every deforming mesh the scene holds.
     /// @param everyMesh every mesh slot the scene holds, `DeviceScene::mEveryMesh`.

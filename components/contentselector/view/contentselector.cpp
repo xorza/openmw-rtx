@@ -48,10 +48,8 @@ void ContentSelectorView::ContentSelector::buildGameFileView() {
     ui->gameFileView->setCurrentIndex(0);
 }
 
-namespace
-{
-class AddOnProxyModel : public QSortFilterProxyModel
-{
+namespace {
+class AddOnProxyModel : public QSortFilterProxyModel {
 public:
     explicit AddOnProxyModel(QObject* parent = nullptr)
         : QSortFilterProxyModel(parent) {}

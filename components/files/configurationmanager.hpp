@@ -9,8 +9,7 @@
 #include "fixedpath.hpp"
 
 // NOLINTBEGIN(readability-identifier-naming)
-namespace boost::program_options
-{
+namespace boost::program_options {
 class options_description;
 class variables_map;
 } // namespace boost::program_options
@@ -20,15 +19,13 @@ class variables_map;
 /**
  * \namespace Files
  */
-namespace Files
-{
+namespace Files {
 inline constexpr std::string_view openmwCfgFile = "openmw.cfg";
 
 /**
  * \struct ConfigurationManager
  */
-struct ConfigurationManager
-{
+struct ConfigurationManager {
     explicit ConfigurationManager(bool silent = false); /// @param silent Emit log messages to cout?
     virtual ~ConfigurationManager();
 
@@ -111,9 +108,7 @@ void parseConfig(
     const boost::program_options::options_description& description
 );
 
-class MaybeQuotedPath : public std::filesystem::path
-{
-};
+class MaybeQuotedPath : public std::filesystem::path {};
 
 std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value);
 

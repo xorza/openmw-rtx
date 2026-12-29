@@ -4,17 +4,14 @@
 
 #include <components/rtx/frame/framepast.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **One row per event, each stating all three columns**: what the host's loss, a new
 /// extent and a new world cost the reprojection, the eye and the water's wake. A cut keeps
 /// the wake, as the rasterizer keeps its ripples over a teleport; a new extent keeps the
 /// eye, so a mode changed in the menu does not snap the brightness.
 TEST(RtxFramePastTest, eachEventCostsItsOwnColumns) {
-    struct Row
-    {
+    struct Row {
         FramePast mPast;
         bool mReprojection{};
         bool mEye{};

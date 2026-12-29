@@ -13,10 +13,8 @@
 
 // NOLINTBEGIN(readability-identifier-naming)
 
-namespace Files
-{
-namespace
-{
+namespace Files {
+namespace {
 /** Standalone parser for config files in ini-line format.
     The parser is a model of single-pass lvalue iterator, and
     default constructor creates past-the-end-iterator. The typical usage is:
@@ -48,8 +46,7 @@ namespace
     TODO: maybe, we should just accept a pointer to options_description
     class.
 */
-class common_config_file_iterator : public boost::eof_iterator<common_config_file_iterator, bpo::option>
-{
+class common_config_file_iterator : public boost::eof_iterator<common_config_file_iterator, bpo::option> {
 public:
     common_config_file_iterator() { found_eof(); }
 
@@ -210,8 +207,7 @@ bool common_config_file_iterator::allowed_option(const std::string& s) const {
 }
 
 template <class charT>
-class basic_config_file_iterator : public Files::common_config_file_iterator
-{
+class basic_config_file_iterator : public Files::common_config_file_iterator {
 public:
     basic_config_file_iterator() { found_eof(); }
 

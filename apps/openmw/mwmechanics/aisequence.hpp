@@ -10,21 +10,17 @@
 #include "aipackagetypeid.hpp"
 #include "aistate.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace ESM
-{
-namespace AiSequence
-{
+namespace ESM {
+namespace AiSequence {
 struct AiSequence;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class AiPackage;
 class CharacterController;
 
@@ -32,8 +28,7 @@ using AiPackages = std::vector<std::shared_ptr<AiPackage>>;
 
 /// \brief Sequence of AI-packages for a single actor
 /** The top-most AI package is run each frame. When completed, it is removed from the stack. **/
-class AiSequence
-{
+class AiSequence {
     /// AiPackages to run though
     AiPackages mPackages;
 

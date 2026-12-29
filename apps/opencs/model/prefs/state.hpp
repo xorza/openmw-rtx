@@ -15,13 +15,11 @@
 
 class QColor;
 
-namespace Settings
-{
+namespace Settings {
 class Index;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class IntSetting;
 class DoubleSetting;
 class BoolSetting;
@@ -37,8 +35,7 @@ struct Values;
 ///
 /// \note Access to the user settings is thread-safe once all declarations and loading has
 /// been completed.
-class State : public QObject
-{
+class State : public QObject {
     Q_OBJECT
 
     static State* sThis;

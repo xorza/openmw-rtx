@@ -7,12 +7,10 @@
 
 /// The colours of the launcher's and the wizard's look, palantir's stock dark palette
 /// (`docs/look.md`, "The Qt programs wear palantir's dark palette").
-namespace Graphite
-{
+namespace Graphite {
 /// The semantic roster every colour of the look is drawn from, as palantir's `Palette` names it:
 /// three `element` rungs, each further from `mWindow` than the one before, and the inks on them.
-struct Palette
-{
+struct Palette {
     /// Primary ink.
     QRgb mText;
 

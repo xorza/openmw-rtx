@@ -5,19 +5,16 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 struct Cell;
 } // namespace ESM
 
-namespace ContentSelectorView
-{
+namespace ContentSelectorView {
 class ContentSelector;
 }
 
-class CellNameLoader
-{
+class CellNameLoader {
 
 public:
     /**

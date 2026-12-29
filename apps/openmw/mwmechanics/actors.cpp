@@ -51,8 +51,7 @@
 #include "steering.hpp"
 #include "summoning.hpp"
 
-namespace
-{
+namespace {
 bool isConscious(const MWWorld::Ptr& ptr) {
     const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
     return !stats.isDead() && !stats.getKnockedDown();
@@ -227,12 +226,10 @@ void removeTemporaryEffects(const MWWorld::Ptr& ptr) {
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 static constexpr float sUpdateHelloInterval = 0.25f; // How often (in seconds) can the greeting state update
 
-namespace
-{
+namespace {
 std::string_view attackTypeName(AttackType attackType) {
     switch (attackType) {
         case AttackType::NoAttack:
@@ -1001,8 +998,7 @@ bool Actors::isActive(const MWWorld::Ptr& ptr) const {
     return mIndex.contains(ptr.mRef);
 }
 
-namespace
-{
+namespace {
 void updateEquippedLight(const MWWorld::Ptr& ptr, float duration, bool mayEquip) {
     const bool isPlayer = (ptr == getPlayer());
 
@@ -1306,8 +1302,7 @@ void Actors::predictAndAvoidCollisions(float duration) const {
     const MWWorld::Ptr player = getPlayer();
     const MWBase::World* const world = MWBase::Environment::get().getWorld();
 
-    struct CacheEntry
-    {
+    struct CacheEntry {
         MWWorld::Ptr mPtr;
         float mMaxSpeed;
         osg::Vec3f mHalfExtents;

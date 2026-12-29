@@ -2,10 +2,8 @@
 
 #include <components/platform/gpu.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 StatisticNames statisticNamesOf(const VkDriverId driver) {
     switch (driver) {
         case VK_DRIVER_ID_AMD_PROPRIETARY:

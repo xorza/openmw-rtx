@@ -10,10 +10,8 @@
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 constexpr std::uint32_t glowUnit = 2;
 
 /// A permanent glow on unit 2 that has no node or resources, which neither of the calls

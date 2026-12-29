@@ -9,13 +9,11 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 /// @brief The container item model supports multiple item sources, which are needed for
 /// making NPCs sell items from containers owned by them
-class ContainerItemModel : public ItemModel
-{
+class ContainerItemModel : public ItemModel {
 public:
     ContainerItemModel(const std::vector<MWWorld::Ptr>& itemSources, const std::vector<MWWorld::Ptr>& worldItems);
     ///< @note The order of elements \a itemSources matters here. The first element has the highest priority for

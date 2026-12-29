@@ -8,8 +8,7 @@
 #include <components/fallback/fallback.hpp>
 #include <components/misc/rng.hpp>
 
-namespace MWSound
-{
+namespace MWSound {
 RegionSoundSelector::RegionSoundSelector()
     : mMinTimeBetweenSounds(Fallback::Map::getFloat("Weather_Minimum_Time_Between_Environmental_Sounds"))
     , mMaxTimeBetweenSounds(Fallback::Map::getFloat("Weather_Maximum_Time_Between_Environmental_Sounds")) {}

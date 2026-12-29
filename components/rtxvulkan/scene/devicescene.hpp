@@ -28,8 +28,7 @@
 #include "skinpass.hpp"
 #include "skintables.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CommandPool;
 class Batch;
 class ContentArena;
@@ -48,8 +47,7 @@ struct ScenePasses;
 ///
 /// The passes are shared and stay with the renderer: every texture array declares the same
 /// bindless layout, and identically defined layouts are compatible.
-class DeviceScene
-{
+class DeviceScene {
 public:
     /// Builds every table of `scene` into `batch`, which the caller flushes: one submit for the whole cell, not
     /// a round trip apiece. Every scene is traced by two frames at once, the doll's included (a picture rides the
@@ -79,8 +77,7 @@ public:
 
     /// What one `extend` records with: the batch, the arrival textures are recorded through, the arena they stand
     /// in, and where the work is timed, or null.
-    struct Extending
-    {
+    struct Extending {
         Batch& mBatch;
         TextureArrival& mArrival;
         const ContentArena& mArena;

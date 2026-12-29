@@ -20,10 +20,8 @@
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace MyGUIRtx
-{
-namespace
-{
+namespace MyGUIRtx {
+namespace {
 /// A packed RGBA picture whose bytes count up from `first`, so every byte sent says which
 /// picture and which place it came from.
 osg::ref_ptr<osg::Image> makePicture(const std::int32_t width, const std::int32_t height, const std::uint8_t first) {
@@ -169,8 +167,7 @@ TEST(RtxSharedTextureTest, aPictureIsSentAsItsColoursReadInEveryFormat) {
     // answers white for every one. Full red in each: R5G6B5 `0xF800`, A1R5G5B5 `0x7C00`
     // with its alpha bit clear, X1R5G5B5 the same word with no alpha at all, and A4R4G4B4
     // `0x0F00` with its alpha nibble nought.
-    struct Packed
-    {
+    struct Packed {
         GLenum mFormat;
         GLenum mType;
         GLenum mInternal;

@@ -9,8 +9,7 @@
 
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 Globals::Collection::const_iterator Globals::find(std::string_view name) const {
     auto iter = mVariables.find(name);
 

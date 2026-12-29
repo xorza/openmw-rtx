@@ -18,8 +18,7 @@
 
 #include "generate.hpp"
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 using namespace DetourNavigator::Tests;
@@ -81,8 +80,7 @@ std::unique_ptr<PreparedNavMeshData> clone(const PreparedNavMeshData& value) {
 }
 
 /// One entry nothing holds in a cache that goes by its use, as a model's does: stamped as it is made.
-class ModelCache final : public Resource::BudgetedCache
-{
+class ModelCache final : public Resource::BudgetedCache {
 public:
     ModelCache(Resource::CacheBudget& budget, const std::uint64_t bytes)
         : mBudget(budget)
@@ -121,8 +119,7 @@ private:
     bool mKept = true;
 };
 
-struct DetourNavigatorNavMeshTilesCacheTest : Test
-{
+struct DetourNavigatorNavMeshTilesCacheTest : Test {
     const ContentStore::Key mKey{ { 1, 2 } };
     const ContentStore::Key mAnotherKey{ { 1, 3 } };
     const ContentStore::Key mThirdKey{ { 4, 2 } };

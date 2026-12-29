@@ -6,15 +6,12 @@
 
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class ImageButton;
 }
 
-namespace MWGui
-{
-class ScrollWindow : public BookWindowBase
-{
+namespace MWGui {
+class ScrollWindow : public BookWindowBase {
 public:
     ScrollWindow();
 

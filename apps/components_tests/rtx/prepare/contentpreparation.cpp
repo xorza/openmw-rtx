@@ -45,13 +45,10 @@
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Two models, any a test adds, and the stamps of their files, which a test moves.
-class TwoModels final : public ContentSource, public FileStamps
-{
+class TwoModels final : public ContentSource, public FileStamps {
 public:
     TwoModels() {
         // A normal map both models wear, carrying a chain whose second level is black, so
@@ -133,8 +130,7 @@ private:
     osg::ref_ptr<osg::Node> mB;
 };
 
-struct Prepared
-{
+struct Prepared {
     std::size_t mWalked = 0;
     std::uint32_t mShapes = 0;
     std::uint32_t mChains = 0;
@@ -364,8 +360,7 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
 }
 
 /// Another's content, the second model's template held back until a test lets it go.
-class Gated final : public ContentSource
-{
+class Gated final : public ContentSource {
 public:
     explicit Gated(ContentSource& content)
         : mContent(content) {}

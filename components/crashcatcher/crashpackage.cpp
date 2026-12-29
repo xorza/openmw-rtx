@@ -22,13 +22,10 @@
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// What the central directory repeats of an entry once its data is written.
-struct Entry
-{
+struct Entry {
     const PackageFile* mFile = nullptr;
     std::uint16_t mFlags = 0;
     std::uint32_t mCrc = 0;
@@ -105,8 +102,7 @@ bool isAscii(std::string_view text) {
     return std::ranges::all_of(text, [](char c) { return static_cast<std::uint8_t>(c) < 0x80; });
 }
 
-class Deflater
-{
+class Deflater {
 public:
     Deflater() {
         // Raw deflate, the stream a zip entry holds: no zlib header, no trailer.
@@ -290,13 +286,11 @@ Result<void, std::string> writePackage(
     return {};
 }
 
-namespace
-{
+namespace {
 /// One of an application's packages, by what its name says: `<application>-crash-` and the
 /// time `freePackagePath` writes, `YYYY-MM-DD-HHMMSS`, which sorts as it ran, then the
 /// number of a second package in the same second, one for the first.
-struct PackageName
-{
+struct PackageName {
     std::string mTime;
     std::int32_t mNumber = 1;
     std::filesystem::path mPath;

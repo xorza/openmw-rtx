@@ -8,11 +8,9 @@
 #include "controller.hpp"
 #include "textkeymap.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// @note Derived classes are expected to derive from osg::Callback and implement getAsCallback().
-class KeyframeController : public SceneUtil::Controller, public virtual osg::Object
-{
+class KeyframeController : public SceneUtil::Controller, public virtual osg::Object {
 public:
     KeyframeController() = default;
 
@@ -21,8 +19,7 @@ public:
 
     std::shared_ptr<float> mTime = std::make_shared<float>(0.0f);
 
-    struct KfTransform
-    {
+    struct KfTransform {
         std::optional<osg::Vec3f> mTranslation;
         std::optional<osg::Quat> mRotation;
         std::optional<float> mScale;
@@ -37,8 +34,7 @@ public:
 };
 
 /// Wrapper object containing the animation track and its KeyframeControllers.
-struct KeyframeHolder
-{
+struct KeyframeHolder {
     TextKeyMap mTextKeys;
 
     /// Controllers mapped to node name.

@@ -8,10 +8,8 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Every count from one to the whole word, against the masks written out.** The full word is
 /// the case a left shift leaves undefined, and the classification's row reaches it where
 /// `SHADOW_WORKGROUP + 2 * SHADOW_REACH` is 32.

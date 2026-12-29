@@ -10,20 +10,17 @@
 
 #include "refnum.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ActorIdConverter;
 class ESMReader;
 class ESMWriter;
 
-namespace AiSequence
-{
+namespace AiSequence {
 
 // format 0, saved games only
 // As opposed to AiPackageList, this stores the "live" version of AI packages.
 
-enum AiPackages
-{
+enum AiPackages {
     Ai_Wander = fourCC("WAND"),
     Ai_Travel = fourCC("TRAV"),
     Ai_Escort = fourCC("ESCO"),
@@ -33,13 +30,11 @@ enum AiPackages
     Ai_Pursue = fourCC("PURS")
 };
 
-struct AiPackage
-{
+struct AiPackage {
     virtual ~AiPackage() = default;
 };
 
-struct AiWanderData
-{
+struct AiWanderData {
     std::int16_t mDistance;
     std::int16_t mDuration;
     std::uint8_t mTimeOfDay;
@@ -47,24 +42,20 @@ struct AiWanderData
     std::uint8_t mShouldRepeat;
 };
 
-struct AiWanderDuration
-{
+struct AiWanderDuration {
     float mRemainingDuration;
 };
 
-struct AiTravelData
-{
+struct AiTravelData {
     float mX, mY, mZ;
 };
 
-struct AiEscortData
-{
+struct AiEscortData {
     float mX, mY, mZ;
     std::int16_t mDuration;
 };
 
-struct AiWander : AiPackage
-{
+struct AiWander : AiPackage {
     AiWanderData mData{};
     AiWanderDuration mDurationData{}; // was TimeStamp mStartTime
 
@@ -77,8 +68,7 @@ struct AiWander : AiPackage
     void save(ESMWriter& esm) const;
 };
 
-struct AiTravel : AiPackage
-{
+struct AiTravel : AiPackage {
     AiTravelData mData{};
     bool mHidden{};
     bool mRepeat{};
@@ -87,8 +77,7 @@ struct AiTravel : AiPackage
     void save(ESMWriter& esm) const;
 };
 
-struct AiEscort : AiPackage
-{
+struct AiEscort : AiPackage {
     AiEscortData mData{};
 
     ESM::RefNum mTargetActor;
@@ -101,8 +90,7 @@ struct AiEscort : AiPackage
     void save(ESMWriter& esm) const;
 };
 
-struct AiFollow : AiPackage
-{
+struct AiFollow : AiPackage {
     AiEscortData mData{};
 
     ESM::RefNum mTargetActor;
@@ -120,8 +108,7 @@ struct AiFollow : AiPackage
     void save(ESMWriter& esm) const;
 };
 
-struct AiActivate : AiPackage
-{
+struct AiActivate : AiPackage {
     ESM::RefId mTargetId;
     bool mRepeat{};
 
@@ -129,31 +116,27 @@ struct AiActivate : AiPackage
     void save(ESMWriter& esm) const;
 };
 
-struct AiCombat : AiPackage
-{
+struct AiCombat : AiPackage {
     ESM::RefNum mTargetActor;
 
     void load(ESMReader& esm);
     void save(ESMWriter& esm) const;
 };
 
-struct AiPursue : AiPackage
-{
+struct AiPursue : AiPackage {
     ESM::RefNum mTargetActor;
 
     void load(ESMReader& esm);
     void save(ESMWriter& esm) const;
 };
 
-struct AiPackageContainer
-{
+struct AiPackageContainer {
     std::int32_t mType{};
 
     std::unique_ptr<AiPackage> mPackage;
 };
 
-struct AiSequence
-{
+struct AiSequence {
     std::vector<AiPackageContainer> mPackages;
     ActorIdConverter* mActorIdConverter = nullptr;
     std::int32_t mLastAiPackage = -1;

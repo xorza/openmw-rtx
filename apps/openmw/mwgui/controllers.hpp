@@ -2,16 +2,13 @@
 
 #include <MyGUI_ControllerItem.h>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 }
 
-namespace MWGui::Controllers
-{
+namespace MWGui::Controllers {
 /// Automatically positions a widget below the mouse cursor.
-class ControllerFollowMouse final : public MyGUI::ControllerItem
-{
+class ControllerFollowMouse final : public MyGUI::ControllerItem {
     MYGUI_RTTI_DERIVED(ControllerFollowMouse)
 
 private:

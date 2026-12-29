@@ -4,23 +4,19 @@
 
 #include <osg/Geometry>
 
-namespace osg
-{
+namespace osg {
 class ClusterCullingCallback;
 }
 
-namespace osgUtil
-{
+namespace osgUtil {
 class CullVisitor;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightListCallback;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 
 class CompositeMap;
 class CompositeMapRenderer;
@@ -28,8 +24,7 @@ class CompositeMapRenderer;
 /**
  * Subclass of Geometry that supports built in multi-pass rendering and built in LightListCallback.
  */
-class TerrainDrawable : public osg::Geometry
-{
+class TerrainDrawable : public osg::Geometry {
 public:
     osg::Object* cloneType() const override { return new TerrainDrawable(); }
 

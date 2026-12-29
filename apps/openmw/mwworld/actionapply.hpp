@@ -6,10 +6,8 @@
 
 #include "action.hpp"
 
-namespace MWWorld
-{
-class ActionApply : public Action
-{
+namespace MWWorld {
+class ActionApply : public Action {
     ESM::RefId mId;
 
     void executeImp(const Ptr& actor) override;

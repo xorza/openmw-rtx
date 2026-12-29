@@ -9,19 +9,15 @@
 
 #include <components/rtx/containers/leasedpool.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a test's pool lends: which one it is, by the order made.
-struct Worker
-{
+struct Worker {
     std::uint32_t mNumber = 0;
 };
 
 /// A pool and how many workers it made.
-struct Counted
-{
+struct Counted {
     explicit Counted(const std::size_t most)
         : mPool(most) {}
 

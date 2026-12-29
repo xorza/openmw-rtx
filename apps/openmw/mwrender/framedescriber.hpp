@@ -21,33 +21,28 @@
 #include "simulationfacts.hpp"
 #include "waterwakes.hpp"
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 class Node;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Light;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class ObjectStorage;
 class World;
 } // namespace Terrain
 
-namespace MWRender
-{
+namespace MWRender {
 class FogManager;
 class Precipitation;
 
 /// What a frame's description reads off the objects upstream's `RenderingManager` owns and off the
 /// simulation, handed over at the moment the frame is described rather than kept: the objects are made in
 /// that class's constructor body and the terrain changes with the worldspace.
-struct FrameSources
-{
+struct FrameSources {
     osg::Node& mScene;
     const osg::FrameStamp& mWhen;
 
@@ -78,8 +73,7 @@ struct FrameSources
 /// keeps one member for them and `renderingmanager.cpp` reads as upstream's with the seam edits.
 /// **It reads the simulation through what it is handed alone** (`SimulationFacts`), never the game's
 /// environment, so a frame is described with no world stood.
-class FrameDescriber
-{
+class FrameDescriber {
 public:
     /// Pinned: the frame kept holds references into this describer's own records.
     FrameDescriber() = default;
@@ -164,8 +158,7 @@ private:
     WorldState describeWorld(const FrameSources& sources, const FramePlace& place) const;
 
     /// What a frame steps by and carries: nothing for a still one.
-    struct Stepped
-    {
+    struct Stepped {
         float mDeltaTime = 0.0f;
         bool mPaused = true;
         std::span<const std::uint64_t> mJumped{};

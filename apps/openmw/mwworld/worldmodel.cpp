@@ -25,10 +25,8 @@
 #include "cellstore.hpp"
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 const ESM::RefId draftCellId = ESM::RefId::index(ESM::REC_CSTA, 0);
 
 template <class T>
@@ -220,8 +218,7 @@ MWWorld::WorldModel::WorldModel(MWWorld::ESMStore& store, ESM::ReadersCache& rea
     mDraftCell.mId = draftCellId;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 CellStore& WorldModel::getExterior(ESM::ExteriorCellLocation location, bool forceLoad) const {
     CellStore* cellStore = getOrCreateExterior(location, mExteriors, mStore, mReaders, mCells, true);
 
@@ -524,8 +521,7 @@ void MWWorld::WorldModel::write(ESM::ESMWriter& writer, Loading::Listener& progr
     }
 }
 
-struct MWWorld::WorldModel::GetCellStoreCallback : public CellStore::GetCellStoreCallback
-{
+struct MWWorld::WorldModel::GetCellStoreCallback : public CellStore::GetCellStoreCallback {
 public:
     explicit GetCellStoreCallback(WorldModel& worldModel)
         : mWorldModel(worldModel) {}

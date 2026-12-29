@@ -10,13 +10,11 @@
 
 #include "posecull.hpp"
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Traversals;
 
 /// Brings a deforming drawable's own vertices to the pose the picture shows, for a CPU intersection that reads
@@ -26,8 +24,7 @@ class Traversals;
 ///
 /// **Once per frame, however many rays reach the drawable**: both deforming drawables refuse to pose twice at one
 /// frame number, so a pose is paid per actor a ray reaches, where the rasterizer pays one per actor it draws.
-class DrawablePoser
-{
+class DrawablePoser {
 public:
     /// @param traversals the sequence every walk of the world takes its numbers from.
     explicit DrawablePoser(Traversals& traversals);

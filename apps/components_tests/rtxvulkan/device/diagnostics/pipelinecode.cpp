@@ -10,10 +10,8 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinecode.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A variant's words are one segment, a second pipeline of a name is numbered, and so is a
 /// second executable.** The spaces of `landing sun moons` and the slash and colon a name could
 /// carry become `-`; `.`, `_` and `-` stay; `@` and the copy's number follow from the second

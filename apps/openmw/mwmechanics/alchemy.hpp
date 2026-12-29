@@ -7,18 +7,15 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/effectlist.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Potion;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 struct EffectKey;
 
 /// \brief Potion creation via alchemy skill
-class Alchemy
-{
+class Alchemy {
 public:
     Alchemy();
 
@@ -31,8 +28,7 @@ public:
     using TEffectsContainer = std::vector<ESM::ENAMstruct>;
     using TEffectsIterator = TEffectsContainer::const_iterator;
 
-    enum Result
-    {
+    enum Result {
         Result_Success,
 
         Result_NoMortarAndPestle,

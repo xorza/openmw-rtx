@@ -2,8 +2,7 @@
 
 #include "convertinventory.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertCNTC(const CNTC& cntc, ESM::ContainerState& state) {
     convertInventory(cntc.mInventory, state.mInventory);

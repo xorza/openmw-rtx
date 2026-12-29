@@ -2,8 +2,7 @@
 
 #include <string_view>
 
-namespace Misc
-{
+namespace Misc {
 inline constexpr std::size_t findExtension(std::string_view file) noexcept {
     return file.find_last_of('.');
 }

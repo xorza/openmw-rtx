@@ -38,10 +38,8 @@
 #include <components/sceneutil/texturetype.hpp>
 #include <components/shader/removedalphafunc.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every role is spelled as the loader binds it, which the content decides and a renamed role
 /// would stop reading; `blendMap` is bound the same way and is not a role.
 TEST(RtxStateReadingTest, everyRoleIsSpelledAsTheLoaderBindsIt) {
@@ -183,8 +181,7 @@ TEST(RtxStateReadingTest, theColoursAreTheMaterialsAndTheOpacityFollowsTheAlphaU
     // **And which of the rasterizer's colours each mode replaces**: both under
     // `AmbientAndDiffuse`, one each under `Diffuse` and `Ambient`, the glow under `Emission`,
     // and none under `None` or `Specular`, which nothing here reads.
-    struct ModeRead
-    {
+    struct ModeRead {
         SceneUtil::VertexColorModes mMode;
         float mOpacity;
         VertexColour mReplaces;
@@ -303,8 +300,7 @@ TEST(RtxStateReadingTest, alphaTestingAndBlendingReadAsTheLoaderWroteThem) {
     // Each function as the sides it passes on, and whether it cuts anything at its
     // reference: one row per function a NIF can state.
     // The two that cut nothing at their reference read as no test.
-    const struct
-    {
+    const struct {
         osg::AlphaFunc::ComparisonFunction mFunction = osg::AlphaFunc::NEVER;
         float mReference{};
         AlphaTest mRead;
@@ -644,8 +640,7 @@ TEST(RtxStateReadingTest, theTextureTransformIsUndoneToWhatTheControllerBuiltItF
 /// receives, and by nothing else: a colour its multiplier leaves at nought is none, and an
 /// additive blend counts only where the surface blends at all.
 TEST(RtxStateReadingTest, aSurfaceEmitsByAnyOfTheFiveThingsTheTraceAddsOfItsOwn) {
-    struct Way
-    {
+    struct Way {
         const char* mName = nullptr;
         void (*mSet)(SurfaceDescription&, const osg::Image&) = nullptr;
         bool mEmits = false;

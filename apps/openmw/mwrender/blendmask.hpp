@@ -2,10 +2,8 @@
 
 #include <cstddef>
 
-namespace MWRender
-{
-enum BlendMask
-{
+namespace MWRender {
+enum BlendMask {
     BlendMask_LowerBody = 1 << 0,
     BlendMask_Torso = 1 << 1,
     BlendMask_LeftArm = 1 << 2,

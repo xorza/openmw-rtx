@@ -18,8 +18,7 @@
 #include <components/sceneutil/attach.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
-namespace CSVRender
-{
+namespace CSVRender {
 Actor::Actor(const ESM::RefId& id, CSMWorld::Data& data)
     : mId(id)
     , mData(data)

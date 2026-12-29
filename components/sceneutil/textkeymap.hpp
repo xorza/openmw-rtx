@@ -6,10 +6,8 @@
 #include <string>
 #include <string_view>
 
-namespace SceneUtil
-{
-class TextKeyMap
-{
+namespace SceneUtil {
+class TextKeyMap {
 public:
     using ConstIterator = std::multimap<float, std::string>::const_iterator;
 
@@ -45,8 +43,7 @@ public:
     const std::set<std::string, std::less<>>& getGroups() const { return mGroups; }
 
 private:
-    struct IsGroupStart
-    {
+    struct IsGroupStart {
         std::string_view mGroupName;
 
         bool operator()(const std::multimap<float, std::string>::value_type& value) const {

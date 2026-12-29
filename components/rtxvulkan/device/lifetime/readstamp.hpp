@@ -4,8 +4,7 @@
 
 #include "timeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The submits that name a resource, as the values they signal on the queue's timeline — what
 /// a host write or read of the resource waits for, because a host write over a submit still
 /// reading is the one hazard the layers cannot see. Held by a buffer, and by a scene's
@@ -21,8 +20,7 @@ namespace Rtx
 /// before it where the newest is pending.
 ///
 /// Mutable throughout: naming is not a change to the bytes and every caller holds the resource const.
-class ReadStamp
-{
+class ReadStamp {
 public:
     /// Says a submit signalling `value` names the resource. `value` is `Timeline::getNext`
     /// at every caller, so values never fall.

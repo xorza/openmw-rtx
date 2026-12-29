@@ -13,8 +13,7 @@
 #include "traceinputs.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 void recordSpriteShelter(const VkCommandBuffer commands, const SpriteLaunch& sprites) {
     if (sprites.mCount == 0) {
         return;

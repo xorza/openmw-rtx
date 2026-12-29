@@ -5,13 +5,11 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct WeaponType;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 
 template <class PtrType>
@@ -20,8 +18,7 @@ class ContainerStoreIteratorBase;
 using ContainerStoreIterator = ContainerStoreIteratorBase<Ptr>;
 } // namespace MWWorld
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 MWWorld::ContainerStoreIterator getActiveWeapon(const MWWorld::Ptr& actor, ESM::RefId* weaponTypeId);
 
 const ESM::WeaponType* getWeaponType(ESM::RefId weaponTypeId);

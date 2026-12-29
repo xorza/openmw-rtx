@@ -17,21 +17,18 @@ class btTriangleMesh;
 class btCompoundShape;
 class btCollisionShape;
 
-namespace Nif
-{
+namespace Nif {
 struct NiAVObject;
 struct NiNode;
 struct Parent;
 } // namespace Nif
 
-namespace NifBullet
-{
+namespace NifBullet {
 
 /**
  *Load bulletShape from NIF files.
  */
-class BulletNifLoader
-{
+class BulletNifLoader {
 public:
     void warn(const std::string& msg) { Log(Debug::Warning) << "NIFLoader: Warn: " << msg; }
 
@@ -45,8 +42,7 @@ public:
 private:
     bool findBoundingBox(const Nif::NiAVObject& node);
 
-    struct HandleNodeArgs
-    {
+    struct HandleNodeArgs {
         bool mHasMarkers{ false };
         bool mHasTriMarkers{ false };
         bool mAnimated{ false };

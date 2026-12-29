@@ -9,10 +9,8 @@
 
 #include "refid.hpp"
 
-namespace ESM
-{
-struct ExteriorCellLocation
-{
+namespace ESM {
+struct ExteriorCellLocation {
     std::int32_t mX = 0;
     std::int32_t mY = 0;
     ESM::RefId mWorldspace = ESM::Cell::sDefaultWorldspaceId;
@@ -36,11 +34,9 @@ struct ExteriorCellLocation
 };
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::ExteriorCellLocation>
-{
+struct hash<ESM::ExteriorCellLocation> {
     std::size_t operator()(const ESM::ExteriorCellLocation& toHash) const {
         // Compute individual hash values for first,
         // second and third and combine them using XOR

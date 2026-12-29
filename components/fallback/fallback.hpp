@@ -7,11 +7,9 @@
 
 #include <glm/vec4.hpp>
 
-namespace Fallback
-{
+namespace Fallback {
 /// @brief contains settings imported from the Morrowind INI file.
-class Map
-{
+class Map {
     static std::map<std::string, std::int32_t, std::less<>> mIntFallbackMap;
     static std::map<std::string, float, std::less<>> mFloatFallbackMap;
     static std::map<std::string, std::string, std::less<>> mNonNumericFallbackMap;

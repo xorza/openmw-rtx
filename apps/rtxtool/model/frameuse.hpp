@@ -2,11 +2,9 @@
 
 #include <cstdint>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a command draws its frames for.
-enum class FrameUse : std::uint8_t
-{
+enum class FrameUse : std::uint8_t {
     /// To look at, as a picture, a digest or a claim about a still: the reference's light, summed.
     Looked,
 

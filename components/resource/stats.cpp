@@ -22,10 +22,8 @@
 
 #include "cachestats.hpp"
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 constexpr float statsWidth = 1280.0f;
 constexpr float statsHeight = 1024.0f;
 constexpr float characterSize = 17.0f;
@@ -252,8 +250,7 @@ osg::ref_ptr<osgText::Font> getMonoFont(const VFS::Manager& vfs) {
     return nullptr;
 }
 
-class SetFontVisitor : public osg::NodeVisitor
-{
+class SetFontVisitor : public osg::NodeVisitor {
 public:
     explicit SetFontVisitor(osgText::Font* font)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -465,10 +462,8 @@ void StatsHandler::setUpHUDCamera(osgViewer::ViewerBase& viewer) {
     mCamera->setAllowEventFocus(false);
 }
 
-namespace
-{
-class ResourceStatsTextDrawCallback : public osg::Drawable::DrawCallback
-{
+namespace {
+class ResourceStatsTextDrawCallback : public osg::Drawable::DrawCallback {
 public:
     explicit ResourceStatsTextDrawCallback(osg::Stats* stats, std::span<const std::string> statNames)
         : mStats(stats)

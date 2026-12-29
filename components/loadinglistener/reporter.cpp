@@ -6,8 +6,7 @@
 
 #include "loadinglistener.hpp"
 
-namespace Loading
-{
+namespace Loading {
 void Reporter::addTotal(std::size_t value) {
     const std::scoped_lock lock(mMutex);
     mTotal += value;

@@ -12,8 +12,7 @@
 
 #include "owned.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The handles this renderer makes in one place and holds in many, each as its `Owned`: the
 /// type already says what it owns and when it ends, so what is left to say is how one is made.
 using Sampler = Owned<VkSampler, vkDestroySampler>;
@@ -27,8 +26,7 @@ Semaphore makeSemaphore(Graveyard& graveyard);
 
 /// A descriptor set layout and the bindings it was made from, so whatever writes a set of it
 /// reads each binding's type and count from the one statement of them.
-class SetLayout
-{
+class SetLayout {
 public:
     SetLayout(
         Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>&& handle,

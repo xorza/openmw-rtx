@@ -12,27 +12,22 @@
 
 #include "record.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Nif
-{
+namespace Nif {
 
-struct NIFFile
-{
+struct NIFFile {
     // For generic versions NIFStream::generateVersion() is used instead
-    enum NIFVersion
-    {
+    enum NIFVersion {
         VER_MW = 0x04000002, // 4.0.0.2. Main Morrowind NIF version.
         VER_OB_OLD = 0x0A000102, // 10.0.1.2. Main older Oblivion NIF version.
         VER_OB = 0x14000005, // 20.0.0.5. Main Oblivion NIF version.
         VER_BGS = 0x14020007 // 20.2.0.7. Main Fallout 3/4/76/New Vegas and Skyrim/SkyrimSE NIF version.
     };
 
-    enum BethVersion
-    {
+    enum BethVersion {
         BETHVER_FO3 = 34, // Fallout 3
         BETHVER_SKY = 83, // Skyrim
         BETHVER_SSE = 100, // Skyrim SE
@@ -62,8 +57,7 @@ struct NIFFile
         : mPath(path) {}
 };
 
-class FileView
-{
+class FileView {
 public:
     // A NIF file is read through its view.
     // NOLINTNEXTLINE(google-explicit-constructor)
@@ -96,8 +90,7 @@ private:
     const NIFFile* mFile;
 };
 
-class Reader
-{
+class Reader {
     /// File version, user version, Bethesda version
     std::uint32_t& mVersion;
     std::uint32_t& mUserVersion;

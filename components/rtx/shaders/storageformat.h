@@ -15,11 +15,9 @@
 
 #include <cstdint>
 
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 /// The texel layout of an image a shader loads or stores, named for its GLSL qualifier.
-enum class StorageFormat : std::uint8_t
-{
+enum class StorageFormat : std::uint8_t {
     Rgba8,
     R8,
     Rg8,

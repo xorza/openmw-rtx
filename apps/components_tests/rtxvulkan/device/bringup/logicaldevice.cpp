@@ -11,19 +11,15 @@
 #include <components/rtxvulkan/device/bringup/lossreporter.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A logical device alone, with nothing made on it, as `Device`'s first part stands while the rest are made.
-struct RtxLogicalDeviceTest : Testing::DeviceTest
-{
+struct RtxLogicalDeviceTest : Testing::DeviceTest {
     LogicalDevice mLogical{ *mHarness.mInstance, PhysicalDevice::select(mHarness.mInstance->getHandle(), {}),
         DeviceReport{} };
 };
 
-struct Words final : LossReporter
-{
+struct Words final : LossReporter {
     std::string describeLoss() const override { return "\nlost"; }
 
     std::string describeStall() const override { return "\nstalled"; }

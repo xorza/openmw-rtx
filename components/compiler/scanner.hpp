@@ -11,8 +11,7 @@
 
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class ErrorHandler;
 class Parser;
 class Extensions;
@@ -22,8 +21,7 @@ class Extensions;
 /// This class translate a char-stream to a token stream (delivered via
 /// parser-callbacks).
 
-class MultiChar
-{
+class MultiChar {
 public:
     MultiChar() { blank(); }
 
@@ -170,17 +168,8 @@ private:
     std::int32_t mLength{};
 };
 
-class Scanner
-{
-    enum PutbackType
-    {
-        Putback_None,
-        Putback_Special,
-        Putback_Integer,
-        Putback_Float,
-        Putback_Name,
-        Putback_Keyword
-    };
+class Scanner {
+    enum PutbackType { Putback_None, Putback_Special, Putback_Integer, Putback_Float, Putback_Name, Putback_Keyword };
 
     ErrorHandler& mErrorHandler;
     TokenLoc mLoc;
@@ -200,8 +189,7 @@ class Scanner
     bool mIgnoreSpecial = true;
 
 public:
-    enum Keyword
-    {
+    enum Keyword {
         K_begin,
         K_end,
         K_short,
@@ -219,8 +207,7 @@ public:
         K_to
     };
 
-    enum Special
-    {
+    enum Special {
         S_newline,
         S_open,
         S_close,

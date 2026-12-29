@@ -34,8 +34,7 @@
 #include "startscriptcheck.hpp"
 #include "topicinfocheck.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 struct Message;
 }
 

@@ -18,15 +18,12 @@
 #include "physicssystem.hpp"
 #include "ptrholder.hpp"
 
-namespace Misc
-{
+namespace Misc {
 class Barrier;
 }
 
-namespace MWPhysics
-{
-enum class LockingPolicy
-{
+namespace MWPhysics {
+enum class LockingPolicy {
     NoLocks,
     ExclusiveLocksOnly,
     AllowSharedLocks,
@@ -35,8 +32,7 @@ enum class LockingPolicy
 /// Where a holder is shown `timeAccum` of a step's `physicsDt` past the earlier of its last two steps.
 Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt);
 
-class PhysicsTaskScheduler
-{
+class PhysicsTaskScheduler {
 public:
     PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld);
     ~PhysicsTaskScheduler();

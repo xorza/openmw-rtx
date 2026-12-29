@@ -8,8 +8,7 @@
 // pass that fills their tables.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The texture a batch draws with — the pass's one binding, `bindings.h`'s rule.

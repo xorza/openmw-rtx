@@ -5,11 +5,9 @@
 #include "localscripts.hpp"
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
-class ObjectVariant
-{
+class ObjectVariant {
 public:
     explicit ObjectVariant(const sol::object& obj) {
         if (obj.is<SelfObject>()) {

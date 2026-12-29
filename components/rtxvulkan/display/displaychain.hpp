@@ -19,8 +19,7 @@
 #include "sunglarepass.hpp"
 #include "tonepass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class GBuffer;
@@ -34,8 +33,7 @@ struct TraceResult;
 /// What a frame asks of the display chain beyond what a picture inside the interface does:
 /// a picture has no lens, no eye of its own, no share of the sun, no lines over it and no
 /// timer, and cannot be handed any of them. Nothing here is held.
-struct FrameLook
-{
+struct FrameLook {
     /// How the eye scales the frame: adapted off the shown frame at its own rate, and taken outright from
     /// the frame after `loseEye`, or fixed at a scale, or held at the one the frame before ended on. A picture is
     /// measured off nothing, which `ExposurePass::getPictureExposure` says is a buffer of its own.
@@ -80,8 +78,7 @@ struct FrameLook
 
 /// What one picture asks of the display chain: a frame, or a picture inside the interface,
 /// which is the same list with no `FrameLook`. Nothing here is held.
-struct Display
-{
+struct Display {
     /// What the trace bound and the sprite tile list it read.
     const TraceResult& mTrace;
 
@@ -115,8 +112,7 @@ struct Display
 /// the sun's share, the curve and the lines over the result. One chain for the frame and for
 /// every picture inside the interface, which differ in what they ask of it and in nothing
 /// else, so what happens between a finished trace and a target cannot be told two ways.
-class DisplayChain
-{
+class DisplayChain {
 public:
     /// @param textureLayout the scene's bindless textures, which the curve samples the star
     ///        sheet out of.

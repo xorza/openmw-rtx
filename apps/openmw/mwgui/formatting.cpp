@@ -20,8 +20,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWGui::Formatting
-{
+namespace MWGui::Formatting {
 /* BookTextParser */
 BookTextParser::BookTextParser(std::string text, bool shrinkTextAtLastTag)
     : mText(std::move(text)) {

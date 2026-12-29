@@ -11,13 +11,11 @@
 
 #include "spelllist.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct SpellState;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class CreatureStats;
 
 class MagicEffects;
@@ -26,8 +24,7 @@ class MagicEffects;
 ///
 /// This class manages known spells as well as abilities, powers and permanent negative effects like
 /// diseases. It also keeps track of used powers (which can only be used every 24h).
-class Spells
-{
+class Spells {
     std::shared_ptr<SpellList> mSpellList;
     std::vector<const ESM::Spell*> mSpells;
 

@@ -2,10 +2,8 @@
 
 #include <components/rtx/mirror/walk/pastroom.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **`rooms-held` names each table that grew and how often**, in the struct's order, and the total counts them
 /// all: frozen 2 and the ring's models 1 total 3. None grown says so.
 TEST(RtxPastRoomTest, eachTableThatGrewIsNamedWithItsCount) {

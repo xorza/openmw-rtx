@@ -7,16 +7,14 @@
 
 #include "viewschedule.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class TracedOverlay;
 class TracedView;
 
 /// The views and overlays that stand, and which views are asked again. **Holds them by pointer and calls none**, so
 /// a view writes itself in here and the queue that calls the views stands over both. Borrowed: the caller owns
 /// every one, and `forget` keeps that sound.
-class ViewRegister
-{
+class ViewRegister {
 public:
     /// A name no view of this register has had, for a view's texture: MyGUI keys its textures by
     /// name, so each view names its own.

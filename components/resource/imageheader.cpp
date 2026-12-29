@@ -9,8 +9,7 @@
 
 #include "imagemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 HeaderShape shapeOf(const osg::Image& image) {
     return HeaderShape{ .mWidth = image.s(),
         .mHeight = image.t(),

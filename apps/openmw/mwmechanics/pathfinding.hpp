@@ -13,20 +13,17 @@
 #include <components/detournavigator/flags.hpp>
 #include <components/detournavigator/status.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class ConstPtr;
 class Ptr;
 } // namespace MWWorld
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct AgentBounds;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class PathgridGraph;
 
 template <class T>
@@ -69,19 +66,16 @@ const float DEFAULT_TOLERANCE = 32.0f;
 // magnitude of pits/obstacles is defined by PATHFIND_Z_REACH
 bool checkWayIsClear(const osg::Vec3f& from, const osg::Vec3f& to, float offsetXY);
 
-enum class PathType
-{
+enum class PathType {
     Full,
     Partial,
 };
 
-class PathFinder
-{
+class PathFinder {
 public:
     using UpdateFlags = std::uint32_t;
 
-    enum UpdateFlag : UpdateFlags
-    {
+    enum UpdateFlag : UpdateFlags {
         UpdateFlag_CanMoveByZ = 1 << 0,
         UpdateFlag_ShortenIfAlmostStraight = 1 << 1,
         UpdateFlag_RemoveLoops = 1 << 2,

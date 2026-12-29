@@ -19,8 +19,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Apparatus::Apparatus()
     : MWWorld::RegisteredClass<Apparatus>(ESM::Apparatus::sRecordId) {}
 

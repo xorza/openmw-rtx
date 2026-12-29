@@ -8,24 +8,20 @@
 #include "savegamedialog.hpp"
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class ImageButton;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 class BackgroundImage;
 class VideoWidget;
 
-class MenuVideo
-{
+class MenuVideo {
     MyGUI::ImageBox* mVideoBackground;
     VideoWidget* mVideo;
     std::thread mThread;
@@ -40,8 +36,7 @@ public:
     ~MenuVideo();
 };
 
-class MainMenu : public WindowBase
-{
+class MainMenu : public WindowBase {
     std::int32_t mWidth;
     std::int32_t mHeight;
 

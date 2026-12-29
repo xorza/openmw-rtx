@@ -15,8 +15,7 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 
 /// The point `x,y,z` spells, with spaces around each number, or nothing where the text is
 /// anything else, empty text included. **It writes no refusal**: the caller knows what was
@@ -39,16 +38,14 @@ std::string_view trimmed(std::string_view text);
 std::vector<std::string> splitNames(std::string_view text);
 
 /// One `field = value` line of a block, and the line it was written on.
-struct BlockField
-{
+struct BlockField {
     std::string mName;
     std::string mValue;
     std::size_t mLine = 0;
 };
 
 /// One `[name]` section and its fields, in the order they were written.
-struct Block
-{
+struct Block {
     std::string mName;
 
     /// The line the section opens on, which a refusal of the whole block names.
@@ -82,8 +79,7 @@ std::string listWeathers();
 /// would come back sorted by name, and two sections of one name would be one (a window pressed twice at one
 /// place writes two keys under one name). What a schema does with a repeated name is the schema's to say. Every
 /// refusal names the file and the line, because a field misread is a picture of somewhere else.
-class BlockFile
-{
+class BlockFile {
 public:
     /// Reads `in`, which `source` names in whatever is refused: blank lines and `#` comments
     /// are passed over, and anything else that is neither a `[name]` nor a `field = value`, a

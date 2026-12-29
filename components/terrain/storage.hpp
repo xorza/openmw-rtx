@@ -14,17 +14,14 @@
 
 #include "defs.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 /// We keep storage of terrain data abstract here since we need different implementations for game and editor
 /// @note The implementation must be thread safe.
-class Storage
-{
+class Storage {
 public:
     virtual ~Storage() = default;
 

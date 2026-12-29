@@ -6,17 +6,14 @@
 
 class QAction;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 
-class SelectionMode : public CSVWidget::SceneToolMode
-{
+class SelectionMode : public CSVWidget::SceneToolMode {
     Q_OBJECT
 
 public:

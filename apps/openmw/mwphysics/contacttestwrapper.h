@@ -2,10 +2,8 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
-namespace MWPhysics
-{
-struct ContactTestWrapper
-{
+namespace MWPhysics {
+struct ContactTestWrapper {
     static void contactTest(
         btCollisionWorld* collisionWorld,
         btCollisionObject* colObj,

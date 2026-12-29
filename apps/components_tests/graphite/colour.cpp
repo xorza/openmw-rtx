@@ -4,10 +4,8 @@
 
 #include <components/graphite/colour.hpp>
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// **WCAG's ratio at its two ends**: black on white is 21:1, (1 + 0.05) / (0 + 0.05), either
 /// way round, and a colour against itself is 1:1 whatever its alpha says.
 TEST(GraphiteColourTest, contrastIsWcagsRatioOfTheDecodedLuminances) {

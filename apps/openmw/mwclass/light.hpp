@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Light : public MWWorld::RegisteredClass<Light>
-{
+namespace MWClass {
+class Light : public MWWorld::RegisteredClass<Light> {
     friend MWWorld::RegisteredClass<Light>;
 
     Light();

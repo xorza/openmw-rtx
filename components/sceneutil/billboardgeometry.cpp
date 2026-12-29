@@ -11,14 +11,12 @@
 
 #include "nodecallback.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 // The instanced draw's bound covers the whole chunk, so small feature culling never drops it. Do the same test
 // with the biggest card instead, scaled by the camera's LOD scale so a camera can ask for coarser detail.
-class SmallBillboardsCullCallback : public NodeCallback<SmallBillboardsCullCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+class SmallBillboardsCullCallback
+    : public NodeCallback<SmallBillboardsCullCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     SmallBillboardsCullCallback(const osg::BoundingBox& box, float radius)
         : mBox(box)

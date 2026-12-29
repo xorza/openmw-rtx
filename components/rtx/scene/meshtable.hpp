@@ -25,11 +25,9 @@
 #include "residentrows.hpp"
 #include "sceneroom.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the meshes that rest hold of the vertex and the index runs (`MeshTable::getRestingGeometry`).
-struct RestingGeometry
-{
+struct RestingGeometry {
     std::uint32_t mVertices = 0;
     std::uint32_t mIndices = 0;
 };
@@ -40,8 +38,7 @@ struct RestingGeometry
 /// allocators. The deformers are the scene's and handed in per call rather than held: a table
 /// that held a reference to its sibling would be left pointing at the scene a defaulted move
 /// came from.
-class MeshTable : public ResidentRows<MeshRange, MeshIndex>
-{
+class MeshTable : public ResidentRows<MeshRange, MeshIndex> {
 public:
     /// How many vertices one block of the vertex attribute buffers holds, and how many indices
     /// one block of the index buffer does — the shaders' own numbers, because a shader resolves
@@ -172,8 +169,7 @@ private:
 
     /// The runs of indices meshes share (`MeshArrays::mSharedIndices`), by their digest, with how many meshes
     /// name each.
-    struct HeldIndices
-    {
+    struct HeldIndices {
         Run mRun;
         std::uint32_t mHolders = 0;
     };

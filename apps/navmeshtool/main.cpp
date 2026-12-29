@@ -53,10 +53,8 @@
 #include "navmesh.hpp"
 #include "worldspacedata.hpp"
 
-namespace NavMeshTool
-{
-namespace
-{
+namespace NavMeshTool {
+namespace {
 namespace bpo = boost::program_options;
 
 using StringsVector = std::vector<std::string>;

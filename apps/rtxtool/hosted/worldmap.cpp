@@ -28,10 +28,8 @@
 #include <components/misc/strings/lower.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How far over the feet `coc` puts a player at the first-person eye stands: the lift the camera driver's
 /// first correction measured at the pier (`CameraDriver::settleBody`).
 constexpr float sEyeOverFeet = 162.0f;

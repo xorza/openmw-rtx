@@ -9,8 +9,7 @@
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 TradeItemModel::TradeItemModel(std::unique_ptr<ItemModel> sourceModel, const MWWorld::Ptr& merchant)
     : mMerchant(merchant) {

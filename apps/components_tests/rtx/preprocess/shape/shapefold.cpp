@@ -23,10 +23,8 @@
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/shape/slabcover.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The fold as the renderer asks it, with `indices` replaced by what it kept. No normals, so
 /// nothing is split and the fold is all that runs.
 FoldedShape foldInPlace(
@@ -107,8 +105,7 @@ TEST(RtxShapeFoldTest, aSolidHasNoTwinsAndAMixedShapeLosesOnlyItsTwins) {
 }
 
 /// A shape built out of quads, for the pocket cases: positions and the triangles over them.
-struct QuadShape
-{
+struct QuadShape {
     std::vector<osg::Vec3f> mPositions;
     std::vector<std::uint32_t> mIndices;
 
@@ -178,8 +175,7 @@ struct QuadShape
 /// right wall from there to 50, and each triangle of the wall over both runs past x = 30. The right wall goes
 /// over it instead, being the later of the two and covered by it.
 TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
-    struct Case
-    {
+    struct Case {
         const char* mName;
         QuadShape mShape;
         std::vector<std::uint32_t> mKept;
@@ -289,8 +285,7 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
 /// after them covers it after `sPieces - 1` strips and not after `sPieces`. Loading is a hot path, so asked
 /// again a cover goes to the heap no more.
 TEST(RtxSlabCoverTest, aTriangleIsCoveredWhereASurfaceStandsWithinReachOverAllOfIt) {
-    struct Covered
-    {
+    struct Covered {
         QuadShape mShape;
         std::vector<std::uint32_t> mCovers;
     };
@@ -420,8 +415,7 @@ TEST(RtxPocketTreeTest, theWindingNumberIsTheClosedFormAndARayMeetsTheWallAcross
 /// other rather than looking a spelling up, and it rotates corners with a sort rather than
 /// with an index — so the two agree only where the rule they share is the rule, and not
 /// because they share a mistake.
-struct Reference
-{
+struct Reference {
     /// Which of two positions the rule counts as first. Both halves below turn on it.
     static bool lower(const osg::Vec3f& l, const osg::Vec3f& r) {
         return std::make_tuple(l.x(), l.y(), l.z()) < std::make_tuple(r.x(), r.y(), r.z());
@@ -452,12 +446,7 @@ struct Reference
             );
         };
 
-        enum class Fate
-        {
-            Alone,
-            Kept,
-            Dropped
-        };
+        enum class Fate { Alone, Kept, Dropped };
         std::vector<Fate> fates(count, Fate::Alone);
 
         for (std::size_t t = 0; t < count; ++t) {

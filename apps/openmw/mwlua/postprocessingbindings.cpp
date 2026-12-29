@@ -20,30 +20,23 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace
-{
+namespace {
 std::string getLocalizedMyGUIString(std::string_view unlocalized) {
     return MyGUI::LanguageManager::getInstance().replaceTags(MyGUI::UString(unlocalized)).asUTF8();
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 struct Shader;
 }
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::Shader> : std::false_type
-{
-};
+struct is_automagical<MWLua::Shader> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-struct Shader
-{
+namespace MWLua {
+struct Shader {
     std::shared_ptr<Fx::Technique> mShader;
 
     // A renderer with no chain, which the ray tracer is, loads the name alone: the script runs,
@@ -64,16 +57,10 @@ struct Shader
         return std::format("Shader({}, {})", mShader->getName(), mShader->getFileName().value());
     }
 
-    enum
-    {
-        Action_None,
-        Action_Enable,
-        Action_Disable
-    } mQueuedAction = Action_None;
+    enum { Action_None, Action_Enable, Action_Disable } mQueuedAction = Action_None;
 };
 
-namespace
-{
+namespace {
 /// Why the renderer has no post-processing chain, or nothing where it has one: the seam's answer, as every
 /// other caller asks it (`MWRender::RenderSupport::declinedSetting`).
 std::string_view declinedChain() {
@@ -84,26 +71,22 @@ std::string_view declinedChain() {
 
 // Lua vectors are glm; shader uniforms are still osg.
 template <class T>
-struct UniformType
-{
+struct UniformType {
     using Type = T;
 };
 
 template <>
-struct UniformType<glm::vec2>
-{
+struct UniformType<glm::vec2> {
     using Type = osg::Vec2f;
 };
 
 template <>
-struct UniformType<glm::vec3>
-{
+struct UniformType<glm::vec3> {
     using Type = osg::Vec3f;
 };
 
 template <>
-struct UniformType<glm::vec4>
-{
+struct UniformType<glm::vec4> {
     using Type = osg::Vec4f;
 };
 

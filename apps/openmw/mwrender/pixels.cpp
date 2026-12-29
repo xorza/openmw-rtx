@@ -12,10 +12,8 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// One texel of `area` in `image`, filtered `GL_LINEAR` with `GL_CLAMP_TO_EDGE`, into four
 /// bytes at `out`.
 ///

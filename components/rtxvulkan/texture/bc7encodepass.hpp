@@ -7,8 +7,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bc7.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;
@@ -16,8 +15,7 @@ class Image;
 /// Encodes an image the device made into BC7, on the device: `bc7encode.comp`, one dispatch for
 /// every level into a buffer of blocks, and one copy of them all into the compressed image. Shared by
 /// every scene; the buffer and the image are the caller's.
-class Bc7EncodePass
-{
+class Bc7EncodePass {
 public:
     explicit Bc7EncodePass(const Device& device);
 

@@ -7,10 +7,8 @@
 
 #include "luastate.hpp"
 
-namespace
-{
-struct L10nContext
-{
+namespace {
+struct L10nContext {
     std::shared_ptr<const L10n::MessageBundles> mData;
 };
 
@@ -46,16 +44,12 @@ void getICUArgs(
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<L10nContext> : std::false_type
-{
-};
+struct is_automagical<L10nContext> : std::false_type {};
 } // namespace sol
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 sol::function initL10nLoader(lua_State* state, L10n::Manager* manager) {
     sol::state_view lua(state);
     sol::usertype<L10nContext> ctxDef = lua.new_usertype<L10nContext>("L10nContext");

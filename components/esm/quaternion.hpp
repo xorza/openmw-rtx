@@ -3,11 +3,9 @@
 #include <glm/gtc/quaternion.hpp>
 #include <osg/Quat>
 
-namespace ESM
-{
+namespace ESM {
 // format 0, savegames only
-struct Quaternion
-{
+struct Quaternion {
     // w, x, y, z
     float mValues[4];
 

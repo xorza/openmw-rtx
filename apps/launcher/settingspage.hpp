@@ -9,15 +9,12 @@
 
 #include "ui_settingspage.h"
 
-namespace Config
-{
+namespace Config {
 class GameSettings;
 }
 
-namespace Launcher
-{
-class SettingsPage : public QWidget, private Ui::SettingsPage
-{
+namespace Launcher {
+class SettingsPage : public QWidget, private Ui::SettingsPage {
     Q_OBJECT
 
 public:

@@ -5,10 +5,8 @@
 class QString;
 class QRegularExpressionValidator;
 
-namespace ContentSelectorView
-{
-class ComboBox : public QComboBox
-{
+namespace ContentSelectorView {
+class ComboBox : public QComboBox {
     Q_OBJECT
 
 public:

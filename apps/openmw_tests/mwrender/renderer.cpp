@@ -47,10 +47,8 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// Water declined whole and one of its keys honoured by name, which beats the category, and
 /// one key of another category declined.
 constexpr auto sDeclared = std::to_array<SettingSupport>({
@@ -62,8 +60,7 @@ constexpr std::array sDeclaredModes{ ModeSupport{ Render_Wireframe, "no wirefram
 constexpr RenderSupport sSupport(sDeclared, sDeclaredModes);
 
 /// A renderer that draws nothing and records what the seam tells it about the world.
-class RecordingRenderer final : public Renderer
-{
+class RecordingRenderer final : public Renderer {
 public:
     /// Paced by `clock`, which outlives it, at `frameRateLimit`, nought for none.
     explicit RecordingRenderer(Misc::LoopClock& clock, const float frameRateLimit = 0.0f)
@@ -325,8 +322,7 @@ TEST(RendererTest, thePresentationIsAppliedWhenItMovesAndOnlyThen) {
 /// The storage a world would stand in, which none does: what `attachWorld` is handed where
 /// the renderer reads nothing of the world. A reference bound to an object whose lifetime
 /// has not begun is one of the uses the language allows.
-union UnbuiltWorld
-{
+union UnbuiltWorld {
     UnbuiltWorld() {}
 
     ~UnbuiltWorld() {}
@@ -344,8 +340,7 @@ TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     SceneUtil::UnrefQueue queue;
 
-    struct Throwing
-    {
+    struct Throwing {
         WorldAttachment mAttachment;
 
         Throwing(Renderer& renderer, RenderingManager& world, osg::Group& root, SceneUtil::UnrefQueue& queue) {

@@ -38,10 +38,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A record that names a model, which may be none.
 template <class Record>
 concept ModelRecord = requires(const Record& record) {

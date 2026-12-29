@@ -14,10 +14,8 @@
 #include "ba2file.hpp"
 #include "memorystream.hpp"
 
-namespace Bsa
-{
-namespace
-{
+namespace Bsa {
+namespace {
 // special marker for invalid records,
 constexpr std::uint64_t sInvalidOffset = std::numeric_limits<std::uint64_t>::max();
 } // namespace

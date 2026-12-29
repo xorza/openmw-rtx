@@ -3,8 +3,7 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/strings/conversion.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Files;
 

@@ -12,8 +12,7 @@
 
 #include "markerring.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class BufferMarkers;
 class LogicalDevice;
 
@@ -34,8 +33,7 @@ std::string describePassedStage(VkPipelineStageFlagBits stage, const Checkpoint*
 /// account (`VK_EXT_device_fault`), and the last checkpoint each stage passed, by NVIDIA's checkpoints or AMD's
 /// buffer markers, whichever the driver offers and the run asked for. The device's, and pinned, as every part
 /// the device makes is.
-class FaultReport
-{
+class FaultReport {
 public:
     /// Loads the entry points of the options the device was made with. The markers stand in memory the device
     /// writes past its caches where it has `DeviceOption::UncachedMarkers`.
@@ -72,8 +70,7 @@ public:
 
 private:
     /// The entry points a driver offers for it, each null where it does not.
-    struct EntryPoints
-    {
+    struct EntryPoints {
         /// Null where the driver offers no `VK_EXT_device_fault`, or offers the extension without its feature.
         PFN_vkGetDeviceFaultInfoEXT mFaultInfo = nullptr;
 

@@ -12,24 +12,20 @@
 #include "savingstate.hpp"
 #include "stage.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Dialogue;
 class ESMWriter;
 } // namespace ESM
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class InfoCollection;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 class Messages;
 
-class OpenSaveStage : public Stage
-{
+class OpenSaveStage : public Stage {
     Document& mDocument;
     SavingState& mState;
     bool mProjectFile;
@@ -45,8 +41,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WriteHeaderStage : public Stage
-{
+class WriteHeaderStage : public Stage {
     Document& mDocument;
     SavingState& mState;
     bool mSimple;
@@ -63,8 +58,7 @@ public:
 };
 
 template <class CollectionT>
-class WriteCollectionStage : public Stage
-{
+class WriteCollectionStage : public Stage {
     const CollectionT& mCollection;
     SavingState& mState;
     CSMWorld::Scope mScope;
@@ -116,8 +110,7 @@ void WriteCollectionStage<CollectionT>::perform(std::int32_t stage, Messages& me
     }
 }
 
-class WriteDialogueCollectionStage : public Stage
-{
+class WriteDialogueCollectionStage : public Stage {
     SavingState& mState;
     const CSMWorld::IdCollection<ESM::Dialogue>& mTopics;
     CSMWorld::InfoCollection& mInfos;
@@ -133,8 +126,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WriteRefIdCollectionStage : public Stage
-{
+class WriteRefIdCollectionStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -148,8 +140,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class CollectionReferencesStage : public Stage
-{
+class CollectionReferencesStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -163,8 +154,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WriteCellCollectionStage : public Stage
-{
+class WriteCellCollectionStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -180,8 +170,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WritePathgridCollectionStage : public Stage
-{
+class WritePathgridCollectionStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -195,8 +184,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WriteLandCollectionStage : public Stage
-{
+class WriteLandCollectionStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -210,8 +198,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class WriteLandTextureCollectionStage : public Stage
-{
+class WriteLandTextureCollectionStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 
@@ -225,8 +212,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class CloseSaveStage : public Stage
-{
+class CloseSaveStage : public Stage {
     SavingState& mState;
 
 public:
@@ -239,8 +225,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class FinalSavingStage : public Stage
-{
+class FinalSavingStage : public Stage {
     Document& mDocument;
     SavingState& mState;
 

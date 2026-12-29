@@ -5,8 +5,7 @@
 
 #include <components/bsa/bsafile.hpp>
 
-namespace Bsa
-{
+namespace Bsa {
 inline auto makeTuple(const BSAFile::Hash& value) {
     return std::make_tuple(value.mLow, value.mHigh);
 }

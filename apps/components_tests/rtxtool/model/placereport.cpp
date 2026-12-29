@@ -14,10 +14,8 @@
 #include <components/rtx/residency/missingresidents.hpp>
 #include <components/rtx/residency/residency.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A route flown short says so beside its crossings, and one that arrived says nothing.
 TEST(RtxPlaceReportTest, thePlaceSaysHowMuchOfARouteWasFlownOnlyWhereItEndedShort) {
     BenchPlace place;

@@ -8,12 +8,10 @@ class QColor;
 class QPoint;
 class QSize;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class ColorPickerPopup;
 
-class ColorEditor : public QPushButton
-{
+class ColorEditor : public QPushButton {
     Q_OBJECT
 
     QColor mColor;

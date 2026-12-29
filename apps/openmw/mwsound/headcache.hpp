@@ -12,19 +12,16 @@
 #include <components/files/istreamptr.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWSound
-{
+namespace MWSound {
 // The bytes cached for one file: a prefix, plus a suffix when stream init
 // also read near the end (mp3 estimates duration from the tail). The name
 // travels with them because a stream serving the ranges opens the file
 // itself when something reads into the gap between them.
-struct HeadBuffer
-{
+struct HeadBuffer {
     VFS::Path::Normalized mName;
     std::vector<char> mHead;
     std::vector<char> mSuffix;
@@ -65,8 +62,7 @@ Files::IStreamPtr makeRecordingStream(Files::IStreamPtr&& impl);
 // Ranges that would exceed a fixed ceiling are not cached. When the ranges
 // cover a whole file (most voice files), replays never touch the
 // filesystem.
-class HeadCache
-{
+class HeadCache {
 public:
     // maxBytes: total budget for cached heads; entries are evicted least
     // recently used. A zero budget caches nothing.

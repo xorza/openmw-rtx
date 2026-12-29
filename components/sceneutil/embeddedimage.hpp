@@ -12,16 +12,14 @@
 #include <osg/Referenced>
 #include <osg/UserDataContainer>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// What an image a model carries inside it is known by, where it has no file of its own: the model's
 /// path and the record that holds its texels, so two references of one model share one texture and
 /// two models never do. Vanilla has one such model, `meshes\i\tx_crystal_02.nif`.
 ///
 /// **A stamp and not a file name**, so nothing that loads images by name tries to open the key. Kept
 /// in the image's user data slot, where the loader writes nothing else.
-class EmbeddedImage final : public osg::Object
-{
+class EmbeddedImage final : public osg::Object {
 public:
     EmbeddedImage() = default;
 

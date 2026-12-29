@@ -2,8 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// An RTX 2060's memory as the Vulkan Hardware Database reports it: report 46422, driver
 /// 590.48.01 on Linux. Three heaps — six gigabytes of video memory, twenty-five of system memory,
 /// and a 246 MiB window the host writes into, listed last.

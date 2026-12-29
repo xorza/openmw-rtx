@@ -6,15 +6,12 @@
 #include <string_view>
 #include <vector>
 
-namespace osg
-{
+namespace osg {
 class Stats;
 }
 
-namespace Resource
-{
-struct CacheStats
-{
+namespace Resource {
+struct CacheStats {
     std::size_t mSize = 0;
     std::size_t mGet = 0;
     std::size_t mHit = 0;

@@ -31,10 +31,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Shader
-{
-namespace
-{
+namespace Shader {
+namespace {
 /// One 4 x 4 DXT1 block behind a DDS header: the smallest file the image manager reads.
 std::string ddsFile() {
     std::string bytes = "DDS ";
@@ -84,8 +82,7 @@ const AutoMapRules sEverything{
 
 /// A content directory where `stone` has every companion, `wood` a normal map alone, and
 /// `sand` none.
-struct Content
-{
+struct Content {
     TestingOpenMW::VFSTestFile mFile{ ddsFile() };
     std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS(
         {
@@ -107,8 +104,7 @@ osg::ref_ptr<osg::Texture2D> named(const std::string& name) {
 }
 
 /// What `unit` holds: the file its texture was read from, and the type beside it.
-struct Bound
-{
+struct Bound {
     std::string mFile;
     std::string mType;
 };

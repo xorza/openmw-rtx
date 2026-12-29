@@ -21,8 +21,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Probe::Probe()
     : MWWorld::RegisteredClass<Probe>(ESM::Probe::sRecordId) {}
 

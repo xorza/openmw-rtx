@@ -28,8 +28,7 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a frame is upscaled by when nobody names a mode. The one knob whose default is the
 /// harness's own and not `settings-default.cfg`'s. Quality rather than Performance, so a plain
 /// run is the renderer with everything on and not one that quietly quartered its pixels.
@@ -38,21 +37,18 @@ inline constexpr Rtx::Upscale sUpscaleByDefault = Rtx::Upscale::Quality;
 /// An option's value, and whether the line or a configuration file named it rather than leaving
 /// it at its default: what a verb reads where it answers an option nobody named another way.
 template <class T>
-struct Named
-{
+struct Named {
     T mValue{};
     bool mNamed = false;
 };
 
 /// `--content-cache=game`: the store the game keeps under the user's cache directory.
-struct GameContentCache
-{
+struct GameContentCache {
     bool operator==(const GameContentCache&) const = default;
 };
 
 /// `--content-cache=off`: no store, so every pass runs.
-struct NoContentCache
-{
+struct NoContentCache {
     bool operator==(const NoContentCache&) const = default;
 };
 
@@ -62,15 +58,13 @@ using ContentCacheChoice = std::variant<GameContentCache, NoContentCache, std::f
 /// `--transparent-huge-pages`: what the system gives every mapping, or none (`Platform::Process::
 /// refuseTransparentHugePages`), for a run that asks what a kernel that gives every mapping huge pages adds to the
 /// heap's free memory.
-enum class TransparentHugePages : std::uint8_t
-{
+enum class TransparentHugePages : std::uint8_t {
     System,
     Off,
 };
 
 /// What `--size` names.
-struct FrameSize
-{
+struct FrameSize {
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
 };
@@ -80,11 +74,9 @@ struct FrameSize
 /// option up by its name. An option a run may leave unsaid is optional, or `Named` where its
 /// default still stands for something; text that names nothing, `--pos=` or `--cell=`, is
 /// none. Every spelling is refused here, with the option that named it.
-struct ToolLine
-{
+struct ToolLine {
     /// What frames the world, which `frameFrom` makes a `Framed` of.
-    struct Frame
-    {
+    struct Frame {
         /// `--size`, or where the line names none, `check`'s own frame under `check` (`sCheckFrame`) and `tour`'s
         /// under `tour` (`sTourFrame`).
         FrameSize mSize;
@@ -130,8 +122,7 @@ struct ToolLine
 
         /// Which of the bounces' switches the line named: a window takes the rest from the player's
         /// settings, where its menu moves them.
-        struct BouncesNamed
-        {
+        struct BouncesNamed {
             bool mIndirect = false;
             bool mBounceRays = false;
         };
@@ -140,8 +131,7 @@ struct ToolLine
     };
 
     /// Where a run stands, or which places it visits.
-    struct Places
-    {
+    struct Places {
         /// `--view`, `--cell`, `--pos` and `--look`: the one place a line names.
         std::string mView;
         CellAddress mCell;
@@ -158,8 +148,7 @@ struct ToolLine
     };
 
     /// The sky the line names over every place it stages.
-    struct Sky
-    {
+    struct Sky {
         std::optional<float> mHour;
         std::optional<Rtx::Weather> mWeather;
         std::optional<Rtx::AirClock> mAir;
@@ -169,8 +158,7 @@ struct ToolLine
     };
 
     /// What every run reads off the line beside its places: `sessionFor`.
-    struct Session
-    {
+    struct Session {
         bool mHud = false;
         bool mSpellHands = false;
         bool mVanity = false;
@@ -179,8 +167,7 @@ struct ToolLine
     };
 
     /// How long a stop runs, and what `bench` writes beside its numbers.
-    struct Bench
-    {
+    struct Bench {
         /// `--frames`, or nought where it was not named, and `--seconds`, which is the line's own or its
         /// default: only one of the two is named.
         std::uint32_t mFrames = 0;
@@ -199,8 +186,7 @@ struct ToolLine
     };
 
     /// What `shot` draws besides the frame, and how often.
-    struct Shot
-    {
+    struct Shot {
         std::uint32_t mAccumulate = 0;
         std::uint32_t mRepeat = 0;
         std::string mDoll;
@@ -208,8 +194,7 @@ struct ToolLine
     };
 
     /// How `noise` takes its frame, and what its other side changes.
-    struct Noise
-    {
+    struct Noise {
         float mStrafe = 0.0f;
         float mWalk = 0.0f;
         std::uint32_t mCut = 0;
@@ -221,8 +206,7 @@ struct ToolLine
     };
 
     /// What a film's line states.
-    struct Film
-    {
+    struct Film {
         bool mPlan = false;
 
         /// How the film is paced, as the line names it: the step one over `--fps`, and
@@ -237,8 +221,7 @@ struct ToolLine
     /// What a tour is asked, as the line names it: its pacing, where the timescale and the grid's radius are the
     /// world's and set where the world stands; the legs it flies; and the frame time its plan's cost is worked
     /// out at.
-    struct Tour
-    {
+    struct Tour {
         bool mPlan = false;
         TourPacing mPacing;
         LegSelection mLegs;
@@ -256,8 +239,7 @@ struct ToolLine
     };
 
     /// What the hosted game is started with, as `apps/openmw/main.cpp` reads it.
-    struct Game
-    {
+    struct Game {
         std::vector<std::string> mContent;
         Files::PathContainer mData;
         std::filesystem::path mDataLocal;

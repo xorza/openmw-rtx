@@ -12,8 +12,7 @@
 class dtNavMesh;
 struct rcConfig;
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 struct PreparedNavMeshData;
 struct NavMeshData;

@@ -13,14 +13,12 @@
 #include <components/esm/refid.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct MagicEffect
-{
+struct MagicEffect {
     constexpr static RecNameInts sRecordId = REC_MGEF;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
@@ -29,8 +27,7 @@ struct MagicEffect
     std::uint32_t mRecordFlags{};
     RefId mId;
 
-    enum Flags
-    {
+    enum Flags {
         // Originally fixed flags (HardcodedFlags array consists of just these)
         TargetSkill = 0x1, // Affects a specific skill, which is specified elsewhere in the effect structure.
         TargetAttribute = 0x2, // Affects a specific attribute, which is specified elsewhere in the effect
@@ -61,18 +58,9 @@ struct MagicEffect
         NegativeLight = 0x800 // Inverts the effect's color
     };
 
-    enum MagnitudeDisplayType
-    {
-        MDT_None,
-        MDT_Feet,
-        MDT_Level,
-        MDT_Percentage,
-        MDT_Points,
-        MDT_TimesInt
-    };
+    enum MagnitudeDisplayType { MDT_None, MDT_Feet, MDT_Level, MDT_Percentage, MDT_Points, MDT_TimesInt };
 
-    struct MEDTstruct
-    {
+    struct MEDTstruct {
         RefId mSchool; // Skill id
         float mBaseCost{};
         std::int32_t mFlags{};

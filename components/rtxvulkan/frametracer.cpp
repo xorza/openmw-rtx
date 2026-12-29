@@ -9,8 +9,7 @@
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 FrameTracer::FrameTracer(const Device& device, const TracePasses& passes)
     : mDevice(device)
     , mChain(device, passes, sFrameSlots) {}

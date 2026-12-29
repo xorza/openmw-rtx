@@ -18,8 +18,7 @@
 #include "settingsutils.hpp"
 #include "waitconditiontype.hpp"
 
-namespace
-{
+namespace {
 /// Safely reset shared_ptr with definite underlying object destrutor call.
 /// Assuming there is another thread holding copy of this shared_ptr or weak_ptr to this shared_ptr.
 template <class T>
@@ -34,10 +33,8 @@ bool resetIfUnique(std::shared_ptr<T>& ptr) {
 }
 } // namespace
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 std::int32_t getMaxRadius(std::int32_t maxTiles) {
     return static_cast<std::int32_t>(std::ceil(std::sqrt(static_cast<float>(maxTiles) / osg::PIf) + 1));
 }

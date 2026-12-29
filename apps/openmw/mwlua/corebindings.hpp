@@ -2,8 +2,7 @@
 
 #include <sol/forward.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 void addCoreTimeBindings(sol::table& api, const Context& context);

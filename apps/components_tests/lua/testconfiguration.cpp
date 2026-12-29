@@ -14,8 +14,7 @@
 #include <components/testing/expecterror.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 
 using testing::ElementsAre;
 using testing::Pair;

@@ -13,8 +13,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using Platform::Process::MachineStalls;
 using Platform::Process::Usage;
 

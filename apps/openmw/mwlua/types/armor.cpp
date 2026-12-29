@@ -10,16 +10,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Armor> : std::false_type
-{
-};
+struct is_automagical<ESM::Armor> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 // Populates an armor struct from a Lua table.
 ESM::Armor tableToArmor(const sol::table& rec) {
     ESM::Armor armor;
@@ -74,8 +70,7 @@ ESM::Armor tableToArmor(const sol::table& rec) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 void addArmorBindings(sol::table armor, const Context& context) {
     sol::state_view lua = context.sol();
     armor["TYPE"] = LuaUtil::makeStrictReadOnly(

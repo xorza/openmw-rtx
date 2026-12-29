@@ -9,8 +9,7 @@
 #include <components/esm3/loadcont.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 template <class T>
 void modifyBaseInventory(const ESM::RefId& actorId, const ESM::RefId& itemId, std::int32_t amount) {
     T copy = *MWBase::Environment::get().getESMStore()->get<T>().find(actorId);

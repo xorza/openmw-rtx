@@ -7,8 +7,7 @@
 
 #include <components/sceneutil/embeddedimage.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 const ImageFacts* ImageFactCache::find(const osg::Image& image) {
     const std::string_view name = SceneUtil::EmbeddedImage::nameOf(image);
     assert(!name.empty() && "the facts of an image the texture table would have refused");

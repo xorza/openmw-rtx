@@ -28,30 +28,25 @@ class QSize;
 class QVBoxLayout;
 class QWidget;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 class NestedTableProxyModel;
 } // namespace CSMWorld
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 class CreatorFactoryBase;
 class TableBottomBox;
 
-class NotEditableSubDelegate : public QAbstractItemDelegate
-{
+class NotEditableSubDelegate : public QAbstractItemDelegate {
     const CSMWorld::IdTable* mTable;
 
 public:
@@ -70,8 +65,7 @@ public:
     QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 };
 
-class DialogueDelegateDispatcherProxy : public QObject
-{
+class DialogueDelegateDispatcherProxy : public QObject {
     Q_OBJECT
     QWidget* mEditor;
 
@@ -91,8 +85,7 @@ signals:
     void editorDataCommited(QWidget* editor, const QModelIndex& index, CSMWorld::ColumnBase::Display display);
 };
 
-class DialogueDelegateDispatcher : public QAbstractItemDelegate
-{
+class DialogueDelegateDispatcher : public QAbstractItemDelegate {
     Q_OBJECT
     std::map<std::int32_t, CommandDelegate*> mDelegates;
 
@@ -147,8 +140,7 @@ private slots:
 };
 
 /// A context menu with "Edit 'ID'" action for editors in the dialogue subview
-class IdContextMenu : public QObject
-{
+class IdContextMenu : public QObject {
     Q_OBJECT
 
     QWidget* mWidget;
@@ -176,8 +168,7 @@ signals:
     void editIdRequest(const CSMWorld::UniversalId& id, const std::string& hint);
 };
 
-class EditWidget : public QScrollArea
-{
+class EditWidget : public QScrollArea {
     Q_OBJECT
     QDataWidgetMapper* mWidgetMapper = nullptr;
     QDataWidgetMapper* mNestedTableMapper = nullptr;
@@ -209,8 +200,7 @@ signals:
     void editIdRequest(const CSMWorld::UniversalId& id, const std::string& hint);
 };
 
-class SimpleDialogueSubView : public CSVDoc::SubView
-{
+class SimpleDialogueSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     EditWidget* mEditWidget = nullptr;
@@ -248,8 +238,7 @@ private slots:
 
 class RecordButtonBar;
 
-class DialogueSubView : public SimpleDialogueSubView
-{
+class DialogueSubView : public SimpleDialogueSubView {
     Q_OBJECT
 
     TableBottomBox* mBottom;

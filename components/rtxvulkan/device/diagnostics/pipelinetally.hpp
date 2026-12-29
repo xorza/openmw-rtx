@@ -8,11 +8,9 @@
 #include <string_view>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a pipeline came from, as the driver's creation feedback says.
-enum class PipelineSource : std::uint8_t
-{
+enum class PipelineSource : std::uint8_t {
     /// Compiled, past the pipeline cache.
     Compiled,
     /// Found in the pipeline cache.
@@ -22,8 +20,7 @@ enum class PipelineSource : std::uint8_t
 };
 
 /// What the driver said of making a pipeline (`VkPipelineCreationFeedback`).
-struct PipelineFeedback
-{
+struct PipelineFeedback {
     PipelineSource mSource = PipelineSource::Unsaid;
 
     /// How long the making took, compiled or found; nought where the driver said nothing.
@@ -32,8 +29,7 @@ struct PipelineFeedback
 
 /// One pipeline as the device reported it (`PipelineReport::report`): what its making took, and what
 /// the driver's statistics say of it.
-struct PipelineMade
-{
+struct PipelineMade {
     std::string_view mName;
     PipelineFeedback mFeedback;
     std::uint32_t mExecutables = 0;
@@ -43,21 +39,18 @@ struct PipelineMade
     std::uint64_t mScratchBytes = 0;
 };
 
-struct PipelineSpill
-{
+struct PipelineSpill {
     std::string mName;
     std::uint64_t mBytes = 0;
 };
 
-struct PipelineSlowest
-{
+struct PipelineSlowest {
     std::string mName;
     double mMs = 0.0;
 };
 
 /// What the pipelines made over a stretch came to (`PipelineTally::take`).
-struct PipelineSummary
-{
+struct PipelineSummary {
     std::uint32_t mMade = 0;
     std::uint32_t mCompiled = 0;
     std::uint32_t mCached = 0;
@@ -81,8 +74,7 @@ struct PipelineSummary
 
 /// What the pipelines a device makes came to, counted as each is made, so a start's hundreds are
 /// said in a line or two. Under a lock, because the kernels compile on several hands at once.
-class PipelineTally
-{
+class PipelineTally {
 public:
     /// @param scratchFreeBytes `StatisticNames::mScratchFreeBytes` of the driver that makes the pipelines.
     PipelineTally(std::chrono::steady_clock::time_point start, std::uint64_t scratchFreeBytes);

@@ -2,14 +2,12 @@
 
 #include <osg/Transform>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// @brief A customized version of osg::PositionAttitudeTransform optimized for speed.
 /// Uses single precision values for its scale, and doubles for its position, which is a place in the world.
 /// Also removed _pivotPoint which we don't need.
-class PositionAttitudeTransform : public osg::Transform
-{
+class PositionAttitudeTransform : public osg::Transform {
 public:
     PositionAttitudeTransform();
 

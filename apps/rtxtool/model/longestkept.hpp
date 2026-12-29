@@ -7,8 +7,7 @@
 #include <span>
 #include <utility>
 
-namespace RtxTool
-{
+namespace RtxTool {
 template <class Frame>
 concept TimedFrame = std::default_initializable<Frame> && requires(const Frame& frame) {
     { frame.getFrameMs() } -> std::convertible_to<double>;
@@ -16,8 +15,7 @@ concept TimedFrame = std::default_initializable<Frame> && requires(const Frame& 
 
 /// **The `Most` longest frames offered, longest first**, one as long as another behind the one offered before it.
 template <TimedFrame Frame, std::size_t Most>
-class LongestKept
-{
+class LongestKept {
 public:
     /// Whether a frame of `ms` would be kept: asked first, so a frame that is not builds nothing.
     bool keeps(const double ms) const { return mCount < Most || ms > mKept[Most - 1].getFrameMs(); }

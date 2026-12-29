@@ -8,21 +8,17 @@ class QModelIndex;
 class QObject;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Enables the Id completion for a column
-class IdCompletionDelegate : public CommandDelegate
-{
+class IdCompletionDelegate : public CommandDelegate {
 public:
     IdCompletionDelegate(CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent);
 
@@ -36,8 +32,7 @@ public:
     ) const override;
 };
 
-class IdCompletionDelegateFactory : public CommandDelegateFactory
-{
+class IdCompletionDelegateFactory : public CommandDelegateFactory {
 public:
     CommandDelegate* makeDelegate(
         CSMWorld::CommandDispatcher* dispatcher,

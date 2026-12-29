@@ -13,16 +13,14 @@
 /// binary interface, pinned to NGX API 1.5.0 as the SDK's 310.9.16 headers state it: the driver's NGX core
 /// is opened at run time, and the feature library the player supplies sits where NGX looks for it. The
 /// source of truth is the NGX API, not this file.
-namespace Rtx::Dlss::Ngx
-{
+namespace Rtx::Dlss::Ngx {
 /// The interface version the discovery record and the initialisation call state; NGX refuses a
 /// record from a later one.
 inline constexpr std::int32_t sApiVersion = 0x0000015;
 
 /// The SDK's success is one and every failure shares the top twelve bits, which is all a
 /// caller needs: the low bits say which failure and go into the log unchanged.
-enum class Result : std::uint32_t
-{
+enum class Result : std::uint32_t {
     Success = 0x1,
     Failure = 0xBAD00000,
 
@@ -40,20 +38,17 @@ constexpr bool succeeded(const Result result) {
 
 /// The one feature this backend makes: Ray Reconstruction, which NVIDIA's guide says overrides
 /// Super Resolution wherever it runs (DLSS-RR Integration Guide, 3.2).
-enum class Feature : std::int32_t
-{
+enum class Feature : std::int32_t {
     RayReconstruction = 13,
 };
 
-enum class Engine : std::int32_t
-{
+enum class Engine : std::int32_t {
     Custom = 0,
 };
 
 /// NGX's own names for the ratios; the renderer's modes are ratios of their own, and the
 /// nearest name is only what the feature's default preset and memory budget are drawn from.
-enum class Quality : std::int32_t
-{
+enum class Quality : std::int32_t {
     MaxPerformance = 0,
     Balanced = 1,
     MaxQuality = 2,
@@ -61,14 +56,12 @@ enum class Quality : std::int32_t
     Dlaa = 5,
 };
 
-enum class ApplicationKind : std::int32_t
-{
+enum class ApplicationKind : std::int32_t {
     Application = 0,
     Project = 1,
 };
 
-enum class ResourceKind : std::int32_t
-{
+enum class ResourceKind : std::int32_t {
     ImageView = 0,
     Buffer = 1,
 };
@@ -90,22 +83,19 @@ constexpr std::uint32_t sDepthHardware = 1;
 /// A feature NGX created. Its contents are NGX's; the pointer is only ever handed back.
 struct Handle;
 
-enum class LoggingLevel : std::int32_t
-{
+enum class LoggingLevel : std::int32_t {
     Off = 0,
     On = 1,
     Verbose = 2,
     Count = 3,
 };
 
-struct PathListInfo
-{
+struct PathListInfo {
     const wchar_t* const* Path;
     std::uint32_t Length;
 };
 
-struct LoggingInfo
-{
+struct LoggingInfo {
     void (*LoggingCallback)(const char*, LoggingLevel, Feature);
     LoggingLevel MinimumLoggingLevel;
     bool DisableOtherLoggingSinks;
@@ -113,34 +103,29 @@ struct LoggingInfo
 
 /// The extra folders NGX searches for a feature library, besides the application's own: the
 /// launcher downloads into the user data folder, the only writable place an AppImage can name.
-struct FeatureCommonInfo
-{
+struct FeatureCommonInfo {
     PathListInfo PathList;
     void* InternalData;
     LoggingInfo Logging;
 };
 
-struct ProjectDescription
-{
+struct ProjectDescription {
     const char* ProjectId;
     Engine EngineType;
     const char* EngineVersion;
 };
 
-struct ApplicationIdentifier
-{
+struct ApplicationIdentifier {
     ApplicationKind IdentifierType;
 
-    union
-    {
+    union {
         ProjectDescription Project;
         // NOLINTNEXTLINE(google-runtime-int): NGX's type
         unsigned long long ApplicationId;
     } Value;
 };
 
-struct FeatureDiscoveryInfo
-{
+struct FeatureDiscoveryInfo {
     std::int32_t SDKVersion;
     Feature FeatureId;
     ApplicationIdentifier Identifier;
@@ -148,8 +133,7 @@ struct FeatureDiscoveryInfo
     const FeatureCommonInfo* FeatureInfo;
 };
 
-struct ImageViewInfo
-{
+struct ImageViewInfo {
     VkImageView ImageView;
     VkImage Image;
     VkImageSubresourceRange SubresourceRange;
@@ -158,16 +142,13 @@ struct ImageViewInfo
     std::uint32_t Height;
 };
 
-struct BufferInfo
-{
+struct BufferInfo {
     VkBuffer Buffer;
     std::uint32_t SizeInBytes;
 };
 
-struct Resource
-{
-    union
-    {
+struct Resource {
+    union {
         ImageViewInfo ImageView;
         BufferInfo Buffer;
     } Content;
@@ -184,8 +165,7 @@ struct D3D12Resource;
 /// **The parameter map's vtable, in the order NGX lays it out.** Every `Set` and `Get`
 /// overload is a slot even where this backend does not use it, because a slot left out moves
 /// every one after it.
-class Parameter
-{
+class Parameter {
 public:
     // NOLINTNEXTLINE(google-runtime-int): NGX's type
     virtual void Set(const char* name, unsigned long long value) = 0;
@@ -240,8 +220,7 @@ static_assert(sizeof(Parameter) == sizeof(void*));
 
 /// The entry points this backend calls, resolved from the driver's NGX core. The types are
 /// the interface's and the names are only what `Platform::Library::find` asks the driver for.
-struct Api
-{
+struct Api {
     Platform::Library::ScopedHandle mLibrary;
 
     Result (*GetFeatureInstanceExtensionRequirements)(
@@ -336,8 +315,7 @@ inline constexpr std::string_view sOwnResourcePrefix = "nv.ngx.";
 
 /// What a Ray Reconstruction feature is made for: the fork's own record, which the parameter map is
 /// set from by name, so no layout of the SDK's helper structures is relied on.
-struct RayReconstructionFeature
-{
+struct RayReconstructionFeature {
     VkExtent2D mRender{};
     VkExtent2D mOutput{};
     Quality mQuality = Quality::MaxQuality;
@@ -347,8 +325,7 @@ struct RayReconstructionFeature
 /// What one evaluation reads: the noisy frame, its guides and the output, the jitter as NGX names
 /// it (the image's displacement, in render pixels), whether the history is worthless, and the
 /// frame's step.
-struct RayReconstructionFrame
-{
+struct RayReconstructionFrame {
     Resource* mColour = nullptr;
     Resource* mOutput = nullptr;
     Resource* mDepth = nullptr;
@@ -364,8 +341,7 @@ struct RayReconstructionFrame
 };
 
 /// The traced extent NGX deems right for a mode at an output: what `NGX_DLSSD_GET_OPTIMAL_SETTINGS` answers.
-struct OptimalSettings
-{
+struct OptimalSettings {
     VkExtent2D mOptimal{};
 };
 

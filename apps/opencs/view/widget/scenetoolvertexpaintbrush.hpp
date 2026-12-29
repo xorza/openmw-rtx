@@ -20,22 +20,18 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TerrainVertexPaintMode;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 
-class ColorButtonWidget : public QPushButton
-{
+class ColorButtonWidget : public QPushButton {
     Q_OBJECT
 
 public:
@@ -54,8 +50,7 @@ private slots:
 };
 
 /// \brief Layout-box for some brush button settings
-class VertexPaintBrushSizeControls : public QGroupBox
-{
+class VertexPaintBrushSizeControls : public QGroupBox {
     Q_OBJECT
 
 public:
@@ -70,8 +65,7 @@ private:
 };
 
 /// \brief Brush settings window
-class VertexPaintBrushWindow : public QFrame
-{
+class VertexPaintBrushWindow : public QFrame {
     Q_OBJECT
 
 public:
@@ -107,8 +101,7 @@ signals:
     void passBrushShape(CSVWidget::BrushShape brushShape);
 };
 
-class SceneToolVertexPaintBrush : public SceneTool
-{
+class SceneToolVertexPaintBrush : public SceneTool {
     Q_OBJECT
 
     QString mToolTip;

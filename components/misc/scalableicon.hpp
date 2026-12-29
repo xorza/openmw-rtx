@@ -5,10 +5,8 @@
 #include <QString>
 #include <QStringList>
 
-namespace Misc
-{
-class ScalableIcon : public QIconEngine
-{
+namespace Misc {
+class ScalableIcon : public QIconEngine {
 public:
     QIconEngine* clone() const override;
 

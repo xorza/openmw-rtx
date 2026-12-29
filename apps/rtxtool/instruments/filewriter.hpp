@@ -10,17 +10,14 @@
 #include <thread>
 #include <vector>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **A run's files written on a thread of its own, in the order they were handed over.** A tour writes its record
 /// and its findings after every leg, so one that dies says how far it came; written on the frame's thread, the
 /// write stood in the first frame of the leg after, which the measurement left out for it.
-class FileWriter
-{
+class FileWriter {
 public:
     /// How a text becomes its file.
-    enum class As : std::uint8_t
-    {
+    enum class As : std::uint8_t {
         /// The whole of the file, in place of whatever stood there (`writeReport`).
         Whole,
 
@@ -50,8 +47,7 @@ public:
     std::vector<std::string> finish();
 
 private:
-    struct Job
-    {
+    struct Job {
         std::filesystem::path mPath;
         std::string mText;
         As mAs = As::Whole;

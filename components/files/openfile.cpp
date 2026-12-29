@@ -4,8 +4,7 @@
 
 #include "conversion.hpp"
 
-namespace Files
-{
+namespace Files {
 std::unique_ptr<std::ifstream> openBinaryInputFileStream(const std::filesystem::path& path) {
     auto stream = std::make_unique<std::ifstream>(path, std::ios::binary);
     if (!stream->is_open()) {

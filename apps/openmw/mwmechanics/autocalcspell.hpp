@@ -8,14 +8,12 @@
 
 #include "creaturestats.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 struct Race;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 /// Contains algorithm for calculating an NPC's spells based on stats
 /// @note We might want to move this code to a component later, so the editor can use it for preview purposes

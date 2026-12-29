@@ -10,12 +10,10 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 static_assert(Shaders::CENSUS_KERNELS <= sMaxCensusKernels, "a census telling apart more modules than a report holds");
 
-namespace
-{
+namespace {
 constexpr std::string_view sSpirv = ".spv";
 
 std::string_view withoutSpirv(const std::string_view module) {

@@ -4,8 +4,7 @@
 
 #include <MyGUI_Gui.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 void BackgroundImage::setBackgroundImage(const std::string& image, bool fixedRatio, bool stretch) {
     if (mChild) {

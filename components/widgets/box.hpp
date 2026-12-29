@@ -8,25 +8,20 @@
 #include <MyGUI_TextBox.h>
 #include <MyGUI_Widget.h>
 
-namespace Gui
-{
-class Button : public MyGUI::Button
-{
+namespace Gui {
+class Button : public MyGUI::Button {
     MYGUI_RTTI_DERIVED(Button)
 };
 
-class TextBox : public MyGUI::TextBox
-{
+class TextBox : public MyGUI::TextBox {
     MYGUI_RTTI_DERIVED(TextBox)
 };
 
-class EditBox : public MyGUI::EditBox
-{
+class EditBox : public MyGUI::EditBox {
     MYGUI_RTTI_DERIVED(EditBox)
 };
 
-class AutoSizedWidget
-{
+class AutoSizedWidget {
 public:
     AutoSizedWidget()
         : mExpandDirection(MyGUI::Align::Right) {}
@@ -46,8 +41,7 @@ protected:
     MyGUI::Align mExpandDirection;
 };
 
-class AutoSizedTextBox : public AutoSizedWidget, public TextBox
-{
+class AutoSizedTextBox : public AutoSizedWidget, public TextBox {
     MYGUI_RTTI_DERIVED(AutoSizedTextBox)
 
 public:
@@ -58,8 +52,7 @@ protected:
     void setPropertyOverride(std::string_view key, std::string_view value) override;
 };
 
-class AutoSizedEditBox : public AutoSizedWidget, public EditBox
-{
+class AutoSizedEditBox : public AutoSizedWidget, public EditBox {
     MYGUI_RTTI_DERIVED(AutoSizedEditBox)
 
 public:
@@ -76,8 +69,7 @@ protected:
     std::int32_t mMaxWidth = 0;
 };
 
-class AutoSizedButton : public AutoSizedWidget, public Button
-{
+class AutoSizedButton : public AutoSizedWidget, public Button {
     MYGUI_RTTI_DERIVED(AutoSizedButton)
 
 public:
@@ -92,8 +84,7 @@ protected:
  * @brief A container widget that automatically sizes its children
  * @note the box being an AutoSizedWidget as well allows to put boxes inside a box
  */
-class Box : public AutoSizedWidget
-{
+class Box : public AutoSizedWidget {
 public:
     Box();
 
@@ -113,8 +104,7 @@ protected:
     bool mAutoResize = false; // auto resize the box so that it exactly fits all elements
 };
 
-class Spacer : public AutoSizedWidget, public MyGUI::Widget
-{
+class Spacer : public AutoSizedWidget, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(Spacer)
 public:
     Spacer();
@@ -122,8 +112,7 @@ public:
     MyGUI::IntSize getRequestedSize() override { return MyGUI::IntSize(0, 0); }
 };
 
-class HBox : public Box, public MyGUI::Widget
-{
+class HBox : public Box, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(HBox)
 
 public:
@@ -141,8 +130,7 @@ protected:
     void onWidgetCreated(MyGUI::Widget* widget) override;
 };
 
-class VBox : public Box, public MyGUI::Widget
-{
+class VBox : public Box, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(VBox)
 
 public:

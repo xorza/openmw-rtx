@@ -23,14 +23,11 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One renderer's residency and feed beside a counting renderer, and one frame of hand-overs over them: what
 /// the game opens and closes around every hand-over.
-struct Rig
-{
+struct Rig {
     Testing::CountingRenderer mRenderer;
     Testing::NullFeed mFeed;
     Residency mResidency{ mRenderer, SlotLayout{} };

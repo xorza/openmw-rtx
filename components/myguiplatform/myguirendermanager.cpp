@@ -24,8 +24,7 @@
 #include "additivelayer.hpp"
 #include "myguitexture.hpp"
 
-namespace
-{
+namespace {
 /// A line of the platform's section of MyGUI's log, which names the line of the tree that wrote it.
 void logPlatform(
     MyGUI::LogLevel level,
@@ -49,18 +48,15 @@ void logPlatform(
 }
 } // namespace
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
-class Drawable : public osg::Drawable
-{
+class Drawable : public osg::Drawable {
     MyGUIPlatform::RenderManager* mParent;
     osg::ref_ptr<osg::StateSet> mStateSet;
 
 public:
     // Stage 0: update widget animations and controllers. Run during the Update traversal.
-    class FrameUpdate : public SceneUtil::NodeCallback<FrameUpdate>
-    {
+    class FrameUpdate : public SceneUtil::NodeCallback<FrameUpdate> {
     public:
         FrameUpdate() = default;
 
@@ -73,8 +69,7 @@ public:
     };
 
     // Stage 1: collect draw calls. Run during the Cull traversal.
-    class CollectDrawCalls : public SceneUtil::NodeCallback<CollectDrawCalls>
-    {
+    class CollectDrawCalls : public SceneUtil::NodeCallback<CollectDrawCalls> {
     public:
         CollectDrawCalls() = default;
 
@@ -197,8 +192,7 @@ public:
     Drawable& operator=(const Drawable&) = delete;
 
     // Defines the necessary information for a draw call
-    struct Batch
-    {
+    struct Batch {
         // May be empty
         osg::ref_ptr<osg::Texture2D> mTexture;
 
@@ -236,10 +230,8 @@ private:
     osg::ref_ptr<osg::Texture2D> mDummyTexture;
 };
 
-namespace
-{
-class OSGVertexBuffer : public MyGUI::IVertexBuffer
-{
+namespace {
+class OSGVertexBuffer : public MyGUI::IVertexBuffer {
     osg::ref_ptr<osg::VertexBufferObject> mBuffer[2];
     osg::ref_ptr<osg::UByteArray> mVertexArray[2];
 

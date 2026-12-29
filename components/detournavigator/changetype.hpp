@@ -1,9 +1,7 @@
 #pragma once
 
-namespace DetourNavigator
-{
-enum class ChangeType
-{
+namespace DetourNavigator {
+enum class ChangeType {
     remove = 0,
     add = 1,
     update = 2,

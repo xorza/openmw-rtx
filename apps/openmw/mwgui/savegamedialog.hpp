@@ -5,17 +5,14 @@
 
 #include "windowbase.hpp"
 
-namespace MWState
-{
+namespace MWState {
 class Character;
 struct Slot;
 } // namespace MWState
 
-namespace MWGui
-{
+namespace MWGui {
 
-class SaveGameDialog : public MWGui::WindowModal
-{
+class SaveGameDialog : public MWGui::WindowModal {
 public:
     SaveGameDialog();
 

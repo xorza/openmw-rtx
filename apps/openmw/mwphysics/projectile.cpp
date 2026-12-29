@@ -13,8 +13,7 @@
 #include "mtphysics.hpp"
 #include "object.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 Projectile::Projectile(
     const MWWorld::Ptr& caster,
     const osg::Vec3f& position,

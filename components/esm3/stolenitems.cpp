@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void StolenItems::write(ESMWriter& esm) const {
     for (const auto& stolenItem : mStolenItems) {

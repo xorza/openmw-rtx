@@ -5,20 +5,17 @@
 #include <components/detournavigator/gettilespositions.hpp>
 #include <components/detournavigator/settings.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 
-struct CollectTilesPositions
-{
+struct CollectTilesPositions {
     std::vector<TilePosition>& mTilesPositions;
 
     void operator()(const TilePosition& value) { mTilesPositions.push_back(value); }
 };
 
-struct DetourNavigatorGetTilesPositionsTest : Test
-{
+struct DetourNavigatorGetTilesPositionsTest : Test {
     RecastSettings mSettings;
     std::vector<TilePosition> mTilesPositions;
     CollectTilesPositions mCollect{ mTilesPositions };
@@ -85,16 +82,13 @@ TEST_F(DetourNavigatorGetTilesPositionsTest, should_apply_recast_scale_factor) {
     EXPECT_THAT(mTilesPositions, ElementsAre(TilePosition(0, 0)));
 }
 
-struct TilesPositionsRangeParams
-{
+struct TilesPositionsRangeParams {
     TilesPositionsRange mA;
     TilesPositionsRange mB;
     TilesPositionsRange mResult;
 };
 
-struct DetourNavigatorGetIntersectionTest : TestWithParam<TilesPositionsRangeParams>
-{
-};
+struct DetourNavigatorGetIntersectionTest : TestWithParam<TilesPositionsRangeParams> {};
 
 TEST_P(DetourNavigatorGetIntersectionTest, should_return_expected_result) {
     EXPECT_EQ(getIntersection(GetParam().mA, GetParam().mB), GetParam().mResult);
@@ -132,9 +126,7 @@ const TilesPositionsRangeParams getIntersectionParams[] = {
 
 INSTANTIATE_TEST_SUITE_P(GetIntersectionParams, DetourNavigatorGetIntersectionTest, ValuesIn(getIntersectionParams));
 
-struct DetourNavigatorGetUnionTest : TestWithParam<TilesPositionsRangeParams>
-{
-};
+struct DetourNavigatorGetUnionTest : TestWithParam<TilesPositionsRangeParams> {};
 
 TEST_P(DetourNavigatorGetUnionTest, should_return_expected_result) {
     EXPECT_EQ(getUnion(GetParam().mA, GetParam().mB), GetParam().mResult);

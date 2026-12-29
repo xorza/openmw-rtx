@@ -33,13 +33,11 @@
 #include "selectionmode.hpp"
 #include "worldspacewidget.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TagBase;
 
 InstanceSelectionMode::InstanceSelectionMode(

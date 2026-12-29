@@ -13,10 +13,8 @@
 #include <components/platform/gpu.hpp>
 #include <components/version/version.hpp>
 
-namespace Rtx::Dlss
-{
-namespace
-{
+namespace Rtx::Dlss {
+namespace {
 /// **NGX's lines that say which feature library serves and how, found by NGX's own tags and words**: where it
 /// found each snippet and which one it loads at which version (`NGXSecureLoadFeature`), the loaded snippet's
 /// build and model (`NGXInitLog`), and the preset each mode runs. No interface promises them: a line NGX comes
@@ -53,8 +51,7 @@ std::vector<std::string> namesOf(
 
 /// The extensions every NGX feature needs, as the core lists them for a caller that names no
 /// feature (`NVSDK_NGX_VULKAN_RequiredExtensions`).
-struct CoreExtensions
-{
+struct CoreExtensions {
     std::vector<std::string> mInstance;
     std::vector<std::string> mDevice;
 };

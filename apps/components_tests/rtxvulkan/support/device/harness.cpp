@@ -39,10 +39,8 @@
 
 #include "scenestander.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// Keyed on validation, which is the only axis any of these vary along.
 Once<Harness>& harnessCache(Validation validation) {
     static Once<Harness> sValidated;
@@ -121,8 +119,7 @@ std::unique_ptr<Harness> makeHarness(Validation validation) {
     return harness;
 }
 
-namespace
-{
+namespace {
 /// **The flag reaches the cache and the build together**, so the two cannot come apart: a
 /// device built unvalidated and filed under the validated key would be handed to every test
 /// in the suite.
@@ -182,8 +179,7 @@ void keepDriverCache() {
 ///
 /// **Not in a death test's child**, which runs this again for one statement that aborts and needs the device
 /// at most: `inDeathChild` says how it knows.
-class DeviceEnvironment : public ::testing::Environment
-{
+class DeviceEnvironment : public ::testing::Environment {
     void SetUp() override {
         keepDriverCache();
 

@@ -10,12 +10,9 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
-struct EsmNPDTstruct
-{
+namespace ESM {
+namespace {
+struct EsmNPDTstruct {
     std::int32_t mType;
     std::int32_t mLevel;
     std::array<std::int32_t, Attribute::Length> mAttributes;

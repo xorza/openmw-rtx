@@ -3,12 +3,10 @@
 #include <chrono>
 #include <optional>
 
-namespace MWRender
-{
+namespace MWRender {
 /// The wall time between two frames of the world that drew no world: the interface's own frames, and the
 /// loop's frames while the window stood hidden.
-struct AsideSpan
-{
+struct AsideSpan {
     /// From the first frame the interface opened of its own — a loading screen's, a blocking message box's, a
     /// video's — to the end of the last, less what of it stood hidden: the game behind its own screens, its
     /// waits between those frames included, since the screen stood over them.
@@ -26,14 +24,12 @@ struct AsideSpan
 /// one the window stood hidden through. The interface's frames all fall in the arriving loop frame's update,
 /// after every hidden one, since a hidden loop frame returns before its update; so the two spans never
 /// overlap.
-class FramesAside
-{
+class FramesAside {
 public:
     using TimePoint = std::chrono::steady_clock::time_point;
 
     /// How a frame of the interface ended: drawn, or standing hidden.
-    enum class NestedEnd
-    {
+    enum class NestedEnd {
         Drawn,
         Hidden,
     };

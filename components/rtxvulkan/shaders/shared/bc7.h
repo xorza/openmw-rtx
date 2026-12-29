@@ -8,8 +8,7 @@
 // mode it writes. What it shares with the other encoders is `blockencode.h`'s.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The bytes a block is stored in.
@@ -33,8 +32,7 @@ const uint BC7_SINGLE_INDEX = 7u;
 /// One image's chain, which is one dispatch: a lane a block, the levels' blocks one after
 /// another, each level's row by row (`Rtx::BlockChain`), and each level's lanes whole workgroups
 /// of their own, so a workgroup reads one level.
-struct Bc7Constants
-{
+struct Bc7Constants {
     /// The first level's texels across and down; each level after is half, never under one.
     uint mWidth;
     uint mHeight;

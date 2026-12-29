@@ -8,13 +8,11 @@ class QMenu;
 class QObject;
 class QPoint;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace osg
-{
+namespace osg {
 class PositionAttitudeTransform;
 class Group;
 class Vec3f;
@@ -23,12 +21,10 @@ class Vec3f;
 #include "instancedragmodes.hpp"
 #include "selectionmode.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 
-class InstanceSelectionMode : public SelectionMode
-{
+class InstanceSelectionMode : public SelectionMode {
     Q_OBJECT
 
 public:

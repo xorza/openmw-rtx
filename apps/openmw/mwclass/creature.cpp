@@ -48,18 +48,15 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace
-{
+namespace {
 bool isFlagBitSet(const MWWorld::ConstPtr& ptr, ESM::Creature::Flags bitMask) {
     return (ptr.get<ESM::Creature>()->mBase->mFlags & bitMask) != 0;
 }
 } // namespace
 
-namespace MWClass
-{
+namespace MWClass {
 
-class CreatureCustomData : public MWWorld::TypedCustomData<CreatureCustomData>
-{
+class CreatureCustomData : public MWWorld::TypedCustomData<CreatureCustomData> {
 public:
     MWMechanics::CreatureStats mCreatureStats;
     std::unique_ptr<MWWorld::ContainerStore> mContainerStore; // may be InventoryStore for some creatures

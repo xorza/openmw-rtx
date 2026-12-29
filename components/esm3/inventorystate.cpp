@@ -6,10 +6,8 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 constexpr std::uint32_t sInvalidSlot = static_cast<std::uint32_t>(-1);
 }
 

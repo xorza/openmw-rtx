@@ -6,8 +6,7 @@
 
 #include <components/config/launchersettings.hpp>
 
-namespace
-{
+namespace {
 void read(Config::LauncherSettings& settings, QString text, bool missingOnly = false) {
     QTextStream stream(&text);
     settings.readFile(stream, missingOnly);

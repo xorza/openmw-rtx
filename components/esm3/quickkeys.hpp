@@ -5,15 +5,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct QuickKeys
-{
-    enum class Type : std::uint32_t
-    {
+struct QuickKeys {
+    enum class Type : std::uint32_t {
         Item = 0,
         Magic = 1,
         MagicItem = 2,
@@ -21,8 +18,7 @@ struct QuickKeys
         HandToHand = 4,
     };
 
-    struct QuickKey
-    {
+    struct QuickKey {
         Type mType{};
         RefId mId; // Spell or Item ID
     };

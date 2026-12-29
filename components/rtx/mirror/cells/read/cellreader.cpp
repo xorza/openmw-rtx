@@ -42,10 +42,8 @@
 #include "preparedgrass.hpp"
 #include "preparedground.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 osg::Matrixf transformOf(const Terrain::PagedCellRef& ref) {
     // Scaled per axis, as the paging scales it: a tree's model scale stands beside its reference's
     osg::Matrixf transform = Rtx::transformOf(ReferencePlace{ .mPosition = ref.mPosition, .mRotation = ref.mRotation });

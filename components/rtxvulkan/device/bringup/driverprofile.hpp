@@ -6,11 +6,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a driver's scratch figure counts the bytes of.
-enum class ScratchScope
-{
+enum class ScratchScope {
     Lane,
 
     /// Every lane of a subgroup together: RADV's `Scratch size`, "private memory in bytes per subgroup"
@@ -20,8 +18,7 @@ enum class ScratchScope
 
 /// The names a driver reports a pipeline's use under (`CompiledUse`), empty where it reports none, and how
 /// its scratch figure is read.
-struct StatisticNames
-{
+struct StatisticNames {
     std::string_view mScratch;
     std::string_view mRegisters;
     std::string_view mShared;
@@ -53,8 +50,7 @@ struct StatisticNames
 /// What differs by the vendor and the driver of a device, read once off its identity: the one place
 /// a vendor or a driver is told apart (`AGENTS.md`, "GPU vendors stand behind one entity"). Every
 /// other file reads a capability here and names no vendor.
-struct DriverProfile
-{
+struct DriverProfile {
     /// Whether NVIDIA's NGX, which DLSS runs in, runs on the device: an NVIDIA card's.
     bool mNgx = false;
 

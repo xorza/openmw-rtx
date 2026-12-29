@@ -5,8 +5,7 @@
 
 #include <components/widgets/box.hpp>
 
-namespace
-{
+namespace {
 template <class T, class WidgetT>
 void createVectorWidget(
     const std::shared_ptr<Fx::Types::UniformBase>& uniform,
@@ -27,10 +26,8 @@ void createVectorWidget(
 }
 } // namespace
 
-namespace Fx
-{
-namespace Widgets
-{
+namespace Fx {
+namespace Widgets {
 void EditBool::setValue(bool value) {
     mCheckbutton->setCaptionWithReplacing(value ? "#{Interface:On}" : "#{Interface:Off}");
     mFill->setVisible(value);

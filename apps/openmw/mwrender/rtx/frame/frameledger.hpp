@@ -6,22 +6,19 @@
 #include <apps/openmw/mwrender/framesaside.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// **What a frame of the world spent outside its own work, and the frame behind it closed**: the gap from one
 /// frame of the world leaving the renderer to the next arriving is the game's update and what stood aside in it,
 /// and only the object that stamps both ends can measure it.
 ///
 /// **A gap, a span and a close exist only with a frame behind**: the first frame of a session arrives through
 /// nothing, where a stamp read before any frame left made its update the clock's whole age.
-class FrameLedger
-{
+class FrameLedger {
 public:
     using Clock = std::chrono::steady_clock;
 
     /// What a world frame's arrival came to.
-    struct Arrival
-    {
+    struct Arrival {
         /// `Update`, `Interface`, `Hidden`, `Sleep`, `Frame` and `Present` of its spend, each nought with no
         /// frame behind, and every other timing nought for the frame to fill.
         Rtx::FrameSpend mSpend;
@@ -44,8 +41,7 @@ public:
     void leave(Clock::time_point now, Clock::duration present, const Rtx::FrameSpend& spend);
 
 private:
-    struct Behind
-    {
+    struct Behind {
         Clock::time_point mArrived;
         Clock::time_point mLeft;
         Rtx::FrameSpend mSpend;

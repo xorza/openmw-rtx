@@ -19,87 +19,58 @@
 
 #include "types.hpp"
 
-namespace MWLua
-{
-namespace
-{
-struct Quests
-{
+namespace MWLua {
+namespace {
+struct Quests {
     bool mMutable = false;
 };
 
-struct Quest
-{
+struct Quest {
     ESM::RefId mQuestId;
     bool mMutable = false;
 };
 
-struct Topics
-{
-};
+struct Topics {};
 
-struct JournalEntries
-{
-};
+struct JournalEntries {};
 
-struct TopicEntries
-{
+struct TopicEntries {
     ESM::RefId mTopicId;
 };
 } // namespace
 
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::Quests> : std::false_type
-{
-};
+struct is_automagical<MWLua::Quests> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::Quest> : std::false_type
-{
-};
+struct is_automagical<MWLua::Quest> : std::false_type {};
 
 template <>
-struct is_automagical<MWBase::Journal> : std::false_type
-{
-};
+struct is_automagical<MWBase::Journal> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::Topics> : std::false_type
-{
-};
+struct is_automagical<MWLua::Topics> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::JournalEntries> : std::false_type
-{
-};
+struct is_automagical<MWLua::JournalEntries> : std::false_type {};
 
 template <>
-struct is_automagical<MWDialogue::StampedJournalEntry> : std::false_type
-{
-};
+struct is_automagical<MWDialogue::StampedJournalEntry> : std::false_type {};
 
 template <>
-struct is_automagical<MWDialogue::Topic> : std::false_type
-{
-};
+struct is_automagical<MWDialogue::Topic> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::TopicEntries> : std::false_type
-{
-};
+struct is_automagical<MWLua::TopicEntries> : std::false_type {};
 
 template <>
-struct is_automagical<MWDialogue::Entry> : std::false_type
-{
-};
+struct is_automagical<MWDialogue::Entry> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 ESM::RefId toBirthSignId(const sol::object& recordOrId) {
     if (recordOrId.is<ESM::BirthSign>()) {
         return recordOrId.as<const ESM::BirthSign*>()->mId;
@@ -129,10 +100,8 @@ const MWDialogue::Topic& getTopicDataOrThrow(const ESM::RefId& topicId, const MW
 }
 } // namespace
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void verifyPlayer(const Object& player) {
     if (player.ptr() != MWBase::Environment::get().getWorld()->getPlayerPtr()) {
         throw std::runtime_error("The argument must be a player!");

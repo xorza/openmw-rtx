@@ -35,13 +35,11 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct LandTexture
-{
+struct LandTexture {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
@@ -67,8 +65,7 @@ struct LandTexture
 
     // ------ SSE -----------
 
-    enum MaterialFlags
-    {
+    enum MaterialFlags {
         Flag_IsSnow = 0x1,
     };
 

@@ -6,8 +6,7 @@
 #include <components/rtxvulkan/shaders/shared/spritebin.h>
 #include <components/rtxvulkan/shaders/shared/spriteshade.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class GpuTimer;
@@ -15,8 +14,7 @@ class GpuTimer;
 /// Bins the sprite layer into the screen's tiles, on the device, ahead of the trace that reads
 /// the tiles. `shaders/spritebin.h` says why this moved off the host; nothing here depends on
 /// which scene it bins, so the world and a picture inside the interface both use it.
-class SpriteBinPass
-{
+class SpriteBinPass {
 public:
     explicit SpriteBinPass(const Device& device);
 
@@ -50,8 +48,7 @@ private:
 /// Counts how many layers of its own emitter stand between each sprite and each light, on the
 /// device, ahead of the bin and the trace that read them. `shaders/spriteshade.h` says why
 /// nothing else computes it. Shared between scenes as `SpriteBinPass` is.
-class SpriteShadePass
-{
+class SpriteShadePass {
 public:
     explicit SpriteShadePass(const Device& device);
 

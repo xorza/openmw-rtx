@@ -5,12 +5,10 @@
 #include <components/lua/utilpackage.hpp>
 #include <components/testing/expecterror.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
-struct LuaUtilPackageTest : Test
-{
+struct LuaUtilPackageTest : Test {
     LuaUtil::LuaState mLuaState{ nullptr, nullptr };
 
     LuaUtilPackageTest() {

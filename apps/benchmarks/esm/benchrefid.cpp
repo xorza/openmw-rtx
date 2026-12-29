@@ -10,8 +10,7 @@
 
 #include <components/esm/refid.hpp>
 
-namespace
-{
+namespace {
 constexpr std::size_t refIdsCount = 64 * 1024;
 
 template <class Random>

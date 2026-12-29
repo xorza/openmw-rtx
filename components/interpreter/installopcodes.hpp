@@ -1,7 +1,6 @@
 #pragma once
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 
 void installOpcodes(Interpreter& interpreter);

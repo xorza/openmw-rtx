@@ -16,16 +16,13 @@
 #include <components/misc/monitor.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 /// A queue over a monitor, which is the shape both of this renderer's workers take.
 ///
 /// **Held together rather than declared in each test**, so the worker is destroyed — and
 /// so joined — before the queue it reads.
-struct Served
-{
+struct Served {
     Monitor mMonitor;
     std::deque<std::int32_t> mPending;
     std::vector<std::int32_t> mDone;

@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void CreatureLevListState::load(ESMReader& esm) {
     ObjectState::load(esm);

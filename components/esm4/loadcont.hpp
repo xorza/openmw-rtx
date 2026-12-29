@@ -39,13 +39,11 @@
 
 #include "inventory.hpp" // InventoryItem
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Container
-{
+struct Container {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

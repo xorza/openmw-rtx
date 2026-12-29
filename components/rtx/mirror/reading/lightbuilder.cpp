@@ -23,10 +23,8 @@
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How bright a light is at half its recorded radius. There is no value in the record to be
 /// faithful to, so this was set by eye, and provisionally: vanilla textures have light
 /// painted into them already. The pi is the Lambertian `1/pi` the shader divides by.

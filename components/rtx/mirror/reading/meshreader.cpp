@@ -35,10 +35,8 @@
 
 #include "modelfold.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Whether `geometry` draws lines or points: an `NiLines`, or a cloud of points.
 bool drawsLines(const osg::Geometry& geometry) {
     return std::ranges::any_of(geometry.getPrimitiveSetList(), [](const osg::ref_ptr<osg::PrimitiveSet>& set) {
@@ -127,8 +125,7 @@ std::span<const osg::Vec2f> laidSetAfterSet(
     return scratch;
 }
 
-struct TriangleCollector
-{
+struct TriangleCollector {
     std::vector<std::uint32_t>* mIndices = nullptr;
 
     /// The largest index collected, which `NifOsg` hands on as the file wrote it: nothing
@@ -147,8 +144,7 @@ struct TriangleCollector
     }
 };
 
-struct VertexArrays
-{
+struct VertexArrays {
     std::span<const osg::Vec3f> mPositions;
 
     /// Empty only where the geometry names no normal at all. A per-vertex array is taken as
@@ -392,8 +388,7 @@ std::span<const osg::Vec3f> morphBase(const SceneUtil::MorphGeometry& morph) {
 /// moves it there: a transform with an update callback, as a controller is, or a drawable with
 /// one. Every node, whatever its mask and whichever child a switch, a level of detail or a
 /// sequence shows, so a template and a clone the game has set otherwise answer alike.
-class MeshReader::BesideWalk final : public osg::NodeVisitor
-{
+class MeshReader::BesideWalk final : public osg::NodeVisitor {
 public:
     BesideWalk()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {

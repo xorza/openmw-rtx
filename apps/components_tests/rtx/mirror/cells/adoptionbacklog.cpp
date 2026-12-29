@@ -6,13 +6,10 @@
 
 #include <components/rtx/mirror/cells/adoptionbacklog.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a band lacks as a frame's walk begins, what the ring adopts on it, and what the rule then allows.
-struct Frame
-{
+struct Frame {
     std::uint32_t mLacking;
     std::uint32_t mAdopted;
     std::uint32_t mAllowed;

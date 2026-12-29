@@ -12,42 +12,35 @@
 
 #include "skyutil.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Node;
 class PositionAttitudeTransform;
 class Camera;
 } // namespace osg
 
-namespace osgParticle
-{
+namespace osgParticle {
 class ParticleSystem;
 }
 
-namespace NifOsg
-{
+namespace NifOsg {
 class BoxPlacer;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class RTTNode;
 class Material;
 } // namespace SceneUtil
 
-namespace MWRender
-{
+namespace MWRender {
 struct SkyState;
 
 ///@brief The SkyManager handles rendering of the sky domes and celestial bodies
-class SkyManager
-{
+class SkyManager {
 public:
     SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager, bool enableSkyRTT);
     ~SkyManager();
@@ -140,8 +133,7 @@ private:
 /// systems in the scene graph, camera-relative, frozen under water. Upstream's, out of
 /// `SkyManager`: both renderers draw these particles, and only one draws the dome, so they hang
 /// under a root of their own and the dome keeps its own.
-class Precipitation
-{
+class Precipitation {
 public:
     Precipitation(osg::Group* parentNode, osg::Camera* camera, Resource::SceneManager* sceneManager);
     ~Precipitation();

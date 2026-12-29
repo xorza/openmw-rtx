@@ -8,10 +8,8 @@
 
 #include "luamanagerimp.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 // Step size (roughly KBytes of GC work) per background-loop lua_gc call.
 // Small enough that finishGc() never waits long for the step in flight.
 constexpr std::int32_t sGcStepSize = 10;

@@ -63,8 +63,7 @@
 #include "spelleffects.hpp"
 #include "spellutil.hpp"
 
-namespace
-{
+namespace {
 
 void getPersuasionRatings(
     const MWMechanics::NpcStats& stats,
@@ -129,8 +128,7 @@ bool isOwned(const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, MWWorld::Ptr& 
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 void MechanicsManager::buildPlayer() {
     MWWorld::Ptr ptr = getPlayer();
 
@@ -860,8 +858,7 @@ void MechanicsManager::playerLoaded() {
     restoreMagicSound(getPlayer());
 }
 
-namespace
-{
+namespace {
 std::set<ESM::RefId> makeBoundItemIdCache() {
     std::set<ESM::RefId> boundItemIDCache;
 

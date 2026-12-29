@@ -14,20 +14,16 @@ class QMouseEvent;
 class QObject;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSVWorld
-{
-class RegionMap : public DragRecordTable
-{
+namespace CSVWorld {
+class RegionMap : public DragRecordTable {
     Q_OBJECT
 
     QAction* mSelectAllAction;

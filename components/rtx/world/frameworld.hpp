@@ -19,12 +19,10 @@
 #include "skylight.hpp"
 #include "sunglare.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a frame's sky, air and water are, as far as neither host can work it out for the other:
 /// a `Daylight` and the handful of things a `Daylight` does not carry.
-struct WorldReading
-{
+struct WorldReading {
     Daylight mDaylight;
 
     /// Whether there is a sky over this cell at all. Nothing under `false` draws a deck, a star,
@@ -80,8 +78,7 @@ struct WorldReading
 /// What a frame's world decides beside its block: what the display chain washes and lifts the
 /// picture by, and the sea's clock. Made by `describeWorld` and read by the renderer, and
 /// never stated by a host, which hands the world (`WorldReading`) and not what it comes to.
-struct WorldOptions
-{
+struct WorldOptions {
     /// What to multiply the measured exposure by: the hour, which the histogram cannot see
     /// (`Rtx::Skylight::mExposureBias`). A fixed exposure is not touched by it.
     float mExposureBias = 1.0f;
@@ -101,8 +98,7 @@ struct WorldOptions
 /// a displacement: it jumps by the whole clock's worth of the difference whenever the wind changes
 /// (ten minutes in, clear's 0.1 becoming a storm's 0.5 moved the field 336,000 units in 67 seconds).
 /// Stepped by what the clock moved, so a change of wind changes the speed and nothing else.
-class FogDrift
-{
+class FogDrift {
 public:
     /// Carries the air on by what the sky's clock moved since the last call, along `heading` at
     /// `wind` — `Fog::mWind`, in the units `FOG_GALE` converts. The first call moves nothing,
@@ -127,8 +123,7 @@ private:
 /// by, and how far `FogDrift` has carried the fog. What a frame's air is a function of beside the
 /// weather and the hour, so a moment can be stood in again. Neither is derived from the other: every
 /// change of weather on the way changed the wind.
-struct AirClock
-{
+struct AirClock {
     Sky::SkyClock mSky;
     osg::Vec2d mCarried{};
 };

@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void InventoryList::add(ESMReader& esm) {
     esm.getSubHeader();

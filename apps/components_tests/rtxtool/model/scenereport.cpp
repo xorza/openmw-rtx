@@ -9,10 +9,8 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **What the walk found is said as it was counted**, and a second walk and the store each only where there
 /// was one: a walk that did not happen has no count, and a nought would read as one that resolved nothing.
 TEST(RtxSceneReportTest, aSecondWalkAndTheStoreAreSaidOnlyWhereThereWasOne) {

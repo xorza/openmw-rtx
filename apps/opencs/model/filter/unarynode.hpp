@@ -7,10 +7,8 @@
 
 #include "node.hpp"
 
-namespace CSMFilter
-{
-class UnaryNode : public Node
-{
+namespace CSMFilter {
+class UnaryNode : public Node {
     std::shared_ptr<Node> mChild;
     std::string mName;
 

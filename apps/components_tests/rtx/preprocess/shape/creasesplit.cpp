@@ -24,13 +24,10 @@
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What one shape pass wrote, kept whole for a test to read.
-struct Shaped
-{
+struct Shaped {
     std::vector<std::uint32_t> mKept;
     std::vector<osg::Vec3f> mNormals;
     std::vector<std::uint32_t> mSources;
@@ -78,8 +75,7 @@ osg::Vec3f faceOf(std::span<const osg::Vec3f> positions, const std::uint32_t* co
 
 /// A unit cube, wound outward, as a lazy export spells it: eight vertices, one normal each,
 /// averaged over the three faces meeting there — the diagonal `(±1, ±1, ±1) / √3`.
-struct AveragedCube
-{
+struct AveragedCube {
     std::array<osg::Vec3f, 8> mPositions;
     std::array<osg::Vec3f, 8> mNormals;
     std::array<std::uint32_t, 36> mTriangles{ 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2,

@@ -6,10 +6,8 @@
 
 #include <BulletCollision/CollisionShapes/btCompoundShape.h>
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 bool updateCompoundObject(
     const btCompoundShape& shape,
     const AreaType areaType,

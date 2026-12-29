@@ -38,10 +38,8 @@
 // Create local aliases for brevity
 namespace bpo = boost::program_options;
 
-namespace
-{
-enum class FileType
-{
+namespace {
+enum class FileType {
     BSA,
     BA2,
     BGEM,
@@ -60,8 +58,7 @@ enum class FileType
     Unknown,
 };
 
-enum class FileClass
-{
+enum class FileClass {
     Archive,
     Material,
     NIF,

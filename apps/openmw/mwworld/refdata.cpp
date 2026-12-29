@@ -11,10 +11,8 @@
 
 #include "customdata.hpp"
 
-namespace
-{
-enum RefDataFlags
-{
+namespace {
+enum RefDataFlags {
     Flag_SuppressActivate = 1, // If set, activation will be suppressed and redirected to the OnActivate flag, which
                                // can then be handled by a script.
     Flag_OnActivate = 2,
@@ -24,8 +22,7 @@ enum RefDataFlags
 };
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 void RefData::setLuaScripts(std::shared_ptr<MWLua::LocalScripts>&& scripts) {
     mChanged = true;

@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct ShadowsCategory : WithIndex
-{
+namespace Settings {
+struct ShadowsCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mEnableShadows{ mIndex, "Shadows", "enable shadows" };

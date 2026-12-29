@@ -15,10 +15,8 @@
 #include <components/shader/shadermanager.hpp>
 #include <components/stereo/stereomanager.hpp>
 
-namespace
-{
-class BlendmapTexMat
-{
+namespace {
+class BlendmapTexMat {
 public:
     static const osg::ref_ptr<osg::Uniform>& value(const std::int32_t blendmapScale) {
         static BlendmapTexMat instance;
@@ -49,8 +47,7 @@ private:
     std::map<float, osg::ref_ptr<osg::Uniform>> mTexMatMap;
 };
 
-class LayerTexMat
-{
+class LayerTexMat {
 public:
     static const osg::ref_ptr<osg::Uniform>& value(const float layerTileSize) {
         static LayerTexMat instance;
@@ -80,8 +77,7 @@ private:
     std::map<float, osg::ref_ptr<osg::Uniform>> mTexMatMap;
 };
 
-class EqualDepth
-{
+class EqualDepth {
 public:
     static const osg::ref_ptr<osg::Depth>& value() {
         static EqualDepth instance;
@@ -97,8 +93,7 @@ private:
     }
 };
 
-class LequalDepth
-{
+class LequalDepth {
 public:
     static const osg::ref_ptr<osg::Depth>& value() {
         static LequalDepth instance;
@@ -112,8 +107,7 @@ private:
         : mValue(new SceneUtil::AutoDepth(osg::Depth::LEQUAL)) {}
 };
 
-class BlendFuncFirst
-{
+class BlendFuncFirst {
 public:
     static const osg::ref_ptr<osg::BlendFunc>& value() {
         static BlendFuncFirst instance;
@@ -127,8 +121,7 @@ private:
         : mValue(new osg::BlendFunc(osg::BlendFunc::SRC_ALPHA, osg::BlendFunc::ZERO)) {}
 };
 
-class BlendFunc
-{
+class BlendFunc {
 public:
     static const osg::ref_ptr<osg::BlendFunc>& value() {
         static BlendFunc instance;
@@ -142,8 +135,7 @@ private:
         : mValue(new osg::BlendFunc(osg::BlendFunc::SRC_ALPHA, osg::BlendFunc::ONE)) {}
 };
 
-class UniformCollection
-{
+class UniformCollection {
 public:
     static const UniformCollection& value() {
         static UniformCollection instance;
@@ -163,8 +155,7 @@ public:
 };
 } // namespace
 
-namespace Terrain
-{
+namespace Terrain {
 std::vector<osg::ref_ptr<osg::StateSet>> createPasses(
     Resource::SceneManager* sceneManager,
     const std::vector<TextureLayer>& layers,

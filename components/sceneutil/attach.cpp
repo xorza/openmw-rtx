@@ -19,13 +19,10 @@
 #include "templateref.hpp"
 #include "visitor.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
-namespace
-{
-class CopyRigVisitor : public osg::NodeVisitor
-{
+namespace {
+class CopyRigVisitor : public osg::NodeVisitor {
 public:
     CopyRigVisitor(osg::ref_ptr<osg::Group> parent, std::string_view filter)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)

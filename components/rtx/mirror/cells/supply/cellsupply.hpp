@@ -15,8 +15,7 @@
 #include "cellreturns.hpp"
 #include "celltable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CellReader;
 struct PreparedCell;
 struct PreparedGrass;
@@ -24,8 +23,7 @@ struct PreparedGrass;
 /// Cells read ahead of the eye, on a thread of its own: the thread, the reader it drives, and between them the
 /// table of what is wanted, in hand and read (`CellTable`) and what the frame has finished with. Everything read is
 /// lent and given back; `Spares` says why an address and not a shared count.
-class CellSupply
-{
+class CellSupply {
 public:
     CellSupply();
 

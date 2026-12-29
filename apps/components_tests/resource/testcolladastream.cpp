@@ -16,8 +16,7 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace
-{
+namespace {
 /// A document of one triangle under a node named `name`, padded with a comment of `padding` bytes.
 std::string colladaTriangle(const std::string& name, std::size_t padding) {
     return R"(<?xml version="1.0" encoding="utf-8"?>
@@ -55,8 +54,7 @@ std::string colladaTriangle(const std::string& name, std::size_t padding) {
 /// How many vertices the geometry under `root` holds: three for a triangle, and the error
 /// marker's many where the model failed to load.
 std::size_t vertexCount(const osg::Node& root) {
-    struct Counter : osg::NodeVisitor
-    {
+    struct Counter : osg::NodeVisitor {
         Counter()
             : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 

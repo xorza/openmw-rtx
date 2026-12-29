@@ -5,16 +5,13 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/formatversion.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace CSMWorld
-{
-struct MetaData
-{
+namespace CSMWorld {
+struct MetaData {
     static constexpr std::string_view getRecordType() { return "MetaData"; }
 
     ESM::RefId mId;

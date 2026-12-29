@@ -8,8 +8,7 @@
 
 #include <components/resource/scenemanager.hpp>
 
-namespace Fx
-{
+namespace Fx {
 std::string StateUpdater::sDefinition = UniformData::getDefinition("_omw_data");
 
 StateUpdater::StateUpdater(bool useUBO)

@@ -21,41 +21,34 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolShapeBrush;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class PagedWorldspaceWidget;
 class TerrainSelection;
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
 /// \brief EditMode for handling the terrain shape editing
-class TerrainShapeMode : public EditMode
-{
+class TerrainShapeMode : public EditMode {
     Q_OBJECT
 
 public:
-    enum InteractionType
-    {
+    enum InteractionType {
         InteractionType_PrimaryEdit,
         InteractionType_PrimarySelect,
         InteractionType_SecondaryEdit,
@@ -63,8 +56,7 @@ public:
         InteractionType_None
     };
 
-    enum ShapeEditTool
-    {
+    enum ShapeEditTool {
         ShapeEditTool_Drag = 0,
         ShapeEditTool_PaintToRaise = 1,
         ShapeEditTool_PaintToLower = 2,

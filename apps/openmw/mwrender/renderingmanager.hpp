@@ -24,68 +24,57 @@
 #include "renderinginterface.hpp"
 #include "rendermode.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class IntersectionVisitor;
 class Intersector;
 } // namespace osgUtil
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 struct FormId;
 using RefNum = FormId;
 } // namespace ESM
 
-namespace Terrain
-{
+namespace Terrain {
 class World;
 }
 
-namespace Fallback
-{
+namespace Fallback {
 class Map;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 class UnrefQueue;
 class Light;
 } // namespace SceneUtil
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Navigator;
 struct AgentBounds;
 } // namespace DetourNavigator
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class GroundcoverStore;
 class Cell;
 class WeatherStore;
 } // namespace MWWorld
 
-namespace MWRender
-{
+namespace MWRender {
 class IntersectionVisitorWithIgnoreList;
 
 class EffectManager;
@@ -107,8 +96,7 @@ class InventoryPreview;
 class RaceSelectionPreview;
 class LocalMap;
 
-class RenderingManager : public MWRender::RenderingInterface
-{
+class RenderingManager : public MWRender::RenderingInterface {
 public:
     void operator=(const RenderingManager&) = delete;
     RenderingManager(const RenderingManager&) = delete;
@@ -187,8 +175,7 @@ public:
     /// Take a screenshot of w*h, not including the GUI, encoded as JPEG. Empty on failure.
     std::vector<char> screenshot(std::int32_t w, std::int32_t h);
 
-    struct RayResult
-    {
+    struct RayResult {
         bool mHit{};
         osg::Vec3f mHitNormalWorld;
         osg::Vec3f mHitPointWorld;

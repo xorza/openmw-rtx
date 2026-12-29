@@ -5,10 +5,8 @@
 #include <iosfwd>
 #include <string>
 
-namespace ESM
-{
-class GeneratedRefId
-{
+namespace ESM {
+class GeneratedRefId {
 public:
     constexpr explicit GeneratedRefId(std::uint64_t value) noexcept
         : mValue(value) {}
@@ -32,11 +30,9 @@ private:
 };
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::GeneratedRefId>
-{
+struct hash<ESM::GeneratedRefId> {
     std::size_t operator()(ESM::GeneratedRefId value) const noexcept {
         return std::hash<std::uint64_t>{}(value.mValue);
     }

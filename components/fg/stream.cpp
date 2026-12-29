@@ -32,8 +32,7 @@
 
 #include <components/files/utils.hpp>
 
-namespace Fg
-{
+namespace Fg {
 FileType Stream::readFileType() {
     constexpr std::array<std::pair<std::string_view, FileType>, 4> types{ {
         { "FRCTL001", FileType::Ctl },

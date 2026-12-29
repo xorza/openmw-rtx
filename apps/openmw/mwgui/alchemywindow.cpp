@@ -37,8 +37,7 @@
 #include "sortfilteritemmodel.hpp"
 #include "widgets.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 AlchemyWindow::AlchemyWindow()
     : WindowBase("openmw_alchemy_window.layout")
     , mAlchemy(std::make_unique<MWMechanics::Alchemy>())

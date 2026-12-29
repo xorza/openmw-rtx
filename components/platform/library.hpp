@@ -9,12 +9,8 @@
 /// management library is the one the ray tracer opens, because a build must not link what only
 /// one vendor's driver ships. One header over `libraryposix.cpp` and `librarywin32.cpp`, the way
 /// `file.hpp` sits over its two.
-namespace Platform::Library
-{
-enum class Handle : std::intptr_t
-{
-    Invalid = 0
-};
+namespace Platform::Library {
+enum class Handle : std::intptr_t { Invalid = 0 };
 
 /// Opens the library the system finds under `name`, by its own search — a bare file name and
 /// never a path, so the driver's copy is the one found. Invalid where there is none.
@@ -29,8 +25,7 @@ void* find(Handle handle, const char* symbol);
 
 void close(Handle handle);
 
-struct Closing
-{
+struct Closing {
     using Handle = Library::Handle;
     static constexpr Handle sNone = Handle::Invalid;
 

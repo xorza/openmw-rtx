@@ -11,8 +11,7 @@
 #include "pipeline.hpp"
 #include "shadercode.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
     const Device& device,
     const ShaderCode& code,

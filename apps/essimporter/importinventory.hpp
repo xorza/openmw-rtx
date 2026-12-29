@@ -9,24 +9,19 @@
 
 #include "importscri.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct ContItem
-{
+struct ContItem {
     std::int32_t mCount;
     ESM::NAME32 mItem;
 };
 
-struct Inventory
-{
-    struct InventoryItem : public ESM::CellRef
-    {
+struct Inventory {
+    struct InventoryItem : public ESM::CellRef {
         std::string mId;
         std::int32_t mCount{};
         std::int32_t mRelativeEquipmentSlot{};

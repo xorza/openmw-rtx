@@ -34,8 +34,7 @@
 #include "bookpage.hpp"
 #include "textcolours.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 void ResponseCallback::addResponse(std::string_view title, std::string_view text) {
     mWindow->addResponse(title, text, mNeedMargin);
 }
@@ -218,8 +217,7 @@ void Response::write(
         typesetter->sectionBreak();
     }
 
-    struct Token
-    {
+    struct Token {
         std::size_t mStart;
         std::size_t mEnd;
         Link* mTopic;

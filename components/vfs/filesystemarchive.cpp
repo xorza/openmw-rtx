@@ -12,10 +12,8 @@
 
 #include "pathutil.hpp"
 
-namespace VFS
-{
-namespace
-{
+namespace VFS {
+namespace {
 bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<std::string>& ignoredNames) {
     const std::string name = Files::pathToUnicodeString(entry.path().filename());
     return std::ranges::any_of(ignoredNames, [&](std::string_view ignoredName) {

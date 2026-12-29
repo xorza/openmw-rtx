@@ -7,8 +7,7 @@
 #include "esmwriter.hpp"
 #include "loadmgef.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void CreatureStats::load(ESMReader& esm) {
     if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion) {

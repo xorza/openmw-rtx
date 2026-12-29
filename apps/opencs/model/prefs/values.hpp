@@ -17,10 +17,8 @@
 
 #include "enumvalueview.hpp"
 
-namespace CSMPrefs
-{
-class EnumSanitizer final : public Settings::Sanitizer<std::string>
-{
+namespace CSMPrefs {
+class EnumSanitizer final : public Settings::Sanitizer<std::string> {
 public:
     explicit EnumSanitizer(std::span<const EnumValueView> values)
         : mValues(values) {}
@@ -45,8 +43,7 @@ inline std::unique_ptr<Settings::Sanitizer<std::string>> makeEnumSanitizerString
     return std::make_unique<EnumSanitizer>(values);
 }
 
-class EnumSettingValue
-{
+class EnumSettingValue {
 public:
     explicit EnumSettingValue(
         Settings::Index& index,
@@ -67,8 +64,7 @@ private:
     std::span<const EnumValueView> mEnumValues;
 };
 
-struct WindowsCategory : Settings::WithIndex
-{
+struct WindowsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Windows";
@@ -98,8 +94,7 @@ struct WindowsCategory : Settings::WithIndex
     EnumSettingValue mSubviewOpenDirection{ mIndex, sName, "subview-open-direction", sSubviewOpenDirectionValues, 0 };
 };
 
-struct RecordsCategory : Settings::WithIndex
-{
+struct RecordsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Records";
@@ -114,8 +109,7 @@ struct RecordsCategory : Settings::WithIndex
     EnumSettingValue mTypeFormat{ mIndex, sName, "type-format", sRecordValues, 0 };
 };
 
-struct IdTablesCategory : Settings::WithIndex
-{
+struct IdTablesCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "ID Tables";
@@ -146,8 +140,7 @@ struct IdTablesCategory : Settings::WithIndex
     Settings::SettingValue<std::int32_t> mFilterDelay{ mIndex, sName, "filter-delay", 500 };
 };
 
-struct IdDialoguesCategory : Settings::WithIndex
-{
+struct IdDialoguesCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "ID Dialogues";
@@ -155,8 +148,7 @@ struct IdDialoguesCategory : Settings::WithIndex
     Settings::SettingValue<bool> mToolbar{ mIndex, sName, "toolbar", true };
 };
 
-struct ReportsCategory : Settings::WithIndex
-{
+struct ReportsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Reports";
@@ -177,8 +169,7 @@ struct ReportsCategory : Settings::WithIndex
     Settings::SettingValue<bool> mIgnoreBaseRecords{ mIndex, sName, "ignore-base-records", false };
 };
 
-struct SearchAndReplaceCategory : Settings::WithIndex
-{
+struct SearchAndReplaceCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Search & Replace";
@@ -188,8 +179,7 @@ struct SearchAndReplaceCategory : Settings::WithIndex
     Settings::SettingValue<bool> mAutoDelete{ mIndex, sName, "auto-delete", true };
 };
 
-struct ScriptsCategory : Settings::WithIndex
-{
+struct ScriptsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Scripts";
@@ -219,8 +209,7 @@ struct ScriptsCategory : Settings::WithIndex
     Settings::SettingValue<std::string> mColourId{ mIndex, sName, "colour-id", "#0055ff" };
 };
 
-struct GeneralInputCategory : Settings::WithIndex
-{
+struct GeneralInputCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "General Input";
@@ -228,8 +217,7 @@ struct GeneralInputCategory : Settings::WithIndex
     Settings::SettingValue<bool> mCycle{ mIndex, sName, "cycle", false };
 };
 
-struct SceneInputCategory : Settings::WithIndex
-{
+struct SceneInputCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "3D Scene Input";
@@ -253,8 +241,7 @@ struct SceneInputCategory : Settings::WithIndex
     Settings::SettingValue<double> mRotateFactor{ mIndex, sName, "rotate-factor", 0.007 };
 };
 
-struct RenderingCategory : Settings::WithIndex
-{
+struct RenderingCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Rendering";
@@ -280,8 +267,7 @@ struct RenderingCategory : Settings::WithIndex
     Settings::SettingValue<bool> mSceneDayNightSwitchNodes{ mIndex, sName, "scene-day-night-switch-nodes", true };
 };
 
-struct TooltipsCategory : Settings::WithIndex
-{
+struct TooltipsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Tooltips";
@@ -291,8 +277,7 @@ struct TooltipsCategory : Settings::WithIndex
     Settings::SettingValue<std::int32_t> mSceneDelay{ mIndex, sName, "scene-delay", 500 };
 };
 
-struct SceneEditingCategory : Settings::WithIndex
-{
+struct SceneEditingCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "3D Scene Editing";
@@ -344,8 +329,7 @@ struct SceneEditingCategory : Settings::WithIndex
     EnumSettingValue mSecondarySelectAction{ mIndex, sName, "secondary-select-action", sSelectAction, 1 };
 };
 
-struct KeyBindingsCategory : Settings::WithIndex
-{
+struct KeyBindingsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Key Bindings";
@@ -503,8 +487,7 @@ struct KeyBindingsCategory : Settings::WithIndex
         "Ctrl+Shift+Question" };
 };
 
-struct ModelsCategory : Settings::WithIndex
-{
+struct ModelsCategory : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     static constexpr std::string_view sName = "Models";
@@ -516,8 +499,7 @@ struct ModelsCategory : Settings::WithIndex
     Settings::SettingValue<std::string> mWolfskin{ mIndex, sName, "wolfskin", "meshes/wolf/skin.nif" };
 };
 
-struct Values : Settings::WithIndex
-{
+struct Values : Settings::WithIndex {
     using Settings::WithIndex::WithIndex;
 
     WindowsCategory mWindows{ mIndex };

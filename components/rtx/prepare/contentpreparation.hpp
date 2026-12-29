@@ -36,23 +36,19 @@
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Resource
-{
+namespace Resource {
 class MemoryArbiter;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class ContentSource;
 
 /// What a preparation reads and where it keeps what it computes.
-struct PreparationSetup
-{
+struct PreparationSetup {
     /// The models' templates and their images, as the cell reader reads them.
     ContentSource& mContent;
 
@@ -91,8 +87,7 @@ struct PreparationSetup
 
 /// One ground layer's files, as the ground reader finds them (`ESMTerrain::Storage::getLayerInfo`),
 /// each a normalised path.
-struct PreparationLayer
-{
+struct PreparationLayer {
     /// The diffuse, or the specular map that stands for it.
     std::string mDiffuse;
 
@@ -101,8 +96,7 @@ struct PreparationLayer
 };
 
 /// What a preparation reads of the content: every file whose derivations play asks.
-struct PreparationContent
-{
+struct PreparationContent {
     /// The models, each a normalised path, walked as the cell reader walks them.
     std::vector<std::string> mModels{};
 
@@ -115,8 +109,7 @@ struct PreparationContent
 };
 
 /// What a preparation took, once `finish` returned.
-struct PreparationTimes
-{
+struct PreparationTimes {
     /// From the start to the last job done.
     std::chrono::nanoseconds mWall{};
 
@@ -142,8 +135,7 @@ struct PreparationTimes
 /// **A walk queues a chain job for each map it claims**; a dispatcher hands out walks and chains
 /// within a memory budget (`docs/architecture.md`, "The preparation's memory is dispatched"),
 /// and the loader's caches let go of each file as the last job reading it ends.
-class ContentPreparation
-{
+class ContentPreparation {
 public:
     /// Starts walking `content`'s models and reading its layers and textures, on `setup.mHands` threads.
     ContentPreparation(const PreparationSetup& setup, PreparationContent content);
@@ -191,8 +183,7 @@ private:
 
     /// A chain a walk claimed and queued, holding its images until it is made: a conversion's partner
     /// beside its file, and the walk it is filed under (`mWalked`).
-    struct QueuedChain
-    {
+    struct QueuedChain {
         osg::ref_ptr<const osg::Image> mImage;
         osg::ref_ptr<const osg::Image> mPartner;
         TextureEncoding mEncoding;
@@ -241,8 +232,7 @@ private:
     /// **What makes a chain one chain**, as the store keys it: its image's name, its partner's for a
     /// converted one, and its encoding. Fields and not one string, where the name and the encoding's digit ran into
     /// one another and a name that ended in a digit met another chain's.
-    struct ChainIdentity
-    {
+    struct ChainIdentity {
         std::string mImage;
         std::string mPartner;
         TextureEncoding mEncoding = TextureEncoding::Colour;
@@ -250,8 +240,7 @@ private:
         bool operator==(const ChainIdentity&) const = default;
     };
 
-    struct ChainIdentityHash
-    {
+    struct ChainIdentityHash {
         std::size_t operator()(const ChainIdentity& identity) const;
     };
 

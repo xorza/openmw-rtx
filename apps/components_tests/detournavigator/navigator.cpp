@@ -30,8 +30,7 @@
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
 #include "settings.hpp"
 
-namespace
-{
+namespace {
 MATCHER_P3(Vec3fEq, x, y, z, "") {
     return std::abs(static_cast<double>(arg.x()) - static_cast<double>(x)) < 1e-3
         && std::abs(static_cast<double>(arg.y()) - static_cast<double>(y)) < 1e-3
@@ -50,8 +49,7 @@ using namespace DetourNavigator::Tests;
 
 constexpr std::int32_t heightfieldTileSize = ESM::Land::REAL_SIZE / (ESM::Land::LAND_SIZE - 1);
 
-struct DetourNavigatorNavigatorTest : Test
-{
+struct DetourNavigatorNavigatorTest : Test {
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     std::unique_ptr<Navigator> mNavigator = std::make_unique<NavigatorImpl>(
@@ -132,8 +130,7 @@ std::shared_ptr<const Resource::BulletShapeInstance> makeBulletShapeInstance(std
 }
 
 template <class T>
-class CollisionShapeInstance
-{
+class CollisionShapeInstance {
 public:
     explicit CollisionShapeInstance(std::unique_ptr<T>&& shape)
         : mInstance(makeBulletShapeInstance(std::move(shape))) {}
@@ -1199,9 +1196,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
         << mPath;
 }
 
-struct DetourNavigatorNavigatorNotSupportedAgentBoundsTest : TestWithParam<AgentBounds>
-{
-};
+struct DetourNavigatorNavigatorNotSupportedAgentBoundsTest : TestWithParam<AgentBounds> {};
 
 TEST_P(DetourNavigatorNavigatorNotSupportedAgentBoundsTest, on_add_agent) {
     const Settings settings = makeSettings();
@@ -1363,9 +1358,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
         << mPath;
 }
 
-struct DetourNavigatorUpdateTest : TestWithParam<std::function<void(Navigator&)>>
-{
-};
+struct DetourNavigatorUpdateTest : TestWithParam<std::function<void(Navigator&)>> {};
 
 std::vector<TilePosition> getUsedTiles(const NavMeshCacheItem& navMesh) {
     std::vector<TilePosition> result;
@@ -1509,8 +1502,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     }
 }
 
-struct AddHeightfieldSurface
-{
+struct AddHeightfieldSurface {
     static constexpr std::size_t sSize = 65;
     static constexpr float sHeights[sSize * sSize]{};
 
@@ -1527,8 +1519,7 @@ struct AddHeightfieldSurface
     }
 };
 
-struct AddHeightfieldPlane
-{
+struct AddHeightfieldPlane {
     void operator()(Navigator& navigator) const {
         const osg::Vec2i cellPosition(0, 0);
         const HeightfieldPlane plane{ .mHeight = 0 };
@@ -1537,8 +1528,7 @@ struct AddHeightfieldPlane
     }
 };
 
-struct AddWater
-{
+struct AddWater {
     void operator()(Navigator& navigator) const {
         const osg::Vec2i cellPosition(0, 0);
         const float level = 0;
@@ -1547,8 +1537,7 @@ struct AddWater
     }
 };
 
-struct AddObject
-{
+struct AddObject {
     const float mSize = 8192;
     CollisionShapeInstance<btBoxShape> mBox{ std::make_unique<btBoxShape>(btVector3(mSize, mSize, 1)) };
 
@@ -1560,8 +1549,7 @@ struct AddObject
     }
 };
 
-struct AddAll
-{
+struct AddAll {
     AddHeightfieldSurface mAddHeightfieldSurface;
     AddHeightfieldPlane mAddHeightfieldPlane;
     AddWater mAddWater;

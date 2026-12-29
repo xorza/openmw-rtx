@@ -28,8 +28,7 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/utf8stream.hpp>
 
-namespace
-{
+namespace {
 std::uint32_t getTypeOrder(std::uint32_t type) {
     switch (type) {
         case ESM::Weapon::sRecordId:
@@ -67,8 +66,7 @@ bool compareType(std::uint32_t type1, std::uint32_t type2) {
     return getTypeOrder(type1) < getTypeOrder(type2);
 }
 
-struct Compare
-{
+struct Compare {
     bool mSortByType = true;
 
     Compare() = default;
@@ -180,8 +178,7 @@ struct Compare
 };
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 SortFilterItemModel::SortFilterItemModel(std::unique_ptr<ItemModel> sourceModel) {
     mSourceModel = std::move(sourceModel);

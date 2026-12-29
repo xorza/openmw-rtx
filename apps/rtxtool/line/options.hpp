@@ -18,11 +18,9 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Which commands read one option.
-struct OptionOwner
-{
+struct OptionOwner {
     std::string_view mName;
     VerbSet mVerbs = VerbSet::every();
 };
@@ -30,8 +28,7 @@ struct OptionOwner
 /// Every option the harness takes, and which commands read each. In the library rather than
 /// beside `main`, because a `variables_map` is only usable once notified against the
 /// description that declares its keys, and a test that stands a world up needs the same one.
-struct ToolOptions
-{
+struct ToolOptions {
     boost::program_options::options_description mDescription;
 
     /// One entry per option that only some commands read, in the order they are declared: the

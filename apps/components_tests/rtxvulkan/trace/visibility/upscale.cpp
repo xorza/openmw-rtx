@@ -43,14 +43,11 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// Puts the shared renderer back to no upscaling however the test ends, since every other
 /// test traces through it at `off`.
-struct UpscaleFor
-{
+struct UpscaleFor {
     UpscaleFor(VulkanRenderer& renderer, Upscale mode)
         : mRenderer(renderer) {
         mRenderer.setUpscale(mode);

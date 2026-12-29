@@ -10,10 +10,8 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The kinds `bits` names, as a report lists them: "0, 1, 7".
 std::string describeKinds(const std::uint32_t bits) {
     std::string text;

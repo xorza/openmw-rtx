@@ -31,11 +31,9 @@
 
 // Common types used in NIF files
 
-namespace Nif
-{
+namespace Nif {
 
-struct Matrix3
-{
+struct Matrix3 {
     float mValues[3][3]{};
 
     Matrix3() {
@@ -70,8 +68,7 @@ struct Matrix3
     }
 };
 
-struct NiTransform
-{
+struct NiTransform {
     Matrix3 mRotation; // this can contain scale components too, including negative and nonuniform scales
     osg::Vec3f mTranslation;
     float mScale{};
@@ -97,8 +94,7 @@ struct NiTransform
     }
 };
 
-struct NiQuatTransform
-{
+struct NiQuatTransform {
     osg::Vec3f mTranslation;
     osg::Quat mRotation;
     float mScale{};

@@ -19,10 +19,8 @@
 #include "crashpadmonitorsystem.hpp"
 #include "crashsummary.hpp"
 
-namespace Crash::Monitor
-{
-namespace
-{
+namespace Crash::Monitor {
+namespace {
 HANDLE handleOf(std::intptr_t hold) {
     // `Platform::ProcessHold` keeps its handle as an integer; this turns it back.
     return hold < 0 ? nullptr : reinterpret_cast<HANDLE>(hold);

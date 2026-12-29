@@ -7,8 +7,7 @@
 
 /// Text glibc writes about its allocator, read on every system: what asks glibc for it is the heap's own
 /// (`heapposix.cpp`), and what it says is plain text a test on any machine can hand it.
-namespace Platform::GlibcText
-{
+namespace Platform::GlibcText {
 /// What the heap holds and each arena apart, from the report `malloc_info` writes: an arena's taken is what it took
 /// from the system (`<system type="current">`), its free its fast bins' and other free chunks' bytes, the top
 /// chunk among them (`<total type="fast">`, `<total type="rest">`, each nought where glibc writes no line of it);

@@ -24,13 +24,11 @@
 #include "longestframes.hpp"
 #include "measurewindow.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **What one frame tells the watch**, the facts of the frame's report and of the world it decides by, as plain
 /// values: what reads the game is the session's (`WorldWatch::frameOf`), so a test holds the judgement with no
 /// world.
-struct WatchFrame
-{
+struct WatchFrame {
     /// Where the air's clocks stood, which a place taken at a leg's end stands under.
     Rtx::AirClock mAir{};
 
@@ -71,8 +69,7 @@ inline constexpr std::uint32_t sBelowWantFramesMost = 120;
 
 /// Where a finding is met, read only where one takes a place: the stop that would put a camera back there and
 /// the sky it stood under, which are the world's to say.
-class FindingPlaces
-{
+class FindingPlaces {
 public:
     virtual FindingPlace read(std::string_view leg, std::uint32_t frame, const Rtx::AirClock& air) = 0;
 
@@ -89,8 +86,7 @@ protected:
 /// the cells a leg outran; the claims of `check` a leg failed at its end; a leg that failed; the watcher's marks.
 /// The only part of a tour that runs every frame, and a frame that finds nothing takes no place and builds no
 /// string; the place is read when something is found (`FindingPlaces`).
-class TourWatch
-{
+class TourWatch {
 public:
     /// @param stepSeconds the run's step, which is the frame budget: a slow frame is over it.
     /// @param paced whether the frames are held to the step, where a slow frame is the limiter's.
@@ -161,8 +157,7 @@ private:
     /// frame that lacks nothing, whether or not content arrived on it** (`docs/architecture.md`, "Harness and
     /// tests"), and a cell the flight outran says what its column's frames lacked, where the bare fault said
     /// nothing of which wait it was.
-    struct ColumnSeen
-    {
+    struct ColumnSeen {
         std::int32_t mColumn = 0;
         std::uint32_t mFrames = 0;
         std::uint32_t mCoveringFrames = 0;
@@ -191,8 +186,7 @@ private:
     std::optional<FindingPlace> mBelowWantAt;
 
     /// How often something was met in the leg, and where first.
-    struct Met
-    {
+    struct Met {
         FindingPlace mFirst;
         std::uint32_t mCount = 0;
     };
@@ -210,8 +204,7 @@ private:
     /// The crossings held for their band: how many and how long in all, how many of them lacked something near
     /// and how long for that alone, which is what the game's own change holds for, the longest of those, and the
     /// longest of all and where it was met.
-    struct Held
-    {
+    struct Held {
         FindingPlace mWorst;
         Rtx::CrossingHold mWorstHold;
         Rtx::CrossingHold mWorstNear;

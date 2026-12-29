@@ -4,8 +4,7 @@
 #include <cassert>
 #include <cmath>
 
-namespace Rtx
-{
+namespace Rtx {
 void HistoryLength::advance(const float sinceLast) {
     assert(sinceLast >= 0.0f);
 

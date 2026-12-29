@@ -2,24 +2,20 @@
 
 #include <vector>
 
-namespace ESM
-{
+namespace ESM {
 struct IndexedENAMstruct;
 struct Ingredient;
 } // namespace ESM
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 void effectListCheck(
     const std::vector<ESM::IndexedENAMstruct>& list,
     CSMDoc::Messages& messages,

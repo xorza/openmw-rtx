@@ -5,10 +5,8 @@
 
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// **A filled model keeps the room it fills at least half of, and shrinks the rest to what it holds; a spare
 /// keeps what the model left.** Hand-counted on the chains: a hundred reserved and a hundred held is kept;
 /// fifty in the same hundred is exactly half and kept; forty is less than half and shrinks to forty, which is

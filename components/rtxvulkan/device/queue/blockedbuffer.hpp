@@ -12,15 +12,13 @@
 #include "blockrun.hpp"
 #include "blocktable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 class Uploads;
 
 /// **A run of blocks and the table of their addresses**, written again where the run made a block and once
 /// before that.
-class BlockedBuffer
-{
+class BlockedBuffer {
 public:
     /// `BlockRun`'s.
     BlockedBuffer(

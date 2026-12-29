@@ -26,8 +26,7 @@
 #include "refdata.hpp"
 #include "worldmodel.hpp"
 
-namespace
-{
+namespace {
 void addScripts(MWWorld::ContainerStore& store, MWWorld::CellStore* cell) {
     auto& scripts = MWBase::Environment::get().getWorld()->getLocalScripts();
     for (const auto&& ptr : store) {

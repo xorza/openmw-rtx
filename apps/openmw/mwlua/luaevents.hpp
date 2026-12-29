@@ -8,38 +8,32 @@
 
 struct lua_State;
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class UserdataSerializer;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 
 class GlobalScripts;
 class MenuScripts;
 
-class LuaEvents
-{
+class LuaEvents {
 public:
     explicit LuaEvents(GlobalScripts& globalScripts, MenuScripts& menuScripts)
         : mGlobalScripts(globalScripts)
         , mMenuScripts(menuScripts) {}
 
-    struct Global
-    {
+    struct Global {
         std::string mEventName;
         std::string mEventData;
     };
 
-    struct Local
-    {
+    struct Local {
         ESM::RefNum mDest;
         std::string mEventName;
         std::string mEventData;

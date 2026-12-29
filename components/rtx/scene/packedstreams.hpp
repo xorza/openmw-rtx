@@ -17,14 +17,12 @@
 #include "mesh.hpp"
 #include "uvdensity.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A mesh in the device's form, with its key and its bounds, as its reader made them**: what `SceneDesc::addMesh`
 /// takes, so the frame that adopts it copies and packs nothing. The streams are parallel, each empty where the mesh
 /// brings none or as long as `mPositions`; the normals and tangents are `Shaders::packNormal`'s and
 /// `Shaders::packTangent`'s words and the colours halves in linear light.
-struct PackedMesh
-{
+struct PackedMesh {
     std::span<const osg::Vec3f> mPositions;
     std::span<const std::uint32_t> mNormals{};
     std::span<const osg::Vec2f> mTexCoords{};
@@ -68,8 +66,7 @@ MeshKey sharedIndexKeyOf(std::span<const std::uint32_t> indices);
 Shaders::GpuVertexColour packColour(const osg::Vec3f& colour);
 
 /// Where one mesh stands in a `PackedStreams`, with what was made of it there.
-struct PackedRuns
-{
+struct PackedRuns {
     Run mVertices;
     Run mNormals;
     Run mTexCoords;
@@ -88,8 +85,7 @@ struct PackedRuns
 /// **Meshes packed into the device's form, laid end to end**, one buffer a stream: a reader's, which packs, keys
 /// and bounds a mesh on its own thread (`docs/architecture.md`, "The geometry has one host copy, for one
 /// hand-over").
-class PackedStreams
-{
+class PackedStreams {
 public:
     /// Packs `arrays` shaped as `shape`, which must be finite and parallel as `MeshArrays` states, and appends it.
     PackedRuns append(const MeshArrays& arrays, FoldedShape shape);

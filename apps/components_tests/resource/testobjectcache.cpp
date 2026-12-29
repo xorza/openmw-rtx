@@ -11,10 +11,8 @@
 
 #include <components/resource/objectcache.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 using namespace ::testing;
 
 using ObjectCache = GenericObjectCache<std::int32_t, osg::ref_ptr<osg::Object>>;
@@ -34,8 +32,7 @@ TEST(ResourceGenericObjectCacheTest, getRefFromObjectCacheOrNoneShouldReturnNull
     EXPECT_EQ(cache.getRefFromObjectCacheOrNone(42), std::nullopt);
 }
 
-struct Object : osg::Object
-{
+struct Object : osg::Object {
     Object() = default;
 
     Object(const Object& other, const osg::CopyOp& copyOp = osg::CopyOp())

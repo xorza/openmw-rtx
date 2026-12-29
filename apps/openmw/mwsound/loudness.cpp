@@ -9,10 +9,8 @@
 #include <iterator>
 #include <limits>
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 template <class T>
 T readSample(const std::deque<char>& queue, std::size_t offset) {
     std::array<char, sizeof(T)> bytes{};

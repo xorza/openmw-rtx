@@ -2,8 +2,7 @@
 
 #include <components/esm3/loadlevlist.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 ItemLevList::ItemLevList()
     : MWWorld::RegisteredClass<ItemLevList>(ESM::ItemLevList::sRecordId) {}
 

@@ -17,21 +17,18 @@
 #include "featurebytes.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx::Dlss
-{
+namespace Rtx::Dlss {
 class Application;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 struct DriverProfile;
 class GpuTimer;
 
 /// Whether DLSS runs on this machine: each fact the menus read, in the order they are asked, and
 /// what the attempt came to once one was made.
-enum class DlssAvailability
-{
+enum class DlssAvailability {
     /// The renderer's device is not NVIDIA's.
     NotNvidia,
 
@@ -55,8 +52,7 @@ enum class DlssAvailability
 /// newer library the player installs brings its own defaults. The constructor is the answer to whether DLSS runs:
 /// it opens NGX for the device and creates a small feature, so every refusal is an `UpscalerRefused` there, as the
 /// renderer starts, and not at the first resize.
-class DlssUpscaler
-{
+class DlssUpscaler {
 public:
     /// Whether DLSS runs on a device of `driver` with the player's library looked for in
     /// `folders`, as far as the facts before an attempt say: the device first, then the library,

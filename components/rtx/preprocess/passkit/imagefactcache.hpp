@@ -8,20 +8,17 @@
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// The facts of every file that holds its own texels this has been asked about — a header carries its own —
 /// kept for the life of its thread's owner and keyed by the file, because a file's texels never change. Kept here
 /// and not beside the texture's slot, which the scene gives back when the last material naming the image goes: a
 /// spell's map goes with every burst, and a cache that died with the slot read every texel again on the next cast.
 /// One instance a thread, beside its `ContentPreprocessor`.
-class ImageFactCache
-{
+class ImageFactCache {
 public:
     /// `image`'s facts under its file name, read by `read` the first time it is met. The reference stands for the
     /// life of this object. A named file alone: the texture table refuses an image with no name before any caller

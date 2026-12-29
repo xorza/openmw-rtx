@@ -7,8 +7,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 Box::Box(const glm::vec3& center, const glm::vec3& halfSize, const glm::quat& rotation)
     : mCenter(center)
     , mHalfSize(halfSize)

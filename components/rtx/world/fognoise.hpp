@@ -7,8 +7,7 @@
 
 #include <components/rtx/common/tableshapes.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A fog field as the device takes it: every level end to end, the full one first, two channels a
 /// texel, slice by slice (`fogFieldOffsetAt`).
 using FogField = std::span<const std::uint8_t, sFogFieldBytes>;

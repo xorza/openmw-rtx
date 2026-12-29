@@ -33,10 +33,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The floor the sun lights: level at nought, or a hundred units under water whose surface is
 /// at nought, which `camera` is told — so the sun's bit is what the water's refraction found.
 SceneDesc floorOf(SceneIdentities& identities, bool flooded, Shaders::VisibilityConstants& camera) {
@@ -620,8 +618,7 @@ TEST_F(RtxSettlingTest, aPenumbrasBitsAreDrawnBlueSoABlurTakesTheirNoise) {
 /// pixel speckles it. Measured against a reference of 128 unfiltered frames, one frame's error and the
 /// denoised frame's after sixty-four frames of history, on a dry floor and on a flooded one seen
 /// through the water (whose sun is what the refraction found). Two tests on one body, each 193 frames.
-class RtxPenumbraDenoiseTest : public RtxSettlingTest
-{
+class RtxPenumbraDenoiseTest : public RtxSettlingTest {
 protected:
     /// @param kept the share of the raw frame's error the denoised one may keep.
     void penumbraOn(bool flooded, float kept) {

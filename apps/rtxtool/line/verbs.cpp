@@ -9,13 +9,10 @@
 
 #include <components/rtx/options/namedenum.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// One command: the word it is typed as and what it does with the places it runs at.
-struct VerbRow
-{
+struct VerbRow {
     Verb mVerb;
     std::string_view mName;
     VerbPolicy mPolicy;

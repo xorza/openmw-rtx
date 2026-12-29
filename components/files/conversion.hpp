@@ -2,8 +2,7 @@
 
 #include <filesystem>
 
-namespace Files
-{
+namespace Files {
 std::string pathToUnicodeString(const std::filesystem::path& path);
 
 std::string pathToUnicodeString(std::filesystem::path&& path);

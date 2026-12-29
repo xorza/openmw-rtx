@@ -23,10 +23,8 @@
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The view mask the game culls its world by.
 constexpr std::uint32_t sView = ~(Mask_UpdateVisitor | Mask_SimpleWater);
 

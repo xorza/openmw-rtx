@@ -17,10 +17,8 @@
 #include "indexrefid.hpp"
 #include "stringrefid.hpp"
 
-namespace ESM
-{
-struct EmptyRefId
-{
+namespace ESM {
+struct EmptyRefId {
     constexpr bool operator==(EmptyRefId /*rhs*/) const { return true; }
 
     constexpr bool operator<(EmptyRefId /*rhs*/) const { return false; }
@@ -30,8 +28,7 @@ struct EmptyRefId
     std::string toDebugString() const { return "Empty{}"; }
 };
 
-enum class RefIdType : std::uint8_t
-{
+enum class RefIdType : std::uint8_t {
     Empty = 0,
     SizedString = 1,
     UnsizedString = 2,
@@ -44,8 +41,7 @@ enum class RefIdType : std::uint8_t
 // RefId is used to represent an Id that identifies an ESM record. These Ids can then be used in
 // ESM::Stores to find the actual record. These Ids can be serialized/de-serialized, stored on disk and remain
 // valid. They are used by ESM files, by records to reference other ESM records.
-class RefId
-{
+class RefId {
 public:
     using Value = std::variant<EmptyRefId, ESM3ExteriorCellRefId, StringRefId, FormId, GeneratedRefId, IndexRefId>;
 
@@ -172,17 +168,14 @@ private:
 };
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::EmptyRefId>
-{
+struct hash<ESM::EmptyRefId> {
     std::size_t operator()(ESM::EmptyRefId /*value*/) const noexcept { return 0; }
 };
 
 template <>
-struct hash<ESM::RefId>
-{
+struct hash<ESM::RefId> {
     std::size_t operator()(ESM::RefId value) const noexcept {
         return std::hash<decltype(value.mValue)>{}(value.mValue);
     }

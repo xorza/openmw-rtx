@@ -4,14 +4,12 @@
 
 #include <apps/openmw/mwworld/movementdirection.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class ConstPtr;
 } // namespace MWWorld
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 struct Movement;
 
 /// tests actor's proximity to a closed door by default
@@ -21,8 +19,7 @@ bool proximityToDoor(const MWWorld::Ptr& actor, float minDist);
 /** \return Pointer to the door, or empty pointer if none exists **/
 MWWorld::Ptr getNearbyDoor(const MWWorld::Ptr& actor, float minDist);
 
-class ObstacleCheck
-{
+class ObstacleCheck {
 public:
     ObstacleCheck();
 
@@ -43,8 +40,7 @@ public:
     void takeEvasiveAction(Movement& actorMovement) const;
 
 private:
-    enum class WalkState
-    {
+    enum class WalkState {
         Initial,
         Norm,
         CheckStuck,

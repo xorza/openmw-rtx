@@ -15,10 +15,8 @@
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr ESM::RefNum sLantern{ .mIndex = 7, .mContentFile = 1 };
 constexpr ESM::RefNum sCrate{ .mIndex = 3, .mContentFile = 1 };
 constexpr ESM::RefNum sDoor{ .mIndex = 9, .mContentFile = 0 };
@@ -28,8 +26,7 @@ constexpr ESM::RefNum sDoor{ .mIndex = 9, .mContentFile = 0 };
 /// stands by its script's word; a gate that decided answers over the script, open or closed; and a gate
 /// never told keeps its references down.
 TEST(RtxReferenceWordTest, aGateThatDecidedAnswersOverAScriptAndNothingOverADeletion) {
-    struct Case
-    {
+    struct Case {
         Terrain::GateState mGate;
         bool mDisabled;
         bool mStands;

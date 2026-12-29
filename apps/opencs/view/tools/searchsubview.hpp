@@ -8,22 +8,18 @@
 
 #include "searchbox.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class TableBottomBox;
 }
 
-namespace CSVTools
-{
+namespace CSVTools {
 class ReportTable;
 
-class SearchSubView : public CSVDoc::SubView
-{
+class SearchSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     ReportTable* mTable;

@@ -21,26 +21,18 @@ class QContextMenuEvent;
 class QObject;
 class QWidget;
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSVFilter
-{
-enum class FilterType
-{
-    String,
-    Value
-};
+namespace CSVFilter {
+enum class FilterType { String, Value };
 
-struct FilterVisitor
-{
+struct FilterVisitor {
     std::pair<std::string, FilterType> operator()(const std::string& stringData) {
         FilterType filterType = FilterType::String;
         return std::make_pair(stringData, filterType);
@@ -59,8 +51,7 @@ struct FilterVisitor
     }
 };
 
-class EditWidget : public QLineEdit
-{
+class EditWidget : public QLineEdit {
     Q_OBJECT
 
     CSMFilter::Parser mParser;

@@ -19,10 +19,8 @@
 
 #include <components/platform/wholefile.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::size_t sEvents = 3;
 
 /// The processor's own number for one kind of core, where the kernel lists the kinds apart:
@@ -55,8 +53,7 @@ perf_event_attr eventOf(const std::uint64_t config, const bool countKernel) {
 /// One read of a group, as the kernel lays it out: its count, the time the thread ran with
 /// the group enabled and the time the group counted, and the members' values in the order
 /// they joined.
-struct GroupRead
-{
+struct GroupRead {
     std::uint64_t mCount = 0;
     std::uint64_t mEnabled = 0;
     std::uint64_t mRunning = 0;
@@ -64,8 +61,7 @@ struct GroupRead
 };
 
 /// Cycles, the group's leader, then instructions and cache misses, on one kind of core.
-struct Group
-{
+struct Group {
     std::array<std::int32_t, sEvents> mFds{ -1, -1, -1 };
 
     /// The kind's number in the events' upper half, nought on a part with one kind.
@@ -89,8 +85,7 @@ std::optional<GroupRead> readGroup(const Group& group) {
 }
 } // namespace
 
-struct ThreadCounters::Events
-{
+struct ThreadCounters::Events {
     /// One group for a part with one kind of core, and one a kind on a hybrid part: a thread
     /// counts on the group of the kind it is on, and the group's running time is its time there.
     std::vector<Group> mGroups;

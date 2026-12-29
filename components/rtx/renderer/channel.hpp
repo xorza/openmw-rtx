@@ -7,13 +7,11 @@
 #include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One of the images the trace writes and everything after it reads, numbered by the
 /// shader's own `CHANNEL_*` from `shaders/gbuffer.h`, so a channel added to the shader without
 /// a case here is a build failure.
-enum class Channel : std::uint32_t
-{
+enum class Channel : std::uint32_t {
     Direct = Shaders::CHANNEL_DIRECT,
     Indirect = Shaders::CHANNEL_INDIRECT,
     Albedo = Shaders::CHANNEL_ALBEDO,

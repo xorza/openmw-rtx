@@ -4,8 +4,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwmechanics/spellcasting.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 void ActionTrap::executeImp(const Ptr& actor) {
     osg::Vec3f actorPosition(actor.getRefData().getPosition().asVec3());
     osg::Vec3f trapPosition(mTrapSource.getRefData().getPosition().asVec3());

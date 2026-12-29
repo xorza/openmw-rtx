@@ -10,10 +10,8 @@
 #include <components/graphite/colour.hpp>
 #include <components/graphite/palette.hpp>
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// WCAG 1.4.3: text against what it sits on.
 constexpr double sText = 4.5;
 
@@ -24,8 +22,7 @@ constexpr double sGraphic = 3.0;
 /// between its rungs.
 constexpr double sRung = 1.10;
 
-struct Pair
-{
+struct Pair {
     std::string mWhat;
     QRgb mInk;
     QRgb mGround;

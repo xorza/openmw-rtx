@@ -14,13 +14,11 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/translation/translation.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 struct JournalViewModelImpl;
 
-struct JournalViewModelImpl : JournalViewModel
-{
+struct JournalViewModelImpl : JournalViewModel {
     mutable bool mKeywordSearchLoaded;
     mutable MWDialogue::KeywordSearch mKeywordSearch;
 
@@ -61,8 +59,7 @@ struct JournalViewModelImpl : JournalViewModel
     }
 
     template <typename EntryType, typename Interface>
-    struct BaseEntry : Interface
-    {
+    struct BaseEntry : Interface {
         const EntryType* mEntry;
         JournalViewModelImpl const* mModel;
 
@@ -75,8 +72,7 @@ struct JournalViewModelImpl : JournalViewModel
         mutable bool mLoaded{ false };
         mutable std::string mText;
 
-        struct Token
-        {
+        struct Token {
             std::size_t mStart;
             std::size_t mEnd;
             const MWDialogue::Topic* mTopic;
@@ -176,8 +172,7 @@ struct JournalViewModelImpl : JournalViewModel
         }
     }
 
-    struct JournalEntryImpl : BaseEntry<MWDialogue::StampedJournalEntry, JournalEntry>
-    {
+    struct JournalEntryImpl : BaseEntry<MWDialogue::StampedJournalEntry, JournalEntry> {
         mutable std::string mTimestamp;
 
         JournalEntryImpl(JournalViewModelImpl const* model, const MWDialogue::StampedJournalEntry& entry)
@@ -256,8 +251,7 @@ struct JournalViewModelImpl : JournalViewModel
         }
     }
 
-    struct TopicEntryImpl : BaseEntry<MWDialogue::Entry, TopicEntry>
-    {
+    struct TopicEntryImpl : BaseEntry<MWDialogue::Entry, TopicEntry> {
         MWDialogue::Topic const& mTopic;
 
         TopicEntryImpl(

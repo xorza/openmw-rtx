@@ -26,8 +26,7 @@
 
 #include "float16.hpp"
 
-namespace Misc::Convert
-{
+namespace Misc::Convert {
 inline osg::Vec3f makeOsgVec3f(const float* values) {
     return osg::Vec3f(values[0], values[1], values[2]);
 }

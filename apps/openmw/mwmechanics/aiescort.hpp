@@ -6,19 +6,15 @@
 
 #include "typedaipackage.hpp"
 
-namespace ESM
-{
-namespace AiSequence
-{
+namespace ESM {
+namespace AiSequence {
 struct AiEscort;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief AI Package to have an NPC lead the player to a specific point
-class AiEscort final : public TypedAiPackage<AiEscort>
-{
+class AiEscort final : public TypedAiPackage<AiEscort> {
 public:
     /** The Actor will escort the specified actor to the position x, y, z until they reach their position, or
        they run out of time \implement AiEscort **/

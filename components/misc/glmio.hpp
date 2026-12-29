@@ -8,8 +8,7 @@
 #include <glm/detail/qualifier.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-namespace glm
-{
+namespace glm {
 template <length_t L, typename T, qualifier Q>
 std::ostream& operator<<(std::ostream& stream, const vec<L, T, Q>& value) {
     for (length_t i = 0; i < L; ++i) {

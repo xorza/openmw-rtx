@@ -10,8 +10,7 @@
 
 #include "spelllist.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -20,33 +19,25 @@ class ESMWriter;
  * Race definition
  */
 
-struct Race
-{
+struct Race {
     constexpr static RecNameInts sRecordId = REC_RACE;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Race"; }
 
-    struct SkillBonus
-    {
+    struct SkillBonus {
         ESM::RefId mSkill; // SkillEnum
         std::int32_t mBonus = 0;
     };
 
-    struct AttributeValues
-    {
+    struct AttributeValues {
         std::int32_t mMale{};
         std::int32_t mFemale{};
     };
 
-    enum Flags
-    {
-        Playable = 0x01,
-        Beast = 0x02
-    };
+    enum Flags { Playable = 0x01, Beast = 0x02 };
 
-    struct RADTstruct
-    {
+    struct RADTstruct {
         // List of skills that get a bonus
         std::array<SkillBonus, 7> mBonus;
 

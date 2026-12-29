@@ -41,11 +41,9 @@
 #include "util.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 // Upstream's, from characterpreview.cpp. `isPending` is the one addition.
-class DrawOnceCallback : public SceneUtil::NodeCallback<DrawOnceCallback>
-{
+class DrawOnceCallback : public SceneUtil::NodeCallback<DrawOnceCallback> {
 public:
     explicit DrawOnceCallback(osg::Node* subgraph)
         : mSubgraph(subgraph) {}
@@ -86,14 +84,12 @@ private:
     osg::ref_ptr<osg::Node> mSubgraph;
 };
 
-namespace
-{
+namespace {
 // Upstream's, from characterpreview.cpp.
 // Set up alpha blending mode to avoid issues caused by transparent objects writing onto the alpha value of the
 // FBO This makes the RTT have premultiplied alpha, though, so the source blend factor must be GL_ONE when it's
 // applied
-class SetUpBlendVisitor : public osg::NodeVisitor
-{
+class SetUpBlendVisitor : public osg::NodeVisitor {
 public:
     SetUpBlendVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -143,8 +139,7 @@ public:
 // Upstream's, from characterpreview.cpp. The size, the field of view, the clip planes, the cull
 // mask and the clear colour come out of the spec where upstream passed or hard-coded them; every
 // other line is as it was.
-class CharacterPreviewRTTNode : public SceneUtil::RTTNode
-{
+class CharacterPreviewRTTNode : public SceneUtil::RTTNode {
 public:
     explicit CharacterPreviewRTTNode(const OffscreenViewSpec& spec)
         : RTTNode(
@@ -226,8 +221,7 @@ public:
 // colour and the sun come out of the spec where upstream passed or hard-coded them; the view
 // matrix arrives through `setView` rather than the constructor, since the spec does not carry
 // one; `redraw` and the drawn frame are what the view over this needs back.
-class LocalMapRenderToTexture : public SceneUtil::RTTNode
-{
+class LocalMapRenderToTexture : public SceneUtil::RTTNode {
 public:
     explicit LocalMapRenderToTexture(const OffscreenViewSpec& spec);
 
@@ -247,10 +241,8 @@ public:
     const SceneUtil::FlatLight mSun;
 };
 
-namespace
-{
-class CameraLocalUpdateCallback : public SceneUtil::NodeCallback<CameraLocalUpdateCallback, LocalMapRenderToTexture*>
-{
+namespace {
+class CameraLocalUpdateCallback : public SceneUtil::NodeCallback<CameraLocalUpdateCallback, LocalMapRenderToTexture*> {
 public:
     void operator()(LocalMapRenderToTexture* node, osg::NodeVisitor* nv);
 };

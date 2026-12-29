@@ -11,8 +11,7 @@
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/options/frameextents.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 std::optional<Rtx::Viewpoint> EyeReader::read(
     const EyeState& eye,
     const osg::Matrixd& view,

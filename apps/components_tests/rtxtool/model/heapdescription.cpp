@@ -5,10 +5,8 @@
 #include <apps/rtxtool/model/heapdescription.hpp>
 #include <components/platform/heap.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
 
 /// **The arenas are said where the allocator keeps them apart, the most free first and a tie in their order**:

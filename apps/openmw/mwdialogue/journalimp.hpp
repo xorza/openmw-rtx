@@ -7,11 +7,9 @@
 
 #include "quest.hpp"
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 /// \brief The player's journal
-class Journal : public MWBase::Journal
-{
+class Journal : public MWBase::Journal {
     TEntryContainer mJournal;
     TQuestContainer mQuests;
     TTopicContainer mTopics;

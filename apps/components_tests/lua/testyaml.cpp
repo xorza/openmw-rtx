@@ -6,8 +6,7 @@
 
 #include <components/lua/yamlloader.hpp>
 
-namespace
-{
+namespace {
 template <typename T>
 bool checkNumber(sol::state_view& lua, const std::string& inputData, T requiredValue) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);

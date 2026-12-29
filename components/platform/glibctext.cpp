@@ -5,10 +5,8 @@
 #include <system_error>
 #include <vector>
 
-namespace Platform::GlibcText
-{
-namespace
-{
+namespace Platform::GlibcText {
+namespace {
 /// The `size` a line of `text` that begins with `tag` states, `<tag ... size="<number>"/>`, or nothing where no
 /// line does or its size is not a number.
 std::optional<std::uint64_t> sizeOf(std::string_view text, std::string_view tag) {

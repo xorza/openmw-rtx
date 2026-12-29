@@ -11,8 +11,7 @@
 #include <components/esm3/loadclas.hpp>
 #include <components/esm3/loadrace.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 // mWatchedTimeToStartDrowning = -1 for correct drowning state check,
 // if stats.getTimeToStartDrowning() == 0 already on game start
 StatsWatcher::StatsWatcher() = default;

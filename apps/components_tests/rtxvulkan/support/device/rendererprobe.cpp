@@ -32,8 +32,7 @@
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 const Device& RendererProbe::getDevice() const {
     return mRenderer.mDevice;
 }

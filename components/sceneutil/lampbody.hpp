@@ -14,8 +14,7 @@
 #include "lampglow.hpp"
 #include "lightmanager.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// What `addLight` leaves on the group it attaches a light inside: that every drawable under the
 /// group is the model of that light — a lantern's paper, a candle's flame mesh.
 ///
@@ -24,8 +23,7 @@ namespace SceneUtil
 ///
 /// Kept among the node's user objects and not in its user data slot, which `StableIdentity` holds on
 /// the game's roots and the editor's tags hold on every node it hands `addLight`.
-class LampBody final : public osg::Object
-{
+class LampBody final : public osg::Object {
 public:
     LampBody() = default;
 

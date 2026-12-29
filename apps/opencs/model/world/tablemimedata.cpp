@@ -165,10 +165,8 @@ bool CSMWorld::TableMimeData::fromDocument(const CSMDoc::Document& document) con
     return &document == &mDocument;
 }
 
-namespace
-{
-struct Mapping
-{
+namespace {
+struct Mapping {
     CSMWorld::UniversalId::Type mUniversalIdType;
     CSMWorld::ColumnBase::Display mDisplayType;
 };

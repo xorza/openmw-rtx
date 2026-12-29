@@ -7,8 +7,7 @@
 
 #include <components/interpreter/types.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 class Literals;
 
 /// Typedef for script arguments string
@@ -36,11 +35,9 @@ using ScriptArgs = std::string;
 using ScriptReturn = char;
 
 /// \brief Collection of compiler extensions
-class Extensions
-{
+class Extensions {
 
-    struct Function
-    {
+    struct Function {
         char mReturn{};
         ScriptArgs mArguments;
         std::int32_t mCode{};
@@ -48,8 +45,7 @@ class Extensions
         std::int32_t mSegment{};
     };
 
-    struct Instruction
-    {
+    struct Instruction {
         ScriptArgs mArguments;
         std::int32_t mCode{};
         std::int32_t mCodeExplicit{};

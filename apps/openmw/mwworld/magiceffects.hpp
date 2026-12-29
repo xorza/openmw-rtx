@@ -1,14 +1,12 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 struct CreatureStats;
 struct InventoryState;
 struct NpcStats;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 void convertMagicEffects(
     ESM::CreatureStats& creatureStats,
     ESM::InventoryState& inventory,

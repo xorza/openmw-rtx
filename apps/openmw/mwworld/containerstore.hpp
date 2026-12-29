@@ -24,19 +24,16 @@
 #include "cellreflist.hpp"
 #include "ptr.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct InventoryList;
 struct InventoryState;
 } // namespace ESM
 
-namespace MWClass
-{
+namespace MWClass {
 class Container;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ContainerStore;
 
 template <class PtrType>
@@ -45,8 +42,7 @@ class ContainerStoreIteratorBase;
 using ContainerStoreIterator = ContainerStoreIteratorBase<Ptr>;
 using ConstContainerStoreIterator = ContainerStoreIteratorBase<ConstPtr>;
 
-class ResolutionListener
-{
+class ResolutionListener {
     ContainerStore& mStore;
 
 public:
@@ -58,8 +54,7 @@ public:
     ResolutionListener& operator=(const ResolutionListener&) = delete;
 };
 
-class ResolutionHandle
-{
+class ResolutionHandle {
     std::shared_ptr<ResolutionListener> mListener;
 
 public:
@@ -71,8 +66,7 @@ public:
     ResolutionHandle() = default;
 };
 
-class ContainerStoreListener
-{
+class ContainerStoreListener {
 public:
     virtual void itemAdded(const ConstPtr& item, std::int32_t count) {}
 
@@ -82,46 +76,37 @@ public:
 };
 
 template <class PtrType>
-class ContainerStoreIteratorBase
-{
+class ContainerStoreIteratorBase {
     template <class From, class To, class Dummy>
-    struct IsConvertible
-    {
+    struct IsConvertible {
         static constexpr bool value = true;
     };
 
     template <class Dummy>
-    struct IsConvertible<ConstPtr, Ptr, Dummy>
-    {
+    struct IsConvertible<ConstPtr, Ptr, Dummy> {
         static constexpr bool value = false;
     };
 
     template <class T, class U>
-    struct IteratorTrait
-    {
+    struct IteratorTrait {
         using type = typename MWWorld::CellRefList<T>::List::iterator;
     };
 
     template <class T>
-    struct IteratorTrait<T, ConstPtr>
-    {
+    struct IteratorTrait<T, ConstPtr> {
         using type = typename MWWorld::CellRefList<T>::List::const_iterator;
     };
 
     template <class T>
-    struct Iterator : IteratorTrait<T, PtrType>
-    {
-    };
+    struct Iterator : IteratorTrait<T, PtrType> {};
 
     template <class T, class Dummy>
-    struct ContainerStoreTrait
-    {
+    struct ContainerStoreTrait {
         using type = ContainerStore*;
     };
 
     template <class Dummy>
-    struct ContainerStoreTrait<ConstPtr, Dummy>
-    {
+    struct ContainerStoreTrait<ConstPtr, Dummy> {
         using type = const ContainerStore*;
     };
 
@@ -218,10 +203,8 @@ public:
     friend class ContainerStoreIteratorBase<ConstPtr>;
 };
 
-class ContainerStore
-{
-    struct Lists
-    {
+class ContainerStore {
+    struct Lists {
         MWWorld::CellRefList<ESM::Potion> mPotions;
         MWWorld::CellRefList<ESM::Apparatus> mAppas;
         MWWorld::CellRefList<ESM::Armor> mArmors;

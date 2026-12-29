@@ -9,23 +9,14 @@
 #include "widgets.hpp"
 #include "windowbase.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 }
 
-namespace MWGui
-{
-class ReviewDialog : public WindowModal
-{
+namespace MWGui {
+class ReviewDialog : public WindowModal {
 public:
-    enum Dialogs
-    {
-        NAME_DIALOG,
-        RACE_DIALOG,
-        CLASS_DIALOG,
-        BIRTHSIGN_DIALOG
-    };
+    enum Dialogs { NAME_DIALOG, RACE_DIALOG, CLASS_DIALOG, BIRTHSIGN_DIALOG };
 
     ReviewDialog();
 

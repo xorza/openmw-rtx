@@ -12,16 +12,14 @@
 #include <components/rtx/containers/slots.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many copies there are of every table a frame writes: one for each frame in flight.
 inline constexpr std::uint32_t sFrameSlots = sFramesInFlight;
 
 /// Which copy of a double-buffered table a frame writes. A type and not a `std::uint32_t`,
 /// because a scene slot, a GUI texture and this were one spelling between them — and
 /// `traceGuiTexture` chose between a scene's and a frame's in one expression.
-class FrameSlot
-{
+class FrameSlot {
 public:
     constexpr FrameSlot() = default;
 
@@ -44,8 +42,7 @@ private:
 /// writes. Room for `sFrameSlots` and `count()` of them live, so a scene told to keep fewer
 /// copies keeps fewer — and the one assert on a slot lives here.
 template <class T>
-class PerSlot
-{
+class PerSlot {
 public:
     /// Each default-made, `count` of them live: as many as a scene keeps, at least one and at most all of them,
     /// which is what a holder that says nothing keeps.
@@ -104,8 +101,7 @@ private:
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-class RowDebt
-{
+class RowDebt {
 public:
     /// Names `rows`, each of them once however often it is named.
     void owe(std::span<const I> rows) {

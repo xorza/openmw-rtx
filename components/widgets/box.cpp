@@ -5,8 +5,7 @@
 
 #include <MyGUI_EditText.h>
 
-namespace Gui
-{
+namespace Gui {
 void AutoSizedWidget::notifySizeChange(MyGUI::Widget* w) {
     MyGUI::Widget* parent = w->getParent();
     if (parent != nullptr) {

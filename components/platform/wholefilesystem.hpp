@@ -11,12 +11,10 @@
 
 /// What `wholefile.cpp` asks of the system, which `wholefileposix.cpp` and `wholefilewin32.cpp`
 /// each answer: the reads, writes, renames and syncs a whole file is made of.
-namespace Platform::WholeFileSystem
-{
+namespace Platform::WholeFileSystem {
 /// Where a read puts its bytes: `grow(buffer, bytes)` sizes the buffer to `bytes` and hands back
 /// its first byte.
-struct Sink
-{
+struct Sink {
     std::byte* (*mGrow)(void* buffer, std::size_t bytes);
     void* mBuffer;
 };

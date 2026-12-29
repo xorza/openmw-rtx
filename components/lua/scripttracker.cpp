@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace LuaUtil
-{
-namespace
-{
+namespace LuaUtil {
+namespace {
 constexpr std::uint32_t sMinLoadedFrames = 50;
 constexpr std::uint32_t sMaxLoadedFrames = 600;
 constexpr std::uint32_t sUsageFrameGrowth = 10;

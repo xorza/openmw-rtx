@@ -12,10 +12,8 @@ class QAbstractItemModel;
 class QModelIndex;
 class QObject;
 
-namespace CSMWorld
-{
-class InfoTableProxyModel : public IdTableProxyModel
-{
+namespace CSMWorld {
+class InfoTableProxyModel : public IdTableProxyModel {
     Q_OBJECT
 
     UniversalId::Type mType;

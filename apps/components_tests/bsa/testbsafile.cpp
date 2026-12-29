@@ -29,32 +29,26 @@
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
 
-namespace Bsa
-{
-namespace
-{
+namespace Bsa {
+namespace {
 using namespace ::testing;
 
-struct Free
-{
+struct Free {
     void operator()(void* ptr) const { std::free(ptr); }
 };
 
-struct Buffer
-{
+struct Buffer {
     std::unique_ptr<char, Free> mData;
     std::size_t mCapacity;
 };
 
-struct Header
-{
+struct Header {
     std::uint32_t mFormat;
     std::uint32_t mDirSize;
     std::uint32_t mFileCount;
 };
 
-struct Archive
-{
+struct Archive {
     Header mHeader;
     std::vector<std::uint32_t> mOffsets;
     std::vector<char> mStringBuffer;
@@ -62,8 +56,7 @@ struct Archive
     std::size_t mTailSize;
 };
 
-struct TestBSAFile final : public BSAFile
-{
+struct TestBSAFile final : public BSAFile {
     void readHeader(std::istream& input) override { BSAFile::readHeader(input); }
 
     void writeHeader() override { throw std::logic_error("TestBSAFile::writeHeader is not implemented"); }
@@ -494,16 +487,14 @@ TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused) {
 /// as it was**: as long, and what it held still reads.
 TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
     /// A file one byte longer than an entry's 32 bits count, which holds none of them.
-    struct TooLong final : std::streambuf
-    {
+    struct TooLong final : std::streambuf {
         pos_type seekoff(off_type, std::ios_base::seekdir, std::ios_base::openmode) override {
             return pos_type(off_type{ 1 } << 32);
         }
     };
 
     /// Five bytes that say they are ten, as a copy that a full disk cuts short comes to.
-    struct CutShort final : std::stringbuf
-    {
+    struct CutShort final : std::stringbuf {
         CutShort()
             : std::stringbuf("hello") {}
 

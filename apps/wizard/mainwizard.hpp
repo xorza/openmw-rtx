@@ -9,20 +9,16 @@
 #include <components/config/launchersettings.hpp>
 #include <components/files/configurationmanager.hpp>
 
-namespace Process
-{
+namespace Process {
 class ProcessInvoker;
 }
 
-namespace Wizard
-{
-class MainWizard : public QWizard
-{
+namespace Wizard {
+class MainWizard : public QWizard {
     Q_OBJECT
 
 public:
-    struct Installation
-    {
+    struct Installation {
         bool hasMorrowind{};
         bool hasTribunal{};
         bool hasBloodmoon{};
@@ -30,8 +26,7 @@ public:
         QString iniPath;
     };
 
-    enum
-    {
+    enum {
         Page_Intro,
         Page_MethodSelection,
         Page_LanguageSelection,

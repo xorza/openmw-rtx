@@ -7,10 +7,8 @@
 
 #include <components/resource/cachebudget.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 /// **The budget is what the caches hold, what the system leaves beside them and what the heap holds free, less
 /// 1 GiB**: 8 GiB left and none held is 7 GiB; 8 left and 2 held, 9; and 3 the heap holds free beside them,
 /// 12; half a GiB left and 3 held, 2.5, under what they hold, so they make room; under the reserve
@@ -26,8 +24,7 @@ TEST(ResourceCacheBudgetTest, theBudgetIsWhatTheCachesHoldAndWhatTheSystemLeaves
 }
 
 /// A cache of entries of ten bytes, each a stamp, the oldest first; it counts how often it is asked.
-class CountedCache final : public BudgetedCache
-{
+class CountedCache final : public BudgetedCache {
 public:
     explicit CountedCache(CacheBudget& budget, const EvictionTurn turn = EvictionTurn::ByUse)
         : mBudget(budget) {

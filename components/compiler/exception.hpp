@@ -2,12 +2,10 @@
 
 #include <exception>
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Exception: Error while parsing the source
 
-class SourceException : public std::exception
-{
+class SourceException : public std::exception {
 public:
     const char* what() const noexcept override { return "Compile error"; }
 
@@ -16,8 +14,7 @@ public:
 
 /// \brief Exception: File error
 
-class FileException : public SourceException
-{
+class FileException : public SourceException {
 public:
     const char* what() const noexcept override { return "Can't read file"; }
 
@@ -26,8 +23,7 @@ public:
 
 /// \brief Exception: EOF condition encountered
 
-class EOFException : public SourceException
-{
+class EOFException : public SourceException {
 public:
     const char* what() const noexcept override { return "End of file"; }
 

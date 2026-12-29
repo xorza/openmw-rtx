@@ -12,13 +12,10 @@
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A loading screen that writes down what it is told.
-struct Screen final : Loading::Listener
-{
+struct Screen final : Loading::Listener {
     std::string mLabel;
     std::vector<std::string> mNotes;
     std::vector<std::size_t> mRanges;
@@ -38,8 +35,7 @@ struct Screen final : Loading::Listener
 
 /// A job that answers the progress scripted for each ask, the last for every ask after, and writes down the
 /// patience it was asked with.
-struct Job
-{
+struct Job {
     std::vector<Rtx::JobProgress> mAnswers;
     std::vector<std::chrono::milliseconds> mPatience = {};
 

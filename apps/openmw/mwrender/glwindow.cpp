@@ -14,10 +14,8 @@
 
 #include "renderer.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 void checkSDLError(bool succeeded) {
     if (!succeeded) {
         Log(Debug::Error) << "SDL error: " << SDL_GetError();

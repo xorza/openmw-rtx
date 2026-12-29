@@ -33,12 +33,10 @@
 
 #include <components/esm/fourcc.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 using ESM::fourCC;
 
-enum RecordTypes
-{
+enum RecordTypes {
     REC_AACT = fourCC("AACT"), // Action
     REC_ACHR = fourCC("ACHR"), // Actor Reference
     REC_ACTI = fourCC("ACTI"), // Activator
@@ -181,8 +179,7 @@ enum RecordTypes
 };
 
 // Based on http://www.uesp.net/wiki/Tes5Mod:Mod_File_Format#Records
-enum RecordFlag : std::uint32_t
-{
+enum RecordFlag : std::uint32_t {
     Rec_ESM = 0x00000001, // (TES4 record only) Master (ESM) file.
     Rec_Deleted = 0x00000020, // Deleted
     Rec_Constant = 0x00000040, // Constant

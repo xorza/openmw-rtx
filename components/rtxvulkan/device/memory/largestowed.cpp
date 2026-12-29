@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cassert>
 
-namespace Rtx
-{
+namespace Rtx {
 void LargestOwed::change(const VkDeviceSize was, const VkDeviceSize bytes) noexcept {
     if (was == bytes) {
         return;

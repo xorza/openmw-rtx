@@ -14,14 +14,10 @@
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
 
-namespace MWScript
-{
-namespace Sky
-{
-namespace
-{
-class OpToggleSky : public Interpreter::Opcode0
-{
+namespace MWScript {
+namespace Sky {
+namespace {
+class OpToggleSky : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getWorld()->toggleSky();
@@ -30,46 +26,40 @@ public:
     }
 };
 
-class OpTurnMoonWhite : public Interpreter::Opcode0
-{
+class OpTurnMoonWhite : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::Environment::get().getWorld()->setMoonColour(false);
     }
 };
 
-class OpTurnMoonRed : public Interpreter::Opcode0
-{
+class OpTurnMoonRed : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { MWBase::Environment::get().getWorld()->setMoonColour(true); }
 };
 
-class OpGetMasserPhase : public Interpreter::Opcode0
-{
+class OpGetMasserPhase : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->getMasserPhase());
     }
 };
 
-class OpGetSecundaPhase : public Interpreter::Opcode0
-{
+class OpGetSecundaPhase : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->getSecundaPhase());
     }
 };
 
-class OpGetCurrentWeather : public Interpreter::Opcode0
-{
+class OpGetCurrentWeather : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorld()->getCurrentWeatherScriptId());
     }
 };
 
-class OpChangeWeather : public Interpreter::Opcode0
-{
+class OpChangeWeather : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId region = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -87,8 +77,7 @@ public:
     }
 };
 
-class OpModRegion : public Interpreter::Opcode1
-{
+class OpModRegion : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         std::string_view region{ runtime.getStringLiteral(runtime[0].mInteger) };

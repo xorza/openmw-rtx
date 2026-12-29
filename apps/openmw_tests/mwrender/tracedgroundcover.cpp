@@ -25,12 +25,9 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/testing/util.hpp>
 
-namespace MWRender
-{
-namespace
-{
-struct Plant
-{
+namespace MWRender {
+namespace {
+struct Plant {
     std::uint32_t mIndex = 0;
     bool mDeleted = false;
     osg::Vec3f mPosition{};
@@ -75,8 +72,7 @@ ESM::Cell exteriorAt(std::int32_t x, std::int32_t y) {
 /// 2 placed, turned and scaled; cell (-1, 0) lists 7 to 10; and a room lists one, which the
 /// store leaves out because no grass grows indoors. `fern` names a model under `grass/`,
 /// `rock` one outside it, which the store keeps no model for.
-class TracedGroundcoverTest : public ::testing::Test
-{
+class TracedGroundcoverTest : public ::testing::Test {
 protected:
     TracedGroundcoverTest() {
         const std::filesystem::path directory = TestingOpenMW::currentTestDirPath();

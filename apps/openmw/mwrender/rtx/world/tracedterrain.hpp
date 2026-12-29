@@ -17,46 +17,39 @@
 #include <components/terrain/buffercache.hpp>
 #include <components/terrain/world.hpp>
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 class MatrixTransform;
 class Node;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class IntersectionVisitor;
 class LineSegmentIntersector;
 } // namespace osgUtil
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct HeldCell;
 class PredictedBands;
 } // namespace Rtx
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 class View;
 } // namespace Terrain
 
-namespace MWRender
-{
+namespace MWRender {
 struct RefnumMarker;
 
 /// Which cells past the loaded ones stand ground the trace draws, and what statics: the ring's
 /// word, which the ground that owns both forwards. Asked by a ray cast, and by nothing else; and where the game
 /// predicts the eye will stand, which the preload worker tells.
-class StandingGround
-{
+class StandingGround {
 public:
     virtual bool standsGround(const osg::Vec2i& cell) const = 0;
 
@@ -90,8 +83,7 @@ protected:
 /// cells away meets the hill the trace draws. The statics the ring stands there are met in the
 /// template's own triangles at the part's place with its reference number, as a paged chunk's hit names
 /// it, under a node of `Mask_Static` so a cast that leaves statics out leaves these out.
-class TracedTerrain final : public Terrain::World
-{
+class TracedTerrain final : public Terrain::World {
 public:
     TracedTerrain(
         osg::Group& sceneRoot,
@@ -147,8 +139,7 @@ private:
 
     /// One part handed to the visitor: its place, the part, and the reference number a hit on it names.
     /// A pool, because every hit keeps the path it was met on until the caller reads it.
-    struct Carrier
-    {
+    struct Carrier {
         osg::ref_ptr<osg::MatrixTransform> mPlace;
         osg::ref_ptr<StandingPart> mPart;
         // Points into the user data `mPlace` carries, which owns the marker.
@@ -160,8 +151,7 @@ private:
 
     /// One cell's grid: which cell it stands, the transform at the cell's middle, and the
     /// geometry under it whose positions are the storage's.
-    struct CellGrid
-    {
+    struct CellGrid {
         osg::Vec2i mCell{};
         osg::ref_ptr<osg::PositionAttitudeTransform> mRoot;
         osg::ref_ptr<osg::Geometry> mGeometry;

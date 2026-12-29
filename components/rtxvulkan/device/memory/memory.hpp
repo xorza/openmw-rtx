@@ -22,8 +22,7 @@
 struct VmaAllocation_T;
 struct VmaAllocator_T;
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 class Timeline;
 
@@ -44,8 +43,7 @@ std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, VkM
 /// memory alone, and the heap the first stands on, whose budget content's cap is measured against. **Every such
 /// type, and not the first**: RADV lists a second that buffers alone take, so the arena's structures may stand in
 /// another type than its images (`ContentArena`).
-struct ContentTypes
-{
+struct ContentTypes {
     std::uint32_t mTypes = 0;
     std::uint32_t mHeap = 0;
 };
@@ -55,8 +53,7 @@ ContentTypes contentTypesOf(const VkPhysicalDeviceMemoryProperties& memory);
 
 /// What a range of memory is for: what a report counts it as, and the priority a driver that runs short evicts it
 /// by.
-enum class MemoryUse : std::uint8_t
-{
+enum class MemoryUse : std::uint8_t {
     /// The frame's targets, which a change of mode makes again at its new extents. Made again only once the old
     /// are gone (`VulkanRenderer::createTargets`), so what they hold is counted once, and room is kept for the
     /// running mode's (`MemoryBudget::reserveFrame`). Never refused here.
@@ -111,8 +108,7 @@ constexpr float memoryPriorityOf(const MemoryUse use) {
 /// **Buried as it goes**, as `Owned` is: a range let go or assigned over waits in its allocator, which gives it
 /// back once every submit made so far and the next has run, so no owner frees memory under a frame in flight by
 /// forgetting to bury it.
-class DeviceMemory
-{
+class DeviceMemory {
 public:
     DeviceMemory() = default;
     ~DeviceMemory();
@@ -140,8 +136,7 @@ private:
     friend class MemoryAllocator;
 
     /// Where a range stands and what it is counted as.
-    struct Standing
-    {
+    struct Standing {
         std::uint32_t mHeap = 0;
         MemoryUse mUse = MemoryUse::Essential;
 
@@ -183,15 +178,13 @@ private:
 
 /// The video heap's budget for this process, which the driver states as what is free and what the process holds
 /// together, and what the process holds of the heap and keeps (`MemoryBudget::getVideoBudget`).
-struct VideoBudget
-{
+struct VideoBudget {
     VkDeviceSize mBudget = 0;
     VkDeviceSize mHeld = 0;
 };
 
 /// The extensions of the device's memory that were enabled, which the allocator works with.
-struct MemoryExtensions
-{
+struct MemoryExtensions {
     /// `VK_EXT_memory_budget`. Optional, because a driver without it only leaves the arena's cap
     /// on the library's own estimate — four fifths of each heap, less what it holds itself —
     /// and the report without its budget.
@@ -215,8 +208,7 @@ struct MemoryExtensions
 ///
 /// **And where a range waits for the submits that may still read it**, each stamped as a handle is (`Graveyard`):
 /// a wait ends the handles and then gives the ranges back, so no memory goes from under a handle bound to it.
-class MemoryAllocator
-{
+class MemoryAllocator {
 public:
     /// Throws `Unsupported` for a device with no video memory (`contentTypesOf`).
     ///
@@ -271,8 +263,7 @@ public:
 
     /// What the driver states of the video heap, unheld by any limit, and what of its usage the process has let go
     /// of: the three figures of the heap the arena's cap is made from (`MemoryBudget::contentCap`).
-    struct VideoHeap
-    {
+    struct VideoHeap {
         VkDeviceSize mBudgetBytes = 0;
         VkDeviceSize mUsedBytes = 0;
 
@@ -384,8 +375,7 @@ private:
     ContentTypes mContent;
 
     /// The library's allocator, ended last: a member, so whatever throws after it was made leaves nothing behind.
-    class Library
-    {
+    class Library {
     public:
         Library(const LogicalDevice& device, MemoryExtensions extensions);
         ~Library();

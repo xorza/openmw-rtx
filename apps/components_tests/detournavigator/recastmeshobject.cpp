@@ -7,13 +7,11 @@
 #include <components/detournavigator/recastmeshobject.hpp>
 #include <components/misc/convert.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 
-struct DetourNavigatorRecastMeshObjectTest : Test
-{
+struct DetourNavigatorRecastMeshObjectTest : Test {
     btBoxShape mBoxShapeImpl{ btVector3(1, 2, 3) };
     CollisionShape mBoxShape{ nullptr, mBoxShapeImpl };
     btCompoundShape mCompoundShapeImpl{ true };

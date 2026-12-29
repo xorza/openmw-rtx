@@ -7,13 +7,11 @@
 
 #include "cellcoordinates.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 /// \brief Selection of cells in a paged worldspace
 ///
 /// \note The CellSelection does not specify the worldspace it applies to.
-class CellSelection
-{
+class CellSelection {
 public:
     using Container = std::set<CellCoordinates>;
     using Iterator = Container::const_iterator;

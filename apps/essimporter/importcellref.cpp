@@ -6,8 +6,7 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/misc/concepts.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 template <Misc::SameAsWithoutCvref<ACDT> T>

@@ -21,24 +21,20 @@ class QSlider;
 class QSpinBox;
 class QWidget;
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TerrainTextureMode;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 class SceneToolListPanel;
 
 /// \brief Layout-box for some brush button settings
-class BrushSizeControls : public QGroupBox
-{
+class BrushSizeControls : public QGroupBox {
     Q_OBJECT
 
 public:
@@ -54,8 +50,7 @@ private:
 };
 
 /// \brief Brush settings window
-class TextureBrushWindow : public QFrame
-{
+class TextureBrushWindow : public QFrame {
     Q_OBJECT
 
 public:
@@ -96,8 +91,7 @@ signals:
     void passTextureId(ESM::RefId brushTexture);
 };
 
-class SceneToolTextureBrush : public SceneTool
-{
+class SceneToolTextureBrush : public SceneTool {
     Q_OBJECT
 
     QString mToolTip;

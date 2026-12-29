@@ -12,8 +12,7 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Far enough to cross any cell the widest reach stands (`LandReach::sMostCells`), held over it where the
 /// ring is: 32 of Morrowind's cells. Every camera's reach (`VisibilityConstants::mReach`), and the world
 /// camera's clip as well, so a harness that traced to a different one measured a different frame from the game.
@@ -28,8 +27,7 @@ constexpr float sNearPlane = 1.0f;
 /// of. What a camera is built from, and what a walk hands the nodes that turn toward whoever
 /// is looking — a `NiBillboardNode` — in place of the cull stack the rasterizer hands them.
 /// A fresh one looks along +Y with +Z up, which is where OpenSceneGraph's identity view looks.
-struct ViewBasis
-{
+struct ViewBasis {
     /// Where the eye stands in the world, in the doubles a view matrix holds it in.
     Misc::WorldPosition mEye;
     osg::Vec3f mForward{ 0.0f, 1.0f, 0.0f };
@@ -48,8 +46,7 @@ std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world);
 /// starts, and the two eyes — the world's and the arms' — it looks through. What the camera
 /// builders below make, and the camera's half of a frame's block: `constantsFor` lays it over
 /// a block nothing else has described yet.
-struct Viewpoint
-{
+struct Viewpoint {
     /// Where the eye stands in the world. **In doubles, and never about an origin**: a frame's block is
     /// laid about its scene's (`constantsFor`), once.
     Misc::WorldPosition mEye;

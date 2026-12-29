@@ -2,17 +2,14 @@
 
 #include <cstdint>
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 }
 
-namespace MWInput
-{
+namespace MWInput {
 class BindingsManager;
 
-class ActionManager
-{
+class ActionManager {
 public:
     ActionManager(BindingsManager* bindingsManager, MWRender::Renderer& renderer);
 

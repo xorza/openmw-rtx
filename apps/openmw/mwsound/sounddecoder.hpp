@@ -7,24 +7,16 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWSound
-{
-enum SampleType
-{
-    SampleType_UInt8,
-    SampleType_Int16,
-    SampleType_Float32
-};
+namespace MWSound {
+enum SampleType { SampleType_UInt8, SampleType_Int16, SampleType_Float32 };
 
 const char* getSampleTypeName(SampleType type);
 
-enum ChannelConfig
-{
+enum ChannelConfig {
     ChannelConfig_Mono,
     ChannelConfig_Stereo,
     ChannelConfig_Quad,
@@ -37,8 +29,7 @@ const char* getChannelConfigName(ChannelConfig config);
 std::size_t framesToBytes(std::size_t frames, ChannelConfig config, SampleType type);
 std::size_t bytesToFrames(std::size_t bytes, ChannelConfig config, SampleType type);
 
-struct SoundDecoder
-{
+struct SoundDecoder {
 public:
     SoundDecoder(const SoundDecoder& rhs) = delete;
     SoundDecoder& operator=(const SoundDecoder& rhs) = delete;

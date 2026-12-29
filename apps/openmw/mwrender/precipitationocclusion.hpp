@@ -5,10 +5,8 @@
 #include <osg/Camera>
 #include <osg/Texture2D>
 
-namespace MWRender
-{
-class PrecipitationOccluder
-{
+namespace MWRender {
+class PrecipitationOccluder {
 public:
     PrecipitationOccluder(osg::Group* skyNode, osg::Group* sceneNode, osg::Group* rootNode, osg::Camera* camera);
 

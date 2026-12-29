@@ -14,8 +14,7 @@
 
 #include "genericcreator.hpp"
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 LandCreator::LandCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
     : GenericCreator(worldData, undoStack, id) {
     const std::int32_t maxInt = std::numeric_limits<std::int32_t>::max();

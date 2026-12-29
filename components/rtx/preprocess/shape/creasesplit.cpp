@@ -9,10 +9,8 @@
 
 #include "facecross.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The angle a triangle has at `corner`, which with its area is what its face weighs in a
 /// normal there.
 float cornerAngle(const osg::Vec3f& corner, const osg::Vec3f& next, const osg::Vec3f& last) {

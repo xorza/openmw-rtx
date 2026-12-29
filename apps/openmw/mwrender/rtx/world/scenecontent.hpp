@@ -11,16 +11,13 @@
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// The game's own models and images, as `Rtx::CellReader` and the content's preparation ask for them.
-class SceneContent final : public Rtx::ContentSource
-{
+class SceneContent final : public Rtx::ContentSource {
 public:
     /// @param scenes the game's scene manager, which outlives this.
     explicit SceneContent(Resource::SceneManager& scenes)

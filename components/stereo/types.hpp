@@ -3,17 +3,10 @@
 #include <osg/Matrix>
 #include <osg/Vec3>
 
-namespace Stereo
-{
-enum class Eye
-{
-    Left = 0,
-    Right = 1,
-    Center = 2
-};
+namespace Stereo {
+enum class Eye { Left = 0, Right = 1, Center = 2 };
 
-struct Pose
-{
+struct Pose {
     //! Position in space
     osg::Vec3 position{ 0, 0, 0 };
     //! Orientation in space.
@@ -32,8 +25,7 @@ struct Pose
     bool operator==(const Pose& rhs) const;
 };
 
-struct FieldOfView
-{
+struct FieldOfView {
     float angleLeft{ 0.f };
     float angleRight{ 0.f };
     float angleUp{ 0.f };
@@ -42,8 +34,7 @@ struct FieldOfView
     bool operator==(const FieldOfView& rhs) const;
 };
 
-struct View
-{
+struct View {
     Pose pose;
     FieldOfView fov;
     bool operator==(const View& rhs) const;

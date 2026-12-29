@@ -6,13 +6,11 @@
 #include <cstdint>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// An open-addressed table of indices with linear probing, a power of two long and never more
 /// than half full, so a probe always ends at an empty slot. The caller keys it by a hash and
 /// tells two entries apart itself, by what each slot's index names.
-class ProbeTable
-{
+class ProbeTable {
 public:
     static constexpr std::uint32_t sEmpty = ~std::uint32_t{ 0 };
 

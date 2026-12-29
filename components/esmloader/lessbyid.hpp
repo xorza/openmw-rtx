@@ -2,10 +2,8 @@
 
 #include <components/esm/refid.hpp>
 
-namespace EsmLoader
-{
-struct LessById
-{
+namespace EsmLoader {
+struct LessById {
     template <class T>
     bool operator()(const T& lhs, const T& rhs) const {
         return lhs.mId < rhs.mId;

@@ -10,8 +10,7 @@
 #include "material.hpp"
 #include "util.hpp"
 
-namespace
-{
+namespace {
 osg::PrimitiveSet::Mode toOsgPrimitiveSetMode(duDebugDrawPrimitives value) {
     switch (value) {
         case DU_DRAW_POINTS:
@@ -30,8 +29,7 @@ osg::PrimitiveSet::Mode toOsgPrimitiveSetMode(duDebugDrawPrimitives value) {
 
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 DebugDraw::DebugDraw(
     osg::Group& group,
     const osg::ref_ptr<osg::StateSet>& stateSet,

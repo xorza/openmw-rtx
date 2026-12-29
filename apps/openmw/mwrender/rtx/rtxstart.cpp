@@ -11,8 +11,7 @@
 #include <components/files/conversion.hpp>
 #include <components/rtx/common/error.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 std::string describeStartFailure(const std::exception& failure, const std::filesystem::path& logFolder) {
     std::string said = "Ray tracing could not start: ";
     said += failure.what();

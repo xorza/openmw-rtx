@@ -9,8 +9,7 @@
 
 #include <components/misc/result.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Writes tightly packed 8-bit RGBA, top row first, as a PNG. The renderer writes row zero at
 /// the top and OSG's images start at the bottom, so this flips on the way through. Says why where
 /// the file could not be written.
@@ -43,8 +42,7 @@ Result<void, std::string> writePng(
 ///
 /// **Four samples a pixel, `width × height` of them**, held by the one constructor, so a reader indexes by the
 /// sides and never asks the length. A picture of no pixels is one: what a file that was not there compares as.
-class PngImage
-{
+class PngImage {
 public:
     PngImage(std::uint32_t width, std::uint32_t height, std::vector<std::uint16_t> samples);
 

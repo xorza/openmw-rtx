@@ -27,8 +27,7 @@
 
 #include "selectwrapper.hpp"
 
-namespace
-{
+namespace {
 bool matchesStaticFilters(const MWDialogue::SelectWrapper& select, const MWWorld::Ptr& actor) {
     const ESM::RefId selectId = select.getId();
     if (select.getFunction() == ESM::DialogueCondition::Function_NotId) {

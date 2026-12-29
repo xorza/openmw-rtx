@@ -8,10 +8,8 @@
 
 #include "action.hpp"
 
-namespace MWWorld
-{
-class ActionTeleport : public Action
-{
+namespace MWWorld {
+class ActionTeleport : public Action {
     ESM::RefId mCellId;
     ESM::Position mPosition;
     bool mTeleportFollowers;

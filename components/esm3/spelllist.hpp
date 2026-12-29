@@ -5,8 +5,7 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
@@ -14,8 +13,7 @@ class ESMWriter;
  between the records BSGN, NPC and RACE.
  NPCS subrecord.
  */
-struct SpellList
-{
+struct SpellList {
     std::vector<ESM::RefId> mList;
 
     /// Is this spell ID in mList?

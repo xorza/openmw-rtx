@@ -57,8 +57,7 @@ static bool operator==(const dtOffMeshConnection& lhs, const dtOffMeshConnection
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 NavMeshTileConstView asNavMeshTileConstView(const std::uint8_t* data) {
     const auto* header = reinterpret_cast<const dtMeshHeader*>(data);
 

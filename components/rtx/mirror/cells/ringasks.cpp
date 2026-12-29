@@ -12,8 +12,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/textureasks.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 void RingAsks::gather(HeldCell& held) const {
     const auto meshes = mScene.meshes().getRows();
     held.mAsks.clear();

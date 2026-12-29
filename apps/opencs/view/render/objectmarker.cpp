@@ -18,10 +18,8 @@
 
 #include "worldspacewidget.hpp"
 
-namespace
-{
-class FindMaterialVisitor : public osg::NodeVisitor
-{
+namespace {
+class FindMaterialVisitor : public osg::NodeVisitor {
 public:
     explicit FindMaterialVisitor(CSVRender::NodeMap& map)
         : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
@@ -40,8 +38,7 @@ private:
     CSVRender::NodeMap& mMap;
 };
 
-class ToCamera : public SceneUtil::NodeCallback<ToCamera, osg::Node*, osgUtil::CullVisitor*>
-{
+class ToCamera : public SceneUtil::NodeCallback<ToCamera, osg::Node*, osgUtil::CullVisitor*> {
 public:
     explicit ToCamera(osg::ref_ptr<osg::ClipPlane> clipPlane)
         : mClipPlane(std::move(clipPlane)) {}
@@ -66,8 +63,7 @@ auto addTagToActiveMarkerNodes
       };
 } // namespace
 
-namespace CSVRender
-{
+namespace CSVRender {
 ObjectMarkerTag::ObjectMarkerTag(Object* object, std::int32_t axis)
     : ObjectTag(object)
     , mAxis(axis) {}

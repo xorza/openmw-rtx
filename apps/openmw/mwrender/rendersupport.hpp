@@ -6,12 +6,10 @@
 
 #include "rendermode.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// What a renderer makes of one setting the game's renderers read: honoured, or declined for
 /// the reason a player is shown. A category with no name is every key of it.
-struct SettingSupport
-{
+struct SettingSupport {
     std::string_view mCategory;
     std::string_view mName;
 
@@ -20,8 +18,7 @@ struct SettingSupport
 };
 
 /// The same of a render mode the console and Lua toggle.
-struct ModeSupport
-{
+struct ModeSupport {
     RenderMode mMode;
     std::string_view mDeclined;
 };
@@ -39,8 +36,7 @@ std::string notAvailable(std::string_view what, std::string_view declined);
 /// the game's renderers read, so that a key upstream adds is decided before it is shipped. The
 /// settings window and the launcher offer only the keys the ray tracer honours, which
 /// `RtxSupportTest` holds them to.
-class RenderSupport
-{
+class RenderSupport {
 public:
     constexpr RenderSupport(std::span<const SettingSupport> settings, std::span<const ModeSupport> modes)
         : mSettings(settings)

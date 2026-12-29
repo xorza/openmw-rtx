@@ -5,17 +5,14 @@
 
 #include <DetourAlloc.h>
 
-namespace DetourNavigator
-{
-struct NavMeshDataValueDeleter
-{
+namespace DetourNavigator {
+struct NavMeshDataValueDeleter {
     void operator()(std::uint8_t* value) const { dtFree(value); }
 };
 
 using NavMeshDataValue = std::unique_ptr<std::uint8_t, NavMeshDataValueDeleter>;
 
-struct NavMeshData
-{
+struct NavMeshData {
     NavMeshDataValue mValue;
     std::int32_t mSize = 0;
 

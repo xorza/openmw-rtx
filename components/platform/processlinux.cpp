@@ -31,8 +31,7 @@
 #include "kernelfilelinux.hpp"
 #include "linuxtext.hpp"
 
-namespace Platform::Process
-{
+namespace Platform::Process {
 bool setEnvironmentDefault(const char* name, const char* value) {
     if (std::getenv(name) != nullptr) {
         return false;

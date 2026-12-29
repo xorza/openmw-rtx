@@ -2,13 +2,11 @@
 
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The lowest and the highest alpha a texture's finest level holds, a byte each as the file stores
 /// them: the heights a normal map's relief spans (`alphaRange`). The whole byte range where nothing
 /// was read, which bounds every texel.
-struct AlphaRange
-{
+struct AlphaRange {
     std::uint8_t mLow = 0;
     std::uint8_t mHigh = 255;
 

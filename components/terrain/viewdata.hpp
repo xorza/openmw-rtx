@@ -9,13 +9,11 @@
 
 #include "view.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 class QuadTreeNode;
 
-struct ViewDataEntry
-{
+struct ViewDataEntry {
     ViewDataEntry();
 
     bool set(QuadTreeNode* node);
@@ -26,8 +24,7 @@ struct ViewDataEntry
     osg::ref_ptr<osg::Node> mRenderingNode;
 };
 
-class ViewData : public View
-{
+class ViewData : public View {
 public:
     ViewData();
     ~ViewData() override;
@@ -98,8 +95,7 @@ private:
     std::uint32_t mWorldUpdateRevision = 0;
 };
 
-class ViewDataMap
-{
+class ViewDataMap {
 public:
     ViewDataMap() = default;
 

@@ -8,12 +8,9 @@
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSMDoc
-{
-struct Message
-{
-    enum Severity
-    {
+namespace CSMDoc {
+struct Message {
+    enum Severity {
         Severity_Info = 0, // no problem
         Severity_Warning = 1, // a potential problem, but we are probably fine
         Severity_Error = 2, // an error; we are not fine
@@ -34,8 +31,7 @@ struct Message
     static std::string toString(Severity severity);
 };
 
-class Messages
-{
+class Messages {
 public:
     using Collection = std::vector<Message>;
 

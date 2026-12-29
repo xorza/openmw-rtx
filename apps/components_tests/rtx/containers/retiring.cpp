@@ -7,10 +7,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/containers/retiring.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **What a wait lets go of is the prefix its stamp reaches, in the order held**: entries at
 /// 1, 1, 2 and 5 let go of the first two at 1, nothing more at 1 again, and the rest at 5.
 TEST(RtxRetiringTest, aWaitLetsGoOfThePrefixItsStampReaches) {

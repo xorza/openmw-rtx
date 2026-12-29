@@ -7,8 +7,7 @@
 #include <string_view>
 #include <tuple>
 
-class Utf8Stream
-{
+class Utf8Stream {
 public:
     using UnicodeChar = std::uint32_t;
     using Point = std::uint8_t const*;

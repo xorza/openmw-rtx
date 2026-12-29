@@ -18,11 +18,9 @@
 
 #include "npcanimation.hpp"
 
-namespace
-{
+namespace {
 
-class UpdateRenderCameraCallback : public SceneUtil::NodeCallback<UpdateRenderCameraCallback, osg::Camera*>
-{
+class UpdateRenderCameraCallback : public SceneUtil::NodeCallback<UpdateRenderCameraCallback, osg::Camera*> {
 public:
     explicit UpdateRenderCameraCallback(MWRender::Camera* cam)
         : mCamera(cam) {}
@@ -40,8 +38,7 @@ private:
 
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 
 Camera::Camera(osg::Camera* camera)
     : mCollisionType(

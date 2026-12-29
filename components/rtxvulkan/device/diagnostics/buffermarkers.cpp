@@ -3,10 +3,8 @@
 #include <array>
 #include <cstring>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Words = std::array<std::uint32_t, 2>;
 }
 

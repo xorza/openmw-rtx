@@ -15,15 +15,13 @@
 #include "itemselection.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 class ItemView;
 class ItemWidget;
 class InventoryItemModel;
 class SortFilterItemModel;
 
-class AlchemyWindow : public WindowBase
-{
+class AlchemyWindow : public WindowBase {
 public:
     AlchemyWindow();
 
@@ -38,11 +36,7 @@ private:
     static const float sCountChangeInterval; // in seconds
 
     std::string mSuggestedPotionName;
-    enum class FilterType
-    {
-        ByName,
-        ByEffect
-    };
+    enum class FilterType { ByName, ByEffect };
     FilterType mCurrentFilter = FilterType::ByName;
 
     std::unique_ptr<ItemSelectionDialog> mItemSelectionDialog;

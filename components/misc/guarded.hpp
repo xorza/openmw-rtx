@@ -7,11 +7,9 @@
 
 #include <components/detournavigator/navmeshcacheitem.hpp>
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
-class Locked
-{
+class Locked {
 public:
     Locked(std::mutex& mutex, std::remove_reference_t<T>& value)
         : mLock(mutex)
@@ -29,8 +27,7 @@ private:
 };
 
 template <class T>
-class ScopeGuarded
-{
+class ScopeGuarded {
 public:
     ScopeGuarded()
         : mMutex()

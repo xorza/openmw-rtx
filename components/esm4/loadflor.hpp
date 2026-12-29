@@ -36,17 +36,14 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Flora
-{
+struct Flora {
 #pragma pack(push, 1)
 
-    struct Production
-    {
+    struct Production {
         std::uint8_t spring = 0;
         std::uint8_t summer = 0;
         std::uint8_t autumn = 0;

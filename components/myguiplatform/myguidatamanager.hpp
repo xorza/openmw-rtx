@@ -10,16 +10,13 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
-class DataManager : public MyGUI::DataManager
-{
+class DataManager : public MyGUI::DataManager {
 public:
     explicit DataManager(VFS::Path::NormalizedView path, const VFS::Manager* vfs);
 

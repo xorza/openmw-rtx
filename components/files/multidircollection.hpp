@@ -8,8 +8,7 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace Files
-{
+namespace Files {
 using PathContainer = std::vector<std::filesystem::path>;
 
 /// \brief File collection across several directories
@@ -17,8 +16,7 @@ using PathContainer = std::vector<std::filesystem::path>;
 /// This class lists all files with one specific extensions within one or more
 /// directories. If the same file appears more than once, the file in the directory
 /// with the higher priority is used.
-class MultiDirCollection
-{
+class MultiDirCollection {
 public:
     using TContainer = std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp>;
     using TIter = TContainer::const_iterator;

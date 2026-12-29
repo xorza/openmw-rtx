@@ -9,17 +9,14 @@
 #include "lineparser.hpp"
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 class Literals;
 
 // Control structure parser
 
-class ControlParser : public Parser
-{
-    enum State
-    {
+class ControlParser : public Parser {
+    enum State {
         StartState,
         IfEndState,
         IfBodyState,

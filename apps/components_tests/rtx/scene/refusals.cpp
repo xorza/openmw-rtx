@@ -11,10 +11,8 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Each distinct refusal is counted once, by its kind: the same kind, name and reason again
 /// is the same refusal, and a change of any one of the three is another.
 TEST(RtxRefusalsTest, eachDistinctRefusalIsCountedOnceByItsKind) {

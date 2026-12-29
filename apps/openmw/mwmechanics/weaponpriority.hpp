@@ -2,13 +2,11 @@
 
 #include <components/esm/refid.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 float rateWeapon(
     const MWWorld::Ptr& item,
     const MWWorld::Ptr& actor,

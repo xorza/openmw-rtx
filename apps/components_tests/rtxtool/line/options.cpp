@@ -40,10 +40,8 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 namespace bpo = boost::program_options;
 
 /// What a command line comes to, parsed against the harness's own description.
@@ -615,8 +613,7 @@ TEST(RtxVerbsTest, everyCommandHasOneRowOfPolicy) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 namespace bpo = boost::program_options;
 
 bpo::variables_map parse(const std::vector<const char*>& arguments) {

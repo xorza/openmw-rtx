@@ -6,8 +6,7 @@
 
 #include <components/platform/sharedmemory.hpp>
 
-namespace
-{
+namespace {
 /// **A move assignment unmaps what it held before it takes the other's**: the memory the
 /// target made is gone once the assignment returns, where a swap left it mapped in the source
 /// for as long as the source stood.

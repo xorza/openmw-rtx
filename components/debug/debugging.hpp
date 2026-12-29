@@ -9,16 +9,9 @@
 
 #include "debuglog.hpp"
 
-namespace Debug
-{
+namespace Debug {
 // ANSI colors for terminal
-enum Color
-{
-    Reset = 0,
-    DarkGray = 90,
-    Red = 91,
-    Yellow = 93
-};
+enum Color { Reset = 0, DarkGray = 90, Red = 91, Yellow = 93 };
 
 using LogListener = std::function<void(Debug::Level, std::string_view prefix, std::string_view msg)>;
 void setLogListener(LogListener);

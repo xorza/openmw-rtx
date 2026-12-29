@@ -114,8 +114,7 @@
 
 #include "cell.hpp"
 
-namespace
-{
+namespace {
 // TODO: Switch to C++23 to get a working version of std::unordered_map::erase
 template <class T, class Id>
 bool eraseFromMap(T& map, const Id& value) {
@@ -131,8 +130,7 @@ template <class T>
 concept HasRecordFlags = requires { T::mRecordFlags; };
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 RecordId::RecordId(const ESM::RefId& id, bool isDeleted)
     : mId(id)
     , mIsDeleted(isDeleted) {}

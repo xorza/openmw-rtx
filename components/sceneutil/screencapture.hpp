@@ -11,13 +11,11 @@
 
 #include <components/misc/guarded.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 class WorkItem;
 
@@ -27,8 +25,7 @@ std::filesystem::path writeScreenshotToFile(
     const osg::Image& image
 );
 
-class WriteScreenshotToFileOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation
-{
+class WriteScreenshotToFileOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation {
 public:
     WriteScreenshotToFileOperation(
         std::filesystem::path screenshotPath,
@@ -44,8 +41,7 @@ private:
     const std::function<void(std::string)> mCallback;
 };
 
-class AsyncScreenCaptureOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation
-{
+class AsyncScreenCaptureOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation {
 public:
     AsyncScreenCaptureOperation(
         std::shared_ptr<SceneUtil::WorkQueue> queue,

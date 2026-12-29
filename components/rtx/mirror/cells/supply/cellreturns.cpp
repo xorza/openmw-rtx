@@ -8,10 +8,8 @@
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 template <class Prepared>
 void appendInRoom(std::vector<Prepared*>& list, const std::vector<Prepared*>& from) {
     assert(list.size() + from.size() <= list.capacity() && "more given back than the reader made room for");

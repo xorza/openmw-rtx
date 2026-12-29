@@ -27,14 +27,12 @@
 #include <components/misc/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the comparisons call
 #include <components/misc/math.hpp>
 
-namespace
-{
+namespace {
 using Misc::Convert::toGlm;
 
 constexpr float eps = 1e-5f;
 
-struct Random
-{
+struct Random {
     std::mt19937 mGenerator{ 42 };
 
     float scalar(float min = -100, float max = 100) {

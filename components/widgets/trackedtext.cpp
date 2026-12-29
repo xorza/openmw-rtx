@@ -6,8 +6,7 @@
 
 #include "box.hpp"
 
-namespace Gui
-{
+namespace Gui {
 template <class Text>
 void Tracked<Text>::setFontName(std::string_view name) {
     Text::setFontName(name);

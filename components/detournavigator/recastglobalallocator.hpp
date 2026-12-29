@@ -8,10 +8,8 @@
 
 #include "recasttempallocator.hpp"
 
-namespace DetourNavigator
-{
-class RecastGlobalAllocator
-{
+namespace DetourNavigator {
+class RecastGlobalAllocator {
 public:
     static void init() { instance(); }
 

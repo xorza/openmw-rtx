@@ -9,17 +9,14 @@
 #include <components/esm/refid.hpp>
 #include <components/interpreter/types.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class Script;
 struct Locals;
 class RefId;
 } // namespace ESM
 
-namespace MWScript
-{
-class Locals
-{
+namespace MWScript {
+class Locals {
     bool mInitialised = false;
     ESM::RefId mScriptId;
 

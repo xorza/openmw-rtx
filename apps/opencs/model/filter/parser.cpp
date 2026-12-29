@@ -23,8 +23,7 @@
 #include "textnode.hpp"
 #include "valuenode.hpp"
 
-namespace
-{
+namespace {
 bool isAlpha(char c) {
     return std::isalpha(static_cast<std::uint8_t>(c));
 }
@@ -34,12 +33,9 @@ bool isDigit(char c) {
 }
 } // namespace
 
-namespace CSMFilter
-{
-struct Token
-{
-    enum Type
-    {
+namespace CSMFilter {
+struct Token {
+    enum Type {
         Type_EOS,
         Type_None,
         Type_String,

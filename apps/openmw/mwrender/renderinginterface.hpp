@@ -1,11 +1,9 @@
 #pragma once
 
-namespace MWRender
-{
+namespace MWRender {
 class Objects;
 
-class RenderingInterface
-{
+class RenderingInterface {
 public:
     virtual MWRender::Objects& getObjects() = 0;
     virtual ~RenderingInterface() = default;

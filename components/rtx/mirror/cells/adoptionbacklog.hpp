@@ -5,8 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **How many cells of its band the ring may lack by its own rule**, one cell adopted a frame: where more cells
 /// enter the band a frame than one, the far rim falls behind by the difference, which is the rule's and no
 /// fault. A band of reach `r` cells gains `2 (r + 1)` cells a cell flown, so the rule keeps up to
@@ -17,8 +16,7 @@ namespace Rtx
 /// **Counted from what the band lacks, net**: cells that entered on a walk where as many lacking ones left, an
 /// eye that turns round at speed, are not seen to enter, which leaves the backlog short and a check failing
 /// where the ring kept its rule, never passing where it did not.
-class AdoptionBacklog
-{
+class AdoptionBacklog {
 public:
     /// A walk of `frame` begins, the band lacking `lacking` cells before the walk adopts. On a frame's first
     /// walk what the band gained since the last walk ended joins the backlog, which is never more than the band

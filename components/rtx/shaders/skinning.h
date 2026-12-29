@@ -13,8 +13,7 @@
 // base plus every target's offset at its weight, positions only.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Lanes in one workgroup of either kernel. A body is a few thousand vertices, so a dispatch is
@@ -51,8 +50,7 @@ const uint BONE_ALIGN = 16u;
 /// One bone's share of one vertex. **A run per vertex and not a fixed four**, because the
 /// rasterizer applies every influence the file names; the run costs an indirection and makes the
 /// answer exact.
-struct GpuInfluence
-{
+struct GpuInfluence {
     /// Into the rig's bones, and so into the mesh's rows of `GpuBone`.
     uint mBone;
     float mWeight;
@@ -63,8 +61,7 @@ struct GpuInfluence
 /// Row `i` is `(M(0,i), M(1,i), M(2,i), M(3,i))` of the OpenSceneGraph matrix, which is how
 /// `Rtx::toTransform3x4` packs a transform — so `dot(mRows[i], vec4(p, 1))` is `p · M` and the
 /// same packing serves an instance's motion and a bone.
-struct GpuBone
-{
+struct GpuBone {
     vec4 mRows[3];
 
 #ifdef RTX_HOST

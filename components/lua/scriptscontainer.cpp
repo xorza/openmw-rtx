@@ -11,17 +11,14 @@
 #include "scripttracker.hpp"
 #include "util.hpp"
 
-namespace
-{
-struct ScriptInfo
-{
+namespace {
+struct ScriptInfo {
     std::string_view mInitData;
     const ESM::LuaScript* mSavedData{};
 };
 } // namespace
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 static constexpr std::string_view ENGINE_HANDLERS = "engineHandlers";
 static constexpr std::string_view EVENT_HANDLERS = "eventHandlers";
 

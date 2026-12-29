@@ -27,10 +27,8 @@
 #include "cellstore.hpp"
 #include "class.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 bool contains(std::span<const PositionCellGrid> positions, const PositionCellGrid& contained, float tolerance) {
     const float squaredTolerance = tolerance * tolerance;
     const auto predicate = [&](const PositionCellGrid& v) {
@@ -49,8 +47,7 @@ bool contains(
     return std::ranges::all_of(contained, predicate);
 }
 
-struct ListModelsVisitor
-{
+struct ListModelsVisitor {
     bool operator()(const MWWorld::ConstPtr& ptr) {
         ptr.getClass().getModelsToPreload(ptr, mOut);
 
@@ -61,8 +58,7 @@ struct ListModelsVisitor
 };
 
 /// Worker thread item: preload models in a cell.
-class PreloadItem : public SceneUtil::WorkItem
-{
+class PreloadItem : public SceneUtil::WorkItem {
 public:
     /// Constructor to be called from the main thread.
     explicit PreloadItem(
@@ -173,8 +169,7 @@ private:
 };
 } // namespace
 
-class TerrainPreloadItem : public SceneUtil::WorkItem
-{
+class TerrainPreloadItem : public SceneUtil::WorkItem {
 public:
     explicit TerrainPreloadItem(
         const std::vector<std::shared_ptr<Terrain::View>>& views,
@@ -209,11 +204,9 @@ private:
     Loading::Reporter mLoadingReporter;
 };
 
-namespace
-{
+namespace {
 /// Worker thread item: update the resource system's cache, effectively deleting unused entries.
-class UpdateCacheItem : public SceneUtil::WorkItem
-{
+class UpdateCacheItem : public SceneUtil::WorkItem {
 public:
     UpdateCacheItem(Resource::ResourceSystem* resourceSystem, double referenceTime)
         : mReferenceTime(referenceTime)

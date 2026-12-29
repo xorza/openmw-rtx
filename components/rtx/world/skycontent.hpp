@@ -17,11 +17,9 @@
 #include "nightsky.hpp"
 #include "skylight.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One cloud sheet the sky holds, found by the name a weather gives it.
-struct CloudSheet
-{
+struct CloudSheet {
     /// What `WeatherResult` names it by: the fallback's or a script's bare file name, so a frame
     /// finds the sheet by comparing names and resolves no path. A name that did not open is kept
     /// too, with no texture, so it is asked once.
@@ -43,8 +41,7 @@ inline constexpr std::uint32_t sNoSheet = ~std::uint32_t{ 0 };
 /// surfaces they are laid on. The textures are held, through the list `addSkyContent` fills,
 /// rather than named by a material: they are found by rays that reached nothing, and a slot
 /// nothing holds is freed.
-struct SkyContent
-{
+struct SkyContent {
     /// Every sheet held, by name: the ten weathers' named at attach, under a megabyte, so a storm
     /// arriving costs no upload, and whatever a script named since (`SkyReader::follow`).
     std::vector<CloudSheet> mSheets;
@@ -71,8 +68,7 @@ struct SkyContent
 /// What a cloud deck radiates from below, where its own body shadows it and where it does not.
 /// The deck takes only the *shape* out of a sheet (`CloudSheet::mMean`) and the colour
 /// comes from here.
-struct DeckLight
-{
+struct DeckLight {
     /// What a cloud in full sunlight shows: everything reaching the top of the layer.
     osg::Vec3f mLit;
 
@@ -100,8 +96,7 @@ DeckLight deckLight(const Sun& sun, const osg::Vec3f& skyMean, std::span<const M
 
 /// Which sheet the deck over the eye wears, which one is arriving, and how the two stand: the
 /// sheets the weather names, `SkyContent::sheetNamed`.
-struct CloudCrossing
-{
+struct CloudCrossing {
     std::uint32_t mSheet = sNoSheet;
     std::uint32_t mNext = sNoSheet;
 

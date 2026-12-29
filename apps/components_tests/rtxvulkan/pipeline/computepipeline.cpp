@@ -24,10 +24,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Nothing of its own — a name, because `TEST_F` takes one identifier and prints it as the
 /// suite this test is reported under.
 using RtxComputePipelineTest = Testing::DeviceTest;

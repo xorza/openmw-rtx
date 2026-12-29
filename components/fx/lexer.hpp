@@ -9,12 +9,9 @@
 
 #include "lexertypes.hpp"
 
-namespace Fx
-{
-namespace Lexer
-{
-struct LexerException : std::runtime_error
-{
+namespace Fx {
+namespace Lexer {
+struct LexerException : std::runtime_error {
     explicit LexerException(const std::string& message)
         : std::runtime_error(message) {}
 
@@ -22,11 +19,9 @@ struct LexerException : std::runtime_error
         : std::runtime_error(message) {}
 };
 
-class Lexer
-{
+class Lexer {
 public:
-    struct Block
-    {
+    struct Block {
         std::size_t mLine{};
         std::string_view mContent;
     };

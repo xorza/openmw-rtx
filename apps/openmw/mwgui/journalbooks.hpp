@@ -7,14 +7,12 @@
 #include "bookpage.hpp"
 #include "journalviewmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 std::int32_t getCyrillicIndexPageCount();
 
 const MyGUI::Colour journalHeaderColour = MyGUI::Colour(0.60f, 0.00f, 0.00f);
 
-struct JournalBooks
-{
+struct JournalBooks {
     std::shared_ptr<JournalViewModel> mModel;
 
     JournalBooks(std::shared_ptr<JournalViewModel> model, ToUTF8::FromType encoding);

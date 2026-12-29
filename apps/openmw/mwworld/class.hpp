@@ -16,53 +16,44 @@
 #include "doorstate.hpp"
 #include "ptr.hpp"
 
-namespace osg
-{
+namespace osg {
 class Quat;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct ObjectState;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class RenderingInterface;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsSystem;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class NpcStats;
 struct Movement;
 class CreatureStats;
 } // namespace MWMechanics
 
-namespace MWGui
-{
+namespace MWGui {
 struct ToolTipInfo;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Position;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ContainerStore;
 class InventoryStore;
 class CellStore;
 class Action;
 
 /// \brief Base class for referenceable esm records
-class Class
-{
+class Class {
     const std::uint32_t mType;
 
     static std::map<std::uint32_t, Class*>& getClasses();

@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void NPCC::load(ESM::ESMReader& esm) {
     esm.getHNT("NPDT", mNPDT.mDisposition, mNPDT.unknown, mNPDT.mReputation, mNPDT.unknown2, mNPDT.mIndex);

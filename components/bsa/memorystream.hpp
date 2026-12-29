@@ -31,8 +31,7 @@
 
 #include <components/files/memorystream.hpp>
 
-namespace Bsa
-{
+namespace Bsa {
 /**
     Class replaces Ogre memory streams without introducing any new external dependencies
     beyond standard library.
@@ -41,8 +40,7 @@ namespace Bsa
 
     Memory buffer is freed once the class instance is destroyed.
  */
-class MemoryInputStream : private std::vector<char>, public Files::MemBuf, public std::istream
-{
+class MemoryInputStream : private std::vector<char>, public Files::MemBuf, public std::istream {
 public:
     explicit MemoryInputStream(std::size_t bufferSize)
         : std::vector<char>(bufferSize)

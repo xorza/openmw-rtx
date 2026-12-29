@@ -4,17 +4,14 @@
 
 #include "search.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 class SearchStage;
 
-class SearchOperation : public CSMDoc::Operation
-{
+class SearchOperation : public CSMDoc::Operation {
     Search mSearch;
 
 public:

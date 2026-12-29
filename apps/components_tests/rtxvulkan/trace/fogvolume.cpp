@@ -11,10 +11,8 @@
 #include <components/rtxvulkan/frame/tracepast.hpp>
 #include <components/rtxvulkan/trace/fogvolume.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxFogVolumeTest = Testing::DeviceTest;
 
 /// **A trace fills the columns its pixels read and no more**: those its pixels cover, one past them that the

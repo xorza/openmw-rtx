@@ -8,19 +8,16 @@
 #include "buffercache.hpp"
 #include "quadtreeworld.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Texture2D;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 
 class TextureManager;
 class CompositeMapRenderer;
@@ -28,8 +25,7 @@ class Storage;
 class CompositeMap;
 class TerrainDrawable;
 
-struct TemplateKey
-{
+struct TemplateKey {
     osg::Vec2f mCenter;
     std::uint8_t mLod;
 };
@@ -46,8 +42,7 @@ inline bool operator==(const TemplateKey& l, const TemplateKey& r) {
     return tie(l) == tie(r);
 }
 
-struct ChunkKey
-{
+struct ChunkKey {
     osg::Vec2f mCenter;
     std::uint8_t mLod;
     std::uint32_t mLodFlags;
@@ -66,8 +61,7 @@ inline bool operator<(const ChunkKey& l, const TemplateKey& r) {
 }
 
 /// @brief Handles loading and caching of terrain chunks
-class ChunkManager : public Resource::NodeResourceManager<ChunkKey>, public QuadTreeWorld::ChunkManager
-{
+class ChunkManager : public Resource::NodeResourceManager<ChunkKey>, public QuadTreeWorld::ChunkManager {
 public:
     explicit ChunkManager(
         Storage* storage,

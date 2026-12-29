@@ -7,10 +7,8 @@
 #include "file.hpp"
 #include "stream.hpp"
 
-namespace Spt
-{
-namespace
-{
+namespace Spt {
+namespace {
 SPTTextureMap readTextureMap(SPTStream& stream) {
     stream.expectSection(70000);
     SPTTextureMap map;

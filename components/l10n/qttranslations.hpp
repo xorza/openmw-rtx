@@ -3,8 +3,7 @@
 #include <QApplication>
 #include <QTranslator>
 
-namespace L10n
-{
+namespace L10n {
 extern QTranslator AppTranslator;
 extern QTranslator ComponentsTranslator;
 extern QTranslator QtBaseAppTranslator;

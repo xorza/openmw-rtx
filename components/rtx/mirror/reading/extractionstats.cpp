@@ -2,10 +2,8 @@
 
 #include <array>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every counter the sum adds, by member pointer and not by structured binding, because a
 /// binding takes members by position and a field inserted mid-struct shifts every name
 /// after it without a diagnostic. A counter added to the struct and not here is what the

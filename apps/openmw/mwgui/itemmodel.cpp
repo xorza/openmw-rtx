@@ -8,8 +8,7 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/containerstore.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 ItemStack::ItemStack(const MWWorld::Ptr& base, ItemModel* creator, std::size_t count)
     : mType(Type_Normal)

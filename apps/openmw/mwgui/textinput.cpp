@@ -8,8 +8,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/esm/refid.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 TextInputDialog::TextInputDialog()
     : WindowModal("openmw_text_input.layout") {

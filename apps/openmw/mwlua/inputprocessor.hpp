@@ -7,11 +7,9 @@
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <components/sdlutil/events.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 template <class Container>
-class InputProcessor
-{
+class InputProcessor {
 public:
     explicit InputProcessor(Container* scriptsContainer)
         : mScriptsContainer(scriptsContainer) {

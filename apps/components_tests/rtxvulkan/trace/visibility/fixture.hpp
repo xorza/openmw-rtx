@@ -59,8 +59,7 @@
 #include <components/rtxvulkan/scene/skinpass.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// What the original's one is worth to the eye in a shot at the exposure every figure is derived at
 /// (`Shot::mExposure`, one): `shownWhiteAt`. What a glow, a sheet and an additive blend are seen at.
 inline float shownWhite() {
@@ -273,8 +272,7 @@ inline void paintOpaqueSheet(TestTexture& texture) {
 /// The radiance and not the picture: `tone.comp`'s curve is a display transform that takes 0.04 off a
 /// shadow and rolls a highlight away, which a test about what the trace computed has no opinion on. A
 /// byte is the display curve over the same radiance, computed when asked for.
-struct Frame
-{
+struct Frame {
     /// Four values a pixel, row major.
     std::vector<float> mRadiance;
 
@@ -372,8 +370,7 @@ inline float halfRoundedMeanError(float level, float noise, std::uint32_t frames
 ///
 /// Named and not positional: `SeaState{}, 16, false, true` reads like `SeaState{}, 16, true, false` at a
 /// call site, and the two are a jittered run and a filtered one.
-struct Shot
-{
+struct Shot {
     /// What the water is doing. A state with no height in it is a flat sea, which is what a
     /// test asserting an exact transmittance through one needs.
     SeaState mSea{};
@@ -552,8 +549,7 @@ inline Shot filteredRun(std::uint32_t frames, std::uint32_t first = 0, bool anti
         .mLoss = HistoryLoss::Cut };
 }
 
-class RtxVisibilityTest : public Testing::RendererTest
-{
+class RtxVisibilityTest : public Testing::RendererTest {
 protected:
     /// On the renderer the binary shares, validated but for `RtxSettlingTest`'s.
     explicit RtxVisibilityTest(Testing::Validation validation = Testing::Validation::Validated)
@@ -914,8 +910,7 @@ private:
 /// The layers' checks of these frames are left to the suite's validated tests and to the gate's `check` and
 /// `repeat`, which draw the real places with the layers loaded: a configuration only a settling test draws is
 /// checked by neither.
-class RtxSettlingTest : public RtxVisibilityTest
-{
+class RtxSettlingTest : public RtxVisibilityTest {
 protected:
     RtxSettlingTest()
         : RtxVisibilityTest(Testing::Validation::Unvalidated) {}

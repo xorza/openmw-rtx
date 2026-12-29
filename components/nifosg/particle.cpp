@@ -15,10 +15,8 @@
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 
-namespace
-{
-class FindFirstGeometry : public osg::NodeVisitor
-{
+namespace {
+class FindFirstGeometry : public osg::NodeVisitor {
 public:
     FindFirstGeometry()
         : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
@@ -49,8 +47,7 @@ public:
     osg::Geometry* mGeometry = nullptr;
 };
 
-class LocalToWorldAccumulator : public osg::NodeVisitor
-{
+class LocalToWorldAccumulator : public osg::NodeVisitor {
 public:
     explicit LocalToWorldAccumulator(osg::Matrix& matrix)
         : osg::NodeVisitor()
@@ -90,8 +87,7 @@ public:
 };
 } // namespace
 
-namespace NifOsg
-{
+namespace NifOsg {
 
 ParticleSystem::ParticleSystem()
     : osgParticle::ParticleSystem()

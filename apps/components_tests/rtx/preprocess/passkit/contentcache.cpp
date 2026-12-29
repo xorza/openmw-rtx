@@ -19,10 +19,8 @@
 #include <components/rtx/shaders/tangent.h>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A kept shape is handed back whole**: the pass hands over its normals as their words read back
 /// (`ShapePass::run`), which the codec keeps exactly, so a run and a later hit hand the mesh table one
 /// output. (0.5, 0.25, −1)'s word read back is unit and reads back to itself.

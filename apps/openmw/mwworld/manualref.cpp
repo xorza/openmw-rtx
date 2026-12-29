@@ -26,8 +26,7 @@
 
 #include "esmstore.hpp"
 
-namespace
-{
+namespace {
 
 template <typename T>
 void create(const MWWorld::Store<T>& store, const ESM::RefId& name, std::any& refValue, MWWorld::Ptr& ptrValue) {

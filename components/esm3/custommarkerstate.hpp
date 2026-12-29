@@ -2,14 +2,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
-struct CustomMarker
-{
+struct CustomMarker {
     float mWorldX{};
     float mWorldY{};
 

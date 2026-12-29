@@ -15,17 +15,14 @@
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One thing a scene holds, and one column of a hashes file, in the order the tables are laid out: a digest each,
 /// so a run whose layout differs can say which table moved.
-enum class ScenePart : std::size_t
-{
+enum class ScenePart : std::size_t {
     Positions,
     Normals,
     TexCoords,
@@ -116,8 +113,7 @@ using ScenePartDigests = std::array<Misc::DigestWords, static_cast<std::size_t>(
 /// (`Rtx::MeshTable::keepDigests`): a scene digested asks for them before its first mesh. Each mesh's shape is kept
 /// across frames and made again only where `MeshTable::getRevision` says so. A column of rows is hashed once, not
 /// once per field.
-class SceneDigester
-{
+class SceneDigester {
 public:
     /// Every part's digest of `scene` as it stands, and of `frame`, the constants it is traced
     /// with, or null where nothing is traced.

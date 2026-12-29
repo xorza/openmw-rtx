@@ -20,10 +20,8 @@
 
 #include "offscreen.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 const std::filesystem::path sIcons = std::filesystem::path(OPENMW_PROJECT_SOURCE_DIR) / "files/launcher/icons";
 
 QString contentOf(const std::filesystem::path& file) {

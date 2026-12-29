@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct PhysicsCategory : WithIndex
-{
+namespace Settings {
+struct PhysicsCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::int32_t> mAsyncNumThreads{ mIndex, "Physics", "async num threads", makeMaxSanitizerInt(0) };

@@ -5,20 +5,16 @@
 
 #include <components/esm/refid.hpp>
 
-namespace MWBase
-{
+namespace MWBase {
 class World;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ConstPtr;
 }
 
-namespace MWSound
-{
-struct WaterSoundUpdaterSettings
-{
+namespace MWSound {
+struct WaterSoundUpdaterSettings {
     std::int32_t mNearWaterRadius{};
     std::int32_t mNearWaterPoints{};
     float mNearWaterIndoorTolerance{};
@@ -27,14 +23,12 @@ struct WaterSoundUpdaterSettings
     ESM::RefId mNearWaterOutdoorID;
 };
 
-struct WaterSoundUpdate
-{
+struct WaterSoundUpdate {
     ESM::RefId mId;
     float mVolume{};
 };
 
-class WaterSoundUpdater
-{
+class WaterSoundUpdater {
 public:
     explicit WaterSoundUpdater(const WaterSoundUpdaterSettings& settings);
 

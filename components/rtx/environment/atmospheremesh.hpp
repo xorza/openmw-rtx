@@ -6,18 +6,15 @@
 #include <components/rtx/world/atmosphere.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Reads the `Atmosphere` off the atmosphere mesh the configuration names. An error where the
 /// file does not exist, as `readCloudShell` answers, saying why and leaving the name to whoever
 /// reports it.

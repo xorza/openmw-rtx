@@ -12,18 +12,15 @@
 
 #include "keyedge.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 struct FrameReport;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct FrameExtents;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 struct Place;
 
 /// What Home does in a window: keeps the frame it went down on. The note of that frame is printed, the
@@ -37,8 +34,7 @@ struct Place;
 /// milliseconds: the frame copies the picture into a room this owns and a thread of its own writes it in
 /// press order; the frame prints where each went, because the stream is the frame thread's. A room is
 /// reused once printed, so presses allocate only while they come faster than pictures are written.
-class HomeKey
-{
+class HomeKey {
 public:
     /// `keys` is where a film's key is appended, or empty for none; `pictures` is the directory
     /// the pictures go into.
@@ -69,8 +65,7 @@ private:
     /// Who may touch a room: the frame while it is `Empty` or `Developed`, the writer while it is
     /// `Developing`, and neither while it is `Waiting`. It changes under `mMonitor`, which is
     /// what hands the room's contents from one thread to the other.
-    enum class RoomState
-    {
+    enum class RoomState {
         Empty,
         Waiting,
         Developing,
@@ -80,8 +75,7 @@ private:
     /// One picture on its way to a file: the pixels, what they are of, under which id they are
     /// named, and which press it was, so the writer takes them in order; then what the frame is
     /// to print for it.
-    struct Darkroom
-    {
+    struct Darkroom {
         std::vector<std::uint8_t> mPixels;
         std::uint32_t mWidth = 0;
         std::uint32_t mHeight = 0;

@@ -4,13 +4,11 @@
 
 #include <MyGUI_Widget.h>
 
-namespace LuaUi
-{
+namespace LuaUi {
 class LuaContainer;
 struct Element;
 
-class LuaAdapter : public MyGUI::Widget
-{
+class LuaAdapter : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(LuaAdapter)
 
 public:

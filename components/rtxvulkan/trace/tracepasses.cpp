@@ -6,8 +6,7 @@
 
 #include "fogvolume.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 TracePasses::TracePasses(
     const Device& device,
     const SetLayout& textureLayout,

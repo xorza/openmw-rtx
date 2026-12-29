@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 
 /// **What a buffer that grows with its batch is made at for a batch that needs `needed`**, where it holds `held`
@@ -29,24 +28,18 @@ constexpr VkDeviceSize grownWithin(const VkDeviceSize held, const VkDeviceSize n
 /// with it and its debug name are said once, where it is declared, and not at every growth: a
 /// table does not change memory as it grows. What a growth displaced buries itself, as every
 /// buffer does, so a frame in flight still reading it reads it to the end.
-class GrowableBuffer
-{
+class GrowableBuffer {
 public:
     /// **How it grows, said once where it is declared**, so every growth of one buffer follows one rule and what it
     /// owes the ceiling follows the same one: made again at twice what it holds as it outgrows its room, the
     /// doubling table every scene's rows are, whose next size it owes (`OwedGrowth`); to what its owner asks and
     /// no further, a storage or a read-back sized by what it holds; or doubling within a room, a scratch that
     /// grows with its batch (`grownWithin`). The last two owe nothing past what they hold.
-    struct Doubling
-    {
-    };
+    struct Doubling {};
 
-    struct Exact
-    {
-    };
+    struct Exact {};
 
-    struct Within
-    {
+    struct Within {
         VkDeviceSize mRoom = 0;
     };
 

@@ -8,14 +8,12 @@
 
 #include <components/rtx/common/index.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A row's place in its table's rest (`RestQueue`), kept in the row so a wake takes it out without a search.
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-struct RestPlace
-{
+struct RestPlace {
     /// Where a row that waits is in no batch.
     static constexpr std::uint32_t sNotWaiting = ~std::uint32_t{ 0 };
 
@@ -38,8 +36,7 @@ struct RestPlace
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-class RestQueue
-{
+class RestQueue {
     static constexpr std::uint32_t sNotWaiting = RestPlace<I>::sNotWaiting;
 
 public:

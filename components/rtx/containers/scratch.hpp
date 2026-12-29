@@ -10,8 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Room for `count` in `buffer`, grown at least by doubling**: a reserve before a fill that grows by one each
 /// time reallocates once a doubling, where an exact one reallocated at every new largest count. Made before a
 /// fill whose count another thread's clock decides, the fill reaches the heap for none, and a bound that creeps
@@ -31,8 +30,7 @@ void reserveGrowing(Buffer& buffer, const std::size_t count) {
 /// row refills — for a row held by value in a table that moves it, where `Spares` hands out
 /// stable addresses.
 template <class T>
-class Recycled
-{
+class Recycled {
 public:
     /// A value nobody holds, empty and carrying whatever room its last holder grew — or a fresh
     /// one where none is spare, with room made for it on the spare list, so a give-back never
@@ -64,8 +62,7 @@ private:
 /// it back. The count is the pool's and not the holder's, so one assert says an object was
 /// given back once too often whatever kind of object it is; the flag is what says it was
 /// given back twice, which a list alone would take as two spares.
-struct Lent
-{
+struct Lent {
     std::uint32_t mLent = 0;
     bool mIsSpare = false;
 };
@@ -75,8 +72,7 @@ struct Lent
 /// pointer the right thing to hand another thread. Not thread-safe: one owner, on one thread.
 template <class T>
     requires std::derived_from<T, Lent>
-class Spares
-{
+class Spares {
 public:
     /// An object nobody holds, made where none is spare, filled by `fill` before it is handed
     /// out. Where `fill` throws the object is emptied and made spare again first, so no

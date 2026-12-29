@@ -2,8 +2,7 @@
 
 #include "categories.hpp"
 
-namespace Settings
-{
+namespace Settings {
 /// Rewrites what a `settings.cfg` written by upstream or an older build means to this fork, on one file's own
 /// values, before anything reads them: the user's, and each config dir's ahead of it that `Manager::load` lays
 /// over the defaults, which the harness puts the player's file in.

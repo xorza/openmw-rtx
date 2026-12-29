@@ -6,11 +6,9 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class ItemView final : public MyGUI::Widget
-{
+class ItemView final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(ItemView)
 public:
     ItemView();

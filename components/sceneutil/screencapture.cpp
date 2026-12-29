@@ -20,10 +20,8 @@
 
 #include "workqueue.hpp"
 
-namespace
-{
-class ScreenCaptureWorkItem : public SceneUtil::WorkItem
-{
+namespace {
+class ScreenCaptureWorkItem : public SceneUtil::WorkItem {
 public:
     ScreenCaptureWorkItem(
         const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation>& impl,
@@ -58,8 +56,7 @@ private:
 };
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 std::filesystem::path writeScreenshotToFile(
     const std::filesystem::path& screenshotPath,
     const std::string& screenshotFormat,

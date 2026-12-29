@@ -9,12 +9,10 @@
 #include "operation.hpp"
 #include "savingstate.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 
-class Saving : public Operation
-{
+class Saving : public Operation {
     Q_OBJECT
 
     Document& mDocument;

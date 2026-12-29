@@ -8,10 +8,8 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx::Shaders
-{
-namespace
-{
+namespace Rtx::Shaders {
+namespace {
 /// Henyey-Greenstein in double, the curve written out: `(1 - g^2) / (4 pi (1 + g^2 - 2 g c)^(3/2))`.
 double phaseOf(const double g, const double cosine) {
     const double denominator = 1.0 + g * g - 2.0 * g * cosine;

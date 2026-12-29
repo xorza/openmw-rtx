@@ -8,10 +8,8 @@
 
 #include "collisiontype.hpp"
 
-namespace MWPhysics
-{
-class RayCastingResult
-{
+namespace MWPhysics {
+class RayCastingResult {
 public:
     bool mHit = false;
     osg::Vec3f mHitPos;
@@ -19,8 +17,7 @@ public:
     MWWorld::Ptr mHitObject;
 };
 
-class RayCastingInterface
-{
+class RayCastingInterface {
 public:
     virtual ~RayCastingInterface() = default;
 

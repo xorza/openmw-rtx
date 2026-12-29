@@ -6,10 +6,8 @@
 
 #include "areatype.hpp"
 
-namespace DetourNavigator
-{
-struct OffMeshConnection
-{
+namespace DetourNavigator {
+struct OffMeshConnection {
     osg::Vec3f mStart;
     osg::Vec3f mEnd;
     AreaType mAreaType;

@@ -4,8 +4,7 @@
 #include <cassert>
 #include <utility>
 
-namespace Rtx
-{
+namespace Rtx {
 PoolCredit::PoolCredit(BufferPool& pool, const std::size_t charged)
     : mPool(&pool)
     , mCharged(charged) {}

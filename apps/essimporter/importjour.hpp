@@ -2,17 +2,14 @@
 
 #include <string>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Journal
-struct JOUR
-{
+struct JOUR {
     // The entire journal, in HTML
     std::string mText;
 

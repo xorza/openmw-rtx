@@ -14,10 +14,8 @@
 #include "idcollectionbindings.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
-struct FactionRank : ESM::RankData
-{
+namespace {
+struct FactionRank : ESM::RankData {
     std::string mRankName;
     ESM::RefId mFactionId;
     std::size_t mRankIndex;
@@ -34,19 +32,16 @@ struct FactionRank : ESM::RankData
         , mRankIndex(rankIndex) {}
 };
 
-struct MutableFactionRanks
-{
+struct MutableFactionRanks {
     MWLua::MutableRecord<ESM::Faction> mFaction;
 };
 
-struct MutableFactionRank
-{
+struct MutableFactionRank {
     MWLua::MutableRecord<ESM::Faction> mFaction;
     std::uint32_t mIndex;
 };
 
-struct MutableFactionRankAttributes
-{
+struct MutableFactionRankAttributes {
     MWLua::MutableRecord<ESM::Faction> mFaction;
     std::uint32_t mIndex;
 
@@ -55,8 +50,7 @@ struct MutableFactionRankAttributes
     const ESM::RankData& find() const { return mFaction.find().mData.mRankData[mIndex]; }
 };
 
-struct MutableFactionReactions
-{
+struct MutableFactionReactions {
     MWLua::MutableRecord<ESM::Faction> mFaction;
 
     std::map<ESM::RefId, std::int32_t>& find() { return mFaction.find().mReactions; }
@@ -68,8 +62,7 @@ template <std::size_t N>
 using RefIdArrayAccessor = std::array<ESM::RefId, N> ESM::Faction::FADTstruct::*;
 
 template <std::size_t N>
-struct MutableFactionArray
-{
+struct MutableFactionArray {
     MWLua::MutableRecord<ESM::Faction> mFaction;
     RefIdArrayAccessor<N> mAccessor;
 
@@ -79,53 +72,34 @@ struct MutableFactionArray
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Faction> : std::false_type
-{
-};
+struct is_automagical<ESM::Faction> : std::false_type {};
 
 template <>
-struct is_automagical<FactionRank> : std::false_type
-{
-};
+struct is_automagical<FactionRank> : std::false_type {};
 
 template <>
-struct is_automagical<MWWorld::Store<FactionRank>> : std::false_type
-{
-};
+struct is_automagical<MWWorld::Store<FactionRank>> : std::false_type {};
 
 template <>
-struct is_automagical<MutableFactionRanks> : std::false_type
-{
-};
+struct is_automagical<MutableFactionRanks> : std::false_type {};
 
 template <>
-struct is_automagical<MutableFactionRank> : std::false_type
-{
-};
+struct is_automagical<MutableFactionRank> : std::false_type {};
 
 template <>
-struct is_automagical<MutableFactionRankAttributes> : std::false_type
-{
-};
+struct is_automagical<MutableFactionRankAttributes> : std::false_type {};
 
 template <>
-struct is_automagical<MutableFactionReactions> : std::false_type
-{
-};
+struct is_automagical<MutableFactionReactions> : std::false_type {};
 
 template <std::size_t T>
-struct is_automagical<MutableFactionArray<T>> : std::false_type
-{
-};
+struct is_automagical<MutableFactionArray<T>> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void setFromTable(std::int32_t& attribute1, std::int32_t& attribute2, const sol::object& value) {
     if (value == sol::nil) {
         attribute1 = 0;

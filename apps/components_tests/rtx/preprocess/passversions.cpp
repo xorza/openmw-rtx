@@ -26,10 +26,8 @@
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a stored pass computed, as its codec files it, hashed: one output's word.
 template <class Output>
 std::uint64_t digestOf(const Output& output) {
@@ -43,8 +41,7 @@ std::uint64_t digestOf(const Output& output) {
 /// A unit cube whose corners average its three faces' normals, every face two triangles: what
 /// the split cuts at every edge. **Its cut normals are the faces' axes exactly**, a piece's two
 /// triangles being coplanar, so no system's `acos` moves the digest by its last bit.
-struct SmoothCube
-{
+struct SmoothCube {
     std::array<osg::Vec3f, 8> mPositions;
     std::array<osg::Vec3f, 8> mNormals;
     std::array<std::uint32_t, 36> mTriangles{ 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2,
@@ -149,8 +146,7 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
     );
     ASSERT_EQ(convertedColour.mForm, ChainForm::Bc7);
 
-    struct Recorded
-    {
+    struct Recorded {
         const char* mPass;
         std::uint32_t mVersion;
         std::uint64_t mDigest;
@@ -188,11 +184,8 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
 }
 
 /// A pass of one version, and one that states a version a class, as a texture pass states one an encoding.
-struct OneVersion
-{
-    struct Input
-    {
-    };
+struct OneVersion {
+    struct Input {};
 
     using Output = std::uint32_t;
 
@@ -204,10 +197,8 @@ struct OneVersion
     void run(const Input& /*input*/, Output& /*output*/) {}
 };
 
-struct AVersionAClass
-{
-    struct Input
-    {
+struct AVersionAClass {
+    struct Input {
         std::size_t mClass = 0;
     };
 

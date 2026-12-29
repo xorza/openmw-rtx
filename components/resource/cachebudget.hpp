@@ -9,12 +9,10 @@
 #include <shared_mutex>
 #include <vector>
 
-namespace Resource
-{
+namespace Resource {
 /// A cache a `CacheBudget` holds to its bytes: it answers for its least recently used entry nothing outside it
 /// holds, and lets that entry go when told.
-class BudgetedCache
-{
+class BudgetedCache {
 public:
     /// The use stamp of the least recently used entry nothing outside the cache holds, or nothing where every
     /// entry is held. Each held entry it passes on the way is in use, and moves to the front as just used.
@@ -40,8 +38,7 @@ protected:
 
 /// When a cache's entries nothing holds go, of all the caches past the budget together
 /// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first").
-enum class EvictionTurn : std::uint8_t
-{
+enum class EvictionTurn : std::uint8_t {
     /// Before every `ByUse` cache's, the least recently used of such caches first: entries cheap to bring back
     /// from where they are kept, as a navigator's tile is from its store.
     First,
@@ -51,8 +48,7 @@ enum class EvictionTurn : std::uint8_t
 
 /// What the caches destroyed and took in between two asks (`CacheBudget::takeFlows`): what the heap's free memory
 /// is carried by between two reads of it (`SystemSampler`).
-struct CacheFlows
-{
+struct CacheFlows {
     std::uint64_t mDestroyedBytes = 0;
     std::uint64_t mInsertedBytes = 0;
 };
@@ -64,8 +60,7 @@ struct CacheFlows
 /// left to let go. The thread whose insertion passed the budget evicts as many bytes
 /// as it added, so no frame absorbs a whole cache's eviction, and the worker that derives the budget destroys
 /// what went, so no frame absorbs a destruction either.
-class CacheBudget
-{
+class CacheBudget {
 public:
     /// The memory the system has left that the caches leave alone, as the content preparation keeps 1 GiB: room
     /// for what the rest of the game takes in the second before the budget is derived again.
@@ -164,8 +159,7 @@ public:
 
 private:
     /// A cache held to the budget, and what a look for room learned of it.
-    struct Member
-    {
+    struct Member {
         BudgetedCache* mCache = nullptr;
         EvictionTurn mTurn = EvictionTurn::ByUse;
 

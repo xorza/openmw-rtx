@@ -13,10 +13,8 @@
 #include "niffile.hpp"
 #include "recordptr.hpp"
 
-namespace Nif
-{
-namespace
-{
+namespace Nif {
+namespace {
 void readBoneTransformGroup(NIFStream& stream, std::vector<bhkPoseArray::BoneTransform>& value) {
     stream.readVectorOfRecords<std::uint32_t>(value);
 }

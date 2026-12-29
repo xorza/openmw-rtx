@@ -23,8 +23,7 @@
 #define RR_GUIDE_FORMAT STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The guide pass's bindings, in the order the host writes them.
@@ -55,8 +54,7 @@ const float RR_ALBEDO_FLOOR = 0.5f / 255.0f;
 /// What the guide pass reads beside the channels: what every upscaler's input reads them with, and
 /// whether any surface of the frame can have a lobe (`TraceSubject::mMapped`), without which the
 /// lobe's channels hold their nothing everywhere and the pass reads neither.
-struct RrGuideConstants
-{
+struct RrGuideConstants {
     UpscaleInputConstants mInputs;
     uint mLobed;
 };

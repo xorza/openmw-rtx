@@ -14,8 +14,7 @@
 
 class QTextDocument;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 

@@ -10,22 +10,19 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// Packs a top level's rows for its build: the rows that place an instance, in slot order, and
 /// none of the rows between them, each carried to the frame's origin (`toplevelpack.comp`). One
 /// pipeline, which every scene records ahead of each build of its top level.
-class TopLevelPackPass
-{
+class TopLevelPackPass {
 public:
     explicit TopLevelPackPass(const Device& device);
 
     /// A row by slot: what a build reads of an instance, its transform about the corner `mTile` names
     /// (`InstanceRecord::mAbout`, `SceneOrigin::getTile`) and not about the frame's.
-    struct Row
-    {
+    struct Row {
         VkAccelerationStructureInstanceKHR mInstance{};
         osg::Vec2i mTile;
 
@@ -35,8 +32,7 @@ public:
 
     /// What one packing reads and writes: the rows by slot, where they go, each block's first
     /// place, how many rows there are by slot, and the origin the packed rows are laid about.
-    struct Packing
-    {
+    struct Packing {
         VkDeviceAddress mRows = 0;
         VkDeviceAddress mPacked = 0;
         VkDeviceAddress mStarts = 0;

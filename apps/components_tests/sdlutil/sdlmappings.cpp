@@ -12,10 +12,8 @@
 
 #include <components/sdlutil/sdlmappings.hpp>
 
-namespace SDLUtil
-{
-namespace
-{
+namespace SDLUtil {
+namespace {
 /// **A key types text where it puts a character in a field, and NumLock decides the keypad's digits**: with it
 /// on, keypad 8 types "8" and a field takes it, so it turns no look action, which a menu took as the wheel and
 /// moved a slider with (upstream #8552); with it off, keypad 8 is the arrow up and types nothing. The keypad's
@@ -23,8 +21,7 @@ namespace
 /// not, and a character of any other alphabet types. A control character does not, nor a key SDL gives a
 /// code of its own.
 TEST(SDLUtilMappingsTest, aKeyTypesTextWhereItPutsACharacterInAField) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         SDL_Keycode mKey;
         SDL_Keymod mMod;
@@ -65,8 +62,7 @@ TEST(SDLUtilMappingsTest, aKeyTypesTextWhereItPutsACharacterInAField) {
 /// **A key's symbol is its character in UTF-8**: one byte up to 0x7f, two up to 0x7ff, three up to 0xffff and
 /// four past it, and nothing for a key that stands for no character.
 TEST(SDLUtilMappingsTest, aKeysSymbolIsItsCharacterInUtf8) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         SDL_Keycode mKey;
         std::string_view mSymbol;
@@ -106,8 +102,7 @@ FaceButtons faceButtonNames(SDL_Gamepad* gamepad) {
 /// **A face button is named by what its pad prints on it**, and every other button by its place. Each pad is
 /// SDL's virtual one under the maker's identity.
 TEST(SDLUtilMappingsTest, aFaceButtonIsNamedByItsPadsLabel) {
-    struct Pad
-    {
+    struct Pad {
         std::string_view mName;
         Uint16 mVendor;
         Uint16 mProduct;

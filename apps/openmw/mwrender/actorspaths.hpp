@@ -7,22 +7,18 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 struct AgentBounds;
 } // namespace DetourNavigator
 
-namespace MWRender
-{
-class ActorsPaths
-{
+namespace MWRender {
+class ActorsPaths {
 public:
     ActorsPaths(const osg::ref_ptr<osg::Group>& root, bool enabled);
     ~ActorsPaths();
@@ -51,8 +47,7 @@ public:
     void disable();
 
 private:
-    struct Group
-    {
+    struct Group {
         const MWWorld::CellStore* mCell;
         osg::ref_ptr<osg::Group> mNode;
     };

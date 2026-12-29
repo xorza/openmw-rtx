@@ -7,10 +7,8 @@
 
 #include "esm4base.hpp"
 
-namespace MWClass
-{
-class ESM4Door final : public MWWorld::RegisteredClass<ESM4Door, ESM4Base<ESM4::Door>>
-{
+namespace MWClass {
+class ESM4Door final : public MWWorld::RegisteredClass<ESM4Door, ESM4Base<ESM4::Door>> {
     friend MWWorld::RegisteredClass<ESM4Door, ESM4Base<ESM4::Door>>;
 
     ESM4Door();

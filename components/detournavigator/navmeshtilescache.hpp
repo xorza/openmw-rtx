@@ -13,8 +13,7 @@
 
 #include "preparednavmeshdata.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct NavMeshTilesCacheStats;
 
 /// The navigation mesh tiles prepared for recast meshes, kept by the caches' byte budget
@@ -23,11 +22,9 @@ struct NavMeshTilesCacheStats;
 /// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first"). Each under the
 /// key the tile store files it by (`NavMeshTileStore::keyOf`), with no copy of the recast mesh it was made from
 /// (`docs/architecture.md`, "A kept tile is filed under the tile store's key").
-class NavMeshTilesCache final : private Resource::BudgetedCache
-{
+class NavMeshTilesCache final : private Resource::BudgetedCache {
 public:
-    struct Item
-    {
+    struct Item {
         /// Under the cache's lock, as every count of it is.
         std::int64_t mUseCount = 0;
         ContentStore::Key mKey;
@@ -44,8 +41,7 @@ public:
 
     using ItemIterator = std::list<Item>::iterator;
 
-    class Value
-    {
+    class Value {
     public:
         Value()
             : mOwner(nullptr)

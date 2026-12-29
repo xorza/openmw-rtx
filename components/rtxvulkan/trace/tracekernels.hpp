@@ -27,19 +27,16 @@
 #include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class RendererProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 struct TraceSubject;
 
 /// A launch of the trace beside its stages: a ray generation stage.
-enum class Launch : std::uint8_t
-{
+enum class Launch : std::uint8_t {
     /// What zeroes every falling sprite under a roof.
     SpriteShelter,
 
@@ -48,8 +45,7 @@ enum class Launch : std::uint8_t
 };
 
 /// A kernel the trace made, and which of its kernels it is.
-struct NamedKernel
-{
+struct NamedKernel {
     std::string_view mName;
     const Pipeline* mPipeline = nullptr;
 
@@ -59,8 +55,7 @@ struct NamedKernel
 
 /// What the kernels are made by, fixed for their life: what counts is which binary was built and not what is
 /// being looked at.
-struct KernelOptions
-{
+struct KernelOptions {
     /// Whether the frame counts for the host, the hits and the values that were not finite: a harness
     /// facility, specialized away rather than branched on.
     bool mCounting = false;
@@ -85,8 +80,7 @@ struct KernelOptions
 /// **One pipeline for the tuples a stage reads alike**: a constant its module does not read compiles to the
 /// same kernel either way, so each stage's tuples are mapped to the tuple that stands for them before a hand
 /// starts, from the modules alone, and a hand makes each such kernel once.
-class TraceKernels
-{
+class TraceKernels {
 public:
     /// Starts the compile and returns without it: `tupleFor` and `await` wait for it.
     ///

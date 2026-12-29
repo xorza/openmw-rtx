@@ -14,8 +14,7 @@
 #include "texturedata.hpp"
 #include "textureencoding.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A texture's chain made again from its finest level, the one way the host makes one: **a box of the level above**
 /// (`Shaders::axisTaps`), in light where the format is display-encoded, with a colour weighed by its alpha where
 /// the alpha is coverage (`TextureEncoding::Colour`) and divided back. **A normal map in one encoding**
@@ -23,14 +22,12 @@ namespace Rtx
 /// mean of the finest unit normals it covers, its height beside it.
 ///
 /// One a thread: it keeps the decoded levels and its scratch between builds.
-class ChainBuild
-{
+class ChainBuild {
 public:
     /// The bytes of each buffer a build holds that grows with the image, which a thread keeps between
     /// builds: what `capacity` reads and `scratchOf` predicts. The buffers that grow with the count of
     /// levels alone, a few hundred bytes, are left out.
-    struct Scratch
-    {
+    struct Scratch {
         std::size_t mAlpha = 0;
         std::size_t mTexels = 0;
         std::size_t mBand = 0;

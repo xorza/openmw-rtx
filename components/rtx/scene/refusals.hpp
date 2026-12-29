@@ -12,8 +12,7 @@
 
 #include "refusal.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Content the game uses and this renderer cannot, as one record for every kind of it.
 ///
 /// **One way for all of it.** A reader of content answers with a `Result`, and the error says
@@ -26,8 +25,7 @@ namespace Rtx
 /// to the log the first time it is met, in one shape at one level, and is counted by kind; a
 /// lamp refused every frame is one refusal. A repeat allocates nothing. The frame's thread
 /// only: what cannot reach it holds its refusals as `Refusal` and hands them over.
-class Refusals
-{
+class Refusals {
 public:
     /// Reports `kind` of content named `name`, or unnamed where `name` is empty, left out or
     /// stood in for because of `why`.
@@ -47,8 +45,7 @@ private:
     /// What one refusal is told apart by: its kind, its name and its reason.
     using Key = std::tuple<Refused, std::string_view, std::string_view>;
 
-    struct KeyOf
-    {
+    struct KeyOf {
         Key operator()(const Refusal& refusal) const { return Key(refusal.mKind, refusal.mName, refusal.mWhy); }
     };
 

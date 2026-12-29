@@ -15,10 +15,8 @@
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/upscale/fsrframe.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A pinhole eye whose image plane at unit distance is 0.75 wide and 0.5 tall either way of
 /// its centre: the tangents of its half angles.
 Shaders::Camera eyeWithJitter(const osg::Vec2f& jitter) {

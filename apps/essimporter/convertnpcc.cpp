@@ -2,8 +2,7 @@
 
 #include "convertinventory.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertNPCC(const NPCC& npcc, ESM::NpcState& npcState) {
     npcState.mNpcStats.mDisposition = npcc.mNPDT.mDisposition;

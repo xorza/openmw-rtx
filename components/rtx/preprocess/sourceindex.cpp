@@ -23,10 +23,8 @@
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr RecordFileKind sKind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" }; // "RTXS"
 
 /// What the records were made under: the file key's version and the facts', so whichever moves leaves no

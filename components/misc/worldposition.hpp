@@ -3,8 +3,7 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 
-namespace Misc
-{
+namespace Misc {
 /// A place in the world: a point, in doubles, which a float cannot hold far from the world's origin, where
 /// it steps by a sixteenth of a unit a hundred cells out.
 ///
@@ -17,8 +16,7 @@ namespace Misc
 /// by `fromOrigin`, for what composes with `osg`'s matrices, or by `narrowed`, where the floats are what is
 /// asked: a record of the file format's (`ESM::Position`), a cell's lookup. What is drawn takes it about a
 /// scene's origin (`Rtx::SceneOrigin::about`), the difference taken in doubles.
-class WorldPosition
-{
+class WorldPosition {
 public:
     /// The world's own origin.
     constexpr WorldPosition() = default;

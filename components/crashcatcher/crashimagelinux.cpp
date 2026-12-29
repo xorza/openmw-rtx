@@ -33,10 +33,8 @@
 // own. A monitor whose client was the last holder would page its code in from a gone mount and end with SIGBUS. So
 // the process the runtime started stays, holding the pipe, as the subreaper every orphan of the image is handed to,
 // and ends once none of them runs a program from the image.
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// Set before the keeper forks, so neither the application nor anything it starts keeps the
 /// image a second time.
 constexpr const char* sKeptVariable = "OPENMW_IMAGE_KEPT";
@@ -64,8 +62,7 @@ constexpr const char* sKeptVariable = "OPENMW_IMAGE_KEPT";
 }
 
 /// A process and its parent, as `/proc/<id>/stat` gives them.
-struct Parented
-{
+struct Parented {
     pid_t mId;
     pid_t mParent;
 };

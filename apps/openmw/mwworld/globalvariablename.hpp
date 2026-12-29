@@ -4,12 +4,10 @@
 #include <string>
 #include <string_view>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Globals;
 
-class GlobalVariableName
-{
+class GlobalVariableName {
 public:
     // A global's name converts from the string that spells it.
     // NOLINTNEXTLINE(google-explicit-constructor)

@@ -18,10 +18,8 @@
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 // The point of the value type parameter: a type that derives from nothing at all is cacheable, and the budget
 // still knows whether anything outside holds it.
 using SharedCache = BudgetedObjectCache<std::int32_t, std::shared_ptr<const std::string>>;

@@ -8,17 +8,15 @@
 #include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcemanager.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Land;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class LandManager
-    : public Resource::GenericResourceManager<ESM::ExteriorCellLocation, std::shared_ptr<const ESMTerrain::LandObject>>
-{
+    : public Resource::
+          GenericResourceManager<ESM::ExteriorCellLocation, std::shared_ptr<const ESMTerrain::LandObject>> {
 public:
     explicit LandManager(std::int32_t loadFlags);
 

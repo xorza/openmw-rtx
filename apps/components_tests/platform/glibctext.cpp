@@ -8,10 +8,8 @@
 #include <components/platform/glibctext.hpp>
 #include <components/platform/heap.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// Two arenas and one chunk mapped on its own, as glibc writes `malloc_info`: the main arena took 135168 bytes
 /// and keeps 64 in its fast bins and 1000 in its other free chunks, its top among them; a thread's took 270336
 /// and keeps none in fast bins, whose line glibc 2.44 leaves out, and 200000 else; the heap mapped 65540096

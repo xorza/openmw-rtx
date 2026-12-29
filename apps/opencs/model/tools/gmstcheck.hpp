@@ -7,21 +7,17 @@
 #include <apps/opencs/model/world/idcollection.hpp>
 #include <components/esm3/variant.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct GameSetting;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that GMSTs are alright
-class GmstCheckStage : public CSMDoc::Stage
-{
+class GmstCheckStage : public CSMDoc::Stage {
 public:
     explicit GmstCheckStage(const CSMWorld::IdCollection<ESM::GameSetting>& gameSettings);
 

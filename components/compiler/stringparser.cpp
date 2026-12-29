@@ -11,8 +11,7 @@
 #include "generator.hpp"
 #include "scanner.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 StringParser::StringParser(ErrorHandler& errorHandler, const Context& context, Literals& literals)
     : Parser(errorHandler, context)
     , mLiterals(literals) {}

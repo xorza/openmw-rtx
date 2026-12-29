@@ -10,8 +10,7 @@
 #include "mode.hpp"
 #include "statswatcher.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 class WindowBase;
 
 class TextInputDialog;
@@ -26,8 +25,7 @@ class BirthDialog;
 class ReviewDialog;
 class MessageBoxManager;
 
-class CharacterCreation : public StatsListener
-{
+class CharacterCreation : public StatsListener {
 public:
     CharacterCreation();
     ~CharacterCreation() override;

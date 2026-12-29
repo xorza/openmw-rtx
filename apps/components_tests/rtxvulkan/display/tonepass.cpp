@@ -33,17 +33,13 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Greys from a dark one to a lamp's, and one past any display's peak.
 constexpr std::array sGreys{ 0.05f, 0.3f, 1.0f, 3.0f, 40.0f };
 
-struct RtxTonePassTest : Testing::DeviceTest
-{
-    struct Asked
-    {
+struct RtxTonePassTest : Testing::DeviceTest {
+    struct Asked {
         float mHeadroom = 1.0f;
         float mGlare = 0.0f;
         float mInverseGamma = 1.0f;

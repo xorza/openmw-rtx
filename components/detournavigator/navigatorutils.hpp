@@ -12,8 +12,7 @@
 #include "navmeshcacheitem.hpp"
 #include "settings.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 /**
  * @brief findPath fills output iterator with points of scene surfaces to be used for actor to walk through.
  * @param agentBounds defines which navmesh to use.

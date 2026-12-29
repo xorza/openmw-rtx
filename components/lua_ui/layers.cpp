@@ -4,8 +4,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 std::size_t Layer::indexOf(std::string_view name) {
     for (std::size_t i = 0; i < count(); i++) {
         if (at(i)->getName() == name) {

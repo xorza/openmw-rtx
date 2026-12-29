@@ -12,10 +12,8 @@
 #include "filesystemarchive.hpp"
 #include "manager.hpp"
 
-namespace VFS
-{
-namespace
-{
+namespace VFS {
+namespace {
 void logInvalidIgnoredNames(const std::vector<std::string>& ignoredNames) {
     for (std::string_view name : ignoredNames) {
         std::string_view base = name;

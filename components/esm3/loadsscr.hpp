@@ -6,8 +6,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -20,8 +19,7 @@ class ESMWriter;
  reference.
  */
 
-struct StartScript
-{
+struct StartScript {
     constexpr static RecNameInts sRecordId = REC_SSCR;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

@@ -7,18 +7,15 @@
 #include <components/resource/resourcemanager.hpp>
 #include <components/terrain/quadtreeworld.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 using ChunkId = std::tuple<osg::Vec2f, float, bool>; // Center, Size, ActiveGrid
 
-class ObjectPaging : public Resource::NodeResourceManager<ChunkId>, public Terrain::QuadTreeWorld::ChunkManager
-{
+class ObjectPaging : public Resource::NodeResourceManager<ChunkId>, public Terrain::QuadTreeWorld::ChunkManager {
 public:
     ObjectPaging(Resource::SceneManager* sceneManager, ESM::RefId worldspace);
     ~ObjectPaging() override = default;
@@ -77,8 +74,7 @@ private:
 
     std::mutex mRefTrackerMutex;
 
-    struct RefTracker
-    {
+    struct RefTracker {
         std::set<ESM::RefNum> mDisabled;
         std::set<ESM::RefNum> mBlacklist;
 
@@ -105,8 +101,7 @@ private:
     LODNameCache mLODNameCache;
 };
 
-struct RefnumMarker
-{
+struct RefnumMarker {
     ESM::RefNum mRefnum;
     std::uint32_t mNumVertices = 0;
 };

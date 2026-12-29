@@ -14,16 +14,14 @@
 
 #include "digestimages.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
 /// The frame's images folded into `FrameDigest`'s words on the device — `shaders/digest.h`.
 /// One shader, whatever the images' formats, because the load converts from each view's and the
 /// digest takes the bits of what came out; a dispatch a run of slots (`DIGEST_FLOAT_SLOTS`).
-class DigestPass
-{
+class DigestPass {
 public:
     /// What `record` copies into its buffer, which is what that buffer has to have room for.
     static constexpr VkDeviceSize sBytes = sizeof(std::uint32_t) * DigestImages::sCount * Shaders::DIGEST_LANES;

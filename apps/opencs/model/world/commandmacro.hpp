@@ -5,10 +5,8 @@ class QUndoCommand;
 
 #include <QString>
 
-namespace CSMWorld
-{
-class CommandMacro
-{
+namespace CSMWorld {
+class CommandMacro {
     QUndoStack& mUndoStack;
     QString mDescription;
     bool mStarted = false;

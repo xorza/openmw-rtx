@@ -5,16 +5,13 @@
 
 #include <osg/StateAttribute>
 
-namespace osg
-{
+namespace osg {
 class Vec4f;
 class Uniform;
 } // namespace osg
 
-namespace SceneUtil
-{
-enum class VertexColorModes : std::int32_t
-{
+namespace SceneUtil {
+enum class VertexColorModes : std::int32_t {
     None = 0,
     Emission = 1,
     AmbientAndDiffuse = 2,
@@ -23,8 +20,7 @@ enum class VertexColorModes : std::int32_t
     Specular = 5,
 };
 
-struct MaterialConfig
-{
+struct MaterialConfig {
     osg::Vec4f mDiffuse = { 1, 1, 1, 1 };
     osg::Vec4f mAmbient = { 1, 1, 1, 1 };
     osg::Vec4f mSpecular = { 0, 0, 0, 0 };
@@ -35,8 +31,7 @@ struct MaterialConfig
     VertexColorModes mVertexColorMode = VertexColorModes::None;
 };
 
-class Material : public osg::StateAttribute
-{
+class Material : public osg::StateAttribute {
 public:
     explicit Material(const MaterialConfig& config = MaterialConfig{});
 

@@ -7,14 +7,11 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How the log says what became of one kind: what the renderer does, the article an
 /// unnamed one takes, and the noun.
-struct Wording
-{
+struct Wording {
     std::string_view mDoes;
     std::string_view mArticle;
     std::string_view mNoun;

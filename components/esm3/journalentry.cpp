@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void JournalEntry::load(ESMReader& esm) {
     esm.getHNOT(mType, "JETY");

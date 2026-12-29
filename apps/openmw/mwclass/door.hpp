@@ -5,10 +5,8 @@
 #include <apps/openmw/mwworld/registeredclass.hpp>
 #include <components/esm3/loaddoor.hpp>
 
-namespace MWClass
-{
-class Door : public MWWorld::RegisteredClass<Door>
-{
+namespace MWClass {
+class Door : public MWWorld::RegisteredClass<Door> {
     friend MWWorld::RegisteredClass<Door>;
 
     Door();

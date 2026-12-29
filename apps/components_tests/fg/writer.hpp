@@ -7,10 +7,8 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Fg
-{
-struct Writer
-{
+namespace Fg {
+struct Writer {
     std::string mData;
 
     template <class T>

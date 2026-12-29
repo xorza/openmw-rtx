@@ -28,38 +28,31 @@
 #include <components/misc/rng.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct LandTexture;
 struct WeaponType;
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 
-struct RecordId
-{
+struct RecordId {
     ESM::RefId mId;
     bool mIsDeleted;
 
     explicit RecordId(const ESM::RefId& id = {}, bool isDeleted = false);
 };
 
-class StoreBase
-{
-}; // Empty interface to be parent of all store types
+class StoreBase {}; // Empty interface to be parent of all store types
 
 template <class Id>
-class DynamicStoreBase : public StoreBase
-{
+class DynamicStoreBase : public StoreBase {
 public:
     virtual ~DynamicStoreBase() = default;
 
@@ -89,8 +82,7 @@ public:
 using DynamicStore = DynamicStoreBase<ESM::RefId>;
 
 template <class T>
-class IndexedStore : public StoreBase
-{
+class IndexedStore : public StoreBase {
 protected:
     using Static = typename std::map<std::int32_t, T>;
     Static mStatic;
@@ -117,8 +109,7 @@ public:
 };
 
 template <class T>
-class SharedIterator
-{
+class SharedIterator {
 public:
     using Iter = typename std::vector<T*>::const_iterator;
     using iterator_category = std::random_access_iterator_tag;
@@ -187,8 +178,7 @@ private:
 class ESMStore;
 
 template <class T, class Id = ESM::RefId>
-class TypedDynamicStore : public DynamicStoreBase<Id>
-{
+class TypedDynamicStore : public DynamicStoreBase<Id> {
 protected:
     using Static = std::unordered_map<Id, T>;
     Static mStatic;
@@ -251,13 +241,10 @@ public:
 };
 
 template <class T>
-class Store : public TypedDynamicStore<T>
-{
-};
+class Store : public TypedDynamicStore<T> {};
 
 template <>
-class Store<ESM::LandTexture> : public DynamicStore
-{
+class Store<ESM::LandTexture> : public DynamicStore {
     using PluginIndex = std::pair<std::int32_t, std::uint32_t>; // This is essentially a FormId
 
     std::map<PluginIndex, ESM::RefId> mMappings;
@@ -282,8 +269,7 @@ public:
 };
 
 template <>
-class Store<ESM::GameSetting> : public TypedDynamicStore<ESM::GameSetting>
-{
+class Store<ESM::GameSetting> : public TypedDynamicStore<ESM::GameSetting> {
 public:
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
@@ -294,8 +280,7 @@ public:
 };
 
 template <>
-class Store<ESM4::Cell> : public TypedDynamicStore<ESM4::Cell>
-{
+class Store<ESM4::Cell> : public TypedDynamicStore<ESM4::Cell> {
     std::unordered_map<std::string, ESM4::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual> mCellNameIndex;
     std::unordered_map<ESM::ExteriorCellLocation, ESM4::Cell*> mExteriors;
 
@@ -313,8 +298,7 @@ public:
 };
 
 template <>
-class Store<ESM4::Land> : public TypedDynamicStore<ESM4::Land>
-{
+class Store<ESM4::Land> : public TypedDynamicStore<ESM4::Land> {
     std::unordered_map<ESM::ExteriorCellLocation, const ESM4::Land*> mLands;
 
 public:
@@ -327,10 +311,8 @@ public:
 };
 
 template <>
-class Store<ESM::Land> : public DynamicStore
-{
-    struct SpatialComparator
-    {
+class Store<ESM::Land> : public DynamicStore {
+    struct SpatialComparator {
         using is_transparent = void;
 
         bool operator()(const ESM::Land& x, const ESM::Land& y) const {
@@ -372,8 +354,7 @@ private:
 };
 
 template <>
-class Store<ESM::Cell> : public DynamicStore
-{
+class Store<ESM::Cell> : public DynamicStore {
     using DynamicInt
         = std::unordered_map<std::string, ESM::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>;
 
@@ -432,8 +413,7 @@ public:
 };
 
 template <>
-class Store<ESM::Pathgrid> : public DynamicStore
-{
+class Store<ESM::Pathgrid> : public DynamicStore {
 private:
     std::unordered_map<ESM::RefId, ESM::Pathgrid> mStatic;
     Store<ESM::Cell>* mCells = nullptr;
@@ -455,8 +435,7 @@ public:
 };
 
 template <>
-class Store<ESM::Skill> : public TypedDynamicStore<ESM::Skill>
-{
+class Store<ESM::Skill> : public TypedDynamicStore<ESM::Skill> {
     using TypedDynamicStore<ESM::Skill>::setUp;
 
 public:
@@ -464,8 +443,7 @@ public:
 };
 
 template <>
-class Store<ESM::Attribute> : public TypedDynamicStore<ESM::Attribute>
-{
+class Store<ESM::Attribute> : public TypedDynamicStore<ESM::Attribute> {
     using TypedDynamicStore<ESM::Attribute>::setUp;
 
 public:
@@ -473,8 +451,7 @@ public:
 };
 
 template <>
-class Store<ESM::MagicEffect> : public TypedDynamicStore<ESM::MagicEffect>
-{
+class Store<ESM::MagicEffect> : public TypedDynamicStore<ESM::MagicEffect> {
     using TypedDynamicStore<ESM::MagicEffect>::setUp;
 
 public:
@@ -482,8 +459,7 @@ public:
 };
 
 template <>
-class Store<ESM::WeaponType> : public TypedDynamicStore<ESM::WeaponType>
-{
+class Store<ESM::WeaponType> : public TypedDynamicStore<ESM::WeaponType> {
 public:
     Store() = default;
 
@@ -491,8 +467,7 @@ public:
 };
 
 template <>
-class Store<ESM::Dialogue> : public DynamicStore
-{
+class Store<ESM::Dialogue> : public DynamicStore {
     using Static = std::unordered_map<ESM::RefId, ESM::Dialogue>;
     Static mStatic;
     /// @par mShared usually preserves the record order as it came from the
@@ -529,8 +504,7 @@ public:
 };
 
 template <typename T>
-class ESM4RefsStore : public TypedDynamicStore<T, ESM::FormId>
-{
+class ESM4RefsStore : public TypedDynamicStore<T, ESM::FormId> {
 public:
     void preprocessReferences(const Store<ESM4::Cell>& cells) {
         for (auto& [formId, ref] : this->mStatic) {
@@ -560,18 +534,12 @@ private:
 };
 
 template <>
-class Store<ESM4::Reference> : public ESM4RefsStore<ESM4::Reference>
-{
-};
+class Store<ESM4::Reference> : public ESM4RefsStore<ESM4::Reference> {};
 
 template <>
-class Store<ESM4::ActorCharacter> : public ESM4RefsStore<ESM4::ActorCharacter>
-{
-};
+class Store<ESM4::ActorCharacter> : public ESM4RefsStore<ESM4::ActorCharacter> {};
 
 template <>
-class Store<ESM4::ActorCreature> : public ESM4RefsStore<ESM4::ActorCreature>
-{
-};
+class Store<ESM4::ActorCreature> : public ESM4RefsStore<ESM4::ActorCreature> {};
 
 } // namespace MWWorld

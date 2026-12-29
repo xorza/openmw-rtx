@@ -6,10 +6,8 @@
 
 #include <apps/opencs/model/doc/document.hpp>
 
-namespace CSMTools
-{
-struct MergeState
-{
+namespace CSMTools {
+struct MergeState {
     std::unique_ptr<CSMDoc::Document> mTarget;
     CSMDoc::Document& mSource;
     bool mCompleted = false;

@@ -21,8 +21,7 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 SkinTables::SkinTables(
     const Device& device,
     Batch& batch,

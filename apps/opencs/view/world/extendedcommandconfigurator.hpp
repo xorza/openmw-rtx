@@ -13,30 +13,21 @@ class QGroupBox;
 class QCheckBox;
 class QResizeEvent;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-class ExtendedCommandConfigurator : public QWidget
-{
+namespace CSVWorld {
+class ExtendedCommandConfigurator : public QWidget {
     Q_OBJECT
 
 public:
-    enum Mode
-    {
-        Mode_None,
-        Mode_Delete,
-        Mode_Revert
-    };
+    enum Mode { Mode_None, Mode_Delete, Mode_Revert };
 
 private:
     using CheckBoxMap = std::map<QCheckBox*, CSMWorld::UniversalId>;

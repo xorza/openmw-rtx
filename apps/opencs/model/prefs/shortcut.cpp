@@ -12,8 +12,7 @@
 #include "shortcutmanager.hpp"
 #include "state.hpp"
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 Shortcut::Shortcut(const std::string& name, QWidget* parent)
     : QObject(parent)
     , mEnabled(true)

@@ -7,24 +7,20 @@
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 class GroundcoverStore;
 } // namespace MWWorld
 
-namespace osg
-{
+namespace osg {
 class Program;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 using GroundcoverChunkId = std::tuple<osg::Vec2f, float>; // Center, Size
 
 class Groundcover : public Resource::NodeResourceManager<GroundcoverChunkId>,
-                    public Terrain::QuadTreeWorld::ChunkManager
-{
+                    public Terrain::QuadTreeWorld::ChunkManager {
 public:
     Groundcover(
         Resource::SceneManager* sceneManager,
@@ -48,8 +44,7 @@ public:
 
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
-    struct GroundcoverEntry
-    {
+    struct GroundcoverEntry {
         ESM::Position mPos;
         float mScale;
 

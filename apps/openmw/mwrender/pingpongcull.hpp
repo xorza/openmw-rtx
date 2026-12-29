@@ -6,18 +6,15 @@
 
 #include "postprocessor.hpp"
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 class Viewport;
 } // namespace osg
 
-namespace MWRender
-{
+namespace MWRender {
 class PostProcessor;
 
-class PingPongCull : public SceneUtil::NodeCallback<PingPongCull, osg::Node*, osgUtil::CullVisitor*>
-{
+class PingPongCull : public SceneUtil::NodeCallback<PingPongCull, osg::Node*, osgUtil::CullVisitor*> {
 public:
     explicit PingPongCull(PostProcessor* pp);
     ~PingPongCull() override;

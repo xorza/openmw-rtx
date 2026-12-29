@@ -9,34 +9,28 @@
 #include <SDL3/SDL_gamepad.h>
 #include <osg/Vec2f>
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 }
 
-namespace MWBase
-{
-enum class CursorMode
-{
+namespace MWBase {
+enum class CursorMode {
     Confined,
     Free,
     Locked,
 };
 
 /// \brief Interface for input manager (implemented in MWInput)
-class InputManager
-{
+class InputManager {
     ///< not implemented
 
     ///< not implemented

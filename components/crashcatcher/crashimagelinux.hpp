@@ -5,13 +5,10 @@
 #include <sys/types.h>
 
 /// What the AppImage keeper reads of the system: Linux's alone, as the keeper is.
-namespace Crash
-{
+namespace Crash {
 /// A process's parent, as its `/proc/<id>/stat` names it.
-struct ProcessStat
-{
-    enum class Outcome
-    {
+struct ProcessStat {
+    enum class Outcome {
         /// `mParent` holds the parent.
         Parented,
         /// The process was reaped after its `stat` was opened, which fails the read with `ESRCH`.

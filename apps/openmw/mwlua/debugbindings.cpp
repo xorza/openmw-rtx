@@ -14,10 +14,8 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 MWRender::Renderer& renderer() {
     return MWBase::Environment::get().getWorld()->getRenderingManager()->getRenderer();
 }

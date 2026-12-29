@@ -13,10 +13,8 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/sceneutil/imageregion.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The first byte of the texel at (x, y), of an image the test gave pixels.
 std::uint8_t& texelAt(osg::Image& image, std::int32_t x, std::int32_t y) {
     return *Crash::notNull(

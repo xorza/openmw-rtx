@@ -8,10 +8,8 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::size_t sYaw = 0;
 constexpr std::size_t sPitch = 1;
 constexpr std::size_t sHours = 2;

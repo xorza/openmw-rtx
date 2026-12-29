@@ -21,8 +21,7 @@
 #include "property.hpp"
 #include "texture.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 Reader::Reader(NIFFile& file, const ToUTF8::StatelessUtf8Encoder* encoder)
     : mVersion(file.mVersion)
@@ -34,8 +33,7 @@ Reader::Reader(NIFFile& file, const ToUTF8::StatelessUtf8Encoder* encoder)
     , mUseSkinning(file.mUseSkinning)
     , mEncoder(encoder) {}
 
-namespace
-{
+namespace {
 template <typename NodeType, RecordType recordType>
 std::unique_ptr<Record> construct() {
     auto result = std::make_unique<NodeType>();
@@ -46,8 +44,7 @@ std::unique_ptr<Record> construct() {
 
 using CreateRecord = std::unique_ptr<Record> (*)();
 
-namespace
-{
+namespace {
 /// These are all the record types we know how to read.
 std::map<std::string, CreateRecord> makeFactory() {
     return {

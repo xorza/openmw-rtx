@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::DIGEST_BINDINGS> sBindings{
     VkDescriptorSetLayoutBinding{ Shaders::DIGEST_BIND_IMAGES, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
         Shaders::DIGEST_FLOAT_SLOTS, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },

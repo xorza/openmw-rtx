@@ -8,18 +8,15 @@
 
 #include "tracedterrain.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CellStreamer;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// **Whether a reference moved to `standing` has gone away from the cell its content places it
 /// in, `placed`**, compared as cells on `worldspace`'s grid: the paging's own reference may stand
 /// past its cell's edge, and a lantern swung there has gone nowhere. One standing in an interior
@@ -36,8 +33,7 @@ bool ringMayHold(std::int32_t type);
 /// chunks, and the mirror's cell ring, which stands the distant statics itself. What the game
 /// says of a reference reaches the ring through this and the mirror, the way it reaches the
 /// paging through `GlGround`.
-class TracedGround final : public Ground, public StandingGround
-{
+class TracedGround final : public Ground, public StandingGround {
 public:
     TracedGround(
         const GroundSpec& spec,

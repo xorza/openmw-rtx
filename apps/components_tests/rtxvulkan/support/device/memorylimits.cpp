@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 BudgetLimit::BudgetLimit(MemoryBudget& budget, const VkDeviceSize bytes)
     : mBudget(budget) {
     mBudget.limit(bytes);

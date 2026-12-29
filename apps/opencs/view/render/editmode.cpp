@@ -9,8 +9,7 @@
 class QMouseEvent;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 

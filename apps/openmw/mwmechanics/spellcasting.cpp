@@ -42,8 +42,7 @@
 #include "spellutil.hpp"
 #include "weapontype.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 CastSpell::CastSpell(
     const MWWorld::Ptr& caster,
     const MWWorld::Ptr& target,

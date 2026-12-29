@@ -42,13 +42,11 @@
 
 class QWidget;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 

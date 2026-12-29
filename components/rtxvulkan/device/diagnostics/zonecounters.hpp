@@ -11,8 +11,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 
 /// The device's own counters, read around each zone of a frame (`GpuTimer`): as many of what the
@@ -22,8 +21,7 @@ class LogicalDevice;
 ///
 /// One pass, because a frame is not replayed: a multi-pass set needs the same commands submitted
 /// once a pass, so the set is the counters that share one, and those it leaves out are said.
-class ZoneCounters
-{
+class ZoneCounters {
 public:
     explicit ZoneCounters(const LogicalDevice& device);
     ~ZoneCounters();

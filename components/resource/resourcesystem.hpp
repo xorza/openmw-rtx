@@ -9,24 +9,20 @@
 #include "cachebudget.hpp"
 #include "memoryarbiter.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace osg
-{
+namespace osg {
 class Stats;
 class State;
 } // namespace osg
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Resource
-{
+namespace Resource {
 
 class SceneManager;
 class ImageManager;
@@ -41,8 +37,7 @@ class AnimBlendRulesManager;
 /// @brief Wrapper class that constructs and provides access to the most commonly used resource subsystems.
 /// @par Resource subsystems can be used with multiple OpenGL contexts, just like the OSG equivalents, but
 ///     are built around the use of a single virtual file system.
-class ResourceSystem
-{
+class ResourceSystem {
 public:
     ResourceSystem(const ResourceSystem&) = delete;
     void operator=(const ResourceSystem&) = delete;

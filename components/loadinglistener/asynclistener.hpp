@@ -9,10 +9,8 @@
 
 #include "loadinglistener.hpp"
 
-namespace Loading
-{
-class AsyncListener : public Listener
-{
+namespace Loading {
+class AsyncListener : public Listener {
 public:
     explicit AsyncListener(Listener& baseListener)
         : mBaseListener(baseListener) {}

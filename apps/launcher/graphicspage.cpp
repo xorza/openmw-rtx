@@ -41,8 +41,7 @@
 
 #include "sdlinit.hpp"
 
-namespace
-{
+namespace {
 QString textOf(const std::string_view value) {
     return QString::fromUtf8(value.data(), static_cast<std::int32_t>(value.size()));
 }
@@ -113,12 +112,10 @@ Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
 /// What one download of the DLSS library holds while it runs: the bytes go into the file and the
 /// hash as they arrive, so memory holds a chunk and not the library, and the file is committed only
 /// once the size and the checksum match NVIDIA's pinned release.
-struct Launcher::GraphicsPage::DlssDownload
-{
+struct Launcher::GraphicsPage::DlssDownload {
     /// Who ended the download, written by whoever of ours does: `Reply` while none has, where the reply ended by
     /// itself, finished, failed or timed out. `Cancelled` is the player's and the one silent end.
-    enum class Ended : std::uint8_t
-    {
+    enum class Ended : std::uint8_t {
         Reply,
         Cancelled,
         TooLarge,

@@ -9,10 +9,8 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 template <class T>
 concept Hashable = requires(HashState state, const T& value) { state.add(value); };
 

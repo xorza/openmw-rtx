@@ -16,10 +16,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A statement as a builder leaves it: a camera and the frame's index, and nothing sampled.
 Shaders::VisibilityConstants stated() {
     Shaders::VisibilityConstants frame{};

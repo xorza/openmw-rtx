@@ -3,13 +3,11 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// A rectangle of an image, in texels from its corner: row nought first, as `osg::Image` counts
 /// rows. Named, because the functions that take two of them — a source and a target — would
 /// take a transposed pair without a word.
-struct ImageRegion
-{
+struct ImageRegion {
     std::int32_t mX = 0;
     std::int32_t mY = 0;
     std::int32_t mWidth = 0;

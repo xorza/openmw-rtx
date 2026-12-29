@@ -5,8 +5,7 @@
 #include "narynode.hpp"
 #include "node.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 

@@ -7,12 +7,9 @@
 
 #include "writer.hpp"
 
-namespace Fg
-{
-namespace
-{
-struct TriWriter : Writer
-{
+namespace Fg {
+namespace {
+struct TriWriter : Writer {
     void writeHeader(
         std::uint32_t numVertices,
         std::uint32_t numTriangles,

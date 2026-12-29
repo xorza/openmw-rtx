@@ -10,22 +10,18 @@
 #include <components/sdlutil/events.hpp>
 #include <components/settings/settings.hpp>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 class InputWrapper;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 }
 
-namespace MWInput
-{
+namespace MWInput {
 class BindingsManager;
 
-class MouseManager : public SDLUtil::MouseListener
-{
+class MouseManager : public SDLUtil::MouseListener {
 public:
     /// `renderer` places the frame in the window, which a point of the pointer is mapped through.
     MouseManager(

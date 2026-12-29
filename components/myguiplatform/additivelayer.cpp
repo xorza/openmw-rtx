@@ -5,8 +5,7 @@
 
 #include "myguirendermanager.hpp"
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 AdditiveLayer::AdditiveLayer() {
     mStateSet = new osg::StateSet;

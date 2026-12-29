@@ -7,8 +7,7 @@
 
 #include "verbs.hpp"
 
-namespace RtxBuild
-{
+namespace RtxBuild {
 void blueNoise(const Arguments arguments) {
     Rtx::writeTable(
         std::filesystem::path(arguments[0]),

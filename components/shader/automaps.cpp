@@ -27,10 +27,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Shader
-{
-namespace
-{
+namespace Shader {
+namespace {
 /// The unit past both what the state set the caller read lists and what the one written to
 /// does: the same object, or a copy of it that the maps added before were written into.
 std::int32_t nextFreeUnit(const osg::StateSet::TextureAttributeList& units, const osg::StateSet& writable) {

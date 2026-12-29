@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <tuple>
 
-namespace DetourNavigator
-{
-struct Version
-{
+namespace DetourNavigator {
+struct Version {
     std::size_t mGeneration = 0;
     std::size_t mRevision = 0;
 

@@ -6,8 +6,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -24,8 +23,7 @@ class ESMWriter;
  * you decode the CELL blocks, if you want to test this hypothesis.
  */
 
-struct Static
-{
+struct Static {
     constexpr static RecNameInts sRecordId = REC_STAT;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

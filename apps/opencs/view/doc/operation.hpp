@@ -9,10 +9,8 @@ class QPushButton;
 class QProgressBar;
 class QWidget;
 
-namespace CSVDoc
-{
-class Operation : public QObject
-{
+namespace CSVDoc {
+class Operation : public QObject {
     Q_OBJECT
 
     std::int32_t mType;

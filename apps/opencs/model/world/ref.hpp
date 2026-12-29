@@ -6,11 +6,9 @@
 
 #include <components/esm3/cellref.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 /// \brief Wrapper for CellRef sub record
-struct CellRef : public ESM::CellRef
-{
+struct CellRef : public ESM::CellRef {
     ESM::RefId mId;
     ESM::RefId mCell;
     ESM::RefId mOriginalCell;

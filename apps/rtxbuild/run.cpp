@@ -12,10 +12,8 @@
 
 #include "verbs.hpp"
 
-namespace
-{
-struct Verb
-{
+namespace {
+struct Verb {
     std::string_view mName;
     std::string_view mArguments;
     std::size_t mLeast;
@@ -44,8 +42,7 @@ std::int32_t usage(std::ostream& errors) {
 }
 } // namespace
 
-namespace RtxBuild
-{
+namespace RtxBuild {
 std::int32_t run(const std::span<char* const> line, std::ostream& errors) {
     if (line.size() < 2) {
         return usage(errors);

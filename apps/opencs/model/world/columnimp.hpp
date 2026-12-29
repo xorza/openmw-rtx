@@ -33,16 +33,14 @@
 #include "record.hpp"
 #include "variantconversion.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 std::optional<std::uint32_t> getSkillIndex(std::string_view value);
 
 std::string getStringId(ESM::RefId value);
 
 /// \note Shares ID with VarValueColumn. A table can not have both.
 template <typename ESXRecordT>
-struct FloatValueColumn : public Column<ESXRecordT>
-{
+struct FloatValueColumn : public Column<ESXRecordT> {
     FloatValueColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Value, ColumnBase::Display_Float) {}
 
@@ -58,8 +56,7 @@ struct FloatValueColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct StringIdColumn : public Column<ESXRecordT>
-{
+struct StringIdColumn : public Column<ESXRecordT> {
     explicit StringIdColumn(bool hidden = false)
         : Column<ESXRecordT>(
               Columns::ColumnId_Id,
@@ -81,8 +78,7 @@ inline QVariant StringIdColumn<Land>::get(const Record<Land>& record) const {
 }
 
 template <typename ESXRecordT>
-struct RecordStateColumn : public Column<ESXRecordT>
-{
+struct RecordStateColumn : public Column<ESXRecordT> {
     RecordStateColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Modification, ColumnBase::Display_RecordState) {}
 
@@ -104,8 +100,7 @@ struct RecordStateColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FixedRecordTypeColumn : public Column<ESXRecordT>
-{
+struct FixedRecordTypeColumn : public Column<ESXRecordT> {
     std::int32_t mType;
 
     explicit FixedRecordTypeColumn(std::int32_t type)
@@ -119,8 +114,7 @@ struct FixedRecordTypeColumn : public Column<ESXRecordT>
 
 /// \attention A var type column must be immediately followed by a suitable value column.
 template <typename ESXRecordT>
-struct VarTypeColumn : public Column<ESXRecordT>
-{
+struct VarTypeColumn : public Column<ESXRecordT> {
     explicit VarTypeColumn(ColumnBase::Display display)
         : Column<ESXRecordT>(
               Columns::ColumnId_ValueType,
@@ -143,8 +137,7 @@ struct VarTypeColumn : public Column<ESXRecordT>
 
 /// \note Shares ID with FloatValueColumn. A table can not have both.
 template <typename ESXRecordT>
-struct VarValueColumn : public Column<ESXRecordT>
-{
+struct VarValueColumn : public Column<ESXRecordT> {
     VarValueColumn()
         : Column<ESXRecordT>(
               Columns::ColumnId_Value,
@@ -205,8 +198,7 @@ struct VarValueColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct DescriptionColumn : public Column<ESXRecordT>
-{
+struct DescriptionColumn : public Column<ESXRecordT> {
     DescriptionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Description, ColumnBase::Display_LongString) {}
 
@@ -226,8 +218,7 @@ struct DescriptionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SpecialisationColumn : public Column<ESXRecordT>
-{
+struct SpecialisationColumn : public Column<ESXRecordT> {
     SpecialisationColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Specialisation, ColumnBase::Display_Specialisation) {}
 
@@ -245,8 +236,7 @@ struct SpecialisationColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct UseValueColumn : public Column<ESXRecordT>
-{
+struct UseValueColumn : public Column<ESXRecordT> {
     std::int32_t mIndex;
 
     explicit UseValueColumn(std::int32_t index)
@@ -269,8 +259,7 @@ struct UseValueColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct AttributeColumn : public Column<ESXRecordT>
-{
+struct AttributeColumn : public Column<ESXRecordT> {
     AttributeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Attribute, ColumnBase::Display_Attribute) {}
 
@@ -290,8 +279,7 @@ struct AttributeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct NameColumn : public Column<ESXRecordT>
-{
+struct NameColumn : public Column<ESXRecordT> {
     explicit NameColumn(ColumnBase::Display display = ColumnBase::Display_String)
         : Column<ESXRecordT>(Columns::ColumnId_Name, display) {}
 
@@ -311,8 +299,7 @@ struct NameColumn : public Column<ESXRecordT>
 };
 
 template <>
-struct NameColumn<CSMWorld::Cell> : public Column<CSMWorld::Cell>
-{
+struct NameColumn<CSMWorld::Cell> : public Column<CSMWorld::Cell> {
     explicit NameColumn(ColumnBase::Display display = ColumnBase::Display_String)
         : Column<CSMWorld::Cell>(Columns::ColumnId_Name, display) {}
 
@@ -332,8 +319,7 @@ struct NameColumn<CSMWorld::Cell> : public Column<CSMWorld::Cell>
 };
 
 template <typename ESXRecordT>
-struct AttributesColumn : public Column<ESXRecordT>
-{
+struct AttributesColumn : public Column<ESXRecordT> {
     std::int32_t mIndex;
 
     explicit AttributesColumn(std::int32_t index)
@@ -356,8 +342,7 @@ struct AttributesColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SkillsColumn : public Column<ESXRecordT>
-{
+struct SkillsColumn : public Column<ESXRecordT> {
     std::int32_t mIndex;
     bool mMajor;
 
@@ -392,8 +377,7 @@ struct SkillsColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct PlayableColumn : public Column<ESXRecordT>
-{
+struct PlayableColumn : public Column<ESXRecordT> {
     PlayableColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Playable, ColumnBase::Display_Boolean) {}
 
@@ -411,8 +395,7 @@ struct PlayableColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct HiddenColumn : public Column<ESXRecordT>
-{
+struct HiddenColumn : public Column<ESXRecordT> {
     HiddenColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Hidden, ColumnBase::Display_Boolean) {}
 
@@ -435,8 +418,7 @@ struct HiddenColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FlagColumn : public Column<ESXRecordT>
-{
+struct FlagColumn : public Column<ESXRecordT> {
     std::int32_t mMask;
     bool mInverted;
 
@@ -478,8 +460,7 @@ struct FlagColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FlagColumn2 : public Column<ESXRecordT>
-{
+struct FlagColumn2 : public Column<ESXRecordT> {
     std::int32_t mMask;
     bool mInverted;
 
@@ -516,8 +497,7 @@ struct FlagColumn2 : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct WeightHeightColumn : public Column<ESXRecordT>
-{
+struct WeightHeightColumn : public Column<ESXRecordT> {
     bool mMale;
     bool mWeight;
 
@@ -568,14 +548,8 @@ struct WeightHeightColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SoundParamColumn : public Column<ESXRecordT>
-{
-    enum Type
-    {
-        Type_Volume,
-        Type_MinRange,
-        Type_MaxRange
-    };
+struct SoundParamColumn : public Column<ESXRecordT> {
+    enum Type { Type_Volume, Type_MinRange, Type_MaxRange };
 
     Type mType;
 
@@ -635,8 +609,7 @@ struct SoundParamColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SoundFileColumn : public Column<ESXRecordT>
-{
+struct SoundFileColumn : public Column<ESXRecordT> {
     SoundFileColumn()
         : Column<ESXRecordT>(Columns::ColumnId_SoundFile, ColumnBase::Display_SoundRes) {}
 
@@ -656,8 +629,7 @@ struct SoundFileColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct MapColourColumn : public Column<ESXRecordT>
-{
+struct MapColourColumn : public Column<ESXRecordT> {
     MapColourColumn()
         : Column<ESXRecordT>(Columns::ColumnId_MapColour, ColumnBase::Display_Colour) {}
 
@@ -673,8 +645,7 @@ struct MapColourColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SleepListColumn : public Column<ESXRecordT>
-{
+struct SleepListColumn : public Column<ESXRecordT> {
     SleepListColumn()
         : Column<ESXRecordT>(Columns::ColumnId_SleepEncounter, ColumnBase::Display_CreatureLevelledList) {}
 
@@ -694,8 +665,7 @@ struct SleepListColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct TextureColumn : public Column<ESXRecordT>
-{
+struct TextureColumn : public Column<ESXRecordT> {
     TextureColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Texture, ColumnBase::Display_Texture) {}
 
@@ -715,8 +685,7 @@ struct TextureColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SpellTypeColumn : public Column<ESXRecordT>
-{
+struct SpellTypeColumn : public Column<ESXRecordT> {
     SpellTypeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_SpellType, ColumnBase::Display_SpellType) {}
 
@@ -734,8 +703,7 @@ struct SpellTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct CostColumn : public Column<ESXRecordT>
-{
+struct CostColumn : public Column<ESXRecordT> {
     CostColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Cost, ColumnBase::Display_Integer) {}
 
@@ -751,10 +719,8 @@ struct CostColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ScriptColumn : public Column<ESXRecordT>
-{
-    enum Type
-    {
+struct ScriptColumn : public Column<ESXRecordT> {
+    enum Type {
         Type_File, // regular script record
         Type_Lines, // console context
         Type_Info // dialogue context (not implemented yet)
@@ -783,8 +749,7 @@ struct ScriptColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RegionColumn : public Column<ESXRecordT>
-{
+struct RegionColumn : public Column<ESXRecordT> {
     RegionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Region, ColumnBase::Display_Region) {}
 
@@ -804,8 +769,7 @@ struct RegionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct CellColumn : public Column<ESXRecordT>
-{
+struct CellColumn : public Column<ESXRecordT> {
     bool mBlocked;
 
     /// \param blocked Do not allow user-modification
@@ -831,8 +795,7 @@ struct CellColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct OriginalCellColumn : public Column<ESXRecordT>
-{
+struct OriginalCellColumn : public Column<ESXRecordT> {
     OriginalCellColumn()
         : Column<ESXRecordT>(Columns::ColumnId_OriginalCell, ColumnBase::Display_Cell) {}
 
@@ -854,8 +817,7 @@ struct OriginalCellColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct IdColumn : public Column<ESXRecordT>
-{
+struct IdColumn : public Column<ESXRecordT> {
     IdColumn()
         : Column<ESXRecordT>(Columns::ColumnId_ReferenceableId, ColumnBase::Display_Referenceable) {}
 
@@ -875,8 +837,7 @@ struct IdColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ScaleColumn : public Column<ESXRecordT>
-{
+struct ScaleColumn : public Column<ESXRecordT> {
     ScaleColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Scale, ColumnBase::Display_Float) {}
 
@@ -892,8 +853,7 @@ struct ScaleColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct OwnerColumn : public Column<ESXRecordT>
-{
+struct OwnerColumn : public Column<ESXRecordT> {
     OwnerColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Owner, ColumnBase::Display_Npc) {}
 
@@ -913,8 +873,7 @@ struct OwnerColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SoulColumn : public Column<ESXRecordT>
-{
+struct SoulColumn : public Column<ESXRecordT> {
     SoulColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Soul, ColumnBase::Display_Creature) {}
 
@@ -934,8 +893,7 @@ struct SoulColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FactionColumn : public Column<ESXRecordT>
-{
+struct FactionColumn : public Column<ESXRecordT> {
     FactionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Faction, ColumnBase::Display_Faction) {}
 
@@ -955,8 +913,7 @@ struct FactionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FactionIndexColumn : public Column<ESXRecordT>
-{
+struct FactionIndexColumn : public Column<ESXRecordT> {
     FactionIndexColumn()
         : Column<ESXRecordT>(Columns::ColumnId_FactionIndex, ColumnBase::Display_Integer) {}
 
@@ -972,8 +929,7 @@ struct FactionIndexColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ChargesColumn : public Column<ESXRecordT>
-{
+struct ChargesColumn : public Column<ESXRecordT> {
     ChargesColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Charges, ColumnBase::Display_Integer) {}
 
@@ -989,8 +945,7 @@ struct ChargesColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct EnchantmentChargesColumn : public Column<ESXRecordT>
-{
+struct EnchantmentChargesColumn : public Column<ESXRecordT> {
     EnchantmentChargesColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Enchantment, ColumnBase::Display_Float) {}
 
@@ -1006,8 +961,7 @@ struct EnchantmentChargesColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct StackSizeColumn : public Column<ESXRecordT>
-{
+struct StackSizeColumn : public Column<ESXRecordT> {
     StackSizeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_StackCount, ColumnBase::Display_Integer) {}
 
@@ -1023,8 +977,7 @@ struct StackSizeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct TeleportColumn : public Column<ESXRecordT>
-{
+struct TeleportColumn : public Column<ESXRecordT> {
     explicit TeleportColumn(std::int32_t flags)
         : Column<ESXRecordT>(Columns::ColumnId_Teleport, ColumnBase::Display_Boolean, flags) {}
 
@@ -1042,8 +995,7 @@ struct TeleportColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct TeleportCellColumn : public Column<ESXRecordT>
-{
+struct TeleportCellColumn : public Column<ESXRecordT> {
     TeleportCellColumn()
         : Column<ESXRecordT>(Columns::ColumnId_TeleportCell, ColumnBase::Display_Cell) {}
 
@@ -1068,8 +1020,7 @@ struct TeleportCellColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct IsLockedColumn : public Column<ESXRecordT>
-{
+struct IsLockedColumn : public Column<ESXRecordT> {
     explicit IsLockedColumn(std::int32_t flags)
         : Column<ESXRecordT>(Columns::ColumnId_IsLocked, ColumnBase::Display_Boolean, flags) {}
 
@@ -1085,8 +1036,7 @@ struct IsLockedColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct LockLevelColumn : public Column<ESXRecordT>
-{
+struct LockLevelColumn : public Column<ESXRecordT> {
     LockLevelColumn()
         : Column<ESXRecordT>(Columns::ColumnId_LockLevel, ColumnBase::Display_Integer) {}
 
@@ -1107,8 +1057,7 @@ struct LockLevelColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct KeyColumn : public Column<ESXRecordT>
-{
+struct KeyColumn : public Column<ESXRecordT> {
     KeyColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Key, ColumnBase::Display_Miscellaneous) {}
 
@@ -1131,8 +1080,7 @@ struct KeyColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct TrapColumn : public Column<ESXRecordT>
-{
+struct TrapColumn : public Column<ESXRecordT> {
     TrapColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Trap, ColumnBase::Display_Spell) {}
 
@@ -1152,8 +1100,7 @@ struct TrapColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FilterColumn : public Column<ESXRecordT>
-{
+struct FilterColumn : public Column<ESXRecordT> {
     FilterColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Filter, ColumnBase::Display_Filter) {}
 
@@ -1173,8 +1120,7 @@ struct FilterColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct PosColumn : public Column<ESXRecordT>
-{
+struct PosColumn : public Column<ESXRecordT> {
     ESM::Position ESXRecordT::* mPosition;
     std::int32_t mIndex;
     bool mIsDoor;
@@ -1210,8 +1156,7 @@ struct PosColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RotColumn : public Column<ESXRecordT>
-{
+struct RotColumn : public Column<ESXRecordT> {
     ESM::Position ESXRecordT::* mPosition;
     std::int32_t mIndex;
     bool mIsDoor;
@@ -1247,8 +1192,7 @@ struct RotColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct DialogueTypeColumn : public Column<ESXRecordT>
-{
+struct DialogueTypeColumn : public Column<ESXRecordT> {
     explicit DialogueTypeColumn(bool hidden = false)
         : Column<ESXRecordT>(
               Columns::ColumnId_DialogueType,
@@ -1274,8 +1218,7 @@ struct DialogueTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct QuestStatusTypeColumn : public Column<ESXRecordT>
-{
+struct QuestStatusTypeColumn : public Column<ESXRecordT> {
     QuestStatusTypeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_QuestStatusType, ColumnBase::Display_QuestStatusType) {}
 
@@ -1295,8 +1238,7 @@ struct QuestStatusTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct QuestDescriptionColumn : public Column<ESXRecordT>
-{
+struct QuestDescriptionColumn : public Column<ESXRecordT> {
     QuestDescriptionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_QuestDescription, ColumnBase::Display_LongString) {}
 
@@ -1316,8 +1258,7 @@ struct QuestDescriptionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct QuestIndexColumn : public Column<ESXRecordT>
-{
+struct QuestIndexColumn : public Column<ESXRecordT> {
     QuestIndexColumn()
         : Column<ESXRecordT>(Columns::ColumnId_QuestIndex, ColumnBase::Display_Integer) {}
 
@@ -1333,8 +1274,7 @@ struct QuestIndexColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct TopicColumn : public Column<ESXRecordT>
-{
+struct TopicColumn : public Column<ESXRecordT> {
     explicit TopicColumn(bool journal)
         : Column<ESXRecordT>(
               journal ? Columns::ColumnId_Journal : Columns::ColumnId_Topic,
@@ -1359,8 +1299,7 @@ struct TopicColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ActorColumn : public Column<ESXRecordT>
-{
+struct ActorColumn : public Column<ESXRecordT> {
     ActorColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Actor, ColumnBase::Display_Npc) {}
 
@@ -1380,8 +1319,7 @@ struct ActorColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RaceColumn : public Column<ESXRecordT>
-{
+struct RaceColumn : public Column<ESXRecordT> {
     RaceColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Race, ColumnBase::Display_Race) {}
 
@@ -1401,8 +1339,7 @@ struct RaceColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ClassColumn : public Column<ESXRecordT>
-{
+struct ClassColumn : public Column<ESXRecordT> {
     ClassColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Class, ColumnBase::Display_Class) {}
 
@@ -1422,8 +1359,7 @@ struct ClassColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct PcFactionColumn : public Column<ESXRecordT>
-{
+struct PcFactionColumn : public Column<ESXRecordT> {
     PcFactionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_PcFaction, ColumnBase::Display_Faction) {}
 
@@ -1443,8 +1379,7 @@ struct PcFactionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ResponseColumn : public Column<ESXRecordT>
-{
+struct ResponseColumn : public Column<ESXRecordT> {
     ResponseColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Response, ColumnBase::Display_LongString) {}
 
@@ -1464,8 +1399,7 @@ struct ResponseColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct DispositionColumn : public Column<ESXRecordT>
-{
+struct DispositionColumn : public Column<ESXRecordT> {
     DispositionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Disposition, ColumnBase::Display_Integer) {}
 
@@ -1481,8 +1415,7 @@ struct DispositionColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RankColumn : public Column<ESXRecordT>
-{
+struct RankColumn : public Column<ESXRecordT> {
     RankColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Rank, ColumnBase::Display_Integer) {}
 
@@ -1500,8 +1433,7 @@ struct RankColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct PcRankColumn : public Column<ESXRecordT>
-{
+struct PcRankColumn : public Column<ESXRecordT> {
     PcRankColumn()
         : Column<ESXRecordT>(Columns::ColumnId_PcRank, ColumnBase::Display_Integer) {}
 
@@ -1519,8 +1451,7 @@ struct PcRankColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct GenderColumn : public Column<ESXRecordT>
-{
+struct GenderColumn : public Column<ESXRecordT> {
     GenderColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Gender, ColumnBase::Display_Gender) {}
 
@@ -1540,8 +1471,7 @@ struct GenderColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct GenderNpcColumn : public Column<ESXRecordT>
-{
+struct GenderNpcColumn : public Column<ESXRecordT> {
     GenderNpcColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Gender, ColumnBase::Display_GenderNpc) {}
 
@@ -1571,8 +1501,7 @@ struct GenderNpcColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct EnchantmentTypeColumn : public Column<ESXRecordT>
-{
+struct EnchantmentTypeColumn : public Column<ESXRecordT> {
     EnchantmentTypeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_EnchantmentType, ColumnBase::Display_EnchantmentType) {}
 
@@ -1592,8 +1521,7 @@ struct EnchantmentTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ChargesColumn2 : public Column<ESXRecordT>
-{
+struct ChargesColumn2 : public Column<ESXRecordT> {
     ChargesColumn2()
         : Column<ESXRecordT>(Columns::ColumnId_Charges, ColumnBase::Display_Integer) {}
 
@@ -1609,8 +1537,7 @@ struct ChargesColumn2 : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct AutoCalcColumn : public Column<ESXRecordT>
-{
+struct AutoCalcColumn : public Column<ESXRecordT> {
     AutoCalcColumn()
         : Column<ESXRecordT>(Columns::ColumnId_AutoCalc, ColumnBase::Display_Boolean) {}
 
@@ -1628,8 +1555,7 @@ struct AutoCalcColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ModelColumn : public Column<ESXRecordT>
-{
+struct ModelColumn : public Column<ESXRecordT> {
     ModelColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Model, ColumnBase::Display_Mesh) {}
 
@@ -1649,8 +1575,7 @@ struct ModelColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct VampireColumn : public Column<ESXRecordT>
-{
+struct VampireColumn : public Column<ESXRecordT> {
     VampireColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Vampire, ColumnBase::Display_Boolean) {}
 
@@ -1668,8 +1593,7 @@ struct VampireColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct BodyPartTypeColumn : public Column<ESXRecordT>
-{
+struct BodyPartTypeColumn : public Column<ESXRecordT> {
     BodyPartTypeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_BodyPartType, ColumnBase::Display_BodyPartType) {}
 
@@ -1689,8 +1613,7 @@ struct BodyPartTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct MeshTypeColumn : public Column<ESXRecordT>
-{
+struct MeshTypeColumn : public Column<ESXRecordT> {
     explicit MeshTypeColumn(std::int32_t flags = ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue)
         : Column<ESXRecordT>(Columns::ColumnId_MeshType, ColumnBase::Display_MeshType, flags) {}
 
@@ -1710,8 +1633,7 @@ struct MeshTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct OwnerGlobalColumn : public Column<ESXRecordT>
-{
+struct OwnerGlobalColumn : public Column<ESXRecordT> {
     OwnerGlobalColumn()
         : Column<ESXRecordT>(Columns::ColumnId_OwnerGlobal, ColumnBase::Display_GlobalVariable) {}
 
@@ -1731,8 +1653,7 @@ struct OwnerGlobalColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RefNumCounterColumn : public Column<ESXRecordT>
-{
+struct RefNumCounterColumn : public Column<ESXRecordT> {
     RefNumCounterColumn()
         : Column<ESXRecordT>(Columns::ColumnId_RefNumCounter, ColumnBase::Display_Integer, 0) {}
 
@@ -1754,8 +1675,7 @@ struct RefNumCounterColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct RefNumColumn : public Column<ESXRecordT>
-{
+struct RefNumColumn : public Column<ESXRecordT> {
     RefNumColumn()
         : Column<ESXRecordT>(Columns::ColumnId_RefNum, ColumnBase::Display_Integer, 0) {}
 
@@ -1777,8 +1697,7 @@ struct RefNumColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SoundColumn : public Column<ESXRecordT>
-{
+struct SoundColumn : public Column<ESXRecordT> {
     SoundColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Sound, ColumnBase::Display_Sound) {}
 
@@ -1798,8 +1717,7 @@ struct SoundColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct CreatureColumn : public Column<ESXRecordT>
-{
+struct CreatureColumn : public Column<ESXRecordT> {
     CreatureColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Creature, ColumnBase::Display_Creature) {}
 
@@ -1819,8 +1737,7 @@ struct CreatureColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SoundGeneratorTypeColumn : public Column<ESXRecordT>
-{
+struct SoundGeneratorTypeColumn : public Column<ESXRecordT> {
     SoundGeneratorTypeColumn()
         : Column<ESXRecordT>(Columns::ColumnId_SoundGeneratorType, ColumnBase::Display_SoundGeneratorType) {}
 
@@ -1840,8 +1757,7 @@ struct SoundGeneratorTypeColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct BaseCostColumn : public Column<ESXRecordT>
-{
+struct BaseCostColumn : public Column<ESXRecordT> {
     BaseCostColumn()
         : Column<ESXRecordT>(Columns::ColumnId_BaseCost, ColumnBase::Display_Float) {}
 
@@ -1857,8 +1773,7 @@ struct BaseCostColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct ProjectileSpeedColumn : public Column<ESXRecordT>
-{
+struct ProjectileSpeedColumn : public Column<ESXRecordT> {
     ProjectileSpeedColumn()
         : Column<ESXRecordT>(Columns::ColumnId_ProjectileSpeed, ColumnBase::Display_Float) {}
 
@@ -1874,8 +1789,7 @@ struct ProjectileSpeedColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct SchoolColumn : public Column<ESXRecordT>
-{
+struct SchoolColumn : public Column<ESXRecordT> {
     SchoolColumn()
         : Column<ESXRecordT>(Columns::ColumnId_School, ColumnBase::Display_School) {}
 
@@ -1895,8 +1809,7 @@ struct SchoolColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct EffectTextureColumn : public Column<ESXRecordT>
-{
+struct EffectTextureColumn : public Column<ESXRecordT> {
     explicit EffectTextureColumn(Columns::ColumnId columnId)
         : Column<ESXRecordT>(
               columnId,
@@ -1924,8 +1837,7 @@ struct EffectTextureColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct EffectObjectColumn : public Column<ESXRecordT>
-{
+struct EffectObjectColumn : public Column<ESXRecordT> {
     explicit EffectObjectColumn(Columns::ColumnId columnId)
         : Column<ESXRecordT>(
               columnId,
@@ -1995,8 +1907,7 @@ struct EffectObjectColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct EffectSoundColumn : public Column<ESXRecordT>
-{
+struct EffectSoundColumn : public Column<ESXRecordT> {
     explicit EffectSoundColumn(Columns::ColumnId columnId)
         : Column<ESXRecordT>(columnId, ColumnBase::Display_Sound) {
         assert(
@@ -2063,8 +1974,7 @@ struct EffectSoundColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FormatColumn : public Column<ESXRecordT>
-{
+struct FormatColumn : public Column<ESXRecordT> {
     FormatColumn()
         : Column<ESXRecordT>(Columns::ColumnId_FileFormat, ColumnBase::Display_Integer) {}
 
@@ -2074,8 +1984,7 @@ struct FormatColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct AuthorColumn : public Column<ESXRecordT>
-{
+struct AuthorColumn : public Column<ESXRecordT> {
     AuthorColumn()
         : Column<ESXRecordT>(Columns::ColumnId_Author, ColumnBase::Display_String32) {}
 
@@ -2095,8 +2004,7 @@ struct AuthorColumn : public Column<ESXRecordT>
 };
 
 template <typename ESXRecordT>
-struct FileDescriptionColumn : public Column<ESXRecordT>
-{
+struct FileDescriptionColumn : public Column<ESXRecordT> {
     FileDescriptionColumn()
         : Column<ESXRecordT>(Columns::ColumnId_FileDescription, ColumnBase::Display_LongString256) {}
 
@@ -2115,24 +2023,21 @@ struct FileDescriptionColumn : public Column<ESXRecordT>
     bool isEditable() const override { return true; }
 };
 
-struct LandTextureIndexColumn : public Column<ESM::LandTexture>
-{
+struct LandTextureIndexColumn : public Column<ESM::LandTexture> {
     LandTextureIndexColumn();
 
     QVariant get(const Record<ESM::LandTexture>& record) const override;
     bool isEditable() const override;
 };
 
-struct LandPluginIndexColumn : public Column<Land>
-{
+struct LandPluginIndexColumn : public Column<Land> {
     LandPluginIndexColumn();
 
     QVariant get(const Record<Land>& record) const override;
     bool isEditable() const override;
 };
 
-struct LandNormalsColumn : public Column<Land>
-{
+struct LandNormalsColumn : public Column<Land> {
     using DataType = QVector<std::int8_t>;
 
     LandNormalsColumn();
@@ -2142,8 +2047,7 @@ struct LandNormalsColumn : public Column<Land>
     bool isEditable() const override;
 };
 
-struct LandHeightsColumn : public Column<Land>
-{
+struct LandHeightsColumn : public Column<Land> {
     using DataType = QVector<float>;
 
     LandHeightsColumn();
@@ -2153,8 +2057,7 @@ struct LandHeightsColumn : public Column<Land>
     bool isEditable() const override;
 };
 
-struct LandColoursColumn : public Column<Land>
-{
+struct LandColoursColumn : public Column<Land> {
     using DataType = QVector<std::uint8_t>;
 
     LandColoursColumn();
@@ -2164,8 +2067,7 @@ struct LandColoursColumn : public Column<Land>
     bool isEditable() const override;
 };
 
-struct LandTexturesColumn : public Column<Land>
-{
+struct LandTexturesColumn : public Column<Land> {
     using DataType = QVector<std::uint16_t>;
 
     LandTexturesColumn();
@@ -2175,8 +2077,7 @@ struct LandTexturesColumn : public Column<Land>
     bool isEditable() const override;
 };
 
-struct BodyPartRaceColumn : public RaceColumn<ESM::BodyPart>
-{
+struct BodyPartRaceColumn : public RaceColumn<ESM::BodyPart> {
     const MeshTypeColumn<ESM::BodyPart>* mMeshType;
 
     explicit BodyPartRaceColumn(const MeshTypeColumn<ESM::BodyPart>* meshType);
@@ -2186,8 +2087,7 @@ struct BodyPartRaceColumn : public RaceColumn<ESM::BodyPart>
     bool isEditable() const override;
 };
 
-struct SelectionGroupColumn : public Column<ESM::SelectionGroup>
-{
+struct SelectionGroupColumn : public Column<ESM::SelectionGroup> {
     SelectionGroupColumn();
 
     QVariant get(const Record<ESM::SelectionGroup>& record) const override;

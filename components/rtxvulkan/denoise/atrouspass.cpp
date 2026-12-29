@@ -23,10 +23,8 @@
 #include <components/rtxvulkan/shaders/shared/composite.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The channel coming in with its variance, the channel going out, the surface (the edges in the
 /// surface, and which eye each pixel's ray left), the fill in and out — whose count the history
 /// fix reads — and the accumulator's fast means, which the fix writes into. **Sampled on the three
@@ -61,15 +59,13 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ATROUS_COMPOSE_BINDI
 }();
 
 /// How wide a level's kernel is, `ATROUS_SPEC_WIDE`: the first level's, and every level's after it.
-enum class Reach : std::uint8_t
-{
+enum class Reach : std::uint8_t {
     Wide,
     Narrow,
 };
 
 /// Whether a level keeps a fill apart from its light, `ATROUS_SPEC_FILL`.
-enum class Fill : std::uint8_t
-{
+enum class Fill : std::uint8_t {
     Apart,
     None,
 };

@@ -1,7 +1,6 @@
 #include "binarystream.hpp"
 
-namespace Files
-{
+namespace Files {
 std::string BinaryStream::readSizedString(std::uint32_t maxLength) {
     std::uint32_t length = 0;
     read(length);

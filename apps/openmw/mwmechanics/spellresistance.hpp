@@ -1,18 +1,15 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 class RefId;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class MagicEffects;
 
 /// Get an effect multiplier for applying an effect cast by the given actor in the given spell (optional).

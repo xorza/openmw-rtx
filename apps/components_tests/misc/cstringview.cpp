@@ -6,10 +6,8 @@
 
 #include <components/misc/cstringview.hpp>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 // Only a literal or a string that outlives the view makes one: a bare pointer says nothing of its
 // terminator, and a temporary string would be gone before the view is read.
 static_assert(!std::is_constructible_v<CStringView, const char*>);

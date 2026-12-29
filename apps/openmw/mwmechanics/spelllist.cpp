@@ -11,8 +11,7 @@
 
 #include "spells.hpp"
 
-namespace
-{
+namespace {
 constexpr std::int32_t sAutoCalc = ESM::REC_NPC_ + 1;
 
 template <class T>
@@ -44,8 +43,7 @@ bool withBaseRecord(ESM::RefId id, std::int32_t type, std::vector<ESM::RefId>& s
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 SpellList::SpellList(ESM::RefId id, std::int32_t type, bool autoCalc)
     : mId(id)
     , mType(autoCalc ? sAutoCalc : type) {}

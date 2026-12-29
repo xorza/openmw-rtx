@@ -4,13 +4,11 @@
 
 #include <components/contentstore/key.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct TexelScratch;
 struct PassStats;
 
@@ -27,8 +25,7 @@ ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch);
 
 /// The file keys a preprocessor's image passes ask, one a preprocessor beside the scratch it hashes through, each
 /// hash counted where its stats say (`ContentStats::mFileKeys`).
-class FileKeys
-{
+class FileKeys {
 public:
     FileKeys(TexelScratch& scratch, PassStats& counted)
         : mScratch(scratch)

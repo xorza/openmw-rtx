@@ -5,8 +5,7 @@
 
 #include <components/platform/userhome.hpp>
 
-namespace
-{
+namespace {
 /// **The user's home is a folder that stands**, named whole, on every system the tests run on.
 TEST(PlatformUserHomeTest, theHomeIsAFolderThatStands) {
     const std::optional<std::filesystem::path> home = Platform::userHome();

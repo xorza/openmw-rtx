@@ -25,10 +25,8 @@
 #include "glyphs.hpp"
 #include "palette.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// palantir's `Metrics::DEFAULT`, the steps a recipe here reads: a control's corner and the line
 /// widths, in logical pixels.
 constexpr qreal sControlRadius = 4.0;
@@ -96,8 +94,7 @@ QRgb withAlpha(QRgb colour, std::int32_t alpha) {
 }
 
 /// What a surface wears: its fill and, inside its outline, an edge of a width.
-struct Chrome
-{
+struct Chrome {
     QRgb mFill;
     QRgb mEdge;
     qreal mEdgeWidth = sHairline;
@@ -217,8 +214,7 @@ QRgb glyphInk(const QStyleOption& option) {
     return has(option, QStyle::State_Enabled) ? sDark.mText : sDark.mTextDisabled;
 }
 
-enum class Pointing
-{
+enum class Pointing {
     Up,
     Down,
     Left,

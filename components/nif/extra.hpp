@@ -5,12 +5,10 @@
 #include "base.hpp"
 #include "node.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 template <typename T>
-struct TypedExtra : public Extra
-{
+struct TypedExtra : public Extra {
     T mData{};
 
     void read(NIFStream* nif) override {
@@ -21,8 +19,7 @@ struct TypedExtra : public Extra
 };
 
 template <typename T>
-struct TypedVectorExtra : public Extra
-{
+struct TypedVectorExtra : public Extra {
     std::vector<T> mData;
 
     void read(NIFStream* nif) override {
@@ -38,8 +35,7 @@ using NiIntegerExtraData = TypedExtra<std::uint32_t>;
 using NiStringExtraData = TypedExtra<std::string>;
 using NiVectorExtraData = TypedExtra<osg::Vec4f>;
 
-enum BSXFlags
-{
+enum BSXFlags {
     BSXFlag_Animated = 0x01,
     BSXFlag_Havok = 0x02,
     BSXFlag_EditorMarker = 0x20,
@@ -57,30 +53,25 @@ using BSPositionData = TypedVectorExtra<Misc::float16_t>;
 using BSWArray = TypedVectorExtra<std::int32_t>;
 
 // Distinct from NiBinaryExtraData, uses mRecordSize as its size
-struct NiExtraData : public Extra
-{
+struct NiExtraData : public Extra {
     std::vector<std::uint8_t> mData;
 
     void read(NIFStream* nif) override;
 };
 
 // != TypedVectorExtra<std::string>, doesn't use the string table
-struct NiStringsExtraData : public Extra
-{
+struct NiStringsExtraData : public Extra {
     std::vector<std::string> mData;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiVertWeightsExtraData : public Extra
-{
+struct NiVertWeightsExtraData : public Extra {
     void read(NIFStream* nif) override;
 };
 
-struct NiTextKeyExtraData : public Extra
-{
-    struct TextKey
-    {
+struct NiTextKeyExtraData : public Extra {
+    struct TextKey {
         float mTime{};
         std::string mText;
 
@@ -92,25 +83,21 @@ struct NiTextKeyExtraData : public Extra
     void read(NIFStream* nif) override;
 };
 
-struct BSBound : public Extra
-{
+struct BSBound : public Extra {
     osg::Vec3f mCenter, mExtents;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSFurnitureMarker : public Extra
-{
-    struct LegacyFurniturePosition
-    {
+struct BSFurnitureMarker : public Extra {
+    struct LegacyFurniturePosition {
         osg::Vec3f mOffset;
         std::uint16_t mOrientation{};
         std::uint8_t mPositionRef{};
         void read(NIFStream* nif);
     };
 
-    struct FurniturePosition
-    {
+    struct FurniturePosition {
         osg::Vec3f mOffset;
         float mHeading{};
         std::uint16_t mType{};
@@ -124,26 +111,22 @@ struct BSFurnitureMarker : public Extra
     void read(NIFStream* nif) override;
 };
 
-struct BSInvMarker : public Extra
-{
+struct BSInvMarker : public Extra {
     osg::Quat mRotation;
     float mScale{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSBehaviorGraphExtraData : public Extra
-{
+struct BSBehaviorGraphExtraData : public Extra {
     std::string mFile;
     bool mControlsBaseSkeleton{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSBoneLODExtraData : public Extra
-{
-    struct BoneLOD
-    {
+struct BSBoneLODExtraData : public Extra {
+    struct BoneLOD {
         std::uint32_t mDistance{};
         std::string mBone;
 
@@ -155,10 +138,8 @@ struct BSBoneLODExtraData : public Extra
     void read(NIFStream* nif) override;
 };
 
-struct BSDecalPlacementVectorExtraData : public NiFloatExtraData
-{
-    struct Block
-    {
+struct BSDecalPlacementVectorExtraData : public NiFloatExtraData {
+    struct Block {
         std::vector<osg::Vec3f> mPoints;
         std::vector<osg::Vec3f> mNormals;
 
@@ -170,29 +151,24 @@ struct BSDecalPlacementVectorExtraData : public NiFloatExtraData
     void read(NIFStream* nif) override;
 };
 
-struct BSExtraData : NiExtraData
-{
+struct BSExtraData : NiExtraData {
     void read(NIFStream* nif) override {}
 };
 
-struct BSClothExtraData : BSExtraData
-{
+struct BSClothExtraData : BSExtraData {
     std::vector<std::uint8_t> mData;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSCollisionQueryProxyExtraData : BSExtraData
-{
+struct BSCollisionQueryProxyExtraData : BSExtraData {
     std::vector<std::uint8_t> mData;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSConnectPoint
-{
-    struct Point
-    {
+struct BSConnectPoint {
+    struct Point {
         std::string mParent;
         std::string mName;
         NiQuatTransform mTransform;
@@ -200,15 +176,13 @@ struct BSConnectPoint
         void read(NIFStream* nif);
     };
 
-    struct Parents : NiExtraData
-    {
+    struct Parents : NiExtraData {
         std::vector<Point> mPoints;
 
         void read(NIFStream* nif) override;
     };
 
-    struct Children : NiExtraData
-    {
+    struct Children : NiExtraData {
         bool mSkinned{};
         std::vector<std::string> mPointNames;
 
@@ -216,8 +190,7 @@ struct BSConnectPoint
     };
 };
 
-struct BSPackedGeomDataCombined
-{
+struct BSPackedGeomDataCombined {
     float mGrayscaleToPaletteScale{};
     NiTransform mTransform;
     osg::BoundingSpheref mBoundingSphere;
@@ -225,16 +198,14 @@ struct BSPackedGeomDataCombined
     void read(NIFStream* nif);
 };
 
-struct BSPackedGeomObject
-{
+struct BSPackedGeomObject {
     std::uint32_t mFileHash;
     std::uint32_t mDataOffset;
 
     void read(NIFStream* nif);
 };
 
-struct BSPackedSharedGeomData
-{
+struct BSPackedSharedGeomData {
     std::uint32_t mNumVertices{};
     std::uint32_t mLODLevels{};
     std::uint32_t mLOD0TriCount{};
@@ -249,8 +220,7 @@ struct BSPackedSharedGeomData
     void read(NIFStream* nif);
 };
 
-struct BSPackedCombinedSharedGeomDataExtra : NiExtraData
-{
+struct BSPackedCombinedSharedGeomDataExtra : NiExtraData {
     BSVertexDesc mVertexDesc{};
     std::uint32_t mNumVertices{};
     std::uint32_t mNumTriangles{};

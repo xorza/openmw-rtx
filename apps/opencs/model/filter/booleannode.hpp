@@ -6,15 +6,12 @@
 
 #include "leafnode.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSMFilter
-{
-class BooleanNode : public LeafNode
-{
+namespace CSMFilter {
+class BooleanNode : public LeafNode {
     bool mTrue;
 
 public:

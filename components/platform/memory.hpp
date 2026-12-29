@@ -7,11 +7,9 @@
 
 /// What the system has of memory for this process to take, which each system states by its own call:
 /// one header over `memorylinux.cpp` and `memorywin32.cpp`.
-namespace Platform
-{
+namespace Platform {
 /// Why the system's memory was not read.
-enum class MemoryUnread : std::uint8_t
-{
+enum class MemoryUnread : std::uint8_t {
     /// The system states none: nothing to budget by, now or later.
     Unstated,
 

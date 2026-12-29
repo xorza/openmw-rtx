@@ -31,8 +31,7 @@
 #include "predictedbands.hpp"
 #include "worldaround.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The world's cells as this renderer stands them: their ground off the land records, and the statics of the cells
 /// the simulation does not hold as instances of their templates. Not `Terrain::QuadTreeWorld`'s chunks nor
 /// `Terrain::ObjectPaging`'s merges, which cut and fold geometry by the eye's distance on the frame that first
@@ -56,8 +55,7 @@ namespace Rtx
 /// not become one, because both renderers read the paging's type filter; rays go everywhere, and a town four cells
 /// away that goes dark at dusk is the world stating something the content files do not. Read with the cell's other
 /// records in one walk, off the frame: the light stood by `CellPlacer::place`, and the model as any static's.
-class CellStreamer
-{
+class CellStreamer {
 public:
     /// @param adopter what every row this stands is adopted through, and the scene it stands
     ///        them in — the extractor whose world walk collects this.
@@ -283,8 +281,7 @@ private:
     /// Where the ring stands in a frame: told where the world is, or walked. `follow` comes
     /// before `collect` — "told once a frame, before the walk" — and a walk that was not told
     /// is asserted where it happens rather than standing last frame's rings.
-    enum class Turn
-    {
+    enum class Turn {
         Followed,
         Collected,
     };

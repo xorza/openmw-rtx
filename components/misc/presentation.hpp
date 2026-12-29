@@ -7,14 +7,12 @@
 #include <osg/Vec2f>
 #include <osg/Vec2i>
 
-namespace Misc
-{
+namespace Misc {
 /// Where a frame of one size lands in a window of another. The renderer draws the world and the
 /// interface at `mFrame`, the resolution the settings ask for, and shows it scaled into
 /// `mShown*` with the aspect kept, and black beside it. Every reader of a size asks this, and
 /// none reads `[Video] resolution x/y` itself.
-struct Presentation
-{
+struct Presentation {
     /// The window's size in pixels.
     osg::Vec2i mDrawable;
 
@@ -47,8 +45,7 @@ struct Presentation
 };
 
 /// The frames a renderer draws: each side from `mSmallest` to `mLargest`, both included.
-struct FrameBounds
-{
+struct FrameBounds {
     osg::Vec2i mSmallest{ 1, 1 };
     osg::Vec2i mLargest{ std::numeric_limits<std::int32_t>::max(), std::numeric_limits<std::int32_t>::max() };
 
@@ -69,8 +66,7 @@ osg::Vec2i askedFrame(osg::Vec2i asked, osg::Vec2i drawable);
 Presentation present(osg::Vec2i asked, osg::Vec2i drawable, const FrameBounds& bounds = {});
 
 /// Where a picture at the aspect of another size is cut out of a frame.
-struct Crop
-{
+struct Crop {
     osg::Vec2i mOrigin;
     osg::Vec2i mSize;
 
@@ -86,8 +82,7 @@ Crop cropToAspect(osg::Vec2i frame, osg::Vec2i asked);
 
 /// Which of the three a resolution menu offers stands picked: the display's own, a mode the
 /// display lists, or two sides typed in.
-enum class ResolutionPick
-{
+enum class ResolutionPick {
     Native,
     Listed,
     Custom,

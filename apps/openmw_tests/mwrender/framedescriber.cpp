@@ -41,10 +41,8 @@
 #include "nodistance.hpp"
 #include "shore.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **A cell's place, as a frame and a wait under the loading screen describe it alike**: outdoors with no room,
 /// a room under a sky with none either, and a room with its record's light and fog. A wait describes the cell
 /// its change arrived in by this, so it stands that cell's world whatever cell the scene still names (a first
@@ -54,8 +52,7 @@ TEST(FrameDescriberTest, aCellsPlaceIsItsKindWithARoomsFactsOffItsRecord) {
         .mAmbient = 0x102030, .mSunlight = 0x405060, .mFog = 0x708090, .mFogDensity = 0.75f
     };
 
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::int32_t mFlags;
         Location mLocation;
@@ -87,8 +84,7 @@ TEST(FrameDescriberTest, aCellsPlaceIsItsKindWithARoomsFactsOffItsRecord) {
 
 /// What `RenderingManager` owns of a frame's sources, with no world stood and no environment: a describer
 /// that reached for either would end the test.
-struct Owned
-{
+struct Owned {
     Rtx::Testing::EmptyScenes mScenes;
 
     osg::ref_ptr<osg::Group> mScene = new osg::Group;

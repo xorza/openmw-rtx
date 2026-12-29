@@ -3,10 +3,8 @@
 #include <components/settings/settingvalue.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Settings
-{
-struct ModelsCategory : WithIndex
-{
+namespace Settings {
+struct ModelsCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<VFS::Path::Normalized> mXbaseanim{ mIndex, "Models", "xbaseanim" };

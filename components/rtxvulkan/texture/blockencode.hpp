@@ -9,8 +9,7 @@
 
 #include "blockchain.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;

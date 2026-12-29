@@ -5,24 +5,20 @@
 
 #include <MyGUI_Widget.h>
 
-namespace Video
-{
+namespace Video {
 class VideoPlayer;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 /**
  * Widget that plays a video.
  */
-class VideoWidget : public MyGUI::Widget
-{
+class VideoWidget : public MyGUI::Widget {
 public:
     MYGUI_RTTI_DERIVED(VideoWidget)
 

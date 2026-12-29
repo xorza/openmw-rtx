@@ -20,10 +20,8 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWClass
-{
-namespace
-{
+namespace MWClass {
+namespace {
 bool isSpeedTree(VFS::Path::NormalizedView model) {
     constexpr VFS::Path::ExtensionView spt("spt");
     return model.extension() == spt;

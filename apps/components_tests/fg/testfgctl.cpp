@@ -10,10 +10,8 @@
 
 #include "writer.hpp"
 
-namespace Fg
-{
-namespace
-{
+namespace Fg {
+namespace {
 void writeLabel(Writer& w, const std::string& label) {
     w.write(static_cast<std::uint32_t>(label.size()));
     w.mData.append(label);

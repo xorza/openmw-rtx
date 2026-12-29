@@ -2,12 +2,10 @@
 
 #include <cstdint>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// What a key did: went down, came again while held, which the system repeats until the key
 /// is let go, or was let go.
-enum class KeyChange
-{
+enum class KeyChange {
     Pressed,
     Repeated,
     Released,
@@ -16,8 +14,7 @@ enum class KeyChange
 /// What whoever draws into the window hears from `InputWrapper`: the moments and the keys
 /// that are its own rather than the game's. Every answer is empty by default, for a listener
 /// with no use for one.
-class GraphicsListener
-{
+class GraphicsListener {
 public:
     virtual ~GraphicsListener() = default;
 

@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 VkExtensionProperties offeredAs(const std::string_view name) {
     VkExtensionProperties offered{};
     std::ranges::copy(name, std::begin(offered.extensionName));
@@ -287,14 +285,12 @@ TEST(RtxRequirementsTest, anOptionFallsWithWhatItNeeds) {
 /// the fences from a device that had them in the other. Settled again with the promoted spelling's feature
 /// refused, the spelling that yielded to it stays out, as both name that one feature.
 TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave) {
-    struct Offer
-    {
+    struct Offer {
         bool mKhr = false;
         bool mExt = false;
     };
 
-    struct Row
-    {
+    struct Row {
         Offer mLoader;
         Offer mDriver;
         std::optional<DeviceOption> mTaken;

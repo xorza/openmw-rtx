@@ -3,10 +3,8 @@
 #include <chrono>
 #include <thread>
 
-namespace Misc
-{
-class FrameRateLimiter
-{
+namespace Misc {
+class FrameRateLimiter {
 public:
     template <class Rep, class Ratio>
     explicit FrameRateLimiter(

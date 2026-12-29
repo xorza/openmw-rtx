@@ -10,8 +10,7 @@
 
 #include <components/misc/mathutil.hpp>
 
-namespace ESMTerrain
-{
+namespace ESMTerrain {
 inline std::pair<std::size_t, std::size_t> toCellAndLocal(std::size_t begin, std::size_t global, std::size_t cellSize) {
     // NOLINTBEGIN(clang-analyzer-core.UndefinedBinaryOperatorResult)
     std::size_t cell = global / (cellSize - 1);
@@ -43,8 +42,7 @@ void sampleGrid(
     }
 }
 
-struct CellSample
-{
+struct CellSample {
     std::int32_t mCellX;
     std::int32_t mCellY;
     std::size_t mSrcRow;

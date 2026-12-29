@@ -87,20 +87,16 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What residency says of a chunk's layers where every texture stands.
-class EveryLayerStands final : public LayerStanding
-{
+class EveryLayerStands final : public LayerStanding {
 public:
     bool stands(TextureIndex /*texture*/) const override { return true; }
 };
 } // namespace
 
-namespace
-{
+namespace {
 /// Where the `flame` lamp's model attaches its light — `FewContent::mLantern`.
 const osg::Vec3f sLanternAnchor(10.0f, 0.0f, 30.0f);
 
@@ -156,8 +152,7 @@ static_assert(sPlacedCells == 69 && sPreparedCells == 101);
 
 /// A world with nothing on its graph and a ring beside it, walked from a fixed eye. Every
 /// cell of the land has a record, so every cell stands two ground types.
-class RtxCellStreamerTest : public ::testing::Test
-{
+class RtxCellStreamerTest : public ::testing::Test {
 protected:
     RtxCellStreamerTest() {
         for (std::int32_t x = -8; x <= 30; ++x) {
@@ -218,8 +213,7 @@ protected:
 
     /// Whether a fill keeps what arrived for the test to read, or forgets it after each walk, as the hand-over
     /// that reads it forgets it each frame.
-    enum class Arrivals
-    {
+    enum class Arrivals {
         Kept,
         Forgotten,
     };
@@ -412,8 +406,7 @@ TEST_F(RtxCellStreamerTest, aRingStoppedUnderAThrowDropsNothing) {
         ASSERT_EQ(ring.getHeldCellCount(), sPreparedCells);
 
         // As `WorldMirror::detach` stops it: from a destructor the throw unwinds through.
-        class Detaches
-        {
+        class Detaches {
         public:
             Detaches(CellStreamer& stopped, std::size_t& held)
                 : mRing(stopped)
@@ -763,8 +756,7 @@ TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike) {
     }
     ASSERT_EQ(mStorage.mPlaced.size(), 8u);
 
-    struct Standing
-    {
+    struct Standing {
         MeshIndex mMesh;
         MaterialIndex mMaterial;
         bool mClockwise = false;

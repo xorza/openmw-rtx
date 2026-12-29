@@ -10,8 +10,7 @@
 #include "idcollectionbindings.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
+namespace {
 constexpr std::size_t sAttributeCount = std::tuple_size_v<decltype(ESM::Class::CLDTstruct::mAttribute)>;
 constexpr std::size_t sMajorSkillCount = std::tuple_size_v<decltype(ESM::Class::CLDTstruct::mMajorSkills)>;
 constexpr std::size_t sMinorSkillCount = std::tuple_size_v<decltype(ESM::Class::CLDTstruct::mMinorSkills)>;
@@ -30,8 +29,7 @@ ESM::RefId& getMajorSkill(ESM::Class& c, std::size_t index) {
 
 using ClassStatMapper = ESM::RefId& (*)(ESM::Class&, std::size_t);
 
-struct ClassStatArray
-{
+struct ClassStatArray {
     MWLua::MutableRecord<ESM::Class> mClass;
     ClassStatMapper mMapper;
     std::size_t mSize;
@@ -44,23 +42,16 @@ struct ClassStatArray
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Class> : std::false_type
-{
-};
+struct is_automagical<ESM::Class> : std::false_type {};
 
 template <>
-struct is_automagical<ClassStatArray> : std::false_type
-{
-};
+struct is_automagical<ClassStatArray> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void setFromTable(ESM::Class& cls, std::size_t size, ClassStatMapper mapper, const sol::object& value) {
     if (value == sol::nil) {
         for (std::size_t i = 0; i < size; ++i) {

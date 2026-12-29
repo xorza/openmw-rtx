@@ -9,8 +9,7 @@
 
 #include <components/misc/strings/conversion.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// The number the whole of `text` spells, by `Misc::StringUtils::toNumeric`'s rules: nothing where
 /// anything but the number is in it, as a value somebody typed for one field is read, and a
 /// floating-point number only where it is finite.

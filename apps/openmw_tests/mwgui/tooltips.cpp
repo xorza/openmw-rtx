@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwgui/tooltips.hpp>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 TEST(MWGuiToolTipsTest, floatsShouldBeFormattedCorrectly) {
     EXPECT_EQ(ToolTips::toString(1.f), "1");
     EXPECT_EQ(ToolTips::toString(1.1f), "1.1");

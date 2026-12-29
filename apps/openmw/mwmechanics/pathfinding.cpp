@@ -24,8 +24,7 @@
 #include "actorutil.hpp"
 #include "pathgrid.hpp"
 
-namespace
-{
+namespace {
 // Chooses a reachable end pathgrid point.  start is assumed reachable.
 std::pair<std::size_t, bool> getClosestReachablePoint(
     const ESM::Pathgrid* grid,
@@ -98,8 +97,7 @@ bool isAlmostStraight(const osg::Vec3f& p1, const osg::Vec3f& p2, const osg::Vec
     return checkAngle && checkDist;
 }
 
-struct IsValidShortcut
-{
+struct IsValidShortcut {
     const DetourNavigator::Navigator* mNavigator;
     const DetourNavigator::AgentBounds mAgentBounds;
     const DetourNavigator::Flags mFlags;
@@ -111,8 +109,7 @@ struct IsValidShortcut
 };
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 float getPathDistance(const MWWorld::Ptr& actor, const osg::Vec3f& lhs, const osg::Vec3f& rhs) {
     if (std::abs(lhs.z() - rhs.z()) > getHeight(actor) || canActorMoveByZAxis(actor)) {
         return distance(lhs, rhs);

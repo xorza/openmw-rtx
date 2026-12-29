@@ -9,13 +9,11 @@
 
 #include <components/misc/constants.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How far out the world is built, as the settings say it: `[RTX] distant land cells`, and the
 /// rasterizer's viewing distance, which a count of nought hands the decision back to. Cells and
 /// not units, because how wide a cell is is its worldspace's to say — `CellGrid::reachOf`.
-struct LandReach
-{
+struct LandReach {
     /// The most cells the reach takes, from either source: a bound on how much world a frame is
     /// asked to stand, and the one `sFarPlane` is held over. `[RTX] distant land cells` is
     /// clamped to the same number, which the settings state apart and the game asserts equal.
@@ -31,8 +29,7 @@ struct LandReach
 /// worldspace's own cells. A value and not a constant, because Morrowind's cells are 8192
 /// units wide and an ESM4 worldspace's 4096, and the land is read at the worldspace's size: a
 /// ring that measured by the other asked for the cell at half the eye's coordinates.
-class CellGrid
-{
+class CellGrid {
 public:
     /// Morrowind's grid, which is every ESM3 worldspace's.
     CellGrid() = default;

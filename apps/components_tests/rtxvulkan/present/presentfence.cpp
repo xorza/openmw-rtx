@@ -7,10 +7,8 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/present/presentfence.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxPresentFenceTest = Testing::DeviceTest;
 
 /// What a present signals the fence by, stood in for by an empty submit, which signals it

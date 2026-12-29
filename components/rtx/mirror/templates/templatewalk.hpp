@@ -25,15 +25,13 @@
 #include "nightday.hpp"
 #include "preparedmodel.hpp"
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class StateSet;
 class Transform;
 } // namespace osg
 
-namespace Rtx
-{
+namespace Rtx {
 /// A read-only walk over a model as the loader built it, into a `PreparedModel`, for a thread that is not the
 /// frame's. Not `SceneExtractor::Traversal`, because that one steps sequences and runs controllers, and a template
 /// is shared with every clone and the preloader, so a walk from another thread may write nothing into it.
@@ -42,8 +40,7 @@ namespace Rtx
 /// `descendInWorld` is the rule both walks share. **Save a `NightDaySwitch`, whose every branch is read**, each
 /// part marked with the modes it is shown in: the game sets a clone's switch by the hour, and nothing sets the
 /// template's. One a thread.
-class TemplateWalk final : public osg::NodeVisitor
-{
+class TemplateWalk final : public osg::NodeVisitor {
 public:
     /// The version of what a walk reads of a model and asks the passes of it, which the content's preparation
     /// files its manifest under (`ContentPreparation::signatureOf`): a walk that reads otherwise is every model

@@ -21,10 +21,8 @@
 #include "stagesteps.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One step's dispatches: a kernel a class over its class's list, or the row's one.
 void recordStep(const VkCommandBuffer commands, const StagesRun& run, const StageStep step) {
     const StageRow& row = rowOf(step.mStage);

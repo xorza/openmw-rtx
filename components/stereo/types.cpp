@@ -2,8 +2,7 @@
 
 #include <osg/io_utils>
 
-namespace Stereo
-{
+namespace Stereo {
 
 Pose Pose::operator+(const Pose& rhs) {
     Pose pose = *this;

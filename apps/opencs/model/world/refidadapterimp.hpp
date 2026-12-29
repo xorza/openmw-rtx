@@ -39,17 +39,14 @@
 #include "universalid.hpp"
 #include "variantconversion.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct MagicEffect;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdColumn;
 
-struct BaseColumns
-{
+struct BaseColumns {
     const RefIdColumn* mId = nullptr;
     const RefIdColumn* mModified = nullptr;
     const RefIdColumn* mType = nullptr;
@@ -72,8 +69,7 @@ struct BaseColumns
 /// \brief Base adapter for all refereceable record types
 /// Adapters that can handle nested tables, needs to return valid qvariant for parent columns
 template <typename RecordT>
-class BaseRefIdAdapter : public RefIdAdapter
-{
+class BaseRefIdAdapter : public RefIdAdapter {
     UniversalId::Type mType;
     BaseColumns mBase;
 
@@ -176,8 +172,7 @@ UniversalId::Type BaseRefIdAdapter<RecordT>::getType() const {
 //       Leveled Creature - no model, so not persistent
 //       Leveled Item     - no model, so not persistent
 
-struct ModelColumns : public BaseColumns
-{
+struct ModelColumns : public BaseColumns {
     const RefIdColumn* mModel = nullptr;
     const RefIdColumn* mPersistence = nullptr;
 
@@ -193,8 +188,7 @@ struct ModelColumns : public BaseColumns
 
 /// \brief Adapter for IDs with models (all but levelled lists)
 template <typename RecordT>
-class ModelRefIdAdapter : public BaseRefIdAdapter<RecordT>
-{
+class ModelRefIdAdapter : public BaseRefIdAdapter<RecordT> {
     ModelColumns mModel;
 
 public:
@@ -256,8 +250,7 @@ void ModelRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-struct NameColumns : public ModelColumns
-{
+struct NameColumns : public ModelColumns {
     const RefIdColumn* mName = nullptr;
     const RefIdColumn* mScript = nullptr;
 
@@ -273,8 +266,7 @@ struct NameColumns : public ModelColumns
 
 /// \brief Adapter for IDs with names (all but levelled lists and statics)
 template <typename RecordT>
-class NameRefIdAdapter : public ModelRefIdAdapter<RecordT>
-{
+class NameRefIdAdapter : public ModelRefIdAdapter<RecordT> {
     NameColumns mName;
 
 public:
@@ -332,8 +324,7 @@ void NameRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-struct InventoryColumns : public NameColumns
-{
+struct InventoryColumns : public NameColumns {
     const RefIdColumn* mIcon = nullptr;
     const RefIdColumn* mWeight = nullptr;
     const RefIdColumn* mValue = nullptr;
@@ -351,8 +342,7 @@ struct InventoryColumns : public NameColumns
 
 /// \brief Adapter for IDs that can go into an inventory
 template <typename RecordT>
-class InventoryRefIdAdapter : public NameRefIdAdapter<RecordT>
-{
+class InventoryRefIdAdapter : public NameRefIdAdapter<RecordT> {
     InventoryColumns mInventory;
 
 public:
@@ -416,8 +406,7 @@ void InventoryRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-struct PotionColumns : public InventoryColumns
-{
+struct PotionColumns : public InventoryColumns {
     const RefIdColumn* mEffects = nullptr;
 
     explicit PotionColumns(const InventoryColumns& columns);
@@ -428,8 +417,7 @@ struct PotionColumns : public InventoryColumns
     }
 };
 
-class PotionRefIdAdapter : public InventoryRefIdAdapter<ESM::Potion>
-{
+class PotionRefIdAdapter : public InventoryRefIdAdapter<ESM::Potion> {
     PotionColumns mColumns;
     const RefIdColumn* mAutoCalc;
 
@@ -442,8 +430,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-struct IngredientColumns : public InventoryColumns
-{
+struct IngredientColumns : public InventoryColumns {
     const RefIdColumn* mEffects = nullptr;
 
     explicit IngredientColumns(const InventoryColumns& columns);
@@ -454,8 +441,7 @@ struct IngredientColumns : public InventoryColumns
     }
 };
 
-class IngredientRefIdAdapter : public InventoryRefIdAdapter<ESM::Ingredient>
-{
+class IngredientRefIdAdapter : public InventoryRefIdAdapter<ESM::Ingredient> {
     IngredientColumns mColumns;
 
 public:
@@ -470,8 +456,7 @@ public:
 template <typename ESXRecordT>
 class IdCollection;
 
-class IngredEffectRefIdAdapter : public NestedRefIdAdapterBase
-{
+class IngredEffectRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType = UniversalId::Type_Ingredient;
     const IdCollection<ESM::MagicEffect>& mMagicEffects;
 
@@ -536,8 +521,7 @@ public:
     ) const override;
 };
 
-struct EnchantableColumns : public InventoryColumns
-{
+struct EnchantableColumns : public InventoryColumns {
     const RefIdColumn* mEnchantment = nullptr;
     const RefIdColumn* mEnchantmentPoints = nullptr;
 
@@ -553,8 +537,7 @@ struct EnchantableColumns : public InventoryColumns
 
 /// \brief Adapter for enchantable IDs
 template <typename RecordT>
-class EnchantableRefIdAdapter : public InventoryRefIdAdapter<RecordT>
-{
+class EnchantableRefIdAdapter : public InventoryRefIdAdapter<RecordT> {
     EnchantableColumns mEnchantable;
 
 public:
@@ -612,8 +595,7 @@ void EnchantableRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-struct ToolColumns : public InventoryColumns
-{
+struct ToolColumns : public InventoryColumns {
     const RefIdColumn* mQuality = nullptr;
     const RefIdColumn* mUses = nullptr;
 
@@ -629,8 +611,7 @@ struct ToolColumns : public InventoryColumns
 
 /// \brief Adapter for tools with limited uses IDs (lockpick, repair, probes)
 template <typename RecordT>
-class ToolRefIdAdapter : public InventoryRefIdAdapter<RecordT>
-{
+class ToolRefIdAdapter : public InventoryRefIdAdapter<RecordT> {
     ToolColumns mTools;
 
 public:
@@ -688,8 +669,7 @@ void ToolRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-struct ActorColumns : public NameColumns
-{
+struct ActorColumns : public NameColumns {
     const RefIdColumn* mHello = nullptr;
     const RefIdColumn* mFlee = nullptr;
     const RefIdColumn* mFight = nullptr;
@@ -721,8 +701,7 @@ struct ActorColumns : public NameColumns
 
 /// \brief Adapter for actor IDs (handles common AI functionality)
 template <typename RecordT>
-class ActorRefIdAdapter : public NameRefIdAdapter<RecordT>
-{
+class ActorRefIdAdapter : public NameRefIdAdapter<RecordT> {
     ActorColumns mActors;
 
 public:
@@ -823,8 +802,7 @@ void ActorRefIdAdapter<RecordT>::setData(
     record.setModified(record2);
 }
 
-class ApparatusRefIdAdapter : public InventoryRefIdAdapter<ESM::Apparatus>
-{
+class ApparatusRefIdAdapter : public InventoryRefIdAdapter<ESM::Apparatus> {
     const RefIdColumn* mType;
     const RefIdColumn* mQuality;
 
@@ -837,8 +815,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class ArmorRefIdAdapter : public EnchantableRefIdAdapter<ESM::Armor>
-{
+class ArmorRefIdAdapter : public EnchantableRefIdAdapter<ESM::Armor> {
     const RefIdColumn* mType;
     const RefIdColumn* mHealth;
     const RefIdColumn* mArmor;
@@ -859,8 +836,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class BookRefIdAdapter : public EnchantableRefIdAdapter<ESM::Book>
-{
+class BookRefIdAdapter : public EnchantableRefIdAdapter<ESM::Book> {
     const RefIdColumn* mBookType;
     const RefIdColumn* mSkill;
     const RefIdColumn* mText;
@@ -879,8 +855,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class ClothingRefIdAdapter : public EnchantableRefIdAdapter<ESM::Clothing>
-{
+class ClothingRefIdAdapter : public EnchantableRefIdAdapter<ESM::Clothing> {
     const RefIdColumn* mType;
     const RefIdColumn* mPartRef;
 
@@ -893,8 +868,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class ContainerRefIdAdapter : public NameRefIdAdapter<ESM::Container>
-{
+class ContainerRefIdAdapter : public NameRefIdAdapter<ESM::Container> {
     const RefIdColumn* mWeight;
     const RefIdColumn* mOrganic;
     const RefIdColumn* mRespawn;
@@ -915,8 +889,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-struct CreatureColumns : public ActorColumns
-{
+struct CreatureColumns : public ActorColumns {
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
     const RefIdColumn* mType = nullptr;
     const RefIdColumn* mScale = nullptr;
@@ -943,8 +916,7 @@ struct CreatureColumns : public ActorColumns
     }
 };
 
-class CreatureRefIdAdapter : public ActorRefIdAdapter<ESM::Creature>
-{
+class CreatureRefIdAdapter : public ActorRefIdAdapter<ESM::Creature> {
     CreatureColumns mColumns;
 
 public:
@@ -956,8 +928,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class DoorRefIdAdapter : public NameRefIdAdapter<ESM::Door>
-{
+class DoorRefIdAdapter : public NameRefIdAdapter<ESM::Door> {
     const RefIdColumn* mOpenSound;
     const RefIdColumn* mCloseSound;
 
@@ -970,8 +941,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-struct LightColumns : public InventoryColumns
-{
+struct LightColumns : public InventoryColumns {
     const RefIdColumn* mTime = nullptr;
     const RefIdColumn* mRadius = nullptr;
     const RefIdColumn* mColor = nullptr;
@@ -994,8 +964,7 @@ struct LightColumns : public InventoryColumns
     }
 };
 
-class LightRefIdAdapter : public InventoryRefIdAdapter<ESM::Light>
-{
+class LightRefIdAdapter : public InventoryRefIdAdapter<ESM::Light> {
     LightColumns mColumns;
 
 public:
@@ -1007,8 +976,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class MiscRefIdAdapter : public InventoryRefIdAdapter<ESM::Miscellaneous>
-{
+class MiscRefIdAdapter : public InventoryRefIdAdapter<ESM::Miscellaneous> {
     const RefIdColumn* mKey;
 
 public:
@@ -1020,8 +988,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-struct NpcColumns : public ActorColumns
-{
+struct NpcColumns : public ActorColumns {
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
     const RefIdColumn* mRace = nullptr;
     const RefIdColumn* mClass = nullptr;
@@ -1054,8 +1021,7 @@ struct NpcColumns : public ActorColumns
     }
 };
 
-class NpcRefIdAdapter : public ActorRefIdAdapter<ESM::NPC>
-{
+class NpcRefIdAdapter : public ActorRefIdAdapter<ESM::NPC> {
     NpcColumns mColumns;
 
 public:
@@ -1067,8 +1033,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-struct WeaponColumns : public EnchantableColumns
-{
+struct WeaponColumns : public EnchantableColumns {
     const RefIdColumn* mType = nullptr;
     const RefIdColumn* mHealth = nullptr;
     const RefIdColumn* mSpeed = nullptr;
@@ -1098,8 +1063,7 @@ struct WeaponColumns : public EnchantableColumns
     }
 };
 
-class WeaponRefIdAdapter : public EnchantableRefIdAdapter<ESM::Weapon>
-{
+class WeaponRefIdAdapter : public EnchantableRefIdAdapter<ESM::Weapon> {
     WeaponColumns mColumns;
 
 public:
@@ -1111,8 +1075,7 @@ public:
     ///< If the data type does not match an exception is thrown.
 };
 
-class NpcAttributesRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NpcAttributesRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     NpcAttributesRefIdAdapter() = default;
 
@@ -1169,8 +1132,7 @@ public:
     ) const override;
 };
 
-class NpcSkillsRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NpcSkillsRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     NpcSkillsRefIdAdapter() = default;
 
@@ -1227,8 +1189,7 @@ public:
     ) const override;
 };
 
-class NpcMiscRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NpcMiscRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     NpcMiscRefIdAdapter() = default;
     NpcMiscRefIdAdapter(const NpcMiscRefIdAdapter&) = delete;
@@ -1288,8 +1249,7 @@ public:
     ) const override;
 };
 
-class CreatureAttributesRefIdAdapter : public NestedRefIdAdapterBase
-{
+class CreatureAttributesRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     CreatureAttributesRefIdAdapter() = default;
 
@@ -1346,8 +1306,7 @@ public:
     ) const override;
 };
 
-class CreatureAttackRefIdAdapter : public NestedRefIdAdapterBase
-{
+class CreatureAttackRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     CreatureAttackRefIdAdapter() = default;
 
@@ -1404,8 +1363,7 @@ public:
     ) const override;
 };
 
-class CreatureMiscRefIdAdapter : public NestedRefIdAdapterBase
-{
+class CreatureMiscRefIdAdapter : public NestedRefIdAdapterBase {
 public:
     CreatureMiscRefIdAdapter() = default;
     CreatureMiscRefIdAdapter(const CreatureMiscRefIdAdapter&) = delete;
@@ -1469,8 +1427,7 @@ template <typename ESXRecordT>
 class EffectsListAdapter;
 
 template <typename ESXRecordT>
-class EffectsRefIdAdapter : public EffectsListAdapter<ESXRecordT>, public NestedRefIdAdapterBase
-{
+class EffectsRefIdAdapter : public EffectsListAdapter<ESXRecordT>, public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -1563,8 +1520,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class NestedInventoryRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NestedInventoryRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -1718,8 +1674,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class NestedSpellRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NestedSpellRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -1862,8 +1817,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class NestedTravelRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NestedTravelRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -2048,8 +2002,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class ActorAiRefIdAdapter : public NestedRefIdAdapterBase
-{
+class ActorAiRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -2448,8 +2401,7 @@ public:
 };
 
 template <typename ESXRecordT>
-class BodyPartRefIdAdapter : public NestedRefIdAdapterBase
-{
+class BodyPartRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -2614,8 +2566,7 @@ public:
     }
 };
 
-struct LevListColumns : public BaseColumns
-{
+struct LevListColumns : public BaseColumns {
     const RefIdColumn* mLevList = nullptr;
     const RefIdColumn* mNestedListLevList = nullptr;
 
@@ -2630,8 +2581,7 @@ struct LevListColumns : public BaseColumns
 };
 
 template <typename RecordT>
-class LevelledListRefIdAdapter : public BaseRefIdAdapter<RecordT>
-{
+class LevelledListRefIdAdapter : public BaseRefIdAdapter<RecordT> {
     LevListColumns mLevList;
 
 public:
@@ -2673,8 +2623,7 @@ void LevelledListRefIdAdapter<RecordT>::setData(
 
 // for non-tables
 template <typename ESXRecordT>
-class NestedListLevListRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NestedListLevListRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented
@@ -2828,8 +2777,7 @@ public:
 
 // for tables
 template <typename ESXRecordT>
-class NestedLevListRefIdAdapter : public NestedRefIdAdapterBase
-{
+class NestedLevListRefIdAdapter : public NestedRefIdAdapterBase {
     UniversalId::Type mType;
 
     // not implemented

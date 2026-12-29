@@ -10,8 +10,7 @@
 #include "niffile.hpp"
 #include "nifstream.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 /** A reference to another record. It is read as an index from the
     NIF, and later looked up in the index table to get an actual
@@ -20,11 +19,9 @@ namespace Nif
 template <class X>
 // The state is the debug build's check of which member is set, not a tag every build reads.
 // NOLINTNEXTLINE(bugprone-tagged-union-member-count)
-class RecordPtrT
-{
+class RecordPtrT {
 #ifndef NDEBUG
-    enum class State
-    {
+    enum class State {
         Index,
         Ptr,
     };
@@ -32,8 +29,7 @@ class RecordPtrT
     State mState;
 #endif
 
-    union
-    {
+    union {
         std::intptr_t mIndex;
         X* mPtr;
     };

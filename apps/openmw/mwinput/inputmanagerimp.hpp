@@ -11,28 +11,23 @@
 
 #include "actions.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Player;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 class WindowManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 }
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 class InputWrapper;
 }
 
-namespace MWInput
-{
+namespace MWInput {
 class ControlSwitch;
 class ActionManager;
 class BindingsManager;
@@ -45,8 +40,7 @@ class GyroManager;
 /**
  * @brief Class that provides a high-level API for game input
  */
-class InputManager final : public MWBase::InputManager
-{
+class InputManager final : public MWBase::InputManager {
 public:
     InputManager(
         MWRender::Renderer& renderer,

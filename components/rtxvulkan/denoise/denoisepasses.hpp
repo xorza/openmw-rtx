@@ -18,8 +18,7 @@
 #include "splitblendpass.hpp"
 #include "temporallayerpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class DenoiseHistory;
 class GBuffer;
@@ -36,15 +35,13 @@ struct Reconstruction;
 /// light where a surface wears a map; the pane filter averages the layers' drawn light; and the wavelet
 /// spreads the bounce across the screen. The shadow denoiser and the glossy filter read the held
 /// surface the accumulator's history belongs to (`GBuffer::getHeld`).
-class DenoisePasses
-{
+class DenoisePasses {
 public:
     /// @param masks whether the upscaler reads the masks: `AtrousPass` says what it changes.
     DenoisePasses(const Device& device, UpscaleMasks masks);
 
     /// What the frame asks of the denoisers.
-    struct Request
-    {
+    struct Request {
         /// The camera the trace sampled: both eyes, the previous basis and the far plane.
         const Shaders::VisibilityConstants& mSampled;
 

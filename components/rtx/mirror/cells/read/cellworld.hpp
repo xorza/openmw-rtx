@@ -9,27 +9,23 @@
 
 #include "cellgrid.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 class ObjectStorage;
 class Storage;
 } // namespace Terrain
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class ContentSource;
 class GroundcoverSource;
 
 /// Where the world's cells are read from and what of them: the content, which worldspace of it
 /// and whether its references are read — exactly what a `CellReader` is made from, compared as
 /// one because a change to any of them is a reader that has to be built again.
-struct CellWorld
-{
+struct CellWorld {
     /// What the content files say stands where, or null for a world with none.
     const Terrain::ObjectStorage* mStorage = nullptr;
 

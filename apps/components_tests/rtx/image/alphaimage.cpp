@@ -24,10 +24,8 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One block of `format`, described the way a file's texture arrives (`TextureData`).
 Testing::TestTexture oneBlock(const TextureFormat format, std::initializer_list<std::uint8_t> bytes) {
     Testing::TestTexture texture;

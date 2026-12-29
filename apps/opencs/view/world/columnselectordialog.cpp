@@ -31,16 +31,14 @@
 #include "checkableheaderview.hpp"
 #include "table.hpp"
 
-namespace
-{
+namespace {
 void setCheckStateForSelectedItems(QTreeWidget& list, Qt::CheckState state) {
     for (QTreeWidgetItem* selectedItem : list.selectedItems()) {
         selectedItem->setCheckState(0, state);
     }
 }
 
-class ColumnTreeWidget final : public QTreeWidget
-{
+class ColumnTreeWidget final : public QTreeWidget {
     QWidget* mRowRemainder;
 
 protected:
@@ -146,8 +144,7 @@ QString columnTypeName(const QAbstractItemModel& model, std::int32_t column) {
 }
 } // namespace
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
     : QDialog(parent)
     , mTable(table)

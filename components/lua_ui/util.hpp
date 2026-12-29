@@ -6,8 +6,7 @@
 
 #include <sol/table.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 void registerAllWidgets();
 
 const std::unordered_map<std::string, std::string>& widgetTypeToName();

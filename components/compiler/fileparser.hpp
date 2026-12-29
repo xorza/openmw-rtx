@@ -6,20 +6,11 @@
 #include "parser.hpp"
 #include "scriptparser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 // Top-level parser, to be used for global scripts, local scripts and targeted scripts
 
-class FileParser : public Parser
-{
-    enum State
-    {
-        BeginState,
-        NameState,
-        BeginCompleteState,
-        EndNameState,
-        EndCompleteState
-    };
+class FileParser : public Parser {
+    enum State { BeginState, NameState, BeginCompleteState, EndNameState, EndCompleteState };
 
     ScriptParser mScriptParser;
     State mState = BeginState;

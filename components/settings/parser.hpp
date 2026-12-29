@@ -7,10 +7,8 @@
 
 #include "categories.hpp"
 
-namespace Settings
-{
-class SettingsFileParser
-{
+namespace Settings {
+class SettingsFileParser {
 public:
     void loadSettingsFile(
         const std::filesystem::path& file,

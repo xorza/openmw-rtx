@@ -5,8 +5,7 @@
 #include "aistatefwd.hpp"
 #include "aitemporarybase.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 /** \brief stores one object of any class derived from Base.
  *  Requesting a certain derived class via get() either returns
@@ -14,8 +13,7 @@ namespace MWMechanics
  * it with an object of the requested type.
  */
 template <class Base>
-class DerivedClassStorage
-{
+class DerivedClassStorage {
 private:
     std::unique_ptr<Base> mStorage;
 

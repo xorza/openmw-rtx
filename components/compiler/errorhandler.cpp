@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace Compiler
-{
+namespace Compiler {
 ErrorHandler::ErrorHandler() = default;
 
 ErrorHandler::~ErrorHandler() = default;

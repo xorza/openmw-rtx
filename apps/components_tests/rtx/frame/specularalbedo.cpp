@@ -12,10 +12,8 @@
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/tables/specularalbedomaker.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The first column whose node stands at `cosine` or past it.
 std::uint32_t firstColumnFrom(float cosine) {
     return static_cast<std::uint32_t>(std::ceil(Shaders::specularTableColumn(cosine)));

@@ -26,14 +26,11 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A unit quad bound rigidly to one bone, with a bound sphere around it so that an
 /// intersector reaches the rig wherever the bone takes it.
-struct Rig
-{
+struct Rig {
     osg::ref_ptr<SceneUtil::Skeleton> mSkeleton = new SceneUtil::Skeleton;
     osg::ref_ptr<osg::MatrixTransform> mBone = new osg::MatrixTransform;
     osg::ref_ptr<SceneUtil::RigGeometry> mRig = new SceneUtil::RigGeometry;
@@ -130,8 +127,7 @@ TEST(RtxDrawablePoserTest, aBodyNoUpdateReachedIsLeftInItsBindPoseAndNothingIsLo
 }
 
 /// A pose's cull that keeps the bounds of the geometry a drawable hands it to draw.
-struct BoundsCull final : PoseCull
-{
+struct BoundsCull final : PoseCull {
     osg::BoundingBox mBounds;
 
     void apply(osg::Drawable& posed) override { mBounds = posed.getBoundingBox(); }

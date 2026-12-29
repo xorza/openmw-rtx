@@ -22,8 +22,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/textureasks.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 MaterialsAhead::MaterialsAhead() {
     // A walk adopts a model a material at the least, so so many past the bound before it lets go of them.
     mHeld.reserve(sModelsMost + sAdoptedAWalkMost);

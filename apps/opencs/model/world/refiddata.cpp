@@ -6,8 +6,7 @@
 #include "record.hpp"
 #include "universalid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMWriter;
 }
 

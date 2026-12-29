@@ -5,8 +5,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm4/loadligh.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 ESM4Light::ESM4Light()
     : MWWorld::RegisteredClass<ESM4Light, ESM4Base<ESM4::Light>>(ESM4::Light::sRecordId) {}
 

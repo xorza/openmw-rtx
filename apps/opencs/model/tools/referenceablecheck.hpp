@@ -13,20 +13,16 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadscpt.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Resources;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMTools
-{
-class ReferenceableCheckStage : public CSMDoc::Stage
-{
+namespace CSMTools {
+class ReferenceableCheckStage : public CSMDoc::Stage {
 public:
     ReferenceableCheckStage(
         const CSMWorld::RefIdData& referenceable,

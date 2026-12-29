@@ -21,50 +21,42 @@ class QShowEvent;
 class osgQOpenGLWidget;
 class CompositeOsgRenderer;
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Camera;
 class Geometry;
 } // namespace osg
 
-namespace osg
-{
+namespace osg {
 class View;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolMode;
 class SceneToolbar;
 } // namespace CSVWidget
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PerViewUniformStateUpdater;
 class SharedUniformStateUpdater;
 class StateUpdater;
 class Light;
 } // namespace SceneUtil
 
-namespace CSVRender
-{
+namespace CSVRender {
 class CameraController;
 class FreeCameraController;
 class OrbitCameraController;
 
-class RenderWidget : public QWidget
-{
+class RenderWidget : public QWidget {
     Q_OBJECT
 
 public:
@@ -103,8 +95,7 @@ protected slots:
 };
 
 /// Extension of RenderWidget to support lighting mode selection & toolbar
-class SceneWidget : public RenderWidget
-{
+class SceneWidget : public RenderWidget {
     Q_OBJECT
 public:
     explicit SceneWidget(
@@ -129,12 +120,7 @@ public:
     }
 
 protected:
-    enum LightingMode
-    {
-        Bright,
-        Night,
-        Day
-    };
+    enum LightingMode { Bright, Night, Day };
 
     LightingMode mLightingMode = LightingMode::Day;
 

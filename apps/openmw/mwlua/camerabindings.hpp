@@ -2,7 +2,6 @@
 
 #include <sol/forward.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initCameraPackage(sol::state_view lua);
 }

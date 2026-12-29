@@ -3,26 +3,22 @@
 #include <cstdint>
 #include <string>
 
-namespace ESM
-{
+namespace ESM {
 #pragma pack(push, 1)
 
-union ESMVersion
-{
+union ESMVersion {
     float f;
     std::uint32_t ui;
 };
 
-union TypeId
-{
+union TypeId {
     std::uint32_t value;
     char name[4]; // record type in ascii
 };
 
 #pragma pack(pop)
 
-enum ESMVersions
-{
+enum ESMVersions {
     VER_120 = 0x3f99999a, // TES3
     VER_130 = 0x3fa66666, // TES3
     VER_080 = 0x3f4ccccd, // TES4
@@ -37,8 +33,7 @@ enum ESMVersions
 };
 
 // Defines another files (esm or esp) that this file depends upon.
-struct MasterData
-{
+struct MasterData {
     std::string name;
     std::uint64_t size{};
 };

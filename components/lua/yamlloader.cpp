@@ -16,24 +16,11 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace LuaUtil
-{
-namespace
-{
+namespace LuaUtil {
+namespace {
 constexpr std::uint64_t maxDepth = 250;
 
-enum class ScalarType
-{
-    Boolean,
-    Decimal,
-    Float,
-    Hexadecimal,
-    Infinity,
-    NotNumber,
-    Null,
-    Octal,
-    String
-};
+enum class ScalarType { Boolean, Decimal, Float, Hexadecimal, Infinity, NotNumber, Null, Octal, String };
 
 sol::object loadAll(const std::vector<YAML::Node>& rootNodes, const sol::state_view& lua);
 
@@ -60,8 +47,7 @@ sol::object loadYaml(std::istream& input, const sol::state_view& lua) {
     return loadAll(rootNodes, lua);
 }
 
-namespace
-{
+namespace {
 sol::object loadAll(const std::vector<YAML::Node>& rootNodes, const sol::state_view& lua) {
     if (rootNodes.empty()) {
         return sol::nil;

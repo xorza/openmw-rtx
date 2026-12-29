@@ -17,8 +17,7 @@
 // depth; it has the primary rays, and the ones inside the quad's disc say the same thing.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `sunglare.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -44,15 +43,13 @@ const float SUN_GLARE_RATE = 10.0f;
 
 /// What the eye's rays count: how many fell inside the quad's disc, and how many of those met
 /// nothing that writes depth. Zeroed before the trace and read after it, on the device.
-struct SunGlareCount
-{
+struct SunGlareCount {
     uint mTotal;
     uint mSeen;
 };
 
 /// What the easing is told.
-struct SunGlareConstants
-{
+struct SunGlareConstants {
     /// Seconds since the previous frame.
     float mElapsed;
 

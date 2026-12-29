@@ -11,8 +11,7 @@
 #include "commands.hpp"
 #include "growablebuffer.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 void recordImageRead(
     CommandPool& pool,
     const VkCommandBuffer commands,

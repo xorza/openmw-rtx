@@ -5,10 +5,8 @@
 
 #include <osgViewer/ViewerEventHandlers>
 
-namespace Debug
-{
-class EnableGLDebugOperation : public osg::GraphicsOperation
-{
+namespace Debug {
+class EnableGLDebugOperation : public osg::GraphicsOperation {
 public:
     EnableGLDebugOperation();
 
@@ -34,8 +32,7 @@ bool shouldDebugOpenGL();
    thinking it's already applied them. Either avoid nesting the same object, add dummy groups so they're not
    consecutive, or ensure the leaf group isn't identical to its parent.
 */
-class DebugGroup : public osg::StateAttribute
-{
+class DebugGroup : public osg::StateAttribute {
 public:
     DebugGroup()
         : mSource(0)

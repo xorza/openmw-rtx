@@ -12,13 +12,11 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Region;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 struct Route;
 struct Stop;
 
@@ -31,8 +29,7 @@ struct Stop;
 /// one's (`SkyCrossing`), handed to the world whole on every frame: the world then rolls no weather of
 /// its own, which at a fast clock it did every few seconds over what was asked for. A take's track
 /// holds its own sky.
-class CameraDriver
-{
+class CameraDriver {
 public:
     /// Starts `stop`'s camera where the stager left the player: at the stop's eye, facing its look,
     /// or where the player stands where the stop names no eye or hands the camera to the player.

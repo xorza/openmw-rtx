@@ -4,12 +4,10 @@
 #include "inventorystate.hpp"
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // format 0, saved games only
 
-struct CreatureState final : public ObjectState
-{
+struct CreatureState final : public ObjectState {
     InventoryState mInventory;
     CreatureStats mCreatureStats;
 

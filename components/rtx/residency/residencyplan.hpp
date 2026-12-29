@@ -13,11 +13,9 @@
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/texturedata.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a row is to the plan.
-enum class PlanRowKind : std::uint8_t
-{
+enum class PlanRowKind : std::uint8_t {
     /// No tenant.
     Empty,
 
@@ -30,8 +28,7 @@ enum class PlanRowKind : std::uint8_t
 
 /// **What the plan reads and answers of one texture**: the two dozen bytes of a resident a plan walks, apart from
 /// its standing, its shape and what is on its way, so a plan over a worldspace's textures stays in the cache.
-struct TexturePlanRow
-{
+struct TexturePlanRow {
     PlanRowKind mKind = PlanRowKind::Empty;
     HoldTier mTier = HoldTier::Unheld;
 
@@ -68,8 +65,7 @@ struct TexturePlanRow
 static_assert(sizeof(TexturePlanRow) <= 24, "a plan's row grown past what its walk was sized for");
 
 /// What the plan reads and answers of one mesh's structure.
-struct StructurePlanRow
-{
+struct StructurePlanRow {
     PlanRowKind mKind = PlanRowKind::Empty;
     HoldTier mTier = HoldTier::Unheld;
     bool mStands = false;
@@ -86,16 +82,14 @@ struct StructurePlanRow
 using LevelClasses = std::array<ClassIndex, sChainLevelsMost>;
 
 /// One scene's rows, as the plan is handed them.
-struct PlanScene
-{
+struct PlanScene {
     RowSpan<TexturePlanRow, TextureIndex> mTextures;
     RowSpan<const LevelClasses, TextureIndex> mClassAt;
     RowSpan<StructurePlanRow, MeshIndex> mStructures;
 };
 
 /// What a plan came to.
-struct PlanResult
-{
+struct PlanResult {
     /// What the plan stands in, and what of it the demanded tiers take.
     std::uint64_t mPlannedBytes = 0;
     std::uint64_t mDemandedBytes = 0;
@@ -113,8 +107,7 @@ struct PlanResult
 
 /// The slots a plan stands in, a count a class, with what they come to in whole chunks and blocks kept as they
 /// move, so a step of the plan is a constant's work.
-class PlanCounts
-{
+class PlanCounts {
 public:
     explicit PlanCounts(const SlotLayout& layout);
 
@@ -135,8 +128,7 @@ public:
     std::uint32_t countOf(ClassIndex of) const;
 
 private:
-    struct ArenaTotal
-    {
+    struct ArenaTotal {
         /// The pieces its classes' slabs take, and the bytes of its large slots' blocks.
         std::uint64_t mSlabPieces = 0;
         std::uint64_t mLargeBytes = 0;
@@ -154,8 +146,7 @@ private:
 /// **The plan**: which level of each texture and which structures stand, a function of its rows, the cap and the
 /// ledger's classes, with no device, feed or scene (`docs/architecture.md`, "Residency"). An object, so its counts
 /// and its scratch are kept between plans and a plan allocates nothing once warm.
-class ResidencyPlan
-{
+class ResidencyPlan {
 public:
     /// The share of what the demand leaves that the cache keeps in: what nothing demands, and what a demanded
     /// texture stands finer than its plan.
@@ -172,8 +163,7 @@ public:
 
 private:
     /// A row the plan weighs, by what it protects and costs: a lowering's victim, a starved row, a kept one.
-    struct Weighed
-    {
+    struct Weighed {
         HoldTier mTier = HoldTier::Unheld;
         std::uint64_t mKey = 0;
         std::uint8_t mScene = 0;
@@ -182,8 +172,7 @@ private:
     };
 
     /// What the plan's steps are handed.
-    struct Planning
-    {
+    struct Planning {
         const SlotLedger& mClasses;
         std::span<const PlanScene> mScenes;
     };

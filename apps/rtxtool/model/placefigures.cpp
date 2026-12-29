@@ -5,8 +5,7 @@
 
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void Arrivals::add(const std::uint32_t arrivedMeshes, const Rtx::FrameSpend& spend) {
     const double frameMs = spend.at(Rtx::Timing::Frame);
     if (arrivedMeshes > 0) {

@@ -21,13 +21,11 @@
 
 #include "contentbytes.hpp"
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many records a key holds, its least recently named dropped past them: one for each install a desk switches
 /// between, the three a desk measures on and one more.
 inline constexpr std::size_t sRecordsPerKeyMost = 4;
@@ -44,11 +42,9 @@ inline constexpr std::uint32_t sRecordUnnamedDaysMost = 30;
 /// of those named one day; a record no run named for `sRecordUnnamedDaysMost` days goes (`dropUnnamed`). No lock:
 /// its owner's.
 template <class Payload>
-class StampedRecords
-{
+class StampedRecords {
 public:
-    struct Record
-    {
+    struct Record {
         std::uint64_t mStamp = 0;
 
         /// The day a run last named it, in days since the epoch.
@@ -203,8 +199,7 @@ private:
 };
 
 /// What tells one owner's file of records from every other file, and one layout of it from the next.
-struct RecordFileKind
-{
+struct RecordFileKind {
     std::uint32_t mMagic = 0;
     std::uint32_t mFormat = 0;
 
@@ -216,8 +211,7 @@ struct RecordFileKind
 /// its body, then a digest of everything before it in its last sixteen bytes. Read whole and written whole; a
 /// file of another kind, format or signature, one whose digest does not hold and one that does not read are each
 /// no file, so its owner starts from no record and never from half of them.
-namespace RecordFile
-{
+namespace RecordFile {
 /// The most bytes a file of records is read at: a file is untrusted, and a large content list's stand near
 /// twenty megabytes.
 inline constexpr std::size_t sBytesMost = std::size_t{ 256 } << 20;
@@ -250,8 +244,7 @@ std::optional<std::span<const std::byte>> read(
 /// (`ContentStore::Store::writeBeside`), by whichever thread filed into it once an interval passed since the last,
 /// so a crash, a kill or a quit under the loading screen loses what the last interval learned and not the
 /// session's. Asked from any thread.
-class RecordWrites
-{
+class RecordWrites {
 public:
     /// How long after one write the next waits: what a killed session loses at most, against a file of
     /// megabytes laid and written whole each time.

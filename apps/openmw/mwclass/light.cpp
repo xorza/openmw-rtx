@@ -25,8 +25,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Light::Light()
     : MWWorld::RegisteredClass<Light>(ESM::Light::sRecordId) {}
 

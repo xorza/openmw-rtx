@@ -12,35 +12,25 @@
 
 class btCollisionShape;
 
-namespace NifBullet
-{
+namespace NifBullet {
 class BulletNifLoader;
 }
 
-namespace Resource
-{
-struct DeleteCollisionShape
-{
+namespace Resource {
+struct DeleteCollisionShape {
     void operator()(btCollisionShape* shape) const;
 };
 
 using CollisionShapePtr = std::unique_ptr<btCollisionShape, DeleteCollisionShape>;
 
-struct CollisionBox
-{
+struct CollisionBox {
     osg::Vec3f mExtents;
     osg::Vec3f mCenter;
 };
 
-enum class VisualCollisionType
-{
-    None,
-    Default,
-    Camera
-};
+enum class VisualCollisionType { None, Default, Camera };
 
-struct BulletShape
-{
+struct BulletShape {
     CollisionShapePtr mCollisionShape;
     CollisionShapePtr mAvoidCollisionShape;
 
@@ -73,8 +63,7 @@ struct BulletShape
 // An instance of a BulletShape that may have its own unique scaling set on collision shapes.
 // Vertex data is shallow-copied where possible. A shared_ptr to the original shape is held to keep vertex pointers
 // intact.
-class BulletShapeInstance : public BulletShape
-{
+class BulletShapeInstance : public BulletShape {
 public:
     explicit BulletShapeInstance(std::shared_ptr<const BulletShape> source);
 
@@ -87,8 +76,7 @@ private:
 std::shared_ptr<BulletShapeInstance> makeInstance(std::shared_ptr<const BulletShape> source);
 
 // Subclass btBhvTriangleMeshShape to auto-delete the meshInterface
-struct TriangleMeshShape : public btBvhTriangleMeshShape
-{
+struct TriangleMeshShape : public btBvhTriangleMeshShape {
     TriangleMeshShape(btStridingMeshInterface* meshInterface, bool useQuantizedAabbCompression, bool buildBvh = true)
         : btBvhTriangleMeshShape(meshInterface, useQuantizedAabbCompression, buildBvh) {}
 
@@ -102,8 +90,7 @@ struct TriangleMeshShape : public btBvhTriangleMeshShape
 };
 
 // btScaledBvhTriangleMeshShape that auto-deletes the child shape
-struct ScaledTriangleMeshShape : public btScaledBvhTriangleMeshShape
-{
+struct ScaledTriangleMeshShape : public btScaledBvhTriangleMeshShape {
     ScaledTriangleMeshShape(btBvhTriangleMeshShape* childShape, const btVector3& localScaling)
         : btScaledBvhTriangleMeshShape(childShape, localScaling) {}
 

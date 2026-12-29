@@ -8,8 +8,7 @@
 
 #include "shadercode.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const ComputePipelineSpec& spec) {
     const std::array<std::string_view, 1> modules{ spec.mModule };
     const ShaderCode code(device, modules);

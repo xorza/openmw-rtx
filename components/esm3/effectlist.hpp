@@ -5,16 +5,14 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 /** Defines a spell effect. Shared between SPEL (Spells), ALCH
  (Potions) and ENCH (Item enchantments) records
  */
-struct ENAMstruct
-{
+struct ENAMstruct {
     // Magical effect, serialized to int16
     ESM::RefId mEffectID;
 
@@ -27,8 +25,7 @@ struct ENAMstruct
     std::int32_t mArea{}, mDuration{}, mMagnMin{}, mMagnMax{};
 };
 
-struct IndexedENAMstruct
-{
+struct IndexedENAMstruct {
     bool operator!=(const IndexedENAMstruct& rhs) const;
 
     bool operator==(const IndexedENAMstruct& rhs) const { return !(this->operator!=(rhs)); }
@@ -38,8 +35,7 @@ struct IndexedENAMstruct
 };
 
 /// EffectList, ENAM subrecord
-struct EffectList
-{
+struct EffectList {
     std::vector<IndexedENAMstruct> mList;
 
     void populate(const std::vector<ENAMstruct>& effects);

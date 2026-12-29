@@ -30,8 +30,7 @@
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
 
-namespace MWScript
-{
+namespace MWScript {
 CompilerContext::CompilerContext(Type type)
     : mType(type) {}
 

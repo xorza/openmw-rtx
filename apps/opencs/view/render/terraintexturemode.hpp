@@ -23,42 +23,35 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CellCoordinates;
 class CommandMacro;
 class IdTable;
 } // namespace CSMWorld
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolTextureBrush;
 class SceneToolbar;
 } // namespace CSVWidget
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TerrainSelection;
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
-class TerrainTextureMode : public EditMode
-{
+class TerrainTextureMode : public EditMode {
     Q_OBJECT
 
 public:
-    enum InteractionType
-    {
+    enum InteractionType {
         InteractionType_PrimaryEdit,
         InteractionType_PrimarySelect,
         InteractionType_SecondaryEdit,

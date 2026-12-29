@@ -25,20 +25,16 @@
 class QLocalServer;
 class QLocalSocket;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class ViewManager;
 }
 
-namespace CS
-{
-class Editor : public QObject
-{
+namespace CS {
+class Editor : public QObject {
     Q_OBJECT
 
     Files::ConfigurationManager mCfgMgr;

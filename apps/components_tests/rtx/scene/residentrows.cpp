@@ -9,14 +9,11 @@
 #include <components/rtx/scene/residentrows.hpp>
 #include <components/rtx/scene/restqueue.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Row = RowIndex<struct TestResidents>;
 
-struct Resident
-{
+struct Resident {
     std::int32_t mValue = 0;
     bool mStands = false;
     RestPlace<Row> mRest{};
@@ -24,8 +21,7 @@ struct Resident
 
 /// A table that hands its rows' protected half to the test, as a table's own take, drop and release call
 /// it.
-struct Residents : ResidentRows<Resident, Row>
-{
+struct Residents : ResidentRows<Resident, Row> {
     using ResidentRows::dropRow;
     using ResidentRows::freeRow;
     using ResidentRows::holdRow;

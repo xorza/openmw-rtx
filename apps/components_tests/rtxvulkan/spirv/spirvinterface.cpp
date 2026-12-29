@@ -32,10 +32,8 @@
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 ModuleInterface interfaceOf(const char* module, const char* directory = OPENMW_RTX_SHADER_DIR) {
     return readInterface(readSpirv(std::filesystem::path(directory) / module));
 }
@@ -318,8 +316,7 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
     EXPECT_EQ(filterAt(2, 2), 6144u) << "16·16·24";
     EXPECT_EQ(filterAt(2, 3), 8192u) << "16·16·32";
 
-    struct Most
-    {
+    struct Most {
         const char* mModule;
         std::uint64_t mBytes;
     };
@@ -342,8 +339,7 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
 /// long as a constant of three and itself come to by `op`, six by a sum and nine by a product, four bytes
 /// each; and by a division, which `workedOut` does not know, no answer.
 TEST(RtxSpirvInterfaceTest, sharedMemoryOfALengthNotKnownHasNoCount) {
-    enum : std::uint32_t
-    {
+    enum : std::uint32_t {
         Uint = 1,
         Three,
         Length,
@@ -401,8 +397,7 @@ TEST(RtxSpirvInterfaceTest, theWidestWorkgroupAndTheMostSharedMemoryAreTheDevice
 TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
     constexpr std::array sStoredUndeclared{ TONE_DEEP_FORMAT };
 
-    struct Spelled
-    {
+    struct Spelled {
         spv::ImageFormat mSpirv;
         Shaders::StorageFormat mStorage;
     };
@@ -614,8 +609,7 @@ TEST(RtxSpirvInterfaceTest, inputsThePushBlocksEndAndTheSpecializationConstantsR
 /// row-major, its three rows of two end at 24 + 2·16 + 2·4 = 64, and the block at 80. A `mat3x2` is the same
 /// two the other way round.
 TEST(RtxSpirvInterfaceTest, aPushBlocksEndIsItsLastByteThroughStructuresArraysAndMatrices) {
-    enum : std::uint32_t
-    {
+    enum : std::uint32_t {
         Float = 1,
         Uint,
         Vec2,
@@ -698,8 +692,7 @@ TEST(RtxSpirvInterfaceTest, aBlockNestedPastItsDeepestOrRoundACycleIsRefused) {
 /// where C++ has padding, and one at sixteen where C++ has the next member; an array of it strided by twelve
 /// is short of C++'s stride, and one strided by sixteen is C++'s.
 TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused) {
-    enum : std::uint32_t
-    {
+    enum : std::uint32_t {
         Float = 1,
         Uint,
         Uint64,
@@ -744,8 +737,7 @@ TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused) {
 /// at 4 + 4, at member 2 it is refused, where the decoration was kept and read by nobody, and so is a
 /// member of an id that is no structure.
 TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreRefused) {
-    enum : std::uint32_t
-    {
+    enum : std::uint32_t {
         Float = 1,
         Uint,
         Block,

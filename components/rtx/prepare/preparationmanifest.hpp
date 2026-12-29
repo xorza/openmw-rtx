@@ -17,8 +17,7 @@
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class FileStamps;
 
 /// What the preparations read, model by model: the files each model's walk read and a digest of
@@ -41,12 +40,10 @@ class FileStamps;
 /// model that asked first. Each key held once, as the names are.
 ///
 /// No lock: its owner's, which lets every thread ask while none files (`ContentPreparation`).
-class PreparationManifest
-{
+class PreparationManifest {
 public:
     /// One model's files and the digest of their stamps, as a walk hands them over.
-    struct Entry
-    {
+    struct Entry {
         std::uint64_t mDigest = 0;
         std::vector<std::string> mFiles;
 
@@ -106,8 +103,7 @@ public:
 private:
     /// What an entry holds beside its digest and its day: its files' run in `mFiles` and its keys' run in
     /// `mKeyRuns`.
-    struct Runs
-    {
+    struct Runs {
         std::uint32_t mFirst = 0;
         std::uint32_t mCount = 0;
         std::uint32_t mKeysFirst = 0;

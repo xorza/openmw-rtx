@@ -28,8 +28,7 @@
 #include "loadcell.hpp"
 #include "readerscache.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 ESM_Context ESMReader::getContext() {
     // Update the file position before returning

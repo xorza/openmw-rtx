@@ -23,18 +23,15 @@
 #include "navmeshrendermode.hpp"
 #include "windowmode.hpp"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace Settings
-{
+namespace Settings {
 ///
 /// \brief Settings management (can change during runtime)
 ///
-class Manager
-{
+class Manager {
 public:
     static CategorySettingValueMap mDefaultSettings;
     static CategorySettingValueMap mUserSettings;

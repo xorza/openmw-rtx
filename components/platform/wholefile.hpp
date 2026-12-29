@@ -20,11 +20,9 @@
 /// over it, as Go's `renameio`, LLVM's `writeToOutput` and Chromium's `ImportantFileWriter` write, so a
 /// reader, a crash or a full disk finds the old file or the new one and never a part. What a file is
 /// appended to is `AppendFile`'s.
-namespace Platform
-{
+namespace Platform {
 /// What a caller can tell apart of a read or a write that failed.
-enum class IoFailure : std::uint8_t
-{
+enum class IoFailure : std::uint8_t {
     /// The file, or a folder on its path, is not there.
     NotFound,
 
@@ -46,15 +44,13 @@ enum class IoFailure : std::uint8_t
 };
 
 /// A failed read or write: its case, and the system's own error for a log.
-struct IoError
-{
+struct IoError {
     IoFailure mFailure = IoFailure::Other;
     std::error_code mCode;
 };
 
 /// How far a written file is taken before `writeWhole` answers.
-enum class Durability : std::uint8_t
-{
+enum class Durability : std::uint8_t {
     /// Whole or not at all to every reader; a power loss may still leave the old file, or a
     /// new name on a body the disk never received, which a format with its own digest finds.
     /// For a cache: thousands of entries a load would each wait on the disk.
@@ -77,8 +73,7 @@ inline constexpr std::string_view sPartialSuffix = ".partial";
 inline constexpr std::chrono::hours sPartialStaleAfter{ 24 };
 
 /// What a folder's entry is to `writeWhole`'s temporaries.
-enum class Partial : std::uint8_t
-{
+enum class Partial : std::uint8_t {
     /// No temporary: the owner's own file.
     None,
 

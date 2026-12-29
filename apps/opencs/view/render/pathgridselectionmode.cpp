@@ -15,13 +15,11 @@
 #include "tagbase.hpp"
 #include "worldspacewidget.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 PathgridSelectionMode::PathgridSelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget)
     : SelectionMode(parent, worldspaceWidget, Mask_Pathgrid) {
     mRemoveSelectedNodes = new QAction("Remove selected nodes", this);

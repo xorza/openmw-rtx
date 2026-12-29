@@ -8,8 +8,7 @@
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 
-namespace
-{
+namespace {
 void settingsManager(benchmark::State& state) {
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(Settings::Manager::getFloat("sky blending start", "Fog"));

@@ -3,12 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Who wants a row, most protected first**: what a hold on a scene's row states, and what residency plans by.
 /// A row's tier is the best tier any hold on it states (`HeldRows::getTier`).
-enum class HoldTier : std::uint8_t
-{
+enum class HoldTier : std::uint8_t {
     /// A picture's scene, the sky's sheets, a holder that reads the texture itself.
     Forced,
 

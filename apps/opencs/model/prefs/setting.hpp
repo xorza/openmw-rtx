@@ -17,16 +17,13 @@ class QMutex;
 class QGridLayout;
 class QLabel;
 
-namespace CSMPrefs
-{
-struct SettingWidgets
-{
+namespace CSMPrefs {
+struct SettingWidgets {
     QLabel* mLabel;
     QWidget* mInput;
 };
 
-class Setting : public QObject
-{
+class Setting : public QObject {
     Q_OBJECT
 
     Category* mParent;
@@ -88,8 +85,7 @@ public:
 };
 
 template <class T>
-class TypedSetting : public Setting
-{
+class TypedSetting : public Setting {
 public:
     using Setting::Setting;
 

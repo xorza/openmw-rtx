@@ -12,11 +12,9 @@
 #include "niffile.hpp"
 #include "nifstream.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
-enum InterpolationType
-{
+enum InterpolationType {
     InterpolationType_Unknown = 0,
     InterpolationType_Linear = 1,
     InterpolationType_Quadratic = 2,
@@ -26,16 +24,14 @@ enum InterpolationType
 };
 
 template <typename T>
-struct KeyT
-{
+struct KeyT {
     T mValue;
     T mInTan; // Only for Quadratic interpolation, and never for QuaternionKeyList
     T mOutTan; // Only for Quadratic interpolation, and never for QuaternionKeyList
 };
 
 template <typename T>
-struct TCBKey
-{
+struct TCBKey {
     float mTime{};
     T mValue{};
     T mInTan{};
@@ -47,8 +43,7 @@ struct TCBKey
 };
 
 template <typename T, T (NIFStream::*getValue)()>
-struct KeyMapT
-{
+struct KeyMapT {
     // This is theoretically a "flat map" sorted by time
     using MapType = std::vector<std::pair<float, KeyT<T>>>;
 

@@ -21,8 +21,7 @@
 #include "mask.hpp"
 #include "tagbase.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 struct WorldspaceHitResult;
 }
 

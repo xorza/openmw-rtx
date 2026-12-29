@@ -7,11 +7,9 @@
 
 #include <components/misc/cstringview.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// What the renderer says of its own speed in the window's title, a second at a time.
-class FrameTimer
-{
+class FrameTimer {
 public:
     /// Adds one frame's whole time to the second being counted. @return whether that second has
     /// run out, which is when the title is written again.

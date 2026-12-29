@@ -23,8 +23,7 @@
 #include "tooltips.hpp"
 #include "widgets.hpp"
 
-namespace
-{
+namespace {
 
 std::int32_t getProfit(const MWWorld::Ptr& actor) {
     const ESM::RefId& script = actor.getClass().getScript(actor);
@@ -36,8 +35,7 @@ std::int32_t getProfit(const MWWorld::Ptr& actor) {
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 CompanionWindow::CompanionWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer, MessageBoxManager* manager)
     : WindowBase("openmw_companion_window.layout")

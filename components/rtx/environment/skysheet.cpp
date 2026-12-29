@@ -8,8 +8,7 @@
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ReadingHold takeSkySheet(
     SceneDesc& scene,
     const VFS::Path::NormalizedView path,

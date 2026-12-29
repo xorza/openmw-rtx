@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 template <Misc::SameAsWithoutCvref<CellId::CellIndex> T>
@@ -32,10 +31,8 @@ void CellId::save(ESMWriter& esm) const {
     }
 }
 
-namespace
-{
-struct VisitCellRefId
-{
+namespace {
+struct VisitCellRefId {
     CellId operator()(const ESM::EmptyRefId) {
         CellId out;
         out.mPaged = true;

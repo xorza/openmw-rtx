@@ -6,11 +6,9 @@
 
 #include "uniquehold.hpp"
 
-namespace Platform
-{
+namespace Platform {
 /// What ending a held process came to.
-enum class ProcessEnd : std::uint8_t
-{
+enum class ProcessEnd : std::uint8_t {
     Ended,
 
     /// The process was gone before it was ended.
@@ -29,8 +27,7 @@ enum class ProcessEnd : std::uint8_t
 /// polkit tell a process from the next to take its id: below 5.3, which the release's AlmaLinux 8 floor runs. A
 /// wait then polls, and an end checks the start time before it signals, a window of microseconds a reused id
 /// would have to fall into.
-class ProcessHold
-{
+class ProcessHold {
 public:
     /// Holds the process `id`, or nothing where it is gone or the system refused.
     explicit ProcessHold(std::uint32_t id);
@@ -64,8 +61,7 @@ private:
 
     ProcessHold() = default;
 
-    struct Closing
-    {
+    struct Closing {
         using Handle = std::intptr_t;
         static constexpr Handle sNone = -1;
         static void close(Handle hold) noexcept;
@@ -73,8 +69,7 @@ private:
 
     /// When the process started, in the kernel's clock ticks after the boot: what Linux holds it by, with its
     /// id, where it opens no pidfd.
-    struct StartTicks
-    {
+    struct StartTicks {
         std::uint64_t mTicks = 0;
     };
 

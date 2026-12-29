@@ -12,8 +12,7 @@
 
 class QUndoStack;
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 void GlobalCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     auto* table = static_cast<CSMWorld::IdTable*>(getData().getTableModel(getCollectionId()));
 

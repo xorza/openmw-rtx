@@ -4,13 +4,11 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 class MessageBoxManager;
 
-class SoulgemDialog
-{
+class SoulgemDialog {
 public:
     explicit SoulgemDialog(MessageBoxManager* manager)
         : mManager(manager) {}

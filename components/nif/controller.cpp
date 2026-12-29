@@ -9,10 +9,8 @@
 #include "particle.hpp" // IWYU pragma: keep: the records whole, which the record pointers' templates read
 #include "texture.hpp" // IWYU pragma: keep: the records whole, which the record pointers' templates read
 
-namespace Nif
-{
-namespace
-{
+namespace Nif {
+namespace {
 void readSkinnedShapeGroup(NIFStream& stream, std::vector<NiBoneLODController::SkinInfo>& value) {
     stream.readVectorOfRecords<std::uint32_t>(value);
 }

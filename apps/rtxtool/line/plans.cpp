@@ -34,10 +34,8 @@
 
 #include "harnessfolder.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The sky the line names for every place it stages: `stopFor` is the rule it feeds.
 PlaceSky skyGiven(const ToolLine::Sky& sky, const Framed& framed) {
     return PlaceSky{

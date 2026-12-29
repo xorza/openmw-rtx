@@ -7,11 +7,9 @@
 #include <osg/NodeVisitor>
 #include <osgAnimation/RigGeometry>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// @brief Custom RigGeometry-class for osgAnimation-formats (collada)
-class OsgaRigGeometry : public osgAnimation::RigGeometry
-{
+class OsgaRigGeometry : public osgAnimation::RigGeometry {
 public:
     OsgaRigGeometry();
 
@@ -31,8 +29,7 @@ public:
 
 /// @brief OpenMW-compatible double buffered static datavariance version of osgAnimation::RigGeometry
 /// This class is based on osgAnimation::RigGeometry and SceneUtil::RigGeometry
-class RigGeometryHolder : public osg::Drawable
-{
+class RigGeometryHolder : public osg::Drawable {
 public:
     RigGeometryHolder();
 

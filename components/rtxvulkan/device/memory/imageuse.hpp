@@ -4,13 +4,11 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One side of an image barrier: the layout an image is in, and the stage and access that last
 /// touched it or will next. A transition names two of these rather than seven flags, and the
 /// pairs a pass reaches for are named once below.
-struct ImageUse
-{
+struct ImageUse {
     VkImageLayout mLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkPipelineStageFlags2 mStage = VK_PIPELINE_STAGE_2_NONE;
     VkAccessFlags2 mAccess = VK_ACCESS_2_NONE;
@@ -21,14 +19,12 @@ struct ImageUse
 /// One side of a buffer barrier, or of a memory barrier over everything: the stage and access
 /// that last touched it or will next. `Buffer::describeBarrier` takes two, as `Image`'s takes
 /// two `ImageUse`s, and `memoryBarrier` takes two over no resource in particular.
-struct BufferUse
-{
+struct BufferUse {
     VkPipelineStageFlags2 mStage = VK_PIPELINE_STAGE_2_NONE;
     VkAccessFlags2 mAccess = VK_ACCESS_2_NONE;
 };
 
-namespace Use
-{
+namespace Use {
 /// Nothing before this that the image keeps: the first write into a fresh image, or a discard at
 /// the start of a frame, which throws its contents away.
 ///

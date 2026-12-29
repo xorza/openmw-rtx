@@ -3,8 +3,7 @@
 #include <cassert>
 #include <chrono>
 
-namespace MWRender
-{
+namespace MWRender {
 void FramesAside::openLoop(const TimePoint now) {
     if (mLoopOpened.has_value() && !mLoopDrew) {
         mLoopsHidden += now - *mLoopOpened;

@@ -4,8 +4,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 FailedAction::FailedAction(std::string_view msg, const Ptr& target)
     : Action(false, target)
     , mMessage(msg) {}

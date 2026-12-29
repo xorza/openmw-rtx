@@ -25,14 +25,12 @@
 #include "longestkept.hpp"
 #include "residencymost.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How many cell boundaries a route crossed, and what the frames that crossed them cost: a count and totals,
 /// since a run of six hundred frames crosses a couple of dozen and percentiles over that say nothing; the worst
 /// one is the frame a player feels. The whole cost is in the `Timing::Frame` row too, as a crossing is the frame
 /// that dropped, and goes in whole because the game gives no split: the ring arrives on the loading threads.
-struct Crossings
-{
+struct Crossings {
     std::uint32_t mCount = 0;
 
     /// How many of those could not be appended to and cost a full build: the most useful number a route
@@ -55,8 +53,7 @@ struct Crossings
 
 /// One frame of a run, kept for the report because it was among the worst: how long it took,
 /// how many meshes its upload built structures for, and where the time went.
-struct WorstFrame
-{
+struct WorstFrame {
     std::uint32_t mArrivedMeshes = 0;
 
     /// Where the time went, `Timing::Frame` the whole of it.
@@ -68,8 +65,7 @@ struct WorstFrame
 /// The frames whose upload extended the scene — a cell handed over, an actor entering with a mesh nobody wore —
 /// and what they cost beside the rest, with the worst frames of the run whatever they carried. Says whether the
 /// tail is the arrivals': a structure built on the frame's own queue is paid by the frame that needed it.
-struct Arrivals
-{
+struct Arrivals {
     /// Frames whose upload extended or rebuilt the scene, and the meshes they brought.
     std::uint32_t mFrames = 0;
     std::uint32_t mMeshes = 0;
@@ -90,8 +86,7 @@ struct Arrivals
 /// least and the mean, because the figure is one or two: a place that stands still holds the
 /// same number on every frame, and a route that drained the ring for an arrival holds one on
 /// that frame and two on the rest.
-struct Overlap
-{
+struct Overlap {
     std::uint32_t mLeast = 0;
     std::uint32_t mFrames = 0;
     double mSum = 0.0;
@@ -108,8 +103,7 @@ struct Overlap
 /// What the hold's own clock said on each frame of a run that held — `FrameResult::mHeldMs`.
 /// The shortest and the longest, because the question is whether every frame held for as long
 /// as asked, and the longest is where a stall inside the loop shows.
-struct HoldTimes
-{
+struct HoldTimes {
     double mShortestMs = 0.0;
     double mLongestMs = 0.0;
     std::uint32_t mFrames = 0;
@@ -127,8 +121,7 @@ struct HoldTimes
 
 /// What the game holds beside the renderer at a place's end: its cell stores loaded and preloaded, which none is
 /// let go of once loaded.
-struct GameHeld
-{
+struct GameHeld {
     std::uint32_t mLoadedCells = 0;
     std::uint32_t mPreloadedCells = 0;
 };
@@ -136,8 +129,7 @@ struct GameHeld
 /// What the process held of the system's memory as a place ended, and what of it the heap's allocator held, where
 /// it says: on a machine short of memory what it holds the system takes from everything else, and the heap's free
 /// share says whether it is data or what the allocator kept of what was freed.
-struct HostMemory
-{
+struct HostMemory {
     Platform::Process::MemoryHeld mMemory{};
     std::optional<Platform::HeapHeld> mHeap{};
 };
@@ -145,15 +137,13 @@ struct HostMemory
 /// What the machine had of memory as a place ended, each nothing where the system does not say: what it left the
 /// process at the caches' last tick, the figure their budget was derived from (`Resource::MemoryArbiter`), and the
 /// files' pages it held (`Platform::fileCache`), which a place's reads from storage are read beside.
-struct MachineMemory
-{
+struct MachineMemory {
     std::optional<std::uint64_t> mAvailable{};
     std::optional<std::uint64_t> mFileCache{};
 };
 
 /// **What stood as a place ended**, the figures read together: levels, which the place before's say nothing of.
-struct PlaceHeld
-{
+struct PlaceHeld {
     Rtx::SceneStats mScene;
 
     /// What the device gave up for that scene, per heap. A place and not a run: allocators reserve a
@@ -177,8 +167,7 @@ struct PlaceHeld
 };
 
 /// **The most a place came to between its beginning and its end**, which a reading at its end misses.
-struct PlacePeak
-{
+struct PlacePeak {
     /// Over every frame of the place, its wait among them.
     ResidencyMost mResidency;
 
@@ -188,8 +177,7 @@ struct PlacePeak
 };
 
 /// What one place came to.
-struct BenchPlace
-{
+struct BenchPlace {
     std::string mView;
     std::string mCell;
     std::string mNote;

@@ -7,37 +7,31 @@
 
 #include "guirendermanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Camera;
 class RenderInfo;
 class StateSet;
 } // namespace osg
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 class Drawable;
 class OSGTexture;
 
-class RenderManager : public GuiRenderManager, public MyGUI::IRenderTarget
-{
+class RenderManager : public GuiRenderManager, public MyGUI::IRenderTarget {
     osg::ref_ptr<osgViewer::Viewer> mViewer;
     osg::ref_ptr<osg::Group> mSceneRoot;
     osg::ref_ptr<Drawable> mDrawable;

@@ -1,9 +1,7 @@
 #pragma once
 
-namespace CSVRender
-{
-enum DragMode
-{
+namespace CSVRender {
+enum DragMode {
     DragMode_None,
     DragMode_Move,
     DragMode_Rotate,

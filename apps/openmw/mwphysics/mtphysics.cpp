@@ -34,10 +34,8 @@
 #include "physicssystem.hpp"
 #include "projectile.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 template <class Mutex>
 std::optional<std::unique_lock<Mutex>> makeExclusiveLock(Mutex& mutex, LockingPolicy lockingPolicy) {
     if (lockingPolicy == LockingPolicy::NoLocks) {
@@ -48,8 +46,7 @@ std::optional<std::unique_lock<Mutex>> makeExclusiveLock(Mutex& mutex, LockingPo
 
 /// @brief A scoped lock that is either exclusive or inexistent depending on configuration
 template <class Mutex>
-class MaybeExclusiveLock
-{
+class MaybeExclusiveLock {
 public:
     /// @param mutex a mutex
     /// @param threadCount decide wether the excluse lock will be taken
@@ -70,8 +67,7 @@ std::optional<std::shared_lock<Mutex>> makeSharedLock(Mutex& mutex, LockingPolic
 
 /// @brief A scoped lock that is either shared or inexistent depending on configuration
 template <class Mutex>
-class MaybeSharedLock
-{
+class MaybeSharedLock {
 public:
     /// @param mutex a shared mutex
     /// @param threadCount decide wether the shared lock will be taken
@@ -104,8 +100,7 @@ std::variant<std::monostate, std::unique_lock<Mutex>, std::shared_lock<Mutex>> m
 
 /// @brief A scoped lock that is either shared, exclusive or inexistent depending on configuration
 template <class Mutex>
-class MaybeLock
-{
+class MaybeLock {
 public:
     /// @param mutex a shared mutex
     /// @param threadCount decide wether the lock will be shared, exclusive or inexistent
@@ -118,10 +113,8 @@ private:
 } // namespace
 } // namespace MWPhysics
 
-namespace
-{
-struct AnyHitRayResultCallback final : btCollisionWorld::RayResultCallback
-{
+namespace {
+struct AnyHitRayResultCallback final : btCollisionWorld::RayResultCallback {
     btScalar addSingleResult(btCollisionWorld::LocalRayResult& result, bool /*normalInWorldSpace*/) override {
         m_collisionObject = result.m_collisionObject;
         // A zero fraction tells Bullet to stop the ray at the first blocker.
@@ -142,11 +135,9 @@ using LockedActorSimulation
 using LockedProjectileSimulation
     = std::pair<std::shared_ptr<MWPhysics::Projectile>, std::reference_wrapper<MWPhysics::ProjectileFrameData>>;
 
-namespace Visitors
-{
+namespace Visitors {
 template <class Impl, template <class> class Lock>
-struct WithLockedPtr
-{
+struct WithLockedPtr {
     const Impl& mImpl;
     std::shared_mutex& mCollisionWorldMutex;
     const MWPhysics::LockingPolicy mLockingPolicy;
@@ -166,8 +157,7 @@ struct WithLockedPtr
     }
 };
 
-struct InitPosition
-{
+struct InitPosition {
     const btCollisionWorld* mCollisionWorld;
 
     void operator()(MWPhysics::ActorSimulation& sim) const {
@@ -196,8 +186,7 @@ struct InitPosition
     void operator()(MWPhysics::ProjectileSimulation& /*sim*/) const {}
 };
 
-struct PreStep
-{
+struct PreStep {
     btCollisionWorld* mCollisionWorld;
 
     void operator()(const LockedActorSimulation& sim) const {
@@ -207,8 +196,7 @@ struct PreStep
     void operator()(const LockedProjectileSimulation& /*sim*/) const {}
 };
 
-struct UpdatePosition
-{
+struct UpdatePosition {
     btCollisionWorld* mCollisionWorld;
 
     void operator()(const LockedActorSimulation& sim) const {
@@ -230,8 +218,7 @@ struct UpdatePosition
     }
 };
 
-struct Move
-{
+struct Move {
     const float mPhysicsDt;
     const btCollisionWorld* mCollisionWorld;
     const MWPhysics::WorldFrameData& mWorldFrameData;
@@ -247,8 +234,7 @@ struct Move
     }
 };
 
-struct Sync
-{
+struct Sync {
     const bool mAdvanceSimulation;
     const float mTimeAccum;
     const float mPhysicsDt;
@@ -309,10 +295,8 @@ struct Sync
 } // namespace Visitors
 } // namespace
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 std::uint32_t getMaxBulletSupportedThreads() {
     auto broad = std::make_unique<btDbvtBroadphase>();
     assert(BT_MAX_THREAD_COUNT > 0);
@@ -349,8 +333,7 @@ std::uint32_t getNumThreads(LockingPolicy lockingPolicy) {
 }
 } // namespace
 
-class PhysicsTaskScheduler::WorkersSync
-{
+class PhysicsTaskScheduler::WorkersSync {
 public:
     void waitForWorkers() {
         std::unique_lock lock(mWorkersDoneMutex);

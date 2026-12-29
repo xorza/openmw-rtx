@@ -37,16 +37,13 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Tree
-{
+struct Tree {
     // SpeedTree parameters, TES4/FO3/FNV only
-    struct Data
-    {
+    struct Data {
         float mLeafCurvature;
         float mMinLeafAngle;
         float mMaxLeafAngle;

@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 
 /// Central European and Eastern European languages that use Latin script,
 /// such as Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, Croatian,

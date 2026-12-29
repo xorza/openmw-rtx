@@ -12,10 +12,8 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 VkDescriptorSetLayoutBinding declared(std::uint32_t binding, VkDescriptorType type, std::uint32_t count = 1) {
     return VkDescriptorSetLayoutBinding{ .binding = binding,
         .descriptorType = type,

@@ -11,8 +11,7 @@
 
 #include "store.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 void GroundcoverStore::init(
     const Store<ESM::Static>& statics,
     const Files::Collections& fileCollections,

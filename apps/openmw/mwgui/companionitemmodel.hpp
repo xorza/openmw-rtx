@@ -4,13 +4,11 @@
 
 #include "inventoryitemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 /// @brief The companion item model keeps track of the companion's profit by
 /// monitoring which items are being added to and removed from the model.
-class CompanionItemModel : public InventoryItemModel
-{
+class CompanionItemModel : public InventoryItemModel {
 public:
     explicit CompanionItemModel(const MWWorld::Ptr& actor);
 

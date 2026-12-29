@@ -10,8 +10,7 @@
 #include "riggeometry.hpp"
 #include "riggeometryosgaextension.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 CopyOp::CopyOp() {
     setCopyFlags(

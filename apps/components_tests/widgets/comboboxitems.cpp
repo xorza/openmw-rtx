@@ -13,10 +13,8 @@
 #include <components/vfs/pathutil.hpp>
 #include <components/widgets/comboboxitems.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 MyGUI::ComboBox& makeComboBox(const std::vector<std::string>& items) {
     auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::ComboBox>(
         "TestComboBox", MyGUI::IntCoord(10, 10, 100, 26), MyGUI::Align::Default, "Windows"

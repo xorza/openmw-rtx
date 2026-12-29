@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void BaseProjectileState::save(ESMWriter& esm) const {
     esm.writeHNRefId("ID__", mId);

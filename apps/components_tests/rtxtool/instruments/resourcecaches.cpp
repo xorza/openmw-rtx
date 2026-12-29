@@ -5,10 +5,8 @@
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <components/detournavigator/stats.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **Each cache says what it loaded, how much of that again, of how many asks, and how many waited**, in
 /// the order given, then the navigator's tiles what they found, what the store answered and what it was
 /// handed, and what they hold and keep, then the budget; a run whose caches loaded nothing says so. And

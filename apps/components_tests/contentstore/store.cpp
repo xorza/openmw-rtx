@@ -27,10 +27,8 @@
 #include <components/misc/hashstate.hpp>
 #include <components/testing/util.hpp>
 
-namespace ContentStore
-{
-namespace
-{
+namespace ContentStore {
+namespace {
 /// An owner's three kinds, two facts and a shape, as the ray tracer's store holds its own, and the version
 /// each stands at: 3, 7 and 1.
 constexpr std::uint32_t sFact = 0;
@@ -98,8 +96,7 @@ Misc::DigestWords digestOf(const std::span<const std::byte> bytes) {
 /// What an entry's file holds, written out by hand: the payload, a record a segment, its end and its digest,
 /// and the trailer, the magic "RTXC" read as a little-endian word, the format, the kind, the version, the
 /// key, the table's digest, the payload's length, the count of segments and a word of nought.
-struct EntryFile
-{
+struct EntryFile {
     std::uint32_t mFormat = Store::sEntryFormat;
     std::uint32_t mKind = 0;
     std::uint32_t mVersion = 0;
@@ -111,8 +108,7 @@ struct EntryFile
 };
 
 std::vector<char> bytesOf(const EntryFile& entry) {
-    struct Record
-    {
+    struct Record {
         std::uint64_t mEnd;
         Misc::DigestWords mDigest;
     };
@@ -130,8 +126,7 @@ std::vector<char> bytesOf(const EntryFile& entry) {
         start = end;
     }
 
-    struct Trailer
-    {
+    struct Trailer {
         std::uint32_t mMagic;
         std::uint32_t mFormat;
         std::uint32_t mKind;
@@ -242,8 +237,7 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
 /// nothing and refuses nothing: a file as long as a trailer is held, whatever a fault did to it,
 /// and the read that reaches it finds the fault.
 TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
-    struct Fault
-    {
+    struct Fault {
         const char* mName;
         std::function<void(std::vector<char>&)> mSpoil;
     };
@@ -989,8 +983,7 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
     const Misc::ByteBuffer mean = payloadOf(40, 2);
     const Misc::ByteBuffer olderMean = payloadOf(48, 3);
 
-    struct Marked
-    {
+    struct Marked {
         const char* mName = "";
         std::optional<std::vector<char>> mMarker;
     };

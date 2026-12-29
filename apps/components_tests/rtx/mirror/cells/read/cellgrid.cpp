@@ -10,10 +10,8 @@
 
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Morrowind's cell width and an ESM4 worldspace's, which every rule below holds for alike.
 constexpr float sCellSizes[] = { 8192.0f, 4096.0f };
 

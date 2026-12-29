@@ -5,13 +5,11 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One thing the ring may stand in the top level: what it is, where, and the slot it holds
 /// while it stands. The one shape a static and a cell's ground share, so one call stands
 /// either and one call drops it.
-struct Stood
-{
+struct Stood {
     MeshIndex mMesh = sNoRow;
     MaterialIndex mMaterial = sNoRow;
     WorldTransform mTransform;

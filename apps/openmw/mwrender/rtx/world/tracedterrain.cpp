@@ -37,13 +37,10 @@
 #include <components/terrain/storage.hpp>
 #include <components/terrain/view.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A predicted band's hold: its slot, emptied as upstream resets the view and given back as it lets go.
-class BandView final : public Terrain::View
-{
+class BandView final : public Terrain::View {
 public:
     explicit BandView(Rtx::PredictedBands& bands)
         : mBands(bands)
@@ -71,8 +68,7 @@ private:
 /// upstream's quad tree is, the scene's sphere would take the whole island in and the traced map,
 /// whose eye is at the top of that sphere, would meet its ground from 200,000 units up, where a hit's
 /// position has a sixty-fourth of a unit to say where a road's edge is.
-class DistantAnswer final : public osg::Node
-{
+class DistantAnswer final : public osg::Node {
 public:
     using Answer = void (TracedTerrain::*)(osgUtil::IntersectionVisitor&, osgUtil::LineSegmentIntersector&);
 
@@ -354,8 +350,7 @@ void TracedTerrain::unloadCell(const std::int32_t x, const std::int32_t y) {
 /// drawable before it intersects one (`Renderer::poseForIntersection`), which writes the drawable's own
 /// arrays, and a template's are read by the ring's reader threads as it does. A static is meant to stand
 /// as authored, which its source is.
-class TracedTerrain::StandingPart final : public osg::Node
-{
+class TracedTerrain::StandingPart final : public osg::Node {
 public:
     void show(const osg::Drawable& drawable) {
         osg::ref_ptr<const osg::Geometry> source;

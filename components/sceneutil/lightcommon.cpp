@@ -6,8 +6,7 @@
 
 #include "util.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 LightCommon::LightCommon(const ESM::Light& light)
     : mFlicker(light.mData.mFlags & ESM::Light::Flicker)
     , mFlickerSlow(light.mData.mFlags & ESM::Light::FlickerSlow)

@@ -5,18 +5,15 @@
 #include <QApplication>
 #include <QEvent>
 
-namespace Platform
-{
+namespace Platform {
 /// What a program looks like: the system's, which on Windows follows its dark mode, or the fork's
 /// own (`Graphite::apply`), the same on every system.
-enum class Look
-{
+enum class Look {
     System,
     Graphite,
 };
 
-class Application : public QApplication
-{
+class Application : public QApplication {
     Q_OBJECT
 
 public:

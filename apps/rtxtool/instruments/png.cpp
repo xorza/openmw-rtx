@@ -26,10 +26,8 @@
 
 #include "reportfile.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 void appendBigEndian(std::string& bytes, const std::uint32_t value) {
     for (std::int32_t shift = 24; shift >= 0; shift -= 8) {
         bytes += static_cast<char>((value >> shift) & 0xffu);

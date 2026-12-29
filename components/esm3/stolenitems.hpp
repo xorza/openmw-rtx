@@ -6,14 +6,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
-struct StolenItems
-{
+struct StolenItems {
     using StolenItemsMap = std::map<ESM::RefId, std::map<std::pair<ESM::RefId, bool>, std::int32_t>>;
     StolenItemsMap mStolenItems;
 

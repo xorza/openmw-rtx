@@ -34,8 +34,7 @@
 #include "crashpadmonitorsystem.hpp"
 #include "crashsummary.hpp"
 
-namespace Crash::Monitor
-{
+namespace Crash::Monitor {
 std::optional<std::uint32_t> exitCode(const Platform::ProcessHold&) {
     return std::nullopt;
 }
@@ -63,13 +62,11 @@ bool readWhole(
     return use(snapshot);
 }
 
-namespace
-{
+namespace {
 /// **Crashpad's handler with a hand on its dumps**: each crash's takes the lock a hang's dump
 /// takes, so the two never read the game through ptrace at once, which one of them would
 /// fail; and one whose dump failed is said.
-class HeldHandler final : public crashpad::ExceptionHandlerServer::Delegate
-{
+class HeldHandler final : public crashpad::ExceptionHandlerServer::Delegate {
 public:
     HeldHandler(crashpad::ExceptionHandlerServer::Delegate& handler, const HandlerParts& parts)
         : mHandler(handler)

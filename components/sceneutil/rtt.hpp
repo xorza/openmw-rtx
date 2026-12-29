@@ -6,19 +6,16 @@
 
 #include <osg/Node>
 
-namespace osg
-{
+namespace osg {
 class Texture2D;
 class Texture2DArray;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class CullVisitor;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// @brief Implements per-view RTT operations.
 /// @par With a naive RTT implementation, subsequent views of multiple views will overwrite the results of the
 /// previous views, leading to
@@ -36,10 +33,8 @@ namespace SceneUtil
 /// a default buffer. The default color buffer has an internal format of GL_RGB.
 ///     The default depth buffer has internal format GL_DEPTH_COMPONENT24, source format GL_DEPTH_COMPONENT, and
 ///     source type GL_UNSIGNED_INT. Default wrap is CLAMP_TO_EDGE and filter LINEAR.
-class RTTNode : public osg::Node
-{
-    struct ViewDependentData
-    {
+class RTTNode : public osg::Node {
+    struct ViewDependentData {
         osg::ref_ptr<osg::Camera> mCamera;
         osg::ref_ptr<osg::Texture> mColorTexture;
         osg::ref_ptr<osg::Texture> mDepthTexture;
@@ -49,8 +44,7 @@ class RTTNode : public osg::Node
     using ViewDependentDataMap = std::map<osgUtil::CullVisitor*, std::shared_ptr<ViewDependentData>>;
 
 public:
-    enum class StereoAwareness
-    {
+    enum class StereoAwareness {
         Unaware, //! RTT does not vary by view. A single RTT context is created
         Aware, //! RTT varies by view. One RTT context per view is created. Textures are automatically created as
                //! arrays if multiview is enabled.

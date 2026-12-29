@@ -61,10 +61,8 @@
 #include "water.hpp"
 #include "waterawaretransparentbin.hpp"
 
-namespace
-{
-class HUDCullCallback : public SceneUtil::NodeCallback<HUDCullCallback, osg::Camera*, osgUtil::CullVisitor*>
-{
+namespace {
+class HUDCullCallback : public SceneUtil::NodeCallback<HUDCullCallback, osg::Camera*, osgUtil::CullVisitor*> {
 public:
     void operator()(osg::Camera* camera, osgUtil::CullVisitor* cv) {
         osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
@@ -85,8 +83,7 @@ public:
     }
 };
 
-enum class Usage
-{
+enum class Usage {
     RENDER_BUFFER,
     TEXTURE,
 };
@@ -119,8 +116,7 @@ osg::FrameBufferAttachment createFrameBufferAttachmentFromTemplate(
 constexpr float DistortionRatio = 0.25;
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 PostProcessor::PostProcessor(
     RenderingManager& rendering,
     osgViewer::Viewer* viewer,

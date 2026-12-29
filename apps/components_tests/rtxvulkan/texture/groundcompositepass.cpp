@@ -43,22 +43,18 @@
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sExtent = Shaders::GROUND_COMPOSITE_EXTENT;
 
 /// The first level of each image a bake wrote, four bytes a texel as the image stores them:
 /// the albedo display-encoded, the gloss as it is. Empty for an image it was not asked for.
-struct Baked
-{
+struct Baked {
     std::vector<std::uint8_t> mAlbedo;
     std::vector<std::uint8_t> mGloss;
 };
 
-struct RtxGroundCompositePassTest : Testing::DeviceTest
-{
+struct RtxGroundCompositePassTest : Testing::DeviceTest {
     /// Bakes a chunk of two layers into the images `outputs` names, each stood as the array stands one, in one
     /// bake. The chunk: a solid red under the mip ladder, masked by a two-weight grid that ramps from all red
     /// at the first texel centre to all ladder at the second, with the ladder tiled `tiling` times across the

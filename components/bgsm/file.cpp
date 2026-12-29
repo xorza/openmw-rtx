@@ -6,8 +6,7 @@
 
 #include "stream.hpp"
 
-namespace Bgsm
-{
+namespace Bgsm {
 MaterialFilePtr parse(Files::IStreamPtr&& inputStream) {
     std::shared_ptr<Bgsm::MaterialFile> file;
     BGSMStream stream(std::move(inputStream));

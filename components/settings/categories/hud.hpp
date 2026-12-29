@@ -6,10 +6,8 @@
 
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct HUDCategory : WithIndex
-{
+namespace Settings {
+struct HUDCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mCrosshair{ mIndex, "HUD", "crosshair" };

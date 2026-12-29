@@ -6,23 +6,20 @@
 #include <vector>
 
 // NOLINTBEGIN(readability-identifier-naming)
-namespace boost
-{
+namespace boost {
 class any;
 }
 
 // NOLINTEND(readability-identifier-naming)
 
-namespace Fallback
-{
+namespace Fallback {
 
 bool isAllowedIntFallbackKey(std::string_view key);
 bool isAllowedFloatFallbackKey(std::string_view key);
 bool isAllowedNonNumericFallbackKey(std::string_view key);
 bool isAllowedUnusedFallbackKey(std::string_view key); // imported from Morrowind.ini but unused
 
-struct FallbackMap
-{
+struct FallbackMap {
     std::map<std::string, std::string> mMap;
 };
 

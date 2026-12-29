@@ -4,42 +4,35 @@
 #include <cstdint>
 #include <memory>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class NavMeshTileStore;
 struct Settings;
 struct AgentBounds;
 } // namespace DetourNavigator
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 }
 
-namespace NavMeshTool
-{
+namespace NavMeshTool {
 struct WorldspaceData;
 class NavMeshTileConsumer;
 
-struct GenerateAllNavMeshTilesOptions
-{
+struct GenerateAllNavMeshTilesOptions {
     bool mWriteBinaryLog;
     bool mCollectStats;
 };
 
-enum class Status
-{
+enum class Status {
     Ok,
     Cancelled,
 };
 
-struct GenerateTilesStats
-{
+struct GenerateTilesStats {
     std::int32_t mMaxPolyCountPerTile = 0;
 };
 
-struct GenerateTilesResult
-{
+struct GenerateTilesResult {
     Status mStatus{};
     std::size_t mProvided{};
 
@@ -50,8 +43,7 @@ struct GenerateTilesResult
     GenerateTilesStats mStats;
 };
 
-class NavMeshTilesGenerator
-{
+class NavMeshTilesGenerator {
 public:
     NavMeshTilesGenerator(
         const DetourNavigator::AgentBounds& agentBounds,

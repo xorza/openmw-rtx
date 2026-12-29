@@ -6,8 +6,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 
 enum SoundOutputModelFlags : std::uint8_t // NAM1

@@ -3,12 +3,10 @@
 #include <map>
 #include <string>
 
-namespace VFS
-{
+namespace VFS {
 class File;
 
-namespace Path
-{
+namespace Path {
 class Normalized;
 }
 

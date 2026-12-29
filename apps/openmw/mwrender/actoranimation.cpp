@@ -34,8 +34,7 @@
 #include "actorutil.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 ActorAnimation::ActorAnimation(
     const MWWorld::Ptr& ptr,

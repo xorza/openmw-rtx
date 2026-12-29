@@ -9,8 +9,7 @@
 #include "class.hpp"
 #include "inventorystore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionEquip::ActionEquip(const MWWorld::Ptr& object, bool force)
     : Action(false, object)
     , mForce(force) {}

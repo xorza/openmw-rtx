@@ -19,10 +19,8 @@
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How much longer than the frame before a slow frame takes to be a hitch: Unreal's
 /// `t.HitchVersusNonHitchRatio`, so a slow stretch is one hitch and not a hundred.
 constexpr double sHitchRatio = 1.5;

@@ -25,12 +25,9 @@
 #include <apps/opencs/view/world/idtypedelegate.hpp>
 #include <apps/opencs/view/world/util.hpp>
 
-namespace CSVTools
-{
-namespace
-{
-class RichTextDelegate : public QStyledItemDelegate
-{
+namespace CSVTools {
+namespace {
+class RichTextDelegate : public QStyledItemDelegate {
 public:
     explicit RichTextDelegate(QObject* parent = nullptr);
 

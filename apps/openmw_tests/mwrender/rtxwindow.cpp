@@ -8,10 +8,8 @@
 #include <apps/components_tests/sdlutil/offscreenvideo.hpp>
 #include <apps/openmw/mwrender/rtx/rtxwindow.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **A window on SDL's offscreen driver has no display, and is made with no surface**: what a
 /// run on a box with no monitor, and the gate's integration step, make the window on, which
 /// the backend is then handed none of. A window made with a backend's flags has a surface

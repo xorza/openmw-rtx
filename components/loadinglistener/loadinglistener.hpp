@@ -6,23 +6,19 @@
 #include <string_view>
 #include <vector>
 
-namespace Loading
-{
-struct Stage
-{
+namespace Loading {
+struct Stage {
     std::string mLabel;
     /// Share of the progress bar, relative to the other stages
     float mWeight = 1.f;
 };
 
-enum class ItemBar
-{
+enum class ItemBar {
     PerItem,
     Shared,
 };
 
-class Listener
-{
+class Listener {
 public:
     /// Set a text label to show on the loading screen.
     /// @param label The label
@@ -69,8 +65,7 @@ public:
     virtual ~Listener() = default;
 };
 
-struct LoadingOff
-{
+struct LoadingOff {
     void operator()(Listener* listener) const {
         if (listener != nullptr) {
             listener->loadingOff();
@@ -79,8 +74,7 @@ struct LoadingOff
 };
 
 /// @brief Used for stopping a loading sequence when the object goes out of scope
-struct ScopedLoad
-{
+struct ScopedLoad {
     std::unique_ptr<Listener, LoadingOff> mListener;
 
     explicit ScopedLoad(Listener* listener)

@@ -20,10 +20,8 @@ class btConcaveShape;
 class btHeightfieldTerrainShape;
 class btTriangleCallback;
 
-namespace DetourNavigator
-{
-struct RecastMeshTriangle
-{
+namespace DetourNavigator {
+struct RecastMeshTriangle {
     AreaType mAreaType{};
     std::array<osg::Vec3f, 3> mVertices;
 
@@ -32,8 +30,7 @@ struct RecastMeshTriangle
     }
 };
 
-class RecastMeshBuilder
-{
+class RecastMeshBuilder {
 public:
     explicit RecastMeshBuilder(const TileBounds& bounds) noexcept;
 

@@ -8,8 +8,7 @@
 
 #include <components/misc/worldposition.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Object space to the world's, as what outlives a frame keeps it: the linear part in floats, which is all a row
 /// takes of it, and where it stands in doubles. A row is this about the corner nearest it
 /// (`InstanceRecord::mAbout`).
@@ -18,8 +17,7 @@ namespace Rtx
 /// hung on its bone stepped a pixel a frame (GitHub #98,
 /// `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). **Nor an `osg::Matrixd`**, twice the bytes in every
 /// row of the placement table and of the ring's cells.
-class WorldTransform
-{
+class WorldTransform {
 public:
     /// The identity.
     WorldTransform() = default;

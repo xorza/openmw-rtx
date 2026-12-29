@@ -14,13 +14,11 @@
 #include <components/files/multidircollection.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace EsmLoader;
 
-struct EsmLoaderTest : Test
-{
+struct EsmLoaderTest : Test {
     const Files::PathContainer mDataDirs{ { std::filesystem::path{ OPENMW_DATA_DIR } } };
     const Files::Collections mFileCollections{ mDataDirs };
     const std::vector<std::string> mContentFiles{ { "template.omwgame" } };

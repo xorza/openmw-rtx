@@ -14,19 +14,16 @@
 
 #include "heldcell.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What the game says of the references the content places**, which the content files cannot: a script
 /// disabled one, the game deleted or moved one, a visibility gate decided, the world's day-night switches
 /// turned. The word alone, kept for the cells not yet held and answered as each is; `CellPlacer` applies it
 /// to the cells it holds, and the one rule of what the word keeps down is here (`standsBy`).
-class ReferenceWord
-{
+class ReferenceWord {
 public:
     /// Where the game holds a reference it moved. The content stands a reference in one cell, which is the
     /// one cell that holds any of it, found once it is held (`mHome`, the placer's to write).
-    struct Moved
-    {
+    struct Moved {
         ESM::RefNum mRefNum;
         osg::Matrixf mTransform;
         bool mAway = false;
@@ -34,8 +31,7 @@ public:
     };
 
     /// What `move` answers: the reference's entry, and whether the game had moved it before.
-    struct MovedEntry
-    {
+    struct MovedEntry {
         Moved& mMoved;
         bool mKnown = false;
     };

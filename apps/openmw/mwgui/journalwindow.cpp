@@ -28,8 +28,7 @@
 #include "journalviewmodel.hpp"
 #include "windowbase.hpp"
 
-namespace
-{
+namespace {
 constexpr std::string_view OptionsOverlay = "OptionsOverlay";
 constexpr std::string_view OptionsBTN = "OptionsBTN";
 constexpr std::string_view PrevPageBTN = "PrevPageBTN";
@@ -51,11 +50,9 @@ constexpr std::string_view LeftTopicIndex = "LeftTopicIndex";
 constexpr std::string_view CenterTopicIndex = "CenterTopicIndex";
 constexpr std::string_view RightTopicIndex = "RightTopicIndex";
 
-struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
-{
+struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow {
     /// A book on the stack, and what typesets it: again where the fonts were rasterized again.
-    struct DisplayState
-    {
+    struct DisplayState {
         std::size_t mPage;
         std::function<std::shared_ptr<MWGui::TypesetBook>()> mTypeset;
         std::shared_ptr<MWGui::TypesetBook> mBook;
@@ -578,8 +575,7 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
     }
 
-    struct AddNamesToList
-    {
+    struct AddNamesToList {
         explicit AddNamesToList(Gui::MWList* list)
             : mList(list) {}
 
@@ -588,8 +584,7 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         void operator()(std::string_view name, bool finished = false) { mList->addItem(name); }
     };
 
-    struct SetNamesInactive
-    {
+    struct SetNamesInactive {
         explicit SetNamesInactive(Gui::MWList* list)
             : mList(list) {}
 

@@ -6,15 +6,13 @@
 
 #include "types.hpp"
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Context;
 struct Program;
 
 /// Runtime data and engine interface
 
-class Runtime
-{
+class Runtime {
     Context* mContext = nullptr;
     const Program* mProgram = nullptr;
     std::int32_t mPC = 0;

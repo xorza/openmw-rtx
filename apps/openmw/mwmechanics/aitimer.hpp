@@ -3,12 +3,10 @@
 #include <components/misc/rng.hpp>
 #include <components/misc/timer.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 constexpr float AI_REACTION_TIME = 0.25f;
 
-class AiReactionTimer
-{
+class AiReactionTimer {
 public:
     static constexpr float sDeviation = 0.1f;
 

@@ -17,10 +17,8 @@
 
 #include "cellreturns.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The order a band's cells are read and adopted in: the eye's band, a predicted band's, the kept ring, each
 /// nearest first, then a fixed order among equals, so two runs from one eye take one order.
 bool nearer(const CellRecord& left, const CellRecord& right) {

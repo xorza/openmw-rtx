@@ -8,11 +8,9 @@
 #include "timeadvancer.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class WaitDialogProgressBar : public WindowBase
-{
+class WaitDialogProgressBar : public WindowBase {
 public:
     WaitDialogProgressBar();
 
@@ -25,8 +23,7 @@ protected:
     MyGUI::TextBox* mProgressText{};
 };
 
-class WaitDialog : public WindowBase
-{
+class WaitDialog : public WindowBase {
 public:
     WaitDialog();
 

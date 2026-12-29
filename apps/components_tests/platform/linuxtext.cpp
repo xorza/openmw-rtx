@@ -9,8 +9,7 @@
 
 #include <components/platform/linuxtext.hpp>
 
-namespace
-{
+namespace {
 using Cpus = std::optional<std::vector<std::uint32_t>>;
 
 /// **A CPU list is single CPUs and ranges, both ends in, with the line break sysfs writes**, and

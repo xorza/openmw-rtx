@@ -11,10 +11,8 @@
 
 #include <components/rtx/containers/pointhash.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 bool before(const osg::Vec3f& a, const osg::Vec3f& b) {
     if (a.x() != b.x()) {
         return a.x() < b.x();

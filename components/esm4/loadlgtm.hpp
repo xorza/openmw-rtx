@@ -39,13 +39,11 @@
 
 #include "lighting.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct LightingTemplate
-{
+struct LightingTemplate {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

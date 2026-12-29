@@ -12,13 +12,11 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/shaders/storageformat.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How a read of floats decodes a texel read back to the host: from halves, as floats, from
 /// bytes each a fraction of 255, from sixteen-bit words each a fraction of 65535, or not at all, for
 /// a format only a read of bytes takes.
-enum class TexelDecode
-{
+enum class TexelDecode {
     Bytes,
     Unorm8,
     Unorm16,
@@ -28,8 +26,7 @@ enum class TexelDecode
 
 /// What a read-back needs of a format: how many bytes one texel takes, and how a read of floats
 /// decodes it.
-struct FormatInfo
-{
+struct FormatInfo {
     std::uint32_t mTexelBytes;
     TexelDecode mDecode;
 };
@@ -50,15 +47,13 @@ VkFormat toVulkanFormat(TextureFormat format);
 /// make `VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT` mandatory for some and leave it to the device for the rest, the
 /// ones its `shaderStorageImageExtendedFormats` feature names: **a device is asked for each of those before it
 /// is chosen** (`getRequiredFormats`), where one that lacked it failed at the first image made in it.
-enum class StorageSupport : std::uint8_t
-{
+enum class StorageSupport : std::uint8_t {
     Mandatory,
     Optional,
 };
 
 /// One format a shader declares an image in, as the backend makes and reads it.
-struct StorageFormatRow
-{
+struct StorageFormatRow {
     Shaders::StorageFormat mStorage;
 
     /// The GLSL layout qualifier a shader declares it by, which a device short of it is told.
@@ -137,8 +132,7 @@ constexpr bool holdsWords(const VkFormat format) {
 
 /// A format with a transfer curve and its twin without one: the same bytes in the same
 /// compatibility class, read through the curve or as the bytes they are.
-struct CurveTwins
-{
+struct CurveTwins {
     VkFormat mEncoded;
     VkFormat mLinear;
 };

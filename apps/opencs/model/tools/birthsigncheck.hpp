@@ -5,26 +5,21 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Resources;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct BirthSign;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that birthsign records are internally consistent
-class BirthsignCheckStage : public CSMDoc::Stage
-{
+class BirthsignCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::BirthSign>& mBirthsigns;
     const CSMWorld::Resources& mTextures;
     bool mIgnoreBaseRecords;

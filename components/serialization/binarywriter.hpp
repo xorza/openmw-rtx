@@ -9,16 +9,13 @@
 
 #include <components/misc/endianness.hpp>
 
-namespace Serialization
-{
-struct NotEnoughSpace : std::runtime_error
-{
+namespace Serialization {
+struct NotEnoughSpace : std::runtime_error {
     NotEnoughSpace()
         : std::runtime_error("Not enough space") {}
 };
 
-struct BinaryWriter
-{
+struct BinaryWriter {
 public:
     explicit BinaryWriter(std::byte* dest, const std::byte* end)
         : mDest(dest)

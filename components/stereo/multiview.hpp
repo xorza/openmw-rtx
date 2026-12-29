@@ -9,21 +9,18 @@
 #include <osg/GL>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class FrameBufferObject;
 class Texture;
 class Texture2D;
 class Texture2DArray;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class RenderStage;
 }
 
-namespace Stereo
-{
+namespace Stereo {
 class UpdateRenderStagesCallback;
 
 //! Check if TextureView is supported. Results are undefined if called before configureExtensions().
@@ -47,8 +44,7 @@ osg::ref_ptr<osg::Texture2D> createTextureView_Texture2DFromTexture2DArray(
 
 //! Class that manages the specifics of GL_OVR_Multiview aware framebuffers, separating the layers into separate
 //! framebuffers, and disabling
-class MultiviewFramebuffer
-{
+class MultiviewFramebuffer {
 public:
     MultiviewFramebuffer(std::int32_t width, std::int32_t height, std::int32_t samples);
     ~MultiviewFramebuffer();
@@ -123,8 +119,7 @@ std::uint32_t osgFaceControlledByMultiviewShader();
 
 //! Implements resolving a multisamples multiview framebuffer. Does not automatically reflect changes to the fbo
 //! attachments, must call dirty() when the fbo attachments change.
-class MultiviewFramebufferResolve
-{
+class MultiviewFramebufferResolve {
 public:
     MultiviewFramebufferResolve(
         osg::FrameBufferObject* msaaFbo,
@@ -161,8 +156,7 @@ private:
 
 //! Wrapper for osg::CullSettings::InitialFrustumCallback, to avoid exposing osg multiview interfaces outside of
 //! multiview.cpp
-struct InitialFrustumCallback
-{
+struct InitialFrustumCallback {
     explicit InitialFrustumCallback(osg::Camera* camera);
     virtual ~InitialFrustumCallback();
     InitialFrustumCallback(const InitialFrustumCallback&) = delete;

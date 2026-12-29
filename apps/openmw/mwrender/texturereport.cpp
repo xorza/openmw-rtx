@@ -28,18 +28,15 @@
 
 #include "npcanimation.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 // Matches ESM::PartReferenceType order
 constexpr std::array<std::string_view, ESM::PRT_Count> sPartNames = { "Head", "Hair", "Neck", "Cuirass", "Groin",
     "Skirt", "Right Hand", "Left Hand", "Right Wrist", "Left Wrist", "Shield", "Right Forearm", "Left Forearm",
     "Right Upperarm", "Left Upperarm", "Right Foot", "Left Foot", "Right Ankle", "Left Ankle", "Right Knee",
     "Left Knee", "Right Leg", "Left Leg", "Right Pauldron", "Left Pauldron", "Weapon", "Tail" };
 
-struct TextureFetchVisitor : osg::NodeVisitor
-{
+struct TextureFetchVisitor : osg::NodeVisitor {
     std::vector<std::pair<std::string, std::string>> mTextures;
     std::set<const osg::Node*> mSkippedNodes;
 

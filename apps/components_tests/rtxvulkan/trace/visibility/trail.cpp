@@ -23,22 +23,18 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 constexpr std::uint32_t sSize = 96;
 
 /// What the moving bar takes off the floor: the sun's light, or the sky's fill.
-enum class Blocked
-{
+enum class Blocked {
     Sun,
     Sky,
 };
 
 /// How far a moving occluder's darkness stands behind it, against a still picture of it.
-struct Trail
-{
+struct Trail {
     /// How far the half-way level of the trailing edge stands behind the still picture's, in
     /// pixels.
     float mLag = 0.0f;
@@ -60,8 +56,7 @@ struct Trail
 /// draws' mean, and the still edge 0.18 pixels from 96 frames'. **The
 /// placement table is advanced after each hand-over**, as `handScene` does, or the bar's
 /// motion vector is its whole travel since it stood still.
-class RtxBounceTrailTest : public RtxSettlingTest
-{
+class RtxBounceTrailTest : public RtxSettlingTest {
 protected:
     Trail trailOf(Blocked blocked, bool antilag) {
         SceneIdentities identities;
@@ -194,8 +189,7 @@ TEST_F(RtxBounceTrailTest, theClampShortensTheSkysTrail) {
 }
 
 /// How the bounce of a lamp carried down a corridor follows it.
-struct LampTrail
-{
+struct LampTrail {
     /// The light left where the lamp was, over the still picture of it where it stopped, in columns of
     /// the still picture's brightest.
     float mTail = 0.0f;
@@ -209,8 +203,7 @@ struct LampTrail
 /// nothing but a lamp of reach 150 30 units over it, which moves 4 units a frame for 40 frames after 32
 /// still ones, a walk's pace at sixty frames. The lamp's own light follows it at once (the shadow
 /// denoiser's), and what the walls bounce onto the floor is the accumulator's, which trails.
-class RtxLampTrailTest : public RtxSettlingTest
-{
+class RtxLampTrailTest : public RtxSettlingTest {
 protected:
     /// The picture after `frames` frames with the lamp at `from`, moving from the 32nd where `moves`.
     std::vector<float> pictureOf(
@@ -337,8 +330,7 @@ TEST_F(RtxLampTrailTest, aLampThatStandsStillDropsNothing) {
 
 /// A floor under a sky that lights it, with a bar standing still on it, for the two tests of
 /// what the clamp does to light that does not move and to light that changes everywhere.
-class RtxBounceClampTest : public RtxSettlingTest
-{
+class RtxBounceClampTest : public RtxSettlingTest {
 protected:
     static constexpr std::uint32_t sFloorSize = 64;
     static inline const osg::Vec3f sGrey{ 0.6f, 0.6f, 0.6f };

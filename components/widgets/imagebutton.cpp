@@ -8,8 +8,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace Gui
-{
+namespace Gui {
 
 bool ImageButton::sDefaultNeedKeyFocus = true;
 

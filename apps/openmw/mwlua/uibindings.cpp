@@ -36,18 +36,13 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<LuaUi::Layer> : std::false_type
-{
-};
+struct is_automagical<LuaUi::Layer> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 constexpr std::int32_t sMaxCursorSize = 128;
 
 const std::unordered_map<MWGui::GuiMode, std::string_view> modeToName{

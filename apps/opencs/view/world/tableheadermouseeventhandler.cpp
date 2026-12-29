@@ -13,8 +13,7 @@
 #include "columnselectordialog.hpp"
 #include "table.hpp"
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 TableHeaderMouseEventHandler::TableHeaderMouseEventHandler(Table* parent)
     : QObject(parent)
     , mTable(*parent)

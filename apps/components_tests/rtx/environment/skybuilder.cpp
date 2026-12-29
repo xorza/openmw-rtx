@@ -56,10 +56,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A layer to hang a deck on, standing in for what the cloud mesh is read for. Morrowind's
 /// own comes to 0.711 tiles up at a curvature of 0.057; the numbers here are only distinct.
 const Rtx::CloudShell sShell{ .mTiles = osg::Vec2f(0.75f, -0.75f),
@@ -368,8 +366,7 @@ TEST(RtxSkyBuilderTest, aDeckOutOfNoneFadesInAsTheArrivingSheetDoes) {
         );
     };
 
-    struct Case
-    {
+    struct Case {
         std::uint32_t mNear;
         std::uint32_t mAhead;
         float mOpacity;
@@ -572,8 +569,7 @@ TEST(RtxSkyBuilderTest, aSheetAScriptNamesIsOpenedOnceAndDrawn) {
 }
 
 /// A scene manager a test can put a loaded mesh into, for the reason `HeldImages` gives.
-class HeldScenes : public Resource::SceneManager
-{
+class HeldScenes : public Resource::SceneManager {
 public:
     using Resource::SceneManager::SceneManager;
 

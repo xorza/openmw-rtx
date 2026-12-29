@@ -9,16 +9,12 @@
 #include "idcollectionbindings.hpp"
 #include "recordstore.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::BirthSign> : std::false_type
-{
-};
+struct is_automagical<ESM::BirthSign> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initBirthSignRecordBindings(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table birthSigns(lua, sol::create);

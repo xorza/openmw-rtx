@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Constants
-{
+namespace Constants {
 
 // The game uses 64 units per yard
 constexpr float UnitsPerYard = 64.0f;

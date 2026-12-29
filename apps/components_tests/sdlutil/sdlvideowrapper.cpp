@@ -10,10 +10,8 @@
 
 #include "offscreenvideo.hpp"
 
-namespace SDLUtil
-{
-namespace
-{
+namespace SDLUtil {
+namespace {
 /// **A window is sized so that its pixels are the resolution asked for, at any density.** 3840
 /// by 2160 pixels at one and a half pixels a point is 3840 / 1.5 = 2560 by 2160 / 1.5 = 1440
 /// points; upstream's `3840 / (5760 / 3840)` divided in whole numbers, came to 3840 again,

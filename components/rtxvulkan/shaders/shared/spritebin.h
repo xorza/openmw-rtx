@@ -21,8 +21,7 @@
 // fills its own run by walking the sprites in order, so no atomic ever decides where an entry lands.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Lanes that share one sprite in the pass that counts its tiles.
@@ -60,8 +59,7 @@ const uint SPRITE_RUNS_WORKGROUP = 8u * SPRITE_RUNS_LANES;
 /// orthogonal, so the two lengths are all that separates a direction from a screen coordinate.
 /// Worked out once on the host per bin, where every lane of every sprite would take two lengths
 /// and four divisions of it.
-struct SpriteBinFrame
-{
+struct SpriteBinFrame {
     vec3 mRight;
     vec3 mUp;
     float mHalfWidth;
@@ -69,8 +67,7 @@ struct SpriteBinFrame
 };
 
 /// What the three dispatches are handed.
-struct SpriteBinConstants
-{
+struct SpriteBinConstants {
     uint64 mSprites;
     uint64 mEmitters;
 

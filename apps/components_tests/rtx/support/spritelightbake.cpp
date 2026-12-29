@@ -8,10 +8,8 @@
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What a ray keeps for crossing one texel of each alpha a byte can hold, in a level `count` texels
 /// long. A table, because `std::pow` per texel would be most of what the walk costs.
 std::array<float, 256> stepsAcross(std::uint32_t count) {

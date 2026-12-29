@@ -8,16 +8,14 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 struct HdrDisplay;
 
 /// The shown frame rewritten in place as an HDR10 display takes it, between the interface and the blit
 /// (`hdrencode.comp`).
-class HdrEncodePass
-{
+class HdrEncodePass {
 public:
     /// Submits and waits, for the dither's tile.
     explicit HdrEncodePass(const Device& device);

@@ -27,10 +27,8 @@
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sWidth = 24;
 constexpr std::uint32_t sHeight = 16;
 constexpr std::uint32_t sNaN = 0x7fc00000u;
@@ -56,14 +54,12 @@ const std::array<std::uint32_t, 4>& windowAt(const NotFiniteImage& image, std::u
 
 /// Where an image's texels stand: at their pixels, as the channels but one, or in fields, as the
 /// denoiser's (`storedOf`).
-enum class Layout
-{
+enum class Layout {
     Frame,
     Fields,
 };
 
-struct RtxNotFiniteKeepTest : Testing::DeviceTest
-{
+struct RtxNotFiniteKeepTest : Testing::DeviceTest {
     /// An image of floats over the frame, `texelAt`'s pattern for `image` with `poisoned` put in
     /// component one at each place, at its own pixels or in fields as frame nought lays them.
     Image floats(std::uint32_t image, std::span<const std::array<std::uint32_t, 3>> poisoned, Layout layout) {

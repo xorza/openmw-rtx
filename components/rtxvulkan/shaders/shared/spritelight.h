@@ -8,8 +8,7 @@
 // `Rtx::SpriteLightTexture` says what the bake is and why.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `spritelight.comp` binds what it reads and writes in set 0, and how many there are.
@@ -38,8 +37,7 @@ const uint SPRITE_LIGHT_COLUMNS = 1u;
 const uint SPRITE_LIGHT_STAGES = 2u;
 
 /// One stage of one level of the bake, which is one dispatch.
-struct SpriteLightConstants
-{
+struct SpriteLightConstants {
     /// Which level of the source is read and which of the bake is written.
     uint mLevel;
 

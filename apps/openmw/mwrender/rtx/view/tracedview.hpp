@@ -14,26 +14,22 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/view/offscreentrace.hpp>
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 class Image;
 } // namespace osg
 
-namespace Rtx
-{
+namespace Rtx {
 class CellStreamer;
 class PictureRenderer;
 class Released;
 } // namespace Rtx
 
-namespace MWRender
-{
+namespace MWRender {
 class ViewRegister;
 
 /// Which of the seam's two pictures a view is: `Rtx::ViewRequest::mSubject`'s own word.
-enum class ViewKind
-{
+enum class ViewKind {
     /// A tile of the world, traced against the scene the renderer holds.
     World,
 
@@ -46,8 +42,7 @@ enum class ViewKind
 /// main memory the global map asks for, and the scheduling only the game has: a map tile asked for before
 /// there is a world to draw it against. One class for both kinds of picture, as the trace underneath is
 /// one object either way and a subject's extras are never asked of a tile.
-class TracedView final : public SubjectView
-{
+class TracedView final : public SubjectView {
 public:
     /// @param host what the trace is made within, the renderer's own (`Rtx::PictureHost`).
     /// @param views the register this joins and asks to be drawn in, which outlives it.
@@ -109,8 +104,7 @@ public:
 
 private:
     /// The ground a picture taken straight down covers, between its two corners.
-    struct Footprint
-    {
+    struct Footprint {
         osg::Vec2f mLow;
         osg::Vec2f mHigh;
     };
@@ -122,8 +116,7 @@ private:
     /// Where the copy in main memory stands, for `getCopy`: `OffscreenView::getCopy` promises null until
     /// the copy holds the picture the most recent `redraw()` asked for, since the global map paints the
     /// tile it is handed and marks the cell done, and a black image would stay black for the session.
-    enum class CopyState
-    {
+    enum class CopyState {
         /// Nobody asked `keepCopy`, so no trace leaves one.
         NotWanted,
 

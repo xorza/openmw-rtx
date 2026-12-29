@@ -2,10 +2,8 @@
 
 #include <components/rtx/renderer/worldlack.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A frame lacks nothing where no cell is left to stand and nothing demanded stands nothing, and is whole
 /// where nothing arrived on it either**: each of the four alone keeps a frame from whole, and content
 /// arriving alone keeps none from lacking nothing. A texture the feed deferred drew its stand-in as one

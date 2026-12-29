@@ -6,8 +6,7 @@
 
 #include "conversion.hpp"
 
-namespace Files
-{
+namespace Files {
 
 MultiDirCollection::MultiDirCollection(const Files::PathContainer& directories, std::string_view extension) {
     for (const auto& directory : directories) {

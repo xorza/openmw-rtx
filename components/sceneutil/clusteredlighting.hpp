@@ -4,22 +4,18 @@
 
 #include <osg/Vec4f>
 
-namespace SceneUtil
-{
-struct Cluster
-{
+namespace SceneUtil {
+struct Cluster {
     osg::Vec4f mMinPoint;
     osg::Vec4f mMaxPoint;
 };
 
-struct LightGrid
-{
+struct LightGrid {
     std::uint32_t mOffset;
     std::uint32_t mCount;
 };
 
-struct PointLight
-{
+struct PointLight {
     osg::Vec4f mPosition;
     osg::Vec4f mDiffuse;
     osg::Vec4f mAmbient;

@@ -5,15 +5,12 @@
 
 #include <apps/openmw/mwrender/rtx/view/viewschedule.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// What a schedule's view is asked, written down: whether it is of the world and waits for
 /// its ground, and what became of it. One may forget another from inside its draw, as a
 /// view the GUI lets go of while its picture is drawn does.
-struct FakeView
-{
+struct FakeView {
     bool mWorld = false;
     bool mWaits = false;
     std::int32_t mDrawn = 0;

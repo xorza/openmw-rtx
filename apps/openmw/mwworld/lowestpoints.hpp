@@ -3,16 +3,13 @@
 #include <set>
 #include <unordered_map>
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Object;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 /// The lowest of one height per object, read without a scan. It holds one entry per object it was given.
-class LowestPoints
-{
+class LowestPoints {
 public:
     /// Adds the object or moves it. A NaN has no order, so it leaves the object with no height.
     void set(const MWPhysics::Object* object, float z);

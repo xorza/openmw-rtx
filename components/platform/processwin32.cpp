@@ -24,8 +24,7 @@
 #include <shellapi.h>
 #include <wtsapi32.h>
 
-namespace Platform::Process
-{
+namespace Platform::Process {
 bool setEnvironmentDefault(const char* name, const char* value) {
     if (std::getenv(name) != nullptr) {
         return false;
@@ -39,8 +38,7 @@ void setEnvironment(const char* name, const char* value) {
     _putenv_s(name, value);
 }
 
-namespace
-{
+namespace {
 /// A variable's name, which is ASCII, in the wide spelling the wide calls take.
 std::wstring wideName(const char* name) {
     return std::wstring(name, name + std::strlen(name));
@@ -88,8 +86,7 @@ std::vector<std::string> commandLine(std::int32_t, char**) {
     return arguments;
 }
 
-namespace
-{
+namespace {
 bool isRedirected(DWORD nStdHandle) {
     const DWORD fileType = GetFileType(GetStdHandle(nStdHandle));
     return fileType == FILE_TYPE_DISK || fileType == FILE_TYPE_PIPE;

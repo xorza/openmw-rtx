@@ -18,10 +18,8 @@
 #include "serialization.hpp"
 #include "settings.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 /// The store's one kind: a tile.
 constexpr std::uint32_t sTileKind = 0;
 

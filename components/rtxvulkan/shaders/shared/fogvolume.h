@@ -44,8 +44,7 @@
 // the layout and the writes cannot disagree about which kind a binding is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Whether `fogscatter.comp` rounds each history value at random into its half before it stores

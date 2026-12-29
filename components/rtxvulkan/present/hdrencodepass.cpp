@@ -13,10 +13,8 @@
 
 #include "hdrdisplay.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HDR_ENCODE_BINDINGS> sBindings{
     computeBinding(Shaders::HDR_ENCODE_BIND_SHOWN, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
 };

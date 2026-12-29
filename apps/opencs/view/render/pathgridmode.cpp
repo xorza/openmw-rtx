@@ -30,8 +30,7 @@ class QPoint;
 class QUndoStack;
 class QWidget;
 
-namespace CSVRender
-{
+namespace CSVRender {
 PathgridMode::PathgridMode(WorldspaceWidget* worldspaceWidget, QWidget* parent)
     : EditMode(
           worldspaceWidget,

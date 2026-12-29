@@ -6,19 +6,16 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct SOUNstruct
-{
+struct SOUNstruct {
     std::uint8_t mVolume, mMinRange, mMaxRange;
 };
 
-struct Sound
-{
+struct Sound {
     constexpr static RecNameInts sRecordId = REC_SOUN;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

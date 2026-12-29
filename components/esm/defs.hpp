@@ -8,11 +8,9 @@
 #include "esmcommon.hpp"
 #include "fourcc.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
-struct EpochTimeStamp
-{
+struct EpochTimeStamp {
     float mGameHour;
     std::int32_t mDay;
     std::int32_t mMonth;
@@ -22,8 +20,7 @@ struct EpochTimeStamp
 // Pixel color value. Standard four-byte rr,gg,bb,aa format.
 using Color = std::uint32_t;
 
-enum class RegionDataType : std::uint32_t
-{
+enum class RegionDataType : std::uint32_t {
     None = 0x00,
     Objects = 0x02,
     Weather = 0x03,
@@ -34,12 +31,7 @@ enum class RegionDataType : std::uint32_t
     Imposter = 0x08
 };
 
-enum RangeType
-{
-    RT_Self = 0,
-    RT_Touch = 1,
-    RT_Target = 2
-};
+enum RangeType { RT_Self = 0, RT_Touch = 1, RT_Target = 2 };
 
 constexpr std::uint32_t sEsm4RecnameFlag = 0x00800000;
 
@@ -67,8 +59,7 @@ constexpr std::uint32_t esm4Recname(const ESM4::RecordTypes recType) {
        // possible
 }
 
-enum RecNameInts : std::uint32_t
-{
+enum RecNameInts : std::uint32_t {
     // Special values. Can not be used in any ESM.
     // Added to this enum to guarantee that the values don't collide with any records.
     REC_INTERNAL_PLAYER = 0,
@@ -319,10 +310,6 @@ constexpr inline FixedString<6> getRecNameString(ESM::RecNameInts recName) {
 }
 
 /// Common subrecords
-enum SubRecNameInts
-{
-    SREC_DELE = ESM::fourCC("DELE"),
-    SREC_NAME = ESM::fourCC("NAME")
-};
+enum SubRecNameInts { SREC_DELE = ESM::fourCC("DELE"), SREC_NAME = ESM::fourCC("NAME") };
 
 } // namespace ESM

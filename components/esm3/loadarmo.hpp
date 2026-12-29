@@ -8,14 +8,12 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-enum PartReferenceType
-{
+enum PartReferenceType {
     PRT_Head = 0,
     PRT_Hair = 1,
     PRT_Neck = 2,
@@ -48,15 +46,13 @@ enum PartReferenceType
 };
 
 // Reference to body parts
-struct PartReference
-{
+struct PartReference {
     std::uint8_t mPart{}; // possible values [0, 26]
     RefId mMale, mFemale;
 };
 
 // A list of references to body parts
-struct PartReferenceList
-{
+struct PartReferenceList {
     std::vector<PartReference> mParts;
 
     /// Load one part, assumes the subrecord name was already read
@@ -67,15 +63,13 @@ struct PartReferenceList
     void save(ESMWriter& esm) const;
 };
 
-struct Armor
-{
+struct Armor {
     constexpr static RecNameInts sRecordId = REC_ARMO;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Armor"; }
 
-    enum Type
-    {
+    enum Type {
         Helmet = 0,
         Cuirass = 1,
         LPauldron = 2,
@@ -89,8 +83,7 @@ struct Armor
         RBracer = 10
     };
 
-    struct AODTstruct
-    {
+    struct AODTstruct {
         std::int32_t mType;
         float mWeight;
         std::int32_t mValue, mHealth, mEnchant, mArmor;

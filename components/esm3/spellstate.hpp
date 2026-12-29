@@ -11,30 +11,25 @@
 
 #include "timestamp.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 class RefId;
 
 // NOTE: spell ids must be lower case
-struct SpellState
-{
-    struct CorprusStats
-    {
+struct SpellState {
+    struct CorprusStats {
         std::int32_t mWorsenings;
         TimeStamp mNextWorsening;
     };
 
-    struct PermanentSpellEffectInfo
-    {
+    struct PermanentSpellEffectInfo {
         std::int32_t mId;
         std::int32_t mArg;
         float mMagnitude;
     };
 
-    struct SpellParams
-    {
+    struct SpellParams {
         std::map<std::int32_t, float> mEffectRands; // <effect index, normalised random magnitude>
         std::set<std::int32_t> mPurgedEffects; // indices of purged effects
     };

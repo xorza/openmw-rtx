@@ -6,8 +6,7 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 
-namespace ESM
-{
+namespace ESM {
 const RefId Attribute::Strength(ESM::StringRefId("Strength"));
 const RefId Attribute::Intelligence(ESM::StringRefId("Intelligence"));
 const RefId Attribute::Willpower(ESM::StringRefId("Willpower"));

@@ -34,12 +34,10 @@
 // Create local aliases for brevity
 namespace bpo = boost::program_options;
 
-namespace
-{
+namespace {
 constexpr std::string_view sVersion = "1.1";
 
-struct Arguments
-{
+struct Arguments {
     std::string mode;
     std::filesystem::path filename;
     std::filesystem::path extractfile;

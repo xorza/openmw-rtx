@@ -37,14 +37,11 @@
 #include <components/esm/gameformat.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 
-struct Land
-{
-    enum
-    {
+struct Land {
+    enum {
         LAND_VNML = 1,
         LAND_VHGT = 2,
         LAND_WNAM = 4, // only in TES3?
@@ -69,32 +66,28 @@ struct Land
 
 #pragma pack(push, 1)
 
-    struct VHGT
-    {
+    struct VHGT {
         float heightOffset;
         std::int8_t gradientData[sVertsPerSide * sVertsPerSide];
         std::uint16_t unknown1;
         std::uint8_t unknown2;
     };
 
-    struct BTXT
-    {
+    struct BTXT {
         ESM::FormId32 formId;
         std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
         std::uint8_t unknown1;
         std::uint16_t unknown2;
     };
 
-    struct ATXT
-    {
+    struct ATXT {
         ESM::FormId32 formId;
         std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
         std::uint8_t unknown;
         std::uint16_t layerIndex; // texture layer, 0..7
     };
 
-    struct VTXT
-    {
+    struct VTXT {
         std::uint16_t position; // 0..288 (17x17 grid)
         std::uint8_t unknown1;
         std::uint8_t unknown2;
@@ -103,14 +96,12 @@ struct Land
 
 #pragma pack(pop)
 
-    struct TxtLayer
-    {
+    struct TxtLayer {
         ATXT texture{};
         std::vector<VTXT> data; // alpha data
     };
 
-    struct Texture
-    {
+    struct Texture {
         BTXT base{};
         std::vector<TxtLayer> layers;
     };

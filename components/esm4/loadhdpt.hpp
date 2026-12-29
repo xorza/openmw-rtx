@@ -38,13 +38,11 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct HeadPart
-{
+struct HeadPart {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
     ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
@@ -57,8 +55,7 @@ struct HeadPart
     std::uint8_t mData{};
     std::uint32_t mType{};
 
-    enum Type : std::uint32_t
-    {
+    enum Type : std::uint32_t {
         Type_Misc = 0,
         Type_Face = 1,
         Type_Eyes = 2,

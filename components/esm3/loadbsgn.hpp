@@ -9,14 +9,12 @@
 
 #include "spelllist.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct BirthSign
-{
+struct BirthSign {
     constexpr static RecNameInts sRecordId = REC_BSGN;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

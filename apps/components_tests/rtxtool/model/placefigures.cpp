@@ -7,10 +7,8 @@
 #include <apps/rtxtool/model/placereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A crossing is the frame that dropped, whole: the count, how many rebuilt, the worst and
 /// the total are what the report reads, and nothing else is measured.
 TEST(RtxPlaceFiguresTest, crossingsCountTheFramesThatDropped) {

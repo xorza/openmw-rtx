@@ -23,10 +23,8 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Waits for what `poll` answers for — `VK_SUCCESS` once done, `VK_NOT_READY` while it runs, an
 /// error where the asking failed, which ends as a device that failed — and logs how long `what` ran to its
 /// end, and at every doubling past a quarter of a second while it runs, with what `where` says of the queue.

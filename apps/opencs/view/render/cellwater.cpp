@@ -31,8 +31,7 @@
 
 #include "mask.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 const std::int32_t CellWater::CellSize = ESM::Land::REAL_SIZE;
 
 CellWater::CellWater(

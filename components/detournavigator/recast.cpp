@@ -6,8 +6,7 @@
 #include <Recast.h>
 #include <RecastAlloc.h>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 void* permRecastAlloc(std::size_t size) {
     void* const result = rcAlloc(size, RC_ALLOC_PERM);
     if (result == nullptr) {

@@ -19,8 +19,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/utf8stream.hpp>
 
-namespace
-{
+namespace {
 constexpr std::string_view saveExtension = ".omwsave";
 }
 

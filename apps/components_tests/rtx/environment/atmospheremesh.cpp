@@ -15,10 +15,8 @@
 #include <components/rtx/world/atmosphere.hpp>
 #include <components/sky/vertexrules.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// An atmosphere the shape of Morrowind's own: sixteen vertices at a radius of 1466 and
 /// sixteen at 1587, listed alternately, `low` and `high` units down, under the root rotation
 /// `diag(1, -1, -1)` that hangs the file's cylinder upside down. Even vertices make the

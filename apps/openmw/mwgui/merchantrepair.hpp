@@ -7,11 +7,9 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class MerchantRepair : public WindowBase
-{
+class MerchantRepair : public WindowBase {
 public:
     MerchantRepair();
 

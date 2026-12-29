@@ -8,10 +8,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `shaders`, which stand in name order, each name once: `ShaderSet::find` and the census's words both read
 /// them so.
 ShaderSet inNameOrder(ShaderSet shaders) {

@@ -13,38 +13,31 @@
 
 #include "countingrenderer.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class InterfaceFonts;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Gui;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class Platform;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 class RenderManager;
 }
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// What one frame of interface came to: the renderer's last `drawGui`.
-struct DrawnGui
-{
+struct DrawnGui {
     std::span<const Rtx::GuiVertex> mVertices;
     std::span<const Rtx::GuiBatch> mBatches;
 };
 
 /// What a `GuiInstance` is stood up at.
-struct GuiSetup
-{
+struct GuiSetup {
     /// How many frame pixels a unit of the interface takes, as `resizeView` is handed it; the
     /// fonts are rasterized at it, rounded up, as the game rasterizes them.
     float mScale = 1.0f;
@@ -74,8 +67,7 @@ struct GuiSetup
 /// game answers from the content's fallbacks; a test of these reads geometry and textures.
 ///
 /// Pinned: the platform and MyGUI keep the VFS, the image manager and the renderer.
-class GuiInstance
-{
+class GuiInstance {
 public:
     explicit GuiInstance(GuiSetup setup = {});
     ~GuiInstance();

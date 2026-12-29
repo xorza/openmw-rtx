@@ -1,13 +1,11 @@
 #pragma once
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
 class ScopeGuarded;
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class NavMeshCacheItem;
 
 using GuardedNavMeshCacheItem = Misc::ScopeGuarded<NavMeshCacheItem>;

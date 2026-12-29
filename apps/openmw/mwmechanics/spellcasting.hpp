@@ -10,8 +10,7 @@
 
 #include "movingtarget.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 struct Ingredient;
 struct Potion;
@@ -20,12 +19,10 @@ struct Enchantment;
 struct MagicEffect;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 struct EffectKey;
 
-class CastSpell
-{
+class CastSpell {
 private:
     MWWorld::Ptr mCaster; // May be empty
     MWWorld::Ptr mTarget; // May be empty

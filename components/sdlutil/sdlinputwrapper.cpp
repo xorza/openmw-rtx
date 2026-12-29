@@ -13,10 +13,8 @@
 #include "graphicslistener.hpp"
 #include "sdlvideowrapper.hpp"
 
-namespace SDLUtil
-{
-namespace
-{
+namespace SDLUtil {
+namespace {
 bool warpMovesPointer() {
     const char* const driver = SDL_GetCurrentVideoDriver();
     return driver == nullptr || std::string_view(driver) != "wayland";

@@ -9,8 +9,7 @@
 
 #include <components/misc/cstringview.hpp>
 
-namespace Crash
-{
+namespace Crash {
 /// How many bytes a note holds, its terminating nought included. A longer one is cut short.
 inline constexpr std::size_t sNoteCapacity = 256;
 
@@ -21,8 +20,7 @@ inline constexpr std::size_t sNoteCapacity = 256;
 inline constexpr std::size_t sNoteThreads = 64;
 
 /// One thread's last note, as a report reads it.
-struct NoteCopy
-{
+struct NoteCopy {
     /// Terminated.
     char mText[sNoteCapacity];
 
@@ -34,8 +32,7 @@ struct NoteCopy
 };
 
 /// Everything the note table says, as a report reads it.
-struct NotesRead
-{
+struct NotesRead {
     /// Why, where the code that ended the process said: `std::terminate`'s exception, the reason
     /// given to `Crash::fatal`. Terminated, and empty for a fault.
     char mReason[sNoteCapacity] = {};
@@ -65,8 +62,7 @@ struct NoteSlot;
 /// never depends on that process to hand it over. A scope allocates nothing, so a loop may state each
 /// thing it works on. **Ends on the thread it began on**, whose slot it holds and puts back: one
 /// destroyed on another thread is a broken contract, which a debug build stops at.
-class NoteScope
-{
+class NoteScope {
 public:
     explicit NoteScope(std::string_view text);
 

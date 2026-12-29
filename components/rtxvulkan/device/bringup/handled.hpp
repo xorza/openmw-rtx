@@ -9,14 +9,12 @@
 
 #include "result.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A Vulkan handle and how it ends, which is all that tells one kind of handle from another:
 /// `Ending::end` ends it, `Ending::parent` is what a `vkCreateX` takes it from. The one
 /// statement of an owning handle's moves, so the three kinds below share them.
 template <class Handle, class Ending>
-class Handled
-{
+class Handled {
 public:
     Handled() = default;
 
@@ -78,8 +76,7 @@ private:
 
 /// Ends a handle with `destroy(parent, handle, allocator)` the moment it is let go of.
 template <class Parent, class Handle, class Destroy>
-struct EndedWith
-{
+struct EndedWith {
     EndedWith() = default;
 
     /// Implicit, so an owner is made from the parent it belongs to.
@@ -104,8 +101,7 @@ struct EndedWith
 /// `Destroy`, a volk entry point, read at the call: a reference, because volk fills its pointers
 /// when the loader is loaded.
 template <auto& Destroy>
-struct Entry
-{
+struct Entry {
     template <class... Arguments>
     void operator()(Arguments... arguments) const {
         Destroy(arguments...);
@@ -114,8 +110,7 @@ struct Entry
 
 /// Ends a handle with no parent with `Destroy(handle, allocator)`.
 template <class Handle, auto& Destroy>
-struct EndedAlone
-{
+struct EndedAlone {
     void end(Handle handle) const { Destroy(handle, nullptr); }
 };
 

@@ -9,8 +9,7 @@
 
 #include "genericcreator.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
@@ -18,10 +17,8 @@ class Data;
 class QLabel;
 class QSpinBox;
 
-namespace CSVWorld
-{
-class LandCreator : public GenericCreator
-{
+namespace CSVWorld {
+class LandCreator : public GenericCreator {
     Q_OBJECT
 
     QLabel* mXLabel = nullptr;

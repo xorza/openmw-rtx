@@ -4,10 +4,8 @@
 
 #include <osg/Stats>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 std::string makeAttribute(std::string_view prefix, std::string_view suffix) {
     std::string result;
     result.reserve(prefix.size() + 1 + suffix.size());

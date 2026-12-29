@@ -12,8 +12,7 @@
 #include "framereport.hpp"
 #include "rendereroptions.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 NullRenderer::NullRenderer(const RendererOptions& options)
     : mDevice(options.mRun.mMemoryBudget.value_or(sCapBytes))
     , mProfile(options.mRun.mProfile)

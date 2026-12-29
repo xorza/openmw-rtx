@@ -9,10 +9,8 @@
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A chain's texels are every level's down to one texel**, a block format's levels rounded up to whole
 /// blocks: a BC1 square of 8 is four blocks, then one, one and one, 7 × 8 bytes; an RGBA8 square of 4 is
 /// 16 + 4 + 1 texels, 84 bytes; a single texel is one block, or four bytes. The levels are the side's

@@ -7,10 +7,8 @@
 
 #include <components/rtx/shaders/camera.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Shaders::shownPixelsFrom;
 using Shaders::tracedPixelUnder;
 

@@ -26,10 +26,8 @@
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The suites `text` holds, read as the suite file is.
 std::vector<BenchSuite> suitesOf(const std::string& text) {
     std::istringstream in(text);
@@ -180,8 +178,7 @@ TEST(RtxHarnessFolderTest, aRunReadsItsShadersFromTheFolderItNames) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// The views `text` holds, read as the view file is.
 std::vector<RtxTool::View> viewsOf(const std::string_view text) {
     std::istringstream in{ std::string(text) };

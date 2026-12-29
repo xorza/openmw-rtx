@@ -8,8 +8,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -17,25 +16,18 @@ class ESMWriter;
 /*
  * Character class definitions
  */
-struct Class
-{
+struct Class {
     constexpr static RecNameInts sRecordId = REC_CLAS;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Class"; }
 
-    enum Specialization
-    {
-        Combat = 0,
-        Magic = 1,
-        Stealth = 2
-    };
+    enum Specialization { Combat = 0, Magic = 1, Stealth = 2 };
 
     static const std::string_view sGmstSpecializationIds[3];
     static const std::array<std::string_view, 3> specializationIndexToLuaId;
 
-    struct CLDTstruct
-    {
+    struct CLDTstruct {
         std::array<ESM::RefId, 2> mAttribute; // Attributes that get class bonus
         std::int32_t mSpecialization{}; // 0 = Combat, 1 = Magic, 2 = Stealth
         std::array<ESM::RefId, 5> mMinorSkills;

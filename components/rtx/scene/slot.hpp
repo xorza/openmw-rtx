@@ -5,13 +5,11 @@
 
 #include <components/rtx/common/index.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which scene a call is about: the world, or one a view asked for. The world is a case and
 /// not a sentinel, because a `~0u` in the same value space as the indices `addViewScene` hands
 /// out is a view table indexed out of range by a caller that forgot it.
-class SceneSlot
-{
+class SceneSlot {
 public:
     constexpr SceneSlot() = default;
 

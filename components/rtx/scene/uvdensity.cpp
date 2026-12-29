@@ -6,10 +6,8 @@
 #include <cstddef>
 #include <limits>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The smallest ratio over the triangles of one set, `coords`, as `coneBaseOf` reads each: where either area is
 /// not greater than nought, the shader reads the finest level, which a ratio of nought states.
 float sparsestOf(

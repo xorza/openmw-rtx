@@ -15,10 +15,8 @@
 
 #include "spritepasses.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the tile list is made for: a table the device fills, and a copy's source, which costs no memory and
 /// lets a test read back which tiles a bin left unbinned.
 constexpr VkBufferUsageFlags sTileListUsage = sTableFilledUsage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;

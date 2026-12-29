@@ -6,14 +6,12 @@
 #include <components/rtx/residency/missingresidents.hpp>
 #include <components/rtx/residency/residency.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **The most a place's frames' residency came to** (`Rtx::ResidencyReport`), frame by frame, where a sample at the
 /// place's end misses what a frame between did: the work a frame issued, the residents short of what they want, and
 /// the arena's slots and bytes, each its own most, with what of the most bytes stood in no slot; and the cap its
 /// least. What the frames issued in all is no most, and is the run's counts' (`Rtx::ResidencyTotals`).
-struct ResidencyMost
-{
+struct ResidencyMost {
     std::uint32_t mOpsIssued = 0;
     std::uint64_t mBytesUploaded = 0;
     std::uint64_t mBytesCopied = 0;

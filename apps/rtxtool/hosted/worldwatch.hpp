@@ -10,20 +10,17 @@
 #include <apps/rtxtool/model/tourwatch.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 struct FrameContext;
 struct FrameReport;
 } // namespace MWRender
 
-namespace RtxTool
-{
+namespace RtxTool {
 class StandingNote;
 
 /// **What a tour's watch is told of the game, read here and nowhere in the watch**: the frame's facts off the
 /// renderer's report and the world (`WatchFrame`), and where a finding stands (`FindingPlaces`).
-class WorldWatch final : public FindingPlaces
-{
+class WorldWatch final : public FindingPlaces {
 public:
     /// @param note the run's note, taken where a finding takes a place.
     explicit WorldWatch(StandingNote& note);

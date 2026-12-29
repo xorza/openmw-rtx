@@ -15,10 +15,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The frame and what Night-Eye added to it in, the histogram out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HISTOGRAM_BINDINGS> sHistogramBindings{
     computeBinding(Shaders::HISTOGRAM_BIND_SOURCE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),

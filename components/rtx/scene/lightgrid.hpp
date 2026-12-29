@@ -16,15 +16,13 @@
 
 #include "light.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which lamps can reach where: a uniform grid in world space, because a bounce lands where no
 /// pixel is looking. A lamp is binned into every cell its reach touches, so the shader's own
 /// distance test is a refinement and never a correction. The grid covers what the lamps reach
 /// and a cell more on every side, and takes no bounds from the scene, so a fog step in the air
 /// above a cell is not handed an empty list.
-class LightGrid
-{
+class LightGrid {
 public:
     /// An unfilled grid, for an owner that binds its lamps in a later step. Not the same as a
     /// grid built from no lamps, which has one empty cell: this has none, so `rebuild` has to
@@ -39,8 +37,7 @@ public:
     void rebuild(std::span<const Light> lights);
 
     /// The cells a sphere touches, as a half-open box of cell coordinates.
-    struct CellBox
-    {
+    struct CellBox {
         osg::Vec3ui mLow;
         osg::Vec3ui mHigh;
 
@@ -136,8 +133,7 @@ private:
 
     /// A lamp whose box moved this rebuild, and where it stood before: every lamp leaves before
     /// any enters, so two that trade places never crowd a run they are only passing through.
-    struct Moved
-    {
+    struct Moved {
         std::uint32_t mIndex{};
         CellBox mFrom;
         bool mTook{};

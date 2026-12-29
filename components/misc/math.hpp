@@ -8,8 +8,7 @@
 #include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
-namespace Misc
-{
+namespace Misc {
 /// Squared length, the glm counterpart of osg's length2(). glm's own lives in the experimental gtx/norm.
 template <glm::length_t L, typename T, glm::qualifier Q>
 T length2(const glm::vec<L, T, Q>& value) {

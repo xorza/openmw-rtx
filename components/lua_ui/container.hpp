@@ -2,10 +2,8 @@
 
 #include "widget.hpp"
 
-namespace LuaUi
-{
-class LuaContainer : public WidgetExtension, public MyGUI::Widget
-{
+namespace LuaUi {
+class LuaContainer : public WidgetExtension, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(LuaContainer)
 
 public:

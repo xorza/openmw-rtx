@@ -29,8 +29,7 @@
 #include "movement.hpp"
 #include "pathgrid.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 const std::string_view AiWander::sIdleSelectToGroupName[GroupIndex_MaxIdle - GroupIndex_MinIdle + 1] = {
     "idle2",
     "idle3",
@@ -42,8 +41,7 @@ const std::string_view AiWander::sIdleSelectToGroupName[GroupIndex_MaxIdle - Gro
     "idle9",
 };
 
-namespace
-{
+namespace {
 constexpr std::int32_t countBeforeReset = 10;
 constexpr float idlePositionCheckInterval = 1.5f;
 

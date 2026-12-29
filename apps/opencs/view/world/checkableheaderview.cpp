@@ -7,10 +7,8 @@
 #include <QStyle>
 #include <QStyleOption>
 
-namespace
-{
-class SelectAllCheckBox final : public QCheckBox
-{
+namespace {
+class SelectAllCheckBox final : public QCheckBox {
 public:
     using QCheckBox::QCheckBox;
 
@@ -19,8 +17,7 @@ protected:
 };
 } // namespace
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 std::int32_t CheckableHeaderView::headerMargin() const {
     return style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, this);
 }

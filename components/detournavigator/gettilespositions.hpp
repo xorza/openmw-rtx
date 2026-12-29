@@ -10,13 +10,11 @@ class btVector3;
 class btTransform;
 class btCollisionShape;
 
-namespace osg
-{
+namespace osg {
 class Vec2f;
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct RecastSettings;
 
 TilesPositionsRange makeTilesPositionsRange(

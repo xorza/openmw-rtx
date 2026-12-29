@@ -10,21 +10,15 @@
 
 #include "recordstore.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Region> : std::false_type
-{
-};
+struct is_automagical<ESM::Region> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Region::SoundRef> : std::false_type
-{
-};
+struct is_automagical<ESM::Region::SoundRef> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initCoreRegionBindings(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table regions(lua, sol::create);

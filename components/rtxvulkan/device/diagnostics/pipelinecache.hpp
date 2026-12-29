@@ -15,11 +15,9 @@
 #include <components/misc/result.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a pipeline cache is kept.
-struct PipelineCacheSpec
-{
+struct PipelineCacheSpec {
     /// The directory the file goes in, made if it is not there. Empty keeps no cache at all, file
     /// or `VkPipelineCache` object, and compiles every stage from source: every measuring
     /// process, for the reason `RtxRenderer` gives where it leaves this empty.
@@ -36,8 +34,7 @@ struct PipelineCacheSpec
 /// so an edited shader is compiled once rather than once per process. Nothing here is
 /// allowed to fail loudly: a cache that cannot be read or written means compiling from
 /// scratch and nothing worse.
-class PipelineCache
-{
+class PipelineCache {
 public:
     /// @param device the handle pipelines will be created on.
     /// @param properties identifies the driver the cache was built by. Vulkan will reject a blob
@@ -92,8 +89,7 @@ public:
 
     /// A cache file as `read` took it: its bytes, the blob all of them past the header, and the blob's
     /// digest, which the read checked against the header's.
-    struct Stored
-    {
+    struct Stored {
         Misc::ByteBuffer mFile;
         Misc::DigestWords mDigest{};
 

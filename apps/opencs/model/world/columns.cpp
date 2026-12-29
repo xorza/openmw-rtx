@@ -9,14 +9,10 @@
 #include "infoselectwrapper.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
-namespace Columns
-{
-namespace
-{
-struct ColumnDesc
-{
+namespace CSMWorld {
+namespace Columns {
+namespace {
+struct ColumnDesc {
     std::int32_t mId;
     const char* mName;
 };
@@ -414,8 +410,7 @@ std::int32_t CSMWorld::Columns::getId(const std::string& name) {
     return -1;
 }
 
-namespace
-{
+namespace {
 const char* sSpecialisations[] = { "Combat", "Magic", "Stealth", nullptr };
 
 // see ESM::Attribute::AttributeID in <component/esm3/attr.hpp>

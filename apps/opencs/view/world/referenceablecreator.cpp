@@ -14,8 +14,7 @@
 
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 

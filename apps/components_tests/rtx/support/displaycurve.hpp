@@ -7,8 +7,7 @@
 #include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A linear value as the display curve writes it, so a test can name the byte it expects.
 ///
 /// **The display curve and not the whole of what `tone.comp` does**: that pass grades and runs

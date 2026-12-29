@@ -9,8 +9,7 @@
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The specular albedo table's two integrals at one eye cosine and roughness,
 /// `∫ w D V (n.l) dl` with `w` Schlick's weight and `∫ D V (n.l) dl`, by a midpoint rule over
 /// the light direction's cosine and azimuth: a second way to the same numbers, sharing nothing

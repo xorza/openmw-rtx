@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx::Shaders
-{
-namespace
-{
+namespace Rtx::Shaders {
+namespace {
 /// **The census keys the topmost, then the leftmost, invocation largest**, so the largest written is
 /// the first in reading order, and no invocation keys nought, which a cleared census holds for none: a
 /// row up beats any column, a column left beats the next, and the far corner, past what a frame

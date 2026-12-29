@@ -7,14 +7,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
-struct MagicEffects
-{
+struct MagicEffects {
     // <Effect Id, Base value, Modifier>
     std::map<ESM::RefId, std::pair<std::int32_t, float>> mEffects;
 
@@ -22,8 +20,7 @@ struct MagicEffects
     void save(ESMWriter& esm) const;
 };
 
-struct SummonKey
-{
+struct SummonKey {
     SummonKey(ESM::RefId effectId, const ESM::RefId& sourceId, std::int32_t index)
         : mEffectId(effectId)
         , mSourceId(sourceId)

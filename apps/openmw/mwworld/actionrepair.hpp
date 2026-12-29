@@ -2,10 +2,8 @@
 
 #include "action.hpp"
 
-namespace MWWorld
-{
-class ActionRepair : public Action
-{
+namespace MWWorld {
+class ActionRepair : public Action {
     bool mForce;
 
     void executeImp(const Ptr& actor) override;

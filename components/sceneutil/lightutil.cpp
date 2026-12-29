@@ -13,10 +13,8 @@
 #include "lightmanager.hpp"
 #include "visitor.hpp"
 
-namespace
-{
-class CheckEmptyLightVisitor : public osg::NodeVisitor
-{
+namespace {
+class CheckEmptyLightVisitor : public osg::NodeVisitor {
 public:
     CheckEmptyLightVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -39,8 +37,7 @@ public:
 };
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void configureLight(SceneUtil::Light& light, float radius, bool isExterior) {
     float quadraticAttenuation = 0.f;

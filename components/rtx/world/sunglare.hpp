@@ -5,12 +5,10 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/sky/sunglarefader.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The sun glare fader, as the game states it — `glare.h`. A wash over the picture after the
 /// curve, so the display chain's and no trace's: it rides beside the frame block, not in it.
-struct SunGlare
-{
+struct SunGlare {
     /// The wash as the content sets it, which the rasterizer's `SunGlareCallback` reads too.
     Sky::SunGlareFader mFader{};
 

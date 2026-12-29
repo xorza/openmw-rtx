@@ -3,8 +3,7 @@
 #include <QPointer>
 #include <QUndoCommand>
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 
 /*
@@ -19,8 +18,7 @@ class WorldspaceWidget;
     been undone or redone -- but it also means that the selection is redrawn
     once at the beginning of either action. Future refinement may solve that.
 */
-class DrawTerrainSelectionCommand : public QUndoCommand
-{
+class DrawTerrainSelectionCommand : public QUndoCommand {
 
 private:
     QPointer<WorldspaceWidget> mWorldspaceWidget;

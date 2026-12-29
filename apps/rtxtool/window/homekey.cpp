@@ -25,8 +25,7 @@
 #include <components/platform/thread.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 HomeKey::HomeKey(std::filesystem::path keys, std::filesystem::path pictures)
     : mKeys(std::move(keys))
     , mPictures(std::move(pictures)) {}

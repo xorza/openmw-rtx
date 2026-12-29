@@ -35,8 +35,7 @@
 
 #include "grid.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 
 using CellGrid = std::variant<ESM::FormId, Grid>;

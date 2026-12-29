@@ -13,8 +13,7 @@
 #include "rtt.hpp"
 #include "statesetupdater.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 PerViewUniformStateUpdater::PerViewUniformStateUpdater(
     Resource::SceneManager* sceneManager,
     std::int32_t opaqueTextureUnit,

@@ -7,10 +7,8 @@
 #include <components/esm/position.hpp>
 #include <components/esm3/loadcell.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 ESM::Position at(float x, float y) {
     ESM::Position position{};
     position.pos[0] = x;

@@ -37,18 +37,12 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Book
-{
-    enum Flags
-    {
-        Flag_Scroll = 0x0001,
-        Flag_NoTake = 0x0002
-    };
+struct Book {
+    enum Flags { Flag_Scroll = 0x0001, Flag_NoTake = 0x0002 };
 
     enum BookSkill // for TES4 only
     {
@@ -76,8 +70,7 @@ struct Book
         BookSkill_Speechcraft = 20
     };
 
-    struct Data
-    {
+    struct Data {
         std::uint8_t flags;
         std::uint8_t type; // TES5 only
         std::uint32_t teaches; // TES5 only

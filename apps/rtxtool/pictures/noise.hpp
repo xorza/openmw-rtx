@@ -18,8 +18,7 @@
 
 #include "compare.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How many frames an unfiltered picture at a held exposure warms up over: its one history is
 /// the air's, which keeps `FOG_VOLUME_HISTORY` of itself a frame, so this is where the air's
 /// weight on the frame the cut left falls under what `sHistoryFrames` leaves of the
@@ -62,8 +61,7 @@ inline constexpr float sNoiseBiasBlur = 1.5f;
 inline constexpr std::uint32_t sNoiseFlightFrames = 30;
 
 /// How `noise` takes the frame it judges, out of what the line asked.
-struct NoiseFrame
-{
+struct NoiseFrame {
     /// The judged stop's warm-up where the leg sets its own, and nothing where the stop keeps the
     /// one every picture of a place converges over.
     std::optional<std::uint32_t> mWarmup;
@@ -103,8 +101,7 @@ inline constexpr std::string_view sNoiseMeanSuffix = "-mean";
 /// One place's frame as `noise` judges it: the place its line names, the name its frame's two
 /// pictures were written under, and the name its bar's three were — the place's own, or another
 /// side's where both sides trace the bar alike (`--versus`).
-struct NoiseSide
-{
+struct NoiseSide {
     std::string mPlace;
     std::string mFrame;
     std::string mBar;
@@ -118,8 +115,7 @@ struct NoiseSide
 /// writes: the frame's noise against its own mean and the bar's against the bar's limit, each by
 /// the mean and the 99th percentile, each one's bias against the reference, the frame's
 /// fireflies in a thousand pixels, and its noisiest tile.
-struct NoiseFigures
-{
+struct NoiseFigures {
     std::string mPlace;
     PictureError mNoise;
     PictureError mBarNoise;
@@ -173,8 +169,7 @@ Result<void, std::string> writeNoiseRecord(
 
 /// What `planNoise` plans from: the places, the folder the pictures go to, and what the line
 /// asked of the frame.
-struct NoiseAsk
-{
+struct NoiseAsk {
     std::span<const Stop> mPlaces;
     std::filesystem::path mFolder;
 
@@ -196,8 +191,7 @@ struct NoiseAsk
 };
 
 /// What a `noise` run draws, and under which names its judge takes the pictures.
-struct NoisePlan
-{
+struct NoisePlan {
     std::vector<Stop> mStops;
 
     /// Each place's first side, and its other where the line names one, for `judgeNoise`.

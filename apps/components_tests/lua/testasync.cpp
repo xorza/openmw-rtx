@@ -5,12 +5,10 @@
 #include <components/lua/luastate.hpp>
 #include <components/testing/expecterror.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
-struct LuaCoroutineCallbackTest : Test
-{
+struct LuaCoroutineCallbackTest : Test {
     void SetUp() override {
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             sol::table hiddenData(view.sol(), sol::create);

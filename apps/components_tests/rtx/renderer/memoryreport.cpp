@@ -8,10 +8,8 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A budget the driver would not state is left out of the line rather than printed as none.
 ///
 /// **Zero and "would not say" are different answers**, and a reader who cannot tell them

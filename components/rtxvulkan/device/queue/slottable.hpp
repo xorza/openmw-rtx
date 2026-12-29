@@ -24,8 +24,7 @@
 #include "growablebuffer.hpp"
 #include "uploads.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One host-side table and one device copy of it per frame in flight. A copy is behind because
 /// something wrote a row, and for no other reason: `write` marks the row owed by every copy and `sync`
 /// pays one copy's debt, in one place, where a debt derived from the scene's change lists replayed at
@@ -34,8 +33,7 @@ namespace Rtx
 ///
 /// @tparam I the scene table's row it is written at (`RowIndex`).
 template <class Row, class I>
-class SlotTable
-{
+class SlotTable {
 public:
     /// @param slots how many frames may be in flight, and so how many copies there are.
     /// @param usage what the device does with the copies.
@@ -206,8 +204,7 @@ private:
 /// @tparam Blocks a copy: a `BlockedBuffer`, with the table of its blocks a shader resolves an id through, or a
 ///         `BlockRun` where its owner joins the copies' blocks into a table of its own (`JoinedBlocks`).
 template <class I, class Blocks = BlockedBuffer>
-class SlotBlocks
-{
+class SlotBlocks {
 public:
     /// @param slots how many copies a scene keeps; the rest as a copy's own (`BlockRun`).
     SlotBlocks(

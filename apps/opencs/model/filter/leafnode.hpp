@@ -5,10 +5,8 @@
 
 #include "node.hpp"
 
-namespace CSMFilter
-{
-class LeafNode : public Node
-{
+namespace CSMFilter {
+class LeafNode : public Node {
 public:
     std::vector<std::int32_t> getReferencedColumns() const override { return {}; }
 

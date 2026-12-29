@@ -9,8 +9,7 @@
 #include <components/misc/constants.hpp>
 #include <components/sceneutil/waterutil.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// The sea's plane, as `MWRender::Water` lays it under an exterior: a hundred and fifty cells
 /// across, in forty segments, its texture repeating every nine hundred units.
 inline osg::ref_ptr<osg::Geometry> createSeaGeometry() {

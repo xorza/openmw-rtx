@@ -17,8 +17,7 @@
 #include "ref.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 template <>
 void Collection<CellRef>::removeRows(std::int32_t index, std::int32_t count) {
     mRecords.erase(mRecords.begin() + index, mRecords.begin() + index + count);

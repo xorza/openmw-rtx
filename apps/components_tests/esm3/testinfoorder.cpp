@@ -2,12 +2,9 @@
 
 #include <components/esm3/infoorder.hpp>
 
-namespace ESM
-{
-namespace
-{
-struct Value
-{
+namespace ESM {
+namespace {
+struct Value {
     RefId mId;
     RefId mPrev;
 

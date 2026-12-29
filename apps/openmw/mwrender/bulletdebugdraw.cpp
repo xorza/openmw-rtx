@@ -20,8 +20,7 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 DebugDrawer::DebugDrawer(osg::ref_ptr<osg::Group> parentNode)
     : mParentNode(std::move(parentNode)) {

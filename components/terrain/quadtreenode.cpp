@@ -6,8 +6,7 @@
 #include "defs.hpp"
 #include "viewdata.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 float distance(const osg::BoundingBox& box, const osg::Vec3f& v) {
     if (box.contains(v)) {
@@ -32,8 +31,7 @@ float distance(const osg::BoundingBox& box, const osg::Vec3f& v) {
     return maxDist.length();
 }
 
-namespace
-{
+namespace {
 ChildDirection reflect(ChildDirection dir, Direction dir2) {
     assert(dir != Root);
     const std::int32_t lookupTable[4][4] = {

@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void GlobalScript::load(ESMReader& esm) {
     mId = esm.getHNRefId("NAME");

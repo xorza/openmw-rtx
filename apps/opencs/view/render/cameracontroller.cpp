@@ -19,8 +19,7 @@
 
 #include <apps/opencs/model/prefs/shortcut.hpp>
 
-namespace CSVRender
-{
+namespace CSVRender {
 
 /*
 Camera Controller

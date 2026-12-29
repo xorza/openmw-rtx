@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void LandTexture::load(ESMReader& esm, bool& isDeleted) {
     isDeleted = false;
 

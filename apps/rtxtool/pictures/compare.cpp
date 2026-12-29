@@ -19,10 +19,8 @@
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/colour.h>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Whether the two have a picture each, of one size, so there is something to subtract.
 bool comparable(const PngImage& one, const PngImage& other) {
     return !one.getSamples().empty() && one.getWidth() == other.getWidth() && one.getHeight() == other.getHeight();
@@ -154,8 +152,7 @@ std::optional<TileNoise> worstTile(
     const std::uint32_t rows = (frame.getHeight() + side - 1) / side;
 
     // Each tile's two sums on the sixteen-bit scale, a tile a row of them.
-    struct Sums
-    {
+    struct Sums {
         std::uint64_t mNoise = 0;
         std::uint64_t mBar = 0;
         std::uint64_t mPixels = 0;

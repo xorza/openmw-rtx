@@ -10,11 +10,9 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A stage of the trace, and its row of `sStages`.
-enum class Stage : std::uint8_t
-{
+enum class Stage : std::uint8_t {
     Visibility,
     Water,
     Paint,
@@ -28,8 +26,7 @@ enum class Stage : std::uint8_t
 };
 
 /// What a stage's dispatch is sized by.
-enum class StageRuns : std::uint8_t
-{
+enum class StageRuns : std::uint8_t {
     /// Every tile of the stored layout.
     Everywhere,
 
@@ -47,8 +44,7 @@ enum class StageRuns : std::uint8_t
 };
 
 /// Which frames record a stage.
-enum class StageWhen : std::uint8_t
-{
+enum class StageWhen : std::uint8_t {
     Always,
 
     /// A frame whose tuple has a sea.
@@ -67,8 +63,7 @@ enum class StageWhen : std::uint8_t
 /// One stage: its module, which several rows may share, the name its kernels are made and reported under, the
 /// zone it is timed in, how its dispatch is sized, the list it runs over (`Shaders::STAGE_LIST_*`,
 /// `STAGE_DISPATCH_LANDING`; nought where it runs over none) and the frames that record it.
-struct StageRow
-{
+struct StageRow {
     std::string_view mModule;
     std::string_view mName;
     FrameZone mZone;
@@ -111,8 +106,7 @@ constexpr const StageRow& rowOf(const Stage stage) {
 }
 
 /// What of a frame decides which stages it records.
-struct StageFrame
-{
+struct StageFrame {
     TraceTuple mTuple;
 
     /// Whether the sun lights anything (`Shaders::lights`).

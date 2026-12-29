@@ -11,10 +11,8 @@
 
 #include "blockchain.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The texels of a chain from `width` by `height` to one texel.
 VkDeviceSize chainTexels(const std::uint32_t width, const std::uint32_t height) {
     VkDeviceSize texels = 0;

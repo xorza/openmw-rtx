@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Race;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that race records are internally consistent
-class RaceCheckStage : public CSMDoc::Stage
-{
+class RaceCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Race>& mRaces;
     bool mPlayable = false;
     bool mIgnoreBaseRecords;

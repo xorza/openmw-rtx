@@ -5,8 +5,7 @@
 
 #include <components/rtx/shaders/brdf.h>
 
-namespace Rtx
-{
+namespace Rtx {
 osg::Vec2f specularAlbedoAt(float cosine, float roughness) {
     const Shaders::SpecularTableTaps taps = Shaders::specularTableTaps(cosine, roughness);
 

@@ -4,11 +4,9 @@
 
 #include <osg/StateAttribute>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 // The type bound to the given texture used by the ShaderVisitor to distinguish between them
-class TextureType : public osg::StateAttribute
-{
+class TextureType : public osg::StateAttribute {
 public:
     TextureType() = default;
 

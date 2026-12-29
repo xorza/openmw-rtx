@@ -4,12 +4,10 @@
 
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What one extraction pass did. The reused counts are the interesting half: a mirror that
 /// adds nothing on a second pass over an unchanged graph is only visible as a number.
-struct ExtractionStats
-{
+struct ExtractionStats {
     /// Distinct geometry met for the first time, so one new entry in the scene each.
     std::uint32_t mMeshesAdded = 0;
     std::uint32_t mMaterialsAdded = 0;
@@ -94,8 +92,7 @@ struct ExtractionStats
 };
 
 /// What one sweep dropped.
-struct Retirement
-{
+struct Retirement {
     std::uint32_t mMeshes = 0;
     std::uint32_t mMaterials = 0;
 

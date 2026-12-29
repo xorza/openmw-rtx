@@ -11,8 +11,7 @@
 // says. Included verbatim by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The trace's specialization constants, by `constant_id`: the frame's tuple, which every kernel
@@ -32,8 +31,7 @@ const uint SPEC_COUNT = 6u;
 /// bounce's and the landing's stages trace and light (`bounce.comp`, `landing.comp`), counting the
 /// first as nought, which the two are run once for each ray with; and the list of tiles a stage that runs a
 /// kernel a class runs over. A stage that reads neither declares no block.
-struct StageConstants
-{
+struct StageConstants {
     uint mRay;
 
     /// Which list a stage that runs a kernel a class runs over (`STAGE_LIST_SOLID`, `STAGE_LIST_PANES` and the

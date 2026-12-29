@@ -8,13 +8,10 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/strings/lower.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
-namespace
-{
-class InitBoneCacheVisitor : public osg::NodeVisitor
-{
+namespace {
+class InitBoneCacheVisitor : public osg::NodeVisitor {
 public:
     using TransformPath = std::vector<osg::MatrixTransform*>;
 

@@ -8,19 +8,16 @@
 
 #include "globalvariablename.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct EpochTimeStamp;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Globals;
 class TimeStamp;
 class World;
 
-class DateTimeManager
-{
+class DateTimeManager {
 public:
     // Game time.
     // Note that game time generally goes faster than the simulation time.
@@ -99,8 +96,7 @@ private:
 /// not where the hour is written**, because a Lua global script writes it from the Lua worker
 /// while the frame draws, and because every writer — mwscript, Lua, the console, a host — then
 /// meets one rule.
-class HourWatch
-{
+class HourWatch {
 public:
     /// How far past the frame's own step a write may move the clock and be no jump: a quarter of an
     /// hour, in which the sun crosses under four degrees and a dawn's light changes by under half a

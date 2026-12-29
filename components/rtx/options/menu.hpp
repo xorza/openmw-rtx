@@ -6,8 +6,7 @@
 #include <iterator>
 #include <optional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where `value` sits in a menu that lists `entries` in order — the launcher's and the settings
 /// window's, which both list a `NamedEnum`'s values — or nothing for a value it does not offer.
 template <class Enum, std::size_t N>
@@ -34,8 +33,7 @@ constexpr std::optional<Enum> menuValue(const std::array<Enum, N>& entries, cons
 /// words for it — a MyGUI tag or a Qt source string, both of which the interface takes as a C
 /// string.
 template <class Enum>
-struct MenuLabel
-{
+struct MenuLabel {
     Enum mValue;
     const char* mLabel;
 };

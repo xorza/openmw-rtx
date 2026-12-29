@@ -14,10 +14,8 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxDenoiseHistoryTest = Testing::RendererTest;
 
 /// **A frame answers for the images it wrote and no other**: a filter that did not run wrote none of its own,
@@ -40,8 +38,7 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
         return runs;
     };
 
-    struct Case
-    {
+    struct Case {
         const char* mName;
         TemporalFlags mRuns;
 

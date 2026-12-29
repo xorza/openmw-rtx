@@ -4,8 +4,7 @@
 #include <format>
 #include <stdexcept>
 
-namespace Spt
-{
+namespace Spt {
 std::int32_t SPTStream::readSection() {
     std::int32_t value = 0;
     read(value);

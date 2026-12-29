@@ -13,23 +13,19 @@
 class QAbstractItemModel;
 class QUndoStack;
 
-namespace ESM
-{
+namespace ESM {
 struct MagicEffect;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class NestedTableProxyModel;
 template <typename T>
 class IdCollection;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-struct NestedDropColumns
-{
+namespace CSVWorld {
+struct NestedDropColumns {
     CSMWorld::Columns::ColumnId mId;
     std::int32_t mIdIndex;
     std::int32_t mCountIndex;

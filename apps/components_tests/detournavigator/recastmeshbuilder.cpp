@@ -18,8 +18,7 @@
 
 #include "operators.hpp" // IWYU pragma: keep: the operators a test's matchers and messages call
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 static bool operator==(const Water& lhs, const Water& rhs) {
@@ -44,13 +43,11 @@ static bool operator==(const FlatHeightfield& lhs, const FlatHeightfield& rhs) {
 // NOLINTEND(misc-use-anonymous-namespace)
 } // namespace DetourNavigator
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 
-struct DetourNavigatorRecastMeshBuilderTest : Test
-{
+struct DetourNavigatorRecastMeshBuilderTest : Test {
     TileBounds mBounds;
     const Version mVersion{ .mGeneration = 0, .mRevision = 0 };
 

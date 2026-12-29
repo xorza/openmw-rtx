@@ -7,16 +7,14 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/spritelight.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 
 /// A sprite texture's light bake, made on the device from the texture's alpha as the bake's
 /// slot arrives: `spritelight.comp`, which says what the bake is and why it is here and not on
 /// the host. One dispatch a level, into a chain shaped like the source's.
-class SpriteLightPass
-{
+class SpriteLightPass {
 public:
     explicit SpriteLightPass(const Device& device);
 

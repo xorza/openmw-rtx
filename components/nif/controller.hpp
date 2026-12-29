@@ -6,11 +6,9 @@
 #include "niftypes.hpp"
 #include "property.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
-struct ControlledBlock
-{
+struct ControlledBlock {
     std::string mTargetName;
     NiInterpolatorPtr mInterpolator;
     NiTimeControllerPtr mController;
@@ -34,8 +32,7 @@ struct ControlledBlock
 };
 
 // Gamebryo KF root node record type (pre-10.0)
-struct NiSequence : public Record
-{
+struct NiSequence : public Record {
     std::string mName;
     std::string mAccumRootName;
     ExtraPtr mTextKeys;
@@ -47,8 +44,7 @@ struct NiSequence : public Record
 };
 
 // Gamebryo KF root node record type (10.0+)
-struct NiControllerSequence : public NiSequence
-{
+struct NiControllerSequence : public NiSequence {
     float mWeight{ 1.f };
     NiTimeController::ExtrapolationMode mExtrapolationMode{ NiTimeController::ExtrapolationMode::Constant };
     float mFrequency{ 1.f };
@@ -64,8 +60,7 @@ struct NiControllerSequence : public NiSequence
 };
 
 // Base class for controllers that use NiInterpolators to animate objects.
-struct NiInterpController : public NiTimeController
-{
+struct NiInterpController : public NiTimeController {
     // Usually one of the flags.
     bool mManagerControlled{ false };
 
@@ -73,8 +68,7 @@ struct NiInterpController : public NiTimeController
 };
 
 // Base class for controllers that use one NiInterpolator.
-struct NiSingleInterpController : public NiInterpController
-{
+struct NiSingleInterpController : public NiInterpController {
     NiInterpolatorPtr mInterpolator;
 
     void read(NIFStream* nif) override;
@@ -82,22 +76,15 @@ struct NiSingleInterpController : public NiInterpController
 };
 
 // Base class for controllers that use a NiFloatInterpolator to animate their target.
-struct NiFloatInterpController : public NiSingleInterpController
-{
-};
+struct NiFloatInterpController : public NiSingleInterpController {};
 
 // Ditto for NiBoolInterpolator.
-struct NiBoolInterpController : public NiSingleInterpController
-{
-};
+struct NiBoolInterpController : public NiSingleInterpController {};
 
 // Ditto for NiPoint3Interpolator.
-struct NiPoint3InterpController : public NiSingleInterpController
-{
-};
+struct NiPoint3InterpController : public NiSingleInterpController {};
 
-struct NiParticleInfo
-{
+struct NiParticleInfo {
     osg::Vec3f mVelocity;
     osg::Vec3f mRotationAxis;
     float mAge{};
@@ -109,16 +96,10 @@ struct NiParticleInfo
     void read(NIFStream* nif);
 };
 
-struct NiParticleSystemController : public NiTimeController
-{
-    enum BSPArrayController
-    {
-        BSPArrayController_AtNode = 0x8,
-        BSPArrayController_AtVertex = 0x10
-    };
+struct NiParticleSystemController : public NiTimeController {
+    enum BSPArrayController { BSPArrayController_AtNode = 0x8, BSPArrayController_AtVertex = 0x10 };
 
-    enum EmitFlags
-    {
+    enum EmitFlags {
         EmitFlag_NoAutoAdjust = 0x1 // If this flag is set, we use the emitRate value. Otherwise,
                                     // we calculate an emit rate so that the maximum number of particles
                                     // in the system (numParticles) is never exceeded.
@@ -164,10 +145,8 @@ struct NiParticleSystemController : public NiTimeController
 
 using NiBSPArrayController = NiParticleSystemController;
 
-struct NiLightColorController : public NiPoint3InterpController
-{
-    enum class Mode
-    {
+struct NiLightColorController : public NiPoint3InterpController {
+    enum class Mode {
         DiffuseSpecular = 0,
         Ambient = 1,
     };
@@ -179,10 +158,8 @@ struct NiLightColorController : public NiPoint3InterpController
     void post(Reader& nif) override;
 };
 
-struct NiMaterialColorController : public NiPoint3InterpController
-{
-    enum class TargetColor
-    {
+struct NiMaterialColorController : public NiPoint3InterpController {
+    enum class TargetColor {
         Ambient = 0,
         Diffuse = 1,
         Specular = 2,
@@ -196,10 +173,8 @@ struct NiMaterialColorController : public NiPoint3InterpController
     void post(Reader& nif) override;
 };
 
-struct NiPathController : public NiTimeController
-{
-    enum Flags
-    {
+struct NiPathController : public NiTimeController {
+    enum Flags {
         Flag_CVDataNeedsUpdate = 0x01,
         Flag_OpenCurve = 0x02,
         Flag_AllowFlip = 0x04,
@@ -221,10 +196,8 @@ struct NiPathController : public NiTimeController
     void post(Reader& nif) override;
 };
 
-struct NiLookAtController : public NiTimeController
-{
-    enum Flags
-    {
+struct NiLookAtController : public NiTimeController {
+    enum Flags {
         Flag_Flip = 0x1,
         Flag_LookYAxis = 0x2,
         Flag_LookZAxis = 0x4,
@@ -237,8 +210,7 @@ struct NiLookAtController : public NiTimeController
     void post(Reader& nif) override;
 };
 
-struct NiUVController : public NiTimeController
-{
+struct NiUVController : public NiTimeController {
     NiUVDataPtr mData;
     std::uint16_t mUvSet{};
 
@@ -246,40 +218,35 @@ struct NiUVController : public NiTimeController
     void post(Reader& nif) override;
 };
 
-struct NiKeyframeController : public NiSingleInterpController
-{
+struct NiKeyframeController : public NiSingleInterpController {
     NiKeyframeDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiMultiTargetTransformController : public NiInterpController
-{
+struct NiMultiTargetTransformController : public NiInterpController {
     NiAVObjectList mExtraTargets;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiAlphaController : public NiFloatInterpController
-{
+struct NiAlphaController : public NiFloatInterpController {
     NiFloatDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiRollController : public NiSingleInterpController
-{
+struct NiRollController : public NiSingleInterpController {
     NiFloatDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiGeomMorpherController : public NiInterpController
-{
+struct NiGeomMorpherController : public NiInterpController {
     bool mUpdateNormals{ false };
     bool mAlwaysActive{ false };
     NiMorphDataPtr mData;
@@ -290,16 +257,14 @@ struct NiGeomMorpherController : public NiInterpController
     void post(Reader& nif) override;
 };
 
-struct NiVisController : public NiBoolInterpController
-{
+struct NiVisController : public NiBoolInterpController {
     NiVisDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiFlipController : public NiFloatInterpController
-{
+struct NiFlipController : public NiFloatInterpController {
     NiTexturingProperty::TextureType mTexSlot{};
     float mDelta{}; // Time between two flips. delta = (start_time - stop_time) / num_sources
     NiSourceTextureList mSources;
@@ -308,8 +273,7 @@ struct NiFlipController : public NiFloatInterpController
     void post(Reader& nif) override;
 };
 
-struct NiTextureTransformController : public NiFloatInterpController
-{
+struct NiTextureTransformController : public NiFloatInterpController {
     bool mShaderMap{};
     NiTexturingProperty::TextureType mTexSlot{};
     std::uint32_t mTransformMember{};
@@ -319,10 +283,8 @@ struct NiTextureTransformController : public NiFloatInterpController
     void post(Reader& nif) override;
 };
 
-struct NiBoneLODController : NiTimeController
-{
-    struct SkinInfo
-    {
+struct NiBoneLODController : NiTimeController {
+    struct SkinInfo {
         NiTriBasedGeomPtr mShape;
         NiSkinInstancePtr mSkin;
 
@@ -339,35 +301,30 @@ struct NiBoneLODController : NiTimeController
     void post(Reader& nif) override;
 };
 
-struct bhkBlendController : public NiTimeController
-{
+struct bhkBlendController : public NiTimeController {
     void read(NIFStream* nif) override;
 };
 
-struct BSEffectShaderPropertyFloatController : public NiFloatInterpController
-{
+struct BSEffectShaderPropertyFloatController : public NiFloatInterpController {
     std::uint32_t mControlledVariable{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSEffectShaderPropertyColorController : public NiPoint3InterpController
-{
+struct BSEffectShaderPropertyColorController : public NiPoint3InterpController {
     std::uint32_t mControlledColor{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSKeyframeController : NiKeyframeController
-{
+struct BSKeyframeController : NiKeyframeController {
     NiKeyframeDataPtr mData2;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct BSLagBoneController : NiTimeController
-{
+struct BSLagBoneController : NiTimeController {
     float mLinearVelocity{};
     float mLinearRotation{};
     float mMaximumDistance{};
@@ -375,8 +332,7 @@ struct BSLagBoneController : NiTimeController
     void read(NIFStream* nif) override;
 };
 
-struct BSProceduralLightningController : NiTimeController
-{
+struct BSProceduralLightningController : NiTimeController {
     NiInterpolatorPtr mGenerationInterp;
     NiInterpolatorPtr mMutationInterp;
     NiInterpolatorPtr mSubdivisionInterp;
@@ -403,8 +359,7 @@ struct BSProceduralLightningController : NiTimeController
     void post(Reader& nif) override;
 };
 
-struct NiControllerManager : public NiTimeController
-{
+struct NiControllerManager : public NiTimeController {
     bool mCumulative{};
     NiControllerSequenceList mSequences;
     NiDefaultAVObjectPalettePtr mObjectPalette;
@@ -414,23 +369,20 @@ struct NiControllerManager : public NiTimeController
 };
 
 // Abstract
-struct NiExtraDataController : NiSingleInterpController
-{
+struct NiExtraDataController : NiSingleInterpController {
     std::string mExtraDataName;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiFloatExtraDataController : NiExtraDataController
-{
+struct NiFloatExtraDataController : NiExtraDataController {
     NiFloatDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiFloatsExtraDataController : NiExtraDataController
-{
+struct NiFloatsExtraDataController : NiExtraDataController {
     std::int32_t mFloatsExtraDataIndex{};
     NiFloatDataPtr mData;
 
@@ -438,21 +390,17 @@ struct NiFloatsExtraDataController : NiExtraDataController
     void post(Reader& nif) override;
 };
 
-struct NiFloatsExtraDataPoint3Controller : NiExtraDataController
-{
+struct NiFloatsExtraDataPoint3Controller : NiExtraDataController {
     std::int32_t mFloatsExtraDataIndex{};
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract
-struct NiInterpolator : public Record
-{
-};
+struct NiInterpolator : public Record {};
 
 template <class T, class DataPtr>
-struct TypedNiInterpolator : public NiInterpolator
-{
+struct TypedNiInterpolator : public NiInterpolator {
     T mDefaultValue{};
     DataPtr mData;
 
@@ -470,8 +418,7 @@ using NiFloatInterpolator = TypedNiInterpolator<float, NiFloatDataPtr>;
 using NiTransformInterpolator = TypedNiInterpolator<NiQuatTransform, NiKeyframeDataPtr>;
 using NiColorInterpolator = TypedNiInterpolator<osg::Vec4f, NiColorDataPtr>;
 
-struct NiPathInterpolator : public NiInterpolator
-{
+struct NiPathInterpolator : public NiInterpolator {
     // Uses the same flags as NiPathController
     std::uint16_t mFlags{};
     std::int32_t mBankDirection{};
@@ -485,8 +432,7 @@ struct NiPathInterpolator : public NiInterpolator
     void post(Reader& nif) override;
 };
 
-struct NiLookAtInterpolator : NiInterpolator
-{
+struct NiLookAtInterpolator : NiInterpolator {
     // Uses the same flags as NiLookAtController
     std::uint16_t mLookAtFlags{ 0 };
     NiAVObjectPtr mLookAt;
@@ -501,16 +447,13 @@ struct NiLookAtInterpolator : NiInterpolator
 };
 
 // Abstract
-struct NiBlendInterpolator : public NiInterpolator
-{
-    enum Flags
-    {
+struct NiBlendInterpolator : public NiInterpolator {
+    enum Flags {
         Flag_ManagerControlled = 0x1,
         Flag_OnlyUseHighestWeight = 0x2,
     };
 
-    struct Item
-    {
+    struct Item {
         NiInterpolatorPtr mInterpolator;
         float mWeight{}, mNormalizedWeight{};
         std::int32_t mPriority{};
@@ -537,8 +480,7 @@ struct NiBlendInterpolator : public NiInterpolator
 };
 
 template <typename T>
-struct TypedNiBlendInterpolator : public NiBlendInterpolator
-{
+struct TypedNiBlendInterpolator : public NiBlendInterpolator {
     T mValue{};
 
     void read(NIFStream* nif) override {
@@ -549,8 +491,7 @@ struct TypedNiBlendInterpolator : public NiBlendInterpolator
 };
 
 template <>
-struct TypedNiBlendInterpolator<NiQuatTransform> : public NiBlendInterpolator
-{
+struct TypedNiBlendInterpolator<NiQuatTransform> : public NiBlendInterpolator {
     NiQuatTransform mValue;
 
     void read(NIFStream* nif) override {
@@ -568,8 +509,7 @@ using NiBlendPoint3Interpolator = TypedNiBlendInterpolator<osg::Vec3f>;
 using NiBlendTransformInterpolator = TypedNiBlendInterpolator<NiQuatTransform>;
 
 // Abstract
-struct NiBSplineInterpolator : public NiInterpolator
-{
+struct NiBSplineInterpolator : public NiInterpolator {
     float mStartTime{};
     float mStopTime{};
     NiBSplineDataPtr mSplineData;
@@ -580,16 +520,14 @@ struct NiBSplineInterpolator : public NiInterpolator
 };
 
 // Abstract
-struct NiBSplineFloatInterpolator : public NiBSplineInterpolator
-{
+struct NiBSplineFloatInterpolator : public NiBSplineInterpolator {
     float mValue{};
     std::uint32_t mHandle{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineCompFloatInterpolator : public NiBSplineFloatInterpolator
-{
+struct NiBSplineCompFloatInterpolator : public NiBSplineFloatInterpolator {
     float mOffset{};
     float mHalfRange{};
 
@@ -597,24 +535,21 @@ struct NiBSplineCompFloatInterpolator : public NiBSplineFloatInterpolator
 };
 
 // Abstract
-struct NiBSplinePoint3Interpolator : public NiBSplineInterpolator
-{
+struct NiBSplinePoint3Interpolator : public NiBSplineInterpolator {
     osg::Vec3f mValue;
     std::uint32_t mHandle{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineCompPoint3Interpolator : public NiBSplinePoint3Interpolator
-{
+struct NiBSplineCompPoint3Interpolator : public NiBSplinePoint3Interpolator {
     float mOffset{};
     float mHalfRange{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineTransformInterpolator : public NiBSplineInterpolator
-{
+struct NiBSplineTransformInterpolator : public NiBSplineInterpolator {
     NiQuatTransform mValue;
     std::uint32_t mTranslationHandle{};
     std::uint32_t mRotationHandle{};
@@ -623,8 +558,7 @@ struct NiBSplineTransformInterpolator : public NiBSplineInterpolator
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineCompTransformInterpolator : public NiBSplineTransformInterpolator
-{
+struct NiBSplineCompTransformInterpolator : public NiBSplineTransformInterpolator {
     float mTranslationOffset{};
     float mTranslationHalfRange{};
     float mRotationOffset{};
@@ -635,8 +569,7 @@ struct NiBSplineCompTransformInterpolator : public NiBSplineTransformInterpolato
     void read(NIFStream* nif) override;
 };
 
-struct BSTreadTransform
-{
+struct BSTreadTransform {
     std::string mName;
     NiQuatTransform mTransform1;
     NiQuatTransform mTransform2;
@@ -644,8 +577,7 @@ struct BSTreadTransform
     void read(NIFStream* nif);
 };
 
-struct BSTreadTransfInterpolator : public NiInterpolator
-{
+struct BSTreadTransfInterpolator : public NiInterpolator {
     std::vector<BSTreadTransform> mTransforms;
     NiFloatDataPtr mData;
 

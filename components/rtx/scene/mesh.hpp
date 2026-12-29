@@ -24,14 +24,12 @@
 #include "uvdensity.hpp"
 #include "worldtransform.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One mesh's vertices and its triangles, as everything that hands a mesh over states them.
 /// The attribute arrays are parallel: each is either empty or exactly as long as `mPositions`,
 /// and one vertex id indexes all of them. `mIndices` is mesh-local and a whole number of
 /// triangles.
-struct MeshArrays
-{
+struct MeshArrays {
     std::span<const osg::Vec3f> mPositions;
 
     /// Empty where the geometry names no normal, which is read as "use the triangle's plane".
@@ -73,8 +71,7 @@ struct MeshArrays
 /// `Mask_Effect` and `Mask_FirstPerson`, and `Static` for everything that states none of them.
 /// The innermost stated class stands for the path; the rasterizer culls on every stated mask
 /// along it, but no camera in the engine has a mask where the two differ.
-enum class InstanceClass : std::uint8_t
-{
+enum class InstanceClass : std::uint8_t {
     Static,
     Actor,
     Effect,
@@ -103,16 +100,14 @@ inline std::uint32_t classBit(const InstanceClass what) {
 /// keeping the slots it took; a slot one lost track of and the other took over would be drawn
 /// where the wrong owner put it, and nothing would say so. So every write names its owner, and
 /// the table asserts it.
-enum class Stander : std::uint8_t
-{
+enum class Stander : std::uint8_t {
     Walk,
     Ring,
 };
 
 /// One mesh placed in the world: a row of the top-level acceleration structure. Not `Instance`,
 /// which in the backend's namespace is the graphics API's instance a device comes from.
-struct MeshInstance
-{
+struct MeshInstance {
     /// Object space to world space.
     WorldTransform mTransform{};
 
@@ -184,8 +179,7 @@ inline float placedScale(const WorldTransform& place) {
 
 /// How a mesh's vertices are re-posed every frame, where they are: by bone rows through a rig,
 /// by target weights through a morph, or not at all. `NifOsg` never makes a geometry both.
-enum class Deform : std::uint8_t
-{
+enum class Deform : std::uint8_t {
     None,
     Rig,
     Morph,
@@ -195,22 +189,19 @@ enum class Deform : std::uint8_t
 /// and its shape, so a mesh resting on the device is found again by whatever reads the same geometry — the same
 /// model loaded again after its template left the resource cache, or another model shipping it — and the host keeps
 /// none of it (`docs/architecture.md`, "One residency policy for the content").
-struct MeshKey
-{
+struct MeshKey {
     Misc::DigestWords mWords{};
 
     bool operator==(const MeshKey& other) const = default;
 };
 
 /// A key's hash for a table: its first word, since a key is a hash already.
-struct MeshKeyHash
-{
+struct MeshKeyHash {
     std::size_t operator()(const MeshKey& key) const noexcept { return static_cast<std::size_t>(key.mWords[0]); }
 };
 
 /// What a mesh that deforms holds of its deformer, made as the mesh is stood on it (`DeformerTable::stand`).
-struct DeformedBy
-{
+struct DeformedBy {
     /// The rig or the morph that poses it, into `DeformerTable::getRows`.
     DeformerIndex mDeformer;
 
@@ -232,8 +223,7 @@ struct DeformedBy
 
 /// Where one mesh's vertices and indices sit in the device's shared streams — shared because a
 /// cell holds thousands of meshes and the GPU wants one buffer anyway.
-struct MeshRange
-{
+struct MeshRange {
     /// Where this mesh's vertices sit, which the positions, the normals and the texture
     /// coordinates are all indexed by.
     Run mVertices;
@@ -295,8 +285,7 @@ struct MeshRange
 /// How many instances a scene places, and how many of those each kind of traversal has to stop
 /// for — kept by the row that changed rather than recounted over the table, and handed on
 /// unchanged to whoever reports them.
-struct InstanceCounts
-{
+struct InstanceCounts {
     std::uint32_t mPlaced = 0;
 
     /// How many of those traversal has to stop and ask where the holes are, so a material

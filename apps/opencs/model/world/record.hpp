@@ -3,12 +3,9 @@
 #include <memory>
 #include <stdexcept>
 
-namespace CSMWorld
-{
-struct RecordBase
-{
-    enum State
-    {
+namespace CSMWorld {
+struct RecordBase {
+    enum State {
         State_BaseOnly = 0, // defined in base only
         State_Modified = 1, // exists in base, but has been modified
         State_ModifiedOnly = 2, // newly created in modified
@@ -38,8 +35,7 @@ struct RecordBase
 };
 
 template <typename ESXRecordT>
-struct Record : public RecordBase
-{
+struct Record : public RecordBase {
     ESXRecordT mBase;
     ESXRecordT mModified;
 

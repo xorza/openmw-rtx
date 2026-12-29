@@ -35,8 +35,7 @@
 #include "animation.hpp"
 #include "weaponanimation.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 CreatureAnimation::CreatureAnimation(
     const MWWorld::Ptr& ptr,

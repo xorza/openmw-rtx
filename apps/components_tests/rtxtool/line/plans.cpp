@@ -40,16 +40,13 @@
 #include <components/settings/values.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 namespace bpo = boost::program_options;
 
 /// A command as `dispatch` hands one over, for `arguments` under `verb`: the line read against the harness's
 /// own description with no configuration file. The frame is the test's, as `frameFrom` would have framed it.
-class RtxPlanTest : public testing::Test
-{
+class RtxPlanTest : public testing::Test {
 protected:
     RtxPlanTest()
         : mShipped([] {

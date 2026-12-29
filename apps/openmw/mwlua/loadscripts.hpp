@@ -3,11 +3,9 @@
 #include <components/lua/luastate.hpp>
 #include <components/lua/scriptscontainer.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 
-class LoadScripts : public LuaUtil::ScriptsContainer
-{
+class LoadScripts : public LuaUtil::ScriptsContainer {
 public:
     explicit LoadScripts(LuaUtil::LuaState* lua)
         : LuaUtil::ScriptsContainer(lua, "Load") {

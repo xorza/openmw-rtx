@@ -21,25 +21,20 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which request of the feed a completion answers, never issued twice by one asker.
-enum class FeedTicket : std::uint32_t
-{
-};
+enum class FeedTicket : std::uint32_t {};
 
 /// **Whether the feed's room is still open to an ask that takes some**: closed once an ask before it in the same
 /// hand-over was refused for room, so the one refused is never passed by those behind it, while an ask that takes
 /// no room still goes.
-enum class FeedRoom : std::uint8_t
-{
+enum class FeedRoom : std::uint8_t {
     Open,
     Closed,
 };
 
 /// What the feed answers an ask.
-enum class FeedAdmission : std::uint8_t
-{
+enum class FeedAdmission : std::uint8_t {
     /// In flight, every room its making takes reserved with it.
     Admitted,
 
@@ -53,8 +48,7 @@ enum class FeedAdmission : std::uint8_t
 /// **One ask of the feed**: a file's texels as a slot reads them, every level from `mLevel` down, for the tenant
 /// `mGeneration` names of the asker's row. What the asker names its scene and row by is handed back whole in the
 /// completion, so the asker keeps no table of what it asked.
-struct FeedRequest
-{
+struct FeedRequest {
     FeedTicket mTicket{};
 
     /// The asker's own name for the scene the row is of.
@@ -76,8 +70,7 @@ struct FeedRequest
 
 /// A file whose own texels stand, held with the room its bytes were admitted with: charged to the pool while the
 /// completion lives, and spent on no buffer.
-struct HeldFile
-{
+struct HeldFile {
     osg::ref_ptr<const osg::Image> mImage;
     PoolCredit mCharge;
 };
@@ -86,8 +79,7 @@ struct HeldFile
 /// buffer of the feed's pool, the chain made of the file or its texels laid where they could not be uploaded as
 /// they stand, or the file itself, charged to the same pool, so one bound holds every completion in flight. Its
 /// levels are its own table, which a move carries with it. Moved, never copied.
-struct FeedMade
-{
+struct FeedMade {
     FeedMade() = default;
 
     FeedMade(FeedMade&& other) noexcept
@@ -138,24 +130,20 @@ private:
 };
 
 /// Content the renderer cannot use, and why: terminal for the tenant.
-struct FeedFailed
-{
+struct FeedFailed {
     Refused mCause = Refused::Texture;
     std::string mWhy{};
 };
 
 /// A request the feed could not start and that is worth asking again: nothing was made and nothing is wrong with
 /// the file, the system's memory holding no room for its making now (`ChainAdmission`).
-struct FeedDeferred
-{
-};
+struct FeedDeferred {};
 
 /// What a request came to.
 using FeedOutcome = std::variant<FeedMade, FeedFailed, FeedDeferred>;
 
 /// A request answered, with the request whole.
-struct FeedArrival
-{
+struct FeedArrival {
     FeedRequest mRequest;
     FeedOutcome mOutcome;
 };
@@ -163,8 +151,7 @@ struct FeedArrival
 /// **Where a texture's texels come from**: requests issued by residency, completions taken in the order asked, so
 /// two processes stand one image on one frame whatever their threads' timing. Only what is in flight is past
 /// recall, and the credit bounds it.
-class TextureFeed
-{
+class TextureFeed {
 public:
     /// **Admits `request` where the feed has credit for it**, every room its making takes reserved with it, and
     /// answers whether it did and why not: what is admitted is made without waiting on anything a later request

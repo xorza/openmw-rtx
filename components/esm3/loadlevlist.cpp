@@ -7,8 +7,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void LevelledListBase::load(ESMReader& esm, NAME recName, bool& isDeleted) {
     isDeleted = false;
     mRecordFlags = esm.getRecordFlags();

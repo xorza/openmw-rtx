@@ -7,12 +7,10 @@
 
 #include "literals.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 
-class Output
-{
+class Output {
     Literals mLiterals;
     std::vector<Interpreter::Type_Code> mCode;
     Locals& mLocals;

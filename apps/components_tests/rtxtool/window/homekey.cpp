@@ -25,10 +25,8 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::array<std::uint8_t, 8> sPixels{ 255, 0, 0, 255, 0, 128, 255, 64 };
 
 /// A note that says which frame it was taken on, in its hour.

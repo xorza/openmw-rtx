@@ -7,12 +7,10 @@
 
 #include "testutils.hpp"
 
-namespace
-{
+namespace {
 using namespace MWScriptTesting;
 
-struct MWScriptTest : public ::testing::Test
-{
+struct MWScriptTest : public ::testing::Test {
     MWScriptTest()
         : mErrorHandler()
         , mParser(mErrorHandler, mCompilerContext) {}
@@ -543,8 +541,7 @@ TEST_F(MWScriptTest, mwscript_test_function) {
     registerExtensions();
     bool failed = true;
     if (const auto script = compile(sScript2)) {
-        class AddTopic : public Interpreter::Opcode0
-        {
+        class AddTopic : public Interpreter::Opcode0 {
             bool& mFailed;
 
         public:
@@ -570,8 +567,7 @@ TEST_F(MWScriptTest, mwscript_test_function) {
 
 TEST_F(MWScriptTest, mwscript_test_math) {
     if (const auto script = compile(sScript3)) {
-        struct Algorithm
-        {
+        struct Algorithm {
             std::int32_t a;
             std::int32_t b;
             std::int32_t c;
@@ -780,8 +776,7 @@ TEST_F(MWScriptTest, mwscript_test_3846) {
     if (const auto script = compile(sIssue3846)) {
         std::vector<std::string> topics = { "-spells...", "-magicka..." };
 
-        class AddTopic : public Interpreter::Opcode0
-        {
+        class AddTopic : public Interpreter::Opcode0 {
             std::vector<std::string>& mTopics;
 
         public:
@@ -796,8 +791,7 @@ TEST_F(MWScriptTest, mwscript_test_3846) {
             }
         };
 
-        class PositionCell : public Interpreter::Opcode0
-        {
+        class PositionCell : public Interpreter::Opcode0 {
         public:
             void execute(Interpreter::Runtime& runtime) override {
                 std::string_view target = runtime.getStringLiteral(runtime[0].mInteger);
@@ -905,8 +899,7 @@ TEST_F(MWScriptTest, mwscript_test_6282) {
 TEST_F(MWScriptTest, mwscript_test_6363) {
     registerExtensions();
     if (const auto script = compile(sIssue6363)) {
-        class PositionCell : public Interpreter::Opcode0
-        {
+        class PositionCell : public Interpreter::Opcode0 {
             bool& mRan;
 
         public:

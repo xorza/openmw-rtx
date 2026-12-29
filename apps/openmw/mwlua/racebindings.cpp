@@ -14,10 +14,8 @@
 #include "idcollectionbindings.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
-struct RaceAttributes
-{
+namespace {
+struct RaceAttributes {
     const ESM::Race& mRace;
     const sol::state_view mLua;
 
@@ -29,8 +27,7 @@ struct RaceAttributes
     }
 };
 
-struct MutableRaceAttributes
-{
+struct MutableRaceAttributes {
     MWLua::MutableRecord<ESM::Race> mRace;
 
     std::map<ESM::RefId, ESM::Race::AttributeValues>& find() { return mRace.find().mData.mAttributeValues; }
@@ -38,14 +35,12 @@ struct MutableRaceAttributes
     const std::map<ESM::RefId, ESM::Race::AttributeValues>& find() const { return mRace.find().mData.mAttributeValues; }
 };
 
-struct IndexedMutableRaceAttributes
-{
+struct IndexedMutableRaceAttributes {
     MWLua::MutableRecord<ESM::Race> mRace;
     ESM::RefId mAttribute;
 };
 
-struct RaceSpells
-{
+struct RaceSpells {
     MWLua::MutableRecord<ESM::Race> mRace;
 
     std::vector<ESM::RefId>& find() { return mRace.find().mPowers.mList; }
@@ -53,8 +48,7 @@ struct RaceSpells
     const std::vector<ESM::RefId>& find() const { return mRace.find().mPowers.mList; }
 };
 
-struct RaceSkills
-{
+struct RaceSkills {
     MWLua::MutableRecord<ESM::Race> mRace;
 
     std::array<ESM::Race::SkillBonus, 7>& find() { return mRace.find().mData.mBonus; }
@@ -62,14 +56,9 @@ struct RaceSkills
     const std::array<ESM::Race::SkillBonus, 7>& find() const { return mRace.find().mData.mBonus; }
 };
 
-enum class HeightWeight
-{
-    Height,
-    Weight
-};
+enum class HeightWeight { Height, Weight };
 
-struct RaceHeightWeight
-{
+struct RaceHeightWeight {
     MWLua::MutableRecord<ESM::Race> mRace;
     HeightWeight mType;
 
@@ -111,48 +100,31 @@ struct RaceHeightWeight
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Race> : std::false_type
-{
-};
+struct is_automagical<ESM::Race> : std::false_type {};
 
 template <>
-struct is_automagical<RaceAttributes> : std::false_type
-{
-};
+struct is_automagical<RaceAttributes> : std::false_type {};
 
 template <>
-struct is_automagical<MutableRaceAttributes> : std::false_type
-{
-};
+struct is_automagical<MutableRaceAttributes> : std::false_type {};
 
 template <>
-struct is_automagical<IndexedMutableRaceAttributes> : std::false_type
-{
-};
+struct is_automagical<IndexedMutableRaceAttributes> : std::false_type {};
 
 template <>
-struct is_automagical<RaceSpells> : std::false_type
-{
-};
+struct is_automagical<RaceSpells> : std::false_type {};
 
 template <>
-struct is_automagical<RaceSkills> : std::false_type
-{
-};
+struct is_automagical<RaceSkills> : std::false_type {};
 
 template <>
-struct is_automagical<RaceHeightWeight> : std::false_type
-{
-};
+struct is_automagical<RaceHeightWeight> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void setFlagProperty(const sol::table& rec, std::string_view key, std::int32_t& flags, std::int32_t flag) {
     if (rec[key] != sol::nil) {
         if (rec[key]) {

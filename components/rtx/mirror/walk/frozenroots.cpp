@@ -10,8 +10,7 @@
 
 #include <components/rtx/common/maproom.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 FrozenRoots::Face FrozenRoots::Face::of(const osg::Node& root, const osg::Matrix& world, const std::size_t identity) {
     const osg::Group* group = root.asGroup();
     const std::uint32_t children = group != nullptr ? group->getNumChildren() : 0;
@@ -26,8 +25,7 @@ FrozenRoots::Face FrozenRoots::Face::of(const osg::Node& root, const osg::Matrix
     };
 }
 
-namespace
-{
+namespace {
 template <class T>
 void replaceHeld(osg::ref_ptr<const T>& held, const T* const now, Released& released) {
     if (held.get() == now) {

@@ -8,12 +8,9 @@
 
 #include "luastate.hpp"
 
-namespace LuaUtil
-{
-namespace InputAction
-{
-namespace
-{
+namespace LuaUtil {
+namespace InputAction {
+namespace {
 std::string_view typeName(Type actionType) {
     switch (actionType) {
         case Type::Boolean:
@@ -84,8 +81,7 @@ bool MultiTree::multiEdge(Node target, const std::vector<Node>& source) {
     return validTree;
 }
 
-namespace
-{
+namespace {
 bool validateActionValue(const sol::object& value, Type type) {
     switch (type) {
         case Type::Boolean:
@@ -275,8 +271,7 @@ void Registry::clear(bool force) {
 }
 } // namespace InputAction
 
-namespace InputTrigger
-{
+namespace InputTrigger {
 Registry::Id Registry::safeIdByKey(std::string_view key) {
     auto it = mIds.find(key);
     if (it == mIds.end()) {

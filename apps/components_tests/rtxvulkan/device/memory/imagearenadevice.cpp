@@ -16,13 +16,9 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxImageArenaDeviceTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxImageArenaDeviceTest : Testing::DeviceTest {};
 
 constexpr ImageDescription sSquare{ .mWidth = 8,
     .mHeight = 8,

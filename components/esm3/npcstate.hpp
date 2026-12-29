@@ -5,12 +5,10 @@
 #include "npcstats.hpp"
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // format 0, saved games only
 
-struct NpcState final : public ObjectState
-{
+struct NpcState final : public ObjectState {
     InventoryState mInventory;
     NpcStats mNpcStats;
     CreatureStats mCreatureStats;

@@ -40,23 +40,19 @@
 #include "cellgrid.hpp"
 #include "vertex.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Navigation
-{
+struct Navigation {
 #pragma pack(push, 1)
 
-    struct DoorRef
-    {
+    struct DoorRef {
         std::uint32_t crc; // CRC hash of "PathingDoor"
         ESM::FormId32 formId;
     };
 
-    struct Triangle
-    {
+    struct Triangle {
         std::uint16_t vertexIndex0;
         std::uint16_t vertexIndex1;
         std::uint16_t vertexIndex2;
@@ -64,8 +60,7 @@ struct Navigation
 
 #pragma pack(pop)
 
-    struct IslandInfo
-    {
+    struct IslandInfo {
         float minX{};
         float minY{};
         float minZ{};
@@ -87,8 +82,7 @@ struct Navigation
         FLG_Unmodified = 0x00000040 // TES5 and FO4
     };
 
-    struct NavMeshInfo
-    {
+    struct NavMeshInfo {
         ESM::FormId formId;
         std::uint32_t flags{};
         // center point of the navmesh

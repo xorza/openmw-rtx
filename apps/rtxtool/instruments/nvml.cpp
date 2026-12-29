@@ -6,10 +6,8 @@
 #include <cstdint>
 #include <format>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The driver's own words for how a call went, from `nvml.h`.
 constexpr std::int32_t sSuccess = 0;
 constexpr std::int32_t sNotSupported = 3;

@@ -6,40 +6,33 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class LogManager;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 class GuiRenderManager;
 class DataManager;
 class LogFacility;
 
-class Platform
-{
+class Platform {
 public:
     Platform(
         std::unique_ptr<GuiRenderManager> renderManager,

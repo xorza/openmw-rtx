@@ -8,8 +8,7 @@
 #include <MyGUI_Version.h>
 #include <MyGUI_XmlDocument.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 ResourceImageSetPointerFix::ResourceImageSetPointerFix() = default;
 

@@ -2,10 +2,8 @@
 
 #include <cmath>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Donelan-Banner's spread parameter, against how far above the peak a band sits. Large is
 /// narrow: the swell comes out around two and a half, the chop near four tenths.
 float donelanSpread(float relative) {

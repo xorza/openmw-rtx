@@ -53,13 +53,10 @@
 #include "crashsessionend.hpp"
 #include "crashsummary.hpp"
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// What the game told the monitor on its command line, and what the monitor learnt since.
-struct MonitorState : MonitorArguments
-{
+struct MonitorState : MonitorArguments {
     explicit MonitorState(MonitorArguments arguments)
         : MonitorArguments(std::move(arguments))
         , mPage(SharedPage::open(mClient))
@@ -319,8 +316,7 @@ std::filesystem::path packageSession(MonitorState& monitor, std::span<const std:
 }
 
 /// How the session ended, as the monitor tells the player.
-enum class Told
-{
+enum class Told {
     Crashed,
 
     /// Crashed, and the handler could not write the crash's dump.
@@ -478,8 +474,7 @@ bool logCrashpad(logging::LogSeverity severity, const char*, std::int32_t, std::
 }
 
 /// Routes Crashpad's log into `log` while it stands.
-class CrashpadLogged
-{
+class CrashpadLogged {
 public:
     explicit CrashpadLogged(MonitorLog& log) {
         sCrashpadLog = &log;
@@ -511,8 +506,7 @@ SessionEnd describeEnd(MonitorState& monitor, std::size_t reports, bool reported
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// The monitor's whole life, and what the process exits with. **A function that returns**, so
 /// its parts end before `std::exit`, which runs no local's destructor and took the log's thread
 /// with what it still held: the line that names the package, on Windows most of the time.

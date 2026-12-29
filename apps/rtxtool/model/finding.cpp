@@ -19,10 +19,8 @@
 #include "placefigures.hpp"
 #include "stopdescription.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 std::string describeSky(const FindingSky& sky) {
     if (sky.mLeft == sky.mArriving) {
         return std::string(Rtx::nameOf(sky.mLeft));
@@ -180,8 +178,7 @@ std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFi
     );
 }
 
-namespace
-{
+namespace {
 /// What a finding is to the report: a fault, a cost, or one the content is known to meet, in that order.
 std::int32_t rankOf(const Finding& finding) {
     if (finding.mExpected) {

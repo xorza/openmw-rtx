@@ -3,10 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The antiderivative of `sin e cos e · Q'(e) / Q(e)` for `Q = C cos e - D sin e`, written
 /// through `Q = R cos(e + φ)`: `-cos 2φ · e / 2 + sin 2e / 4 + sin 2φ · ln(Q / R) / 2`.
 double tiltedLog(double e, double c, double d) {

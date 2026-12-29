@@ -10,16 +10,14 @@
 #include <span>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 class BufferPool;
 class PooledBuffer;
 
 /// **Room in a `BufferPool` reserved for one buffer** before what fills it knows its size: the bytes of the most it
 /// may be, charged to the pool until the buffer it is spent on goes back, or until it goes unspent. Moved, never
 /// copied.
-class PoolCredit
-{
+class PoolCredit {
 public:
     PoolCredit() = default;
     PoolCredit(PoolCredit&& other) noexcept;
@@ -48,8 +46,7 @@ private:
 
 /// A buffer of a `BufferPool`, its bytes the pool's until it goes, when they go back to it with the charge of the
 /// credit it was spent from: moved, never copied.
-class PooledBuffer
-{
+class PooledBuffer {
 public:
     PooledBuffer() = default;
     PooledBuffer(PooledBuffer&& other) noexcept;
@@ -91,8 +88,7 @@ private:
 
 /// What a pool holds: the credits and buffers it charged, and the buffers it keeps free for the next, in bytes of
 /// their classes.
-struct PoolHeld
-{
+struct PoolHeld {
     std::size_t mCharged = 0;
     std::size_t mFree = 0;
 };
@@ -108,8 +104,7 @@ struct PoolHeld
 /// on a buffer given back, so no thread holding one can stand between another and the room it needs. **A buffer
 /// given back is kept and never freed on the giving thread**, the frame's among them: what stands past the most is
 /// dropped by the next spend, on the spender's thread and past the lock.
-class BufferPool
-{
+class BufferPool {
 public:
     /// The smallest class, 64 KiB, under which a buffer is not worth a class of its own, and the largest, 1 GiB, a
     /// stored payload's most (`ContentStore::Store::sPayloadMost`).

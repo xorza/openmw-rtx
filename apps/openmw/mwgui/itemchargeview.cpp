@@ -23,8 +23,7 @@
 #include "textcolours.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 ItemChargeView::ItemChargeView() = default;
 
 void ItemChargeView::registerComponents() {

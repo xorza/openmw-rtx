@@ -13,18 +13,15 @@
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/nodecallback.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 using EasingFn = float (*)(float);
 
-struct AnimBlendStateData
-{
+struct AnimBlendStateData {
     std::string mGroupname;
     std::string mStartKey;
 };
 
-class AnimBlendController : public SceneUtil::Controller
-{
+class AnimBlendController : public SceneUtil::Controller {
 public:
     AnimBlendController(
         const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
@@ -62,8 +59,7 @@ protected:
 };
 
 class NifAnimBlendController : public SceneUtil::NodeCallback<NifAnimBlendController, NifOsg::MatrixTransform*>,
-                               public AnimBlendController
-{
+                               public AnimBlendController {
 public:
     NifAnimBlendController(
         const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
@@ -89,8 +85,7 @@ private:
 };
 
 class BoneAnimBlendController : public SceneUtil::NodeCallback<BoneAnimBlendController, osgAnimation::Bone*>,
-                                public AnimBlendController
-{
+                                public AnimBlendController {
 public:
     BoneAnimBlendController(
         const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
@@ -114,8 +109,7 @@ public:
 };
 
 // Assigned to child bones with an instance of AnimBlendController
-class BoneAnimBlendControllerWrapper : public osg::Callback
-{
+class BoneAnimBlendControllerWrapper : public osg::Callback {
 public:
     BoneAnimBlendControllerWrapper(osg::ref_ptr<BoneAnimBlendController> rootCallback, osgAnimation::Bone* node)
         : mRootCallback(std::move(rootCallback))

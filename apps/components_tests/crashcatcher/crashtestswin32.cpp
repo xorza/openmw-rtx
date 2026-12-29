@@ -11,12 +11,9 @@
 
 #include "crashtestssystem.hpp"
 
-namespace CrashTests
-{
-namespace
-{
-struct Base
-{
+namespace CrashTests {
+namespace {
+struct Base {
     Base() { call(); }
 
     virtual ~Base() = default;
@@ -28,8 +25,7 @@ struct Base
     virtual void pure() = 0;
 };
 
-struct Derived : Base
-{
+struct Derived : Base {
     void pure() override {}
 };
 } // namespace

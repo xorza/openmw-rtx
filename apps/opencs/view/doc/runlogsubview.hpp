@@ -4,15 +4,12 @@
 
 #include "subview.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVDoc
-{
-class RunLogSubView : public SubView
-{
+namespace CSVDoc {
+class RunLogSubView : public SubView {
     Q_OBJECT
 
 public:

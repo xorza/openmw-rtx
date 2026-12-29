@@ -9,10 +9,8 @@
 
 #include <components/misc/hash.hpp>
 
-namespace ESM
-{
-class ESM3ExteriorCellRefId
-{
+namespace ESM {
+class ESM3ExteriorCellRefId {
 public:
     constexpr ESM3ExteriorCellRefId() = default;
 
@@ -46,11 +44,9 @@ private:
 };
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::ESM3ExteriorCellRefId>
-{
+struct hash<ESM::ESM3ExteriorCellRefId> {
     std::size_t operator()(ESM::ESM3ExteriorCellRefId value) const noexcept {
         return Misc::hash2dCoord(value.mX, value.mY);
     }

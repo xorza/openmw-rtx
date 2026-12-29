@@ -16,8 +16,7 @@
 #include "opaqueblit.hpp"
 #include "water.hpp"
 
-namespace
-{
+namespace {
 osg::BoundingBox worldBound(const osgUtil::RenderLeaf* leaf, const osg::Matrixd& inverseView) {
     const osg::Matrixd localToWorld = *leaf->_modelview * inverseView;
     const osg::BoundingBox& localBound = leaf->_drawable->getBoundingBox();
@@ -31,8 +30,7 @@ osg::BoundingBox worldBound(const osgUtil::RenderLeaf* leaf, const osg::Matrixd&
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 WaterAwareTransparentBin::WaterAwareTransparentBin(OpaqueColorBinCallback* opaqueColorResolve, const Water* water)
     : osgUtil::RenderBin(osgUtil::RenderBin::SORT_BACK_TO_FRONT)
     , mOpaqueColorResolve(opaqueColorResolve)

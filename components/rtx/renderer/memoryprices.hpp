@@ -8,12 +8,10 @@
 
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One of the kinds of memory a device offers, in the device's own order: which heap it is taken out of, how
 /// large that heap is, and whether it is the device's own and whether the host can map it.
-struct MemoryKind
-{
+struct MemoryKind {
     std::uint32_t mHeap = 0;
     std::uint64_t mHeapBytes = 0;
     bool mOnDevice = false;
@@ -25,8 +23,7 @@ struct MemoryKind
 /// What the device asks for one texture: a square of `mSide` texels in `mFormat` with its whole chain under it,
 /// which is also what a larger texture standing from that level asks. `mTexelBytes` is what its texels are, so
 /// the difference is the device's own.
-struct TexturePrice
-{
+struct TexturePrice {
     TextureFormat mFormat = TextureFormat::Bc1RgbaSrgb;
     std::uint32_t mSide = 0;
     std::uint32_t mLevels = 0;
@@ -42,8 +39,7 @@ struct TexturePrice
 
 /// What the device asks for a mesh's structure as it is first built, before it is made tight: the structure and
 /// the scratch its build works in, for a mesh of `mTriangles` that does not deform.
-struct StructurePrice
-{
+struct StructurePrice {
     std::uint32_t mTriangles = 0;
     std::uint64_t mBytes = 0;
     std::uint64_t mScratchBytes = 0;
@@ -54,8 +50,7 @@ struct StructurePrice
 /// **What a device charges for what content stands in**: the sizes and alignments its driver states, which
 /// decide how content's memory is cut up and are a driver's to state, not a constant of the renderer's. Asked
 /// once, of a device that draws nothing (`Renderer::priceMemory`).
-struct MemoryPrices
-{
+struct MemoryPrices {
     std::vector<MemoryKind> mKinds;
 
     /// The kinds the buffer a structure stands in may take, a bit a kind.
@@ -76,8 +71,7 @@ struct MemoryPrices
 /// How long the device took to copy one size of texture chain on the device, as a move or a lowering does:
 /// `mCopies` chains of `mSide` texels a side in BC7, each into an image of its own, `mBytes` of texels in all, in
 /// `mMs` by the device's own clock.
-struct CopyRate
-{
+struct CopyRate {
     std::uint32_t mSide = 0;
     std::uint32_t mCopies = 0;
     std::uint64_t mBytes = 0;

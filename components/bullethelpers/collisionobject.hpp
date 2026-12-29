@@ -6,8 +6,7 @@
 #include <LinearMath/btQuaternion.h>
 #include <LinearMath/btTransform.h>
 
-namespace BulletHelpers
-{
+namespace BulletHelpers {
 inline std::unique_ptr<btCollisionObject> makeCollisionObject(
     btCollisionShape* shape,
     const btVector3& position,

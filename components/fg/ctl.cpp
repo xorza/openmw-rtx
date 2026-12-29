@@ -29,8 +29,7 @@
 
 #include "stream.hpp"
 
-namespace Fg
-{
+namespace Fg {
 Ctl readCtl(Files::IStreamPtr&& stream) {
     Stream ctl(std::move(stream));
 

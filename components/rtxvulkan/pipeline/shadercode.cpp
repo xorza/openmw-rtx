@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The descriptor types a resource of `kind` may be bound as.
 bool bindsAs(const DescriptorKind kind, const VkDescriptorType type) {
     switch (kind) {
@@ -141,8 +139,7 @@ std::optional<std::string> pushDisagreement(
     return std::nullopt;
 }
 
-namespace
-{
+namespace {
 /// The components a vertex attribute of `format` hands its input, for the formats this
 /// renderer describes a vertex with, and nothing for any other.
 std::optional<std::uint32_t> componentsOf(const VkFormat format) {

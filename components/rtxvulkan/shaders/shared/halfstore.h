@@ -15,8 +15,7 @@
 // shader's own rounding to the nearest half** (`nearestHalf`), which a store then keeps exactly.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -30,8 +29,7 @@ const uint HALF_STORE_BIND_PACKED = 2;
 const uint HALF_STORE_BIND_BYTES = 3;
 const uint HALF_STORE_BIND_NEAREST = 4;
 
-struct HalfStoreConstants
-{
+struct HalfStoreConstants {
     /// How many floats are stored, one a texel along the image's first row.
     uint mCount;
 };

@@ -4,8 +4,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionAlchemy::ActionAlchemy(bool force)
     : Action(false)
     , mForce(force) {}

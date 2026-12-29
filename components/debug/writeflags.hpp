@@ -4,11 +4,9 @@
 #include <ostream>
 #include <string_view>
 
-namespace Debug
-{
+namespace Debug {
 template <class T>
-struct FlagString
-{
+struct FlagString {
     T mValue;
     std::string_view mString;
 };

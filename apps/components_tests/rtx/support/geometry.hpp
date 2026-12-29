@@ -25,8 +25,7 @@
 #include <components/rtx/shaders/skinning.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// `arrays` packed as a reader packs them (`PackedStreams::append`), shaped as `shape`, and added: the test's way
 /// to `SceneDesc::addMesh`, each overload one of the scene's.
 inline MeshIndex addMesh(SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape = {}) {
@@ -183,8 +182,7 @@ inline PlacementIndex addQuad(
 
 /// A mesh, a material and the texture it names, which is how a model arrives, and where it
 /// was placed.
-struct Model
-{
+struct Model {
     MeshIndex mMesh = MeshIndex(0);
     MaterialIndex mMaterial = MaterialIndex(0);
     TextureIndex mTexture = TextureIndex(0);

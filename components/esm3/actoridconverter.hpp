@@ -6,10 +6,8 @@
 
 #include "refnum.hpp"
 
-namespace ESM
-{
-class ActorIdConverter
-{
+namespace ESM {
+class ActorIdConverter {
     std::vector<std::pair<ESM::RefNum&, std::int32_t>> mToConvert;
 
 public:

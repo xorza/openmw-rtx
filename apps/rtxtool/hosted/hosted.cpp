@@ -28,14 +28,11 @@
 
 #include "session.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Ends the hang watch as it goes, however the engine's loop ended — returned or thrown —
 /// since no frame is due after it.
-struct FramesEnd
-{
+struct FramesEnd {
     ~FramesEnd() { Crash::setHangLimit(std::chrono::seconds(0)); }
 
     FramesEnd() = default;

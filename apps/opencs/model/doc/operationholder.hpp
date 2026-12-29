@@ -5,13 +5,11 @@
 #include <QObject>
 #include <QThread>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Operation;
 struct Message;
 
-class OperationHolder : public QObject
-{
+class OperationHolder : public QObject {
     Q_OBJECT
 
     QThread mThread;

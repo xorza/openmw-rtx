@@ -10,8 +10,7 @@
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// **A chain as a test reads it**: the pooled ask the hands make (`ContentPreprocessor::chain` into a pool), with
 /// the whole of a pool of 256 MiB reserved for it, its bytes copied out of the pool's buffer, or nothing where the
 /// run was not admitted or not made.

@@ -4,8 +4,7 @@
 
 #include "buffer.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 AccelerationStructure::AccelerationStructure(
     Graveyard& graveyard,
     const VkAccelerationStructureTypeKHR type,

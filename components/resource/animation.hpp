@@ -6,11 +6,9 @@
 #include <osg/Object>
 #include <osgAnimation/Channel>
 
-namespace Resource
-{
+namespace Resource {
 /// Stripped down class of osgAnimation::Animation, only needed for OSG's plugin formats like dae
-class Animation : public osg::Object
-{
+class Animation : public osg::Object {
 public:
     META_Object(Resource, Animation)
 

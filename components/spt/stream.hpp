@@ -6,10 +6,8 @@
 
 #include <components/files/binarystream.hpp>
 
-namespace Spt
-{
-class SPTStream : public Files::BinaryStream
-{
+namespace Spt {
+class SPTStream : public Files::BinaryStream {
 public:
     using Files::BinaryStream::BinaryStream;
 

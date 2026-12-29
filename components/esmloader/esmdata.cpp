@@ -21,10 +21,8 @@
 
 #include "lessbyid.hpp"
 
-namespace EsmLoader
-{
-namespace
-{
+namespace EsmLoader {
+namespace {
 template <class F>
 auto returnAs(F&& f) {
     using Result = decltype(std::forward<F>(f)(ESM::Static{}));

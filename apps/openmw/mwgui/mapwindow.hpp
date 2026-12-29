@@ -13,41 +13,34 @@
 
 #include "windowpinnablebase.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class GlobalMap;
 class LocalMap;
 class OffscreenView;
 } // namespace MWRender
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 class CellStore;
 } // namespace MWWorld
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class MarkerWidget;
 
-class CustomMarkerCollection
-{
+class CustomMarkerCollection {
 public:
     void addMarker(const ESM::CustomMarker& marker, bool triggerEvent = true);
     void deleteMarker(const ESM::CustomMarker& marker);
@@ -73,8 +66,7 @@ private:
     ContainerType mMarkers;
 };
 
-class LocalMapBase
-{
+class LocalMapBase {
 public:
     LocalMapBase(CustomMarkerCollection& markers, MWRender::LocalMap* localMapRender, bool fogOfWarEnabled);
     virtual ~LocalMapBase();
@@ -100,8 +92,7 @@ public:
 
     bool toggleFogOfWar();
 
-    struct MarkerUserData
-    {
+    struct MarkerUserData {
         explicit MarkerUserData(MWRender::LocalMap* map)
             : mLocalMapRender(map) {}
 
@@ -133,8 +124,7 @@ protected:
     // Stores markers that were placed by a player. May be shared between multiple map views.
     CustomMarkerCollection& mCustomMarkers;
 
-    struct MapEntry
-    {
+    struct MapEntry {
         MapEntry(MyGUI::ImageBox* mapWidget, MyGUI::ImageBox* fogWidget)
             : mMapWidget(mapWidget)
             , mFogWidget(fogWidget) {}
@@ -206,8 +196,7 @@ private:
     void updateDoorMarkers();
 };
 
-class EditNoteDialog : public MWGui::WindowModal
-{
+class EditNoteDialog : public MWGui::WindowModal {
 public:
     EditNoteDialog();
 
@@ -239,8 +228,7 @@ private:
     std::size_t mControllerFocus = 0;
 };
 
-class MapWindow : public MWGui::WindowPinnableBase, public LocalMapBase, public NoDrop
-{
+class MapWindow : public MWGui::WindowPinnableBase, public LocalMapBase, public NoDrop {
 public:
     MapWindow(
         CustomMarkerCollection& customMarkers,
@@ -333,8 +321,7 @@ private:
     float mGlobalMapZoom = 1.0f;
     std::unique_ptr<MWRender::GlobalMap> mGlobalMapRender;
 
-    struct MapMarkerType
-    {
+    struct MapMarkerType {
         osg::Vec2f position;
         MyGUI::Widget* widget = nullptr;
 

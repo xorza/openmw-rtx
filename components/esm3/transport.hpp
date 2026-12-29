@@ -5,18 +5,15 @@
 
 #include <components/esm/position.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
 /// List of travel service destination. Shared by CREA and NPC_ records.
-struct Transport
-{
+struct Transport {
 
-    struct Dest
-    {
+    struct Dest {
         Position mPos;
         std::string mCellName;
     };

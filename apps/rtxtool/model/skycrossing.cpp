@@ -4,8 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace RtxTool
-{
+namespace RtxTool {
 SkyCrossing::SkyCrossing(const Rtx::Weather from, const Rtx::Weather to, const float crossed)
     : mFrom(from)
     , mTo(to)

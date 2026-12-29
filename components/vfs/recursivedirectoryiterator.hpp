@@ -5,10 +5,8 @@
 #include "filemap.hpp"
 #include "pathutil.hpp"
 
-namespace VFS
-{
-class RecursiveDirectoryIterator
-{
+namespace VFS {
+class RecursiveDirectoryIterator {
 public:
     // An iterator converts from the map iterator it wraps.
     // NOLINTNEXTLINE(google-explicit-constructor)
@@ -30,8 +28,7 @@ private:
     FileMap::const_iterator mIt;
 };
 
-class RecursiveDirectoryRange
-{
+class RecursiveDirectoryRange {
 public:
     RecursiveDirectoryRange(RecursiveDirectoryIterator first, RecursiveDirectoryIterator last)
         : mBegin(first)

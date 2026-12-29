@@ -25,8 +25,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/conversion.hpp>
 
-namespace
-{
+namespace {
 osg::Shader::Type getShaderType(const std::string& templateName) {
     std::string_view ext = Misc::getFileExtension(templateName);
 
@@ -193,10 +192,8 @@ bool parseIncludes(
 }
 } // namespace
 
-namespace Shader
-{
-struct HotReloadManager
-{
+namespace Shader {
+struct HotReloadManager {
     using KeysHolder = std::set<ShaderManager::MapKey>;
 
     std::unordered_map<std::string, KeysHolder> mShaderFiles;
@@ -566,10 +563,8 @@ osg::ref_ptr<osg::Shader> ShaderManager::getShaderInternal(
     return shaderIt->second;
 }
 
-namespace
-{
-class SamplerProgram : public osg::Program
-{
+namespace {
+class SamplerProgram : public osg::Program {
 public:
     SamplerProgram() = default;
     explicit SamplerProgram(const ShaderManager::SamplerBindingMap& samplers);

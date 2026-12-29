@@ -37,15 +37,12 @@
 #include "record.hpp"
 #include "universalid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
-struct RefIdDataContainerBase
-{
+namespace CSMWorld {
+struct RefIdDataContainerBase {
     virtual ~RefIdDataContainerBase() = default;
 
     virtual std::int32_t getSize() const = 0;
@@ -71,8 +68,7 @@ struct RefIdDataContainerBase
 };
 
 template <typename RecordT>
-struct RefIdDataContainer : public RefIdDataContainerBase
-{
+struct RefIdDataContainer : public RefIdDataContainerBase {
     std::vector<std::unique_ptr<Record<RecordT>>> mContainer;
 
     std::int32_t getSize() const override;
@@ -209,8 +205,7 @@ void RefIdDataContainer<RecordT>::save(std::int32_t index, ESM::ESMWriter& write
     }
 }
 
-class RefIdData
-{
+class RefIdData {
 public:
     using LocalIndex = std::pair<std::int32_t, UniversalId::Type>;
 

@@ -22,8 +22,7 @@
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 
 ActionManager::ActionManager(BindingsManager* bindingsManager, MWRender::Renderer& renderer)
     : mBindingsManager(bindingsManager)

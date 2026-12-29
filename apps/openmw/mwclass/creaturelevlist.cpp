@@ -17,8 +17,7 @@
 
 #include "preloadmodels.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 void CreatureLevList::getModelsToPreload(
     const MWWorld::ConstPtr& ptr,
     std::vector<VFS::Path::NormalizedView>& models
@@ -27,8 +26,7 @@ void CreatureLevList::getModelsToPreload(
     appendLevelledCreatureModels(*MWBase::Environment::get().getESMStore(), *ref->mBase, models);
 }
 
-class CreatureLevListCustomData : public MWWorld::TypedCustomData<CreatureLevListCustomData>
-{
+class CreatureLevListCustomData : public MWWorld::TypedCustomData<CreatureLevListCustomData> {
 public:
     ESM::RefNum mSpawnedActor;
     bool mSpawn = true; // Should a new creature be spawned?

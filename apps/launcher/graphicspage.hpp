@@ -12,17 +12,14 @@
 
 class QNetworkAccessManager;
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace Launcher
-{
+namespace Launcher {
 class GraphicsSettings;
 
-class GraphicsPage : public QWidget, private Ui::GraphicsPage
-{
+class GraphicsPage : public QWidget, private Ui::GraphicsPage {
     Q_OBJECT
 
 public:

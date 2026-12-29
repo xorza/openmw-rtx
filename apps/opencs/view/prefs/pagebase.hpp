@@ -4,15 +4,12 @@
 
 class QContextMenuEvent;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 }
 
-namespace CSVPrefs
-{
-class PageBase : public QScrollArea
-{
+namespace CSVPrefs {
+class PageBase : public QScrollArea {
     Q_OBJECT
 
     CSMPrefs::Category& mCategory;

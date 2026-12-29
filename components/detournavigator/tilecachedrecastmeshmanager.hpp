@@ -28,13 +28,11 @@
 #include "updateguard.hpp"
 #include "version.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class RecastMesh;
 struct TileCachedRecastMeshManagerStats;
 
-class TileCachedRecastMeshManager
-{
+class TileCachedRecastMeshManager {
 public:
     explicit TileCachedRecastMeshManager(const RecastSettings& settings);
 
@@ -98,16 +96,14 @@ public:
     TileCachedRecastMeshManagerStats getStats() const;
 
 private:
-    struct Stir
-    {
+    struct Stir {
         /// Where it was last told to stand, which is not where it rests.
         RecastMeshObject mTold;
         /// The world's time at the first `settle` after that telling, none until one comes.
         std::optional<std::chrono::nanoseconds> mSeenAt;
     };
 
-    struct ObjectData
-    {
+    struct ObjectData {
         /// Where it last rested, which every mesh is built from.
         RecastMeshObject mObject;
         TilesPositionsRange mRange;
@@ -116,23 +112,20 @@ private:
         std::optional<Stir> mStir;
     };
 
-    struct WaterData
-    {
+    struct WaterData {
         Water mWater{};
         std::optional<TilesPositionsRange> mRange;
         std::size_t mRevision{};
     };
 
-    struct HeightfieldData
-    {
+    struct HeightfieldData {
         std::int32_t mCellSize{};
         HeightfieldShape mShape;
         std::optional<TilesPositionsRange> mRange;
         std::size_t mRevision{};
     };
 
-    struct CachedTile
-    {
+    struct CachedTile {
         Version mVersion;
         std::shared_ptr<RecastMesh> mRecastMesh;
     };

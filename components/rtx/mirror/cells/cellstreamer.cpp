@@ -22,8 +22,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 // **Every cell the ring stands is inside the trace's reach**: the most a reach takes, and the
 // one cell past it the ring stands as the band, at the widest cells any worldspace has.
 static_assert(

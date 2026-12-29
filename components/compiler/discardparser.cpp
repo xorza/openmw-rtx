@@ -4,8 +4,7 @@
 
 #include "scanner.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 DiscardParser::DiscardParser(ErrorHandler& errorHandler, const Context& context)
     : Parser(errorHandler, context) {}
 

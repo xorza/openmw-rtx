@@ -29,10 +29,8 @@
 #include <components/rtxvulkan/shaders/shared/dlss.h>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxRayReconstructionGuidesTest = Testing::DeviceTest;
 
 /// One row of six pixels, the frame's own order: the sky, a near-black albedo, a vanilla
@@ -46,8 +44,7 @@ constexpr std::uint32_t sHeight = 1;
 /// pass that read the channels in the frame's own order would read every pixel's neighbour.
 constexpr std::uint32_t sFrame = 7;
 
-struct Pixel
-{
+struct Pixel {
     osg::Vec3f mNormal;
     float mDistance{};
     osg::Vec2f mMotion;

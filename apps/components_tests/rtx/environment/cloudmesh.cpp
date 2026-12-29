@@ -23,10 +23,8 @@
 #include <components/rtx/world/cloudshell.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The layer the tests below are cut from: 300 up, falling by `0.0002 r²`, 400 units to a tile.
 ///
 /// At the outermost ring that is `300 - 0.0002 · 800² = 172`, which is about the proportion

@@ -14,10 +14,8 @@
 #include <components/platform/linuxtext.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The whole of a sysfs file into `into`, or nothing where it cannot be read. `into` is the
 /// reader's own, so a reading allocates nothing once it has been read once.
 std::optional<std::string_view> readSmall(const std::filesystem::path& path, std::string& into) {

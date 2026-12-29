@@ -20,12 +20,9 @@
 #include <components/rtx/common/shaderset.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxBuild
-{
-namespace
-{
-struct Ran
-{
+namespace RtxBuild {
+namespace {
+struct Ran {
     std::int32_t mStatus;
     std::string mErrors;
 };

@@ -3,8 +3,7 @@
 #include <chrono>
 #include <ratio>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Milliseconds between two readings of the steady clock, which is what every timed figure in
 /// this fork is. Apart from the figures, because a pass timing its own run and a backend timing
 /// a wait need the subtraction and none of the frame's rows.

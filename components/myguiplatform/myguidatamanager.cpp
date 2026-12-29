@@ -19,10 +19,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace
-{
-class DataStream final : public MyGUI::DataStream
-{
+namespace {
+class DataStream final : public MyGUI::DataStream {
 public:
     explicit DataStream(std::unique_ptr<std::istream>&& stream)
         : MyGUI::DataStream(stream.get())
@@ -33,8 +31,7 @@ private:
 };
 
 /// Bytes the data manager holds, read in place.
-class HeldStream final : public MyGUI::IDataStream
-{
+class HeldStream final : public MyGUI::IDataStream {
 public:
     explicit HeldStream(std::span<const char> bytes)
         : mBytes(bytes) {}
@@ -63,8 +60,7 @@ private:
 };
 } // namespace
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 void DataManager::setResourcePath(VFS::Path::NormalizedView path) {
     mResourcePath = path;

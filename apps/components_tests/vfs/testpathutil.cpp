@@ -4,22 +4,17 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS::Path
-{
-namespace
-{
+namespace VFS::Path {
+namespace {
 using namespace testing;
 
 template <class T0, class T1>
-struct TypePair
-{
+struct TypePair {
     using Type0 = T0;
     using Type1 = T1;
 };
 
-struct VFSPathIsNormalizedTest : TestWithParam<std::pair<std::string_view, bool>>
-{
-};
+struct VFSPathIsNormalizedTest : TestWithParam<std::pair<std::string_view, bool>> {};
 
 TEST_P(VFSPathIsNormalizedTest, shouldReturnExpectedResult) {
     EXPECT_EQ(isNormalized(GetParam().first), GetParam().second);
@@ -81,9 +76,7 @@ TEST(VFSPathExtensionViewTest, constructorShouldThrowExceptionIfValueContainsSep
 }
 
 template <class T>
-struct VFSPathExtensionViewOperatorsTest : Test
-{
-};
+struct VFSPathExtensionViewOperatorsTest : Test {};
 
 TYPED_TEST_SUITE_P(VFSPathExtensionViewOperatorsTest);
 
@@ -254,9 +247,7 @@ TEST(VFSPathNormalizedTest, appendForEmptyShouldAddExtensionWithSeparator) {
 }
 
 template <class T>
-struct VFSPathNormalizedOperatorsTest : Test
-{
-};
+struct VFSPathNormalizedOperatorsTest : Test {};
 
 TYPED_TEST_SUITE_P(VFSPathNormalizedOperatorsTest);
 

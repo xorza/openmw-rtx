@@ -6,21 +6,18 @@
 
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 class Button;
 class EditBox;
 } // namespace MyGUI
 
-namespace MWGui
-{
+namespace MWGui {
 class InteractiveMessageBox;
 class MessageBoxManager;
 class MessageBox;
 
-class MessageBoxManager
-{
+class MessageBoxManager {
 public:
     explicit MessageBoxManager(float timePerChar);
     ~MessageBoxManager();
@@ -74,8 +71,7 @@ private:
     bool mVisible = true;
 };
 
-class MessageBox : public Layout
-{
+class MessageBox : public Layout {
 public:
     MessageBox(MessageBoxManager& parMessageBoxManager, std::string_view message);
 
@@ -96,8 +92,7 @@ protected:
     std::int32_t mNextBoxPadding;
 };
 
-class InteractiveMessageBox : public WindowModal
-{
+class InteractiveMessageBox : public WindowModal {
 public:
     InteractiveMessageBox(
         MessageBoxManager& parMessageBoxManager,

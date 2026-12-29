@@ -2,7 +2,6 @@
 
 #include <boost/program_options/options_description.hpp>
 
-namespace OpenMW
-{
+namespace OpenMW {
 boost::program_options::options_description makeOptionsDescription();
 }

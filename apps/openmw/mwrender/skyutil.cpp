@@ -33,10 +33,8 @@
 #include "renderbin.hpp"
 #include "vismask.hpp"
 
-namespace
-{
-enum class Pass
-{
+namespace {
+enum class Pass {
     Atmosphere,
     Atmosphere_Night,
     Clouds,
@@ -77,14 +75,12 @@ osg::ref_ptr<osg::Geometry> createTexturedQuad(std::int32_t numUvSets = 1, float
     return geom;
 }
 
-struct DummyComputeBoundCallback : osg::Node::ComputeBoundingSphereCallback
-{
+struct DummyComputeBoundCallback : osg::Node::ComputeBoundingSphereCallback {
     osg::BoundingSphere computeBound(const osg::Node& node) const override { return osg::BoundingSphere(); }
 };
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 VFS::Path::NormalizedView WeatherResult::getParticleEffect() const {
     if (mWeather) {
         return mWeather->mParticleEffect;
@@ -190,8 +186,7 @@ bool WeatherResult::getUseTorches() const {
     return {};
 }
 
-class SunUpdater : public SceneUtil::StateSetUpdater
-{
+class SunUpdater : public SceneUtil::StateSetUpdater {
 public:
     osg::Vec4f mColor;
 
@@ -243,8 +238,7 @@ float OcclusionCallback::getVisibleRatio(osg::Camera* camera) {
 /// SunFlashCallback handles fading/scaling of a node depending on occlusion query result. Must be attached as a
 /// cull callback.
 class SunFlashCallback : public OcclusionCallback,
-                         public SceneUtil::NodeCallback<SunFlashCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+                         public SceneUtil::NodeCallback<SunFlashCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     SunFlashCallback(osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
         : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal)) {}
@@ -307,8 +301,7 @@ private:
 /// SunGlareCallback controls a full-screen glare effect depending on occlusion query result and the angle between
 /// sun and camera. Must be attached as a cull callback to the node above the glare node.
 class SunGlareCallback : public OcclusionCallback,
-                         public SceneUtil::NodeCallback<SunGlareCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+                         public SceneUtil::NodeCallback<SunGlareCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     SunGlareCallback(
         osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible,
@@ -382,8 +375,7 @@ private:
     float mSunGlareFaderAngleMax;
 };
 
-struct MoonUpdater : SceneUtil::StateSetUpdater
-{
+struct MoonUpdater : SceneUtil::StateSetUpdater {
     float mTransparency{ 1.f };
     float mShadowBlend{ 1.f };
     osg::Vec4f mAtmosphereColor{ 1.f, 1.f, 1.f, 1.f };
@@ -435,11 +427,9 @@ private:
     osg::ref_ptr<osg::Texture2D> mCircleTex;
 };
 
-namespace
-{
+namespace {
 class CameraRelativeTransformCullCallback
-    : public SceneUtil::NodeCallback<CameraRelativeTransformCullCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+    : public SceneUtil::NodeCallback<CameraRelativeTransformCullCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         // XXX have to remove unwanted culling plane of the water reflection camera
@@ -548,10 +538,8 @@ void CloudUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
     stateset->getUniform("diffuseColor")->set(mEmissionColor);
 }
 
-namespace
-{
-class SkyStereoStatesetUpdater : public SceneUtil::StateSetUpdater
-{
+namespace {
+class SkyStereoStatesetUpdater : public SceneUtil::StateSetUpdater {
 public:
     SkyStereoStatesetUpdater() = default;
 

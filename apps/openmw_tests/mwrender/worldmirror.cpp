@@ -43,17 +43,14 @@
 
 #include "nodistance.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A frame with two unstamped bodies in it and nothing else: no weather, no water, no
 /// cells for the ring — the mirror is never attached, so the ring's world is unreadable —
 /// and the eye at the origin. Unstamped, so each is known by its place among its
 /// siblings, which is the one way a body's identity can move while the body stays.
 /// A ring that stands no ground past the loaded cells.
-struct TwoBodyFrame
-{
+struct TwoBodyFrame {
     Rtx::Testing::EmptyScenes mScenes;
 
     osg::ref_ptr<osg::Group> mRoot = new osg::Group;

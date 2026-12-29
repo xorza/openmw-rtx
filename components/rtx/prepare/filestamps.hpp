@@ -14,12 +14,10 @@
 #include <components/rtx/containers/namehash.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A content file's stamp, and the time it was last written, which says whether the stamp can stand for the file
 /// (`SourceIndex::isSettled`).
-struct FileStamp
-{
+struct FileStamp {
     std::uint64_t mStamp = 0;
     std::filesystem::file_time_type mModified{};
 };
@@ -28,8 +26,7 @@ struct FileStamp
 /// virtual file system, the archive or folder that holds the file and its time (`ContentPreparation`).
 /// A stamp that moves is a file read again; one that lies costs a preparation it skipped, and
 /// never a wrong answer, since every lookup in the store is keyed by the bytes.
-class FileStamps
-{
+class FileStamps {
 public:
     virtual ~FileStamps() = default;
 
@@ -42,8 +39,7 @@ public:
 /// stamp of the game's is a lookup, an archive's name and a file time. Bounded by the files the
 /// content holds. Safe from any thread, and **kept in shards, each under a lock of its own**: half a million asks
 /// of one lock kept fifteen threads spinning on it for over half of a start where every model stands.
-class KeptStamps final : public FileStamps
-{
+class KeptStamps final : public FileStamps {
 public:
     explicit KeptStamps(FileStamps& source)
         : mSource(source) {}
@@ -52,8 +48,7 @@ public:
 
 private:
     /// The paths whose hash leads with the shard's index.
-    struct Shard
-    {
+    struct Shard {
         std::mutex mMutex;
         std::unordered_map<std::string, std::optional<FileStamp>, NameHash, std::equal_to<>> mKept;
     };

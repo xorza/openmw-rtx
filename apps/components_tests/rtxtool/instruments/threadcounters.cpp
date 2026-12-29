@@ -6,10 +6,8 @@
 
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Adds through a volatile, so each turn is the same few instructions however the optimizer
 /// sees the loop.
 std::uint64_t spin(const std::uint64_t turns) {

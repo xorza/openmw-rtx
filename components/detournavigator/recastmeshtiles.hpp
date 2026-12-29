@@ -5,8 +5,7 @@
 
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class RecastMesh;
 
 using RecastMeshTiles = std::map<TilePosition, std::shared_ptr<RecastMesh>>;

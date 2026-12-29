@@ -7,24 +7,20 @@
 
 #include "world.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Stats;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 
 /// @brief Simple terrain implementation that loads cells in a grid, with no LOD. Only requested cells are loaded.
-class TerrainGrid : public Terrain::World
-{
+class TerrainGrid : public Terrain::World {
 public:
     explicit TerrainGrid(
         osg::Group* parent,

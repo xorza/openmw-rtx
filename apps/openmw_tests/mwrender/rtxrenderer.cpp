@@ -35,10 +35,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **The seam's promise, held where it is compiled**: what the engine calls inside
 /// `Engine::frame`'s update ends the process where it throws, and the three calls whose
 /// failures a player is told in words still throw. `RtxRenderer` says why.
@@ -93,8 +91,7 @@ static_assert(!noexcept(std::declval<RtxRenderer&>()
 static_assert(!std::is_nothrow_constructible_v<RtxRenderer, const RendererSpec&>);
 
 /// Counts the traversals that reached the node it hangs on.
-class CountingCallback : public osg::NodeCallback
-{
+class CountingCallback : public osg::NodeCallback {
 public:
     void operator()(osg::Node* node, osg::NodeVisitor* visitor) override {
         ++mReached;
@@ -105,8 +102,7 @@ public:
 };
 
 /// A camera with the world under it, the way a renderer hangs the scene root.
-struct Fixture
-{
+struct Fixture {
     osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
     osg::ref_ptr<osgUtil::UpdateVisitor> mUpdateVisitor = new osgUtil::UpdateVisitor;
     osg::ref_ptr<osg::Group> mSceneRoot = new osg::Group;

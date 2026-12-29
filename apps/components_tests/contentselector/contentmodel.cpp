@@ -13,10 +13,8 @@
 #include <components/files/qtconversion.hpp>
 #include <components/testing/util.hpp>
 
-namespace ContentSelectorModel
-{
-namespace
-{
+namespace ContentSelectorModel {
+namespace {
 QStringList checkedNames(const ContentModel& model) {
     QStringList names;
     for (const EsmFile* file : model.checkedItems()) {

@@ -15,15 +15,13 @@
 
 #include "upscaleinputs.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuTimer;
 
 /// No upscaler (`UpscalerChoice::Off`): a backend that holds nothing and is never recorded, since every frame of a
 /// renderer made with it traces at `Upscale::Off`, at the size it is shown at. What `Upscaler` stands where the
 /// player chose none, so the frame asks no question of it that the other two answer.
-class NoUpscaler
-{
+class NoUpscaler {
 public:
     /// What this backend is, and what the frame is told of it (`Upscaler`): nothing upscales, so no mask is written
     /// and the renderer filters its own light.

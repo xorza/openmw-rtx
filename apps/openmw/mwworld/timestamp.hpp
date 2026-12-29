@@ -2,18 +2,15 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 struct TimeStamp;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 /// \brief In-game time stamp
 ///
 /// This class is based on the global variables GameHour and DaysPassed.
-class TimeStamp
-{
+class TimeStamp {
     float mHour;
     std::int32_t mDay;
 

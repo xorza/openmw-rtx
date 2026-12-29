@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Rtx
-{
+namespace Rtx {
 float SunGlare::amountFor(const Shaders::VisibilityConstants& frame) const {
     if (mFade <= 0.0f || mFader.mAngleMax <= 0.0f) {
         return 0.0f;

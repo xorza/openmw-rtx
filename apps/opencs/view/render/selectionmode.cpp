@@ -9,13 +9,11 @@
 
 #include "worldspacewidget.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 SelectionMode::SelectionMode(
     CSVWidget::SceneToolbar* parent,
     WorldspaceWidget& worldspaceWidget,

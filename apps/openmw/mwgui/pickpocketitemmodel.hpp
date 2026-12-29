@@ -5,13 +5,11 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 /// @brief The pickpocket item model randomly hides item stacks based on a specified chance. Equipped items are
 /// always hidden.
-class PickpocketItemModel : public ProxyItemModel
-{
+class PickpocketItemModel : public ProxyItemModel {
 public:
     PickpocketItemModel(const MWWorld::Ptr& actor, std::unique_ptr<ItemModel> sourceModel, bool hideItems = true);
 

@@ -8,8 +8,7 @@
 #include <components/esm/stringrefid.hpp>
 #include <components/esm3/loadregn.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 static_assert(sWeatherCount == ESM::Weather::Length, "a weather the content's table does not hold");
 
 std::optional<Weather> weatherNamed(std::string_view name) {

@@ -8,10 +8,8 @@
 
 class QDialogButtonBox;
 
-namespace Launcher
-{
-class TextInputDialog : public QDialog
-{
+namespace Launcher {
+class TextInputDialog : public QDialog {
     Q_OBJECT
 
 public:

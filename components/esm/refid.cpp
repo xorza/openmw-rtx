@@ -10,14 +10,11 @@
 
 #include "serializerefid.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 const std::string emptyString;
 
-struct GetRefString
-{
+struct GetRefString {
     const std::string& operator()(EmptyRefId /*v*/) const { return emptyString; }
 
     const std::string& operator()(StringRefId v) const { return v.getValue(); }
@@ -30,8 +27,7 @@ struct GetRefString
     }
 };
 
-struct IsEqualToString
-{
+struct IsEqualToString {
     const std::string_view mRhs;
 
     bool operator()(StringRefId v) const noexcept { return v == mRhs; }
@@ -42,8 +38,7 @@ struct IsEqualToString
     }
 };
 
-struct IsLessThanString
-{
+struct IsLessThanString {
     const std::string_view mRhs;
 
     bool operator()(StringRefId v) const noexcept { return v < mRhs; }
@@ -54,8 +49,7 @@ struct IsLessThanString
     }
 };
 
-struct IsGreaterThanString
-{
+struct IsGreaterThanString {
     const std::string_view mLhs;
 
     bool operator()(StringRefId v) const noexcept { return mLhs < v; }
@@ -66,8 +60,7 @@ struct IsGreaterThanString
     }
 };
 
-struct StartsWith
-{
+struct StartsWith {
     const std::string_view mPrefix;
 
     bool operator()(StringRefId v) const { return v.startsWith(mPrefix); }
@@ -78,8 +71,7 @@ struct StartsWith
     }
 };
 
-struct EndsWith
-{
+struct EndsWith {
     const std::string_view mSuffix;
 
     bool operator()(StringRefId v) const { return v.endsWith(mSuffix); }
@@ -90,8 +82,7 @@ struct EndsWith
     }
 };
 
-struct Contains
-{
+struct Contains {
     const std::string_view mSubString;
 
     bool operator()(StringRefId v) const { return v.contains(mSubString); }
@@ -102,8 +93,7 @@ struct Contains
     }
 };
 
-struct SerializeText
-{
+struct SerializeText {
     std::string operator()(ESM::EmptyRefId /*v*/) const { return std::string(); }
 
     std::string operator()(ESM::StringRefId v) const { return Misc::StringUtils::lowerCase(v.getValue()); }

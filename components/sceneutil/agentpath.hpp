@@ -4,21 +4,18 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Vec3f;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct RecastSettings;
 struct AgentBounds;
 } // namespace DetourNavigator
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 osg::ref_ptr<osg::Group> createAgentPathGroup(
     const std::deque<osg::Vec3f>& path,
     const DetourNavigator::AgentBounds& agentBounds,

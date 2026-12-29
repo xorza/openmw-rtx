@@ -100,10 +100,8 @@
 
 #include "rtxsupport.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The game's vertical sync in the core's words, which the window layer's enum is not.
 Rtx::VerticalSync verticalSyncOf(const SDLUtil::VSyncMode mode) {
     switch (mode) {
@@ -187,8 +185,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
 
     // A switch the player turned on for what this renderer declines is said, with the declaration's
     // reason, and not refused: the game plays the same without it.
-    struct Switch
-    {
+    struct Switch {
         std::string_view mCategory;
         std::string_view mName;
         bool mOn;

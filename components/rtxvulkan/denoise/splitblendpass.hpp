@@ -6,22 +6,19 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/splitblend.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 class Image;
 
 /// A split water pixel's light blended with its split neighbours', over the frame the cascade composed
 /// (`splitblend.comp`): the composite's blend for a frame the composite does not run on.
-class SplitBlendPass
-{
+class SplitBlendPass {
 public:
     /// @param masks whether the blend writes the masks the upscaler reads.
     SplitBlendPass(const Device& device, UpscaleMasks masks);
 
-    struct Images
-    {
+    struct Images {
         /// Every pixel's composed light where its field keeps it, as the cascade's composing level stored it
         /// beside the frame.
         const Image& mLight;

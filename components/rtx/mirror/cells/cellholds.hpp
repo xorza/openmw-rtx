@@ -10,26 +10,22 @@
 #include <components/rtx/mirror/walk/sceneadopter.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class StateSet;
 } // namespace osg
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the frame holds of the models the reader lent it, and what it adopted
 /// them as — the bookkeeping half of the cell ring. The count here is the frame's, and the
 /// reader keeps one of its own, because it lends to cells the frame has not seen yet.
-class CellHolds
-{
+class CellHolds {
 public:
     /// One part of a model as the scene holds it, and what it was adopted under — kept here
     /// rather than read off the model at release, because a world that is detached lets go of
     /// its models before the walk that could release them runs. Raw, because the identity maps
     /// own both for as long as the holds stand.
-    struct AdoptedPart
-    {
+    struct AdoptedPart {
         MeshIndex mMesh = sNoRow;
         MaterialIndex mMaterial = sNoRow;
 
@@ -40,8 +36,7 @@ public:
     /// A model the frame knows of: named by a cell it holds or by one the reader has handed
     /// over and it has not adopted. The frame forgets a model when no cell of either kind
     /// names it.
-    struct HeldModel
-    {
+    struct HeldModel {
         PreparedModel* mModel = nullptr;
 
         /// Empty until the first cell naming the model is adopted.

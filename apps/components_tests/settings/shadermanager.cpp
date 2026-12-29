@@ -6,13 +6,11 @@
 #include <components/settings/shadermanager.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Settings;
 
-struct ShaderSettingsTest : Test
-{
+struct ShaderSettingsTest : Test {
     template <typename F>
     void withSettingsFile(const std::string& content, F&& f) {
         auto path = TestingOpenMW::outputFilePath(

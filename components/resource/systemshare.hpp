@@ -6,16 +6,14 @@
 #include <cstdint>
 #include <optional>
 
-namespace Resource
-{
+namespace Resource {
 /// **The device's share of the system's memory, on a device whose memory is the system's**: what it is held to, and
 /// what it claims of the host's caches (`docs/architecture.md`, "On a unified device the device and the caches
 /// split the system's memory"). Both follow their readings over `sFollow`, as an exponential average, so a host's
 /// spike costs the device nothing and a lasting growth takes its room back within the minute; and a block the
 /// device gave back stays claimed while the average of what it held stands above it, so the caches take it only
 /// once the device has gone without it for about as long.
-class SystemShare
-{
+class SystemShare {
 public:
     /// How long a reading takes to be followed: the average moves `1 - 1/e` of the way to a reading held this
     /// long.

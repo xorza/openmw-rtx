@@ -10,11 +10,9 @@
 #include "inputprocessor.hpp"
 #include "localscripts.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
-class PlayerScripts : public LocalScripts
-{
+class PlayerScripts : public LocalScripts {
 public:
     PlayerScripts(LuaUtil::LuaState* lua, const LObject& obj)
         : LocalScripts(lua, obj)

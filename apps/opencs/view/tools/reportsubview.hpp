@@ -7,17 +7,14 @@
 
 class QObject;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVTools
-{
+namespace CSVTools {
 class ReportTable;
 
-class ReportSubView : public CSVDoc::SubView
-{
+class ReportSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     ReportTable* mTable;

@@ -6,22 +6,18 @@
 
 #include "search.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 class SearchOperation;
 
-class SearchStage : public CSMDoc::Stage
-{
+class SearchStage : public CSMDoc::Stage {
     const CSMWorld::IdTableBase* mModel;
     Search mSearch;
     const SearchOperation* mOperation = nullptr;

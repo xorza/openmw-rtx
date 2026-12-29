@@ -9,8 +9,7 @@
 
 #include "context.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initMarkupPackage(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table api(lua, sol::create);

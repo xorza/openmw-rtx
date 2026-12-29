@@ -8,14 +8,12 @@
 #include <components/sdlutil/sdlgraphicswindow.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// The SDL window the rasterizer draws into and the GL context made on it, from the video
 /// settings: the antialiasing is stepped down until the system grants a window and a context
 /// with as many samples as it asked. The context is closed before the window goes, and both go
 /// after the viewer, before which this is declared in whatever owns all three.
-class GlWindow
-{
+class GlWindow {
 public:
     /// Throws where SDL makes no window or no context at any antialiasing.
     explicit GlWindow(SDLUtil::VSyncMode vsync);

@@ -13,8 +13,7 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/crashcatcher/crashsummary.hpp>
 
-namespace
-{
+namespace {
 Crash::NoteCopy noteOf(std::uint64_t thread, const char* text, bool whole = true) {
     Crash::NoteCopy note{};
     std::strncpy(note.mText, text, sizeof(note.mText) - 1);

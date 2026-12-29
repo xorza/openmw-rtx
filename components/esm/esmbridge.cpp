@@ -3,8 +3,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm4/loadcell.hpp>
 
-namespace ESM
-{
+namespace ESM {
 const ESM4::Cell& CellVariant::getEsm4() const {
     auto cell4 = std::get<const ESM4::Cell*>(mVariant);
     return *cell4;

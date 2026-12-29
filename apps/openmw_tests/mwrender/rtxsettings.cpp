@@ -11,10 +11,8 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A set every field of which differs from its default, so a field the derivation drops
 /// or swaps with another shows.
 RtxSettingValues valid() {

@@ -7,15 +7,13 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct SavedGame
-{
+struct SavedGame {
     constexpr static RecNameInts sRecordId = REC_SAVE;
 
     std::vector<std::string> mContentFiles;

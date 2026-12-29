@@ -29,8 +29,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Book::Book()
     : MWWorld::RegisteredClass<Book>(ESM::Book::sRecordId) {}
 

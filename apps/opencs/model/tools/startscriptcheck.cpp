@@ -12,8 +12,7 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/esm3/loadsscr.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class Script;
 }
 

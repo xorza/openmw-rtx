@@ -17,15 +17,13 @@
 
 class QVariant;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdColumn;
 class RefIdData;
 struct RecordBase;
 struct NestedTableWrapperBase;
 
-class RefIdAdapter
-{
+class RefIdAdapter {
 public:
     RefIdAdapter() = default;
     RefIdAdapter(const RefIdAdapter&) = delete;
@@ -44,8 +42,7 @@ public:
     virtual void setId(RecordBase& record, const std::string& id) = 0; // used by RefIdCollection::cloneRecord()
 };
 
-class NestedRefIdAdapterBase
-{
+class NestedRefIdAdapterBase {
 public:
     NestedRefIdAdapterBase() = default;
 

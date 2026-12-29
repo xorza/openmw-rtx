@@ -24,13 +24,10 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A place that is its leg and its frame, and a count of how often one was read.
-struct Places final : FindingPlaces
-{
+struct Places final : FindingPlaces {
     std::uint32_t mRead = 0;
 
     FindingPlace read(const std::string_view leg, const std::uint32_t frame, const Rtx::AirClock&) override {
@@ -40,8 +37,7 @@ struct Places final : FindingPlaces
 };
 
 /// What a watched frame reads of the game: a scene and the cells the game holds active.
-struct World
-{
+struct World {
     Rtx::SceneIdentities mIdentities;
     Rtx::SceneDesc mScene{ mIdentities };
     std::array<std::int32_t, 3> mCells{};

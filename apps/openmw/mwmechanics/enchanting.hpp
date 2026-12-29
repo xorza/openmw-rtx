@@ -8,10 +8,8 @@
 #include <components/esm3/effectlist.hpp>
 #include <components/esm3/loadench.hpp>
 
-namespace MWMechanics
-{
-class Enchanting
-{
+namespace MWMechanics {
+class Enchanting {
     MWWorld::Ptr mOldItemPtr;
     MWWorld::Ptr mSoulGemPtr;
     MWWorld::Ptr mEnchanter;

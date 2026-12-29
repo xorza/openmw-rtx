@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/mipchain.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 
@@ -20,8 +19,7 @@ class Image;
 ///
 /// Each pass that writes a chain holds one, as it holds its other pipelines; the driver's cache makes the
 /// pipelines after the first a lookup.
-class MipChainPass
-{
+class MipChainPass {
 public:
     /// Zeroes the counters. Submits and waits.
     explicit MipChainPass(const Device& device);

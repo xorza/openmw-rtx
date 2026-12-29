@@ -7,20 +7,16 @@
 
 #include <QMetaType>
 
-namespace osg
-{
+namespace osg {
 class Vec3d;
 }
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace CSMWorld
-{
-class CellCoordinates
-{
+namespace CSMWorld {
+class CellCoordinates {
     std::int32_t mX;
     std::int32_t mY;
 

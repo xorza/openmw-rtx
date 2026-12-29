@@ -7,22 +7,18 @@
 
 #include <apps/opencs/model/doc/stage.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Pathgrid;
 template <typename T>
 class SubCellCollection;
 } // namespace CSMWorld
 
-namespace CSMTools
-{
-struct Point
-{
+namespace CSMTools {
+struct Point {
     std::uint8_t mConnectionNum = 0;
     std::vector<std::size_t> mOtherIndex;
 
@@ -30,8 +26,7 @@ struct Point
         : mOtherIndex(0) {}
 };
 
-class PathgridCheckStage : public CSMDoc::Stage
-{
+class PathgridCheckStage : public CSMDoc::Stage {
     const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& mPathgrids;
     bool mIgnoreBaseRecords;
 

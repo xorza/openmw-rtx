@@ -4,10 +4,8 @@
 
 #include "scriptscontainer.hpp"
 
-namespace LuaUtil
-{
-struct AsyncPackageId
-{
+namespace LuaUtil {
+struct AsyncPackageId {
     ScriptsContainer* mContainer{};
     std::int32_t mScriptId{};
     sol::table mHiddenData;
@@ -22,8 +20,7 @@ sol::function getAsyncPackageInitializer(
 // Wrapper for a Lua function.
 // Holds information about the script the function belongs to.
 // Needed to prevent callback calls if the script was removed.
-struct Callback
-{
+struct Callback {
     sol::main_protected_function mFunc;
     sol::table mHiddenData; // same object as Script::mHiddenData in ScriptsContainer
 

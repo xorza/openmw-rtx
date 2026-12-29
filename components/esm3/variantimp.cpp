@@ -9,10 +9,8 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 template <class T>
 T floatCast(float value) {
     // float to int conversions for values outside T's valid range are UB. This code produces a result

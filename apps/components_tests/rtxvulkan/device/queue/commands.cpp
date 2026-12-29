@@ -18,13 +18,9 @@
 #include <components/rtxvulkan/device/queue/stagingring.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxBatchTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxBatchTest : Testing::DeviceTest {};
 
 /// One block takes upload after upload, and a new one is taken only where the last cannot
 /// hold what is asked of it.
@@ -102,9 +98,7 @@ TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing) {
     );
     *static_cast<std::uint32_t*>(target.map()) = 0;
 
-    struct Abandoned
-    {
-    };
+    struct Abandoned {};
 
     // Outside the macro, whose arguments a comma between braces would split.
     const VkBufferCopy whole{ .srcOffset = 0, .dstOffset = 0, .size = sizeof(std::uint32_t) };

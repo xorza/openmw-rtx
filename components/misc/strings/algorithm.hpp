@@ -10,10 +10,8 @@
 
 #include "lower.hpp"
 
-namespace Misc::StringUtils
-{
-struct CiCharLess
-{
+namespace Misc::StringUtils {
+struct CiCharLess {
     bool operator()(char x, char y) const { return toLower(x) < toLower(y); }
 };
 
@@ -77,15 +75,13 @@ inline std::int32_t ciCompareLen(std::string_view x, std::string_view y, std::si
     return 0;
 }
 
-struct CiEqual
-{
+struct CiEqual {
     using is_transparent = void;
 
     bool operator()(std::string_view left, std::string_view right) const { return ciEqual(left, right); }
 };
 
-struct CiHash
-{
+struct CiHash {
     using is_transparent = void;
 
     std::size_t operator()(std::string_view str) const {
@@ -100,15 +96,13 @@ struct CiHash
     }
 };
 
-struct CiComp
-{
+struct CiComp {
     using is_transparent = void;
 
     bool operator()(std::string_view left, std::string_view right) const { return ciLess(left, right); }
 };
 
-struct StringHash
-{
+struct StringHash {
     using is_transparent = void;
 
     [[nodiscard]] std::size_t operator()(std::string_view sv) const { return std::hash<std::string_view>{}(sv); }

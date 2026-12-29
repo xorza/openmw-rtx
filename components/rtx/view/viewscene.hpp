@@ -2,8 +2,7 @@
 
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Residency;
 class SceneHolder;
 class TextureFeed;
@@ -14,8 +13,7 @@ class TextureFeed;
 /// twice. Move-only, because the slot is one thing; one holding nothing is what a moved-from
 /// one and a default one are, and `get` is not asked of either. **Residency forgets the scene as its slot goes**
 /// (`Residency::forgetScene`), so what stood of it retires with it.
-class ViewScene
-{
+class ViewScene {
 public:
     ViewScene() = default;
     ViewScene(SceneHolder& scenes, Residency& residency, TextureFeed& feed);

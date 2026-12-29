@@ -6,16 +6,13 @@ class QGridLayout;
 class QWidget;
 class QObject;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 class Setting;
 } // namespace CSMPrefs
 
-namespace CSVPrefs
-{
-class Page : public PageBase
-{
+namespace CSVPrefs {
+class Page : public PageBase {
     Q_OBJECT
 
     QGridLayout* mGrid;

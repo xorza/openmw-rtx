@@ -14,13 +14,10 @@
 #include <components/fontloader/interfacefonts.hpp>
 #include <components/myguirtx/slottexture.hpp>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 /// The interface with the book page's widget and skin, as the window manager has them.
-struct BookPageGui
-{
+struct BookPageGui {
     Rtx::Testing::GuiInstance mGui;
 
     BookPageGui() {

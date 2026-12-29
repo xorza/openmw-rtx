@@ -36,19 +36,16 @@
 #include "surface.hpp"
 #include "texturetable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What `SceneDesc::addMesh` answers for a mesh that brought its own deformer: both rows, the
 /// deformer's for the meshes that will share it.
-struct DeformedMesh
-{
+struct DeformedMesh {
     MeshIndex mMesh = sNoRow;
     DeformerIndex mDeformer = sNoRow;
 };
 
 /// What one particle system's sprites are, as `SceneDesc::addEmitter` stands them.
-struct EmitterSpec
-{
+struct EmitterSpec {
     TextureIndex mTexture{};
     BlendKind mBlend{};
 
@@ -70,8 +67,7 @@ struct EmitterSpec
 /// it, and what of the world it could not take. It keeps what it is handed, one slot for a
 /// texture however many name its path, and frees what nothing holds: deciding that two drawables
 /// are the same mesh belongs to whoever is reading the scene graph.
-class SceneDesc
-{
+class SceneDesc {
 public:
     /// A scene opened at nought, which grows as it is filled: a picture's, or a test's. Its identity, and the one
     /// a move leaves it, are `identities`', which outlives it.
@@ -388,8 +384,7 @@ private:
     /// A light, an emitter or a ripple added after the hand-over and before the next
     /// `clearPlacement` is one the frame lost or the next frame doubled, and it is asserted
     /// where it is added.
-    enum class Turn
-    {
+    enum class Turn {
         Open,
         Walked,
         Handed,
@@ -397,8 +392,7 @@ private:
 
     /// What `getIdentity` answers. A type of its own, so the defaulted moves carry it and
     /// leave the source a fresh one.
-    struct Identity
-    {
+    struct Identity {
         explicit Identity(SceneIdentities& source)
             : mSource(&source)
             , mValue(source.next()) {}

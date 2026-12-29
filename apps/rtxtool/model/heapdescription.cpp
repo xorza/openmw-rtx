@@ -7,8 +7,7 @@
 
 #include <components/rtx/common/mebibytes.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::string describeHeap(const Platform::HeapHeld& heap) {
     std::string said = std::format(
         "the heap took {:.1f} MiB, {:.1f} MiB of it free", Rtx::mebibytes(heap.mTaken),

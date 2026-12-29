@@ -5,8 +5,7 @@
 #include <numeric>
 #include <string>
 
-namespace Misc
-{
+namespace Misc {
 std::string getResolutionText(std::int32_t x, std::int32_t y) {
     std::int32_t gcd = std::gcd(x, y);
     if (gcd == 0) {

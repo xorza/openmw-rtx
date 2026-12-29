@@ -16,10 +16,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **An effect's particle texture is a header where a model's own textures are**: hung on a node under a
 /// renderer that reads texels itself, the texture `overrideTexture` binds holds the file's header by its
 /// corrected name; asked as an image, it held its texels and was read at every cast that followed a header

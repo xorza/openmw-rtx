@@ -9,8 +9,7 @@
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx
-{
+namespace Rtx {
 void pushDescriptors(const VkCommandBuffer commands, const BindTarget& target, const DescriptorWrites& writes) {
     const PipelineLayout& layout = target.mLayout;
     assert(writes.against(layout.getBindings()) && "writes made against another layout than the one pushed to");

@@ -16,8 +16,7 @@
 // What the display pass needs. Included verbatim by both sides, for the reason `sky.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `tone.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -65,8 +64,7 @@ const uint BACKDROP_INTERFACE = 1u;
 /// squeezed through a display curve has had its highlights flattened into each other beyond recovery, so
 /// the curve comes after whatever upscales, at that pass's resolution and not the trace's, which is also
 /// why the sky's point sources are drawn here.
-struct ToneConstants
-{
+struct ToneConstants {
     /// The frame's sprite tile list and what its tiles can meet, `VisibilityConstants::mTables`'s:
     /// with the traced puffs' arms flag, what says where the composite wrote nothing and the
     /// frame's alpha is not the puffs' — `puffsCoverNothing`. First, so the addresses land

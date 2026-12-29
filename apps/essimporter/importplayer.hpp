@@ -6,24 +6,20 @@
 
 #include <components/esm/esmcommon.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Other player data
-struct PCDT
-{
+struct PCDT {
     std::int32_t mBounty{};
     std::string mBirthsign;
 
     std::vector<std::string> mKnownDialogueTopics;
 
-    enum PlayerFlags
-    {
+    enum PlayerFlags {
         PlayerFlags_ViewSwitchDisabled = 0x1,
         PlayerFlags_ControlsDisabled = 0x4,
         PlayerFlags_Sleeping = 0x10,
@@ -41,8 +37,7 @@ struct PCDT
         PlayerFlags_LevitationDisabled = 0x80000
     };
 
-    struct FNAM
-    {
+    struct FNAM {
         std::uint8_t mRank;
         std::uint8_t mUnknown1[3];
         std::int32_t mReputation;
@@ -51,17 +46,14 @@ struct PCDT
         ESM::NAME32 mFactionName;
     };
 
-    struct PNAM
-    {
-        struct MarkLocation
-        {
+    struct PNAM {
+        struct MarkLocation {
             float mX, mY, mZ; // worldspace position
             float mRotZ; // Z angle in radians
             std::int32_t mCellX, mCellY; // grid coordinates; for interior cells this is always (0, 0)
         };
 
-        struct Rotation
-        {
+        struct Rotation {
             float mData[3][3];
         };
 
@@ -81,8 +73,7 @@ struct PCDT
         std::uint8_t mUnknown4;
     };
 
-    struct ENAM
-    {
+    struct ENAM {
         std::int32_t mCellX;
         std::int32_t mCellY;
     };

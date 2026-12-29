@@ -4,17 +4,14 @@ class QCheckBox;
 
 #include "genericcreator.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class UniversalId;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Record creator for body parts.
-class BodyPartCreator : public GenericCreator
-{
+class BodyPartCreator : public GenericCreator {
     Q_OBJECT
 
     QCheckBox* mFirstPerson;

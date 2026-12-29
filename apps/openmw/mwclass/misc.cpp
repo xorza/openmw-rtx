@@ -24,8 +24,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Miscellaneous::Miscellaneous()
     : MWWorld::RegisteredClass<Miscellaneous>(ESM::Miscellaneous::sRecordId) {}
 
@@ -159,8 +158,7 @@ MWGui::ToolTipInfo Miscellaneous::getToolTipInfo(const MWWorld::ConstPtr& ptr, s
     return info;
 }
 
-namespace
-{
+namespace {
 MWWorld::Ptr createGold(MWWorld::CellStore& cell, std::int32_t goldAmount) {
     std::string_view base = "gold_001";
     if (goldAmount >= 100) {

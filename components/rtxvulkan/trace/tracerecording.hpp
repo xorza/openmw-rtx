@@ -16,16 +16,14 @@
 #include "traceinputs.hpp"
 #include "tracesubject.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuTimer;
 class Image;
 
 /// What one camera's trace records against, and what makes this trace different from the
 /// other: a frame and a picture inside the interface record one chain, and what they share is
 /// this list rather than an object. Nothing here is held.
-struct TraceRecording
-{
+struct TraceRecording {
     /// What the rays meet, where the sea and the sprites the trace reads were left, and what
     /// every launch binds beside them: the census. The chain's own images are the chain's to
     /// name (`TraceChain::record`).
@@ -78,8 +76,7 @@ struct TraceRecording
 /// What one trace hands the display: the inputs every launch of it bound, the frame they
 /// compose, and the sprite tile list the trace read and what its tiles can meet, which the curve
 /// tests for where the puffs' composite drew nothing.
-struct TraceResult
-{
+struct TraceResult {
     VisibilityInputs mInputs;
     HandedImage mColour;
 

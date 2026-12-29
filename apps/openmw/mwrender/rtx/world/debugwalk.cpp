@@ -22,13 +22,10 @@
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The colour a vertex was painted, off whichever array and binding the drawer used.
-class Painted
-{
+class Painted {
 public:
     explicit Painted(const osg::Geometry& geometry)
         : mFour(dynamic_cast<const osg::Vec4Array*>(geometry.getColorArray()))
@@ -60,8 +57,7 @@ private:
 /// or a triangle's three, as indices into the drawable's arrays. A quad is two triangles,
 /// and a point is answered with nothing. Pointers and not references, because the functor
 /// builds its base by default and is told what to read afterwards.
-struct Taker
-{
+struct Taker {
     const osg::Vec3Array* mPositions = nullptr;
     const Painted* mPainted = nullptr;
     const osg::Matrixd* mHere = nullptr;

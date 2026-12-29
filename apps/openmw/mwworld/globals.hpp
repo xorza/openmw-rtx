@@ -11,23 +11,19 @@
 
 #include "globalvariablename.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMWriter;
 class ESMReader;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 
-class Globals
-{
+class Globals {
 private:
     using Collection = std::map<ESM::RefId, ESM::Global, std::less<>>;
 

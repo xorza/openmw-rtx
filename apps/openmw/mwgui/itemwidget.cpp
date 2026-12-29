@@ -16,8 +16,7 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace
-{
+namespace {
 std::string getCountString(std::int32_t count) {
     if (count == 1) {
         return {};
@@ -56,8 +55,7 @@ std::string getCountString(std::int32_t count) {
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 std::map<std::string, float> ItemWidget::mScales;
 
 ItemWidget::ItemWidget() = default;

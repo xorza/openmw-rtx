@@ -4,8 +4,7 @@
 
 #include "rendermanager.hpp"
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 void AdditiveLayer::renderToTarget(MyGUI::IRenderTarget* target, bool update) {
     // The manager rather than the target, which for a scaled layer is a proxy that only adjusts
     // the pixel scale.

@@ -2,15 +2,13 @@
 
 #include <cassert>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which step of a fixed order an object stands at, asserted rather than written down — what
 /// `OwnedBy` is for threads, for time. The step is kept in both builds and checked only where
 /// asserts are on, so release pays for one byte and no comparison; an object that changed
 /// shape between builds is a worse trade than the byte.
 template <class Step>
-class Stepped
-{
+class Stepped {
 public:
     explicit Stepped(const Step at)
         : mAt(at) {}

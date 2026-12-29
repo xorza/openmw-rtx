@@ -3,8 +3,7 @@
 #include <bit>
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One half float, as the number it stands for. By bits, where the test harness spells the
 /// same conversion out by arithmetic, so that each derivation checks the other.
 inline float fromHalf(std::uint16_t bits) {

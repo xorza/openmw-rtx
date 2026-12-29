@@ -10,10 +10,8 @@
 
 #include "material.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 constexpr std::uint16_t DiamondVertexCount = 6;
 constexpr std::uint16_t DiamondIndexCount = 24;
 constexpr std::uint16_t DiamondWireframeIndexCount = 24;

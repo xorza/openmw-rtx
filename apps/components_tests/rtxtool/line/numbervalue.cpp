@@ -17,10 +17,8 @@
 #include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/line/numbervalue.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 namespace bpo = boost::program_options;
 
 /// `--x` read through `semantic` off one line, or the refusal Boost reports.

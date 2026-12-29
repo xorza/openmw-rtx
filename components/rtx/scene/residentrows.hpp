@@ -12,8 +12,7 @@
 
 #include "restqueue.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The rows residency stands**, the textures and the meshes: held by tier, each slot's tenant numbered, the
 /// device's word on each kept in its row, and laid to rest where nothing holds a row the device still stands.
 /// What a rest, a wake, the settling and the standing flag are is written here once; what a table counts
@@ -26,8 +25,7 @@ template <class Row, class I>
         { row.mRest } -> std::same_as<RestPlace<I>&>;
         { row.mStands } -> std::same_as<bool&>;
     }
-class ResidentRows : public HeldRows<Row, I>
-{
+class ResidentRows : public HeldRows<Row, I> {
     using Held = HeldRows<Row, I>;
 
 public:

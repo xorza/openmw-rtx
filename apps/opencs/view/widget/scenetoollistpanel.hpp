@@ -11,14 +11,12 @@ class QPoint;
 class QTableWidget;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 /// \brief Popup list that a scene tool shows when its button is right-clicked
 ///
 /// Each row consists of its text cells followed by a remove button. The panel only displays
 /// the rows; the tool owns the data and calls setRows after changing it.
-class SceneToolListPanel : public QFrame
-{
+class SceneToolListPanel : public QFrame {
     Q_OBJECT
 
 public:

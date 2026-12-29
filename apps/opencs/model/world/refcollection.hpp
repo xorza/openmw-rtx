@@ -12,18 +12,15 @@
 #include "ref.hpp"
 #include "universalid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 
 template <>
@@ -33,8 +30,7 @@ template <>
 void Collection<CellRef>::insertRecord(std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type);
 
 /// \brief References in cells
-class RefCollection final : public Collection<CellRef>
-{
+class RefCollection final : public Collection<CellRef> {
     Collection<Cell>& mCells;
     std::map<std::uint32_t, std::int32_t> mRefIndex; // CellRef index keyed by CSMWorld::CellRef::mIdNum
 

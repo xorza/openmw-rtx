@@ -6,8 +6,7 @@
 
 #include <components/rtx/scene/refusal.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 FeedAdmission NullFeed::ask(FeedRequest request, const FeedRoom room) {
     if (mInFlight.size() >= sInFlightMost) {
         return FeedAdmission::NoSlot;

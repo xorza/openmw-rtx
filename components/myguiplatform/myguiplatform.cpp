@@ -4,8 +4,7 @@
 #include "myguidatamanager.hpp"
 #include "myguiloglistener.hpp"
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 Platform::Platform(
     std::unique_ptr<GuiRenderManager> renderManager,

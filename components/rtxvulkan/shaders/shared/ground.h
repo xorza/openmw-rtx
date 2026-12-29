@@ -11,8 +11,7 @@
 // written in, and what it is told is here.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `groundcomposite.comp` binds what it reads and writes in set 0, and how many there
@@ -34,8 +33,7 @@ const uint GROUND_COMPOSITE_GLOSS = 2u;
 /// What one bake is told: the three tables the sum reads, by address as the frame's block
 /// carries them, which chunk, which of its two images, and the array's texel counts, which say
 /// which layer textures stand in.
-struct GroundCompositeConstants
-{
+struct GroundCompositeConstants {
     uint64 mMaterials;
     uint64 mLayers;
     uint64 mMasks;

@@ -7,8 +7,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <LinearMath/btVector3.h>
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 // https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_collision_detection
 inline bool testAabbAgainstSphere(
     const btVector3& aabbMin,
@@ -23,8 +22,7 @@ inline bool testAabbAgainstSphere(
     return nearest.distance(position) < radius;
 }
 
-class HasSphereCollisionCallback final : public btBroadphaseAabbCallback
-{
+class HasSphereCollisionCallback final : public btBroadphaseAabbCallback {
 public:
     explicit HasSphereCollisionCallback(
         const btVector3& position,

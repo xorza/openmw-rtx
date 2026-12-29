@@ -5,8 +5,7 @@
 
 #include "categories.hpp"
 
-namespace Settings
-{
+namespace Settings {
 void migrateUserSettings(CategorySettingValueMap& user) {
     const CategorySetting marker("Video", "resolution sets the frame");
     if (!user.contains(marker)) {

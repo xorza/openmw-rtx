@@ -20,12 +20,9 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxPresentTargetTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxPresentTargetTest : Testing::DeviceTest {
     std::vector<std::uint8_t> read(const PresentTarget& target) {
         const Buffer into
             = Buffer::readBack(getDevice().getMakers(), target.getReadBytes(), PresentTarget::sReadUsage, "test read");

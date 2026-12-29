@@ -31,10 +31,8 @@
 #include "ptr.hpp"
 #include "worldmodel.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 ESM::CellRef makePlayerCellRef() {
     ESM::CellRef result;
     result.blank();

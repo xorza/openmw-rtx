@@ -23,8 +23,7 @@
 #include "bindingsmanager.hpp"
 #include "mousemanager.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 ControllerManager::ControllerManager(
     BindingsManager* bindingsManager,
     MouseManager* mouseManager,

@@ -34,10 +34,8 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
-class DoorCustomData : public MWWorld::TypedCustomData<DoorCustomData>
-{
+namespace MWClass {
+class DoorCustomData : public MWWorld::TypedCustomData<DoorCustomData> {
 public:
     MWWorld::DoorState mDoorState = MWWorld::DoorState::Idle;
 

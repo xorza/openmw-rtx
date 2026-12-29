@@ -20,14 +20,12 @@
 #include "placefigures.hpp"
 #include "premises.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a run comes to as it happens: the places measured, the header they stood under, the report as it is
 /// built, and whether anything failed. One type, because a run has one verdict and one account of itself: a
 /// writer that wrote a line and forgot a separately held status reported a failure as a success. Here rather
 /// than beside the driver, because none of it needs a world.
-class RunRecord
-{
+class RunRecord {
 public:
     void reserve(std::size_t places) { mPlaces.reserve(places); }
 

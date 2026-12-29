@@ -14,13 +14,10 @@
 #include "storage.hpp"
 #include "view.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
-namespace
-{
-class MyView : public View
-{
+namespace {
+class MyView : public View {
 public:
     osg::ref_ptr<osg::Node> mLoaded;
 

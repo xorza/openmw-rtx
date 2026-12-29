@@ -12,15 +12,12 @@
 
 class QSortFilterProxyModel;
 
-namespace Ui
-{
+namespace Ui {
 class ContentSelector;
 }
 
-namespace ContentSelectorView
-{
-class ContentSelector : public QObject
-{
+namespace ContentSelectorView {
+class ContentSelector : public QObject {
     Q_OBJECT
 
     QMenu* mContextMenu{};

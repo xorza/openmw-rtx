@@ -18,8 +18,7 @@
 #include "ba2file.hpp"
 #include "memorystream.hpp"
 
-namespace Bsa
-{
+namespace Bsa {
 BA2DX10File::BA2DX10File() = default;
 
 BA2DX10File::~BA2DX10File() = default;
@@ -169,10 +168,8 @@ std::optional<BA2DX10File::FileRecord> BA2DX10File::getFileRecord(std::string_vi
 #pragma pack(push)
 #pragma pack(1)
 
-namespace
-{
-struct DDSHeader
-{
+namespace {
+struct DDSHeader {
     std::uint32_t mSize = 0;
     std::uint32_t mFlags = 0;
     std::uint32_t mHeight = 0;
@@ -182,8 +179,7 @@ struct DDSHeader
     std::uint32_t mMipMapCount = 0;
     std::uint32_t mReserved1[11] = {};
 
-    struct
-    {
+    struct {
         std::uint32_t mSize = 0;
         std::uint32_t mFlags = 0;
         std::uint32_t mFourCC = 0;
@@ -201,8 +197,7 @@ struct DDSHeader
     std::uint32_t mReserved2 = 0;
 };
 
-struct DDSHeaderDX10 : DDSHeader
-{
+struct DDSHeaderDX10 : DDSHeader {
     std::int32_t mDXGIFormat = 0;
     std::uint32_t mResourceDimension = 0;
     std::uint32_t mMiscFlags = 0;
@@ -254,10 +249,8 @@ constexpr const std::uint32_t DDPF_LUMINANCE = 0x00020000;
 constexpr const std::uint32_t DDS_DIMENSION_TEXTURE2D = 0x00000003;
 constexpr const std::uint32_t DDS_RESOURCE_MISC_TEXTURECUBE = 0x00000004;
 
-namespace
-{
-enum DXGI : std::uint8_t
-{
+namespace {
+enum DXGI : std::uint8_t {
     DXGI_FORMAT_UNKNOWN = 0,
     DXGI_FORMAT_R32G32B32A32_TYPELESS,
     DXGI_FORMAT_R32G32B32A32_FLOAT,

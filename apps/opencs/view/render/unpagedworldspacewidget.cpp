@@ -27,13 +27,11 @@
 #include "cell.hpp"
 #include "worldspacewidget.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TagBase;
 }
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 

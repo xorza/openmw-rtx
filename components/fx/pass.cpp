@@ -18,8 +18,7 @@
 #include "stateupdater.hpp"
 #include "technique.hpp"
 
-namespace
-{
+namespace {
 constexpr char s_DefaultVertex[] = R"GLSL(
 #if OMW_USE_BINDINGS
     omw_In vec2 omw_Vertex;
@@ -47,8 +46,7 @@ void main()
 
 } // namespace
 
-namespace Fx
-{
+namespace Fx {
 Pass::Pass(Pass::Type type, Pass::Order order, bool ubo)
     : mType(type)
     , mOrder(order)

@@ -22,8 +22,7 @@
 
 class QPoint;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 

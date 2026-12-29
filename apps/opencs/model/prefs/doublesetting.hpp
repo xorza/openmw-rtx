@@ -6,12 +6,10 @@
 
 class QDoubleSpinBox;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class DoubleSetting final : public TypedSetting<double>
-{
+class DoubleSetting final : public TypedSetting<double> {
     Q_OBJECT
 
     std::int32_t mPrecision = 2;

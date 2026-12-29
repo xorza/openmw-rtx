@@ -5,15 +5,13 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;
 
 /// What the curve that made a picture was told of the display and by the player.
-struct PictureCurve
-{
+struct PictureCurve {
     /// The brightest the display shows over white: one in SDR.
     float mHeadroom;
 
@@ -22,8 +20,7 @@ struct PictureCurve
 };
 
 /// An HDR picture written into host memory as the bytes an SDR picture's copy holds (`sdrread.comp`).
-class SdrReadPass
-{
+class SdrReadPass {
 public:
     explicit SdrReadPass(const Device& device);
 

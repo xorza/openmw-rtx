@@ -25,10 +25,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/probe.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The pattern in, every reading out, the addresses of its blocks, the two addresses a
 /// uniform block carries, and the rows out.
 constexpr std::array<VkDescriptorSetLayoutBinding, 5> sBindings{
@@ -106,8 +104,7 @@ Buffer placeStaged(const Device& device, CommandPool& pool, std::span<const std:
 using Place = Buffer (*)(const Device&, CommandPool&, std::span<const std::byte>);
 
 /// Everything the probe wrote: the four readings of the pattern end to end, and the rows.
-struct Readings
-{
+struct Readings {
     std::vector<osg::Vec3f> mValues;
     std::vector<Shaders::ProbeRow> mRows;
 };
@@ -232,9 +229,7 @@ void expectEveryReadingAgrees(
     }
 }
 
-struct RtxProbeTest : Testing::DeviceTest
-{
-};
+struct RtxProbeTest : Testing::DeviceTest {};
 
 /// A descriptor, a pointer, a pointer out of a block table and a pointer out of a uniform block all read the
 /// same bytes, and a reference that claims sixteen-byte alignment reads a `GpuLayer`-shaped row whole.

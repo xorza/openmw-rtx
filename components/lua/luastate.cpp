@@ -20,10 +20,8 @@
 #error SOL_PROPAGATE_EXCEPTIONS inhibits error checking
 #endif
 
-namespace LuaUtil
-{
-namespace
-{
+namespace LuaUtil {
+namespace {
 VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const VFS::Manager& vfs) {
     std::string pathValue(packageName);
     std::ranges::replace(pathValue, '.', '/');

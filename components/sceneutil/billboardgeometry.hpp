@@ -5,21 +5,17 @@
 
 #include <osg/Geometry>
 
-namespace osg
-{
+namespace osg {
 class Program;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// @brief A unit card with its base at the origin, which objects.vert turns about its up axis to face the camera.
 /// @note The shader visitor detects it to pick the billboard shader, and object paging draws every copy of it in a
 /// chunk with createInstances().
-class BillboardGeometry : public osg::Geometry
-{
+class BillboardGeometry : public osg::Geometry {
 public:
-    struct Instance
-    {
+    struct Instance {
         osg::Vec3f mOrigin;
         float mWidth = 0.0f;
         // Base to top

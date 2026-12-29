@@ -4,10 +4,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/world/wavespectrum.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The figure a shading language cannot include its way to. **`scene.h` is read by GLSL, so it can
 /// include no C++ header**: the game's own units are spelled again there, and a copy nothing checks is
 /// what that file's header comment warns about. A `static_assert` cannot reach it, since a `const float`

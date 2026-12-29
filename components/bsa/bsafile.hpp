@@ -34,11 +34,9 @@
 #include <components/files/conversion.hpp>
 #include <components/files/istreamptr.hpp>
 
-namespace Bsa
-{
+namespace Bsa {
 
-enum class BsaVersion : std::uint32_t
-{
+enum class BsaVersion : std::uint32_t {
     Unknown = 0x0,
     Uncompressed = 0x100,
     Compressed = 0x415342, // B, S, A,
@@ -49,14 +47,12 @@ enum class BsaVersion : std::uint32_t
 /**
    This class is used to read "Bethesda Archive Files", or BSAs.
  */
-class BSAFile
-{
+class BSAFile {
 public:
 #pragma pack(push)
 #pragma pack(1)
 
-    struct Hash
-    {
+    struct Hash {
         std::uint32_t mLow;
         std::uint32_t mHigh;
     };
@@ -64,8 +60,7 @@ public:
 #pragma pack(pop)
 
     /// Represents one file entry in the archive
-    struct FileStruct
-    {
+    struct FileStruct {
         // File size and offset in file. We store the offset from the
         // beginning of the file, not the offset into the data buffer
         // (which is what is stored in the archive.)

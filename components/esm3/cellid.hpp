@@ -5,15 +5,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct CellId
-{
-    struct CellIndex
-    {
+struct CellId {
+    struct CellIndex {
         std::int32_t mX;
         std::int32_t mY;
     };

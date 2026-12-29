@@ -32,16 +32,14 @@
 #include "scenestats.hpp"
 #include "verticalsync.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which of the trace's kernels a host waits for (`Renderer::awaitKernels`).
 ///
 /// **A frame draws on the full kernels until its own tuple is made**, as Godot's ubershaders and
 /// Dolphin's hybrid mode draw until the specialized shader is compiled
 /// (`docs/architecture.md`, "Every driver draws its first frames on the full kernels"): the
 /// full tuple takes about ten seconds cold, every tuple about a minute.
-enum class KernelSet : std::uint8_t
-{
+enum class KernelSet : std::uint8_t {
     /// The kernels a frame draws with: the full tuple's and the ones no tuple changes. What a
     /// played start waits for.
     Drawing,
@@ -58,8 +56,7 @@ struct SkyContent;
 /// describes**: the renderer lays the world over the viewpoint (`describeWorld`) and samples
 /// what that comes to (`sampleFrame`), so no field of the block it traces has two writers, and
 /// what a host could set and lose is not offered to it.
-struct FrameRequest
-{
+struct FrameRequest {
     Viewpoint mView;
 
     /// Which classes the eye draws, `Shaders::MASK_*`, and whether the lamps light anything:
@@ -82,8 +79,7 @@ struct FrameRequest
 /// What a frame was traced with, as the renderer described it: the block before the frame's
 /// sampling, which a harness digests beside the scene, and how far the air stood carried
 /// downwind after it (`FogDrift`), which a harness records to stand the air there again.
-struct FrameTraced
-{
+struct FrameTraced {
     Shaders::VisibilityConstants mConstants{};
     osg::Vec2d mCarried;
 
@@ -100,8 +96,7 @@ struct FrameTraced
 /// abstracted, so a method here is worth a whole scene or a whole frame, and none is reached per
 /// instance or per pixel. `slot` says which scene throughout: the world's, or one `addViewScene`
 /// handed out for a picture inside the interface.
-class Renderer : public PictureRenderer, public GuiRenderer
-{
+class Renderer : public PictureRenderer, public GuiRenderer {
 public:
     /// Resizes the frame; what the trace runs at follows from the upscaler, and `getExtents`
     /// says. Where the new targets take more room than the world's content left, or less where

@@ -12,10 +12,8 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/lower.hpp>
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 std::pair<std::string, std::string> splitRuleName(std::string full) {
     std::string group;
     std::string key;

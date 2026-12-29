@@ -2,8 +2,7 @@
 
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One light, placed in the world: a lamp, or the fill a magic effect glows with. The device's
 /// own row, because everything in it is derived and the scene uploads its lights as they lie —
 /// `Shaders::GpuLight` says what each field is, and `mirror/reading/lightbuilder.hpp` is where one is made.

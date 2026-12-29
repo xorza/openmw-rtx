@@ -14,8 +14,7 @@
 #include "storage.hpp"
 #include "texturemanager.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 World::World(
     osg::Group* parent,

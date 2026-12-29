@@ -22,8 +22,7 @@
 
 #include "tooltips.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 TrainingWindow::TrainingWindow()
     : WindowBase("openmw_trainingwindow.layout") {

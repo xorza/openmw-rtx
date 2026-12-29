@@ -6,8 +6,7 @@
 /// which the counting `operator new` hands out (`allocations.cpp`), and a process that leaves no core
 /// (`death.hpp`). One header over a POSIX and a Windows file that CMake chooses, the way
 /// `components/platform` keeps the game's own.
-namespace Rtx::Testing::TestPlatform
-{
+namespace Rtx::Testing::TestPlatform {
 /// `size` bytes at `alignment`, a power of two, or null, as `operator new` reports a failure.
 /// Zero bytes is still a distinct pointer, as `new` promises, and a size no rounding to the
 /// alignment can hold is a failure. Freed by `freeAligned` and nothing else: the runtime that

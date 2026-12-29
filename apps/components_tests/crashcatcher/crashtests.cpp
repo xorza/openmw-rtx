@@ -41,10 +41,8 @@
 #include "crashtestssystem.hpp"
 #include "zipreader.hpp"
 
-namespace CrashTests
-{
-namespace
-{
+namespace CrashTests {
+namespace {
 /// **What the crashing frame was working on**, as the RTX 2060 crash's texture was: an object
 /// on the heap, which a dump of the stacks alone names the address of and nothing else.
 constexpr std::string_view sHeapMarker = "crash-tests: this text lies on the heap, pointed at from the stack";
@@ -599,8 +597,7 @@ std::filesystem::path errorsIn(const std::filesystem::path& folder) {
 
 /// What one mode of the matrix came to: where it wrote, why it failed or nothing, and how
 /// long it took.
-struct Outcome
-{
+struct Outcome {
     std::filesystem::path mFolder;
     std::optional<std::string> mWrong;
     std::chrono::milliseconds mTook{};

@@ -4,12 +4,10 @@
 
 #include "ui_existinginstallationpage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class ExistingInstallationPage : public QWizardPage, private Ui::ExistingInstallationPage
-{
+class ExistingInstallationPage : public QWizardPage, private Ui::ExistingInstallationPage {
     Q_OBJECT
 public:
     explicit ExistingInstallationPage(QWidget* parent);

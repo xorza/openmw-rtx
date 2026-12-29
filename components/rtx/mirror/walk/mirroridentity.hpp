@@ -16,15 +16,13 @@
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/reading/released.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Hashes and compares an owning key by the address it holds. A map keyed on a raw `osg`
 /// pointer can be fooled — the engine frees a body part and the allocator puts the replacement
 /// exactly where it was — and a `ref_ptr` key makes the address true; transparent, so a lookup
 /// from a raw pointer stays out of the reference count.
 template <class T>
-struct ByAddress
-{
+struct ByAddress {
     using is_transparent = void;
 
     std::size_t operator()(const osg::ref_ptr<T>& value) const { return std::hash<const T*>{}(value.get()); }
@@ -44,8 +42,7 @@ struct ByAddress
 /// sweep runs on; the holds are the other keeper, for the rows a residency stands under the
 /// same entries the walk would find a clone's mesh under. Every entry a map keeps carries one
 /// as `mReach`, beside what it names.
-struct Reach
-{
+struct Reach {
     std::uint64_t mEpoch = 0;
     std::uint32_t mHolds = 0;
 };
@@ -54,8 +51,7 @@ struct Reach
 ///
 /// @tparam I the row's table's index (`RowIndex`).
 template <class I>
-struct Known
-{
+struct Known {
     I mIndex = sNoRow;
     Reach mReach{};
 };
@@ -81,8 +77,7 @@ void keepKey(Released&, std::integral auto) {}
 /// table grown past its room moves every entry: nothing keeps a reference into one across an insert, and what must
 /// outlive one keeps the key and finds the entry again.
 template <class Map>
-class Kept
-{
+class Kept {
 public:
     using Entry = typename Map::iterator;
 
@@ -90,8 +85,7 @@ public:
     using Value = typename Map::mapped_type;
 
     /// What `reach` found: the entry, stamped, and whether the call is what put it there.
-    struct Arrival
-    {
+    struct Arrival {
         Entry mEntry;
         bool mArrived;
     };

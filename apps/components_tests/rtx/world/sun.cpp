@@ -9,10 +9,8 @@
 #include <components/rtx/world/skylight.hpp>
 #include <components/sky/timeofday.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Morrowind's own hours, built rather than read.
 ///
 /// **Nothing here touches `Fallback::Map`.** It is one global map for the whole binary,

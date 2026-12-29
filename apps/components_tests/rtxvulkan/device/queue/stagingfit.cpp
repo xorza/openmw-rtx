@@ -6,10 +6,8 @@
 
 #include <components/rtxvulkan/device/queue/stagingring.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr VkDeviceSize sMiB = 1024 * 1024;
 
 /// **The smallest spare block that holds an upload, by hand.** Blocks 0 to 3 of 8, 36, 9 and 8 MiB, spare in

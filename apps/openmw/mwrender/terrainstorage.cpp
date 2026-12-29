@@ -15,8 +15,7 @@
 
 #include "landmanager.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 TerrainStorage::TerrainStorage(
     Resource::ResourceSystem* resourceSystem,
@@ -59,8 +58,7 @@ bool TerrainStorage::hasData(ESM::ExteriorCellLocation cellLocation) {
     return esmStore.get<ESM::Land>().search(cellLocation.mX, cellLocation.mY) != nullptr;
 }
 
-namespace
-{
+namespace {
 void BoundUnion(float& minX, float& maxX, float& minY, float& maxY, float x, float y) {
     minX = std::min(x, minX);
     maxX = std::max(x, maxX);

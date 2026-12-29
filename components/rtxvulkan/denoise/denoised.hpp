@@ -3,14 +3,12 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Image;
 
 /// Where the light a filter can take ended up, for the composite: each filter's answer, or the
 /// channel the trace wrote where no filter ran over it.
-struct Denoised
-{
+struct Denoised {
     const Image& mIndirect;
     const Image& mFill;
     const Image& mSpecular;

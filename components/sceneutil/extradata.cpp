@@ -6,8 +6,7 @@
 
 #include "depth.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 void setupSoftEffect(osg::Node& node, const SoftEffectConfig& config) {
     static const osg::ref_ptr<SceneUtil::AutoDepth> depth = new SceneUtil::AutoDepth(osg::Depth::LEQUAL, 0, 1, false);
 

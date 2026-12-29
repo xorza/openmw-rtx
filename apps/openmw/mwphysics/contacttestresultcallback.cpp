@@ -8,8 +8,7 @@
 
 #include "ptrholder.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 btScalar ContactTestResultCallback::addSingleResult(
     btManifoldPoint& cp,
     const btCollisionObjectWrapper* col0Wrap,

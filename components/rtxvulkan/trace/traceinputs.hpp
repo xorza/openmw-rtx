@@ -12,8 +12,7 @@
 #include "tracelayouts.hpp"
 #include "tracesubject.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class FogVolume;
 class GBuffer;
@@ -24,8 +23,7 @@ class SetLayout;
 /// `TraceChain::record` names as it makes this. Whole from the moment it is made, and one value
 /// handed to every launch of the trace and to the display after it, so the chain's images
 /// cannot be handed to one launch and left out of the next.
-struct VisibilityInputs
-{
+struct VisibilityInputs {
     TraceSubject mSubject;
 
     /// Where the trace leaves its channels, all in `VK_IMAGE_LAYOUT_GENERAL` and at least as
@@ -56,8 +54,7 @@ struct VisibilityInputs
 /// **Pushed twice a trace and not once a dispatch**: every kernel of a bind point is made against the one
 /// layout, so what is pushed and bound for the first stands for the rest
 /// (`docs/architecture.md`, "A pipeline borrows its layout of the pass that made it").
-class TraceInputs
-{
+class TraceInputs {
 public:
     /// @param textures the layout of the bindless array a trace is handed at record time, because a pipeline
     ///        layout names every set it will ever see.

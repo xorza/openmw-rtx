@@ -26,10 +26,8 @@
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 TEST(RtxPerfControlTest, aRunThatIsNotBeingProfiledSaysNothingAndOpensNothing) {
     PerfControl control(std::filesystem::path{});
     control.enable();
@@ -51,8 +49,7 @@ TEST(RtxPerfControlTest, aFifoThatIsNotThereIsNamedRatherThanWaitedOn) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// The rows are read across each other a frame at a time, and the series is written the
 /// same way: one line a frame, every row a column, the wait among them.
 TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAcross) {

@@ -5,8 +5,7 @@
 #include "collisiontype.hpp"
 #include "projectile.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 bool ProjectileConvexCallback::needsCollision(btBroadphaseProxy* proxy) const {
     if (proxy->m_clientObject == mCaster || proxy->m_clientObject == mMe) {
         return false;

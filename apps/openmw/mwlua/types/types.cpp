@@ -6,10 +6,8 @@
 #include <components/lua/luastate.hpp>
 #include <components/misc/resourcehelpers.hpp>
 
-namespace MWLua
-{
-namespace ObjectTypeName
-{
+namespace MWLua {
+namespace ObjectTypeName {
 // Names of object types in Lua.
 // These names are part of OpenMW Lua API.
 constexpr std::string_view Actor = "Actor"; // base type for NPC, Creature, Player
@@ -61,8 +59,7 @@ constexpr std::string_view ESM4Tree = "ESM4Tree";
 constexpr std::string_view ESM4Weapon = "ESM4Weapon";
 } // namespace ObjectTypeName
 
-namespace
-{
+namespace {
 const std::unordered_map<ESM::RecNameInts, std::string_view> luaObjectTypeInfo = {
     { ESM::REC_INTERNAL_PLAYER, ObjectTypeName::Player },
     { ESM::REC_INTERNAL_MARKER, ObjectTypeName::Marker },

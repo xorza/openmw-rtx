@@ -27,12 +27,9 @@
 #include "interpretercontext.hpp"
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Transformation
-{
-namespace
-{
+namespace MWScript {
+namespace Transformation {
+namespace {
 void moveStandingActors(const MWWorld::Ptr& ptr, const osg::Vec3f& diff) {
     std::vector<MWWorld::Ptr> actors;
     MWBase::Environment::get().getWorld()->getActorsStandingOn(ptr, actors);
@@ -42,8 +39,7 @@ void moveStandingActors(const MWWorld::Ptr& ptr, const osg::Vec3f& diff) {
 }
 
 template <class R>
-class OpGetDistance : public Interpreter::Opcode0
-{
+class OpGetDistance : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr from = R()(runtime, !R::implicit);
@@ -105,8 +101,7 @@ public:
 };
 
 template <class R>
-class OpSetScale : public Interpreter::Opcode0
-{
+class OpSetScale : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -119,8 +114,7 @@ public:
 };
 
 template <class R>
-class OpGetScale : public Interpreter::Opcode0
-{
+class OpGetScale : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -129,8 +123,7 @@ public:
 };
 
 template <class R>
-class OpModScale : public Interpreter::Opcode0
-{
+class OpModScale : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -144,8 +137,7 @@ public:
 };
 
 template <class R>
-class OpSetAngle : public Interpreter::Opcode0
-{
+class OpSetAngle : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -190,8 +182,7 @@ public:
 };
 
 template <class R>
-class OpGetStartingAngle : public Interpreter::Opcode0
-{
+class OpGetStartingAngle : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -214,8 +205,7 @@ public:
 };
 
 template <class R>
-class OpGetAngle : public Interpreter::Opcode0
-{
+class OpGetAngle : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -238,8 +228,7 @@ public:
 };
 
 template <class R>
-class OpGetPos : public Interpreter::Opcode0
-{
+class OpGetPos : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -262,8 +251,7 @@ public:
 };
 
 template <class R>
-class OpSetPos : public Interpreter::Opcode0
-{
+class OpSetPos : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -310,8 +298,7 @@ public:
 };
 
 template <class R>
-class OpGetStartingPos : public Interpreter::Opcode0
-{
+class OpGetStartingPos : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -334,8 +321,7 @@ public:
 };
 
 template <class R>
-class OpPositionCell : public Interpreter::Opcode0
-{
+class OpPositionCell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -410,8 +396,7 @@ public:
 };
 
 template <class R>
-class OpPosition : public Interpreter::Opcode0
-{
+class OpPosition : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -464,8 +449,7 @@ public:
     }
 };
 
-class OpPlaceItemCell : public Interpreter::Opcode0
-{
+class OpPlaceItemCell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId itemID = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -504,8 +488,7 @@ public:
     }
 };
 
-class OpPlaceItem : public Interpreter::Opcode0
-{
+class OpPlaceItem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId itemID = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -550,8 +533,7 @@ public:
 };
 
 template <class R, bool pc>
-class OpPlaceAt : public Interpreter::Opcode0
-{
+class OpPlaceAt : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = pc ? MWMechanics::getPlayer() : R()(runtime);
@@ -592,8 +574,7 @@ public:
 };
 
 template <class R>
-class OpRotate : public Interpreter::Opcode0
-{
+class OpRotate : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const MWWorld::Ptr& ptr = R()(runtime);
@@ -618,8 +599,7 @@ public:
 };
 
 template <class R>
-class OpRotateWorld : public Interpreter::Opcode0
-{
+class OpRotateWorld : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -656,8 +636,7 @@ public:
 };
 
 template <class R>
-class OpSetAtStart : public Interpreter::Opcode0
-{
+class OpSetAtStart : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -679,8 +658,7 @@ public:
 };
 
 template <class R>
-class OpMove : public Interpreter::Opcode0
-{
+class OpMove : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const MWWorld::Ptr& ptr = R()(runtime);
@@ -721,8 +699,7 @@ public:
 };
 
 template <class R>
-class OpMoveWorld : public Interpreter::Opcode0
-{
+class OpMoveWorld : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -756,14 +733,12 @@ public:
     }
 };
 
-class OpResetActors : public Interpreter::Opcode0
-{
+class OpResetActors : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { MWBase::Environment::get().getWorld()->resetActors(); }
 };
 
-class OpFixme : public Interpreter::Opcode0
-{
+class OpFixme : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { MWBase::Environment::get().getWorld()->fixPosition(); }
 };

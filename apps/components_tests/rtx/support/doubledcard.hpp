@@ -5,8 +5,7 @@
 
 #include <osg/Vec3f>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A unit quad, and the same four positions again as the vertices its back was modelled with, which is how the
 /// content spells a card: eight vertices, not four.
 inline const std::array<osg::Vec3f, 8> sDoubledCard{

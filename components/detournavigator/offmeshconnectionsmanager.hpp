@@ -12,10 +12,8 @@
 #include "settings.hpp"
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
-class OffMeshConnectionsManager
-{
+namespace DetourNavigator {
+class OffMeshConnectionsManager {
 public:
     explicit OffMeshConnectionsManager(const RecastSettings& settings);
 
@@ -26,8 +24,7 @@ public:
     std::vector<OffMeshConnection> get(const TilePosition& tilePosition) const;
 
 private:
-    struct Values
-    {
+    struct Values {
         std::multimap<ObjectId, OffMeshConnection> mById;
         std::map<TilePosition, std::unordered_set<ObjectId>> mByTilePosition;
     };

@@ -52,10 +52,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 TEST_F(RtxSceneExtractorTest, twoDrawablesBecomeTwoMeshesAndTwoInstances) {
     osg::ref_ptr<osg::Group> root = new osg::Group;
     root->addChild(makeQuad());
@@ -361,8 +359,7 @@ TEST_F(RtxSceneExtractorTest, nestedTransformsComposeFromTheRootDownwards) {
 /// **The sky is one of these, and it is why the walk hands its visitor over.** `osg::computeLocalToWorld`
 /// passes null, which is safe only because it never reaches a transform with no drawable below it; a visitor
 /// accumulating on the way down enters every one, which crashed the game when the sky first came into view.
-class VisitorReadingTransform : public osg::MatrixTransform
-{
+class VisitorReadingTransform : public osg::MatrixTransform {
 public:
     bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override {
         mSaw = nv->getVisitorType();

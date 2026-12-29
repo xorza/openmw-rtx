@@ -6,10 +6,8 @@
 #include <random>
 #include <type_traits>
 
-namespace DetourNavigator
-{
-namespace Tests
-{
+namespace DetourNavigator {
+namespace Tests {
 template <class T, class Random>
 inline auto generateValue(T& value, Random& random) -> void
     requires(sizeof(T) >= 2)

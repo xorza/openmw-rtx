@@ -6,10 +6,8 @@
 
 #include <components/esm3/loadpgrd.hpp>
 
-namespace MWMechanics
-{
-class PathgridGraph
-{
+namespace MWMechanics {
+class PathgridGraph {
     PathgridGraph()
         : mPathgrid(nullptr) {}
 

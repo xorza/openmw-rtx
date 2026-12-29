@@ -12,8 +12,7 @@
 #include <components/platform/folder.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **A folder is listed whole, and a folder that cannot be listed is nothing**: two files and a
 /// folder come back, each once, and the listing can be acted on, every entry removed, without an
 /// iterator to keep step with. A path that is no folder lists nothing rather than throwing.

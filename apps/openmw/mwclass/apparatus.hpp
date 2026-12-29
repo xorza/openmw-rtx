@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Apparatus : public MWWorld::RegisteredClass<Apparatus>
-{
+namespace MWClass {
+class Apparatus : public MWWorld::RegisteredClass<Apparatus> {
     friend MWWorld::RegisteredClass<Apparatus>;
 
     Apparatus();

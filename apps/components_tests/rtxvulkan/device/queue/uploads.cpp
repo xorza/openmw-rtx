@@ -6,10 +6,8 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A debt's rows become one run a stretch of adjacent rows**, so a staged sync is one copy
 /// region a stretch and not one a row: rows 1, 2 and 3 of sixteen bytes are bytes 16 to 64,
 /// row 7 bytes 112 to 128, and rows 9 and 10 bytes 144 to 176 — from where they lie in the

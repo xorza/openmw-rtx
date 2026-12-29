@@ -8,8 +8,7 @@
 #include <components/testing/expecterror.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
 constexpr VFS::Path::NormalizedView counterPath("aaa/counter.lua");
@@ -123,8 +122,7 @@ constexpr VFS::Path::NormalizedView requireBigPath("requirebig.lua");
 
 TestingOpenMW::VFSTestFile requireBigScriptFile("local x = require('big') ; return {x}");
 
-struct LuaStateTest : Test
-{
+struct LuaStateTest : Test {
     std::unique_ptr<VFS::Manager> mVFS = TestingOpenMW::createTestVFS(
         {
             { counterPath, &counterFile },

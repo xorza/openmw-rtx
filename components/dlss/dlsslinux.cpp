@@ -1,9 +1,7 @@
 #include "dlss.hpp"
 
-namespace DlssLibrary
-{
-namespace
-{
+namespace DlssLibrary {
+namespace {
 /// Ray Reconstruction's library, which NGX names for the feature as Super Resolution's is
 /// `libnvidia-ngx-dlss.so.` and frame generation's `libnvidia-ngx-dlssg.so.`.
 constexpr std::string_view sLibraryPrefix = "libnvidia-ngx-dlssd.so.";

@@ -7,10 +7,8 @@
 
 #include <apps/openmw/mwrender/localmap.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **A tile reaches the land as well as the scene.** The scene's sphere is what upstream
 /// drew between, and under a renderer whose ground is not in the graph it can stop above
 /// the ground. The land's own heights widen it and never narrow it.

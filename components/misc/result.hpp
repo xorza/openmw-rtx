@@ -12,8 +12,7 @@
 /// The failing half of a `Result`, named where it is made — Rust's `Err`. Named rather than
 /// converted, so a `Result` whose two types convert into each other is never ambiguous.
 template <class E>
-struct Err
-{
+struct Err {
     E mError;
 };
 
@@ -23,8 +22,7 @@ struct Err
 /// a failure nothing can go on from is an exception. Not to be dropped: a result nobody reads
 /// is a failure nobody heard of.
 template <class T, class E>
-class [[nodiscard]] Result
-{
+class [[nodiscard]] Result {
 public:
     template <class U>
         requires std::constructible_from<T, U&&>
@@ -65,8 +63,7 @@ private:
 /// A check's answer: nothing where it passed, and why where it did not — Rust's `Result<(), E>`.
 /// `return {};` is the pass.
 template <class E>
-class [[nodiscard]] Result<void, E>
-{
+class [[nodiscard]] Result<void, E> {
 public:
     Result() = default;
 

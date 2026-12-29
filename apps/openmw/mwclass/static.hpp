@@ -5,10 +5,8 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Static : public MWWorld::RegisteredClass<Static>
-{
+namespace MWClass {
+class Static : public MWWorld::RegisteredClass<Static> {
     friend MWWorld::RegisteredClass<Static>;
 
     Static();

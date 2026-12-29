@@ -4,8 +4,7 @@
 
 #include <malloc.h>
 
-namespace Rtx::Testing::TestPlatform
-{
+namespace Rtx::Testing::TestPlatform {
 void* allocateAligned(const std::size_t size, const std::size_t alignment) noexcept {
     return _aligned_malloc(size == 0 ? 1 : size, alignment);
 }

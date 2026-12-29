@@ -4,12 +4,10 @@
 #include <cstdint>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a refusal is of, which also says what becomes of it: a texture is drawn as a stand-in,
 /// and everything else is left out.
-enum class Refused : std::uint8_t
-{
+enum class Refused : std::uint8_t {
     /// A drawable's geometry, met by the walk.
     Mesh,
 
@@ -44,8 +42,7 @@ inline constexpr std::size_t sRefusedKinds = static_cast<std::size_t>(Refused::C
 /// the frame with what it read, a describe that a read-only caller also runs hands them to the
 /// one that owns the scene, and a backend hands back what the device could not stand
 /// (`Residency::HandedOver::mRefused`).
-struct Refusal
-{
+struct Refusal {
     Refused mKind = Refused::Mesh;
     std::string mName{};
     std::string mWhy;

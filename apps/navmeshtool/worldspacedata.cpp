@@ -35,10 +35,8 @@
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace NavMeshTool
-{
-namespace
-{
+namespace NavMeshTool {
+namespace {
 using DetourNavigator::CollisionShape;
 using DetourNavigator::HeightfieldPlane;
 using DetourNavigator::HeightfieldShape;
@@ -46,8 +44,7 @@ using DetourNavigator::HeightfieldSurface;
 using DetourNavigator::ObjectId;
 using DetourNavigator::TilesPositionsRange;
 
-struct CellRef
-{
+struct CellRef {
     ESM::RecNameInts mType;
     ESM::RefNum mRefNum;
     ESM::RefId mRefId;
@@ -62,15 +59,13 @@ struct CellRef
         , mPos(pos) {}
 };
 
-struct AddedCellRef
-{
+struct AddedCellRef {
     std::string mCell;
     CellRef mCellRef;
     TilesPositionsRange mRange;
 };
 
-struct WriteArray
-{
+struct WriteArray {
     const float (&mValue)[3];
 
     friend inline std::ostream& operator<<(std::ostream& stream, const WriteArray& value) {
@@ -174,8 +169,7 @@ void forEachObject(
     }
 }
 
-struct GetXY
-{
+struct GetXY {
     osg::Vec2i operator()(const ESM::Land& value) const { return osg::Vec2i(value.mX, value.mY); }
 };
 

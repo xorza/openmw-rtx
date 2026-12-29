@@ -2,8 +2,7 @@
 
 #include "tracesubject.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 TraceTuple TraceTuple::resolve(const TraceSubject& subject) {
     // A relief is read through a normal map, so a scene with none has none to march.
     return TraceTuple{

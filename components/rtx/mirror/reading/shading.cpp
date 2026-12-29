@@ -10,8 +10,7 @@
 #include "statereading.hpp"
 #include "surfacedescription.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 bool describeSurface(std::span<const Shading> shading, SurfaceDescription& material) {
     SurfaceLocks locks;
     bool said = false;

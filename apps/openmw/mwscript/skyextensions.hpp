@@ -1,20 +1,16 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// \brief sky-related script functionality
-namespace Sky
-{
+namespace Sky {
 void installOpcodes(Interpreter::Interpreter& interpreter);
 }
 } // namespace MWScript

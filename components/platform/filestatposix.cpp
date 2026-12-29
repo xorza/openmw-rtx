@@ -8,8 +8,7 @@
 
 #include <sys/stat.h>
 
-namespace Platform
-{
+namespace Platform {
 Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {
     struct stat status = {};
     if (::stat(path.c_str(), &status) != 0) {

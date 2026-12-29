@@ -14,8 +14,7 @@
 
 #include "maindialog.hpp"
 
-namespace
-{
+namespace {
 std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
     Platform::init();
 

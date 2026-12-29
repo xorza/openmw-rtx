@@ -6,10 +6,8 @@
 
 #include <components/misc/frameclock.hpp>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 /// A stated step is what every frame stands for, and what the time is counted in.
 ///
 /// **The measurement is handed in and ignored**, which is the whole of what makes a run

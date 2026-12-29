@@ -4,192 +4,154 @@
 #include <string_view>
 #include <variant>
 
-namespace Fx
-{
-namespace Lexer
-{
-struct Float
-{
+namespace Fx {
+namespace Lexer {
+struct Float {
     inline static constexpr std::string_view mRepresentation = "float";
     float mValue = 0.0;
 };
 
-struct Integer
-{
+struct Integer {
     inline static constexpr std::string_view mRepresentation = "integer";
     std::int32_t mValue = 0;
 };
 
-struct Boolean
-{
+struct Boolean {
     inline static constexpr std::string_view mRepresentation = "boolean";
     bool mValue = false;
 };
 
-struct Literal
-{
+struct Literal {
     inline static constexpr std::string_view mRepresentation = "literal";
     std::string_view mValue;
 };
 
-struct String
-{
+struct String {
     inline static constexpr std::string_view mRepresentation = "string";
     std::string_view mValue;
 };
 
-struct Shared
-{
+struct Shared {
     inline static constexpr std::string_view mRepresentation = "shared";
 };
 
-struct Vertex
-{
+struct Vertex {
     inline static constexpr std::string_view mRepresentation = "vertex";
 };
 
-struct Fragment
-{
+struct Fragment {
     inline static constexpr std::string_view mRepresentation = "fragment";
 };
 
-struct Compute
-{
+struct Compute {
     inline static constexpr std::string_view mRepresentation = "compute";
 };
 
-struct Technique
-{
+struct Technique {
     inline static constexpr std::string_view mRepresentation = "technique";
 };
 
-struct Render_Target
-{
+struct Render_Target {
     inline static constexpr std::string_view mRepresentation = "render_target";
 };
 
-struct Sampler_1D
-{
+struct Sampler_1D {
     inline static constexpr std::string_view mRepresentation = "sampler_1d";
 };
 
-struct Sampler_2D
-{
+struct Sampler_2D {
     inline static constexpr std::string_view mRepresentation = "sampler_2d";
 };
 
-struct Sampler_3D
-{
+struct Sampler_3D {
     inline static constexpr std::string_view mRepresentation = "sampler_3d";
 };
 
-struct Uniform_Bool
-{
+struct Uniform_Bool {
     inline static constexpr std::string_view mRepresentation = "uniform_bool";
 };
 
-struct Uniform_Float
-{
+struct Uniform_Float {
     inline static constexpr std::string_view mRepresentation = "uniform_float";
 };
 
-struct Uniform_Int
-{
+struct Uniform_Int {
     inline static constexpr std::string_view mRepresentation = "uniform_int";
 };
 
-struct Uniform_Vec2
-{
+struct Uniform_Vec2 {
     inline static constexpr std::string_view mRepresentation = "uniform_vec2";
 };
 
-struct Uniform_Vec3
-{
+struct Uniform_Vec3 {
     inline static constexpr std::string_view mRepresentation = "uniform_vec3";
 };
 
-struct Uniform_Vec4
-{
+struct Uniform_Vec4 {
     inline static constexpr std::string_view mRepresentation = "uniform_vec4";
 };
 
-struct Eof
-{
+struct Eof {
     inline static constexpr std::string_view mRepresentation = "eof";
 };
 
-struct Equal
-{
+struct Equal {
     inline static constexpr std::string_view mRepresentation = "equal";
 };
 
-struct Open_bracket
-{
+struct Open_bracket {
     inline static constexpr std::string_view mRepresentation = "open_bracket";
 };
 
-struct Close_bracket
-{
+struct Close_bracket {
     inline static constexpr std::string_view mRepresentation = "close_bracket";
 };
 
-struct Open_Parenthesis
-{
+struct Open_Parenthesis {
     inline static constexpr std::string_view mRepresentation = "open_parenthesis";
 };
 
-struct Close_Parenthesis
-{
+struct Close_Parenthesis {
     inline static constexpr std::string_view mRepresentation = "close_parenthesis";
 };
 
-struct Quote
-{
+struct Quote {
     inline static constexpr std::string_view mRepresentation = "quote";
 };
 
-struct SemiColon
-{
+struct SemiColon {
     inline static constexpr std::string_view mRepresentation = "semicolon";
 };
 
-struct Comma
-{
+struct Comma {
     inline static constexpr std::string_view mRepresentation = "comma";
 };
 
-struct VBar
-{
+struct VBar {
     inline static constexpr std::string_view mRepresentation = "vbar";
 };
 
-struct Colon
-{
+struct Colon {
     inline static constexpr std::string_view mRepresentation = "colon";
 };
 
-struct True
-{
+struct True {
     inline static constexpr std::string_view mRepresentation = "true";
 };
 
-struct False
-{
+struct False {
     inline static constexpr std::string_view mRepresentation = "false";
 };
 
-struct Vec2
-{
+struct Vec2 {
     inline static constexpr std::string_view mRepresentation = "vec2";
 };
 
-struct Vec3
-{
+struct Vec3 {
     inline static constexpr std::string_view mRepresentation = "vec3";
 };
 
-struct Vec4
-{
+struct Vec4 {
     inline static constexpr std::string_view mRepresentation = "vec4";
 };
 

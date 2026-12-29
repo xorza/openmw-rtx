@@ -5,29 +5,18 @@
 
 #include "importscri.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-enum ACDTFlags
-{
-    TalkedToPlayer = 0x4,
-    Attacked = 0x100,
-    Unknown = 0x200
-};
+enum ACDTFlags { TalkedToPlayer = 0x4, Attacked = 0x100, Unknown = 0x200 };
 
-enum ACSCFlags
-{
-    Dead = 0x2
-};
+enum ACSCFlags { Dead = 0x2 };
 
 /// Actor data, shared by (at least) REFR and CellRef
-struct ACDT
-{
+struct ACDT {
     // Note, not stored at *all*:
     // - Level changes are lost on reload, except for the player (there it's in the NPC record).
     std::uint8_t mUnknown[12];
@@ -46,8 +35,7 @@ struct ACDT
     std::uint8_t mUnknown5[3];
 };
 
-struct ACSC
-{
+struct ACSC {
     std::uint8_t mUnknown1[17];
     std::uint8_t mFlags; // ACSCFlags
     std::uint8_t mUnknown2[22];
@@ -55,15 +43,13 @@ struct ACSC
     std::uint8_t mUnknown3[71];
 };
 
-struct ANIS
-{
+struct ANIS {
     std::uint8_t mGroupIndex;
     std::uint8_t mUnknown[3];
     float mTime;
 };
 
-struct ActorData
-{
+struct ActorData {
     bool mHasACDT{};
     ACDT mACDT{};
 

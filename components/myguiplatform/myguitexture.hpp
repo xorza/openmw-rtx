@@ -8,23 +8,19 @@
 #include <MyGUI_ITexture.h>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Image;
 class Texture2D;
 class StateSet;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
-class OSGTexture final : public MyGUI::ITexture
-{
+class OSGTexture final : public MyGUI::ITexture {
     std::string mName;
     Resource::ImageManager* mImageManager;
 

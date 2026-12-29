@@ -9,20 +9,16 @@
 #include <osg/PrimitiveSet>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 } // namespace osg
 
-namespace MWRender
-{
+namespace MWRender {
 
-class DebugDrawer : public btIDebugDraw
-{
+class DebugDrawer : public btIDebugDraw {
 private:
-    struct CollisionView
-    {
+    struct CollisionView {
         btVector3 mOrig;
         btVector3 mEnd;
         std::chrono::time_point<std::chrono::steady_clock> mCreated;

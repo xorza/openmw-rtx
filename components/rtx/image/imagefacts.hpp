@@ -4,12 +4,10 @@
 #include "specularlayout.hpp"
 #include "texels.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What a file's texels say, every fact a material asks read together** (`FileFactsPass`): one walk of its
 /// finest level where it is first read, one entry in the store, and nothing asked again of its texels after.
-struct ImageFacts
-{
+struct ImageFacts {
     /// Whether its alpha ever reaches solid, as a translucent material's own diffuse map is asked. True for an
     /// image no reader here decodes, which is the answer that changes nothing about how the surface is traced.
     bool mReachesSolid = true;

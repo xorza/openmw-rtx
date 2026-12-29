@@ -2,16 +2,13 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct DIAL
-{
+struct DIAL {
     std::int32_t mIndex; // Journal index
 
     void load(ESM::ESMReader& esm);

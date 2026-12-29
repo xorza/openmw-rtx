@@ -11,16 +11,13 @@
 
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 class LocalScripts;
 class LuaManager;
 
-struct SelfObject : public LObject
-{
-    class CachedStat
-    {
+struct SelfObject : public LObject {
+    class CachedStat {
     public:
         using Index = std::variant<std::int32_t, ESM::RefId, std::monostate>;
         using Setter = void (*)(const Index&, std::string_view, const MWWorld::Ptr&, const sol::object&);
@@ -67,8 +64,7 @@ private:
     std::map<CachedStat, sol::main_object> mStatsCache;
 };
 
-class LocalScripts : public LuaUtil::ScriptsContainer
-{
+class LocalScripts : public LuaUtil::ScriptsContainer {
 public:
     static void initializeSelfPackage(const Context&);
     LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker = nullptr);

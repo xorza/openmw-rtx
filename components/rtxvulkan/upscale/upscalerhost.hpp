@@ -12,16 +12,14 @@
 #include "dlssapplication.hpp"
 #include "dlssupscaler.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct DriverProfile;
 struct HostFolders;
 
 /// **What the run's upscaler needs of the instance and of the device before either is made**, since an extension
 /// can be enabled of neither after. Made ahead of the instance and outliving the device: NGX keeps the pointers it
 /// is handed. A run that chose another upscaler asks for nothing, and no folder is made for it.
-class UpscalerHost
-{
+class UpscalerHost {
 public:
     UpscalerHost(UpscalerChoice choice, const HostFolders& folders);
 

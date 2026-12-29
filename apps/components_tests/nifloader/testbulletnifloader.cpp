@@ -20,8 +20,7 @@
 #include <components/nif/node.hpp>
 #include <components/nifbullet/bulletnifloader.hpp>
 
-namespace
-{
+namespace {
 template <class T>
 bool compareObjects(const T* lhs, const T* rhs) {
     return (!lhs && !rhs) || (lhs && rhs && *lhs == *rhs);
@@ -74,8 +73,7 @@ bool isNear(std::span<const btVector3> lhs, std::span<const btVector3> rhs) {
     });
 }
 
-struct WriteVec3f
-{
+struct WriteVec3f {
     osg::Vec3f mValue;
 
     friend std::ostream& operator<<(std::ostream& stream, const WriteVec3f& value) {
@@ -128,8 +126,7 @@ static std::ostream& operator<<(std::ostream& stream, const btBoxShape& value) {
     return stream << "btBoxShape {" << value.getLocalScaling() << ", " << value.getHalfExtentsWithoutMargin() << "}";
 }
 
-namespace Resource
-{
+namespace Resource {
 
 static std::ostream& operator<<(std::ostream& stream, const TriangleMeshShape& value) {
     stream << "Resource::TriangleMeshShape {" << value.getLocalScaling() << ", " << value.usesQuantizedAabbCompression()
@@ -188,8 +185,7 @@ static std::ostream& operator<<(std::ostream& stream, const btCollisionShape* va
     return value ? stream << "&" << *value : stream << "nullptr";
 }
 
-namespace std
-{
+namespace std {
 // gtest prints a standard type through an operator argument-dependent lookup finds in std.
 // NOLINTNEXTLINE(bugprone-std-namespace-modification)
 static std::ostream& operator<<(std::ostream& stream, const map<std::int32_t, std::int32_t>& value) {
@@ -201,8 +197,7 @@ static std::ostream& operator<<(std::ostream& stream, const map<std::int32_t, st
 }
 } // namespace std
 
-namespace Resource
-{
+namespace Resource {
 static bool operator==(const Resource::BulletShape& lhs, const Resource::BulletShape& rhs) {
     return compareObjects(lhs.mCollisionShape.get(), rhs.mCollisionShape.get())
         && compareObjects(lhs.mAvoidCollisionShape.get(), rhs.mAvoidCollisionShape.get())
@@ -291,8 +286,7 @@ static bool operator==(const btCollisionShape& lhs, const btCollisionShape& rhs)
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Nif::Testing;
 using NifBullet::BulletNifLoader;
@@ -309,8 +303,7 @@ void copy(const btTransform& src, Nif::NiTransform& dst) {
     }
 }
 
-struct TestBulletNifLoader : Test
-{
+struct TestBulletNifLoader : Test {
     BulletNifLoader mLoader;
     Nif::NiAVObject mNode;
     Nif::NiAVObject mNode2;

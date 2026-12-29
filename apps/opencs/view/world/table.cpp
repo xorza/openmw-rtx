@@ -43,8 +43,7 @@
 #include "tableheadermouseeventhandler.hpp"
 #include "util.hpp"
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 

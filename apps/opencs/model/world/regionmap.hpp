@@ -16,8 +16,7 @@
 
 class QObject;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 struct Cell;
 
@@ -27,20 +26,14 @@ struct Record;
 /// \brief Model for the region map
 ///
 /// This class does not holds any record data (other than for the purpose of buffering).
-class RegionMap : public QAbstractTableModel
-{
+class RegionMap : public QAbstractTableModel {
     Q_OBJECT
 
 public:
-    enum Role
-    {
-        Role_Region = Qt::UserRole,
-        Role_CellId = Qt::UserRole + 1
-    };
+    enum Role { Role_Region = Qt::UserRole, Role_CellId = Qt::UserRole + 1 };
 
 private:
-    struct CellDescription
-    {
+    struct CellDescription {
         float mMaxLandHeight;
         bool mDeleted;
         ESM::RefId mRegion;

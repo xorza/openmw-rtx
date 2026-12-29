@@ -8,11 +8,9 @@
 /// Files the Linux kernel writes about a process and its machine, read by the system calls and never
 /// through a stream: libstdc++'s file buffer throws where a read fails after the open, as a process
 /// reaped since the open or a kernel short of memory fails it. Linux's alone, and built there alone.
-namespace Platform::KernelFile
-{
+namespace Platform::KernelFile {
 /// What a read of a whole file came to.
-struct Read
-{
+struct Read {
     /// What was read, at the start of the buffer.
     std::string_view mText;
 

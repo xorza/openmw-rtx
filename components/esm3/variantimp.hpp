@@ -6,8 +6,7 @@
 
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, std::string& out);
 
 void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, float& out);
@@ -20,8 +19,7 @@ void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, 
 
 void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, std::int32_t in);
 
-struct ReadESMVariantValue
-{
+struct ReadESMVariantValue {
     std::reference_wrapper<ESMReader> mReader;
     Variant::Format mFormat;
     VarType mType;
@@ -39,8 +37,7 @@ struct ReadESMVariantValue
     }
 };
 
-struct WriteESMVariantValue
-{
+struct WriteESMVariantValue {
     std::reference_wrapper<ESMWriter> mWriter;
     Variant::Format mFormat;
     VarType mType;

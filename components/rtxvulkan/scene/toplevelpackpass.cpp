@@ -4,8 +4,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 TopLevelPackPass::TopLevelPackPass(const Device& device)
     : mLayout(computeLayout<Shaders::TopLevelPackConstants>(device, {}))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "toplevelpack.comp.spv", .mName = "top level pack" }) {}

@@ -6,13 +6,11 @@
 #include <components/resource/imagemanager.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A test's image manager handing models headers, each derived as the renderer derives it (`ImageDerivation`),
 /// with no store and no record of a file. Declared after the manager, so the derivation is taken back before the
 /// manager goes.
-class DerivedHeaders final : public Resource::HeaderDeriver
-{
+class DerivedHeaders final : public Resource::HeaderDeriver {
 public:
     explicit DerivedHeaders(Resource::ImageManager& images)
         : mImages(images) {

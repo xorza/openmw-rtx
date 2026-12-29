@@ -2,12 +2,10 @@
 
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // format 0, saved games only
 
-struct CreatureLevListState final : public ObjectState
-{
+struct CreatureLevListState final : public ObjectState {
     ESM::RefNum mSpawnedActor; // actor id in older saves
     bool mSpawn = false;
 

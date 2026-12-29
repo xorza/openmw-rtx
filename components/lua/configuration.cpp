@@ -12,11 +12,9 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 
-namespace
-{
+namespace {
 const std::map<std::string_view, ESM::LuaScriptCfg::Flags, std::less<>> flagsByName{
     { "GLOBAL", ESM::LuaScriptCfg::sGlobal },
     { "CUSTOM", ESM::LuaScriptCfg::sCustom },

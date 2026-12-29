@@ -7,21 +7,17 @@
 
 #include <components/resource/cachestats.hpp>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct AsyncNavMeshUpdaterStats;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One of the game's resource caches as its stats name it (`Resource::reportStats`'s prefix) and what it counted.
-struct NamedCacheStats
-{
+struct NamedCacheStats {
     std::string mName;
     Resource::CacheStats mStats;
 };
@@ -33,10 +29,8 @@ std::vector<NamedCacheStats> readResourceCaches(const Resource::ResourceSystem& 
 /// **What the game's caches hold at one moment**: each resource cache's entries and what they state they hold, in
 /// the order the stats list them; the navigator's tiles, a cache under the same budget that the resource system's
 /// stats leave out; and what all of them hold together against the one budget.
-struct CachesHeld
-{
-    struct Cache
-    {
+struct CachesHeld {
+    struct Cache {
         std::string mName;
         std::uint64_t mEntries = 0;
         std::uint64_t mBytes = 0;
@@ -59,10 +53,8 @@ struct CachesHeld
 /// many entries it let go; the navigator's asks, what its cache answered, what the tile store answered of the rest
 /// and the tiles Recast made that the store was handed; and the looks for room under the budget that found
 /// everything in use. Counts that only grow, so two readings' difference (`since`) is what the span between asked.
-struct CacheAsks
-{
-    struct Cache
-    {
+struct CacheAsks {
+    struct Cache {
         std::string mName;
         std::uint64_t mAsks = 0;
         std::uint64_t mHits = 0;
@@ -88,15 +80,13 @@ struct CacheAsks
     CacheAsks since(const CacheAsks& earlier) const;
 };
 
-struct GameCaches
-{
+struct GameCaches {
     CachesHeld mHeld;
     CacheAsks mAsked;
 };
 
 /// What the budget the caches stand under holds and may, and how often a look for room found none.
-struct CacheBudgetRead
-{
+struct CacheBudgetRead {
     std::uint64_t mHeld = 0;
     std::uint64_t mBytes = 0;
     std::uint64_t mStarvedLooks = 0;

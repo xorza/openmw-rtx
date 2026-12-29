@@ -8,8 +8,7 @@
 
 #include "batch.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 JoinedBlocks::JoinedBlocks(
     const DeviceMakers makers,
     const std::uint32_t slots,

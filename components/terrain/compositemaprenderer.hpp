@@ -7,18 +7,15 @@
 
 #include <osg/Drawable>
 
-namespace osg
-{
+namespace osg {
 class FrameBufferObject;
 class RenderInfo;
 class Texture2D;
 } // namespace osg
 
-namespace Terrain
-{
+namespace Terrain {
 
-class CompositeMap
-{
+class CompositeMap {
 public:
     std::vector<osg::ref_ptr<osg::Drawable>> mDrawables;
     osg::ref_ptr<osg::Texture2D> mTexture;
@@ -29,8 +26,7 @@ public:
  * @brief The CompositeMapRenderer is responsible for updating composite map textures in a blocking or non-blocking
  * way.
  */
-class CompositeMapRenderer : public osg::Drawable
-{
+class CompositeMapRenderer : public osg::Drawable {
 public:
     CompositeMapRenderer();
     ~CompositeMapRenderer() override;

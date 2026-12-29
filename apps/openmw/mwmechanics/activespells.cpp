@@ -25,8 +25,7 @@
 #include "spellcasting.hpp"
 #include "spelleffects.hpp"
 
-namespace
-{
+namespace {
 bool merge(std::vector<ESM::ActiveEffect>& present, const std::vector<ESM::ActiveEffect>& queued) {
     // Can't merge if we already have an effect with the same effect index
     auto problem = std::ranges::find_if(queued, [&](const auto& qEffect) {
@@ -64,10 +63,8 @@ void addEffects(std::vector<ESM::ActiveEffect>& effects, const ESM::EffectList& 
 }
 } // namespace
 
-namespace MWMechanics
-{
-struct ActiveSpells::UpdateContext
-{
+namespace MWMechanics {
+struct ActiveSpells::UpdateContext {
     bool mUpdatedEnemy = false;
     bool mUpdatedHitOverlay = false;
     bool mUpdateSpellWindow = false;

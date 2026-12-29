@@ -5,14 +5,12 @@
 
 #include <components/rtx/residency/missingresidents.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What a frame lacked of the whole world**: the cells its band had still to stand, the shown content standing
 /// nothing, what of it the feed deferred, and whether content arrived on its hand-over. One record and one rule
 /// over it for the game's frame report, a stop's wait and a tour's coverage, each of which held the three apart and
 /// wrote the rule again.
-struct WorldLack
-{
+struct WorldLack {
     std::uint32_t mCellsToStand = 0;
     MissingResidents mMissing{};
 

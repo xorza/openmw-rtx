@@ -26,12 +26,9 @@
 #include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct TestRow
-{
+namespace Rtx {
+namespace {
+struct TestRow {
     std::uint32_t mValue = 0;
 };
 
@@ -52,8 +49,7 @@ std::vector<std::uint32_t> listed(std::span<const Row> owed) {
     return at;
 }
 
-class RtxSlotTableTest : public Testing::DeviceTest
-{
+class RtxSlotTableTest : public Testing::DeviceTest {
 protected:
     void SetUp() override {
         Testing::DeviceTest::SetUp();

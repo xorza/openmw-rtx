@@ -36,8 +36,7 @@
 
 #include "effectlistcheck.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class Script;
 struct BodyPart;
 struct Class;

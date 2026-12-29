@@ -15,14 +15,12 @@
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A device with no card that keeps residency's contract** (`ResidencyDevice`): prices by formula, a budget a
 /// test sets, and its events a frame late, as a card's are. It asserts what a card would corrupt silently: a slot
 /// stood twice, a slot reused before the epoch it was given back at finished, a slot read by the hand-over that
 /// writes it, an operation into a block that has not arrived, and a block given back with something in it.
-class NullDevice final : public ResidencyDevice
-{
+class NullDevice final : public ResidencyDevice {
 public:
     /// The bytes a price is rounded to, an acceleration structure's alignment.
     static constexpr std::uint64_t sAlignment = 256;
@@ -74,15 +72,13 @@ public:
     DeviceEpoch getLastEpoch() const { return DeviceEpoch{ .mValue = mEpoch }; }
 
 private:
-    enum class SlotUse : std::uint8_t
-    {
+    enum class SlotUse : std::uint8_t {
         Free,
         Live,
         Retiring,
     };
 
-    struct SlotRecord
-    {
+    struct SlotRecord {
         SlotUse mUse = SlotUse::Free;
         DeviceEpoch mStoodAt;
         DeviceEpoch mRetiredAt;
@@ -92,15 +88,13 @@ private:
         BlockIndex mBlock = sNoRow;
     };
 
-    struct BlockRecord
-    {
+    struct BlockRecord {
         std::uint64_t mBytes = 0;
         bool mArrived = false;
     };
 
     /// A block asked and not yet answered: how many openings are left, and what the answer is.
-    struct BlockAsked
-    {
+    struct BlockAsked {
         BlockIndex mBlock = sNoRow;
         std::uint32_t mOpeningsLeft = 1;
         bool mRefused = false;

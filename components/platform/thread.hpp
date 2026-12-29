@@ -13,8 +13,7 @@
 
 /// What each system names and measures of a thread, and how every thread here starts: a
 /// `std::jthread`, named, under the terminate handler of the thread that made it.
-namespace Platform
-{
+namespace Platform {
 /// How much of a thread's name every system keeps: Linux's limit, applied everywhere, so a thread
 /// reads the same in a report from any system.
 inline constexpr std::size_t sThreadNameLength = 15;

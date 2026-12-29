@@ -5,10 +5,8 @@
 
 #include <components/rtx/common/shaderset.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<std::uint32_t, 3> sFirst{ 1, 2, 3 };
 constexpr std::array<std::uint32_t, 3> sEdited{ 1, 2, 7 };
 constexpr std::array<std::uint32_t, 1> sSecond{ 4 };

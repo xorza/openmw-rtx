@@ -17,10 +17,8 @@
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A queue family that can do everything this renderer submits, and can time it.
 constexpr VkQueueFamilyProperties sWholeQueue{
     .queueFlags = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT,
@@ -74,8 +72,7 @@ void describeRdna2(DeviceProperties& properties) {
 
 /// Everything a qualifying device answers, so a case below changes one thing and asks what
 /// the profile makes of it.
-struct Card
-{
+struct Card {
     explicit Card(void (*describe)(DeviceProperties&))
         : mExtensions(everyRequiredExtension())
         , mQueues{ sWholeQueue } {

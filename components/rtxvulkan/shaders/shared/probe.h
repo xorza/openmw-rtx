@@ -13,8 +13,7 @@
 // answered by elimination.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -44,8 +43,7 @@ const uint PROBE_READINGS = 4;
 /// thirty-two, so its reference may claim sixteen and the compiler may load a `vec4` in one instruction.
 const uint PROBE_ROW_ALIGN = 16;
 
-struct ProbeConstants
-{
+struct ProbeConstants {
     /// The same buffer bound at set 0 binding 0, by device address.
     uint64 mSource;
 
@@ -61,8 +59,7 @@ struct ProbeConstants
 ///
 /// **The construct the frame block carries the scene's tables in**, asked of the device on its
 /// own: a `uint64_t` in a scalar-layout uniform block, converted to a reference and dereferenced.
-struct ProbeAddresses
-{
+struct ProbeAddresses {
     /// The same buffer `ProbeConstants::mSource` names.
     uint64 mSource;
 
@@ -72,8 +69,7 @@ struct ProbeAddresses
 
 /// A row of `vec4` on sixteen, as `GpuLayer`'s two are, read through a reference that claims
 /// `PROBE_ROW_ALIGN`.
-struct ProbeRow
-{
+struct ProbeRow {
     vec4 mA;
     vec4 mB;
     vec4 mC;

@@ -9,13 +9,10 @@
 
 #include "bsafile.hpp"
 
-namespace Bsa
-{
-class BA2DX10File : private BSAFile
-{
+namespace Bsa {
+class BA2DX10File : private BSAFile {
 private:
-    struct TextureChunkRecord
-    {
+    struct TextureChunkRecord {
         std::uint32_t mSize = 0;
         std::uint32_t mPackedSize = 0;
         std::int64_t mOffset = 0;
@@ -23,8 +20,7 @@ private:
         std::uint16_t mEndMip = 0;
     };
 
-    struct FileRecord
-    {
+    struct FileRecord {
         std::uint8_t mUnknownTex = 0;
         std::uint16_t mHeight = 0;
         std::uint16_t mWidth = 0;

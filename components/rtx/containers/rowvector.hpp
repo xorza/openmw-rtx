@@ -10,16 +10,14 @@
 
 #include "rowspan.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What is kept beside a table, a value a row**, indexed by the table's rows (`RowIndex`) and no other's: a
 /// mesh's digest, a material's asks, a slot's word on the device. Grown by its owner as the table grows.
 ///
 /// @tparam T what is kept for each row.
 /// @tparam I the table's row.
 template <class T, class I>
-class RowVector
-{
+class RowVector {
 public:
     T& operator[](const I row) {
         assert(row.at() < mItems.size() && "a row the vector has not grown to");

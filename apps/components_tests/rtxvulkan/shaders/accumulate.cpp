@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **How far the slow mean is moved toward the fast one, by hand.** `antilagShare(slow, fast, low, high)` with
 /// the box `[low, high]` grown to hold `fast`:
 ///

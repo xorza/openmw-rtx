@@ -9,8 +9,7 @@
 #include "creaturestats.hpp"
 #include "magiceffects.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 MWWorld::Ptr getPlayer() {
     return MWBase::Environment::get().getWorld()->getPlayerPtr();
 }

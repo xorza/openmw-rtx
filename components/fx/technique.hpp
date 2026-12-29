@@ -21,22 +21,18 @@
 #include "pass.hpp"
 #include "types.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Fx
-{
+namespace Fx {
 using FlagsType = std::size_t;
 
-struct DispatchNode
-{
+struct DispatchNode {
     DispatchNode() = default;
 
     DispatchNode(const DispatchNode& other, const osg::CopyOp& copyOp = osg::CopyOp::SHALLOW_COPY)
@@ -54,8 +50,7 @@ struct DispatchNode
 
     DispatchNode& operator=(const DispatchNode&) = default;
 
-    struct SubPass
-    {
+    struct SubPass {
         SubPass() = default;
 
         osg::ref_ptr<osg::StateSet> mStateSet = new osg::StateSet;
@@ -104,8 +99,7 @@ struct DispatchNode
 
 using DispatchArray = std::vector<DispatchNode>;
 
-class Technique
-{
+class Technique {
 public:
     using PassList = std::vector<std::shared_ptr<Pass>>;
     using TexList = std::vector<osg::ref_ptr<osg::Texture>>;
@@ -116,13 +110,7 @@ public:
     static constexpr std::string_view sExt = "omwfx";
     static constexpr VFS::Path::NormalizedView sSubdir{ "shaders" };
 
-    enum class Status
-    {
-        Success,
-        Uncompiled,
-        File_Not_exists,
-        Parse_Error
-    };
+    enum class Status { Success, Uncompiled, File_Not_exists, Parse_Error };
 
     static constexpr FlagsType Flag_Disable_Interiors = (1 << 0);
     static constexpr FlagsType Flag_Disable_Exteriors = (1 << 1);

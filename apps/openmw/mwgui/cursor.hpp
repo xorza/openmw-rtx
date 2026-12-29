@@ -5,16 +5,14 @@
 #include <MyGUI_IPointer.h>
 #include <MyGUI_ResourceImageSet.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 /// \brief Allows us to get the members of
 ///        ResourceImageSetPointer that we need.
 /// \example MyGUI::FactoryManager::getInstance().registerFactory<ResourceImageSetPointerFix>("Resource",
 /// "ResourceImageSetPointer");
 ///          MyGUI::ResourceManager::getInstance().load("core.xml");
-class ResourceImageSetPointerFix final : public MyGUI::IPointer
-{
+class ResourceImageSetPointerFix final : public MyGUI::IPointer {
     MYGUI_RTTI_DERIVED(ResourceImageSetPointerFix)
 
 public:

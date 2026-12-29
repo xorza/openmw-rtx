@@ -8,8 +8,7 @@
 
 #include "detourdebugdraw.hpp"
 
-namespace
-{
+namespace {
 void drawAgent(
     duDebugDraw& debugDraw,
     const osg::Vec3f& pos,
@@ -41,8 +40,7 @@ void drawAgent(
 }
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 osg::ref_ptr<osg::Group> createAgentPathGroup(
     const std::deque<osg::Vec3f>& path,
     const DetourNavigator::AgentBounds& agentBounds,

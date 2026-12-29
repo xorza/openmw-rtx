@@ -5,18 +5,15 @@
 
 #include <components/esm3/refnum.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 bool isSummoningEffect(ESM::RefId effectId);
 
 ESM::RefId getSummonedCreature(ESM::RefId effectId);

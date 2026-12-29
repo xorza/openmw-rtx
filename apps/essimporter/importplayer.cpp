@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void PCDT::load(ESM::ESMReader& esm) {
     while (esm.isNextSub("DNAM")) {

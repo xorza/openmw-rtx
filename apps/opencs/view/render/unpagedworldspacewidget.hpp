@@ -17,35 +17,29 @@ class QModelIndex;
 class QObject;
 class QWidget;
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 template <class T>
 class ref_ptr;
 } // namespace osg
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolToggle2;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 class CellCoordinates;
 } // namespace CSMWorld
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TagBase;
 
-class UnpagedWorldspaceWidget : public WorldspaceWidget
-{
+class UnpagedWorldspaceWidget : public WorldspaceWidget {
     Q_OBJECT
 
     CSMDoc::Document& mDocument;

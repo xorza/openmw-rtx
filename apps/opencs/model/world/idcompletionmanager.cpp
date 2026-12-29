@@ -17,8 +17,7 @@
 
 class QAbstractItemView;
 
-namespace
-{
+namespace {
 std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type> generateModelTypes() {
     std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type> types;
 

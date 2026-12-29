@@ -5,10 +5,8 @@
 #include <QStyle>
 #include <QStyleHints>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 QString getStyleSheetPath() {
     QString qssPath(":/dark/dark_win10.qss");
     if (QOperatingSystemVersion::current() >= QOperatingSystemVersion::Windows11) {

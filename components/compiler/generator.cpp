@@ -8,8 +8,7 @@
 
 #include "literals.hpp"
 
-namespace
-{
+namespace {
 void opPushInt(Compiler::Generator::CodeContainer& code, std::int32_t value) {
     code.push_back(Compiler::Generator::segment0(0, static_cast<std::uint32_t>(value)));
 }
@@ -227,8 +226,7 @@ void opFetchMemberFloat(Compiler::Generator::CodeContainer& code, bool global) {
 }
 } // namespace
 
-namespace Compiler::Generator
-{
+namespace Compiler::Generator {
 void pushInt(CodeContainer& code, Literals& literals, std::int32_t value) {
     std::int32_t index = literals.addInteger(value);
     opPushInt(code, index);

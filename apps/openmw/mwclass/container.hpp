@@ -6,16 +6,13 @@
 #include <apps/openmw/mwworld/customdata.hpp>
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Container;
 struct InventoryState;
 } // namespace ESM
 
-namespace MWClass
-{
-class ContainerCustomData : public MWWorld::TypedCustomData<ContainerCustomData>
-{
+namespace MWClass {
+class ContainerCustomData : public MWWorld::TypedCustomData<ContainerCustomData> {
     MWWorld::ContainerStore mStore;
 
 public:
@@ -28,8 +25,7 @@ public:
     friend class Container;
 };
 
-class Container : public MWWorld::RegisteredClass<Container>
-{
+class Container : public MWWorld::RegisteredClass<Container> {
     friend MWWorld::RegisteredClass<Container>;
 
     Container();

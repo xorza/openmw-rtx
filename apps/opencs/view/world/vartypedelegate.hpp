@@ -9,20 +9,16 @@
 #include "enumdelegate.hpp"
 #include "util.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
-class VarTypeDelegate : public EnumDelegate
-{
+namespace CSVWorld {
+class VarTypeDelegate : public EnumDelegate {
 private:
     void addCommands(QAbstractItemModel* model, const QModelIndex& index, std::int32_t type) const override;
 
@@ -35,8 +31,7 @@ public:
     );
 };
 
-class VarTypeDelegateFactory : public CommandDelegateFactory
-{
+class VarTypeDelegateFactory : public CommandDelegateFactory {
     std::vector<std::pair<std::int32_t, QString>> mValues;
 
 public:

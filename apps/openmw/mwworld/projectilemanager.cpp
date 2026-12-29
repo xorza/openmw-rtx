@@ -54,8 +54,7 @@
 #include "manualref.hpp"
 #include "worldmodel.hpp"
 
-namespace
-{
+namespace {
 float getMagicBoltSpeed(float effectSpeed, const MWWorld::Ptr& caster, bool normaliseRaceSpeed) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     static const float fTargetSpellMaxSpeed
@@ -227,8 +226,7 @@ osg::Quat lookAt(const osg::Vec3f& pos) {
 }
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 ProjectileManager::ProjectileManager(
     osg::Group* parent,
@@ -241,11 +239,9 @@ ProjectileManager::ProjectileManager(
     , mRendering(rendering)
     , mPhysics(physics) {}
 
-namespace
-{
+namespace {
 /// Rotates an osg::PositionAttitudeTransform over time.
-class RotateCallback : public SceneUtil::NodeCallback<RotateCallback, osg::PositionAttitudeTransform*>
-{
+class RotateCallback : public SceneUtil::NodeCallback<RotateCallback, osg::PositionAttitudeTransform*> {
 public:
     explicit RotateCallback(
         const osg::Vec3f& axis = osg::Vec3f(0, -1, 0),

@@ -6,13 +6,11 @@
 #include <components/shader/shadermanager.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Shader;
 
-struct ShaderManagerTest : Test
-{
+struct ShaderManagerTest : Test {
     ShaderManager mManager;
     ShaderManager::DefineMap mDefines;
 

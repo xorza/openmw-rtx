@@ -6,12 +6,9 @@
 
 #include <components/rtx/containers/emptying.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct Shape
-{
+namespace Rtx {
+namespace {
+struct Shape {
     std::uint32_t mWidth = 0;
     std::uint32_t mLevels = 1;
 
@@ -19,8 +16,7 @@ struct Shape
 };
 
 /// Says when it ends, into a list the test reads the order from.
-struct Noted
-{
+struct Noted {
     std::vector<std::int32_t>* mEnded = nullptr;
     Emptying<std::int32_t> mName;
 
@@ -42,8 +38,7 @@ struct Noted
     }
 };
 
-struct Owner final
-{
+struct Owner final {
     Noted mMemory;
     Noted mHandle;
     Emptying<std::uint64_t> mSize;
@@ -87,8 +82,7 @@ TEST(RtxEmptyingTest, aMoveLeavesADefaultMadeValue) {
     EXPECT_EQ(taken, 0u);
 
     // A scoped enumeration, compared by the wrapper's own operator on either side.
-    enum class Kind : std::uint8_t
-    {
+    enum class Kind : std::uint8_t {
         Plain,
         Mapped,
     };

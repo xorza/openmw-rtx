@@ -8,17 +8,14 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/shaders/sky.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Morrowind's night sky, read off the mesh the rasterizer draws it with: a star field over the whole
 /// dome and six more sheets over patches of it (three nebulae, the warrior, the mage and the thief).
 /// Read at load rather than transcribed, because a replaced mesh would make a table silently wrong.
-struct NightSky
-{
+struct NightSky {
     /// One painted patch: a sheet laid across a piece of the sky. The fields are
     /// `Shaders::SkyPatch`'s, before the star sphere's turn.
-    struct Patch
-    {
+    struct Patch {
         TextureIndex mTexture = sNoRow;
 
         /// Where its middle points, and how far its furthest corner reaches from there in radians.

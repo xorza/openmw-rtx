@@ -21,10 +21,8 @@
 #include "weaponpriority.hpp"
 #include "weapontype.hpp"
 
-namespace MWMechanics
-{
-namespace
-{
+namespace MWMechanics {
+namespace {
 float suggestCombatRange(std::int32_t rangeTypes) {
     static const float fCombatDistance
         = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("fCombatDistance")->mValue.getFloat();

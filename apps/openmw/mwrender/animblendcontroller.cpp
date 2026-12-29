@@ -10,13 +10,10 @@
 
 #include "rotatecontroller.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 // Animation Easing/Blending functions
-namespace Easings
-{
+namespace Easings {
 float linear(float x) {
     return x;
 }

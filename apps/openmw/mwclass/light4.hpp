@@ -4,10 +4,8 @@
 
 #include "esm4base.hpp"
 
-namespace MWClass
-{
-class ESM4Light : public MWWorld::RegisteredClass<ESM4Light, ESM4Base<ESM4::Light>>
-{
+namespace MWClass {
+class ESM4Light : public MWWorld::RegisteredClass<ESM4Light, ESM4Base<ESM4::Light>> {
     friend MWWorld::RegisteredClass<ESM4Light, ESM4Base<ESM4::Light>>;
 
     ESM4Light();

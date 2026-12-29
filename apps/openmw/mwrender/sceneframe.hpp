@@ -13,20 +13,17 @@
 
 #include <components/esm3/loadcell.hpp>
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 class Node;
 } // namespace osg
 
-namespace Terrain
-{
+namespace Terrain {
 class ObjectStorage;
 class World;
 } // namespace Terrain
 
-namespace MWRender
-{
+namespace MWRender {
 class Precipitation;
 struct SkyState;
 
@@ -34,8 +31,7 @@ struct SkyState;
 /// quasi-exterior (Vivec's cantons) is an interior cell with a sky and weather: the shader chain's
 /// exterior mask counts it as outside, and `MWRender::SkyReader::read` as neither, as it has no ring of
 /// cut ground under it. The `isInterior` uniform reads `WorldState::mSkyShown` instead.
-enum class Location
-{
+enum class Location {
     Interior,
     QuasiExterior,
     Exterior,
@@ -44,8 +40,7 @@ enum class Location
 /// The water as the game decides it: where it stands, whether the cell has any, and whether the
 /// `twf` command has hidden it. One rule for what the water covers, so the eye's answer and the
 /// rasterizer's `Water`, which is handed these numbers, cannot disagree.
-struct WaterState
-{
+struct WaterState {
     float mHeight = 0.f;
     bool mEnabled = false;
     bool mToggled = true;
@@ -56,8 +51,7 @@ struct WaterState
 };
 
 /// A distance fog, as the game describes one: a colour and the linear ramp it fills.
-struct FogBand
-{
+struct FogBand {
     osg::Vec4f mColour;
     float mStart = 0.0f;
     float mEnd = 0.0f;
@@ -66,8 +60,7 @@ struct FogBand
 /// What the game itself decides about the world this frame, read off where it keeps the value so it
 /// cannot disagree with what is drawn; the weather's is `SkyState`, carried beside this. In the world's
 /// own numbers, undecoded: every colour is a content file's three bytes over 255.
-struct WorldState
-{
+struct WorldState {
     /// The sun light as `RenderingManager` keeps it, with `match sunlight to sun` already applied and, in
     /// a room, the position Morrowind points a room's sun. The rasterizer lights through the light itself;
     /// the chain and the tracer read these.
@@ -171,8 +164,7 @@ osg::Vec4f sunDiscOf(const SkyState& sky, const WorldState& world);
 /// Where the frame is seen from, and how far it can see: the eye's, not the world's, because the same
 /// world is drawn through several. Where the eye stands is the camera's own view matrix, which the update
 /// traversal writes after this is described: a renderer reads it off the camera it adopted when it draws.
-struct EyeState
-{
+struct EyeState {
     float mNearClip = 0.0f;
     float mViewDistance = 0.0f;
 
@@ -203,8 +195,7 @@ struct EyeState
 
 /// A ring pressed into the water this frame: where on its plane, in the world's doubles, and how wide. The
 /// seam's own, which names nothing of a renderer.
-struct WaterRing
-{
+struct WaterRing {
     osg::Vec2d mAt;
     float mSize = 0.0f;
 
@@ -213,8 +204,7 @@ struct WaterRing
 
 /// What there is to draw, and what the world is doing while it is drawn. Handed down rather than reached
 /// up for; where there is no world, `Renderer::renderGui` is called instead.
-struct SceneFrame
-{
+struct SceneFrame {
     /// The whole world, from the top. Not the cull's results: rays go everywhere.
     osg::Node& mScene;
 

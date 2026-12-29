@@ -4,8 +4,7 @@
 
 #include "locals.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 Output::Output(Locals& locals)
     : mLocals(locals) {}
 

@@ -10,21 +10,18 @@
 #include <components/esm3/loadinfo.hpp>
 #include <components/misc/algorithm.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class InfoCollection;
 class RefIdData;
 class Resources;
 struct Cell;
 } // namespace CSMWorld
 
-namespace ESM
-{
+namespace ESM {
 struct Class;
 struct Dialogue;
 struct Faction;
@@ -34,11 +31,9 @@ struct Race;
 struct Region;
 } // namespace ESM
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: check topics
-class TopicInfoCheckStage : public CSMDoc::Stage
-{
+class TopicInfoCheckStage : public CSMDoc::Stage {
 public:
     TopicInfoCheckStage(
         const CSMWorld::InfoCollection& topicInfos,

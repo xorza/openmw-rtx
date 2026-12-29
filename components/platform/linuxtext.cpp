@@ -9,10 +9,8 @@
 #include <system_error>
 #include <utility>
 
-namespace Platform::LinuxText
-{
-namespace
-{
+namespace Platform::LinuxText {
+namespace {
 /// What follows `field` on the first line of `text` that begins with it, to the line's end, or nothing
 /// where no line does.
 std::optional<std::string_view> lineAfter(std::string_view text, std::string_view field) {

@@ -10,42 +10,30 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace
-{
-struct MutableIngredientEffectsList
-{
+namespace {
+struct MutableIngredientEffectsList {
     MWLua::MutableRecord<ESM::Ingredient> mIngredient;
 };
 
-struct MutableIngredientEffectsListItem
-{
+struct MutableIngredientEffectsListItem {
     MWLua::MutableRecord<ESM::Ingredient> mIngredient;
     std::uint32_t mIndex;
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Ingredient> : std::false_type
-{
-};
+struct is_automagical<ESM::Ingredient> : std::false_type {};
 
 template <>
-struct is_automagical<MutableIngredientEffectsList> : std::false_type
-{
-};
+struct is_automagical<MutableIngredientEffectsList> : std::false_type {};
 
 template <>
-struct is_automagical<MutableIngredientEffectsListItem> : std::false_type
-{
-};
+struct is_automagical<MutableIngredientEffectsListItem> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 constexpr std::uint32_t numEffects = 4;
 
 void blankIndex(ESM::Ingredient::IRDTstruct& data, std::uint32_t i) {

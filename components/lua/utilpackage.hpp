@@ -7,21 +7,18 @@
 #include <glm/vec4.hpp>
 #include <sol/sol.hpp>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 using Vec2 = glm::vec2;
 using Vec3 = glm::vec3;
 using Vec4 = glm::vec4;
 
 // For performance reasons "Transform" is implemented as 2 types with the same interface.
 // Transform supports only composition, inversion, and applying to a 3d vector.
-struct TransformM
-{
+struct TransformM {
     glm::mat4 mM;
 };
 
-struct TransformQ
-{
+struct TransformQ {
     glm::quat mQ;
 };
 

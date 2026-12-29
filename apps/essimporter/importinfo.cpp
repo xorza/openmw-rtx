@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void INFO::load(ESM::ESMReader& esm) {
     if (esm.peekNextSub("XNAM")) {

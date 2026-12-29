@@ -4,10 +4,8 @@
 #include <components/esm/util.hpp>
 #include <components/esm3/loadcell.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 const osg::Vec4i grid(-1, -1, 2, 2);
 const osg::Vec3f player(100.f, 200.f, 300.f);
 

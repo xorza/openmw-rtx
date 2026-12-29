@@ -25,8 +25,7 @@
 #include "vfsbindings.hpp"
 #include "worldbindings.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 std::map<std::string, sol::object> initCommonPackages(const Context& context) {
     sol::state_view lua = context.mLua->unsafeState();
     MWWorld::DateTimeManager* tm = MWBase::Environment::get().getWorld()->getTimeManager();

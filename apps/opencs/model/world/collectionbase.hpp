@@ -11,13 +11,11 @@
 
 class QVariant;
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct ColumnBase;
 struct RecordBase;
 
@@ -27,8 +25,7 @@ struct RecordBase;
 /// Such modifications should be done through the table model interface instead unless no views
 /// are connected to the model or special precautions have been taken to send update signals
 /// manually.
-class CollectionBase
-{
+class CollectionBase {
 public:
     CollectionBase() = default;
     CollectionBase(const CollectionBase&) = delete;

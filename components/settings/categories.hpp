@@ -6,10 +6,8 @@
 #include <string_view>
 #include <utility>
 
-namespace Settings
-{
-struct Less
-{
+namespace Settings {
+struct Less {
     using is_transparent = void;
 
     bool operator()(

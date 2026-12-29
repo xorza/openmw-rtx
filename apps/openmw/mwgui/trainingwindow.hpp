@@ -8,16 +8,13 @@
 #include "waitdialog.hpp"
 #include "windowbase.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class NpcStats;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
-class TrainingWindow : public WindowBase, public ReferenceInterface
-{
+class TrainingWindow : public WindowBase, public ReferenceInterface {
 public:
     TrainingWindow();
 

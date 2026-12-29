@@ -8,8 +8,7 @@
 
 #include "duration.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 TimeStamp::TimeStamp(float hour, std::int32_t day)
     : mHour(hour)
     , mDay(day) {

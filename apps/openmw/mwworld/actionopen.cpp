@@ -6,8 +6,7 @@
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/disease.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionOpen::ActionOpen(const MWWorld::Ptr& container)
     : Action(false, container) {}
 

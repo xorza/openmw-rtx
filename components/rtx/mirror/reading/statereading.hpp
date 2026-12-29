@@ -11,21 +11,18 @@
 
 #include "surfacedescription.hpp"
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a parent state set has claimed for the rest of a chain.
 ///
 /// **OpenGL resolves a chain root first, and a parent that set a value with `OVERRIDE` keeps it against every child
 /// that did not set its own `PROTECTED`.** A fold that let the child win every time lost the one texture the game
 /// overrides from above (`MWRender::overrideTexture` puts the blood's texture on an effect's root that way). One
 /// lock per thing the fold reads, carried across one fold and never further.
-struct SurfaceLocks
-{
+struct SurfaceLocks {
     /// One bit per `TextureRole`.
     std::uint32_t mTextures = 0;
 

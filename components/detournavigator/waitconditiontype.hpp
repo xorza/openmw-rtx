@@ -1,9 +1,7 @@
 #pragma once
 
-namespace DetourNavigator
-{
-enum class WaitConditionType
-{
+namespace DetourNavigator {
+enum class WaitConditionType {
     requiredTilesPresent,
     allJobsDone,
 };

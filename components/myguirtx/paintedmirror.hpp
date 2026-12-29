@@ -8,18 +8,15 @@
 
 #include "mirrortexture.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PaintedTexture;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 /// A mirror of a picture the game paints, `SceneUtil::PaintedTexture`: the fog of war and the
 /// world map's overlay. Where `SharedTexture` sends its picture whole, this is told what
 /// changed — the painter names the rectangle — and sends that rectangle and nothing else.
-class PaintedMirror final : public MirrorTexture
-{
+class PaintedMirror final : public MirrorTexture {
 public:
     /// Keeps `source` for as long as it stands.
     PaintedMirror(Rtx::GuiRenderer& renderer, SceneUtil::PaintedTexture& source);

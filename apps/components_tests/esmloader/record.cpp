@@ -7,13 +7,11 @@
 
 #include <components/esmloader/record.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace EsmLoader;
 
-struct Value
-{
+struct Value {
     std::int32_t mKey;
     std::int32_t mValue;
 };
@@ -38,15 +36,12 @@ Record<Value> deleted(const Value& v) {
     return Record<Value>(true, v);
 }
 
-struct Params
-{
+struct Params {
     Records<Value> mRecords;
     std::vector<Value> mResult;
 };
 
-struct EsmLoaderPrepareRecordTest : TestWithParam<Params>
-{
-};
+struct EsmLoaderPrepareRecordTest : TestWithParam<Params> {};
 
 TEST_P(EsmLoaderPrepareRecordTest, prepareRecords) {
     auto records = GetParam().mRecords;

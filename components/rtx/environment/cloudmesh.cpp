@@ -23,15 +23,12 @@
 #include "sheetfit.hpp"
 #include "skymesh.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every vertex of the mesh, placed where the graph puts it (`placedVertices`), beside the
 /// sheet coordinate it carries. The vanilla cap's offset is a twentieth of the height
 /// everything else is a ratio against.
-class ShellReader : public osg::NodeVisitor
-{
+class ShellReader : public osg::NodeVisitor {
 public:
     ShellReader()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -72,8 +69,7 @@ public:
 };
 
 /// The sagitta a mesh's vertices describe, in the units they were modelled in.
-struct Sagitta
-{
+struct Sagitta {
     double mHeight = 0.0;
     double mCurvature = 0.0;
 };

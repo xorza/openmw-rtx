@@ -41,13 +41,11 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
 /// A deriver that knows what a test hands it of every file, and counts each read it is handed.
-class CountedDeriver final : public Resource::HeaderDeriver
-{
+class CountedDeriver final : public Resource::HeaderDeriver {
 public:
     Resource::HeaderLookup find(VFS::Path::NormalizedView) override {
         return Resource::HeaderLookup{ .mFound = mKnown, .mStamp = 7 };
@@ -132,8 +130,7 @@ TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
     Resource::SceneManager& scenes = *resources.getSceneManager();
     scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
 
-    struct Counted final : Resource::ModelDeriver
-    {
+    struct Counted final : Resource::ModelDeriver {
         void derive(osg::Node& model) override {
             mDerived.fetch_add(1);
             mLast.store(&model);
@@ -399,8 +396,7 @@ TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_speedtree_files_it_nam
 }
 
 /// Every `SceneUtil::Material` a scene's state sets hold, by its name.
-class MaterialsByName : public osg::NodeVisitor
-{
+class MaterialsByName : public osg::NodeVisitor {
 public:
     MaterialsByName()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}

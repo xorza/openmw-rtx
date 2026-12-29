@@ -10,13 +10,10 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/mirror/cells/cellrows.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A row of one list, which counts how often it was emptied.
-struct Row
-{
+struct Row {
     osg::Vec2i mCell;
     std::vector<std::int32_t> mList;
     std::size_t mReused = 0;

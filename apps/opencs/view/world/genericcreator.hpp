@@ -19,18 +19,15 @@ class QComboBox;
 class QLabel;
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class IdValidator;
 
-class GenericCreator : public Creator
-{
+class GenericCreator : public Creator {
     Q_OBJECT
 
     CSMWorld::Data& mData;

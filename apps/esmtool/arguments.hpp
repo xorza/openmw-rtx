@@ -7,10 +7,8 @@
 #include <components/esm/format.hpp>
 #include <components/esm/gameformat.hpp>
 
-namespace EsmTool
-{
-struct Arguments
-{
+namespace EsmTool {
+struct Arguments {
     std::optional<ESM::Format> mRawFormat;
     bool quiet_given = false;
     bool loadcells_given = false;

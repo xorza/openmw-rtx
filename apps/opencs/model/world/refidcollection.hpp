@@ -18,15 +18,13 @@
 #include "refiddata.hpp"
 #include "universalid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 struct MagicEffect;
 } // namespace ESM
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdAdapter;
 struct RecordBase;
 struct NestedTableWrapperBase;
@@ -35,8 +33,7 @@ class NestedRefIdAdapterBase;
 template <typename ESXRecordT>
 class IdCollection;
 
-class RefIdColumn : public NestableColumn
-{
+class RefIdColumn : public NestableColumn {
     bool mEditable;
     bool mUserEditable;
     std::vector<UniversalId::Type> mRecordTypes;
@@ -59,11 +56,9 @@ public:
     void addRecordType(UniversalId::Type type);
 };
 
-class RefIdCollection : public CollectionBase, public NestedCollection
-{
+class RefIdCollection : public CollectionBase, public NestedCollection {
 private:
-    struct LinkedSource
-    {
+    struct LinkedSource {
         UniversalId::Type mType;
         NestedCell mCell;
     };

@@ -1,14 +1,11 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace CSMWorld
-{
-enum Scope
-{
+namespace CSMWorld {
+enum Scope {
     // record stored in content file
     Scope_Content = 1,
 

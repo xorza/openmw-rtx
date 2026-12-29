@@ -19,8 +19,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Repair::Repair()
     : MWWorld::RegisteredClass<Repair>(ESM::Repair::sRecordId) {}
 

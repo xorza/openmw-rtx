@@ -5,8 +5,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWInput
-{
+namespace MWInput {
 SensorManager::SensorManager(SDL_Window* window)
     : mRotation()
     , mGyroValues()

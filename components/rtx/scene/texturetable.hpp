@@ -32,11 +32,9 @@
 #include "sceneroom.hpp"
 #include "textureasks.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A file the content named.
-struct FileTexture
-{
+struct FileTexture {
     /// Its path, in the table's own characters (`PathChars`), which stand while a slot or a bake of the file
     /// does.
     std::string_view mPath;
@@ -70,8 +68,7 @@ struct FileTexture
 ///
 /// Made on the device as the sprite arrives, `spritelight.comp`, and held by a test to the
 /// host's statement of it, `Testing::SpriteLightBake`.
-struct SpriteLightTexture
-{
+struct SpriteLightTexture {
     /// The path of the file it is baked from, which the bake keeps standing in the table's characters: what
     /// names it once its source went.
     std::string_view mPath;
@@ -83,8 +80,7 @@ struct SpriteLightTexture
 };
 
 /// Which of a chunk's two flattened maps a ground slot is.
-enum class GroundMap : std::uint8_t
-{
+enum class GroundMap : std::uint8_t {
     Albedo,
     Gloss,
 };
@@ -92,8 +88,7 @@ enum class GroundMap : std::uint8_t
 inline constexpr std::size_t sGroundMapCount = 2;
 
 /// A chunk's ground, flattened from its layer stack.
-struct GroundTexture
-{
+struct GroundTexture {
     /// The material the composite flattens, so a slot says whose ground it is however long ago it was made.
     MaterialIndex mGroundOf = sNoRow;
 
@@ -103,8 +98,7 @@ struct GroundTexture
 /// One slot of the table: what stands in it, and how it is addressed past its edges. **What it is made from is
 /// one of three, each with its own facts and no other's**, and a live slot never becomes another; a free row's
 /// source means nothing, as whether a slot is live is the table's to say (`HeldRows::isLive`).
-struct TextureRow
-{
+struct TextureRow {
     std::variant<FileTexture, SpriteLightTexture, GroundTexture> mSource;
 
     TextureWrap mWrap = TextureWrap::Repeat;
@@ -152,8 +146,7 @@ std::string nameOf(const TextureRow& row);
 /// repeating is two slots, because the wrap is the sampler's and a sampler is per slot; the
 /// same file bound as a colour and as data is two, because the encoding is the image's format.
 /// A file names up to twelve, one per `TextureWrap` and `TextureEncoding`.
-class TextureTable : public ResidentRows<TextureRow, TextureIndex>
-{
+class TextureTable : public ResidentRows<TextureRow, TextureIndex> {
 public:
     /// How many slots stand at once: the bindless array's, less the one its neutral texel
     /// takes. A world past it is content this renderer draws neutral, and never a frame that
@@ -323,8 +316,7 @@ private:
 
     /// What stands of one path: its slots, its characters, and how many bakes of it stand. The entry and its
     /// characters go once no slot and no bake names them.
-    struct PathHeld
-    {
+    struct PathHeld {
         FileSlots mSlots;
         Run mChars;
         std::uint32_t mBakes = 0;
@@ -360,8 +352,7 @@ private:
 /// table had made then (`TextureTable::getRoomMade`). A refused take is asked again once that count moves, because
 /// nothing else makes room, and not before, because until then asking is a path built to be refused. The one rule
 /// for every resolver that takes a texture.
-class RefusedTakes
-{
+class RefusedTakes {
 public:
     /// Whether take `bit` was refused and the table has made no room since.
     bool stands(std::uint32_t bit, std::uint64_t room) const { return mAt == room && (mBits & bit) != 0; }

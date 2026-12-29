@@ -11,8 +11,7 @@
 #include "settingsutils.hpp"
 #include "stats.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 NavigatorImpl::NavigatorImpl(
     Settings settings,
     std::unique_ptr<NavMeshTileStore>&& store,

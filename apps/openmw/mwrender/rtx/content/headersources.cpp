@@ -10,8 +10,7 @@
 
 #include "keptsources.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 HeaderSources::HeaderSources(const VFS::Manager& vfs, Rtx::ImageDerivation& derivation, KeptSources* const kept)
     : mStamps(vfs)
     , mDerivation(derivation)

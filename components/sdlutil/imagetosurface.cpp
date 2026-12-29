@@ -6,8 +6,7 @@
 #include <SDL3/SDL_surface.h>
 #include <osg/Image>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 
 SurfaceUniquePtr imageToSurface(osg::Image* image, bool flip) {
     std::int32_t width = image->s();

@@ -8,19 +8,16 @@
 
 #include <QMetaType>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 /// \brief Root class for the filter node hierarchy
 ///
 /// \note When the function documentation for this class mentions "this node", this should be
 /// interpreted as "the node and all its children".
-class Node
-{
+class Node {
 public:
     Node() = default;
     Node(const Node&) = delete;

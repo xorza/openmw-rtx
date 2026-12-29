@@ -11,8 +11,7 @@
 #include "settingsutils.hpp"
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 OffMeshConnectionsManager::OffMeshConnectionsManager(const RecastSettings& settings)
     : mSettings(settings) {}
 

@@ -12,17 +12,14 @@
 #include "loadskil.hpp"
 #include "statstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct NpcStats
-{
-    struct Faction
-    {
+struct NpcStats {
+    struct Faction {
         bool mExpelled = false;
         std::int32_t mRank = -1;
         std::int32_t mReputation = 0;

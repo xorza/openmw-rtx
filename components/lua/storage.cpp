@@ -8,16 +8,12 @@
 
 #include "luastate.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<LuaUtil::LuaStorage::SectionView> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::LuaStorage::SectionView> : std::false_type {};
 } // namespace sol
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 LuaStorage::Value LuaStorage::Section::sEmpty;
 
 void LuaStorage::registerLifeTime(LuaUtil::LuaView& view, sol::table& res) {

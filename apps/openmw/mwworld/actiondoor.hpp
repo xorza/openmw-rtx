@@ -3,10 +3,8 @@
 #include "action.hpp"
 #include "ptr.hpp"
 
-namespace MWWorld
-{
-class ActionDoor : public Action
-{
+namespace MWWorld {
+class ActionDoor : public Action {
     void executeImp(const MWWorld::Ptr& actor) override;
 
 public:

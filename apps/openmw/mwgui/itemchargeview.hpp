@@ -11,26 +11,19 @@
 
 #include "widgets.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class TextBox;
 class ScrollView;
 } // namespace MyGUI
 
-namespace MWGui
-{
+namespace MWGui {
 class ItemModel;
 class ItemWidget;
 
-class ItemChargeView final : public MyGUI::Widget
-{
+class ItemChargeView final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(ItemChargeView)
 public:
-    enum DisplayMode
-    {
-        DisplayMode_Health,
-        DisplayMode_EnchantmentCharge
-    };
+    enum DisplayMode { DisplayMode_Health, DisplayMode_EnchantmentCharge };
 
     ItemChargeView();
 
@@ -56,8 +49,7 @@ public:
     void onControllerButton(const std::uint8_t button);
 
 private:
-    struct Line
-    {
+    struct Line {
         MWWorld::Ptr mItemPtr;
         MyGUI::TextBox* mText{};
         ItemWidget* mIcon{};

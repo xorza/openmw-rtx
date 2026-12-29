@@ -9,15 +9,13 @@
 #include "traceinputs.hpp"
 #include "tracekernels.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What every chain shares, whichever camera it is for: the layouts every `GBuffer` and every `FogVolume` is shaped
 /// by, and the passes every trace runs. The renderer keeps one, built once, since a pipeline is a compile. Owned
 /// here, so a chain that holds this is correct whatever order its holder declares its members in.
-struct TracePasses
-{
+struct TracePasses {
     /// @param textureLayout what every scene's texture array is shaped by, which the trace reads.
     /// @param counting `RendererOptions::mReporting`: whether the trace counts what its rays met.
     /// @param specialize `RenderProfile::mSpecializeKernels`.

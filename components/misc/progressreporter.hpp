@@ -6,11 +6,9 @@
 #include <type_traits>
 #include <utility>
 
-namespace Misc
-{
+namespace Misc {
 template <class Report>
-class ProgressReporter
-{
+class ProgressReporter {
 public:
     explicit ProgressReporter(Report&& report = Report{})
         : mReport(std::forward<Report>(report)) {}

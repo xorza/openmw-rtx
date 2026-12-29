@@ -5,8 +5,7 @@
 
 #include <components/misc/digestwords.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Where the driver keeps its compiled code of one set of shaders: a directory of its own in the
 /// harness's folder, and only the current one.
 ///
@@ -20,8 +19,7 @@ namespace RtxTool
 /// Nothing here settles which code the driver runs, and nothing has to: the driver builds a launch's code
 /// again from its own profile and swaps it in at a frame of some processes, and the build pins every
 /// shader's float arithmetic (`Rtx::pinModule`) so both codes trace the same frame.
-class DriverCache
-{
+class DriverCache {
 public:
     /// The cache of the set of shaders called `name`, whose digest is `shaders`, in `harness`, its
     /// directory made where there is none.

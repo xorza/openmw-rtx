@@ -25,18 +25,15 @@
 
 #include "nightday.hpp"
 
-namespace NifOsg
-{
+namespace NifOsg {
 class AutoTransform;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// A `NiBillboardNode` a part stands under, which the ring turns to the eye on every walk (`facingEye`), as the
 /// frame's walk turns the graph's: where its parent stands in the frame below the billboard over it, or in the
 /// template's for the outermost.
-struct PreparedTurn
-{
+struct PreparedTurn {
     /// The template's own, held by `PreparedModel::mTemplate`.
     const NifOsg::AutoTransform* mBillboard = nullptr;
 
@@ -46,16 +43,14 @@ struct PreparedTurn
 /// The billboards a part stands under, outermost first, into `PreparedModel::mTurns`, and where it stands below the
 /// innermost: what its place in the template is made of on every walk, where `PreparedPart::mLocal` holds it at the
 /// rotation the file was authored with.
-struct PartTurns
-{
+struct PartTurns {
     Run mTurns;
     osg::Matrixf mBelow;
 };
 
 /// One drawable of a prepared model: what the frame adopts it under, and where its triangles
 /// sit in the model's buffers.
-struct PreparedPart
-{
+struct PreparedPart {
     /// The template's own drawable, which is the identity the frame's walk will find a clone's
     /// mesh under. Held, so the address stays true for as long as the reading does.
     osg::ref_ptr<const osg::Drawable> mDrawable;
@@ -88,8 +83,7 @@ struct PreparedPart
 
 /// What a model is read as: a reference's, or groundcover's, with the alpha test upstream's groundcover states over
 /// every model it draws (`CellReader::readModel`).
-enum class ModelUse : std::uint8_t
-{
+enum class ModelUse : std::uint8_t {
     Reference,
     Groundcover,
 };
@@ -98,8 +92,7 @@ enum class ModelUse : std::uint8_t
 /// packed as the scene copies it, keyed and bounded, and the images they name. Owned by the reader and lent to
 /// every cell that names it, once per cell (`Lent` counts them); refilled for the next model once every hold is
 /// back. Flat, one buffer per attribute, because a cell names hundreds of models of a handful of parts each.
-struct PreparedModel : Lent
-{
+struct PreparedModel : Lent {
     /// The corrected path the model was read under, which is what the reader finds it by
     /// beside `mUse`.
     std::string mPath;

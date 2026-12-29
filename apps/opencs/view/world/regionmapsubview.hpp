@@ -5,17 +5,14 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <apps/opencs/view/doc/subview.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class RegionMap;
 
-class RegionMapSubView : public CSVDoc::SubView
-{
+class RegionMapSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     RegionMap* mRegionMap;

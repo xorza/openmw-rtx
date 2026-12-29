@@ -19,8 +19,7 @@
 #include <components/platform/folder.hpp>
 #include <components/platform/process.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 namespace bpo = boost::program_options;
 
 std::filesystem::path ownConfigDirectory(const Files::ConfigurationManager& config, const std::string_view run) {
@@ -37,8 +36,7 @@ std::filesystem::path ownSavesFolder(const std::filesystem::path& own) {
     return own / "saves";
 }
 
-namespace
-{
+namespace {
 /// Whether `entry` is the directory of a run still going: named `<time>-<process id>`, the whole of the
 /// name, by a process that is running.
 bool isLiveRun(const std::filesystem::directory_entry& entry) {

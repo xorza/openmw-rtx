@@ -42,10 +42,8 @@
 #include <components/terrain/view.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 constexpr std::uint32_t sTerrainMask = 1u << 8;
 
 /// Where a ray straight down over (`x`, `y`) meets what stands under `root` with
@@ -67,8 +65,7 @@ std::optional<osg::Vec3d> groundUnder(osg::Group& root, const double x, const do
 
 /// The ring's word, as a list of the cells it stands ground at, and the placements of one
 /// cell.
-struct Stood final : StandingGround
-{
+struct Stood final : StandingGround {
     std::vector<osg::Vec2i> mCells;
     osg::Vec2i mPlacedCell;
 
@@ -108,8 +105,7 @@ struct Stood final : StandingGround
 
 /// What a cast from `from` to `to` under `mask` meets: where, and the reference number its
 /// path names, as `RenderingManager::castRay` reads one.
-struct Met
-{
+struct Met {
     osg::Vec3d mWhere;
     std::optional<ESM::RefNum> mRefNum;
 };
@@ -157,8 +153,7 @@ std::vector<osg::Vec3d> hitsAlong(
 }
 
 /// What a `TracedTerrain` is made with, over an empty archive.
-struct Making
-{
+struct Making {
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImages{ &mVfs, mBudget };
@@ -427,8 +422,7 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
 
 /// The drawables a cast was handed, as the game's visitor is handed each to pose before it meets it
 /// (`Renderer::poseForIntersection`).
-class HandedDrawables final : public osgUtil::IntersectionVisitor
-{
+class HandedDrawables final : public osgUtil::IntersectionVisitor {
 public:
     using osgUtil::IntersectionVisitor::IntersectionVisitor;
 

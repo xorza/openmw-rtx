@@ -12,8 +12,7 @@
 #include <components/settings/hrtfmode.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWSound
-{
+namespace MWSound {
 class SoundManager;
 struct SoundDecoder;
 class Sound;
@@ -24,16 +23,11 @@ using Sound_Handle = void*;
 // An opaque handle for the implementation's sound instances.
 using Sound_Instance = void*;
 
-enum Environment
-{
-    Env_Normal,
-    Env_Underwater
-};
+enum Environment { Env_Normal, Env_Underwater };
 
 using HrtfMode = Settings::HrtfMode;
 
-class SoundOutput
-{
+class SoundOutput {
     SoundManager& mManager;
 
     virtual std::vector<std::string> enumerate() = 0;

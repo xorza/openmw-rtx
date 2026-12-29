@@ -33,12 +33,9 @@
 #include "lessbyid.hpp"
 #include "record.hpp"
 
-namespace EsmLoader
-{
-namespace
-{
-struct GetKey
-{
+namespace EsmLoader {
+namespace {
+struct GetKey {
     template <class T>
     decltype(auto) operator()(const T& v) const {
         return (v.mId);
@@ -54,8 +51,7 @@ struct GetKey
     }
 };
 
-struct CellRecords
-{
+struct CellRecords {
     Records<ESM::Cell> mValues;
     std::map<std::string, std::size_t> mByName;
     std::map<std::pair<std::int32_t, std::int32_t>, std::size_t> mByPosition;
@@ -114,8 +110,7 @@ void loadRecord(ESM::ESMReader& reader, CellRecords& records) {
     }
 }
 
-struct ShallowContent
-{
+struct ShallowContent {
     Records<ESM::Activator> mActivators;
     CellRecords mCells;
     Records<ESM::Container> mContainers;
@@ -242,8 +237,7 @@ ShallowContent shallowLoad(
     return result;
 }
 
-struct WithType
-{
+struct WithType {
     ESM::RecNameInts mType;
 
     template <class T>

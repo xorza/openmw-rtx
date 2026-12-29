@@ -9,8 +9,7 @@
 
 #include <components/rtx/common/error.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether `values` are an enum's first `N` values, each once and in any order: what a table
 /// covering an enum counted from nought has to hold.
 template <class Enum, std::size_t N>
@@ -36,8 +35,7 @@ constexpr bool coversFromNought(const std::array<Enum, N>& values) {
 /// enum with a `Count`, every value in enum order, because such an enum indexes something by
 /// the table. A table that breaks one does not compile, and the throw named below says which.
 template <class Enum, std::size_t N>
-struct NamedEnum
-{
+struct NamedEnum {
     consteval explicit NamedEnum(const std::array<std::pair<Enum, std::string_view>, N>& names)
         : mNames(names) {
         for (std::size_t at = 0; at < N; ++at) {

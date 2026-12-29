@@ -13,8 +13,7 @@
 #include "resources.hpp"
 #include "util.hpp"
 
-namespace
-{
+namespace {
 // Arbitrary large number caps to prevent performance issues
 constexpr std::int32_t sExtCalcSizeWidthCap = 10000000;
 constexpr std::int32_t sExtCalcSizeHeightCap = 10000000;
@@ -22,8 +21,7 @@ constexpr std::int32_t sExtCalcPositionLeftCap = 10000000;
 constexpr std::int32_t sExtCalcPositionTopCap = 10000000;
 } // namespace
 
-namespace LuaUi
-{
+namespace LuaUi {
 WidgetExtension::WidgetExtension()
     : mSlot(this)
     , mLayout(sol::nil)

@@ -16,10 +16,8 @@
 #include <components/platform/thread.hpp>
 #include <components/rtx/threads/parallel.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every index runs exactly once, whichever hand took it.
 TEST(RtxParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
     constexpr std::size_t count = 64;
@@ -61,8 +59,7 @@ TEST(RtxParallelTest, theFirstThrowComesBackAndTheRestOfTheBatchStillRuns) {
 
 /// A body with state of its own: each copy counts the turns it took and adds them to the
 /// total when the hand it belongs to is done with it.
-struct Counting
-{
+struct Counting {
     explicit Counting(std::atomic<std::size_t>& total)
         : mTotal(&total) {}
 

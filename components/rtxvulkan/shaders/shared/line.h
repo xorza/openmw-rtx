@@ -16,8 +16,7 @@
 // curve and before the interface, in the display's own values the drawers painted them in.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The traced surface channel the fragment stage tests each line's depth against — the pass's
@@ -31,8 +30,7 @@ const uint LINE_ATTRIBUTE_COLOUR = 1u;
 /// What both stages are told: the frame's eye read the other way (`screenOf`) and the picture's
 /// own extent, where the eye stands, the near plane a vertex is clipped at, and the traced extent
 /// the surface channel is read over.
-struct LineConstants
-{
+struct LineConstants {
     ScreenBasis mScreen;
     uvec2 mExtent;
     vec3 mOrigin;

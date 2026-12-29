@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <utility>
 
-namespace CSMWorld
-{
-struct NestedTableWrapperBase
-{
+namespace CSMWorld {
+struct NestedTableWrapperBase {
     virtual ~NestedTableWrapperBase() = default;
 
     virtual std::size_t size() const = 0;
@@ -16,8 +14,7 @@ struct NestedTableWrapperBase
 };
 
 template <typename NestedTable>
-struct NestedTableWrapper : public NestedTableWrapperBase
-{
+struct NestedTableWrapper : public NestedTableWrapperBase {
     NestedTable mNestedTable;
 
     explicit NestedTableWrapper(NestedTable nestedTable)

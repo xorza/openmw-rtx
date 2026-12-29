@@ -2,15 +2,13 @@
 
 #include <cstdint>
 
-namespace CSVRender
-{
+namespace CSVRender {
 
 /// Node masks used on the OSG scene graph in OpenMW-CS.
 /// @note See the respective file in OpenMW (apps/openmw/mwrender/vismask.hpp)
 /// for general usage hints about node masks.
 /// @copydoc MWRender::VisMask
-enum Mask : std::uint32_t
-{
+enum Mask : std::uint32_t {
     // elements that are part of the actual scene
     Mask_Hidden = 0x0,
     Mask_Reference = 0x1,

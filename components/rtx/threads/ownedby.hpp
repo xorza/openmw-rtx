@@ -3,13 +3,11 @@
 #include <cassert>
 #include <thread>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which thread a member belongs to, asserted rather than written down. The check is the
 /// assert and nothing else, so release pays for no comparison; the id stays a member in both
 /// builds, because a class that changed shape between builds is a worse trade than one word.
-class OwnedBy
-{
+class OwnedBy {
 public:
     /// Belongs to whoever built it, which for a member is whoever built the class.
     OwnedBy() = default;

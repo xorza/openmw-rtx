@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace
-{
+namespace {
 
 template <typename T, ESM::VarType VariantType>
 void storeVariables(const std::vector<T>& variables, ESM::Locals& locals, const std::string& scriptname) {
@@ -16,8 +15,7 @@ void storeVariables(const std::vector<T>& variables, ESM::Locals& locals, const 
 
 } // namespace
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertSCRI(const SCRI& scri, ESM::Locals& locals) {
     // order *is* important, as we do not have variable names available in this format

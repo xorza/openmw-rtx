@@ -45,8 +45,7 @@
 #include "object.hpp"
 #include "projectile.hpp"
 
-namespace
-{
+namespace {
 void handleJump(const MWWorld::Ptr& ptr) {
     if (!ptr.getClass().isActor()) {
         return;
@@ -78,8 +77,7 @@ void handleJump(const MWWorld::Ptr& ptr) {
 
 } // namespace
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 PhysicsSystem::PhysicsSystem(
     Resource::ResourceSystem* resourceSystem,
     std::unique_ptr<btIDebugDraw> debugDrawer,

@@ -7,8 +7,7 @@
 #include <components/files/conversion.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::filesystem::path harnessDirectory() {
     return std::filesystem::path(OPENMW_RTX_HARNESS_DIR);
 }

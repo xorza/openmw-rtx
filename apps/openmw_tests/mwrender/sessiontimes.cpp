@@ -9,10 +9,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/frametimehistogram.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using std::chrono::milliseconds;
 
 /// Runs `times` through a frame every `gap`, `count` of them, from `at` on.

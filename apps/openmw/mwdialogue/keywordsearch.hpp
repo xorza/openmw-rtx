@@ -5,18 +5,14 @@
 #include <string_view>
 #include <vector>
 
-namespace Translation
-{
+namespace Translation {
 class Storage;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 
-class KeywordSearch
-{
-    struct Entry
-    {
+class KeywordSearch {
+    struct Entry {
         std::string mKeyword;
         std::string mTopicId;
         std::map<char, Entry> mChildren;
@@ -28,8 +24,7 @@ class KeywordSearch
 public:
     using Point = std::string::const_iterator;
 
-    struct Match
-    {
+    struct Match {
         Point mBeg;
         Point mEnd;
         std::string mTopicId;

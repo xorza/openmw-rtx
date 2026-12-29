@@ -11,8 +11,7 @@
 
 #include "classmodel.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Static::Static()
     : MWWorld::RegisteredClass<Static>(ESM::Static::sRecordId) {}
 

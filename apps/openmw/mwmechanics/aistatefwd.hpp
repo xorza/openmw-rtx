@@ -1,7 +1,6 @@
 #pragma once
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 template <class Base>
 class DerivedClassStorage;
 

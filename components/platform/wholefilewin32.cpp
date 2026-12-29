@@ -7,12 +7,9 @@
 #include "uniquehold.hpp"
 #include "wholefilesystem.hpp"
 
-namespace Platform::WholeFileSystem
-{
-namespace
-{
-struct FileHandle
-{
+namespace Platform::WholeFileSystem {
+namespace {
+struct FileHandle {
     using Handle = HANDLE;
     static inline const Handle sNone = INVALID_HANDLE_VALUE;
 

@@ -8,12 +8,10 @@
 
 #include "resourcemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 /// @brief Managing of keyframe resources
 /// @note May be used from any thread.
-class AnimBlendRulesManager : public ResourceManager<std::shared_ptr<const SceneUtil::AnimBlendRules>>
-{
+class AnimBlendRulesManager : public ResourceManager<std::shared_ptr<const SceneUtil::AnimBlendRules>> {
 public:
     explicit AnimBlendRulesManager(const VFS::Manager* vfs, double expiryDelay);
     ~AnimBlendRulesManager() override = default;

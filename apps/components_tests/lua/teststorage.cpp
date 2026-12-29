@@ -9,8 +9,7 @@
 #include <components/lua/storage.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
 template <typename T>

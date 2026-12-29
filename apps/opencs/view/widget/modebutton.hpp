@@ -4,13 +4,11 @@
 
 class QMenu;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 
 /// \brief Specialist PushButton of Type_Mode for use in SceneToolMode
-class ModeButton : public PushButton
-{
+class ModeButton : public PushButton {
     Q_OBJECT
 
 public:

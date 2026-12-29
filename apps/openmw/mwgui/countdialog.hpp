@@ -5,15 +5,12 @@
 
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class NumericEditBox;
 }
 
-namespace MWGui
-{
-class CountDialog : public WindowModal
-{
+namespace MWGui {
+class CountDialog : public WindowModal {
 public:
     CountDialog();
     void openCountDialog(const std::string& item, const std::string& message, const std::int32_t maxCount);

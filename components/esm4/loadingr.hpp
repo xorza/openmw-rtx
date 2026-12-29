@@ -38,23 +38,19 @@
 
 #include "effect.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Ingredient
-{
+struct Ingredient {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint32_t value;
         float weight;
     };
 
-    struct ENIT
-    {
+    struct ENIT {
         std::uint32_t value;
         std::uint32_t flags;
     };

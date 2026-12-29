@@ -2,18 +2,15 @@
 
 #include <cstdint>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Nif
-{
+namespace Nif {
 struct NIFFile;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 struct KeyframeHolder;
 }
 
@@ -31,14 +28,12 @@ struct KeyframeHolder;
 /// of a key list its counts alone, the list itself being stated by its size. The first two came to 0.16 MiB of the
 /// 550 the caches held at the Repack's first stop (the same note). Refused: the library's block modelled, as
 /// Chromium's estimator models libc++'s, a guess where every other figure here is asked of what made it.
-namespace Resource
-{
+namespace Resource {
 class Animation;
 struct BulletShape;
 
 /// A scene template's bytes: its geometry's data, and the blocks of the objects that hold it.
-struct TemplateBytes
-{
+struct TemplateBytes {
     /// Every array and index list of each drawable, skinned and morphed ones by their source and their targets,
     /// a skinned one's bones and influences, and a particle system's particles. A skinned or morphed drawable
     /// holds no copy to pose into until a cull first poses it, and nothing culls a template.

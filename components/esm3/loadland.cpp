@@ -13,12 +13,9 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
-struct VHGT
-{
+namespace ESM {
+namespace {
+struct VHGT {
     float mHeightOffset;
     std::int8_t mHeightData[LandRecordData::sLandNumVerts];
 };

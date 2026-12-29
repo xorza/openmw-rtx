@@ -13,14 +13,11 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// Sets an environment variable for a scope and puts back what it held, nothing as empty,
 /// which the renderer reads as nothing asked.
-class EnvironmentFor
-{
+class EnvironmentFor {
 public:
     EnvironmentFor(const char* name, const char* value)
         : mName(name)

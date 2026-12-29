@@ -3,10 +3,8 @@
 #include <stdexcept>
 #include <string>
 
-namespace Nif
-{
-struct Exception : std::runtime_error
-{
+namespace Nif {
+struct Exception : std::runtime_error {
     explicit Exception(std::string_view message, std::string_view path)
         : std::runtime_error([&] {
             std::string result = "NIFFile Error: ";

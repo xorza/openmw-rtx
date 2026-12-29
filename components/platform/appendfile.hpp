@@ -6,11 +6,9 @@
 
 #include "uniquehold.hpp"
 
-namespace Platform
-{
+namespace Platform {
 /// What an append file holds as it is opened.
-enum class AppendStart : std::uint8_t
-{
+enum class AppendStart : std::uint8_t {
     /// What it held, every write after it.
     Kept,
 
@@ -23,8 +21,7 @@ enum class AppendStart : std::uint8_t
 /// opened for `FILE_APPEND_DATA` alone, since the C runtime's append moves to the end and then
 /// writes, and a write another process makes between the two is written over. What the game's
 /// log and its crash monitor both write to. Move-only, and closed as it goes.
-class AppendFile
-{
+class AppendFile {
 public:
     /// `path` opened to append, from `start`. Closed where the system refused.
     static AppendFile open(const std::filesystem::path& path, AppendStart start);
@@ -37,8 +34,7 @@ public:
 
 private:
     /// A descriptor or a handle, and -1 for none.
-    struct Closing
-    {
+    struct Closing {
         using Handle = std::intptr_t;
         static constexpr Handle sNone = -1;
         static void close(Handle hold) noexcept;

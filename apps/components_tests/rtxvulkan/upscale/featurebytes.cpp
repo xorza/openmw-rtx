@@ -4,10 +4,8 @@
 
 #include <components/rtxvulkan/upscale/featurebytes.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A feature's bytes are what was measured at its extents, and the most any measured held where its own
 /// never were**, which is what room is made by before a feature that never stood is made: nought before the
 /// first; 300 for a mode measured at 300 and 500 for one never measured beside another at 500; a measurement

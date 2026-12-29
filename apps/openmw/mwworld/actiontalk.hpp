@@ -2,10 +2,8 @@
 
 #include "action.hpp"
 
-namespace MWWorld
-{
-class ActionTalk : public Action
-{
+namespace MWWorld {
+class ActionTalk : public Action {
     void executeImp(const Ptr& actor) override;
 
 public:

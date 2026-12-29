@@ -14,8 +14,7 @@
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 InventoryItemModel::InventoryItemModel(const MWWorld::Ptr& actor)
     : mActor(actor) {}

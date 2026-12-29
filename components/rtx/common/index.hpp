@@ -5,12 +5,10 @@
 #include <cstdint>
 #include <functional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// No row of any table, as `std::nullopt` is no value of any optional: what a row is made at, assigned and
 /// compared against where it names none.
-struct NoRow
-{
+struct NoRow {
     constexpr explicit NoRow(std::int32_t /*tag*/) {}
 };
 
@@ -23,8 +21,7 @@ inline constexpr NoRow sNoRow{ 0 };
 ///
 /// @tparam Rows a tag naming the table, declared and never defined.
 template <class Rows>
-class RowIndex
-{
+class RowIndex {
 public:
     /// No row.
     constexpr RowIndex() = default;
@@ -71,8 +68,7 @@ using LightCellIndex = RowIndex<LightCellRows>;
 } // namespace Rtx
 
 template <class Rows>
-struct std::hash<Rtx::RowIndex<Rows>>
-{
+struct std::hash<Rtx::RowIndex<Rows>> {
     std::size_t operator()(const Rtx::RowIndex<Rows> index) const noexcept {
         return std::hash<std::uint32_t>{}(index.at());
     }

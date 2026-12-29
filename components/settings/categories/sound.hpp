@@ -8,10 +8,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct SoundCategory : WithIndex
-{
+namespace Settings {
+struct SoundCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::string> mDevice{ mIndex, "Sound", "device" };

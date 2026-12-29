@@ -7,10 +7,8 @@
 #include <apps/openmw/mwrender/rtx/frame/frameledger.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using Rtx::Timing;
 using std::chrono::milliseconds;
 

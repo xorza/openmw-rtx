@@ -8,20 +8,17 @@
 
 #include "vfsstamps.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class ImageDerivation;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class KeptSources;
 
 /// **The renderer's headers, from a file's record where its stamp stands, and derived where a loader reads it
 /// otherwise** (`Resource::HeaderDeriver`): the records the session keeps (`KeptSources`), what a read comes to by
 /// `Rtx::ImageDerivation`, and each derivation filed as it is made. Asked from every loader's thread at once.
-class HeaderSources final : public Resource::HeaderDeriver
-{
+class HeaderSources final : public Resource::HeaderDeriver {
 public:
     /// @param kept the session's records, which outlive this, or null for none: every header derived where its
     ///        file is read.

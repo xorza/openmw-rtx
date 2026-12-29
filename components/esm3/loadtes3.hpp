@@ -8,13 +8,11 @@
 
 #include "formatversion.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct Data
-{
+struct Data {
     ESM::ESMVersion version{};
     std::int32_t type{}; // 0=esp, 1=esm, 32=ess (unused)
     std::string author; // Author's name
@@ -22,8 +20,7 @@ struct Data
     std::int32_t records{}; // Number of records
 };
 
-struct GMDT
-{
+struct GMDT {
     float mCurrentHealth;
     float mMaximumHealth;
     float mHour;
@@ -34,11 +31,9 @@ struct GMDT
 };
 
 /// \brief File header record
-struct Header
-{
+struct Header {
     // Defines another files (esm or esp) that this file depends upon.
-    struct MasterData
-    {
+    struct MasterData {
         std::string name;
         std::uint64_t size{};
     };

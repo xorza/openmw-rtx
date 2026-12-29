@@ -66,10 +66,8 @@
 #include <components/sceneutil/userdata.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 using TextKeys = std::multimap<float, std::string>;
 using TextGroups = std::set<std::string, std::less<>>;
 using Controllers = SceneUtil::KeyframeHolder::KeyframeControllerMap;

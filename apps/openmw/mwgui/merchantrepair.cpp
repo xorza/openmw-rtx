@@ -19,8 +19,7 @@
 #include <components/esm3/loadgmst.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 MerchantRepair::MerchantRepair()
     : WindowBase("openmw_merchantrepair.layout") {
     getWidget(mList, "RepairView");

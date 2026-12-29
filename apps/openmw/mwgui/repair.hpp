@@ -6,15 +6,13 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemSelectionDialog;
 class ItemWidget;
 class ItemChargeView;
 
-class Repair : public WindowBase
-{
+class Repair : public WindowBase {
 public:
     Repair();
 

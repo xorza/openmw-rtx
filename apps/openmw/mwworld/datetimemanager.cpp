@@ -17,8 +17,7 @@
 #include "globals.hpp"
 #include "timestamp.hpp"
 
-namespace
-{
+namespace {
 std::int32_t getDaysPerMonth(std::int32_t month) {
     switch (month) {
         case 0:
@@ -52,8 +51,7 @@ std::int32_t getDaysPerMonth(std::int32_t month) {
 }
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 void DateTimeManager::setup(Globals& globalVariables) {
     mGameHour = globalVariables[Globals::sGameHour].getFloat();
     mDaysPassed = globalVariables[Globals::sDaysPassed].getInteger();
@@ -151,8 +149,7 @@ void DateTimeManager::advanceTime(double hours, Globals& globalVariables) {
     globalVariables[Globals::sYear].setInteger(mYear);
 }
 
-namespace
-{
+namespace {
 std::vector<std::string> getMonthNames() {
     auto calendarL10n = MWBase::Environment::get().getL10nManager()->getContext("Calendar");
     std::string prefix = "month";

@@ -22,10 +22,8 @@
 
 #include "uvdensity.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A vertex's tangent as the device stores it, `Shaders::TANGENT_*`, from
 /// `osgUtil::TangentSpaceGenerator`'s: a direction, and in `w` the handedness the bitangent
 /// `cross(N, T) * w` is taken with.

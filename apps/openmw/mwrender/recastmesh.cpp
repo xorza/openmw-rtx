@@ -15,8 +15,7 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 RecastMesh::RecastMesh(const osg::ref_ptr<osg::Group>& root, bool enabled)
     : mRootNode(root)
     , mEnabled(enabled)

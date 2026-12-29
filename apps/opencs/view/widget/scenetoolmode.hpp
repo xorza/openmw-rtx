@@ -14,15 +14,13 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 class ModeButton;
 class PushButton;
 
 ///< \brief Mode selector tool
-class SceneToolMode : public SceneTool
-{
+class SceneToolMode : public SceneTool {
     Q_OBJECT
 
     QWidget* mPanel;

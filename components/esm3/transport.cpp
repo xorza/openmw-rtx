@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void Transport::add(ESMReader& esm) {
     if (esm.retSubName().toInt() == fourCC("DODT")) {

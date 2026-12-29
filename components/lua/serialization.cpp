@@ -15,15 +15,12 @@
 #include "luastate.hpp"
 #include "utilpackage.hpp"
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 
 constexpr std::uint8_t FORMAT_VERSION = 0;
 
-namespace
-{
-enum class SerializedType : char
-{
+namespace {
+enum class SerializedType : char {
     NUMBER = 0x0,
     LONG_STRING = 0x1,
     BOOLEAN = 0x2,
@@ -45,8 +42,7 @@ constexpr std::uint8_t SHORT_STRING_FLAG = 0x20; // 0b001SSSSS. SSSSS = string l
 constexpr std::uint8_t CUSTOM_FULL_FLAG = 0x40; // 0b01TTTTTT + 32bit dataSize
 constexpr std::uint8_t CUSTOM_COMPACT_FLAG = 0x80; // 0b1SSSSTTT. SSSS = dataSize, TTT = (typeName size - 1)
 
-namespace
-{
+namespace {
 void appendType(BinaryData& out, SerializedType type) {
     out.push_back(static_cast<char>(type));
 }
@@ -135,8 +131,7 @@ ESM::RefNum UserdataSerializer::loadRefNum(std::string_view data) {
     return refnum;
 }
 
-namespace
-{
+namespace {
 void serializeUserdata(BinaryData& out, const sol::userdata& data, const UserdataSerializer* customSerializer) {
     // Wire format is byte-identical to the pre-glm version. osg::Matrixf and glm::mat4
     // share the same 16-float memory image (osg row-major storage of a row-vector

@@ -8,8 +8,7 @@
 #include "rtxrenderer.hpp"
 #include "rtxstart.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 PlayedHost::PlayedHost(const Files::ConfigurationManager& configuration)
     : mConfiguration(configuration) {}
 

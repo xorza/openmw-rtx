@@ -4,12 +4,10 @@
 
 class btCollisionObject;
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Projectile;
 
-class ProjectileConvexCallback : public btCollisionWorld::ClosestConvexResultCallback
-{
+class ProjectileConvexCallback : public btCollisionWorld::ClosestConvexResultCallback {
 public:
     explicit ProjectileConvexCallback(
         const btCollisionObject* caster,

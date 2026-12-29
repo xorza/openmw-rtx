@@ -49,10 +49,8 @@
 
 #include "grouptype.hpp"
 
-namespace ESM4
-{
-namespace
-{
+namespace ESM4 {
+namespace {
 using FormId = ESM::FormId;
 using FormId32 = ESM::FormId32;
 
@@ -73,8 +71,7 @@ std::string_view getStringsSuffix(LocalizedStringType type) {
     throw std::logic_error("Unsupported LocalizedStringType: " + std::to_string(static_cast<std::int32_t>(type)));
 }
 
-struct InflateEnd
-{
+struct InflateEnd {
     void operator()(z_stream* stream) const { inflateEnd(stream); }
 };
 
@@ -394,8 +391,7 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::istream& str
 
     const std::istream::pos_type dataStart = fileSize - static_cast<std::istream::pos_type>(dataSize);
 
-    struct LocalizedString
-    {
+    struct LocalizedString {
         std::uint32_t mOffset = 0;
         std::uint32_t mStringId = 0;
     };
@@ -881,8 +877,7 @@ bool Reader::getZeroTerminatedStringArray(std::vector<std::string>& values) {
     return true;
 }
 
-namespace
-{
+namespace {
 constexpr std::string_view sGroupType[] = {
     "Record Type",
     "World Child",

@@ -7,20 +7,16 @@
 #include <components/spt/file.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace SptOsg
-{
-class Loader
-{
+namespace SptOsg {
+class Loader {
 public:
     static osg::ref_ptr<osg::Node> load(
         const Spt::SPTFile& file,

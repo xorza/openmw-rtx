@@ -24,10 +24,8 @@
 #include <components/rtxvulkan/framering.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What essential memory holds on every heap: a host-written buffer stands on the video heap
 /// of a card with its own memory and on a host heap of one that shares the system's, as the
 /// low-end AMD integrated GPU does.
@@ -39,8 +37,7 @@ VkDeviceSize essentialHeld(const MemoryAllocator& memory) {
     return held;
 }
 
-struct RtxFrameRingTest : Testing::DeviceTest
-{
+struct RtxFrameRingTest : Testing::DeviceTest {
     /// Records nothing and submits it, which is a frame as far as the ring is concerned.
     ///
     /// **Empty on purpose.** What is under test is the ring's account of which slot belongs
@@ -257,9 +254,7 @@ TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans) {
 /// recording is open, which a crash report then named in place of the exception. The frame stays begun, and
 /// its trace begins again on the buffer the exception gave back.
 TEST_F(RtxFrameRingTest, anExceptionInsideARecordedFrameReachesTheCallerAndLeavesNothingOpen) {
-    struct Thrown
-    {
-    };
+    struct Thrown {};
 
     for (const bool traced : { true, false }) {
         FrameRing ring(getDevice(), Reporting::Measured);

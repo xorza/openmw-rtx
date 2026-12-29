@@ -12,15 +12,13 @@
 
 #include "finding.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// The log's warnings and errors as a tour hears them, from whichever thread logs: each distinct line counted once
 /// with the leg and the frame it was first said on, at most `sMost` of them, and the lines past the bound counted
 /// as one of their level with where the first was said, so an error past the bound fails as one held does. The
 /// frame's thread hands the lines over (`drainInto`), where a place is a leg and a frame: a line said on another
 /// thread names no eye.
-class LogTally
-{
+class LogTally {
 public:
     static constexpr std::size_t sMost = 512;
 
@@ -34,8 +32,7 @@ public:
     void drainInto(FindingTable& table);
 
 private:
-    struct Line
-    {
+    struct Line {
         bool mError = false;
         std::string mText{};
         std::string mLeg{};

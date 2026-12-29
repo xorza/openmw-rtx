@@ -5,8 +5,7 @@
 #include <format>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 void StructureTightness::add(
     const std::uint32_t triangles,
     const std::uint64_t builtBytes,

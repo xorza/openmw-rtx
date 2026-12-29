@@ -19,13 +19,11 @@
 #include "ripplepass.hpp"
 #include "wavepass.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class RendererProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class DescriptorWrites;
 class Device;
 class DeviceScene;
@@ -37,8 +35,7 @@ struct TraceSubject;
 /// What every trace reads beside its scene and its chain: the sea, the wake in it and the fog's
 /// field. One of each for everything traced, the doll and the map included, because none of them
 /// is a property of a scene.
-class TraceMedia
-{
+class TraceMedia {
 public:
     /// @param fog the fog's field, `sFogNoise` unless a test states another.
     TraceMedia(const Device& device, FogField fog);

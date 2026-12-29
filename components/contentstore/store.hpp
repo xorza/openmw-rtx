@@ -21,11 +21,9 @@
 
 #include "key.hpp"
 
-namespace ContentStore
-{
+namespace ContentStore {
 /// What an owner files in a store, stated once as it opens it.
-struct Policy
-{
+struct Policy {
     /// **Each kind's version**, by kind, and so the kinds its entries are, a file of another being refused: the
     /// folder a kind's entries stand in, which goes up with the version of any entry of the kind, an entry's own
     /// being the version its key was made under and never past its kind's. Nought for a kind its owner files no
@@ -47,8 +45,7 @@ struct Policy
 };
 
 /// What a store did since it was made, for a report and a test.
-struct Stats
-{
+struct Stats {
     /// Entries read whole, or opened, from their files, and the bytes of payload read out of them: an entry's
     /// whole, and each run of segments of an opened one.
     std::uint64_t mFound = 0;
@@ -110,8 +107,7 @@ struct Stats
 /// An entry `write` files: its key, its kind and its own version, the one its key was made under, its payload,
 /// and where the payload's segments end, each kept with a digest of its own, so a range of them reads and checks
 /// alone, as KTX 2 indexes its levels: a made chain's levels. No end for one segment, the whole payload.
-struct Filed
-{
+struct Filed {
     Key mKey;
     std::uint32_t mKind = 0;
     std::uint32_t mVersion = 0;
@@ -127,8 +123,7 @@ inline constexpr std::uint32_t sSegmentsMost = 64;
 
 /// An entry opened for its segments to be read alone (`Store::readSegments`): its table and its file. Moved, never
 /// copied.
-class Opened
-{
+class Opened {
 public:
     std::uint32_t getSegmentCount() const { return mSegments; }
 
@@ -171,8 +166,7 @@ struct Asked;
 /// One for an owner's folder in a process, shared by every thread that asks it. Reads run on the asking thread;
 /// writes, the start's sweep and the deleting of what it retired run on a thread of the store's own, the writes
 /// behind a queue bounded in bytes. Pinned: the thread reaches every member.
-class Store
-{
+class Store {
 public:
     /// The longest payload a file may say it holds before it is refused unread: past any owner's
     /// entry, so a trailer a fault wrote cannot ask for gigabytes.
@@ -271,25 +265,20 @@ public:
 private:
     /// What the store's thread is handed: the start's sweep, an entry to write, a file to write beside them, or
     /// a file to refuse.
-    struct StartTask
-    {
-    };
+    struct StartTask {};
 
-    struct BesideTask
-    {
+    struct BesideTask {
         std::string mName;
         Misc::ByteBuffer mBytes;
     };
 
-    struct DiscardTask
-    {
+    struct DiscardTask {
         Key mKey;
         std::uint32_t mKind = 0;
     };
 
     /// What a read of an entry's whole file came to.
-    enum class Whole : std::uint8_t
-    {
+    enum class Whole : std::uint8_t {
         Read,
 
         /// No file stands there.

@@ -8,13 +8,11 @@
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/options/frameextents.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 struct EyeState;
 
 /// The game's camera as the trace takes it, and the one line said of a camera it refuses.
-class EyeReader
-{
+class EyeReader {
 public:
     /// The two eyes a frame of `extents` is traced through, off the camera's `view` matrix as the update traversal
     /// settled it and what the game says of the `eye`. Nothing for a camera with no basis to look along or a field

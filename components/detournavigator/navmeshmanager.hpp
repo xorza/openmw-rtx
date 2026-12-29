@@ -19,10 +19,8 @@
 
 class dtNavMesh;
 
-namespace DetourNavigator
-{
-class NavMeshManager
-{
+namespace DetourNavigator {
+class NavMeshManager {
 public:
     NavMeshManager(const Settings& settings, std::unique_ptr<NavMeshTileStore>&& store, Resource::CacheBudget& budget);
 

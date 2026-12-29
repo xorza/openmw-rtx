@@ -5,14 +5,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 struct SpellState;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class Spells;
 
 /// Multiple instances of the same actor share the same spell list in Morrowind.
@@ -25,8 +23,7 @@ class Spells;
 /// instance's disease will cure all instances.
 /// @note The original game is inconsistent in persisting this example;
 ///       saving and loading the game might reapply the cured disease depending on which instance was cured.
-class SpellList
-{
+class SpellList {
     std::vector<Spells*> mListeners;
     std::vector<ESM::RefId> mSpells;
     ESM::RefId mId;

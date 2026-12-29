@@ -4,8 +4,7 @@
 #include <cassert>
 #include <limits>
 
-namespace Rtx
-{
+namespace Rtx {
 std::size_t MadeLayout::offsetOf(const std::uint32_t level) const {
     assert(level <= mCount && "an offset past the chain's end");
     return layoutOf(mFormat).chainBytes(mWidth, mHeight, level);

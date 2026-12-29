@@ -3,12 +3,10 @@
 #include "inventorystate.hpp"
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // format 0, saved games only
 
-struct ContainerState final : public ObjectState
-{
+struct ContainerState final : public ObjectState {
     InventoryState mInventory;
 
     void load(ESMReader& esm) override {

@@ -7,12 +7,10 @@
 
 class QVBoxLayout;
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class Operation;
 
-class Operations : public QDockWidget
-{
+class Operations : public QDockWidget {
     Q_OBJECT
 
     QVBoxLayout* mLayout;

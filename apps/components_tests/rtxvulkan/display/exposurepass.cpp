@@ -22,12 +22,9 @@
 #include <components/rtxvulkan/display/exposurepass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxExposurePassTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxExposurePassTest : Testing::DeviceTest {
     /// An image of `width` by `height` pixels, every one of them `value` in each channel, left for a
     /// compute pass to read.
     Image filled(std::uint32_t width, std::uint32_t height, float value, const char* name) {
@@ -118,8 +115,7 @@ struct RtxExposurePassTest : Testing::DeviceTest
 
     /// One frame a sequence meters: every pixel's luminance, and how it follows the frame
     /// before.
-    struct Metered
-    {
+    struct Metered {
         std::vector<float> mLuminances;
         float mElapsed = 0.0f;
         bool mReset = true;

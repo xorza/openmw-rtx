@@ -11,8 +11,7 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 class BlockFile;
 struct BlockField;
 
@@ -23,8 +22,7 @@ struct Approach;
 /// `findInteriorPosition` turn one into the other, as for a player typing `coc`. One rule for whoever asks:
 /// `coc` would find an exterior by its name too, which nothing outside a loaded world can tell from an
 /// interior's, so a film planning its cuts before the world loads and the stager read the same cell.
-class CellAddress
-{
+class CellAddress {
 public:
     /// No cell, which stays wherever the game already is.
     CellAddress() = default;
@@ -53,8 +51,7 @@ private:
 };
 
 /// Where a stop stands: a cell, and where the eye is inside it.
-struct Stand
-{
+struct Stand {
     /// The cell to teleport to.
     CellAddress mCell{};
 
@@ -112,8 +109,7 @@ struct Stand
 
 /// Where a stop flies to, and how fast. A route is what puts a cell arriving into a
 /// measurement at all. The view file states the first three or none, `loadViews`.
-struct Route
-{
+struct Route {
     /// Where the eye ends and what it looks at there.
     Misc::WorldPosition mTo;
     Misc::WorldPosition mLookTo{};
@@ -128,16 +124,14 @@ struct Route
 };
 
 /// Where a flight into a stand leaves from, and the route it flies: `Stand::approachFrom`.
-struct Approach
-{
+struct Approach {
     Stand mFrom;
     Route mRoute;
 };
 
 /// The sky a place is seen under, asked of the game's own weather system rather than derived. Named for the
 /// place, because `Sky` is a namespace `Rtx` names.
-struct PlaceSky
-{
+struct PlaceSky {
     std::optional<float> mHour{};
 
     /// Which day of Morrowind's calendar, counted from the one a new game begins on. Only the
@@ -158,8 +152,7 @@ struct PlaceSky
 /// **Where, and under what sky**: what a view states, a film's key stands at, a finding was met at and a window
 /// was left at. A stop is a place with how long it runs and what it writes (`Stop`), and only a stop carries
 /// those.
-struct Place
-{
+struct Place {
     /// What the report and the hashes call it. A view id where the run came from a view file.
     std::string mName{};
 

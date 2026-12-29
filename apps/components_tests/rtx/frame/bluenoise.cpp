@@ -15,10 +15,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/tables/bluenoisemaker.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
 constexpr std::size_t sCount = sExtent * sExtent;
 

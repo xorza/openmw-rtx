@@ -13,14 +13,12 @@
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/structurerevision.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// What a backend holds in one of its slots, as it says so itself. A slot and a scene are one
 /// to one, so nothing here has to name which scene.
-struct SceneHeld
-{
+struct SceneHeld {
     /// `SceneDesc::getIdentity` of the description the slot was built from: an uploader
     /// handing another description to a slot has to build, because the structures and the
     /// texture array are the first description's. Nought where nothing was built, which no
@@ -40,8 +38,7 @@ struct SceneHeld
 /// interface.
 /// **What content stands is residency's** (`ResidencyDevice`): a hand-over appends what arrived, does residency's
 /// operations and places, one submit.
-class SceneHolder : public ResidencyDevice
-{
+class SceneHolder : public ResidencyDevice {
 public:
     virtual ~SceneHolder() = default;
 

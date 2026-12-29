@@ -7,8 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 void PathChars::reserve(const std::size_t chars) {
     const std::size_t blocks = (chars + sBlock - 1) / sBlock;
     mBlocks.reserve(blocks);

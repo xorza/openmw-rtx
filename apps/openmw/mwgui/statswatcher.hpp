@@ -10,10 +10,8 @@
 #include <components/esm/attr.hpp>
 #include <components/esm3/loadskil.hpp>
 
-namespace MWGui
-{
-class StatsListener
-{
+namespace MWGui {
+class StatsListener {
 public:
     virtual ~StatsListener() = default;
 
@@ -31,8 +29,7 @@ public:
     virtual void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {}
 };
 
-class StatsWatcher
-{
+class StatsWatcher {
     MWWorld::Ptr mWatched;
 
     std::map<ESM::RefId, MWMechanics::AttributeValue> mWatchedAttributes;

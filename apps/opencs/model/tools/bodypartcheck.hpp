@@ -6,27 +6,22 @@
 #include <apps/opencs/model/world/idcollection.hpp>
 #include <components/esm3/loadrace.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Resources;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct BodyPart;
 struct Race;
 } // namespace ESM
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that body part records are internally consistent
-class BodyPartCheckStage : public CSMDoc::Stage
-{
+class BodyPartCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::BodyPart>& mBodyParts;
     const CSMWorld::Resources& mMeshes;
     const CSMWorld::IdCollection<ESM::Race>& mRaces;

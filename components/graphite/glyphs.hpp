@@ -3,11 +3,9 @@
 #include <QIcon>
 #include <QRgb>
 
-namespace Graphite
-{
+namespace Graphite {
 /// The glyphs the look draws where a style is asked for a stock icon, Lucide's line icons.
-enum class Glyph
-{
+enum class Glyph {
     Question,
     Information,
     Warning,

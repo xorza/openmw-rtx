@@ -13,8 +13,7 @@
 #include "groundcover.hpp"
 #include "objectpaging.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 GlGround::GlGround(
     std::unique_ptr<Terrain::World> terrain,
     std::unique_ptr<ObjectPaging> paging,
@@ -26,8 +25,7 @@ GlGround::GlGround(
 
 GlGround::~GlGround() = default;
 
-namespace
-{
+namespace {
 /// The exterior cell a reference stands in, as the paging indexes its chunks by.
 osg::Vec2i cellOf(const MWWorld::ConstPtr& ptr) {
     const MWWorld::Cell& cell = *ptr.getCell()->getCell();

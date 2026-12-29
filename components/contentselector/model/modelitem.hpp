@@ -5,10 +5,8 @@
 #include <QList>
 #include <QMimeData>
 
-namespace ContentSelectorModel
-{
-class ModelItem : public QMimeData
-{
+namespace ContentSelectorModel {
+class ModelItem : public QMimeData {
     Q_OBJECT
 
 public:

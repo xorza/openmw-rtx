@@ -8,14 +8,12 @@
 
 #include "materialresolver.hpp"
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class StateSet;
 } // namespace osg
 
-namespace Rtx
-{
+namespace Rtx {
 struct ExtractionStats;
 struct PackedMesh;
 class SceneDesc;
@@ -26,8 +24,7 @@ class SceneDesc;
 ///
 /// **The one route a residency has to the scene**: the rows it adopts, the placements it stands and the counts it
 /// adds all go where this says, so a residency cannot stand rows in one scene and adopt them into another.
-class SceneAdopter
-{
+class SceneAdopter {
 public:
     virtual ~SceneAdopter() = default;
 

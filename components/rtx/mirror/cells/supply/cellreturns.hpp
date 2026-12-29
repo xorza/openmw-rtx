@@ -2,8 +2,7 @@
 
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 struct PreparedCell;
 struct PreparedGrass;
 struct PreparedModel;
@@ -11,8 +10,7 @@ struct ReaderLent;
 
 /// What the frame has finished with, on its way back to the reader: a cell or its groundcover, and the models
 /// either named.
-struct CellReturns
-{
+struct CellReturns {
     std::vector<PreparedCell*> mCells;
     std::vector<PreparedGrass*> mGrass;
     std::vector<PreparedModel*> mModels;

@@ -22,30 +22,25 @@
 
 class QTextDocument;
 
-namespace CSMTools
-{
+namespace CSMTools {
 class ReportModel;
 class Search;
 } // namespace CSMTools
 
-namespace ESM
-{
+namespace ESM {
 struct GameSetting;
 struct Global;
 struct MagicEffect;
 } // namespace ESM
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 struct Message;
 
-class Document : public QObject
-{
+class Document : public QObject {
     Q_OBJECT
 
 private:

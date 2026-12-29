@@ -12,10 +12,8 @@
 #include "linuxtext.hpp"
 #include "wholefile.hpp"
 
-namespace Platform::Gpu
-{
-namespace
-{
+namespace Platform::Gpu {
+namespace {
 /// One page: what sysfs states as the size of every attribute it serves, the seven bytes of
 /// `0x10de` and a line break among them, and the most one can hold.
 constexpr std::size_t sIdFileBytesMax = 4096;

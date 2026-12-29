@@ -1,19 +1,15 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
-namespace Sound
-{
+namespace MWScript {
+namespace Sound {
 // Script-extensions related to sound
 void installOpcodes(Interpreter::Interpreter& interpreter);
 } // namespace Sound

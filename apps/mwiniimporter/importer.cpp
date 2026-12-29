@@ -12,8 +12,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/timeconvert.hpp>
 
-namespace
-{
+namespace {
 // from configfileparser.cpp
 std::string trim_ws(const std::string& s) {
     std::string::size_type n = 0, n2 = 0;

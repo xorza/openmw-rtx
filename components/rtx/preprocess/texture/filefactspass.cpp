@@ -11,8 +11,7 @@
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 FinestTexels::FinestTexels(TexelScratch& scratch)
     : mScratch(scratch) {}
 

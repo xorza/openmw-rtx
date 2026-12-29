@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 HeldSubmit::HeldSubmit(const Device& device)
     : mDevice(device)
     , mGate(makeTimelineSemaphore(device.getLogical(), "test hold")) {}

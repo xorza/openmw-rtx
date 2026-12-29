@@ -2,8 +2,7 @@
 
 #include <components/rtx/shaders/scene.h>
 
-namespace MWRender
-{
+namespace MWRender {
 ViewDescription describeView(const osg::Node::NodeMask cullMask) {
     std::uint32_t mask = 0;
     for (const ClassMask& held : sClassMasks) {

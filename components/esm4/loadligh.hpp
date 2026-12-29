@@ -36,15 +36,12 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Light
-{
-    enum Flag
-    {
+struct Light {
+    enum Flag {
         Dynamic = 0x01,
         Carryable = 0x02,
         Negative = 0x04,
@@ -57,8 +54,7 @@ struct Light
         SpotShadow = 0x400,
     };
 
-    struct Data
-    {
+    struct Data {
         std::int32_t time = 0;
         std::uint32_t radius = 0;
         std::uint32_t colour = 0; // RGBA

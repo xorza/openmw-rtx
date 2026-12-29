@@ -7,8 +7,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;
@@ -23,8 +22,7 @@ class Image;
 /// off the map's finest level because a file's levels are made unit by the tool that made them. It costs a byte a
 /// texel over the map's second level and down, and while it is made a chain of float means in the room its arrival
 /// works every map's in (`TextureArrival`).
-class NormalSpreadPass
-{
+class NormalSpreadPass {
 public:
     explicit NormalSpreadPass(const Device& device);
 

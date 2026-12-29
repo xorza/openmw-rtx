@@ -11,8 +11,7 @@
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 KeyboardManager::KeyboardManager(BindingsManager* bindingsManager, SDL_Window* window)
     : mBindingsManager(bindingsManager)
     , mWindow(window) {}

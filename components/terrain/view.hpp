@@ -1,13 +1,11 @@
 #pragma once
 
-namespace Terrain
-{
+namespace Terrain {
 /**
  * @brief A View is a collection of rendering objects that are visible from a given camera/intersection.
  * The base View class is part of the interface for usage in conjunction with preload feature.
  */
-class View
-{
+class View {
 public:
     virtual ~View() = default;
 

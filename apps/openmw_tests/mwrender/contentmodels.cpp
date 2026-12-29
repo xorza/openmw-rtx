@@ -19,10 +19,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **A sheathed item's `_sh` model is prepared where the game would wear it**: a sword and a
 /// shield, each with a scabbard beside it, a shield's body part with one, and an axe with none.
 /// Each switch adds its own items' siblings and nothing of the other's; the axe's, which no

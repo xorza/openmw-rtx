@@ -6,17 +6,14 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 /// @brief A widget that shows an icon for an MWWorld::Ptr
-class ItemWidget : public MyGUI::Widget
-{
+class ItemWidget : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(ItemWidget)
 public:
     ItemWidget();
@@ -24,13 +21,7 @@ public:
     /// Register needed components with MyGUI's factory manager
     static void registerComponents();
 
-    enum ItemState
-    {
-        None,
-        Equip,
-        Barter,
-        Magic
-    };
+    enum ItemState { None, Equip, Barter, Magic };
 
     /// Set count to be displayed in a textbox over the item
     void setCount(std::int32_t count);
@@ -60,8 +51,7 @@ protected:
     static std::map<std::string, float> mScales;
 };
 
-class SpellWidget : public ItemWidget
-{
+class SpellWidget : public ItemWidget {
     MYGUI_RTTI_DERIVED(SpellWidget)
 public:
     void setSpellIcon(VFS::Path::NormalizedView icon);

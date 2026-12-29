@@ -8,14 +8,12 @@
 
 #include "format.hpp"
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Serialization;
 using namespace SerializationTesting;
 
-struct DetourNavigatorSerializationIntegrationTest : Test
-{
+struct DetourNavigatorSerializationIntegrationTest : Test {
     Composite mComposite;
 
     DetourNavigatorSerializationIntegrationTest() {

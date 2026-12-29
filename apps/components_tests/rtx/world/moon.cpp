@@ -34,10 +34,8 @@
 #include <components/sky/moonstate.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How this renderer weighs a colour into a brightness, which is what a level is measured in.
 float luminanceOf(const osg::Vec3f& linear) {
     return linear * Shaders::LUMINANCE_WEIGHTS;

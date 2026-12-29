@@ -4,8 +4,7 @@
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_scancode.h>
 
-namespace RtxTool
-{
+namespace RtxTool {
 SkyPress SkyKeys::listen() {
     const bool* const keys = SDL_GetKeyboardState(nullptr);
     const bool on = mOn.wentDown(keys[SDL_SCANCODE_RIGHTBRACKET]);

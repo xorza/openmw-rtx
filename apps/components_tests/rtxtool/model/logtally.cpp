@@ -9,10 +9,8 @@
 #include <apps/rtxtool/model/logtally.hpp>
 #include <components/debug/debuglog.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **An error and a warning are each a finding, counted once a line with where it was first said**; the
 /// lines below a warning are none, a line's end of line is not its text, and two threads saying one line say
 /// it twice.

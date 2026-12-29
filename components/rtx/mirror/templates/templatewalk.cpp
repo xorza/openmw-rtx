@@ -33,10 +33,8 @@
 #include "modelmaterials.hpp"
 #include "preparedmodel.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The modes child `at` of a day-night switch is shown in: each of the game's where
 /// `DayNightCallback` picks it, and `Authored` where it is the child the file opens on.
 NightDayModes shownIn(const osg::Switch& branches, const std::uint32_t at) {

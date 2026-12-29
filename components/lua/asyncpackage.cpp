@@ -2,26 +2,18 @@
 
 #include "util.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<LuaUtil::AsyncPackageId> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::AsyncPackageId> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::Callback> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::Callback> : std::false_type {};
 } // namespace sol
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 
-namespace
-{
-struct TimerCallback
-{
+namespace {
+struct TimerCallback {
     AsyncPackageId mAsyncId;
     std::string mName;
 };

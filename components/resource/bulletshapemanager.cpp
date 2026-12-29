@@ -24,13 +24,10 @@
 #include "objectcache.hpp"
 #include "scenemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 
-namespace
-{
-struct GetTriangleFunctor
-{
+namespace {
+struct GetTriangleFunctor {
     GetTriangleFunctor() = default;
 
     void setTriMesh(btTriangleMesh* triMesh) { mTriMesh = triMesh; }
@@ -58,8 +55,7 @@ struct GetTriangleFunctor
 };
 
 /// Creates a BulletShape out of a Node hierarchy.
-class NodeToShapeVisitor : public osg::NodeVisitor
-{
+class NodeToShapeVisitor : public osg::NodeVisitor {
 public:
     NodeToShapeVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)

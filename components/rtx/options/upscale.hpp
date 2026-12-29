@@ -10,14 +10,12 @@
 #include "frameextents.hpp"
 #include "namedenum.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which upscaler the player asked for: `[RTX] upscaler`, none or whose arithmetic turns the traced
 /// extent into the shown one. The quality mode stays `Upscale`. **Made once with the renderer**, by
 /// the user's decision: every change of it asks for a restart, and `Off` makes no upscaler at all,
 /// so the frame is traced at the size it is shown at under the renderer's denoisers alone.
-enum class UpscalerChoice
-{
+enum class UpscalerChoice {
     Off,
     Fsr,
     Dlss,
@@ -45,8 +43,7 @@ constexpr std::span<const UpscalerChoice> offeredUpscalers(const bool dlss) {
 
 /// Whether the trace writes `CHANNEL_UPSCALE_MASKS`: what the upscaler that runs reads, which the
 /// trace's kernels are specialized on rather than branching on it per pixel.
-enum class UpscaleMasks
-{
+enum class UpscaleMasks {
     Skipped,
     Written,
 };
@@ -69,8 +66,7 @@ constexpr UpscalerChoice launcherUpscaler(const UpscalerChoice saved, const bool
 
 /// How the frame gets from the size it is traced at to the size it is shown at — a quality
 /// level rather than a ratio, because the ratio is the upscaler's: `upscaleRatio`.
-enum class Upscale
-{
+enum class Upscale {
     /// Trace and present at the same size, with no upscaler in the frame at all: the denoisers
     /// and nothing after them, and no anti-aliasing. What a renderer made with no upscaler
     /// (`UpscalerChoice::Off`) traces every frame at, and what one made with an upscaler can
@@ -128,8 +124,7 @@ constexpr bool upscales(Upscale mode) {
 /// together, as FSR does, or the noisy light it filters itself, as a denoising upscaler does.
 /// **A capability and not a vendor**: the backend's upscaler answers it, and the core decides
 /// everything that follows from it (`Reconstruction::resolve`).
-enum class UpscalerInput
-{
+enum class UpscalerInput {
     Filtered,
     Noisy,
 };

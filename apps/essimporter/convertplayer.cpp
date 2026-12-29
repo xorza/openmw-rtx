@@ -7,8 +7,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/misc/constants.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertPCDT(
     const PCDT& pcdt,

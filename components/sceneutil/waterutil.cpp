@@ -9,13 +9,10 @@
 #include "depth.hpp"
 #include "material.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 // disable nonsense test against a worldsize bb what will always pass
-class WaterBoundCallback : public osg::Drawable::ComputeBoundingBoxCallback
-{
+class WaterBoundCallback : public osg::Drawable::ComputeBoundingBoxCallback {
     osg::BoundingBox computeBound(const osg::Drawable&) const override { return osg::BoundingBox(); }
 };
 } // namespace

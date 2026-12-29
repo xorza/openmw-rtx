@@ -22,10 +22,8 @@
 #include <components/rtx/scene/textureasks.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The finest ask stands until it is taken back**, whatever stands beside it: two at 3, one at 5, the
 /// finest 3 until both at 3 are taken back, then 5, then none.
 TEST(RtxTextureAsksTest, theFinestAskStandsUntilItIsTakenBack) {

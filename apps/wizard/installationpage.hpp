@@ -9,8 +9,7 @@
 
 #include "ui_installationpage.h"
 
-namespace Config
-{
+namespace Config {
 class GameSettings;
 }
 
@@ -18,12 +17,10 @@ class QThread;
 class QObject;
 class QWidget;
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class InstallationPage : public QWizardPage, private Ui::InstallationPage
-{
+class InstallationPage : public QWizardPage, private Ui::InstallationPage {
     Q_OBJECT
 public:
     InstallationPage(QWidget* parent, Config::GameSettings& gameSettings);

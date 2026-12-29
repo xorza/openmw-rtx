@@ -11,18 +11,15 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class ControllerButtonsOverlay : public WindowBase
-{
+namespace MWGui {
+class ControllerButtonsOverlay : public WindowBase {
 public:
     ControllerButtonsOverlay();
 
     std::int32_t getHeight();
     void setButtons(ControllerButtons* buttons);
 
-    enum Button
-    {
+    enum Button {
         Button_A = 0,
         Button_B,
         Button_Dpad,
@@ -41,20 +38,14 @@ public:
         Button_Max,
     };
 
-    enum InputType
-    {
-        InputType_Button,
-        InputType_Axis
-    };
+    enum InputType { InputType_Button, InputType_Axis };
 
-    struct ButtonDefinition
-    {
+    struct ButtonDefinition {
         Button mButton;
         std::string_view mName;
         InputType mInputType;
 
-        union
-        {
+        union {
             SDL_GamepadButton mButton;
             SDL_GamepadAxis mAxis;
         } mId;
@@ -63,8 +54,7 @@ public:
     };
 
 private:
-    struct ButtonWidgets
-    {
+    struct ButtonWidgets {
         MyGUI::ImageBox* mImage = nullptr;
         MyGUI::TextBox* mText = nullptr;
         Gui::HBox* mHBox = nullptr;

@@ -2,10 +2,8 @@
 
 #include <apps/opencs/view/widget/modebutton.hpp>
 
-namespace CSVRender
-{
-class InstanceMoveMode : public CSVWidget::ModeButton
-{
+namespace CSVRender {
+class InstanceMoveMode : public CSVWidget::ModeButton {
     Q_OBJECT
 
 public:

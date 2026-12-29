@@ -4,17 +4,12 @@
 
 #include "base.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
-struct NiTexture : public NiObjectNET
-{
-};
+struct NiTexture : public NiObjectNET {};
 
-struct NiSourceTexture : public NiTexture
-{
-    enum class PixelLayout : std::uint32_t
-    {
+struct NiSourceTexture : public NiTexture {
+    enum class PixelLayout : std::uint32_t {
         Palette = 0,
         HighColor = 1,
         TrueColor = 2,
@@ -23,23 +18,20 @@ struct NiSourceTexture : public NiTexture
         Default = 5,
     };
 
-    enum class MipMapFormat : std::uint32_t
-    {
+    enum class MipMapFormat : std::uint32_t {
         No = 0,
         Yes = 1,
         Default = 2,
     };
 
-    enum class AlphaFormat : std::uint32_t
-    {
+    enum class AlphaFormat : std::uint32_t {
         None = 0,
         Binary = 1,
         Smooth = 2,
         Default = 3,
     };
 
-    struct FormatPrefs
-    {
+    struct FormatPrefs {
         PixelLayout mPixelLayout;
         MipMapFormat mUseMipMaps;
         AlphaFormat mAlphaFormat;
@@ -60,10 +52,8 @@ struct NiSourceTexture : public NiTexture
     void post(Reader& nif) override;
 };
 
-struct BSShaderTextureSet : public Record
-{
-    enum class TextureType : std::uint32_t
-    {
+struct BSShaderTextureSet : public Record {
+    enum class TextureType : std::uint32_t {
         Base = 0,
         Normal = 1,
         Glow = 2,

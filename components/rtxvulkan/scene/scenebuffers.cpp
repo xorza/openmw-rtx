@@ -26,10 +26,8 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a material's vertex-colour mode is worth to the shader: one bit, or none. The
 /// shader does a `mix` against a weight, and the host settles which colour the weight picks.
 std::uint32_t vertexColourFlag(const VertexColour colour) {

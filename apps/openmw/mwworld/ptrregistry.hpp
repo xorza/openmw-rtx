@@ -6,10 +6,8 @@
 
 #include "ptr.hpp"
 
-namespace MWWorld
-{
-class PtrRegistry
-{
+namespace MWWorld {
+class PtrRegistry {
 public:
     std::size_t getRevision() const { return mRevision; }
 
@@ -67,8 +65,7 @@ private:
     ESM::RefNum mLastGenerated;
 };
 
-class PtrRegistryView
-{
+class PtrRegistryView {
 public:
     explicit PtrRegistryView(const PtrRegistry& ref)
         : mPtr(&ref) {}

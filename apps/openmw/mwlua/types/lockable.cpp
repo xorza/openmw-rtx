@@ -7,8 +7,7 @@
 
 #include "types.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
 void addLockableBindings(sol::table lockable) {
     lockable["getLockLevel"] = [](const Object& object) { return std::abs(object.ptr().getCellRef().getLockLevel()); };

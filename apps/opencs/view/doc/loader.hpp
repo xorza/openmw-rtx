@@ -14,15 +14,12 @@ class QDialogButtonBox;
 class QListWidget;
 class QVBoxLayout;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVDoc
-{
-class LoadingDocument : public QWidget
-{
+namespace CSVDoc {
+class LoadingDocument : public QWidget {
     Q_OBJECT
 
     CSMDoc::Document* mDocument;
@@ -66,8 +63,7 @@ signals:
     ///< Close stopped loading process.
 };
 
-class Loader : public QObject
-{
+class Loader : public QObject {
     Q_OBJECT
 
     std::map<CSMDoc::Document*, LoadingDocument*> mDocuments;

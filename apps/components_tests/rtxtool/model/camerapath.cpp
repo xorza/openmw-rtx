@@ -7,10 +7,8 @@
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 PathPoint keyAt(const Misc::WorldPosition& eye, bool rests = false) {
     return PathPoint{ .mEye = eye, .mRests = rests };
 }

@@ -15,8 +15,7 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/misc/resourcehelpers.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Sound;
 }
 

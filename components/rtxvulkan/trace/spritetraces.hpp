@@ -6,8 +6,7 @@
 
 #include <components/rtx/shaders/camera.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class GpuTimer;
 class Image;
 class TraceInputs;
@@ -16,8 +15,7 @@ struct VisibilityInputs;
 
 /// A launch over the bin's own table, an invocation a row of it. Set 0 stands pushed against the launches'
 /// layout (`TraceInputs::push`).
-struct SpriteLaunch
-{
+struct SpriteLaunch {
     const TraceKernels& mKernels;
 
     /// How many rows the bin took: nothing is launched over none.
@@ -38,8 +36,7 @@ void recordSpriteShelter(VkCommandBuffer commands, const SpriteLaunch& sprites);
 void recordSpriteEmitters(VkCommandBuffer commands, const SpriteLaunch& emitters);
 
 /// What the puffs are composited with.
-struct PuffComposite
-{
+struct PuffComposite {
     const TraceKernels& mKernels;
     const TraceInputs& mInputs;
 

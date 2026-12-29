@@ -8,10 +8,8 @@
 
 #include "recastallocutils.hpp"
 
-namespace DetourNavigator
-{
-class RecastTempAllocator
-{
+namespace DetourNavigator {
+class RecastTempAllocator {
 public:
     explicit RecastTempAllocator(std::size_t capacity)
         : mStack(capacity)

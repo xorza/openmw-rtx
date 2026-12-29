@@ -47,8 +47,7 @@
 
 using namespace ToUTF8;
 
-namespace
-{
+namespace {
 std::string_view::iterator skipAscii(std::string_view input) {
     return std::ranges::find_if(input, [](std::uint8_t v) { return v == 0 || v >= 128; });
 }

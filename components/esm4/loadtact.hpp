@@ -36,13 +36,11 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-enum TalkingActivatorFlags
-{
+enum TalkingActivatorFlags {
     TACT_OnLocalMap = 0x00000200,
     TACT_QuestItem = 0x00000400,
     TACT_NoVoiceFilter = 0x00002000,
@@ -52,8 +50,7 @@ enum TalkingActivatorFlags
     TACT_ContBroadcast = 0x40000000 // only valid if Radio Station
 };
 
-struct TalkingActivator
-{
+struct TalkingActivator {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see above for details
 

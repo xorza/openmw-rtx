@@ -2,11 +2,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the content arena's cap is made of, each in the driver's unit, bytes of the video heap.
-struct CapTerms
-{
+struct CapTerms {
     /// What the heap's budget allows this process, held to a run's limit and the system's bound.
     VkDeviceSize mBudgetBytes = 0;
 

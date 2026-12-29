@@ -10,8 +10,7 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace Gui
-{
+namespace Gui {
 
 MWList::MWList() = default;
 

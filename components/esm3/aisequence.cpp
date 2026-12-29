@@ -9,8 +9,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 template <Misc::SameAsWithoutCvref<AiSequence::AiWanderData> T>
@@ -36,8 +35,7 @@ static void decompose(T&& v, const auto& f) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
+namespace {
 void loadActorId(ESMReader& esm, ESM::NAME name, RefNum& refNum) {
     if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion) {
         refNum.mIndex = static_cast<std::uint32_t>(-1);
@@ -50,8 +48,7 @@ void loadActorId(ESMReader& esm, ESM::NAME name, RefNum& refNum) {
 }
 } // namespace
 
-namespace AiSequence
-{
+namespace AiSequence {
 void AiWander::load(ESMReader& esm) {
     esm.getNamedComposite("DATA", mData);
     esm.getNamedComposite("STAR", mDurationData); // was mStartTime

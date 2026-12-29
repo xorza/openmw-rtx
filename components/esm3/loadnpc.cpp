@@ -9,12 +9,9 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
-namespace
-{
-struct EsmNPDTstruct52
-{
+namespace ESM {
+namespace {
+struct EsmNPDTstruct52 {
     std::int16_t mLevel{};
     std::array<std::uint8_t, Attribute::Length> mAttributes{};
     std::array<std::uint8_t, Skill::Length> mSkills{};
@@ -23,8 +20,7 @@ struct EsmNPDTstruct52
     std::int32_t mGold{};
 };
 
-struct NPDTstruct12
-{
+struct NPDTstruct12 {
     EsmNPDTstruct52& mStruct;
 };
 

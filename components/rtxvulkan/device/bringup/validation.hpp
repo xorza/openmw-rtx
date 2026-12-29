@@ -8,10 +8,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
-struct ValidationMessage
-{
+namespace Rtx {
+struct ValidationMessage {
     std::string mText;
 
     /// The thread this message is filed under: the one that made the call, or the one
@@ -23,8 +21,7 @@ struct ValidationMessage
 /// Thread-safe sink for validation errors, because a render that emits them and still draws
 /// plausible pixels would otherwise pass a test. Warnings are logged and not stored: nothing
 /// reads them, and a long session would accumulate them without bound.
-class ValidationLog
-{
+class ValidationLog {
 public:
     /// @param abortOnError record, log, then `std::abort()` — what everything but a test asks:
     ///        validation is a developer feature, so anyone who asked for the layers wants the
@@ -66,8 +63,7 @@ public:
 
 private:
     /// A thread whose errors are filed under another's (`adopt`).
-    struct Adoption
-    {
+    struct Adoption {
         std::thread::id mThread;
         std::thread::id mOwner;
     };
@@ -86,8 +82,7 @@ private:
 /// Files this thread's validation errors in `log` under `owner` for as long as it stands, and nothing where `log`
 /// is null, the layers off. Pipeline compilation runs a thread per core and the layers report on whichever thread
 /// made the call, so an error raised inside a worker would be filed under a thread nobody collects from.
-class AdoptedThread
-{
+class AdoptedThread {
 public:
     AdoptedThread(ValidationLog* log, std::thread::id owner);
     ~AdoptedThread();

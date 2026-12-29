@@ -17,10 +17,8 @@
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A grid of `lights`, rebuilt once.
 LightGrid gridOf(const std::span<const Light> lights) {
     LightGrid grid;

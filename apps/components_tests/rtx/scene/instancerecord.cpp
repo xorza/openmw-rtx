@@ -32,10 +32,8 @@
 #include <components/rtxvulkan/scene/sceneacceleration.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Records = RowVector<InstanceRecord, PlacementIndex>;
 
 /// The rows built from nothing, which is the answer the rows kept across frames must match.
@@ -356,8 +354,7 @@ TEST(RtxInstanceRecordTest, aRowIsLaidAboutTheCornerNearestItsOwnPlace) {
     const osg::Vec3d place(1234.56640625, -2345.6875, 321.5);
     const osg::Vec3d away(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
 
-    struct Rows
-    {
+    struct Rows {
         InstanceRecord mMade;
         InstanceRecord mMoved;
     };

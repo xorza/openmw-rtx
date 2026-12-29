@@ -20,8 +20,7 @@
 
 struct SDL_Window;
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 
@@ -32,8 +31,7 @@ class Image;
 /// a different image count, and a `waitIdle` before any of them are destroyed. The renderer
 /// never draws into a swapchain image: it blits, because the format a surface offers is not
 /// one a compute shader may store to.
-class Presenter
-{
+class Presenter {
 public:
     /// Throws `Unsupported` where the surface or the swapchain will not come up. The blit is a
     /// submit of the device's pool like any other, so it signals the timeline and carries what
@@ -153,8 +151,7 @@ public:
 
 private:
     /// A swapchain image taken for a present, and the blit's command buffer open on it.
-    struct Taken
-    {
+    struct Taken {
         Recording mRecording;
         std::uint32_t mIndex;
         std::uint32_t mAcquisition;
@@ -215,8 +212,7 @@ private:
     Swapchain mSwapchain;
 
     /// What an acquire signals and the blit behind it waits.
-    struct Acquisition
-    {
+    struct Acquisition {
         Semaphore mSemaphore;
 
         /// What the blit that took this slot signalled on the timeline, or nought until
@@ -235,8 +231,7 @@ private:
     std::uint32_t mAcquisition = 0;
 
     /// What one swapchain image is presented through.
-    struct SwapImage
-    {
+    struct SwapImage {
         /// Signalled by the blit and waited by the present. Per image and not one: a present
         /// may still be reading the semaphore a frame signalled, and there is no fence that says
         /// when it stopped.
@@ -259,8 +254,7 @@ private:
     LentCommands mCommands;
 
     /// How the swapchain stands to the window's surface since the last rebuild.
-    enum class Fit : std::uint8_t
-    {
+    enum class Fit : std::uint8_t {
         Matches,
 
         /// The surface stopped matching the window. An acquire or a present can fail at a size nothing asked to
@@ -277,8 +271,7 @@ private:
 
     /// How far a suboptimal present at the extent asked went (`suboptimal`): none yet, one that rebuilt the
     /// swapchain, and one after it the log has said went on. Opened again by a new extent.
-    enum class Suboptimal : std::uint8_t
-    {
+    enum class Suboptimal : std::uint8_t {
         None,
         Rebuilt,
         Said,

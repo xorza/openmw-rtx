@@ -5,16 +5,10 @@
 #include "parser.hpp"
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Parse a single optional numeric value or string and discard it
-class DiscardParser : public Parser
-{
-    enum State
-    {
-        StartState,
-        MinusState
-    };
+class DiscardParser : public Parser {
+    enum State { StartState, MinusState };
 
     State mState = StartState;
     TokenLoc mTokenLoc;

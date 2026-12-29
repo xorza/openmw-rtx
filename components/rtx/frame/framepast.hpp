@@ -3,12 +3,10 @@
 #include <cstdint>
 #include <string>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What happened between the last traced frame and this one that no motion vector describes,
 /// as the host tells it. Only the simulation knows: a cell load looks like a step from here.
-enum class HistoryLoss : std::uint8_t
-{
+enum class HistoryLoss : std::uint8_t {
     None,
 
     /// A jump inside one worldspace: a door, a teleport, a clock jump. The water's wake stays,
@@ -21,8 +19,7 @@ enum class HistoryLoss : std::uint8_t
 
 /// Which histories a frame is traced without. **The one table every owner of a history reads
 /// its own column of**, so no owner works out for itself what the last frame was.
-struct FramePast
-{
+struct FramePast {
     /// Whatever reprojects the frame before: the trace's surfaces, the denoisers and the
     /// upscaler.
     bool mReprojectionLost = false;
@@ -38,8 +35,7 @@ struct FramePast
 
     /// Why, any of them at once: what the log says of a reset, which a picture that jumped is read
     /// against.
-    struct Causes
-    {
+    struct Causes {
         bool mCut = false;
         bool mWorldspace = false;
         bool mResized = false;

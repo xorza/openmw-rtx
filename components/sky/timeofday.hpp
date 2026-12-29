@@ -5,10 +5,8 @@
 
 #include <components/fallback/fallback.hpp>
 
-namespace Sky
-{
-struct WeatherSetting
-{
+namespace Sky {
+struct WeatherSetting {
     float mPreSunriseTime;
     float mPostSunriseTime;
     float mPreSunsetTime;
@@ -18,8 +16,7 @@ struct WeatherSetting
 /// Where the day's four phases begin and end, and how fast each quantity crosses them. Lifted
 /// from `MWWorld::WeatherManager` so the ray tracer can light an hour without the game; the
 /// names stay as upstream spells them.
-struct TimeOfDaySettings
-{
+struct TimeOfDaySettings {
     float mNightStart{};
     float mNightEnd{};
     float mDayStart{};
@@ -57,8 +54,7 @@ struct TimeOfDaySettings
 /// Interpolates between 4 data points (sunrise, day, sunset, night) based on the time of day.
 /// The template value could be a floating point number, or a color.
 template <typename T>
-class TimeOfDayInterpolator
-{
+class TimeOfDayInterpolator {
 public:
     explicit TimeOfDayInterpolator()
         : mSunriseValue()

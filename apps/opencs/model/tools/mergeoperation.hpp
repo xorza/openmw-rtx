@@ -9,15 +9,12 @@
 
 class QObject;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMTools
-{
-class MergeOperation : public CSMDoc::Operation
-{
+namespace CSMTools {
+class MergeOperation : public CSMDoc::Operation {
     Q_OBJECT
 
     MergeState mState;

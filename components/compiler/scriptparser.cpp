@@ -6,8 +6,7 @@
 #include "scanner.hpp"
 #include "skipparser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 ScriptParser::ScriptParser(ErrorHandler& errorHandler, const Context& context, Locals& locals, bool end)
     : Parser(errorHandler, context)
     , mOutput(locals)

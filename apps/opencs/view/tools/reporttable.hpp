@@ -15,39 +15,27 @@ class QMouseEvent;
 class QObject;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 class ReportModel;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 }
 
-namespace CSVTools
-{
-class ReportTable : public CSVWorld::DragRecordTable
-{
+namespace CSVTools {
+class ReportTable : public CSVWorld::DragRecordTable {
     Q_OBJECT
 
-    enum DoubleClickAction
-    {
-        Action_None,
-        Action_Edit,
-        Action_Remove,
-        Action_EditAndRemove
-    };
+    enum DoubleClickAction { Action_None, Action_Edit, Action_Remove, Action_EditAndRemove };
 
     QSortFilterProxyModel* mProxyModel;
     CSMTools::ReportModel* mModel;

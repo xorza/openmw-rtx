@@ -6,13 +6,11 @@
 #include "cellref.hpp"
 #include "refdata.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct ObjectState;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class ESMStore;
 class Class;
@@ -22,8 +20,7 @@ template <typename X>
 struct LiveCellRef;
 
 /// Used to create pointers to hold any type of LiveCellRef<> object.
-struct LiveCellRefBase
-{
+struct LiveCellRefBase {
     const Class* mClass;
 
     /** Information about this instance, such as 3D location and rotation
@@ -120,8 +117,7 @@ LiveCellRef<T>* LiveCellRefBase::dynamicCast(LiveCellRefBase* value) {
 /// across to mData. If later adding data (such as position) to CellRef
 /// this would have to be manually copied across.
 template <typename X>
-struct LiveCellRef : public LiveCellRefBase
-{
+struct LiveCellRef : public LiveCellRefBase {
     explicit LiveCellRef(const ESM::CellRef& cref, const X* b = nullptr)
         : LiveCellRefBase(X::sRecordId, cref)
         , mBase(b) {}

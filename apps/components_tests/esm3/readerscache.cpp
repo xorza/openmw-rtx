@@ -4,8 +4,7 @@
 #include <components/files/collections.hpp>
 #include <components/files/multidircollection.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace ESM;
 
@@ -28,8 +27,7 @@ TEST(ESM3ReadersCache, shouldKeepClosedReleasedClosedItem) {
     EXPECT_FALSE(reader->isOpen());
 }
 
-struct ESM3ReadersCacheWithContentFile : Test
-{
+struct ESM3ReadersCacheWithContentFile : Test {
     static constexpr std::size_t sInitialOffset = 324;
     static constexpr std::size_t sSkip = 100;
     const Files::PathContainer mDataDirs{ { std::filesystem::path{ OPENMW_DATA_DIR } } };

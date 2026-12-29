@@ -7,10 +7,8 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The curve writes the picture as a storage image, the debug lines are drawn over it, the
 /// interface samples it, and a read back copies it.
 ImageDescription pictureDescription(const VkExtent2D extent, const PictureRange range) {

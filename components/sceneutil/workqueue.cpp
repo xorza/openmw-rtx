@@ -5,8 +5,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void WorkItem::waitTillDone() {
     if (mDone) {

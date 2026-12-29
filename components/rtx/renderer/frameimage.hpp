@@ -6,19 +6,16 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A traced frame as a backend hands it over: tightly packed 8-bit RGBA, row zero at the top.
-struct TracedFrame
-{
+struct TracedFrame {
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
     std::span<const std::uint8_t> mPixels;
 };
 
 /// Which end of the picture row zero of the result holds.
-enum class RowOrder
-{
+enum class RowOrder {
     /// The trace's own, and what MyGUI takes: the interface draws a texture from the top down.
     TopFirst,
 
@@ -27,8 +24,7 @@ enum class RowOrder
 };
 
 /// How many bytes a pixel of the result carries, which is its pixel format.
-enum class Channels : std::int32_t
-{
+enum class Channels : std::int32_t {
     /// The frame's own, and what a locked texture and a PNG take.
     Rgba = 4,
 

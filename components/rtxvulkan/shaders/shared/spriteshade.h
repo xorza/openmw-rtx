@@ -49,8 +49,7 @@
 // this has none of.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// How many lights each emitter is shaded against, which is what the dispatch and the order
@@ -62,8 +61,7 @@ namespace Rtx::Shaders
 const uint SPRITE_SHADE_LIGHTS = 2u;
 
 /// What the dispatch is handed.
-struct SpriteShadeConstants
-{
+struct SpriteShadeConstants {
     uint64 mSprites;
     uint64 mEmitters;
 

@@ -8,12 +8,10 @@
 
 #include <components/misc/framestats.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 class LuaManager;
 
-class Worker
-{
+class Worker {
 public:
     explicit Worker(LuaManager& manager);
 
@@ -36,8 +34,7 @@ public:
     void join();
 
 private:
-    struct UpdateRequest
-    {
+    struct UpdateRequest {
         Misc::FrameClock::time_point mStatsEpoch;
         std::uint32_t mFrameNumber;
         Misc::FrameStats* mStats;

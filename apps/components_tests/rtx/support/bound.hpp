@@ -2,12 +2,10 @@
 
 #include <chrono>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// **The bound every waiting loop of a test holds to**: past it the loop fails naming what it
 /// waited for, where a loop with none hung to CTest's timeout and said nothing. Started when made.
-class WaitBound
-{
+class WaitBound {
 public:
     explicit WaitBound(std::chrono::steady_clock::duration patience)
         : mDue(std::chrono::steady_clock::now() + patience) {}

@@ -14,26 +14,18 @@ class QLabel;
 class QStackedLayout;
 class QStatusBar;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CreatorFactoryBase;
 class Creator;
 
-class TableBottomBox : public QWidget
-{
+class TableBottomBox : public QWidget {
     Q_OBJECT
 
-    enum EditMode
-    {
-        EditMode_None,
-        EditMode_Creation,
-        EditMode_ExtendedConfig
-    };
+    enum EditMode { EditMode_None, EditMode_Creation, EditMode_ExtendedConfig };
 
     bool mShowStatusBar = false;
     QLabel* mStatus;

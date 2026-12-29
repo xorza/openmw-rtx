@@ -5,22 +5,18 @@
 #include <components/detournavigator/recastmeshtiles.hpp>
 #include <components/detournavigator/version.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 }
 
-namespace MWRender
-{
-class RecastMesh
-{
+namespace MWRender {
+class RecastMesh {
 public:
     RecastMesh(const osg::ref_ptr<osg::Group>& root, bool enabled);
     ~RecastMesh();
@@ -40,8 +36,7 @@ public:
     bool isEnabled() const { return mEnabled; }
 
 private:
-    struct Group
-    {
+    struct Group {
         DetourNavigator::Version mVersion;
         osg::ref_ptr<osg::Group> mValue;
     };

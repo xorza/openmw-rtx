@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace Gui
-{
+namespace Gui {
 
 SharedStateButton::SharedStateButton() = default;
 

@@ -11,15 +11,12 @@ class QModelIndex;
 class QObject;
 class QWidget;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 }
 
-namespace CSVDoc
-{
-class GlobalDebugProfileMenu : public QMenu
-{
+namespace CSVDoc {
+class GlobalDebugProfileMenu : public QMenu {
     Q_OBJECT
 
     CSMWorld::IdTable* mDebugProfiles;

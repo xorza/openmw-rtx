@@ -4,14 +4,12 @@
 #include <memory>
 #include <vector>
 
-namespace Misc
-{
+namespace Misc {
 template <class T>
 class ObjectPool;
 
 template <class T>
-class ObjectPtrDeleter
-{
+class ObjectPtrDeleter {
 public:
     // Null converts to the deleter of no pool, as unique_ptr asks of its deleter.
     // NOLINTNEXTLINE(google-explicit-constructor)
@@ -31,8 +29,7 @@ private:
 };
 
 template <class T>
-struct ObjectPtr final : std::unique_ptr<T, ObjectPtrDeleter<T>>
-{
+struct ObjectPtr final : std::unique_ptr<T, ObjectPtrDeleter<T>> {
     using std::unique_ptr<T, ObjectPtrDeleter<T>>::unique_ptr;
     using std::unique_ptr<T, ObjectPtrDeleter<T>>::operator=;
 
@@ -46,8 +43,7 @@ struct ObjectPtr final : std::unique_ptr<T, ObjectPtrDeleter<T>>
 };
 
 template <class T>
-class ObjectPool
-{
+class ObjectPool {
     friend class ObjectPtrDeleter<T>;
 
 public:

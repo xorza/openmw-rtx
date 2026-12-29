@@ -23,8 +23,7 @@
 
 #include "standingnote.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 WorldWatch::WorldWatch(StandingNote& note)
     : mNote(note) {
     // The active grid's cells, which the game keeps active at once, with room for a frame that holds an old grid

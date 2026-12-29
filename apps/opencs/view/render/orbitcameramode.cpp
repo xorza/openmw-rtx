@@ -7,13 +7,11 @@
 
 #include "worldspacewidget.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 OrbitCameraMode::OrbitCameraMode(
     WorldspaceWidget* worldspaceWidget,
     const QIcon& icon,

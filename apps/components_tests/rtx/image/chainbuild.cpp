@@ -32,10 +32,8 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// An image of `format` laid as `levels` back to back, from `bytes`, as a file's loader hands
 /// one over.
 osg::ref_ptr<osg::Image> makeChained(
@@ -638,8 +636,7 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     const std::vector<std::uint8_t> opaque = paintBlocksOfEveryKind();
     const std::vector<std::uint8_t> underAlpha = paintBlocksOfEveryKindUnderAlpha();
 
-    struct Made
-    {
+    struct Made {
         GLenum mFormat;
         const std::vector<std::uint8_t>* mBlocks;
         TextureEncoding mEncoding;

@@ -10,8 +10,7 @@
 
 #include "validate.hpp"
 
-namespace Fallback
-{
+namespace Fallback {
 std::map<std::string, std::int32_t, std::less<>> Map::mIntFallbackMap;
 std::map<std::string, float, std::less<>> Map::mFloatFallbackMap;
 std::map<std::string, std::string, std::less<>> Map::mNonNumericFallbackMap;

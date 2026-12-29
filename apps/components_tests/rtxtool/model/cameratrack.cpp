@@ -14,15 +14,12 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr float sDegree = std::numbers::pi_v<float> / 180.0f;
 
 /// A key as a test states one: where it stands and when it is passed, which a track takes apart.
-struct Key
-{
+struct Key {
     PathPoint mPoint;
     KeyTiming mTiming;
 };

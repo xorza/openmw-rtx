@@ -8,11 +8,9 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What one frame hands every denoising pass beside the images.
-struct DenoiseFrame
-{
+struct DenoiseFrame {
     /// What the trace sampled: both eyes and the previous frame's basis.
     const Shaders::VisibilityConstants& mSampled;
 

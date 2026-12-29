@@ -3,8 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace LuaUi
-{
+namespace LuaUi {
 void LuaFlex::updateProperties() {
     mGap = propertyValue("gap", 0);
     mWrap = propertyValue("wrap", false);
@@ -15,8 +14,7 @@ void LuaFlex::updateProperties() {
     WidgetExtension::updateProperties();
 }
 
-namespace
-{
+namespace {
 std::int32_t alignSize(std::int32_t container, std::int32_t content, Alignment alignment) {
     switch (alignment) {
         case Alignment::Start:

@@ -25,15 +25,13 @@
 #include "importpage.hpp"
 #include "settingspage.hpp"
 
-namespace
-{
+namespace {
 constexpr const char* toolBarStyle = "QToolBar { border: 0px; } QToolButton { min-width: 70px }";
 }
 
 using namespace Process;
 
-namespace
-{
+namespace {
 void cfgError(const QString& title, const QString& msg) {
     QMessageBox msgBox;
     msgBox.setWindowTitle(title);

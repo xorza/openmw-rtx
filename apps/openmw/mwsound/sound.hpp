@@ -7,11 +7,9 @@
 
 #include "soundoutput.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 // Extra play flags, not intended for caller use
-enum PlayModeEx
-{
+enum PlayModeEx {
     Play_2D = 0,
     Play_StopAtFadeEnd = 1 << 28,
     Play_FadeExponential = 1 << 29,
@@ -29,8 +27,7 @@ inline std::int32_t operator&(PlayMode a, PlayMode b) {
     return static_cast<std::int32_t>(a) & static_cast<std::int32_t>(b);
 }
 
-struct SoundParams
-{
+struct SoundParams {
     glm::vec3 mPos{ 0.0f };
     glm::vec3 mLastPos{ 0.0f };
     glm::vec3 mVel{ 0.0f };
@@ -45,8 +42,7 @@ struct SoundParams
     float mFadeStep = 0.0f;
 };
 
-class SoundBase
-{
+class SoundBase {
     SoundParams mParams;
 
 protected:
@@ -197,8 +193,7 @@ public:
     SoundBase& operator=(const SoundBase&) = delete;
 };
 
-class Sound : public SoundBase
-{
+class Sound : public SoundBase {
 public:
     Sound() = default;
     ~Sound() = default;
@@ -206,8 +201,7 @@ public:
     Sound& operator=(const Sound&) = delete;
 };
 
-class Stream : public SoundBase
-{
+class Stream : public SoundBase {
 public:
     Stream() = default;
     ~Stream() = default;

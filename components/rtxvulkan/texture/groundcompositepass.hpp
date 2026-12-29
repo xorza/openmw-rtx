@@ -13,8 +13,7 @@
 #include "bc7encodepass.hpp"
 #include "mipchainpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 
@@ -23,8 +22,7 @@ class Device;
 /// placement that wrote the chunk's material row, since the sum reads the scene's tables and textures as that
 /// placement bound them. Then encoded into the chunk's BC7 slot (`encode`): a composite loose was nine tenths of a
 /// vanilla scene's textures.
-class GroundCompositePass
-{
+class GroundCompositePass {
 public:
     /// @param textures the layout of the scene's texture set, bound at `SET_TEXTURES` — the
     ///        layers' textures and their companions.

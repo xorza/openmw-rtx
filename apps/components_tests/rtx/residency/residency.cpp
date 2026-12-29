@@ -40,10 +40,8 @@
 #include <components/rtx/scene/slot.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
 constexpr std::uint64_t sChunk = 64 * sMiB;
 
@@ -57,8 +55,7 @@ osg::ref_ptr<osg::Image> chainOf(const std::string& name, const std::uint32_t si
 }
 
 /// A scene residency plans for over a device with no card, and the holds a test takes on it.
-struct World
-{
+struct World {
     explicit World(const std::uint64_t cap, const std::size_t arenas = 1)
         : mDevice(cap, arenas)
         , mResidency(mDevice, SlotLayout{}) {
@@ -142,8 +139,7 @@ struct World
 };
 
 /// A null device that reads the ledger's counts as each hand-over reaches it, before it returns.
-class CountingDevice final : public ResidencyDevice
-{
+class CountingDevice final : public ResidencyDevice {
 public:
     explicit CountingDevice(NullDevice& device)
         : mDevice(device) {}
@@ -569,8 +565,7 @@ TEST(RtxResidencyTest, aWantThatFellLowersNothingWhileThereIsRoom) {
     ASSERT_EQ(world.mFeed.getAsked().size(), 2u);
     EXPECT_EQ(world.planOf(wall).mLastHeld, world.planOf(other).mLastHeld);
 
-    struct Work
-    {
+    struct Work {
         std::uint64_t mUploaded = 0;
         std::uint64_t mAgain = 0;
         std::uint64_t mCopied = 0;
@@ -744,8 +739,7 @@ TEST(RtxResidencyTest, anUploadComesAgainForALevelItsTenantHad) {
     world.frames(4, wide);
     ASSERT_EQ(world.standingOf(kept), std::nullopt);
 
-    struct Uploads
-    {
+    struct Uploads {
         std::uint64_t mBytes = 0;
         std::uint64_t mAgain = 0;
     };
@@ -1761,8 +1755,7 @@ TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit) {
 TEST(RtxArenaBlocksTest, theTransitChunkIsHeldToTheCapForWhatTakesMemoryAlone) {
     using Use = ArenaBlocks::RoomUse;
 
-    struct Case
-    {
+    struct Case {
         std::vector<Use> mWanted;
         std::uint64_t mCapBytes;
         std::uint32_t mAsked;

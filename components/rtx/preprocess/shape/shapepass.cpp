@@ -7,8 +7,7 @@
 #include <components/contentstore/key.hpp>
 #include <components/rtx/shaders/tangent.h>
 
-namespace Rtx
-{
+namespace Rtx {
 void ShapePass::digest(const Input& input, ContentStore::Digest& digest) {
     digest.add(input.mPositions);
     digest.add(input.mNormals);

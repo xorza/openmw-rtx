@@ -5,15 +5,13 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Light;
 class Node;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Light;
 class LightSource;
 struct LightCommon;

@@ -9,11 +9,9 @@
 
 #include "longestkept.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One of `LongestFrames`: how long it took, when it ended, where it was seen and the stretches it was made of.
-struct LongestFrame
-{
+struct LongestFrame {
     double mMs = 0.0;
     std::int64_t mEndNs = 0;
     std::uint32_t mFrame = 0;
@@ -27,14 +25,12 @@ struct LongestFrame
 /// `std::chrono::steady_clock` reads on Linux and `perf record -k CLOCK_MONOTONIC` stamps its samples by, so a
 /// profile recorded beside the run is cut to each frame. A frame that is not among the `sKept` longest builds no
 /// string.
-class LongestFrames
-{
+class LongestFrames {
 public:
     static constexpr std::size_t sKept = 32;
 
     /// Where a frame offered was seen: its leg, its count in the leg, and when it ended.
-    struct Seen
-    {
+    struct Seen {
         std::string_view mLeg;
         std::uint32_t mFrame = 0;
         std::int64_t mEndNs = 0;

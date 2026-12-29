@@ -5,15 +5,13 @@
 #include <optional>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Morrowind's ten weathers, in the order `MWWorld::WeatherManager` registers them.
 ///
 /// The order is what a weather's script id counts along and the order the `Weather_<name>_*` keys sit
 /// in a content file, so a script id and a name off a command line mean one sky through
 /// `ESM::Weather`'s table.
-enum class Weather : std::uint8_t
-{
+enum class Weather : std::uint8_t {
     Clear,
     Cloudy,
     Foggy,

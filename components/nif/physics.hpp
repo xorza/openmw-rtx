@@ -15,16 +15,14 @@
 
 // This header contains certain record definitions
 // specific to Bethesda implementation of Havok physics
-namespace Nif
-{
+namespace Nif {
 
 class NIFStream;
 class Reader;
 
 /// Non-record data types
 
-struct bhkWorldObjCInfoProperty
-{
+struct bhkWorldObjCInfoProperty {
     std::uint32_t mData;
     std::uint32_t mSize;
     std::uint32_t mCapacityAndFlags;
@@ -32,31 +30,27 @@ struct bhkWorldObjCInfoProperty
     void read(NIFStream* nif);
 };
 
-enum class BroadPhaseType : std::uint8_t
-{
+enum class BroadPhaseType : std::uint8_t {
     BroadPhase_Invalid = 0,
     BroadPhase_Entity = 1,
     BroadPhase_Phantom = 2,
     BroadPhase_Border = 3
 };
 
-struct bhkWorldObjectCInfo
-{
+struct bhkWorldObjectCInfo {
     BroadPhaseType mPhaseType;
     bhkWorldObjCInfoProperty mProperty;
 
     void read(NIFStream* nif);
 };
 
-struct HavokMaterial
-{
+struct HavokMaterial {
     std::uint32_t mMaterial;
 
     void read(NIFStream* nif);
 };
 
-struct HavokFilter
-{
+struct HavokFilter {
     std::uint8_t mLayer;
     std::uint8_t mFlags;
     std::uint16_t mGroup;
@@ -64,8 +58,7 @@ struct HavokFilter
     void read(NIFStream* nif);
 };
 
-struct hkSubPartData
-{
+struct hkSubPartData {
     HavokMaterial mHavokMaterial;
     std::uint32_t mNumVertices;
     HavokFilter mHavokFilter;
@@ -73,24 +66,21 @@ struct hkSubPartData
     void read(NIFStream* nif);
 };
 
-enum class HkResponseType : std::uint8_t
-{
+enum class HkResponseType : std::uint8_t {
     Response_Invalid = 0,
     Response_SimpleContact = 1,
     Response_Reporting = 2,
     Response_None = 3
 };
 
-struct bhkEntityCInfo
-{
+struct bhkEntityCInfo {
     HkResponseType mResponseType;
     std::uint16_t mProcessContactDelay;
 
     void read(NIFStream* nif);
 };
 
-struct hkpMoppCode
-{
+struct hkpMoppCode {
     osg::Vec4f mOffset;
     std::uint8_t mBuildType{};
     std::vector<std::uint8_t> mData;
@@ -98,8 +88,7 @@ struct hkpMoppCode
     void read(NIFStream* nif);
 };
 
-struct TriangleData
-{
+struct TriangleData {
     std::array<std::uint16_t, 3> mTriangle{};
     std::uint16_t mWeldingInfo{};
     osg::Vec3f mNormal;
@@ -107,24 +96,21 @@ struct TriangleData
     void read(NIFStream* nif);
 };
 
-struct bhkMeshMaterial
-{
+struct bhkMeshMaterial {
     HavokMaterial mHavokMaterial;
     HavokFilter mHavokFilter;
 
     void read(NIFStream* nif);
 };
 
-struct bhkQsTransform
-{
+struct bhkQsTransform {
     osg::Vec4f mTranslation;
     osg::Quat mRotation;
 
     void read(NIFStream* nif);
 };
 
-struct bhkCMSBigTri
-{
+struct bhkCMSBigTri {
     std::array<std::uint16_t, 3> mTriangle;
     std::uint32_t mMaterial;
     std::uint16_t mWeldingInfo;
@@ -132,8 +118,7 @@ struct bhkCMSBigTri
     void read(NIFStream* nif);
 };
 
-struct bhkCMSChunk
-{
+struct bhkCMSChunk {
     osg::Vec4f mTranslation;
     std::uint32_t mMaterialIndex{};
     std::uint16_t mReference{};
@@ -146,8 +131,7 @@ struct bhkCMSChunk
     void read(NIFStream* nif);
 };
 
-enum class HkMotionType : std::uint8_t
-{
+enum class HkMotionType : std::uint8_t {
     Motion_Invalid = 0,
     Motion_Dynamic = 1,
     Motion_SphereInertia = 2,
@@ -160,15 +144,9 @@ enum class HkMotionType : std::uint8_t
     Motion_Character = 9
 };
 
-enum class HkDeactivatorType : std::uint8_t
-{
-    Deactivator_Invalid = 0,
-    Deactivator_Never = 1,
-    Deactivator_Spatial = 2
-};
+enum class HkDeactivatorType : std::uint8_t { Deactivator_Invalid = 0, Deactivator_Never = 1, Deactivator_Spatial = 2 };
 
-enum class HkSolverDeactivation : std::uint8_t
-{
+enum class HkSolverDeactivation : std::uint8_t {
     SolverDeactivation_Invalid = 0,
     SolverDeactivation_Off = 1,
     SolverDeactivation_Low = 2,
@@ -177,8 +155,7 @@ enum class HkSolverDeactivation : std::uint8_t
     SolverDeactivation_Max = 5
 };
 
-enum class HkQualityType : std::uint8_t
-{
+enum class HkQualityType : std::uint8_t {
     Quality_Invalid = 0,
     Quality_Fixed = 1,
     Quality_Keyframed = 2,
@@ -191,8 +168,7 @@ enum class HkQualityType : std::uint8_t
     Quality_KeyframedReport = 9
 };
 
-struct bhkRigidBodyCInfo
-{
+struct bhkRigidBodyCInfo {
     HavokFilter mHavokFilter{};
     HkResponseType mResponseType{};
     std::uint16_t mProcessContactDelay{};
@@ -226,15 +202,13 @@ struct bhkRigidBodyCInfo
     void read(NIFStream* nif);
 };
 
-enum class ConstraintPriority : std::uint32_t
-{
+enum class ConstraintPriority : std::uint32_t {
     Priority_Invalid = 0,
     Priority_PhysicsTime = 1,
     Priority_TimeOfImpact = 3
 };
 
-struct bhkConstraintCInfo
-{
+struct bhkConstraintCInfo {
     bhkEntityPtr mEntityA;
     bhkEntityPtr mEntityB;
     ConstraintPriority mPriority{};
@@ -243,16 +217,14 @@ struct bhkConstraintCInfo
     void post(Reader& nif);
 };
 
-enum class HkMotorType : std::uint8_t
-{
+enum class HkMotorType : std::uint8_t {
     Motor_None = 0,
     Motor_Position = 1,
     Motor_Velocity = 2,
     Motor_SpringDamper = 3
 };
 
-struct bhkPositionConstraintMotor
-{
+struct bhkPositionConstraintMotor {
     float mMinForce, mMaxForce;
     float mTau;
     float mDamping;
@@ -263,8 +235,7 @@ struct bhkPositionConstraintMotor
     void read(NIFStream* nif);
 };
 
-struct bhkVelocityConstraintMotor
-{
+struct bhkVelocityConstraintMotor {
     float mMinForce, mMaxForce;
     float mTau;
     float mTargetVelocity;
@@ -274,8 +245,7 @@ struct bhkVelocityConstraintMotor
     void read(NIFStream* nif);
 };
 
-struct bhkSpringDamperConstraintMotor
-{
+struct bhkSpringDamperConstraintMotor {
     float mMinForce, mMaxForce;
     float mSpringConstant;
     float mSpringDamping;
@@ -284,8 +254,7 @@ struct bhkSpringDamperConstraintMotor
     void read(NIFStream* nif);
 };
 
-struct bhkConstraintMotorCInfo
-{
+struct bhkConstraintMotorCInfo {
     HkMotorType mType;
     bhkPositionConstraintMotor mPositionMotor;
     bhkVelocityConstraintMotor mVelocityMotor;
@@ -294,10 +263,8 @@ struct bhkConstraintMotorCInfo
     void read(NIFStream* nif);
 };
 
-struct bhkRagdollConstraintCInfo
-{
-    struct Data
-    {
+struct bhkRagdollConstraintCInfo {
+    struct Data {
         osg::Vec4f mPivot;
         osg::Vec4f mPlane;
         osg::Vec4f mTwist;
@@ -315,10 +282,8 @@ struct bhkRagdollConstraintCInfo
     void read(NIFStream* nif);
 };
 
-struct bhkHingeConstraintCInfo
-{
-    struct HingeData
-    {
+struct bhkHingeConstraintCInfo {
+    struct HingeData {
         osg::Vec4f mPivot;
         osg::Vec4f mAxis;
         osg::Vec4f mPerpAxis1;
@@ -331,10 +296,8 @@ struct bhkHingeConstraintCInfo
     void read(NIFStream* nif);
 };
 
-struct bhkLimitedHingeConstraintCInfo
-{
-    struct HingeData
-    {
+struct bhkLimitedHingeConstraintCInfo {
+    struct HingeData {
         osg::Vec4f mPivot;
         osg::Vec4f mAxis;
         osg::Vec4f mPerpAxis1;
@@ -350,25 +313,21 @@ struct bhkLimitedHingeConstraintCInfo
     void read(NIFStream* nif);
 };
 
-struct bhkBallAndSocketConstraintCInfo
-{
+struct bhkBallAndSocketConstraintCInfo {
     osg::Vec4f mPivotA, mPivotB;
 
     void read(NIFStream* nif);
 };
 
-struct bhkStiffSpringConstraintCInfo
-{
+struct bhkStiffSpringConstraintCInfo {
     osg::Vec4f mPivotA, mPivotB;
     float mLength{};
 
     void read(NIFStream* nif);
 };
 
-struct bhkPrismaticConstraintCInfo
-{
-    struct Data
-    {
+struct bhkPrismaticConstraintCInfo {
+    struct Data {
         osg::Vec4f mSliding;
         osg::Vec4f mRotation;
         osg::Vec4f mPlane;
@@ -384,8 +343,7 @@ struct bhkPrismaticConstraintCInfo
     void read(NIFStream* nif);
 };
 
-enum class HkConstraintType : std::uint32_t
-{
+enum class HkConstraintType : std::uint32_t {
     BallAndSocket = 0,
     Hinge = 1,
     LimitedHinge = 2,
@@ -395,8 +353,7 @@ enum class HkConstraintType : std::uint32_t
     Malleable = 13,
 };
 
-struct bhkWrappedConstraintDataBase
-{
+struct bhkWrappedConstraintDataBase {
     HkConstraintType mType{};
     bhkConstraintCInfo mInfo;
     bhkBallAndSocketConstraintCInfo mBallAndSocketInfo;
@@ -407,8 +364,7 @@ struct bhkWrappedConstraintDataBase
     bhkStiffSpringConstraintCInfo mStiffSpringInfo;
 };
 
-struct bhkMalleableConstraintCInfo : bhkWrappedConstraintDataBase
-{
+struct bhkMalleableConstraintCInfo : bhkWrappedConstraintDataBase {
     float mTau{};
     float mDamping{};
     float mStrength{};
@@ -416,15 +372,13 @@ struct bhkMalleableConstraintCInfo : bhkWrappedConstraintDataBase
     void read(NIFStream* nif);
 };
 
-struct bhkWrappedConstraintData : bhkWrappedConstraintDataBase
-{
+struct bhkWrappedConstraintData : bhkWrappedConstraintDataBase {
     bhkMalleableConstraintCInfo mMalleableInfo;
 
     void read(NIFStream* nif);
 };
 
-struct bhkConstraintChainCInfo
-{
+struct bhkConstraintChainCInfo {
     bhkRigidBodyList mEntities;
     bhkConstraintCInfo mInfo;
 
@@ -435,33 +389,22 @@ struct bhkConstraintChainCInfo
 /// Record types
 
 // Abstract Bethesda Havok object
-struct bhkRefObject : public Record
-{
-};
+struct bhkRefObject : public Record {};
 
 // Abstract serializable Bethesda Havok object
-struct bhkSerializable : public bhkRefObject
-{
-};
+struct bhkSerializable : public bhkRefObject {};
 
 // Abstract narrowphase collision detection object
-struct bhkShape : public bhkSerializable
-{
-};
+struct bhkShape : public bhkSerializable {};
 
 // Abstract bhkShape collection
-struct bhkShapeCollection : public bhkShape
-{
-};
+struct bhkShapeCollection : public bhkShape {};
 
 // Abstract physics system
-struct bhkSystem : public Record
-{
-};
+struct bhkSystem : public Record {};
 
 // Generic collision object
-struct NiCollisionObject : public Record
-{
+struct NiCollisionObject : public Record {
     // The node that references this object
     NiAVObjectPtr mTarget;
 
@@ -471,8 +414,7 @@ struct NiCollisionObject : public Record
 };
 
 // Bethesda Havok-specific collision object
-struct bhkCollisionObject : public NiCollisionObject
-{
+struct bhkCollisionObject : public NiCollisionObject {
     std::uint16_t mFlags{};
     bhkWorldObjectPtr mBody;
 
@@ -484,8 +426,7 @@ struct bhkCollisionObject : public NiCollisionObject
     }
 };
 
-struct bhkNPCollisionObject : NiCollisionObject
-{
+struct bhkNPCollisionObject : NiCollisionObject {
     std::uint16_t mFlags{};
     bhkSystemPtr mData;
     std::uint32_t mBodyID{};
@@ -494,31 +435,27 @@ struct bhkNPCollisionObject : NiCollisionObject
     void post(Reader& nif) override;
 };
 
-struct bhkBlendCollisionObject : bhkCollisionObject
-{
+struct bhkBlendCollisionObject : bhkCollisionObject {
     float mHeirGain{};
     float mVelGain{};
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkPhysicsSystem : public bhkSystem
-{
+struct bhkPhysicsSystem : public bhkSystem {
     std::vector<std::uint8_t> mData;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkRagdollSystem : public bhkSystem
-{
+struct bhkRagdollSystem : public bhkSystem {
     std::vector<std::uint8_t> mData;
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract Havok shape info record
-struct bhkWorldObject : public bhkSerializable
-{
+struct bhkWorldObject : public bhkSerializable {
     bhkShapePtr mShape;
     HavokFilter mHavokFilter{};
     bhkWorldObjectCInfo mWorldObjectInfo{};
@@ -528,8 +465,7 @@ struct bhkWorldObject : public bhkSerializable
 };
 
 // Abstract
-struct bhkEntity : public bhkWorldObject
-{
+struct bhkEntity : public bhkWorldObject {
     bhkEntityCInfo mInfo{};
 
     void read(NIFStream* nif) override;
@@ -537,8 +473,7 @@ struct bhkEntity : public bhkWorldObject
 
 // Bethesda extension of hkpBvTreeShape
 // hkpBvTreeShape adds a bounding volume tree to an hkpShapeCollection
-struct bhkBvTreeShape : public bhkShape
-{
+struct bhkBvTreeShape : public bhkShape {
     bhkShapePtr mShape;
 
     void read(NIFStream* nif) override;
@@ -546,8 +481,7 @@ struct bhkBvTreeShape : public bhkShape
 };
 
 // bhkBvTreeShape with Havok MOPP code
-struct bhkMoppBvTreeShape : public bhkBvTreeShape
-{
+struct bhkMoppBvTreeShape : public bhkBvTreeShape {
     float mScale{};
     hkpMoppCode mMopp;
 
@@ -555,8 +489,7 @@ struct bhkMoppBvTreeShape : public bhkBvTreeShape
 };
 
 // Bethesda triangle strip-based Havok shape collection
-struct bhkNiTriStripsShape : public bhkShape
-{
+struct bhkNiTriStripsShape : public bhkShape {
     HavokMaterial mHavokMaterial{};
     float mRadius{};
     std::uint32_t mGrowBy{};
@@ -569,8 +502,7 @@ struct bhkNiTriStripsShape : public bhkShape
 };
 
 // Bethesda packed triangle strip-based Havok shape collection
-struct bhkPackedNiTriStripsShape : public bhkShapeCollection
-{
+struct bhkPackedNiTriStripsShape : public bhkShapeCollection {
     std::vector<hkSubPartData> mSubshapes;
     std::uint32_t mUserData{};
     float mRadius{};
@@ -582,8 +514,7 @@ struct bhkPackedNiTriStripsShape : public bhkShapeCollection
 };
 
 // bhkPackedNiTriStripsShape data block
-struct hkPackedNiTriStripsData : public bhkShapeCollection
-{
+struct hkPackedNiTriStripsData : public bhkShapeCollection {
     std::vector<TriangleData> mTriangles;
     std::vector<osg::Vec3f> mVertices;
     std::vector<hkSubPartData> mSubshapes;
@@ -592,24 +523,21 @@ struct hkPackedNiTriStripsData : public bhkShapeCollection
 };
 
 // Abstract
-struct bhkSphereRepShape : public bhkShape
-{
+struct bhkSphereRepShape : public bhkShape {
     HavokMaterial mHavokMaterial{};
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract
-struct bhkConvexShape : public bhkSphereRepShape
-{
+struct bhkConvexShape : public bhkSphereRepShape {
     float mRadius{};
 
     void read(NIFStream* nif) override;
 };
 
 // A list of convex shapes sharing the same properties
-struct bhkConvexListShape : public bhkShape
-{
+struct bhkConvexListShape : public bhkShape {
     bhkShapeList mSubShapes;
     HavokMaterial mMaterial{};
     float mRadius{};
@@ -621,8 +549,7 @@ struct bhkConvexListShape : public bhkShape
     void post(Reader& nif) override;
 };
 
-struct bhkConvexSweepShape : bhkShape
-{
+struct bhkConvexSweepShape : bhkShape {
     bhkConvexShapePtr mShape;
     HavokMaterial mMaterial{};
     float mRadius{};
@@ -632,8 +559,7 @@ struct bhkConvexSweepShape : bhkShape
 };
 
 // A convex shape built from vertices
-struct bhkConvexVerticesShape : public bhkConvexShape
-{
+struct bhkConvexVerticesShape : public bhkConvexShape {
     bhkWorldObjCInfoProperty mVerticesProperty{};
     bhkWorldObjCInfoProperty mNormalsProperty{};
     std::vector<osg::Vec4f> mVertices;
@@ -642,8 +568,7 @@ struct bhkConvexVerticesShape : public bhkConvexShape
     void read(NIFStream* nif) override;
 };
 
-struct bhkConvexTransformShape : public bhkShape
-{
+struct bhkConvexTransformShape : public bhkShape {
     bhkShapePtr mShape;
     HavokMaterial mHavokMaterial{};
     float mRadius{};
@@ -654,16 +579,14 @@ struct bhkConvexTransformShape : public bhkShape
 };
 
 // A box
-struct bhkBoxShape : public bhkConvexShape
-{
+struct bhkBoxShape : public bhkConvexShape {
     osg::Vec3f mExtents;
 
     void read(NIFStream* nif) override;
 };
 
 // A capsule
-struct bhkCapsuleShape : public bhkConvexShape
-{
+struct bhkCapsuleShape : public bhkConvexShape {
     osg::Vec3f mPoint1, mPoint2;
     float mRadius1{}, mRadius2{};
 
@@ -671,8 +594,7 @@ struct bhkCapsuleShape : public bhkConvexShape
 };
 
 // A cylinder
-struct bhkCylinderShape : public bhkConvexShape
-{
+struct bhkCylinderShape : public bhkConvexShape {
     osg::Vec4f mVertexA, mVertexB;
     float mCylinderRadius{};
 
@@ -680,16 +602,14 @@ struct bhkCylinderShape : public bhkConvexShape
 };
 
 // Abstract shape that can collide with an array of spheres
-struct bhkHeightfieldShape : bhkShape
-{
+struct bhkHeightfieldShape : bhkShape {
     HavokMaterial mHavokMaterial{};
 
     void read(NIFStream* nif) override;
 };
 
 // A plane bounded by an AABB
-struct bhkPlaneShape : bhkHeightfieldShape
-{
+struct bhkPlaneShape : bhkHeightfieldShape {
     osg::Plane mPlane;
     osg::Vec4f mExtents;
     osg::Vec4f mCenter;
@@ -698,8 +618,7 @@ struct bhkPlaneShape : bhkHeightfieldShape
 };
 
 /// A shape based on triangle strips
-struct bhkMeshShape : bhkShape
-{
+struct bhkMeshShape : bhkShape {
     float mRadius{};
     osg::Vec4f mScale;
     std::vector<bhkWorldObjCInfoProperty> mShapeProperties;
@@ -713,8 +632,7 @@ struct bhkMeshShape : bhkShape
 using bhkSphereShape = bhkConvexShape;
 
 // Multiple spheres
-struct bhkMultiSphereShape : bhkSphereRepShape
-{
+struct bhkMultiSphereShape : bhkSphereRepShape {
     bhkWorldObjCInfoProperty mShapeProperty{};
     std::vector<osg::BoundingSpheref> mSpheres;
 
@@ -722,8 +640,7 @@ struct bhkMultiSphereShape : bhkSphereRepShape
 };
 
 // A list of shapes
-struct bhkListShape : public bhkShapeCollection
-{
+struct bhkListShape : public bhkShapeCollection {
     bhkShapeList mSubshapes;
     HavokMaterial mHavokMaterial{};
     bhkWorldObjCInfoProperty mChildShapeProperty{};
@@ -734,8 +651,7 @@ struct bhkListShape : public bhkShapeCollection
     void post(Reader& nif) override;
 };
 
-struct bhkCompressedMeshShape : public bhkShape
-{
+struct bhkCompressedMeshShape : public bhkShape {
     NiAVObjectPtr mTarget;
     std::uint32_t mUserData{};
     float mRadius{};
@@ -746,8 +662,7 @@ struct bhkCompressedMeshShape : public bhkShape
     void post(Reader& nif) override;
 };
 
-struct bhkCompressedMeshShapeData : public bhkRefObject
-{
+struct bhkCompressedMeshShapeData : public bhkRefObject {
     std::uint32_t mBitsPerIndex{}, mBitsPerWIndex{};
     std::uint32_t mMaskWIndex{}, mMaskIndex{};
     float mError{};
@@ -763,8 +678,7 @@ struct bhkCompressedMeshShapeData : public bhkRefObject
     void read(NIFStream* nif) override;
 };
 
-struct bhkRigidBody : public bhkEntity
-{
+struct bhkRigidBody : public bhkEntity {
     bhkRigidBodyCInfo mInfo;
     bhkSerializableList mConstraints;
     std::uint32_t mBodyFlags{};
@@ -773,70 +687,58 @@ struct bhkRigidBody : public bhkEntity
 };
 
 // Abstract non-physical object that receives collision events
-struct bhkPhantom : bhkWorldObject
-{
-};
+struct bhkPhantom : bhkWorldObject {};
 
 // A Phantom with an AABB
-struct bhkAabbPhantom : bhkPhantom
-{
+struct bhkAabbPhantom : bhkPhantom {
     osg::Vec4f mAabbMin, mAabbMax;
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract Phantom with a collision shape
-struct bhkShapePhantom : bhkPhantom
-{
-};
+struct bhkShapePhantom : bhkPhantom {};
 
 // A ShapePhantom with a transformation
-struct bhkSimpleShapePhantom : bhkShapePhantom
-{
+struct bhkSimpleShapePhantom : bhkShapePhantom {
     osg::Matrixf mTransform;
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract constraint
-struct bhkConstraint : public bhkSerializable
-{
+struct bhkConstraint : public bhkSerializable {
     bhkConstraintCInfo mInfo;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct bhkRagdollConstraint : public bhkConstraint
-{
+struct bhkRagdollConstraint : public bhkConstraint {
     bhkRagdollConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkHingeConstraint : public bhkConstraint
-{
+struct bhkHingeConstraint : public bhkConstraint {
     bhkHingeConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkLimitedHingeConstraint : public bhkConstraint
-{
+struct bhkLimitedHingeConstraint : public bhkConstraint {
     bhkLimitedHingeConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkBallAndSocketConstraint : bhkConstraint
-{
+struct bhkBallAndSocketConstraint : bhkConstraint {
     bhkBallAndSocketConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkBallSocketConstraintChain : bhkSerializable
-{
+struct bhkBallSocketConstraintChain : bhkSerializable {
     std::vector<bhkBallAndSocketConstraintCInfo> mConstraints;
     float mTau{};
     float mDamping{};
@@ -848,29 +750,25 @@ struct bhkBallSocketConstraintChain : bhkSerializable
     void post(Reader& nif) override;
 };
 
-struct bhkStiffSpringConstraint : bhkConstraint
-{
+struct bhkStiffSpringConstraint : bhkConstraint {
     bhkStiffSpringConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkPrismaticConstraint : bhkConstraint
-{
+struct bhkPrismaticConstraint : bhkConstraint {
     bhkPrismaticConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkMalleableConstraint : bhkConstraint
-{
+struct bhkMalleableConstraint : bhkConstraint {
     bhkMalleableConstraintCInfo mConstraint;
 
     void read(NIFStream* nif) override;
 };
 
-struct bhkBreakableConstraint : bhkConstraint
-{
+struct bhkBreakableConstraint : bhkConstraint {
     bhkWrappedConstraintData mConstraint;
     float mThreshold{};
     bool mRemoveWhenBroken{};
@@ -879,20 +777,16 @@ struct bhkBreakableConstraint : bhkConstraint
 };
 
 // Abstract action applied during the simulation
-struct bhkAction : bhkSerializable
-{
-};
+struct bhkAction : bhkSerializable {};
 
-struct bhkUnaryAction : bhkAction
-{
+struct bhkUnaryAction : bhkAction {
     bhkRigidBodyPtr mEntity;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct bhkLiquidAction : bhkAction
-{
+struct bhkLiquidAction : bhkAction {
     float mInitialStickForce{};
     float mStickStrength{};
     float mNeighborDistance{};
@@ -901,8 +795,7 @@ struct bhkLiquidAction : bhkAction
     void read(NIFStream* nif) override;
 };
 
-struct bhkOrientHingedBodyAction : bhkUnaryAction
-{
+struct bhkOrientHingedBodyAction : bhkUnaryAction {
     osg::Vec4f mHingeAxisLS;
     osg::Vec4f mForwardLS;
     float mStrength{};
@@ -911,16 +804,14 @@ struct bhkOrientHingedBodyAction : bhkUnaryAction
     void read(NIFStream* nif) override;
 };
 
-struct bhkRagdollTemplate : Extra
-{
+struct bhkRagdollTemplate : Extra {
     bhkRagdollTemplateDataList mBones;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct bhkRagdollTemplateData : Record
-{
+struct bhkRagdollTemplateData : Record {
     std::string mName;
     float mMass{};
     float mRestitution{};
@@ -932,10 +823,8 @@ struct bhkRagdollTemplateData : Record
     void read(NIFStream* nif) override;
 };
 
-struct bhkPoseArray : Record
-{
-    struct BoneTransform
-    {
+struct bhkPoseArray : Record {
+    struct BoneTransform {
         osg::Vec3f mTranslation;
         // FIXME: this and some other quaternions are meant to be read in direct order
         osg::Quat mRotation;

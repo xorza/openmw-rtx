@@ -11,20 +11,16 @@
 #include "npcstats.hpp"
 #include "objects.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 enum class MusicType;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 }
 
-namespace MWMechanics
-{
-class MechanicsManager : public MWBase::MechanicsManager
-{
+namespace MWMechanics {
+class MechanicsManager : public MWBase::MechanicsManager {
     bool mUpdatePlayer = true;
     bool mClassSelected = false;
     bool mRaceSelected = false;

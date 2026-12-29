@@ -18,10 +18,8 @@
 
 #include "texturetable.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `0.5 log2(T w h)` for a texture of `size` texels read through a transform that lays `scale` of its
 /// coordinates on each of the mesh's, `T` the area that scale stretches by: minus infinity where the size is
 /// unknown, which asks level 0 of it.

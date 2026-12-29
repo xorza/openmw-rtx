@@ -5,11 +5,9 @@
 #include "blendmask.hpp"
 #include "bonegroup.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// Holds an animation priority value for each BoneGroup.
-struct AnimPriority
-{
+struct AnimPriority {
     /// Convenience constructor, initialises all priorities to the same value.
     // One priority converts to the same priority for every part of a group.
     // NOLINTNEXTLINE(google-explicit-constructor)

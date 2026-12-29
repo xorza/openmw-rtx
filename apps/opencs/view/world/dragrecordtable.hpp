@@ -15,20 +15,16 @@ class QModelIndex;
 class QObject;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSVWorld
-{
-class DragRecordTable : public QTableView
-{
+namespace CSVWorld {
+class DragRecordTable : public QTableView {
     Q_OBJECT
 
 protected:

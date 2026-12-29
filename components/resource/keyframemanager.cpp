@@ -23,10 +23,8 @@
 #include "objectcache.hpp"
 #include "scenemanager.hpp"
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 std::string parseTextKey(const std::string& line) {
     const std::size_t spacePos = line.find_last_of(' ');
     if (spacePos != std::string::npos) {

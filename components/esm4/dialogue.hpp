@@ -29,10 +29,8 @@
 */
 #pragma once
 
-namespace ESM4
-{
-enum DialType
-{
+namespace ESM4 {
+enum DialType {
     DTYP_Topic = 0,
     DTYP_Conversation = 1,
     DTYP_Combat = 2,

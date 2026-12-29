@@ -14,10 +14,8 @@
 #include "scenepasses.hpp"
 #include "skinpass.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The rows both halves are built from, made before either: `makeInstanceRecords` fills a
 /// vector, and a member is initialised from a value.
 RowVector<InstanceRecord, PlacementIndex> recordsOf(const SceneDesc& scene) {

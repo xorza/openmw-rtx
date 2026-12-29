@@ -7,10 +7,8 @@
 
 #include <components/misc/windows.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 HANDLE handleOf(std::intptr_t hold) {
     // A handle is held as the integer `UniqueHold` keeps; this turns it back.
     return hold < 0 ? nullptr : reinterpret_cast<HANDLE>(hold);

@@ -12,21 +12,17 @@
 #include <components/esm3/loadarmo.hpp>
 #include <components/sceneutil/visitor.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Skeleton;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 /// Handles loading an npc or creature
-class Actor : public QObject
-{
+class Actor : public QObject {
     Q_OBJECT
 public:
     /// Creates an actor.

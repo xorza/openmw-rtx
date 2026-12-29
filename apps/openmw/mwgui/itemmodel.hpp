@@ -6,32 +6,21 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemModel;
 
 /// @brief A single item stack managed by an item model
-struct ItemStack
-{
+struct ItemStack {
     ItemStack(const MWWorld::Ptr& base, ItemModel* creator, std::size_t count);
     ItemStack();
     ///< like operator==, only without checking mType
 
-    enum Type
-    {
-        Type_Barter,
-        Type_Equipped,
-        Type_Normal
-    };
+    enum Type { Type_Barter, Type_Equipped, Type_Normal };
 
     Type mType;
 
-    enum Flags
-    {
-        Flag_Enchanted = (1 << 0),
-        Flag_Bound = (1 << 1)
-    };
+    enum Flags { Flag_Enchanted = (1 << 0), Flag_Bound = (1 << 1) };
 
     std::int32_t mFlags;
 
@@ -43,8 +32,7 @@ struct ItemStack
 bool operator==(const ItemStack& left, const ItemStack& right);
 
 /// @brief The base class that all item models should derive from.
-class ItemModel
-{
+class ItemModel {
 public:
     ItemModel(const ItemModel&) = delete;
     ItemModel& operator=(const ItemModel&) = delete;
@@ -96,8 +84,7 @@ private:
 
 /// @brief A proxy item model can be used to filter or rearrange items from a source model (or even add new items to
 /// it). The neat thing is that this does not actually alter the source model.
-class ProxyItemModel : public ItemModel
-{
+class ProxyItemModel : public ItemModel {
 public:
     ProxyItemModel() = default;
     ~ProxyItemModel() override = default;

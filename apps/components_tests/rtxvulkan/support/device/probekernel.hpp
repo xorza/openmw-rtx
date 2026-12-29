@@ -15,11 +15,9 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// One storage buffer a probe kernel binds, at `mBinding`.
-struct ProbeBuffer
-{
+struct ProbeBuffer {
     std::uint32_t mBinding;
     const Buffer* mBuffer;
 };

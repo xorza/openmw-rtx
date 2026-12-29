@@ -11,8 +11,7 @@
 
 #include "mainwizard.hpp"
 
-namespace
-{
+namespace {
 std::int32_t runWizard(std::int32_t argc, char* argv[]) {
     boost::program_options::variables_map variables;
     boost::program_options::options_description description;

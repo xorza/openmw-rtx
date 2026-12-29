@@ -11,8 +11,7 @@
 
 #include <components/crashcatcher/crashimagelinux.hpp>
 
-namespace
-{
+namespace {
 using Outcome = Crash::ProcessStat::Outcome;
 
 /// A `stat`'s fields from the fifth to the twenty-second, `starttime`, as the kernel writes them.

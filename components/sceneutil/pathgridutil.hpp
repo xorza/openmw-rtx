@@ -5,13 +5,11 @@
 #include <osg/Geometry>
 #include <osg/ref_ptr>
 
-namespace ESM
-{
+namespace ESM {
 struct Pathgrid;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 constexpr float DiamondHalfHeight = 40.f;
 constexpr float DiamondHalfWidth = 16.f;
 

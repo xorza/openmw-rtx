@@ -4,8 +4,7 @@
 
 /// The colour arithmetic the look is derived with: WCAG's contrast, Qt's blend, and a lift at a
 /// colour's own hue. Every colour is 8-bit sRGB, as `QRgb` holds it.
-namespace Graphite
-{
+namespace Graphite {
 /// WCAG's relative luminance of `colour`'s decoded channels; its alpha does not count
 /// (<https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum>).
 double luminance(QRgb colour);

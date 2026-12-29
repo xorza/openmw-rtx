@@ -5,8 +5,7 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 const std::string& getActorSkeleton(bool firstPerson, bool isFemale, bool isBeast, bool isWerewolf) {
     if (!firstPerson) {
         if (isWerewolf) {

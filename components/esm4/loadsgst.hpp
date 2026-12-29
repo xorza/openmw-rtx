@@ -39,15 +39,12 @@
 
 #include "effect.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct SigilStone
-{
-    struct Data
-    {
+struct SigilStone {
+    struct Data {
         std::uint8_t uses;
         std::uint32_t value; // gold
         float weight;

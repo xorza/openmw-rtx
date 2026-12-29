@@ -8,24 +8,20 @@
 
 #include "animation.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Npc;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
     const MWWorld::ESMStore& store
 );
 
-class ESM4NpcAnimation : public Animation
-{
+class ESM4NpcAnimation : public Animation {
 public:
     ESM4NpcAnimation(
         const MWWorld::Ptr& ptr,

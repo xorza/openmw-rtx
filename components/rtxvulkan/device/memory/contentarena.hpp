@@ -16,14 +16,12 @@
 #include "devicemakers.hpp"
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The device memory content stands in** (`docs/architecture.md`, "Device memory"): blocks of the memory types
 /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
 /// stands where. The arena maps a block to its memory and decides nothing; what its blocks come to is the
 /// allocator's count of content (`MemoryBudget::contentCap`).
-class ContentArena
-{
+class ContentArena {
 public:
     /// Reads the memory type an image of a texture and a structure's buffer stand in, which each is the lowest of
     /// video memory alone that the device places such a resource in.
@@ -62,8 +60,7 @@ public:
 private:
     /// One block that arrived: its memory, and where its arena stands structures, a buffer over all of it, made as
     /// the block arrives and let go of as it goes back.
-    struct Block
-    {
+    struct Block {
         DeviceMemory mMemory;
         Owned<VkBuffer, vkDestroyBuffer> mBuffer;
     };

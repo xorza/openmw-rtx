@@ -37,17 +37,14 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct BodyPartData
-{
+struct BodyPartData {
 #pragma pack(push, 1)
 
-    struct BPND
-    {
+    struct BPND {
         float damageMult;
 
         // Severable
@@ -101,8 +98,7 @@ struct BodyPartData
 
 #pragma pack(pop)
 
-    struct BodyPart
-    {
+    struct BodyPart {
         std::string mPartName;
         std::string mNodeName;
         std::string mVATSTarget;

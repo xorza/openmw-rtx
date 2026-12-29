@@ -8,12 +8,10 @@
 #include <MyGUI_OverlappedLayer.h>
 #include <glm/vec2.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 // this wrapper is necessary, because the MyGUI LayerManager
 // stores layers in a vector and their indices could change
-class Layer
-{
+class Layer {
 public:
     explicit Layer(std::size_t index)
         : mName(at(index)->getName())
@@ -27,8 +25,7 @@ public:
         return glm::vec2(static_cast<float>(size.width), static_cast<float>(size.height));
     }
 
-    struct Options
-    {
+    struct Options {
         bool mInteractive;
     };
 

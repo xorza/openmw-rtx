@@ -9,13 +9,10 @@
 
 #include <components/esm3/loadinfo.hpp>
 
-namespace CSMWorld
-{
-class ConstInfoSelectWrapper
-{
+namespace CSMWorld {
+class ConstInfoSelectWrapper {
 public:
-    enum ComparisonType
-    {
+    enum ComparisonType {
         Comparison_Boolean,
         Comparison_Integer,
         Comparison_Numeric,
@@ -79,8 +76,7 @@ private:
 };
 
 // Wrapper for DialogueCondition that can modify the wrapped select struct
-class InfoSelectWrapper : public ConstInfoSelectWrapper
-{
+class InfoSelectWrapper : public ConstInfoSelectWrapper {
 public:
     explicit InfoSelectWrapper(ESM::DialogueCondition& select);
 

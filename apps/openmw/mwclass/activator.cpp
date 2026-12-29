@@ -26,8 +26,7 @@
 
 #include "classmodel.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Activator::Activator()
     : MWWorld::RegisteredClass<Activator>(ESM::Activator::sRecordId) {}
 

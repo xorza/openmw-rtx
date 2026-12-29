@@ -24,10 +24,8 @@
 
 #include "ffmpegdecoder.hpp"
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 constexpr VFS::Path::NormalizedView soundDir("sound");
 constexpr VFS::Path::ExtensionView mp3("mp3");
 constexpr VFS::Path::ExtensionView ogg("ogg");
@@ -79,8 +77,7 @@ VFS::Path::Normalized getESM4SoundPath(std::string_view fileOrFolder) {
     return variations[Misc::Rng::rollDice(variations.size())];
 }
 
-struct AudioParams
-{
+struct AudioParams {
     float mAudioDefaultMinDistance;
     float mAudioDefaultMaxDistance;
     float mAudioMinDistanceMult;

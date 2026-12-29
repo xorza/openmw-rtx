@@ -22,8 +22,7 @@
 #include "terraindrawable.hpp"
 #include "viewdata.hpp"
 
-namespace
-{
+namespace {
 std::uint32_t Log2(std::uint32_t n) {
     std::uint32_t targetlevel = 0;
     while (n >>= 1) {
@@ -33,13 +32,10 @@ std::uint32_t Log2(std::uint32_t n) {
 }
 } // namespace
 
-namespace Terrain
-{
+namespace Terrain {
 
-namespace
-{
-class DefaultLodCallback : public LodCallback
-{
+namespace {
+class DefaultLodCallback : public LodCallback {
 public:
     DefaultLodCallback(
         float factor,
@@ -104,8 +100,7 @@ private:
 };
 } // namespace
 
-class RootNode : public QuadTreeNode
-{
+class RootNode : public QuadTreeNode {
 public:
     RootNode(float size, const osg::Vec2f& center)
         : QuadTreeNode(nullptr, Root, size, center) {}
@@ -125,10 +120,8 @@ private:
     QuadTreeWorld* mWorld = nullptr;
 };
 
-namespace
-{
-class QuadTreeBuilder
-{
+namespace {
+class QuadTreeBuilder {
 public:
     QuadTreeBuilder(Terrain::Storage* storage, float minSize, ESM::RefId worldspace)
         : mStorage(storage)
@@ -256,8 +249,7 @@ private:
 };
 } // namespace
 
-class DebugChunkManager : public QuadTreeWorld::ChunkManager
-{
+class DebugChunkManager : public QuadTreeWorld::ChunkManager {
 public:
     DebugChunkManager(
         Resource::SceneManager* sceneManager,
@@ -350,8 +342,7 @@ QuadTreeWorld::QuadTreeWorld(
 
 QuadTreeWorld::~QuadTreeWorld() = default;
 
-namespace
-{
+namespace {
 /// get the level of vertex detail to render this node at, expressed relative to the native resolution of the
 /// vertex data set, NOT relative to mMinSize as is the case with node LODs.
 std::uint32_t getVertexLod(QuadTreeNode* node, std::int32_t vertexLodMod) {
@@ -456,8 +447,7 @@ void QuadTreeWorld::loadRenderingNode(
     }
 }
 
-namespace
-{
+namespace {
 osg::ref_ptr<osg::StateSet> makeStateSet() {
     osg::ref_ptr<osg::StateSet> stateSet = new osg::StateSet;
     stateSet->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);

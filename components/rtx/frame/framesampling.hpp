@@ -7,8 +7,7 @@
 #include "reconstruction.hpp"
 #include "renderprofile.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct FrameOptions;
 struct InstanceCounts;
 
@@ -18,8 +17,7 @@ struct InstanceCounts;
 /// **The step is taken in doubles, by who holds the two blocks and their origins**
 /// (`FrameDescriber::reprojectingFrom`): the blocks' own eyes may stand about two origins, and the same
 /// difference taken on the device, between two points and not two eyes, would be rounding.
-struct FrameBefore
-{
+struct FrameBefore {
     const Shaders::VisibilityConstants& mBlock;
     osg::Vec3f mEyeMotion;
 };

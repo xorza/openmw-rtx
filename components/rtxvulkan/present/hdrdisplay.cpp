@@ -9,10 +9,8 @@
 
 #include <components/rtx/shaders/colour.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What scRGB's one is, by its definition (IEC 61966-2-2): the unit SDL gives the desktop's white in.
 constexpr float sScRgbWhiteNits = 80.0f;
 

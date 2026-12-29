@@ -11,8 +11,7 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
 
-namespace CSMTools
-{
+namespace CSMTools {
 void effectListCheck(
     const std::vector<ESM::IndexedENAMstruct>& list,
     CSMDoc::Messages& messages,

@@ -1,12 +1,10 @@
 #pragma once
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 MWWorld::Ptr getPlayer();
 bool isPlayerInCombat();
 bool canActorMoveByZAxis(const MWWorld::Ptr& actor);

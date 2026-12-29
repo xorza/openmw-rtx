@@ -5,15 +5,13 @@
 
 #include <SDL3/SDL_video.h>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// The display `[Video] screen` names: SDL3 names a display by an ID, and the setting keeps the
 /// display's place in SDL's list. The primary display where the list has no such place, since a
 /// display unplugged since the setting was written is no reason not to start.
 SDL_DisplayID displayAt(std::int32_t index);
 
-struct DisplayResolution
-{
+struct DisplayResolution {
     std::int32_t mWidth = 0;
     std::int32_t mHeight = 0;
 };

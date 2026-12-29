@@ -27,8 +27,7 @@
 #include "object.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
+namespace {
 template <class Cell>
 bool hasWeather(const Cell& cell, bool requireExterior) {
     if (requireExterior && !cell.mStore->isQuasiExterior() && !cell.mStore->isExterior()) {
@@ -68,8 +67,7 @@ auto overloadWeatherGetter(WeatherGetter<T> getter) {
 }
 
 template <class T>
-struct BaseTimeOfDayInterpolator
-{
+struct BaseTimeOfDayInterpolator {
     using Interpolator = Sky::TimeOfDayInterpolator<T>;
     using Getter = Interpolator(MWWorld::Weather::*);
 
@@ -81,8 +79,7 @@ struct BaseTimeOfDayInterpolator
     Interpolator& find() { return mWeather.find().*mGetter; }
 };
 
-struct ThunderSoundIds
-{
+struct ThunderSoundIds {
     MWLua::MutableRecord<MWWorld::Weather> mWeather;
 
     const std::array<ESM::RefId, 4>& find() const { return mWeather.find().mThunderSoundID; }
@@ -175,41 +172,27 @@ void setThunderFromTable(MWWorld::Weather& weather, const sol::object& value) {
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<Sky::TimeOfDayInterpolator<float>> : std::false_type
-{
-};
+struct is_automagical<Sky::TimeOfDayInterpolator<float>> : std::false_type {};
 
 template <>
-struct is_automagical<Sky::TimeOfDayInterpolator<osg::Vec4f>> : std::false_type
-{
-};
+struct is_automagical<Sky::TimeOfDayInterpolator<osg::Vec4f>> : std::false_type {};
 
 template <>
-struct is_automagical<MWWorld::WeatherStore> : std::false_type
-{
-};
+struct is_automagical<MWWorld::WeatherStore> : std::false_type {};
 
 template <class T>
-struct is_automagical<BaseTimeOfDayInterpolator<T>> : std::false_type
-{
-};
+struct is_automagical<BaseTimeOfDayInterpolator<T>> : std::false_type {};
 
 template <>
-struct is_automagical<ThunderSoundIds> : std::false_type
-{
-};
+struct is_automagical<ThunderSoundIds> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace Types
-{
+namespace MWLua {
+namespace Types {
 template <class T>
-struct RecordType<BaseTimeOfDayInterpolator<T>>
-{
+struct RecordType<BaseTimeOfDayInterpolator<T>> {
     using Record = Sky::TimeOfDayInterpolator<T>;
     constexpr static bool isMutable = true;
 
@@ -219,8 +202,7 @@ struct RecordType<BaseTimeOfDayInterpolator<T>>
 };
 } // namespace Types
 
-namespace
-{
+namespace {
 template <class T>
 void createFloatInterpolator(sol::state_view lua, std::string_view name) {
     using Misc::FiniteFloat;

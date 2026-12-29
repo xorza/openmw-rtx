@@ -17,13 +17,11 @@
 
 struct SDL_Window;
 
-namespace Rtx
-{
+namespace Rtx {
 /// How much of the graphics API's own checking a run loads. One level and not three switches,
 /// because each finer check needs the one under it and the two finer ones are never loaded
 /// together: what each costs and why is the backend's to say.
-enum class ValidationLevel
-{
+enum class ValidationLevel {
     Off,
 
     /// The API's core checks.
@@ -54,8 +52,7 @@ inline constexpr bool sValidationByDefault = OPENMW_RTX_VALIDATION_BY_DEFAULT;
 /// Whether the validation holds each pipeline against its shaders as the pipeline is made: the code itself, and
 /// what it reads against what the pipeline hands it. A check of the shaders and of how a pipeline is described,
 /// so the same for every process that makes the same pipelines, and one of them is enough to run it.
-enum class ShaderValidation
-{
+enum class ShaderValidation {
     Checked,
 
     /// Left to another run that makes the same pipelines, which whoever asks for this names.
@@ -64,8 +61,7 @@ enum class ShaderValidation
 
 /// Developer instrumentation. Nobody enables any of this in a run they care about the frame rate
 /// of, and a backend reads whichever of it its API offers.
-struct ValidationOptions
-{
+struct ValidationOptions {
     ValidationLevel mLevel = ValidationLevel::Off;
 
     /// Checked wherever validation runs, unless a caller says which other run checks its shaders.
@@ -97,8 +93,7 @@ struct ValidationOptions
 /// which layers watch, and how much video memory it may take. One record, held whole by the
 /// backend's options and by each host's run and assigned whole, so a knob of the run is declared
 /// once.
-struct RunProfile
-{
+struct RunProfile {
     /// Everything the run decided once about how the picture is made. The upscaling mode is
     /// fixed for the renderer's lifetime bar `Renderer::setUpscale`, and a build that has no
     /// upscaler refuses anything but `Off` at construction.
@@ -135,8 +130,7 @@ struct RunProfile
 
 /// What a renderer's frames report, chosen once as it is made: the three figures a report reads
 /// and nothing a player does ever reads, made together or not at all.
-enum class Reporting
-{
+enum class Reporting {
     /// None of them: the counts' atomics, the zones' timestamps and the digest's pass and buffers
     /// are never made.
     Played,
@@ -146,14 +140,12 @@ enum class Reporting
 };
 
 /// The host's folders a backend may look for a library in.
-struct HostFolders
-{
+struct HostFolders {
     std::filesystem::path mUserLocalData;
     std::filesystem::path mGame;
 };
 
-struct RendererOptions
-{
+struct RendererOptions {
     /// The compiled shaders of whichever backend this is, which outlive the renderer, and whether
     /// they count their stores that were not finite — `FrameResult::mNotFinite`. The game's
     /// do not, and nor do a measured run's, whose figures are of the game's kernels.

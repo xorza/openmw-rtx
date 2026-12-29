@@ -9,8 +9,7 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/variant.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace ESM;
 
@@ -76,9 +75,7 @@ TEST(ESMVariantTest, different_types_are_not_equal) {
     ASSERT_NE(Variant(std::int32_t{ 42 }), Variant(float{ 2.7f }));
 }
 
-struct ESMVariantWriteToOStreamTest : TestWithParam<std::tuple<Variant, std::string>>
-{
-};
+struct ESMVariantWriteToOStreamTest : TestWithParam<std::tuple<Variant, std::string>> {};
 
 TEST_P(ESMVariantWriteToOStreamTest, should_write) {
     const auto [variant, result] = GetParam();
@@ -101,9 +98,7 @@ INSTANTIATE_TEST_SUITE_P(
     )
 );
 
-struct ESMVariantGetTypeTest : Test
-{
-};
+struct ESMVariantGetTypeTest : Test {};
 
 TEST(ESMVariantGetTypeTest, default_constructed_should_return_none) {
     ASSERT_EQ(Variant().getType(), VT_None);
@@ -126,9 +121,7 @@ TEST(ESMVariantGetTypeTest, for_constructed_from_rvalue_string_should_return_str
     ASSERT_EQ(Variant(std::string{}).getType(), VT_String);
 }
 
-struct ESMVariantGetIntegerTest : Test
-{
-};
+struct ESMVariantGetIntegerTest : Test {};
 
 TEST(ESMVariantGetIntegerTest, for_default_constructed_should_throw_exception) {
     ASSERT_THROW(Variant().getInteger(), std::runtime_error);
@@ -370,8 +363,7 @@ TEST(ESMVariantSetStringTest, for_string_should_change_value) {
     ASSERT_EQ(variant.getString(), "bar");
 }
 
-struct WriteToESMTestCase
-{
+struct WriteToESMTestCase {
     Variant mVariant;
     Variant::Format mFormat;
     std::size_t mDataSize{};
@@ -403,9 +395,7 @@ void writeAndRead(const Variant& variant, const Variant::Format format, std::siz
     read(format, data, result);
 }
 
-struct ESMVariantToESMTest : TestWithParam<WriteToESMTestCase>
-{
-};
+struct ESMVariantToESMTest : TestWithParam<WriteToESMTestCase> {};
 
 TEST_P(ESMVariantToESMTest, deserialized_is_equal_to_serialized) {
     const auto& param = GetParam();
@@ -431,9 +421,7 @@ const std::array deserializedParams = {
 
 INSTANTIATE_TEST_SUITE_P(VariantAndData, ESMVariantToESMTest, ValuesIn(deserializedParams));
 
-struct ESMVariantWriteToESMFailTest : TestWithParam<WriteToESMTestCase>
-{
-};
+struct ESMVariantWriteToESMFailTest : TestWithParam<WriteToESMTestCase> {};
 
 TEST_P(ESMVariantWriteToESMFailTest, write_is_not_supported) {
     const auto& param = GetParam();

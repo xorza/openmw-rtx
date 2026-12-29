@@ -13,8 +13,7 @@
 #include "probetable.hpp"
 #include "slabcover.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Folds the reversed twin every sheet in the game is doubled with back into one triangle, and
 /// says what the shape was. Morrowind has no two-sided flag, so the content draws a card's
 /// back by modelling it: a second triangle over the same three positions, wound the other way.
@@ -39,8 +38,7 @@ namespace Rtx
 /// wherever the pipe does not reach, and dropping the pipe's back, whose wall across stands far
 /// past the pipe, shows the pipe's inside where the wall is seen
 /// (`docs/research/2026-12-15-pocket-walls-and-what-covers-them.md`).
-class ShapeFold
-{
+class ShapeFold {
 public:
     /// Drops the second of every reversed pair and then the later wall of every pocket,
     /// compacting `indices` in place, and says what the shape came to. A twin is matched by
@@ -57,8 +55,7 @@ private:
     /// One triangle's corners, rotated so the least comes first: the winding survives and where
     /// the file happened to start the triangle does not, which is what lets two spellings of one
     /// triangle compare equal.
-    struct Corners
-    {
+    struct Corners {
         osg::Vec3f mCorner[3];
 
         bool operator==(const Corners& other) const;
@@ -68,8 +65,7 @@ private:
         std::size_t hash() const;
     };
 
-    enum class Fate : std::uint8_t
-    {
+    enum class Fate : std::uint8_t {
         Alone,
         Kept,
         Dropped,
@@ -131,8 +127,7 @@ private:
     std::vector<std::uint8_t> mPocketDropped;
 
     /// `sheathed`'s answers by triangle, asked or not.
-    enum class Sheathed : std::uint8_t
-    {
+    enum class Sheathed : std::uint8_t {
         Unasked,
         Yes,
         No,

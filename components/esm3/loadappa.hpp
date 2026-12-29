@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -17,23 +16,15 @@ class ESMWriter;
  * Alchemist apparatus
  */
 
-struct Apparatus
-{
+struct Apparatus {
     constexpr static RecNameInts sRecordId = REC_APPA;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Apparatus"; }
 
-    enum AppaType
-    {
-        MortarPestle = 0,
-        Alembic = 1,
-        Calcinator = 2,
-        Retort = 3
-    };
+    enum AppaType { MortarPestle = 0, Alembic = 1, Calcinator = 2, Retort = 3 };
 
-    struct AADTstruct
-    {
+    struct AADTstruct {
         std::int32_t mType;
         float mQuality;
         float mWeight;

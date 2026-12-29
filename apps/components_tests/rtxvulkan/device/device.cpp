@@ -30,10 +30,8 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Nothing of its own — a name, because `TEST_F` takes one identifier and prints it as the
 /// suite these tests are reported under.
 using RtxDeviceTest = Testing::DeviceTest;

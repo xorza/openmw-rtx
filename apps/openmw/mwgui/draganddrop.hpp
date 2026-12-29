@@ -6,19 +6,16 @@
 #include "itemmodel.hpp"
 #include "itemwidget.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemView;
 class SortFilterItemModel;
 
-class DragAndDrop
-{
+class DragAndDrop {
 public:
     bool mIsOnDragAndDrop = false;
     ItemWidget* mDraggedWidget = nullptr;

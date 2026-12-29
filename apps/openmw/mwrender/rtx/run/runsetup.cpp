@@ -20,10 +20,8 @@
 #include "rtxbackend.hpp"
 #include "rtxsettings.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// Whether an environment variable is set to anything other than nothing or `0`.
 bool askedFor(const char* name) {
     const char* const value = std::getenv(name);

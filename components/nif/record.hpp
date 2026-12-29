@@ -26,14 +26,12 @@
 #include <cstdint>
 #include <string>
 
-namespace Nif
-{
+namespace Nif {
 
 class Reader;
 class NIFStream;
 
-enum RecordType
-{
+enum RecordType {
     RC_MISSING = 0,
     RC_AvoidNode,
     RC_bhkAabbPhantom,
@@ -321,8 +319,7 @@ enum RecordType
 };
 
 /// Base class for all records
-struct Record
-{
+struct Record {
     RecordType mRecordType{ RC_MISSING };
     std::string mRecordName;
     std::uint32_t mRecordIndex{ ~0u };

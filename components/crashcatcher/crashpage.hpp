@@ -10,8 +10,7 @@
 
 #include <components/platform/sharedmemory.hpp>
 
-namespace Crash
-{
+namespace Crash {
 /// How many bytes of a path the page holds, as UTF-8: the game's log, and the folder its
 /// packages go to. A longer path is not handed over, and the monitor then does without it.
 inline constexpr std::size_t sPathCapacity = 2048;
@@ -22,8 +21,7 @@ inline constexpr std::size_t sPathCapacity = 2048;
 inline constexpr std::chrono::seconds sLastResort{ 60 };
 
 /// What the monitor tells the game of itself, once, before Crashpad's handler runs.
-enum class MonitorAnswer : std::uint32_t
-{
+enum class MonitorAnswer : std::uint32_t {
     /// Nothing yet, as `SharedPage::create` leaves the page.
     Unanswered,
 
@@ -39,8 +37,7 @@ enum class MonitorAnswer : std::uint32_t
 
 /// What the game and its monitor share while both run, read and written through
 /// `std::atomic_ref`: plain words, so both sides map the same bytes.
-struct Heartbeat
-{
+struct Heartbeat {
     /// Frames the game has drawn. The monitor calls a hang what leaves it unchanged too long.
     alignas(std::atomic_ref<std::uint64_t>::required_alignment) std::uint64_t mFrames;
 
@@ -87,8 +84,7 @@ static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);
 
 /// The shared page, named after the game's process id, so the monitor finds it from the id
 /// it is started with. Move-only; unmapped as it goes.
-class SharedPage
-{
+class SharedPage {
 public:
     /// The game's side, made before the monitor starts. Null where the system refused.
     static SharedPage create(std::uint32_t process);

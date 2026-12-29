@@ -13,10 +13,8 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a frame with nothing upscaling is traced at, which is what it is shown at: the
 /// rule reads the extents under an upscaler alone, and the tests that raise one name
 /// their own.
@@ -87,8 +85,7 @@ TEST(RtxReconstructionTest, anUpscalerKeepsTheDenoiserAskedForAndAlwaysJitters) 
 /// upscaler under one that takes the noisy light, at every upscaling mode — `native` among
 /// them, which upscales nothing and still runs the upscaler.
 TEST(RtxReconstructionTest, theUpscalerFiltersTheLightWhereItTakesItNoisy) {
-    struct Cell
-    {
+    struct Cell {
         Upscale mMode;
         UpscalerInput mInput;
         bool mDenoise;
@@ -256,8 +253,7 @@ TEST(RtxReconstructionTest, theUpscalerDecidesTheLevelBiasAndARunTheNoiseSource)
 /// and (1920 / 1129)² × 8 = 23.14, so 23. The phases reach the frame through the
 /// reconstruction, and nothing upscaling has none.
 TEST(RtxReconstructionTest, theUpscalersExtentsAndPhasesAreFsrsArithmetic) {
-    struct Row
-    {
+    struct Row {
         Upscale mMode;
         std::uint32_t mWidth;
         std::uint32_t mHeight;

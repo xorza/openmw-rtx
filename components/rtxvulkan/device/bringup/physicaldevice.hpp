@@ -16,12 +16,10 @@
 #include "driverprofile.hpp"
 #include "requirements.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One device the loader listed, as selection found it: what stops this renderer running on it,
 /// empty where nothing does, and what a log names it by.
-struct SurveyedDevice
-{
+struct SurveyedDevice {
     std::string mName;
 
     /// Its kind, identifiers, Vulkan version, driver and video memory, as far as it answered.
@@ -44,15 +42,13 @@ std::string describeSurvey(std::span<const SurveyedDevice> devices, std::optiona
 /// decided from that. `select` asks the device and `profileOf` decides, so a test can judge a
 /// card nobody here owns. A device that lacks a required extension or feature is rejected
 /// with that name in the message. There is no lesser path.
-class PhysicalDevice
-{
+class PhysicalDevice {
 public:
     /// What this renderer will do on a device, worked out once from what the device says of
     /// itself. Every question about the card is asked here and nowhere else, because this fork
     /// targets cards nobody here owns: `profileOf` is a function of the device's own answers, so
     /// a test hands it an RTX 2060's heaps and asks what the renderer would do.
-    struct Profile
-    {
+    struct Profile {
         /// What stops this renderer running here, named, or empty where nothing does. Every other
         /// field means something only when this is empty.
         std::string mObstacle;

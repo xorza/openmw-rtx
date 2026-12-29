@@ -7,8 +7,7 @@
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 ScreenWait awaitOnScreen(Loading::Listener& listener, const ScreenWaitAsk& ask) {
     Rtx::JobProgress progress = ask.mAwait(std::chrono::milliseconds::zero());
     if (progress.isDone()) {

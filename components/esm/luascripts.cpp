@@ -46,8 +46,7 @@ std::string ESM::loadLuaBinaryData(ESMReader& esm) {
     return data;
 }
 
-namespace
-{
+namespace {
 bool readBool(ESM::ESMReader& esm) {
     char c = 0;
     esm.getT<char>(c);

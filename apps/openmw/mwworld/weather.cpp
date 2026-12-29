@@ -35,10 +35,8 @@
 #include "esmstore.hpp"
 #include "player.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 // linear interpolate between x and y based on factor.
 float lerp(float x, float y, float factor) {
     return x * (1 - factor) + y * factor;

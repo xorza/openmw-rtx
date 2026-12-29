@@ -5,8 +5,7 @@
 #include <format>
 #include <string>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::int32_t minuteOfDay(const float hour) {
     // In double, where a float times sixty is exact: rounded in float first, an hour a hair
     // under a half minute would round up to it and then to the minute after.

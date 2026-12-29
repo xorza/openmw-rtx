@@ -7,13 +7,11 @@
 
 #include <components/misc/strings/conversion.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 void Land::load(ESM::ESMReader& esm, bool& isDeleted) {
     ESM::Land::load(esm, isDeleted);
 }

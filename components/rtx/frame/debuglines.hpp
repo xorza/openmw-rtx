@@ -5,13 +5,11 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One vertex of a debug line or triangle: where, about the frame's origin (`SceneOrigin::about`) as the
 /// frame's own eye is, and what colour — with its alpha, display-referred, as the game's own debug drawers
 /// paint them.
-struct DebugVertex
-{
+struct DebugVertex {
     osg::Vec3f mPosition;
     osg::Vec4f mColour;
 };
@@ -20,8 +18,7 @@ struct DebugVertex
 /// the recast mesh, the collision shapes — as the lines and triangles a ray cannot meet, for a
 /// pass to draw over the picture. Spans the caller's own lists for the length of the call, and
 /// empty on every frame no mode is on, which is nearly every frame.
-struct DebugLines
-{
+struct DebugLines {
     std::span<const DebugVertex> mLines;
     std::span<const DebugVertex> mTriangles;
 

@@ -14,8 +14,7 @@
 
 #include "contentpreprocessor.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What one thread computes from the content and keeps: the passes and what they cost, and the
 /// facts of every file met. **One a thread, owned by what owns the thread's walks**, so a
 /// picture walked on the frame's thread counts into the world's figures and reads the world's
@@ -24,8 +23,7 @@ namespace Rtx
 /// **The two side by side, and neither holding the other**: the cache only finds a file's entry,
 /// and a fact is read here, by the preprocessor beside it. A cache that held its preprocessor
 /// could not be moved, and in an aggregate MSVC binds such a reference to the enclosing object.
-struct ThreadContent
-{
+struct ThreadContent {
     /// @param store the process's store, or null for none (`ContentCache`).
     explicit ThreadContent(ContentStore::Store* store = nullptr)
         : mPreprocessor(store) {}

@@ -6,8 +6,7 @@
 #include <list>
 #include <set>
 
-namespace
-{
+namespace {
 // See https://theory.stanford.edu/~amitp/GameProgramming/Heuristics.html
 //
 // One of the smallest cost in Seyda Neen is between points 77 & 78:
@@ -47,11 +46,9 @@ float costAStar(const ESM::Pathgrid::Point& a, const ESM::Pathgrid::Point& b) {
 constexpr std::size_t NoIndex = static_cast<std::size_t>(-1);
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
-class PathgridGraph::Builder
-{
+class PathgridGraph::Builder {
     std::vector<Node>& mGraph;
 
     // variables used to calculate connected components

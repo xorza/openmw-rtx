@@ -4,16 +4,13 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct INFO
-{
+struct INFO {
     ESM::RefId mInfo;
     std::string mActorRefId;
 

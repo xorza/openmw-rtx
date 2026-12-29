@@ -9,12 +9,10 @@
 #include <components/compiler/locals.hpp>
 #include <components/misc/algorithm.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 
-class ScriptContext : public Compiler::Context
-{
+class ScriptContext : public Compiler::Context {
     const Data& mData;
     mutable std::vector<ESM::RefId> mIds;
     mutable bool mIdsUpdated = false;

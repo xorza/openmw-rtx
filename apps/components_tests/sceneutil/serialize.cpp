@@ -15,8 +15,7 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/sceneutil/serialize.hpp>
 
-namespace
-{
+namespace {
 /// **A material's four colours survive the scene format both ways**: written by the serializers the tree registers
 /// and read back, each the colour it was and none another's.
 TEST(SceneUtilSerializeTest, aMaterialsColoursRoundTripEachToItself) {

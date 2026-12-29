@@ -6,8 +6,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm/refid.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 template <class Class>
 std::string_view getNameOrId(const MWWorld::ConstPtr& ptr) {
     const MWWorld::LiveCellRef<Class>* ref = ptr.get<Class>();

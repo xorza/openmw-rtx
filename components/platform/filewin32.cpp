@@ -16,10 +16,8 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/windows.hpp>
 
-namespace Platform::File
-{
-namespace
-{
+namespace Platform::File {
+namespace {
 auto getNativeHandle(Handle handle) {
     assert(handle != Handle::Invalid);
 

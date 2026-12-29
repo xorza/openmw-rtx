@@ -8,8 +8,7 @@
 
 #include "convert.hpp"
 
-namespace Misc
-{
+namespace Misc {
 // Slightly cheaper version for comparisons.
 // Caller needs to be careful for very short distances (i.e. less than 1)
 // or when accumuating the results i.e. (a + b)^2 != a^2 + b^2

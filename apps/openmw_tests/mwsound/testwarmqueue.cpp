@@ -12,10 +12,8 @@
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 constexpr VFS::Path::NormalizedView sEffect("sound/fx/a.wav");
 constexpr VFS::Path::NormalizedView sOtherEffect("sound/fx/b.wav");
 constexpr VFS::Path::NormalizedView sStreamed("sound/vo/a.wav");

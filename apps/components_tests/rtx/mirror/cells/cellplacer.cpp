@@ -37,10 +37,8 @@
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits);
 /// The lantern and the brazier of the cell three east, which the tests speak of: a reference is one cell's,
 /// numbered by its cell's column here.
@@ -199,8 +197,7 @@ TEST(RtxCellPlacerTest, aHeldCellsLampsStandByTheReachTheGridAndTheGamesWord) {
 
 /// What a ring adopts through where no walk stands behind it: one drawable answered with no row, as the
 /// walk answers one it refused, and every other with `mMesh`.
-class OneRefused final : public SceneAdopter
-{
+class OneRefused final : public SceneAdopter {
 public:
     OneRefused(SceneDesc& scene, const osg::Drawable& refused, const MeshIndex mesh)
         : mScene(scene)
@@ -256,8 +253,7 @@ TEST(RtxCellPlacerTest, aCellSaysBetweenWhichTwoRadiiItsSizeRulesAnswerStands) {
     EXPECT_EQ(cell.mShownAt, sInfinity) << "a cell that holds nothing searches for nothing";
     EXPECT_EQ(cell.mHiddenAt, -sInfinity);
 
-    struct Case
-    {
+    struct Case {
         std::size_t mShown;
         float mShownAt;
         float mHiddenAt;

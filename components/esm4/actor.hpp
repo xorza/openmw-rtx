@@ -33,8 +33,7 @@
 
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 #pragma pack(push, 1)
 
 struct AIData // NPC_, CREA
@@ -49,8 +48,7 @@ struct AIData // NPC_, CREA
     std::uint16_t unknown;
 };
 
-struct AttributeValues
-{
+struct AttributeValues {
     std::uint8_t strength;
     std::uint8_t intelligence;
     std::uint8_t willpower;
@@ -61,8 +59,7 @@ struct AttributeValues
     std::uint8_t luck;
 };
 
-struct ACBS_TES4
-{
+struct ACBS_TES4 {
     std::uint32_t flags;
     std::uint16_t baseSpell;
     std::uint16_t fatigue;
@@ -74,8 +71,7 @@ struct ACBS_TES4
     std::uint32_t padding2;
 };
 
-struct ACBS_FO3
-{
+struct ACBS_FO3 {
     std::uint32_t flags;
     std::uint16_t fatigue;
     std::uint16_t barterGold;
@@ -88,8 +84,7 @@ struct ACBS_FO3
     std::uint16_t templateFlags;
 };
 
-struct ACBS_TES5
-{
+struct ACBS_TES5 {
     std::uint32_t flags;
     std::uint16_t magickaOffset;
     std::uint16_t staminaOffset;
@@ -103,8 +98,7 @@ struct ACBS_TES5
     std::uint16_t bleedoutOverride;
 };
 
-struct ACBS_FO4
-{
+struct ACBS_FO4 {
     std::uint32_t flags;
     std::int16_t xpOffset;
     std::int16_t levelOrMult;
@@ -116,16 +110,14 @@ struct ACBS_FO4
     std::uint16_t padding;
 };
 
-union ActorBaseConfig
-{
+union ActorBaseConfig {
     ACBS_TES4 tes4;
     ACBS_FO3 fo3;
     ACBS_TES5 tes5;
     ACBS_FO4 fo4;
 };
 
-struct ActorFaction
-{
+struct ActorFaction {
     ESM::FormId32 faction;
     std::int8_t rank;
     std::uint8_t unknown1;

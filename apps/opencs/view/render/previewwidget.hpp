@@ -10,15 +10,12 @@ class QModelIndex;
 class QObject;
 class QWidget;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSVRender
-{
-class PreviewWidget : public SceneWidget
-{
+namespace CSVRender {
+class PreviewWidget : public SceneWidget {
     Q_OBJECT
 
     CSMWorld::Data& mData;

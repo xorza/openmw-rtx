@@ -8,10 +8,8 @@
 #include "padding.hpp"
 #include "widget.hpp"
 
-namespace LuaUi
-{
-class LuaTileRect : public MyGUI::TileRect
-{
+namespace LuaUi {
+class LuaTileRect : public MyGUI::TileRect {
     MYGUI_RTTI_DERIVED(LuaTileRect)
 
 public:
@@ -26,8 +24,7 @@ protected:
     Padding mPadding;
 };
 
-class LuaImage : public MyGUI::ImageBox, public WidgetExtension
-{
+class LuaImage : public MyGUI::ImageBox, public WidgetExtension {
     MYGUI_RTTI_DERIVED(LuaImage)
 
 protected:

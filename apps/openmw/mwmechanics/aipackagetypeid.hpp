@@ -1,10 +1,8 @@
 #pragma once
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// Enumerates the various AITypes available
-enum class AiPackageTypeId
-{
+enum class AiPackageTypeId {
     None = -1,
     Wander = 0,
     Travel = 1,

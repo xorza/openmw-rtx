@@ -7,17 +7,14 @@
 
 #include "windowbase.hpp"
 
-namespace MWBase
-{
+namespace MWBase {
 class WindowManager;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 struct JournalViewModel;
 
-struct JournalWindow : public BookWindowBase
-{
+struct JournalWindow : public BookWindowBase {
     JournalWindow();
 
     /// construct a new instance of the one JournalWindow implementation

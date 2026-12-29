@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct TerrainCategory : WithIndex
-{
+namespace Settings {
+struct TerrainCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mDistantTerrain{ mIndex, "Terrain", "distant terrain" };

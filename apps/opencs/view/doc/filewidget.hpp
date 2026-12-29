@@ -8,10 +8,8 @@
 class QLabel;
 class QLineEdit;
 
-namespace CSVDoc
-{
-class FileWidget : public QWidget
-{
+namespace CSVDoc {
+class FileWidget : public QWidget {
     Q_OBJECT
 
     bool mAddon = false;

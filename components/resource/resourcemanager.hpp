@@ -15,22 +15,18 @@
 #include "cachebudget.hpp"
 #include "objectcache.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace osg
-{
+namespace osg {
 class Stats;
 class State;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 
-class BaseResourceManager
-{
+class BaseResourceManager {
 public:
     virtual ~BaseResourceManager() = default;
     virtual void updateCache(double referenceTime) = 0;
@@ -47,8 +43,7 @@ public:
 /// @tparam Cache what keeps the values: upstream's `GenericObjectCache` by time, or the fork's
 ///         `BudgetedObjectCache` by a `CacheBudget`, for what is read from files.
 template <class KeyType, class ValueType, class Cache = GenericObjectCache<KeyType, ValueType>>
-class GenericResourceManager : public BaseResourceManager
-{
+class GenericResourceManager : public BaseResourceManager {
 public:
     using CacheType = Cache;
 
@@ -115,8 +110,7 @@ using BudgetedNodeResourceManager
     = GenericResourceManager<KeyType, osg::ref_ptr<osg::Node>, BudgetedObjectCache<KeyType, osg::ref_ptr<osg::Node>>>;
 
 template <class ValueType, class Cache = GenericObjectCache<std::string, ValueType>>
-class ResourceManager : public GenericResourceManager<std::string, ValueType, Cache>
-{
+class ResourceManager : public GenericResourceManager<std::string, ValueType, Cache> {
 public:
     using GenericResourceManager<std::string, ValueType, Cache>::GenericResourceManager;
 

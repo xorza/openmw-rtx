@@ -60,10 +60,8 @@
 #include "nameorid.hpp"
 #include "preloadmodels.hpp"
 
-namespace
-{
-struct NpcParts
-{
+namespace {
+struct NpcParts {
     const ESM::RefId mSwimLeft = ESM::RefId::stringRefId("Swim Left");
     const ESM::RefId mSwimRight = ESM::RefId::stringRefId("Swim Right");
     const ESM::RefId mFootWaterLeft = ESM::RefId::stringRefId("FootWaterLeft");
@@ -253,13 +251,11 @@ void autoCalculateSkills(
 }
 } // namespace
 
-namespace MWClass
-{
+namespace MWClass {
 Npc::Npc()
     : MWWorld::RegisteredClass<Npc, Actor>(ESM::NPC::sRecordId) {}
 
-class NpcCustomData : public MWWorld::TypedCustomData<NpcCustomData>
-{
+class NpcCustomData : public MWWorld::TypedCustomData<NpcCustomData> {
 public:
     MWMechanics::NpcStats mNpcStats;
     MWMechanics::Movement mMovement;

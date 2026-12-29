@@ -2,8 +2,7 @@
 
 #include "convertscri.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertSCPT(const SCPT& scpt, ESM::GlobalScript& out) {
     out.mId = ESM::RefId::stringRefId(scpt.mSCHD.mName.toString());

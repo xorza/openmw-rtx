@@ -3,8 +3,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionDoor::ActionDoor(const MWWorld::Ptr& object)
     : Action(false, object) {}
 

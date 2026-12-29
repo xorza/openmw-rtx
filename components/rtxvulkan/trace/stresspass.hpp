@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/stress.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -28,8 +27,7 @@ class GpuTimer;
 /// run ten times as long on RDNA. NVIDIA's `%globaltimer` counts nanoseconds; RDNA's `s_memrealtime` is the 100 MHz
 /// reference clock, which RADV states as a period of `1e6 / clock_crystal_freq` nanoseconds. Timing against the
 /// queue's timestamps instead read stalls of up to 2.6 ms around a loop on a card stepping its clock.
-class StressPass
-{
+class StressPass {
 public:
     /// @param milliseconds how long every frame's hold is to be.
     StressPass(const Device& device, double milliseconds);

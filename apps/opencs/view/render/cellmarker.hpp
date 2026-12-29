@@ -6,18 +6,15 @@
 
 #include "tagbase.hpp"
 
-namespace osg
-{
+namespace osg {
 class AutoTransform;
 class Group;
 } // namespace osg
 
-namespace CSVRender
-{
+namespace CSVRender {
 class CellMarker;
 
-class CellMarkerTag : public TagBase
-{
+class CellMarkerTag : public TagBase {
 private:
     CellMarker* mMarker;
 
@@ -28,8 +25,7 @@ public:
 };
 
 /// \brief Marker to display cell coordinates.
-class CellMarker
-{
+class CellMarker {
 private:
     osg::Group* mCellNode;
     osg::ref_ptr<osg::AutoTransform> mMarkerNode;

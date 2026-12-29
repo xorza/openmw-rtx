@@ -11,8 +11,7 @@
 
 #include <components/rtx/shaders/colour.h>
 
-namespace Rtx
-{
+namespace Rtx {
 DisplayCurve::DisplayCurve() {
     for (std::size_t at = 0; at < mLinear.size(); ++at) {
         mLinear[at] = Shaders::decodeSrgb(static_cast<float>(at) / 255.0f);

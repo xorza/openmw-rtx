@@ -6,14 +6,11 @@
 
 #include <MyGUI_RenderManager.h>
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
-namespace
-{
+namespace {
 /// @brief the ProxyRenderTarget allows to adjust the pixel scale and offset for a "source" render target.
-class ProxyRenderTarget : public MyGUI::IRenderTarget
-{
+class ProxyRenderTarget : public MyGUI::IRenderTarget {
 public:
     /// @param target The target to render to.
     /// @param viewSize The size of the underlying layer node to render.

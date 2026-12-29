@@ -10,27 +10,23 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Operation;
 class Document;
 struct Message;
 } // namespace CSMDoc
 
-namespace CSMTools
-{
+namespace CSMTools {
 class ReportModel;
 class Search;
 class SearchOperation;
 class MergeOperation;
 
-class Tools : public QObject
-{
+class Tools : public QObject {
     Q_OBJECT
 
     CSMDoc::Document& mDocument;

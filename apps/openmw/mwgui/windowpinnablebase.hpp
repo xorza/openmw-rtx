@@ -4,10 +4,8 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class WindowPinnableBase : public WindowBase
-{
+namespace MWGui {
+class WindowPinnableBase : public WindowBase {
 public:
     explicit WindowPinnableBase(const std::string& parLayout);
 

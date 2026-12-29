@@ -19,18 +19,15 @@
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/residency/texturefeed.hpp>
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Resource
-{
+namespace Resource {
 class MemoryArbiter;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The most of a `BufferPool` a request's texels take**, from its file's header alone: the larger of the chains
 /// any form of it is made in (`ChainForm::Bc7`, `ChainForm::Own`), from the first level asked, read from the store
 /// or made; and for a file whose own texels stand, what they are laid in where they are not uploaded as the file
@@ -52,8 +49,7 @@ std::size_t pooledBytesOf(const FeedRequest& request);
 ///
 /// **A completion given back is destroyed by a hand** (`giveBack`), as one forgotten is: a file's last hold let go
 /// of on the frame's thread was megabytes freed there.
-class TextureHands final : public TextureFeed
-{
+class TextureHands final : public TextureFeed {
 public:
     /// The most requests in flight: a hand-over's arrivals at the busiest cell.
     static constexpr std::size_t sInFlightMost = 64;
@@ -103,22 +99,17 @@ public:
 private:
     /// **What a job is at**: asked, holding the room it was admitted with; in a hand; or made, holding what it came
     /// to. One of the three, so none is made with nothing to show.
-    struct Queued
-    {
+    struct Queued {
         PoolCredit mCredit;
     };
 
-    struct InHand
-    {
-    };
+    struct InHand {};
 
-    struct Done
-    {
+    struct Done {
         FeedOutcome mOutcome;
     };
 
-    struct Job
-    {
+    struct Job {
         FeedRequest mRequest;
         bool mForgotten = false;
         std::variant<Queued, InHand, Done> mState;

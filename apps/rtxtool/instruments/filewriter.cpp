@@ -13,10 +13,8 @@
 
 #include "reportfile.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 Result<void, std::string> append(const std::filesystem::path& path, const std::string& text) {
     if (!Platform::AppendFile::open(path, Platform::AppendStart::Kept).write(text)) {
         return Err{ "could not add to " + Files::pathToUnicodeString(path) };

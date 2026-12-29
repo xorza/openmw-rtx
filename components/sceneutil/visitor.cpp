@@ -9,8 +9,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 bool FindByNameVisitor::checkGroup(osg::Group& group) {
     if (Misc::StringUtils::ciEqual(group.getName(), mNameToFind)) {
         mFoundNode = &group;

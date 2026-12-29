@@ -16,14 +16,12 @@
 #include "record.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 class IdTree;
 struct NestedTableWrapperBase;
 
-class TouchCommand : public QUndoCommand
-{
+class TouchCommand : public QUndoCommand {
 public:
     TouchCommand(IdTable& table, std::string id, QUndoCommand* parent = nullptr);
 
@@ -47,8 +45,7 @@ private:
 /// have indices that conflict with pre-existing LandTextures in the current
 /// plugin, the indices might have to be changed, both for the newly added
 /// LandRecord and within the Land record.
-class ImportLandTexturesCommand : public QUndoCommand
-{
+class ImportLandTexturesCommand : public QUndoCommand {
 public:
     ImportLandTexturesCommand(IdTable& landTable, IdTable& ltexTable, QUndoCommand* parent);
 
@@ -74,8 +71,7 @@ protected:
 /// \brief This command is used to fix LandTexture records and texture
 ///     indices after cloning a Land. See ImportLandTexturesCommand for
 ///     details.
-class CopyLandTexturesCommand : public ImportLandTexturesCommand
-{
+class CopyLandTexturesCommand : public ImportLandTexturesCommand {
 public:
     CopyLandTexturesCommand(
         IdTable& landTable,
@@ -100,8 +96,7 @@ private:
 /// \brief This command brings a land record into the current plugin, adding
 ///     LandTexture records and modifying texture indices as needed.
 /// \note See ImportLandTextures for more details.
-class TouchLandCommand : public ImportLandTexturesCommand
-{
+class TouchLandCommand : public ImportLandTexturesCommand {
 public:
     TouchLandCommand(IdTable& landTable, IdTable& ltexTable, std::string id, QUndoCommand* parent = nullptr);
 
@@ -118,8 +113,7 @@ private:
     bool mChanged = false;
 };
 
-class ModifyCommand : public QUndoCommand
-{
+class ModifyCommand : public QUndoCommand {
     QAbstractItemModel* mModel;
     QModelIndex mIndex;
     QVariant mNew;
@@ -142,8 +136,7 @@ public:
     void undo() override;
 };
 
-class CreateCommand : public QUndoCommand
-{
+class CreateCommand : public QUndoCommand {
     std::map<std::int32_t, QVariant> mValues;
     std::map<std::int32_t, std::pair<std::int32_t, QVariant>> mNestedValues;
     ///< Parameter order: a parent column, a nested column, a data.
@@ -172,8 +165,7 @@ public:
     void undo() override;
 };
 
-class CloneCommand : public CreateCommand
-{
+class CloneCommand : public CreateCommand {
     std::string mIdOrigin;
     std::vector<std::pair<std::int32_t, QVariant>> mOverrideValues;
 
@@ -193,8 +185,7 @@ public:
     void setOverrideValue(std::int32_t column, const QVariant& value);
 };
 
-class RevertCommand : public QUndoCommand
-{
+class RevertCommand : public QUndoCommand {
     IdTable& mModel;
     std::string mId;
     std::unique_ptr<RecordBase> mOld;
@@ -213,8 +204,7 @@ public:
     void undo() override;
 };
 
-class DeleteCommand : public QUndoCommand
-{
+class DeleteCommand : public QUndoCommand {
     IdTable& mModel;
     std::string mId;
     std::unique_ptr<RecordBase> mOld;
@@ -239,8 +229,7 @@ public:
     void undo() override;
 };
 
-class ReorderRowsCommand : public QUndoCommand
-{
+class ReorderRowsCommand : public QUndoCommand {
     IdTable& mModel;
     std::int32_t mBaseIndex;
     std::vector<std::int32_t> mNewOrder;
@@ -253,8 +242,7 @@ public:
     void undo() override;
 };
 
-class CreatePathgridCommand : public CreateCommand
-{
+class CreatePathgridCommand : public CreateCommand {
 public:
     CreatePathgridCommand(IdTable& model, const std::string& id, QUndoCommand* parent = nullptr);
 
@@ -266,8 +254,7 @@ public:
 /// \note The new value will be calculated in the first call to redo instead of the
 /// constructor to accommodate multiple coordinate-affecting commands being executed
 /// in a macro.
-class UpdateCellCommand : public QUndoCommand
-{
+class UpdateCellCommand : public QUndoCommand {
     IdTable& mModel;
     std::int32_t mRow;
     QModelIndex mIndex;
@@ -282,8 +269,7 @@ public:
     void undo() override;
 };
 
-class NestedTableStoring
-{
+class NestedTableStoring {
     NestedTableWrapperBase* mOld;
 
 public:
@@ -297,8 +283,7 @@ protected:
     const NestedTableWrapperBase& getOld() const;
 };
 
-class DeleteNestedCommand : public QUndoCommand, private NestedTableStoring
-{
+class DeleteNestedCommand : public QUndoCommand, private NestedTableStoring {
     IdTree& mModel;
 
     std::string mId;
@@ -324,8 +309,7 @@ public:
     void undo() override;
 };
 
-class AddNestedCommand : public QUndoCommand, private NestedTableStoring
-{
+class AddNestedCommand : public QUndoCommand, private NestedTableStoring {
     IdTree& mModel;
 
     std::string mId;

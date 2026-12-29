@@ -35,22 +35,19 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
 // FIXME: duplicate with Npc
-struct ColourRGB
-{
+struct ColourRGB {
     std::uint8_t red;
     std::uint8_t green;
     std::uint8_t blue;
     std::uint8_t custom; // alpha?
 };
 
-struct Colour
-{
+struct Colour {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

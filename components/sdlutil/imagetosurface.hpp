@@ -4,13 +4,11 @@
 
 struct SDL_Surface;
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 using SurfaceUniquePtr = std::unique_ptr<SDL_Surface, void (*)(SDL_Surface*)>;
 
 /// Convert an osg::Image to an SDL_Surface.

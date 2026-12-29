@@ -17,13 +17,10 @@
 #include "terraindrawable.hpp"
 #include "texturemanager.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
-namespace
-{
-struct UpdateTextureFilteringFunctor
-{
+namespace {
+struct UpdateTextureFilteringFunctor {
     explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
         : mSceneManager(sceneMgr) {}
 

@@ -9,8 +9,7 @@
 #include <components/contentstore/store.hpp>
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ImageDerivation::ImageDerivation(ContentStore::Store* const store, const std::size_t threads)
     : mStore(store)
     , mPreprocessors(threads) {}

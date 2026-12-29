@@ -2,14 +2,12 @@
 
 #include <cstdint>
 
-namespace
-{
+namespace {
 // Time per hour tick
 constexpr float kProgressStepDelay = 1.0f / 60.0f;
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 TimeAdvancer::TimeAdvancer()
     : mRemainingTime(kProgressStepDelay) {}
 

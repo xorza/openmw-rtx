@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct PreparedNavMeshData;
 
 constexpr char preparedNavMeshDataMagic[] = { 'p', 'n', 'a', 'v' };

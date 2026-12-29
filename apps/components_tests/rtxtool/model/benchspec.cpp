@@ -7,10 +7,8 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A span is frames or seconds, and which one it is decides how it is counted.
 TEST(RtxBenchSpecTest, aSpanIsFramesOrSecondsAndCountsInFramesEitherWay) {
     EXPECT_EQ(BenchSpan::frames(240).getFrames(sStepSeconds), 240u);

@@ -5,12 +5,10 @@
 #include <string_view>
 #include <utility>
 
-namespace Platform
-{
+namespace Platform {
 /// **Memory two processes map by one name**: made by one and opened by the other, over
 /// `sharedmemoryposix.cpp` and `sharedmemorywin32.cpp`. Move-only, and unmapped as it goes.
-class SharedMemory
-{
+class SharedMemory {
 public:
     /// `size` bytes of noughts under `name`, made over whatever an earlier process of this user
     /// left under it. Null where the system refused, or where another user holds the name: a

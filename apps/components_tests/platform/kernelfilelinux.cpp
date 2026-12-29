@@ -15,8 +15,7 @@
 
 #include <components/platform/kernelfilelinux.hpp>
 
-namespace
-{
+namespace {
 /// `text` as a descriptor reads it: the read end of a pipe whose write end is closed.
 std::int32_t descriptorOf(const std::string_view text) {
     std::int32_t ends[2];

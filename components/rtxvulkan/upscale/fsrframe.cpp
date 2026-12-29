@@ -33,8 +33,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame) {
     const bool reset = mFresh;
     mFresh = false;

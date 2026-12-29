@@ -9,13 +9,11 @@
 #include <apps/openmw/mwrender/offscreenview.hpp>
 #include <components/sceneutil/imageregion.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// The tiles asked for the map's overlay whose pictures have not come back off the device yet,
 /// in the order asked. A tile's picture comes back frames after it was traced, so a paint is
 /// kept until its copy is there (`TracedOverlay::finish`).
@@ -27,8 +25,7 @@ namespace MWRender
 /// does stop one is the overlay's own reset — a clear, a save read in — which drops every
 /// paint (`clear`), and a tile whose scene the game left before it was drawn, whose picture
 /// would be of the wrong world (`OffscreenView::isAbandoned`).
-class PendingPaints
-{
+class PendingPaints {
 public:
     /// Asks for `tile`'s copy and keeps the paint until it lands. The last word for a rectangle
     /// wins, so a cell crossed twice before its picture came back is painted once, from the
@@ -74,8 +71,7 @@ public:
     std::size_t size() const { return mPending.size(); }
 
 private:
-    struct Pending
-    {
+    struct Pending {
         SceneUtil::ImageRegion mDestination;
         std::shared_ptr<OffscreenView> mTile;
     };

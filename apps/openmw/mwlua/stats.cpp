@@ -25,8 +25,7 @@
 #include "objectvariant.hpp"
 #include "recordstore.hpp"
 
-namespace
-{
+namespace {
 using SelfObject = MWLua::SelfObject;
 using ObjectVariant = MWLua::ObjectVariant;
 using Index = const SelfObject::CachedStat::Index&;
@@ -62,8 +61,7 @@ sol::object getValue(
     return sol::make_object(context.mLua->unsafeState(), getter(obj.ptr()));
 }
 
-struct MutableMagicSchool
-{
+struct MutableMagicSchool {
     MWLua::MutableRecord<ESM::Skill> mSkill;
 
     ESM::MagicSchool& find() { return mSkill.find().mSchool.value(); }
@@ -71,8 +69,7 @@ struct MutableMagicSchool
     const ESM::MagicSchool& find() const { return mSkill.find().mSchool.value(); }
 };
 
-struct MutableSkillGain
-{
+struct MutableSkillGain {
     MWLua::MutableRecord<ESM::Skill> mSkill;
 
     std::array<float, 4>& find() { return mSkill.find().mData.mUseValue; }
@@ -81,19 +78,16 @@ struct MutableSkillGain
 };
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 template <>
-struct Types::RecordType<MutableMagicSchool>
-{
+struct Types::RecordType<MutableMagicSchool> {
     using Record = ESM::MagicSchool;
     constexpr static bool isMutable = true;
 
     static const Record& asRecord(const MutableMagicSchool& rec) { return rec.find(); }
 };
 
-namespace
-{
+namespace {
 void setCreatureValue(Index, std::string_view prop, const MWWorld::Ptr& ptr, const sol::object& value) {
     auto& stats = ptr.getClass().getCreatureStats(ptr);
     if (prop == "current") {
@@ -114,8 +108,7 @@ void setNpcValue(Index index, std::string_view prop, const MWWorld::Ptr& ptr, co
     }
 }
 
-class SkillIncreasesForAttributeStats
-{
+class SkillIncreasesForAttributeStats {
     ObjectVariant mObject;
 
 public:
@@ -149,8 +142,7 @@ public:
     }
 };
 
-class SkillIncreasesForSpecializationStats
-{
+class SkillIncreasesForSpecializationStats {
     ObjectVariant mObject;
 
 public:
@@ -186,8 +178,7 @@ public:
     }
 };
 
-class LevelStat
-{
+class LevelStat {
     ObjectVariant mObject;
 
     explicit LevelStat(ObjectVariant object)
@@ -245,8 +236,7 @@ public:
     }
 };
 
-class DynamicStat
-{
+class DynamicStat {
     ObjectVariant mObject;
     std::int32_t mIndex;
 
@@ -293,8 +283,7 @@ public:
     }
 };
 
-class AttributeStat
-{
+class AttributeStat {
     ObjectVariant mObject;
     ESM::RefId mId;
 
@@ -347,8 +336,7 @@ public:
     }
 };
 
-class SkillStat
-{
+class SkillStat {
     ObjectVariant mObject;
     ESM::RefId mId;
 
@@ -423,8 +411,7 @@ public:
     }
 };
 
-class AIStat
-{
+class AIStat {
     ObjectVariant mObject;
     MWMechanics::AiSetting mIndex;
 
@@ -479,8 +466,7 @@ public:
     }
 };
 
-class ReputationStat
-{
+class ReputationStat {
     ObjectVariant mObject;
 
     explicit ReputationStat(ObjectVariant object)
@@ -678,66 +664,42 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
 } // namespace
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::SkillIncreasesForAttributeStats> : std::false_type
-{
-};
+struct is_automagical<MWLua::SkillIncreasesForAttributeStats> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::SkillIncreasesForSpecializationStats> : std::false_type
-{
-};
+struct is_automagical<MWLua::SkillIncreasesForSpecializationStats> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::LevelStat> : std::false_type
-{
-};
+struct is_automagical<MWLua::LevelStat> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::DynamicStat> : std::false_type
-{
-};
+struct is_automagical<MWLua::DynamicStat> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::AttributeStat> : std::false_type
-{
-};
+struct is_automagical<MWLua::AttributeStat> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::SkillStat> : std::false_type
-{
-};
+struct is_automagical<MWLua::SkillStat> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Attribute> : std::false_type
-{
-};
+struct is_automagical<ESM::Attribute> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Skill> : std::false_type
-{
-};
+struct is_automagical<ESM::Skill> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::MagicSchool> : std::false_type
-{
-};
+struct is_automagical<ESM::MagicSchool> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::AIStat> : std::false_type
-{
-};
+struct is_automagical<MWLua::AIStat> : std::false_type {};
 
 template <>
-struct is_automagical<MutableMagicSchool> : std::false_type
-{
-};
+struct is_automagical<MutableMagicSchool> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 void addActorStatsBindings(sol::table& actor, const Context& context) {
     sol::state_view lua = context.sol();
     sol::table stats(lua, sol::create);

@@ -46,8 +46,7 @@
 #include "converter.hpp"
 #include "importercontext.hpp"
 
-namespace
-{
+namespace {
 void writeScreenshot(const ESM::Header& fileHeader, ESM::SavedGame& out) {
     if (fileHeader.mSCRS.size() != 128 * 128 * 4) {
         std::cerr << "Error: unexpected screenshot size " << std::endl;
@@ -90,27 +89,22 @@ void writeScreenshot(const ESM::Header& fileHeader, ESM::SavedGame& out) {
 }
 } // namespace
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 Importer::Importer(std::filesystem::path essfile, std::filesystem::path outfile, std::string encoding)
     : mEssFile(std::move(essfile))
     , mOutFile(std::move(outfile))
     , mEncoding(std::move(encoding)) {}
 
-namespace
-{
-struct File
-{
-    struct Subrecord
-    {
+namespace {
+struct File {
+    struct Subrecord {
         std::string mName;
         std::size_t mFileOffset{};
         std::vector<std::uint8_t> mData;
     };
 
-    struct Record
-    {
+    struct Record {
         std::string mName;
         std::size_t mFileOffset{};
         std::vector<Subrecord> mSubrecords;

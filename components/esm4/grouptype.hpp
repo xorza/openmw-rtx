@@ -29,11 +29,9 @@
 */
 #pragma once
 
-namespace ESM4
-{
+namespace ESM4 {
 // Based on http://www.uesp.net/wiki/Tes5Mod:Mod_File_Format#Groups
-enum GroupType
-{
+enum GroupType {
     Grp_RecordType = 0,
     Grp_WorldChild = 1,
     Grp_InteriorCell = 2,

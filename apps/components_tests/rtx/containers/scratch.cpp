@@ -11,12 +11,9 @@
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/containers/scratch.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct Reading : Lent
-{
+namespace Rtx {
+namespace {
+struct Reading : Lent {
     std::int32_t mValue = 0;
 
     void reuse() { reuseKeeping(*this); }

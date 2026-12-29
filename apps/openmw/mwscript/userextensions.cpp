@@ -8,30 +8,24 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
+namespace MWScript {
 /// Temporary script extensions.
 ///
 /// \attention Do not commit changes to this file to a git repository!
-namespace User
-{
-namespace
-{
-class OpUser1 : public Interpreter::Opcode0
-{
+namespace User {
+namespace {
+class OpUser1 : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.getContext().report("user1: not in use"); }
 };
 
-class OpUser2 : public Interpreter::Opcode0
-{
+class OpUser2 : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.getContext().report("user2: not in use"); }
 };
 
 template <class R>
-class OpUser3 : public Interpreter::Opcode0
-{
+class OpUser3 : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         //                    MWWorld::Ptr ptr = R()(runtime);
@@ -41,8 +35,7 @@ public:
 };
 
 template <class R>
-class OpUser4 : public Interpreter::Opcode0
-{
+class OpUser4 : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         //                    MWWorld::Ptr ptr = R()(runtime);

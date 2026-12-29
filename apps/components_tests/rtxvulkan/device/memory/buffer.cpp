@@ -24,10 +24,8 @@
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 // **The host reads the cached kind and AMD's uncached one**, which the buffer markers read after a hang,
 // and no other: the staging kind is write-combined, and the other two are video memory.
 static_assert(readsOnHost(BufferKind::ReadBack));
@@ -36,9 +34,7 @@ static_assert(!readsOnHost(BufferKind::Staging));
 static_assert(!readsOnHost(BufferKind::HostWritten));
 static_assert(!readsOnHost(BufferKind::DeviceLocal));
 
-struct RtxBufferTest : Testing::DeviceTest
-{
-};
+struct RtxBufferTest : Testing::DeviceTest {};
 
 /// A buffer the host can reach is mapped once and keeps the address for its life.
 ///
@@ -198,8 +194,7 @@ TEST_F(RtxBufferTest, aMovedBufferTakesItsMappingWithIt) {
 TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
     const Device& device = *mHarness.mDevice;
 
-    struct Step
-    {
+    struct Step {
         VkDeviceSize mAsked;
         VkDeviceSize mExact;
         VkDeviceSize mDoubled;
@@ -216,8 +211,7 @@ TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
         { 200, 200, 200, 200 },
     } };
 
-    struct Rule
-    {
+    struct Rule {
         GrowableBuffer::Growth mGrowth;
         VkDeviceSize Step::* mSize = nullptr;
     };

@@ -94,10 +94,8 @@
 #include "projectilemanager.hpp"
 #include "weather.hpp"
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 std::vector<std::pair<GlobalVariableName, ESM::Variant>> generateDefaultGlobals() {
     return {
         // vanilla Morrowind does not define dayspassed.
@@ -130,8 +128,7 @@ osg::Vec3f getActorVelocity(const MWPhysics::PhysicsSystem& physics, const Const
     return displacement / physics.getPhysicsDt();
 }
 
-struct GameContentLoader : public ContentLoader
-{
+struct GameContentLoader : public ContentLoader {
     void addLoader(std::string&& extension, ContentLoader& loader) { mLoaders.emplace(std::move(extension), &loader); }
 
     void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) override {
@@ -154,8 +151,7 @@ private:
     std::map<std::string, ContentLoader*> mLoaders;
 };
 
-struct OMWScriptsLoader : public ContentLoader
-{
+struct OMWScriptsLoader : public ContentLoader {
     ESMStore& mStore;
 
     explicit OMWScriptsLoader(ESMStore& store)
@@ -634,10 +630,8 @@ Ptr World::getPtr(const ESM::RefId& name, bool activeOnly) {
     throw std::runtime_error(error);
 }
 
-namespace
-{
-struct FindContainerVisitor
-{
+namespace {
+struct FindContainerVisitor {
     ConstPtr mContainedPtr;
     Ptr mResult;
 
@@ -1825,10 +1819,8 @@ const std::map<ESM::RefId, std::uint8_t>& World::getRegionWeatherChances(ESM::Re
     return mWeatherManager->getRegionChances(regionid);
 }
 
-namespace
-{
-struct GetDoorMarkerVisitor
-{
+namespace {
+struct GetDoorMarkerVisitor {
     std::vector<World::DoorMarker>& mOut;
 
     bool operator()(const MWWorld::Ptr& ptr) {
@@ -2451,10 +2443,8 @@ osg::Vec3f World::getStormDirection() const {
     return Weather::defaultDirection();
 }
 
-namespace
-{
-struct GetContainersOwnedByVisitor
-{
+namespace {
+struct GetContainersOwnedByVisitor {
     GetContainersOwnedByVisitor(const MWWorld::ConstPtr& owner, std::vector<MWWorld::Ptr>& out)
         : mOwner(owner)
         , mOut(out) {}
@@ -2536,8 +2526,7 @@ void World::enableActorCollision(const MWWorld::Ptr& actor, bool enable) {
     }
 }
 
-namespace
-{
+namespace {
 std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId) {
     for (const MWWorld::LiveCellRef<ESM4::Static>& stat4 : cellStore.getReadOnlyEsm4Statics().mList) {
         if (Misc::StringUtils::lowerCase(stat4.mBase->mEditorId) == editorId) {
@@ -3164,8 +3153,7 @@ MWWorld::ConstPtr World::getClosestMarkerFromExteriorPosition(const osg::Vec3f& 
     std::vector<Ptr> markers;
     mWorldModel.getExteriorPtrs(id, markers);
 
-    struct MarkerInfo
-    {
+    struct MarkerInfo {
         Ptr mPtr;
         std::int32_t mColumn, mRow; // Local coordinates in the valid marker grid
     };
@@ -3277,10 +3265,8 @@ void World::updateWeather(float duration, bool paused) {
     mWeatherManager->update(duration, paused, time, isExterior);
 }
 
-namespace
-{
-struct AddDetectedReferenceVisitor
-{
+namespace {
+struct AddDetectedReferenceVisitor {
     std::vector<Ptr>& mOut;
     Ptr mDetector;
     float mSquaredDist{};
@@ -3560,10 +3546,8 @@ void World::removeEffect(std::string_view effectId) {
     mRendering->removeEffect(effectId);
 }
 
-namespace
-{
-struct ResetActorsVisitor
-{
+namespace {
+struct ResetActorsVisitor {
     World& mWorld;
 
     bool operator()(const Ptr& ptr) {
@@ -3605,8 +3589,7 @@ osg::Vec3f World::aimToTarget(const ConstPtr& actor, const ConstPtr& target, boo
     return (targetPos - weaponPos);
 }
 
-namespace
-{
+namespace {
 void preload(MWWorld::Scene* scene, const ESMStore& store, const ESM::RefId& obj) {
     if (obj.empty()) {
         return;

@@ -6,22 +6,18 @@
 #include <string>
 #include <string_view>
 
-namespace ESM
-{
+namespace ESM {
 struct ControlsState;
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWInput
-{
-class ControlSwitch
-{
+namespace MWInput {
+class ControlSwitch {
 public:
     ControlSwitch();
 

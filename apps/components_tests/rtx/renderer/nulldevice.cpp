@@ -15,12 +15,9 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct NullDeviceFactory
-{
+namespace Rtx {
+namespace {
+struct NullDeviceFactory {
     static constexpr std::uint32_t sFramesMost = 4;
 
     /// A block arrives so many openings after it is asked (`NullDevice::answerBlocksAfter`), one unless a test
@@ -43,8 +40,7 @@ void standBlock(NullDevice& device) {
 }
 
 /// What a hand-over places: nothing, since the null device reads only the operations.
-struct EmptyScene
-{
+struct EmptyScene {
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities };
 };
@@ -197,8 +193,7 @@ TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch) {
 } // namespace
 
 // gtest names the suite in identifiers it builds, so it is instantiated in the suite's own namespace.
-namespace Testing
-{
+namespace Testing {
 INSTANTIATE_TYPED_TEST_SUITE_P(Null, ResidencyDeviceConformance, NullDeviceFactory);
 }
 } // namespace Rtx

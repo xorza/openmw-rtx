@@ -19,19 +19,16 @@
 #include "cameratrack.hpp"
 #include "skycrossing.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One exterior cell the content gives land, and the highest its ground stands.
-struct LandCell
-{
+struct LandCell {
     osg::Vec2i mCell;
     float mHighest = 0.0f;
 };
 
 /// One interior, as the tour reads it off the content: its name, the content file that first names it and how
 /// many references it holds.
-struct Room
-{
+struct Room {
     std::string mName;
     std::uint32_t mFile = 0;
     std::uint32_t mReferences = 0;
@@ -39,8 +36,7 @@ struct Room
 
 /// What the content that loaded holds, as a tour is planned from it: read once from the game's store
 /// (`readWorldMap`), so the route covers whatever a profile adds.
-struct WorldMap
-{
+struct WorldMap {
     std::vector<LandCell> mLand;
 
     /// The content files, in load order, which a room names by index.
@@ -60,8 +56,7 @@ struct WorldMap
 };
 
 /// What paces a tour: the command line's, each a default `tour --help` states.
-struct TourPacing
-{
+struct TourPacing {
     /// How long one frame stands for, which every length is counted in frames by.
     float mStep = sStepSeconds;
 
@@ -116,8 +111,7 @@ struct TourPacing
 };
 
 /// What a leg flies.
-enum class LegKind : std::uint8_t
-{
+enum class LegKind : std::uint8_t {
     /// A run of land along one row of the sweep.
     Land,
 
@@ -129,8 +123,7 @@ enum class LegKind : std::uint8_t
 };
 
 /// One leg of a tour: one stop, one flight.
-struct TourLeg
-{
+struct TourLeg {
     LegKind mKind = LegKind::Land;
 
     /// Where the leg's stop stands: the first cell it flies, or its room.
@@ -164,16 +157,14 @@ struct TourLeg
 };
 
 /// The rooms one content file gives a tour: how many it adds and how many are visited.
-struct FileVisits
-{
+struct FileVisits {
     std::uint32_t mFile = 0;
     std::uint32_t mRooms = 0;
     std::uint32_t mVisits = 0;
 };
 
 /// A content's tour, planned before a frame is flown.
-struct TourPlan
-{
+struct TourPlan {
     TourPacing mPacing;
     std::vector<TourLeg> mLegs{};
 

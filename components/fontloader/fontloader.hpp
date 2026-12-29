@@ -8,26 +8,22 @@
 #include <components/myguiplatform/myguidatamanager.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 class ResourceManualFont;
 class ResourceTrueTypeFont;
 } // namespace MyGUI
 
-namespace Gui
-{
+namespace Gui {
 /// What the TrueType fonts are rasterized for: how many frame pixels a unit of the interface
 /// takes, which a font is rasterized at rounded up to a whole multiple, the interface's view
 /// in its own units, which the journal's book layer is scaled into and its book font follows,
 /// and the size every font is set at.
-struct FontFit
-{
+struct FontFit {
     float mRaster = 1.0f;
     MyGUI::IntSize mView;
 
@@ -40,8 +36,7 @@ struct FontFit
 
 /// @brief loads Morrowind's .fnt/.tex fonts for use with MyGUI and OSG
 /// @note The FontLoader needs to remain in scope as long as you want to use the loaded fonts.
-class FontLoader
-{
+class FontLoader {
 public:
     /// @param data what a TrueType font's file is held in, for every rasterization after the
     /// load to read again (`MyGUIPlatform::DataManager::hold`).
@@ -70,14 +65,12 @@ public:
     static std::string_view getFontForFace(std::string_view face);
 
 private:
-    struct FontId
-    {
+    struct FontId {
         std::string_view mValue;
     };
 
     /// A TrueType font this made, and the resolution its file states, which a fit multiplies.
-    struct TrueTypeFace
-    {
+    struct TrueTypeFace {
         MyGUI::ResourceTrueTypeFont* mFont = nullptr;
         std::int32_t mResolution = 0;
 

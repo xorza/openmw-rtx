@@ -25,10 +25,8 @@
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t sSignature = 0x1234;
 
 /// The manifest's kind, as its file states it, and its digest's bytes at a file's end.
@@ -127,8 +125,7 @@ TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNa
 /// **Each path's stamp is asked of the source once**: three asks of one path and one of another
 /// ask the source twice, and each answer is the source's, the path's length plus forty.
 TEST(RtxKeptStampsTest, eachPathIsStampedOnce) {
-    struct Counted final : FileStamps
-    {
+    struct Counted final : FileStamps {
         std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
             ++mAsked;
             return FileStamp{ .mStamp = path.value().size() + 40 };
@@ -150,8 +147,7 @@ TEST(RtxKeptStampsTest, eachPathIsStampedOnce) {
 /// source that never answers alike twice, as a file written between the two asks. Each path is one stamp on
 /// both, asked of the source twice at the most, and nothing on both for the path no file stands at.
 TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
-    struct Moving final : FileStamps
-    {
+    struct Moving final : FileStamps {
         std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
             const std::uint64_t asked = mAsked.fetch_add(1, std::memory_order_relaxed);
             std::this_thread::yield();
@@ -261,8 +257,7 @@ TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
 }
 
 /// Every file stamped `mStamp`, which a test moves to say a file changed.
-struct FixedStamps final : FileStamps
-{
+struct FixedStamps final : FileStamps {
     std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
 
     std::uint64_t mStamp = 5;
@@ -316,8 +311,7 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
 /// digest it has replaces that entry; past the bound the least recently named goes, the earlier filed
 /// of two named the same day.
 TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
-    struct Install final : FileStamps
-    {
+    struct Install final : FileStamps {
         std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
 
         std::uint64_t mStamp = 0;

@@ -6,17 +6,14 @@
 
 #include "unarynode.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 
-class NotNode : public UnaryNode
-{
+class NotNode : public UnaryNode {
 public:
     explicit NotNode(std::shared_ptr<Node> child);
 

@@ -7,8 +7,7 @@
 #include <stdexcept>
 #include <variant>
 
-namespace RtxTool
-{
+namespace RtxTool {
 bool BenchSpan::empty() const {
     if (const Frames* const frames = std::get_if<Frames>(&mAsked)) {
         return frames->mCount == 0;

@@ -37,15 +37,12 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Apparatus
-{
-    struct Data
-    {
+struct Apparatus {
+    struct Data {
         std::uint8_t type; // 0 = Mortar and Pestle, 1 = Alembic, 2 = Calcinator, 3 = Retort
         std::uint32_t value; // gold
         float weight;

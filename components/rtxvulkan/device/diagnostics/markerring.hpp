@@ -4,13 +4,11 @@
 #include <cstdint>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a checkpoint on the queue names: the zone a timer opened and the frame it was opened for, so a device
 /// loss can say "frame 83, `tlas`". A value, which `MarkerRing` keeps a copy of: the queue names it by number
 /// and outlives whatever set it. `mName` is a zone's name, a literal.
-struct Checkpoint
-{
+struct Checkpoint {
     std::string_view mName;
     std::uint64_t mFrame = 0;
 
@@ -25,8 +23,7 @@ inline constexpr std::uint64_t sPictureCheckpoint = std::uint64_t{ 1 } << 63;
 /// number read back after a loss finds what it was set for and never what stands in a timer's storage since.
 /// `VK_AMD_buffer_marker` writes the number; NVIDIA's checkpoints carry it as their marker, which the driver
 /// hands back and never reads through.
-class MarkerRing
-{
+class MarkerRing {
 public:
     /// How many numbers name their checkpoint at once: every zone of every frame and picture in flight, many
     /// times over.

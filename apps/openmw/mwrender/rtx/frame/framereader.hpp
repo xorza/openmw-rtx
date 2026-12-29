@@ -7,30 +7,25 @@
 
 #include <components/rtx/renderer/frameimage.hpp>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 class RenderManager;
 class Texture;
 } // namespace MyGUIRtx
 
-namespace Rtx
-{
+namespace Rtx {
 class Renderer;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// What the ray tracer reads back of the frame it last traced: a picture at a size — a screenshot, a save's
 /// thumbnail — and the frame a loading screen holds up. A read drains the queue, which a stop or a loading
 /// screen may pay and a frame may not, and reads into a buffer of its own that goes with the read: a frame
 /// is read rarely, and a buffer kept for it held 33 MB at 4K for the whole session.
-class FrameReader
-{
+class FrameReader {
 public:
     /// The frame as `renderer` last traced it, as an image `width` by `height` — the frame's own size at
     /// nought — or null before anything was traced. Bottom row first, because every reader here takes

@@ -4,8 +4,7 @@
 
 #include <components/rtx/renderer/memoryprices.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What `device` charges for what content stands in (`MemoryPrices`): each texture as a file's

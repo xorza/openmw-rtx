@@ -14,12 +14,10 @@
  * Proxy model used to connect view in the dialogue into the nested columns of the main model.
  */
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTree;
 
-class NestedTableProxyModel : public QAbstractProxyModel
-{
+class NestedTableProxyModel : public QAbstractProxyModel {
     Q_OBJECT
 
     const std::int32_t mParentColumn;

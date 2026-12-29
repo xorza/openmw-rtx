@@ -33,19 +33,10 @@
 
 #include <components/files/binarystream.hpp>
 
-namespace Fg
-{
-enum class FileType
-{
-    Unknown,
-    Ctl,
-    Egm,
-    Egt,
-    Tri
-};
+namespace Fg {
+enum class FileType { Unknown, Ctl, Egm, Egt, Tri };
 
-class Stream : public Files::BinaryStream
-{
+class Stream : public Files::BinaryStream {
 public:
     using Files::BinaryStream::BinaryStream;
     using Files::BinaryStream::read;

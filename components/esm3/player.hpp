@@ -9,15 +9,13 @@
 #include "loadskil.hpp"
 #include "npcstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct Player
-{
+struct Player {
     NpcState mObject;
     RefId mCellId;
     float mLastKnownExteriorPosition[3]{};

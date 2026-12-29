@@ -17,15 +17,12 @@
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
 
-namespace MWScript
-{
-namespace
-{
+namespace MWScript {
+namespace {
 /// What makes a run's answer `Undecided`: the script asked for something only an active
 /// cell has. A `std::runtime_error`, the kind the interpreter answers an instruction nobody
 /// installed with, so one handler takes both and nothing else.
-struct Undecided : std::runtime_error
-{
+struct Undecided : std::runtime_error {
     Undecided()
         : std::runtime_error("the script asks what only an active cell has") {}
 };
@@ -33,8 +30,7 @@ struct Undecided : std::runtime_error
 /// What a script may ask whose answer only a frame of an active cell has: whether the
 /// reference was activated, whether the player changed cells, and whether a sound plays. A
 /// run answers each one way, and `VisibilityRun::run` tries every way the script asked for.
-enum class Event : std::uint32_t
-{
+enum class Event : std::uint32_t {
     Activated,
     CellChanged,
     SoundPlaying,
@@ -47,8 +43,7 @@ constexpr std::size_t sFramesTried = 16;
 
 /// The run's world: the reference's answer, its locals, and the globals it set, none of
 /// which reach the game.
-class RunContext final : public Interpreter::Context
-{
+class RunContext final : public Interpreter::Context {
 public:
     /// @param events one bit an `Event`: what each answers in this run.
     /// Starts `way` from every local at nought, nothing written, nothing named, and the
@@ -259,16 +254,14 @@ RunContext& contextOf(Interpreter::Runtime& runtime) {
 }
 
 template <bool Enabled>
-class OpSetEnabled final : public Interpreter::Opcode0
-{
+class OpSetEnabled final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { contextOf(runtime).setEnabled(Enabled); }
 };
 
 /// `Enable` or `Disable` of a reference by name, which is the one argument.
 template <bool Enabled>
-class OpSetNamed final : public Interpreter::Opcode0
-{
+class OpSetNamed final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId name = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -277,14 +270,12 @@ public:
     }
 };
 
-class OpGetDisabled final : public Interpreter::Opcode0
-{
+class OpGetDisabled final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.push(contextOf(runtime).isEnabled() ? 0 : 1); }
 };
 
-class OpGetJournalIndex final : public Interpreter::Opcode0
-{
+class OpGetJournalIndex final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const ESM::RefId quest = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -294,22 +285,19 @@ public:
 };
 
 /// `MenuMode`, which a run answers nought: `VisibilityRun` says why.
-class OpMenuClosed final : public Interpreter::Opcode0
-{
+class OpMenuClosed final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.push(0); }
 };
 
 template <Event Asked>
-class OpAsk final : public Interpreter::Opcode0
-{
+class OpAsk final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { runtime.push(contextOf(runtime).ask(Asked)); }
 };
 
 /// `GetSoundPlaying`, which names its sound first.
-class OpSoundPlaying final : public Interpreter::Opcode0
-{
+class OpSoundPlaying final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.pop();
@@ -321,8 +309,7 @@ public:
 /// sound, a global script stopped — and says nothing of whether the reference stands:
 /// only its `Arguments` are taken off the stack, as the game's own takes them.
 template <std::int32_t Arguments>
-class OpNothing final : public Interpreter::Opcode0
-{
+class OpNothing final : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         for (std::int32_t at = 0; at < Arguments; ++at) {

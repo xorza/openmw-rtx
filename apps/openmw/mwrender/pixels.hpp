@@ -7,13 +7,11 @@
 
 #include <components/sceneutil/imageregion.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// One texel of `image` at `u`, `v`, filtered the way a sampler set to `GL_LINEAR` and
 /// `GL_CLAMP_TO_EDGE` filters one, into `out` as four bytes. The world map is composited in
 /// main memory and has to look as it did when a camera composited it: four texels of a

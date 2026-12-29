@@ -6,10 +6,8 @@
 #include <QString>
 #include <QStringList>
 
-namespace Process
-{
-class ProcessInvoker : public QObject
-{
+namespace Process {
+class ProcessInvoker : public QObject {
     Q_OBJECT
 
 public:

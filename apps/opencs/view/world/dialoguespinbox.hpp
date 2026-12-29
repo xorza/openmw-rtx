@@ -3,10 +3,8 @@
 #include <QDoubleSpinBox>
 #include <QSpinBox>
 
-namespace CSVWorld
-{
-class DialogueSpinBox : public QSpinBox
-{
+namespace CSVWorld {
+class DialogueSpinBox : public QSpinBox {
     Q_OBJECT
 
 public:
@@ -18,8 +16,7 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
 };
 
-class DialogueDoubleSpinBox : public QDoubleSpinBox
-{
+class DialogueDoubleSpinBox : public QDoubleSpinBox {
     Q_OBJECT
 
 public:

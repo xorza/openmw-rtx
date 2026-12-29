@@ -7,18 +7,13 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Apparatus> : std::false_type
-{
-};
+struct is_automagical<ESM::Apparatus> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void validateApparatusType(std::int32_t value) {
     if (value < ESM::Apparatus::MortarPestle || value > ESM::Apparatus::Retort) {
         throw std::runtime_error("Invalid apparatus type");

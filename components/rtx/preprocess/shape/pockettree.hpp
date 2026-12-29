@@ -7,20 +7,17 @@
 #include <osg/BoundingBox>
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A tree over a shape's triangles, for the questions `ShapeFold` asks of a pocket: what a
 /// short ray leaving a triangle meets first among the triangles turned to face it, through the
 /// boxes, and the generalized winding number at a point, through the dipole each node stands
 /// for when it is far enough off (Barill, Dickson, Schmidt, Levin and Jacobson, "Fast Winding
 /// Numbers for Soups and Clouds", 2018); and which triangles stand near one, for `SlabCover` to
 /// ask whether they cover it. Built again for every shape, into buffers kept between them.
-class PocketTree
-{
+class PocketTree {
 public:
     /// What a ray met first: how far, infinity where nothing, and which triangle.
-    struct Facing
-    {
+    struct Facing {
         float mDistance;
         std::uint32_t mTriangle;
     };
@@ -49,8 +46,7 @@ public:
     void touching(const osg::BoundingBoxf& box, std::vector<std::uint32_t>& into);
 
 private:
-    struct Node
-    {
+    struct Node {
         osg::BoundingBoxf mBox;
 
         /// The node's triangles' centroid, weighted by area, and the farthest corner from it.

@@ -15,17 +15,14 @@ class btCollisionShape;
 class btCollisionWorld;
 class btConvexShape;
 
-namespace Resource
-{
+namespace Resource {
 struct BulletShape;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsTaskScheduler;
 
-class Actor final : public PtrHolder
-{
+class Actor final : public PtrHolder {
 public:
     Actor(
         const MWWorld::Ptr& ptr,

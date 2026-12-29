@@ -4,15 +4,12 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace MWClass
-{
-class Lockpick : public MWWorld::RegisteredClass<Lockpick>
-{
+namespace MWClass {
+class Lockpick : public MWWorld::RegisteredClass<Lockpick> {
     friend MWWorld::RegisteredClass<Lockpick>;
 
     Lockpick();

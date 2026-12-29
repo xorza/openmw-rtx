@@ -5,13 +5,11 @@
 #include <components/settings/parser.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Settings;
 
-struct SettingsFileParserTest : Test
-{
+struct SettingsFileParserTest : Test {
     SettingsFileParser mLoader;
     SettingsFileParser mSaver;
 

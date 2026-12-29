@@ -1,7 +1,6 @@
 #include "errormarker.hpp"
 
-namespace Resource
-{
+namespace Resource {
 const std::string_view ErrorMarker::sValue = R"osgt(
 #Ascii Scene
 #Version 162

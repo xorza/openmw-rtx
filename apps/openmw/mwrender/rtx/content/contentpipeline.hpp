@@ -12,20 +12,17 @@
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 class ResourceSystem;
 class SceneManager;
 } // namespace Resource
 
-namespace MWRender
-{
+namespace MWRender {
 class HeaderSources;
 class KeptSources;
 
@@ -35,8 +32,7 @@ class KeptSources;
 /// contract: each is made after what it asks and ended before it, and the managers that call the derivations
 /// from every loader's thread are handed them last and take them back first. Pinned, the managers and the
 /// hands' threads holding its parts by address.
-class ContentPipeline
-{
+class ContentPipeline {
 public:
     /// @param store where the content store stands (`RunSetup::mContentStore`), or nothing for none.
     /// @param threads how many threads derive and how many read texels at once.
@@ -67,8 +63,7 @@ public:
 
 private:
     /// Takes a derivation back from the manager it was handed to.
-    struct TakesDerivationBack
-    {
+    struct TakesDerivationBack {
         void operator()(Resource::ImageManager* images) const noexcept;
         void operator()(Resource::SceneManager* scene) const noexcept;
     };

@@ -7,15 +7,12 @@
 
 #include <components/rtxvulkan/shaders/shared/blockencode.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where each level of a chain's blocks stands in a buffer of them: level by level, each row by
 /// row, a level under a block taking one. What the block encoder writes and copies from
 /// (`Bc7EncodePass`).
-struct BlockChain
-{
-    struct Level
-    {
+struct BlockChain {
+    struct Level {
         VkDeviceSize mOffset = 0;
         std::uint32_t mWidth = 0;
         std::uint32_t mHeight = 0;

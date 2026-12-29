@@ -15,8 +15,7 @@
 
 #include "matrixtransform.hpp"
 
-namespace NifOsg
-{
+namespace NifOsg {
 
 ControllerFunction::ControllerFunction(const Nif::NiTimeController* ctrl)
     : mFrequency(ctrl->mFrequency)

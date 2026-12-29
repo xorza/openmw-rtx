@@ -1,8 +1,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace Platform
-{
+namespace Platform {
 // **The fixed widths are the keywords they replaced, on every target the tree builds for** (`AGENTS.md`,
 // "Fixed-width integers"): the rewrite changed no type, overload, format or ABI. A target where one differs stops
 // here, before a call resolves to another overload.

@@ -7,18 +7,15 @@
 
 #include "fontloader.hpp"
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class DataManager;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Gui
-{
+namespace Gui {
 /// **The interface's fonts and everything drawn with them, changed as one.** Rasterizing a font in place
 /// replaces its textures, and every text and book page has to take its font's texture again before the
 /// next frame draws (`docs/research/2026-10-31-mygui-font-lifetimes.md`); `fit` is the one call that
@@ -29,8 +26,7 @@ namespace Gui
 ///
 /// Made once MyGUI's factory manager exists and before a skin is loaded; destroyed after MyGUI shuts
 /// down, because every text and list leaves its registry as it is destroyed.
-class InterfaceFonts
-{
+class InterfaceFonts {
 public:
     /// @param exportFonts export the converted fonts (Images and XML with glyph metrics) to files?
     InterfaceFonts(

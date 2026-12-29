@@ -18,13 +18,11 @@
 
 #include "scenedigest.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct FrameResult;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Which digested column of a frame moved: every channel of the trace at its binding, the
 /// direct one holding the composed frame, and last the numbers the frame handed the
 /// reconstruction.
@@ -56,8 +54,7 @@ constexpr std::string_view tracedName(const std::size_t column) {
 /// The composed frame of a denoised run is not to the bit either, and not because of the tree: the
 /// card's own arithmetic under the wavelet is not (`docs/architecture.md`, the denoiser). A
 /// difference there alone is reported beside the verdict, and `shot` holds the picture to within a level.
-class FrameHashes
-{
+class FrameHashes {
 public:
     /// Reads what a previous run wrote, out of `file`. Throws `Rtx::InputError` where it cannot be read
     /// (`parse`).
@@ -75,8 +72,7 @@ public:
 
     /// Which row a picture landed on: the view and the frame the hashes file spells it as.
     /// The view is the row's own, and stands until the next `note`.
-    struct Pictured
-    {
+    struct Pictured {
         std::string_view mView;
         std::uint32_t mFrame = 0;
     };
@@ -103,8 +99,7 @@ public:
     std::size_t frameCount() const { return mFrames.size(); }
 
     /// What one view came to against `reference`.
-    struct ViewDifference
-    {
+    struct ViewDifference {
         std::string mView;
         std::uint32_t mFrames = 0;
 
@@ -175,8 +170,7 @@ public:
     std::optional<bool> probeMoved(std::string_view view, const Rtx::FrameDigest& probe) const;
 
 private:
-    struct Frame
-    {
+    struct Frame {
         std::string mView;
         std::uint32_t mFrame = 0;
 

@@ -8,8 +8,7 @@
 #include <system_error>
 #include <type_traits>
 
-namespace ESM
-{
+namespace ESM {
 constexpr std::string_view formIdRefIdPrefix = "FormId:";
 constexpr std::string_view generatedRefIdPrefix = "Generated:";
 constexpr std::string_view indexRefIdPrefix = "Index:";

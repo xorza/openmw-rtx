@@ -11,8 +11,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 const std::array<VkDescriptorSetLayoutBinding, Shaders::BLOCK_ENCODE_BINDINGS> sBlockEncodeBindings{
     VkDescriptorSetLayoutBinding{ Shaders::BLOCK_ENCODE_BIND_SOURCE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
         Shaders::BLOCK_ENCODE_MOST_LEVELS, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },

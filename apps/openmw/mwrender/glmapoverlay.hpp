@@ -9,26 +9,22 @@
 
 #include "mapoverlay.hpp"
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Group;
 class Image;
 class Texture2D;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class OSGTexture;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class GlRenderer;
 
 /// The world map's overlay as the rasterizer draws it: upstream's `GlobalMap` render-to-texture
@@ -37,8 +33,7 @@ class GlRenderer;
 /// the land alpha; a camera that has drawn is taken down between traversals, and where the
 /// paint is wanted in main memory too an image is attached to the camera and copied into the
 /// overlay image two frames later.
-class GlMapOverlay final : public MapOverlay
-{
+class GlMapOverlay final : public MapOverlay {
 public:
     /// @param root where the cameras hang: the renderer's traversal root, which upstream's
     ///        `GlobalMap` was handed as the local map's.
@@ -110,8 +105,7 @@ private:
 
     CameraVector mCamerasPendingRemoval;
 
-    struct ImageDest
-    {
+    struct ImageDest {
         osg::ref_ptr<osg::Image> mImage;
         std::int32_t mX = 0;
         std::int32_t mY = 0;

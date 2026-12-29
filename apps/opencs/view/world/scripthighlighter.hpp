@@ -15,29 +15,23 @@
 
 class QTextDocument;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 class Scanner;
 struct TokenLoc;
 } // namespace Compiler
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
-class ScriptHighlighter : public QSyntaxHighlighter, private Compiler::Parser
-{
+namespace CSVWorld {
+class ScriptHighlighter : public QSyntaxHighlighter, private Compiler::Parser {
 public:
-    enum Type
-    {
+    enum Type {
         Type_Int = 0,
         Type_Float = 1,
         Type_Name = 2,
@@ -48,12 +42,7 @@ public:
         Type_Id = 7
     };
 
-    enum Mode
-    {
-        Mode_General,
-        Mode_Console,
-        Mode_Dialogue
-    };
+    enum Mode { Mode_General, Mode_Console, Mode_Dialogue };
 
 private:
     Compiler::NullErrorHandler mErrorHandler;

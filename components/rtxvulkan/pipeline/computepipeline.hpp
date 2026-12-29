@@ -11,8 +11,7 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class ShaderCode;
 
@@ -22,16 +21,14 @@ class ShaderCode;
 /// (`RtxVisibilityKernelsTest`). Asked in full subgroups, so a workgroup of 32 is one
 /// subgroup, which a ballot relies on; its first side must then be a multiple of 32
 /// (`TRACE_WORKGROUP_LANES`).
-enum class SubgroupSize
-{
+enum class SubgroupSize {
     Driver,
     ThirtyTwo,
 };
 
 /// What a compute pipeline is made of. Nothing outlives the call but the layout, which the pipeline
 /// borrows for its own length.
-struct ComputePipelineSpec
-{
+struct ComputePipelineSpec {
     const PipelineLayout& mLayout;
 
     /// The compiled SPIR-V the build wrote, by its name among the device's shaders.
@@ -73,8 +70,7 @@ PipelineLayout computeLayout(
 
 /// A compute pipeline, pushed a `Constants`. `TracePipeline` is the same object for a launch.
 template <class Constants>
-class ComputePipeline : public TypedPipeline<Constants>
-{
+class ComputePipeline : public TypedPipeline<Constants> {
 public:
     ComputePipeline(const Device& device, const ShaderCode& code, const ComputePipelineSpec& spec)
         : TypedPipeline<Constants>(

@@ -19,8 +19,7 @@
 
 #include "surface.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A row of the device's material tables: the scene's materials from `Shaders::MATERIAL_ROW_FIRST` on, past the
 /// sentinel rows before them (`materialRecordOf`).
 using MaterialRecordIndex = RowIndex<struct MaterialRecordRows>;
@@ -31,8 +30,7 @@ constexpr MaterialRecordIndex materialRecordOf(const MaterialIndex material) {
 }
 
 /// What shading a hit takes, which is not a variation on one path but three different ones.
-enum class MaterialKind
-{
+enum class MaterialKind {
     /// One diffuse texture over a lit surface, which is nearly everything in the game.
     Surface,
 
@@ -46,8 +44,7 @@ enum class MaterialKind
 
 /// Which hits on a terrain chunk read its stack flattened into one texture, its composite, and
 /// not the stack itself.
-enum class GroundFlattening
-{
+enum class GroundFlattening {
     /// None: a chunk of one layer is one fetch already, and wants no composite.
     None,
 
@@ -65,8 +62,7 @@ enum class GroundFlattening
 /// placement's own fade applied (`Material::Traversed::placedAt`). The one rule, which the
 /// counts that gate the trace and the instance records that drive traversal both read, so the
 /// two cannot disagree about a placement.
-struct PlacedTraversal
-{
+struct PlacedTraversal {
     /// Whether traversal stops to ask whether a hit is a hole, where it would not stop for the
     /// placement anyway: a translucent one is stopped for and never ends the ray.
     bool mCutout = false;
@@ -87,8 +83,7 @@ struct PlacedTraversal
 /// arrives as an `_n`, `_nh` or `_spec` file beside the diffuse, which `Shader::MapVisitor`
 /// attaches at load under the same `[Shaders]` switches the rasterizer reads. A surface that has
 /// none is vanilla, and vanilla pictures do not change: that is the rule these maps enter under.
-struct Material
-{
+struct Material {
     MaterialKind mKind = MaterialKind::Surface;
 
     TextureIndex mDiffuse = sNoRow;
@@ -407,8 +402,7 @@ struct Material
     /// What a placement keeps of the material it wears — what its row tells traversal, and what
     /// the scene's counts read — stated once because the record builder writes it into the row
     /// and `setMaterial` has to know whether a rewrite changed it.
-    struct Traversed
-    {
+    struct Traversed {
         MaterialKind mKind = MaterialKind::Surface;
         bool mCutout = false;
         bool mTranslucent = false;
@@ -469,8 +463,7 @@ struct Material
 };
 
 /// One map a material names in its own right.
-struct MaterialMapField
-{
+struct MaterialMapField {
     TextureIndex Material::* mMap;
 
     /// The unit whose transform the map is read through off the mesh's coordinates, or null for a map read by

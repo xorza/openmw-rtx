@@ -20,8 +20,7 @@
     TODO: Take account for actors being in different cells.
 */
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 AiEscort::AiEscort(
     ESM::RefNum actor,
     std::string_view cellId,
@@ -72,8 +71,7 @@ AiEscort::AiEscort(const ESM::AiSequence::AiEscort* escort)
     mTargetActor = escort->mTargetActor;
 }
 
-namespace
-{
+namespace {
 bool isInEscortRange(const MWWorld::Ptr& follower, const MWWorld::Ptr& actor, float maxDist) {
     if (follower.isEmpty()) {
         return false;

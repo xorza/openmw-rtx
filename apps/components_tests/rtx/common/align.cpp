@@ -5,10 +5,8 @@
 
 #include <components/rtx/common/align.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Nought and a multiple stand, and what lies a unit to either side of one goes to the next: 255 to 256, 256
 /// to itself, 257 to 512. An alignment that is no power of two divides as any other, 97 by 48 to 144, and one
 /// of one changes nothing.

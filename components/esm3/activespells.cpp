@@ -10,10 +10,8 @@
 #include "loadmgef.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 bool isSummon(ESM::RefId effectId) {
     static const std::array summonEffects{
         MagicEffect::SummonScamp,

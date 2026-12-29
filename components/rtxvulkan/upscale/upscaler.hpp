@@ -16,8 +16,7 @@
 #include "noupscaler.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 class UpscalerHost;
@@ -34,8 +33,7 @@ constexpr bool offersDlss(const DlssAvailability availability) {
 ///
 /// **The choice is made as asked**: a `Dlss` that cannot start is an `UpscalerRefused` naming
 /// why, so a test never mistakes FSR's picture for DLSS's.
-class Upscaler
-{
+class Upscaler {
 public:
     /// @param host the run's choice and what its runtime was told, which outlives this.
     Upscaler(const Device& device, const UpscalerHost& host);

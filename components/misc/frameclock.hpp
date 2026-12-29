@@ -3,8 +3,7 @@
 #include <chrono>
 #include <optional>
 
-namespace Misc
-{
+namespace Misc {
 /// How long a frame stands for, and what time it is once it has: the host's clock, which the engine's
 /// loop opens every frame on and the renderer reads. One clock for a run, because
 /// `SceneManager::checkLoaded` and `CellPreloader::isTerrainLoaded` decide by the reference time, so two
@@ -14,8 +13,7 @@ namespace Misc
 ///
 /// Named for the loop and not the frame, because `Misc::FrameClock` is the clock the frame stats are
 /// timed on (`components/misc/framestats.hpp`): a `steady_clock` reading the wall.
-class LoopClock
-{
+class LoopClock {
 public:
     /// @param step how long every frame stands for, or nothing to follow the wall.
     explicit LoopClock(std::optional<float> step = std::nullopt)

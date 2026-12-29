@@ -35,14 +35,11 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 
-struct SubSpace
-{
-    struct Dimension
-    {
+struct SubSpace {
+    struct Dimension {
         float x;
         float y;
         float z;

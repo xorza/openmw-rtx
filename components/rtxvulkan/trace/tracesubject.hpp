@@ -3,8 +3,7 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class DeviceScene;
 class TraceMedia;
@@ -12,8 +11,7 @@ class TraceMedia;
 /// What one trace is of and where its results go but for the chain's own images: the scene
 /// and the media, and the census and glare counts it sums into. The same for a frame and a
 /// picture inside the interface but for what it is described from (`subjectOf`).
-struct TraceSubject
-{
+struct TraceSubject {
     /// What the rays meet, at the copy of its tables the scene's last placement wrote: the
     /// structure, the tables a hit reads through the frame block, and the texture array. Read
     /// where it is used, so no two launches of a trace can be handed two copies of it.
@@ -63,8 +61,7 @@ struct TraceSubject
 
 /// What a subject is described from: the scene, at the copy its last placement wrote, and the media; the
 /// camera that looks and how the frame is sampled; and the two counts its launches sum into.
-struct SubjectParts
-{
+struct SubjectParts {
     const DeviceScene& mScene;
     const TraceMedia& mMedia;
     const Shaders::VisibilityConstants& mCamera;

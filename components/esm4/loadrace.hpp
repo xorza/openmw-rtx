@@ -42,24 +42,20 @@
 
 #include "actor.hpp" // AttributeValues, BodyTemplate
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Race
-{
+struct Race {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint8_t mFlags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
     };
 
 #pragma pack(pop)
 
-    enum SkillIndex
-    {
+    enum SkillIndex {
         Skill_Armorer = 0x0C,
         Skill_Athletics = 0x0D,
         Skill_Blade = 0x0E,
@@ -85,8 +81,7 @@ struct Race
         Skill_Unknown = 0x00
     };
 
-    enum HeadPartIndexTES4
-    {
+    enum HeadPartIndexTES4 {
         TES4_Head = 0,
         TES4_EarMale = 1,
         TES4_EarFemale = 2,
@@ -182,8 +177,7 @@ struct Race
         Blend_HardLight = 4,
     };
 
-    enum BodyPartIndexTES4
-    {
+    enum BodyPartIndexTES4 {
         TES4_UpperBody = 0,
         TES4_LowerBody = 1,
         TES4_Hands = 2,
@@ -200,8 +194,7 @@ struct Race
         FO3_UpperBodyTexture = 3
     };
 
-    struct BodyPart
-    {
+    struct BodyPart {
         std::string mMesh; // can be empty for arms, hands, etc
         std::string mTexture; // can be empty e.g. eye left, eye right
     };

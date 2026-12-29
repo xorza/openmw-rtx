@@ -19,10 +19,8 @@
 
 #include "skysheet.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How wide `size` draws `moon`. `Fallback::Map` answers a key the configuration leaves out,
 /// and one that does not parse, with nought, and the game draws a quad of no extent for
 /// that; an error for a size below nought, or one that is not finite.

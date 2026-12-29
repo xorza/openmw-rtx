@@ -6,32 +6,26 @@
 
 #include <components/terrain/pagedcellref.hpp>
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Context;
 }
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 class Locals;
 } // namespace Compiler
 
-namespace MWScript
-{
+namespace MWScript {
 class GlobalScripts;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for script manager (implemented in MWScript)
-class ScriptManager
-{
+class ScriptManager {
     ///< not implemented
 
     ///< not implemented

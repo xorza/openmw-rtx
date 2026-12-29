@@ -42,8 +42,7 @@
 #include "sortfilteritemmodel.hpp"
 #include "tooltips.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 ContainerWindow::ContainerWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer)
     : WindowBase("openmw_container_window.layout")

@@ -4,17 +4,12 @@
 
 #include "base.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
-struct NiProperty : NiObjectNET
-{
-};
+struct NiProperty : NiObjectNET {};
 
-struct NiTextureTransform
-{
-    enum class Method : std::uint32_t
-    {
+struct NiTextureTransform {
+    enum class Method : std::uint32_t {
         // Back = inverse of mOrigin.
         // FromMaya = inverse of the V axis with a positive translation along V of 1 unit.
         MayaLegacy = 0, // mOrigin * mRotation * Back * mOffset * mScale
@@ -31,10 +26,8 @@ struct NiTextureTransform
     void read(NIFStream* nif);
 };
 
-struct NiTexturingProperty : NiProperty
-{
-    enum class ApplyMode : std::uint32_t
-    {
+struct NiTexturingProperty : NiProperty {
+    enum class ApplyMode : std::uint32_t {
         Replace = 0,
         Decal = 1,
         Modulate = 2,
@@ -42,8 +35,7 @@ struct NiTexturingProperty : NiProperty
         Hilight2 = 4, // Used for Oblivion parallax
     };
 
-    enum TextureType
-    {
+    enum TextureType {
         BaseTexture = 0,
         DarkTexture = 1,
         DetailTexture = 2,
@@ -54,8 +46,7 @@ struct NiTexturingProperty : NiProperty
     };
 
     // A sub-texture
-    struct Texture
-    {
+    struct Texture {
         bool mEnabled{};
         NiSourceTexturePtr mSourceTexture;
         std::uint32_t mClamp{};
@@ -88,15 +79,13 @@ struct NiTexturingProperty : NiProperty
     void post(Reader& nif) override;
 };
 
-struct NiShadeProperty : NiProperty
-{
+struct NiShadeProperty : NiProperty {
     std::uint16_t mFlags{ 0u };
 
     void read(NIFStream* nif) override;
 };
 
-enum class BSShaderType : std::uint32_t
-{
+enum class BSShaderType : std::uint32_t {
     ShaderType_TallGrass = 0,
     ShaderType_Default = 1,
     ShaderType_Sky = 10,
@@ -107,8 +96,7 @@ enum class BSShaderType : std::uint32_t
     ShaderType_NoLighting = 33
 };
 
-enum BSShaderFlags1 : std::uint32_t
-{
+enum BSShaderFlags1 : std::uint32_t {
     BSSFlag1_Specular = 0x00000001,
     BSSFlag1_Refraction = 0x00008000,
     BSSFlag1_FireRefraction = 0x00010000,
@@ -116,29 +104,25 @@ enum BSShaderFlags1 : std::uint32_t
     BSSFlag1_DepthTest = 0x80000000,
 };
 
-enum BSShaderFlags2
-{
+enum BSShaderFlags2 {
     BSSFlag2_DepthWrite = 0x00000001,
 };
 
-struct BSSPParallaxParams
-{
+struct BSSPParallaxParams {
     float mMaxPasses{ 4.f };
     float mScale{ 1.f };
 
     void read(NIFStream* nif);
 };
 
-struct BSSPRefractionParams
-{
+struct BSSPRefractionParams {
     float mStrength{ 0.f };
     std::int32_t mPeriod{ 0 };
 
     void read(NIFStream* nif);
 };
 
-struct BSShaderProperty : NiShadeProperty
-{
+struct BSShaderProperty : NiShadeProperty {
     std::uint32_t mType{ 0u }, mShaderFlags1{ 0u }, mShaderFlags2{ 0u };
     float mEnvMapScale{ 0.f };
     std::vector<std::uint32_t> mShaderFlags1Hashes, mShaderFlags2Hashes;
@@ -161,8 +145,7 @@ struct BSShaderProperty : NiShadeProperty
     bool fireRefraction() const { return mShaderFlags1 & BSSFlag1_FireRefraction; }
 };
 
-struct BSShaderLightingProperty : BSShaderProperty
-{
+struct BSShaderLightingProperty : BSShaderProperty {
     std::uint32_t mClamp{ 3 };
 
     void read(NIFStream* nif) override;
@@ -172,8 +155,7 @@ struct BSShaderLightingProperty : BSShaderProperty
     bool wrapS() const { return mClamp & 2; }
 };
 
-struct BSShaderPPLightingProperty : BSShaderLightingProperty
-{
+struct BSShaderPPLightingProperty : BSShaderLightingProperty {
     BSShaderTextureSetPtr mTextureSet;
     BSSPRefractionParams mRefraction;
     BSSPParallaxParams mParallax;
@@ -183,16 +165,14 @@ struct BSShaderPPLightingProperty : BSShaderLightingProperty
     void post(Reader& nif) override;
 };
 
-struct BSShaderNoLightingProperty : BSShaderLightingProperty
-{
+struct BSShaderNoLightingProperty : BSShaderLightingProperty {
     std::string mFilename;
     osg::Vec4f mFalloffParams;
 
     void read(NIFStream* nif) override;
 };
 
-enum class SkyObjectType : std::uint32_t
-{
+enum class SkyObjectType : std::uint32_t {
     SkyTexture = 0,
     SkySunglare = 1,
     Sky = 2,
@@ -201,30 +181,26 @@ enum class SkyObjectType : std::uint32_t
     SkyMoonStarsMask = 7,
 };
 
-struct SkyShaderProperty : BSShaderLightingProperty
-{
+struct SkyShaderProperty : BSShaderLightingProperty {
     std::string mFilename;
     SkyObjectType mSkyObjectType{};
 
     void read(NIFStream* nif) override;
 };
 
-struct TallGrassShaderProperty : BSShaderProperty
-{
+struct TallGrassShaderProperty : BSShaderProperty {
     std::string mFilename;
 
     void read(NIFStream* nif) override;
 };
 
-struct TileShaderProperty : BSShaderLightingProperty
-{
+struct TileShaderProperty : BSShaderLightingProperty {
     std::string mFilename;
 
     void read(NIFStream* nif) override;
 };
 
-enum class BSLightingShaderType : std::uint32_t
-{
+enum class BSLightingShaderType : std::uint32_t {
     ShaderType_Default = 0,
     ShaderType_EnvMap = 1,
     ShaderType_Glow = 2,
@@ -249,20 +225,17 @@ enum class BSLightingShaderType : std::uint32_t
     ShaderType_Terrain = 21, // FO76+, technically 17
 };
 
-enum BSLightingShaderFlags1
-{
+enum BSLightingShaderFlags1 {
     BSLSFlag1_Falloff = 0x00000040,
     BSLSFlag1_SoftEffect = 0x40000000,
 };
 
-enum BSLightingShaderFlags2
-{
+enum BSLightingShaderFlags2 {
     BSLSFlag2_DoubleSided = 0x00000010,
     BSLSFlag2_TreeAnim = 0x20000000,
 };
 
-struct BSSPLuminanceParams
-{
+struct BSSPLuminanceParams {
     float mLumEmittance;
     float mExposureOffset;
     float mFinalExposureMin, mFinalExposureMax;
@@ -270,8 +243,7 @@ struct BSSPLuminanceParams
     void read(NIFStream* nif);
 };
 
-struct BSSPWetnessParams
-{
+struct BSSPWetnessParams {
     float mSpecScale;
     float mSpecPower;
     float mMinVar;
@@ -282,8 +254,7 @@ struct BSSPWetnessParams
     void read(NIFStream* nif);
 };
 
-struct BSSPMLParallaxParams
-{
+struct BSSPMLParallaxParams {
     float mInnerLayerThickness{};
     float mRefractionScale{};
     osg::Vec2f mInnerLayerTextureScale;
@@ -292,8 +263,7 @@ struct BSSPMLParallaxParams
     void read(NIFStream* nif);
 };
 
-struct BSSPTranslucencyParams
-{
+struct BSSPTranslucencyParams {
     osg::Vec3f mSubsurfaceColor;
     float mTransmissiveScale{};
     float mTurbulence{};
@@ -303,8 +273,7 @@ struct BSSPTranslucencyParams
     void read(NIFStream* nif);
 };
 
-struct BSLightingShaderProperty : BSShaderProperty
-{
+struct BSLightingShaderProperty : BSShaderProperty {
     BSShaderTextureSetPtr mTextureSet;
     osg::Vec3f mEmissive;
     float mEmissiveMult{ 1.f };
@@ -355,8 +324,7 @@ struct BSLightingShaderProperty : BSShaderProperty
     bool treeAnim() const { return mShaderFlags2 & BSLSFlag2_TreeAnim; }
 };
 
-struct BSEffectShaderProperty : BSShaderProperty
-{
+struct BSEffectShaderProperty : BSShaderProperty {
     std::string mSourceTexture;
     std::uint8_t mClamp{};
     std::uint8_t mLightingInfluence{};
@@ -392,18 +360,15 @@ struct BSEffectShaderProperty : BSShaderProperty
     bool treeAnim() const { return mShaderFlags2 & BSLSFlag2_TreeAnim; }
 };
 
-struct BSSkyShaderProperty : BSShaderProperty
-{
+struct BSSkyShaderProperty : BSShaderProperty {
     std::string mFilename;
     SkyObjectType mSkyObjectType{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSWaterShaderProperty : BSShaderProperty
-{
-    enum Flags
-    {
+struct BSWaterShaderProperty : BSShaderProperty {
+    enum Flags {
         Flag_Displacement = 0x0001,
         Flag_LOD = 0x0002,
         Flag_Depth = 0x0004,
@@ -425,10 +390,8 @@ struct BSWaterShaderProperty : BSShaderProperty
     void read(NIFStream* nif) override;
 };
 
-struct NiAlphaProperty : NiProperty
-{
-    enum Flags
-    {
+struct NiAlphaProperty : NiProperty {
+    enum Flags {
         Flag_Blending = 0x0001,
         Flag_Testing = 0x0200,
         Flag_NoSorter = 0x2000,
@@ -480,17 +443,14 @@ struct NiAlphaProperty : NiProperty
     std::int32_t alphaTestMode() const { return (mFlags >> 10) & 0x7; }
 };
 
-struct NiDitherProperty : NiProperty
-{
+struct NiDitherProperty : NiProperty {
     std::uint16_t mFlags{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiFogProperty : NiProperty
-{
-    enum Flags : std::uint16_t
-    {
+struct NiFogProperty : NiProperty {
+    enum Flags : std::uint16_t {
         Enabled = 0x02,
         Radial = 0x08,
         VertexAlpha = 0x10,
@@ -509,8 +469,7 @@ struct NiFogProperty : NiProperty
     bool vertexAlpha() const { return mFlags & Flags::VertexAlpha; }
 };
 
-struct NiMaterialProperty : NiProperty
-{
+struct NiMaterialProperty : NiProperty {
     std::uint16_t mFlags{ 0u };
     osg::Vec3f mAmbient{ 1.f, 1.f, 1.f };
     osg::Vec3f mDiffuse{ 1.f, 1.f, 1.f };
@@ -523,17 +482,14 @@ struct NiMaterialProperty : NiProperty
     void read(NIFStream* nif) override;
 };
 
-struct NiSpecularProperty : NiProperty
-{
+struct NiSpecularProperty : NiProperty {
     bool mEnable{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiStencilProperty : NiProperty
-{
-    enum class TestFunc : std::uint32_t
-    {
+struct NiStencilProperty : NiProperty {
+    enum class TestFunc : std::uint32_t {
         Never = 0,
         Less = 1,
         Equal = 2,
@@ -544,8 +500,7 @@ struct NiStencilProperty : NiProperty
         Always = 7,
     };
 
-    enum class Action : std::uint32_t
-    {
+    enum class Action : std::uint32_t {
         Keep = 0,
         Zero = 1,
         Replace = 2,
@@ -554,8 +509,7 @@ struct NiStencilProperty : NiProperty
         Invert = 5,
     };
 
-    enum class DrawMode : std::uint32_t
-    {
+    enum class DrawMode : std::uint32_t {
         Default = 0,
         CounterClockwise = 1,
         Clockwise = 2,
@@ -575,20 +529,10 @@ struct NiStencilProperty : NiProperty
     void read(NIFStream* nif) override;
 };
 
-struct NiVertexColorProperty : NiProperty
-{
-    enum class VertexMode : std::uint32_t
-    {
-        VertMode_SrcIgnore = 0,
-        VertMode_SrcEmissive = 1,
-        VertMode_SrcAmbDif = 2
-    };
+struct NiVertexColorProperty : NiProperty {
+    enum class VertexMode : std::uint32_t { VertMode_SrcIgnore = 0, VertMode_SrcEmissive = 1, VertMode_SrcAmbDif = 2 };
 
-    enum class LightMode : std::uint32_t
-    {
-        LightMode_Emissive = 0,
-        LightMode_EmiAmbDif = 1
-    };
+    enum class LightMode : std::uint32_t { LightMode_Emissive = 0, LightMode_EmiAmbDif = 1 };
 
     std::uint16_t mFlags{};
     VertexMode mVertexMode{};
@@ -597,15 +541,13 @@ struct NiVertexColorProperty : NiProperty
     void read(NIFStream* nif) override;
 };
 
-struct NiWireframeProperty : NiProperty
-{
+struct NiWireframeProperty : NiProperty {
     bool mEnable{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiZBufferProperty : NiProperty
-{
+struct NiZBufferProperty : NiProperty {
     std::uint16_t mFlags{};
     std::uint32_t mTestFunction{};
 

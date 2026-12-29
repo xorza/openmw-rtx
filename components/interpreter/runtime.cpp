@@ -9,8 +9,7 @@
 
 #include "program.hpp"
 
-namespace Interpreter
-{
+namespace Interpreter {
 std::int32_t Runtime::getIntegerLiteral(std::int32_t index) const {
     if (index < 0 || mProgram->mIntegers.size() <= static_cast<std::size_t>(index)) {
         throw std::out_of_range("Invalid integer index");

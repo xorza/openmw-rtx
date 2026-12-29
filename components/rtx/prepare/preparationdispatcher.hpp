@@ -7,13 +7,10 @@
 
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a free thread is handed (`PreparationDispatcher::next`).
-struct Dispatch
-{
-    enum class Kind
-    {
+struct Dispatch {
+    enum class Kind {
         /// Walk the next model or ground layer, `mJob`.
         Walk,
         /// Make the queued chain `mJob`.
@@ -37,8 +34,7 @@ struct Dispatch
 };
 
 /// What a chain needs, as its walk queued it (`PreparationDispatcher::queue`).
-struct ChainNeed
-{
+struct ChainNeed {
     /// Its make's scratch at most (`ChainPass::scratchOf`, `ConversionPass::scratchOf`).
     ChainScratch mScratch;
 
@@ -59,8 +55,7 @@ struct ChainNeed
 /// first, each on the thread whose kept scratch it grows least; a chain that fits nowhere reserves
 /// the time the running jobs free its room, and smaller ones start before it only where they end by
 /// then or fit beside it (EASY backfill); a chain past the whole budget runs alone.
-class PreparationDispatcher
-{
+class PreparationDispatcher {
 public:
     /// @param threads how many threads ask.
     /// @param walks how many walks there are: models, ground layers and run-time textures.
@@ -90,15 +85,13 @@ public:
     bool isFinished() const;
 
 private:
-    enum class State
-    {
+    enum class State {
         Idle,
         Walking,
         Making,
     };
 
-    struct Thread
-    {
+    struct Thread {
         ChainScratch mKept;
         std::uint64_t mWalkKept = 0;
         State mState = State::Idle;
@@ -120,8 +113,7 @@ private:
 
     /// The earliest time the running jobs free the room `needs`, idle threads' scratch let go, and the
     /// room left beside it then; nothing where nothing running frees it.
-    struct Reservation
-    {
+    struct Reservation {
         double mAt = 0.0;
         std::uint64_t mSpare = 0;
     };

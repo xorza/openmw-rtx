@@ -15,11 +15,9 @@
 
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A block the supply made, or the device's refusal of it.
-struct BlockMade
-{
+struct BlockMade {
     BlockIndex mBlock;
     std::optional<DeviceMemory> mMemory;
 };
@@ -28,8 +26,7 @@ struct BlockMade
 /// "Device memory"): an allocation of 64 MiB is milliseconds of a driver's time on some machines, so the frame asks
 /// by name and is told by an event, and a block given back is freed off the frame as well. The one channel between
 /// the frame and the thread is the two queues here, each bounded by the blocks the ledger names.
-class ChunkSupply
-{
+class ChunkSupply {
 public:
     /// The most requests and answers in flight: past what any arena's cap holds in blocks.
     static constexpr std::size_t sInFlightMost = 4096;
@@ -58,8 +55,7 @@ public:
     void awaitIdle() const;
 
 private:
-    struct Ask
-    {
+    struct Ask {
         BlockIndex mBlock;
         std::uint32_t mType = 0;
         VkDeviceSize mBytes = 0;

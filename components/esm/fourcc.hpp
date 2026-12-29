@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 inline constexpr std::uint32_t fourCC(const char (&name)[5]) {
     return static_cast<std::uint32_t>(
         static_cast<std::uint8_t>(name[0]) | (static_cast<std::uint8_t>(name[1]) << 8)

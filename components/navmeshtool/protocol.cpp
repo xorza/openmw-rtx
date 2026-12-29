@@ -12,10 +12,8 @@
 #include <components/serialization/format.hpp>
 #include <components/serialization/sizeaccumulator.hpp>
 
-namespace NavMeshTool
-{
-namespace
-{
+namespace NavMeshTool {
+namespace {
 std::string formatMagic(const char (&value)[std::size(messageMagic)]) {
     std::ostringstream stream;
     for (const char v : value) {
@@ -31,8 +29,7 @@ std::string formatMagic(const char (&value)[std::size(messageMagic)]) {
 }
 
 template <Serialization::Mode mode>
-struct Format : Serialization::Format<mode, Format<mode>>
-{
+struct Format : Serialization::Format<mode, Format<mode>> {
     using Serialization::Format<mode, Format<mode>>::operator();
 
     template <class Visitor, class T>

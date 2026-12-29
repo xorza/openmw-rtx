@@ -9,21 +9,18 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Gui;
 class Widget;
 } // namespace MyGUI
 
-namespace MWGui
-{
+namespace MWGui {
 class ContainerWindow;
 class ItemView;
 class SortFilterItemModel;
 class ItemTransfer;
 
-class ContainerWindow : public WindowBase, public ReferenceInterface
-{
+class ContainerWindow : public WindowBase, public ReferenceInterface {
 public:
     explicit ContainerWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer);
 

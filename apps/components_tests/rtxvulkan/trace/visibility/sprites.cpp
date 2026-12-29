@@ -36,10 +36,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A puff's texture is read across the disc the ray sees, so its cover ends where the texture's does
 /// and not at the disc's rim. The disc is cut square to the ray and the texture is read along the
 /// screen's axes, which agree only on the frame's axis: a ray forty degrees off it sees the offset
@@ -144,8 +142,7 @@ TEST_F(RtxVisibilityTest, aSpriteIsShadowedByWhatStandsOverIt) {
     const std::array<TextureData, 1> puff{ describeTexel(white) };
 
     // One source at a time, so what the lid takes is never ambiguous.
-    enum class Source
-    {
+    enum class Source {
         Sun,
         Lamp,
     };
@@ -355,8 +352,7 @@ TEST_F(RtxVisibilityTest, whatStandsBehindAPostIsHiddenWhereThePixelsRayMeetsThe
 
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
 
-    enum class Behind
-    {
+    enum class Behind {
         Puff,
         Shell,
     };
@@ -443,8 +439,7 @@ TEST_F(RtxVisibilityTest, spritesAndShellsOnOnePixelAreWeighedByTheirAlphas) {
     camera.mAmbient = osg::Vec3f();
     camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
 
-    struct Seen
-    {
+    struct Seen {
         float mRed = 0.0f;
         float mGreen = 0.0f;
         float mThrough = 0.0f;
@@ -603,8 +598,7 @@ TEST_F(RtxVisibilityTest, spritesThatArriveInOneFrameAreBinnedInIt) {
 
     // What the frame's bin came to: how many of its tiles it left unbinned, and the entries of its runs,
     // from the first tile's start to the last one's end.
-    struct Binned
-    {
+    struct Binned {
         std::size_t mUnbinned = 0;
         std::uint32_t mEntries = 0;
     };
@@ -730,8 +724,7 @@ TEST_F(RtxVisibilityTest, puffsOnOnePixelAreDrawnInOrderOfDepth) {
         .mColour = osg::Vec3f(1.0f, 0.0f, 0.0f),
         .mAlpha = 0.3f };
 
-    struct Seen
-    {
+    struct Seen {
         float mRed = 0.0f;
         float mGreen = 0.0f;
         float mThrough = 0.0f;
@@ -1639,8 +1632,7 @@ TEST_F(RtxVisibilityTest, aRoofKeepsTheRainOffAndLeavesTheSmoke) {
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
     const std::array<TextureData, 1> puff{ describeTexel(white) };
 
-    struct Read
-    {
+    struct Read {
         float mLeft;
         float mRight;
     };

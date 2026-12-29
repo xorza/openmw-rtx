@@ -8,17 +8,14 @@
 #include <components/resource/objectcache.hpp>
 #include <components/resource/scenemanager.hpp>
 
-namespace Terrain
-{
+namespace Terrain {
 
 TextureManager::TextureManager(Resource::SceneManager* sceneMgr, double expiryDelay)
     : ResourceManager<osg::ref_ptr<osg::Texture2D>>(sceneMgr->getVFS(), expiryDelay)
     , mSceneManager(sceneMgr) {}
 
-namespace
-{
-struct UpdateTextureFilteringFunctor
-{
+namespace {
+struct UpdateTextureFilteringFunctor {
     explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
         : mSceneManager(sceneMgr) {}
 

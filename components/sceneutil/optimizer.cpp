@@ -1211,8 +1211,7 @@ bool containsSharedPrimitives(const osg::Geometry* geom)
 
 // clang-format on
 
-namespace
-{
+namespace {
 std::uint32_t getArraySizeOrZero(const osg::Array* array) {
     return array == nullptr ? 0 : array->getNumElements();
 }

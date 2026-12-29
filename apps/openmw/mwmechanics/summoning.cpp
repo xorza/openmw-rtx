@@ -19,8 +19,7 @@
 #include "aifollow.hpp"
 #include "creaturestats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 bool isSummoningEffect(ESM::RefId effectId) {
     if (effectId.empty()) {
@@ -53,8 +52,7 @@ bool isSummoningEffect(ESM::RefId effectId) {
     return (std::ranges::find(summonEffects, effectId) != summonEffects.end());
 }
 
-namespace
-{
+namespace {
 const std::map<ESM::RefId, ESM::RefId>& getSummonMap() {
     static std::map<ESM::RefId, ESM::RefId> summonMap;
 

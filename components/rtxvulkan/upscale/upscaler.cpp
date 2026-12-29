@@ -11,8 +11,7 @@
 
 #include "upscalerhost.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Upscaler::Backend Upscaler::makeBackend(
     const Device& device,
     const UpscalerHost& host,

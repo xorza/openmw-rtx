@@ -22,8 +22,7 @@
 // header both languages read stands with the C++ that reads it.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The top-level structure every ray is traced against.

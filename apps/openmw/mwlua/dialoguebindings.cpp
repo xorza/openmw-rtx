@@ -14,8 +14,7 @@
 
 #include "context.hpp"
 
-namespace
-{
+namespace {
 std::vector<const ESM::Dialogue*> makeIndex(const MWWorld::Store<ESM::Dialogue>& store, ESM::Dialogue::Type type) {
     std::vector<const ESM::Dialogue*> result;
     for (const ESM::Dialogue& v : store) {
@@ -27,8 +26,7 @@ std::vector<const ESM::Dialogue*> makeIndex(const MWWorld::Store<ESM::Dialogue>&
 }
 
 template <ESM::Dialogue::Type type>
-class FilteredDialogueStore
-{
+class FilteredDialogueStore {
     const MWWorld::Store<ESM::Dialogue>& mDialogueStore;
     std::vector<const ESM::Dialogue*> mIndex;
 
@@ -83,8 +81,7 @@ void prepareBindingsForDialogueRecordStores(sol::table& table, const MWLua::Cont
     table["records"] = StoreT{ MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>() };
 }
 
-struct DialogueInfos
-{
+struct DialogueInfos {
     const ESM::Dialogue& parentDialogueRecord;
 };
 
@@ -326,36 +323,24 @@ void prepareBindingsForDialogueRecords(sol::state_view& lua) {
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <ESM::Dialogue::Type filter>
-struct is_automagical<FilteredDialogueStore<filter>> : std::false_type
-{
-};
+struct is_automagical<FilteredDialogueStore<filter>> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Dialogue> : std::false_type
-{
-};
+struct is_automagical<ESM::Dialogue> : std::false_type {};
 
 template <>
-struct is_automagical<DialogueInfos> : std::false_type
-{
-};
+struct is_automagical<DialogueInfos> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::DialInfo> : std::false_type
-{
-};
+struct is_automagical<ESM::DialInfo> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::DialogueCondition> : std::false_type
-{
-};
+struct is_automagical<ESM::DialogueCondition> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initCoreDialogueBindings(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table api(lua, sol::create);

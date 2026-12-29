@@ -11,8 +11,7 @@
 #include "palette.hpp"
 #include "style.hpp"
 
-namespace Graphite
-{
+namespace Graphite {
 void apply() {
     assert(qobject_cast<QApplication*>(QCoreApplication::instance()) != nullptr && "a look with no application");
     // The application takes the style and deletes it with itself.

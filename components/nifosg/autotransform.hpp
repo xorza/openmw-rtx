@@ -2,17 +2,10 @@
 
 #include "matrixtransform.hpp"
 
-namespace NifOsg
-{
-class AutoTransform : public MatrixTransform
-{
+namespace NifOsg {
+class AutoTransform : public MatrixTransform {
 public:
-    enum class Mode
-    {
-        AlwaysFaceCamera,
-        RotateAboutUp,
-        RigidFaceCamera
-    };
+    enum class Mode { AlwaysFaceCamera, RotateAboutUp, RigidFaceCamera };
 
     explicit AutoTransform(Mode mode = Mode::RigidFaceCamera);
     explicit AutoTransform(const Nif::NiTransform& transform, Mode mode = Mode::RigidFaceCamera);

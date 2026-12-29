@@ -6,16 +6,13 @@
 
 #include "journalentry.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct JournalEntry;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 /// \brief Collection of seen responses for a topic
-class Topic
-{
+class Topic {
 public:
     using TEntryContainer = std::vector<Entry>;
     using TEntryIter = TEntryContainer::const_iterator;

@@ -34,10 +34,8 @@
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the sea's material is keyed on: the state set it has not got (`resolveWater`).
 /// Nothing else in the world can key as null, because a shading chain's entries come from
 /// `SceneExtractor::Traversal::pushShading`, which takes a reference.

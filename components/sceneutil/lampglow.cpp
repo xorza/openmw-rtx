@@ -20,10 +20,8 @@
 
 #include "material.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 osg::Matrix under(const osg::NodePath& path) {
     return path.empty() ? osg::Matrix() : osg::computeLocalToWorld(osg::NodePath(path.begin() + 1, path.end()));
 }
@@ -69,8 +67,7 @@ bool emits(const osg::NodePath& path, const osg::Geometry& geometry) {
     return false;
 }
 
-class GlowVisitor : public osg::NodeVisitor
-{
+class GlowVisitor : public osg::NodeVisitor {
 public:
     explicit GlowVisitor(const osg::Vec3f& anchor)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)

@@ -11,11 +11,9 @@
 #include <components/bullethelpers/operators.hpp>
 #include <components/detournavigator/debug.hpp>
 
-namespace DetourNavigatorTesting
-{
+namespace DetourNavigatorTesting {
 template <class T>
-struct Wrapper
-{
+struct Wrapper {
     const T& mValue;
 };
 
@@ -33,8 +31,7 @@ inline testing::Message& writeRange(testing::Message& message, const Range& rang
 }
 } // namespace DetourNavigatorTesting
 
-namespace testing
-{
+namespace testing {
 template <>
 inline testing::Message& Message::operator<<(const osg::Vec3f& value) {
     return (*this) << std::setprecision(std::numeric_limits<float>::max_exponent10) << "Vec3fEq(" << value.x() << ", "

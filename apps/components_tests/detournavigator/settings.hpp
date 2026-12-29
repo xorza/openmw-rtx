@@ -6,10 +6,8 @@
 
 #include <components/detournavigator/settings.hpp>
 
-namespace DetourNavigator
-{
-namespace Tests
-{
+namespace DetourNavigator {
+namespace Tests {
 inline Settings makeSettings() {
     Settings result;
     result.mEnableWriteRecastMeshToFile = false;

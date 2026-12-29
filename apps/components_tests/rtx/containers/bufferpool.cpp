@@ -13,10 +13,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtx/containers/bufferpool.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::size_t sKiB = 1024;
 
 /// A buffer of `bytes` spent from a credit of as many, which the test holds the pool to have room for.

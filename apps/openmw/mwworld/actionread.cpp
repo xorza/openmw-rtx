@@ -10,8 +10,7 @@
 #include "class.hpp"
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionRead::ActionRead(const MWWorld::Ptr& object)
     : Action(false, object) {}
 

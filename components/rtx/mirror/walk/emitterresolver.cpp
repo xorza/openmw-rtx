@@ -34,10 +34,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/embeddedimage.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `axis` turned by the rotation one particle carries, composed the way `osgParticle`
 /// composes it — `Matrix::makeRotate(angle.x, X, angle.y, Y, angle.z, Z)` — so a raindrop
 /// leans into the wind exactly as the rasterizer leans it.

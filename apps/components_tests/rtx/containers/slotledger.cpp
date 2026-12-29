@@ -14,10 +14,8 @@
 #include <components/rtx/common/deviceepoch.hpp>
 #include <components/rtx/containers/slotledger.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t sKiB = 1024;
 constexpr std::uint64_t sMiB = 1024 * sKiB;
 constexpr ArenaIndex sImages{ 0 };
@@ -75,8 +73,7 @@ TEST(RtxSlotLedgerTest, aStrideIsTheSizeRoundedUpTheLadderThenTheAlignment) {
 /// eight, two; 352 KiB, a 512² chain's, 2.75 MiB for eight, four; 7 MiB, 56 MiB for eight, the chunk's
 /// sixty-four, as 8 MiB is; and 9 MiB is large.
 TEST(RtxSlotLedgerTest, aClassIsItsKindAndStrideAndItsSlabHoldsEightSlotsAtTheLeast) {
-    struct Case
-    {
+    struct Case {
         std::uint64_t mBytes;
         std::uint64_t mStrideBytes;
         std::uint32_t mPieces;
@@ -548,8 +545,7 @@ TEST(RtxSlotLedgerTest, aChunksSlabsOfOneClassAreWeighedTogether) {
 /// one, 1 MiB, the chunk. Searched among the one-piece slabs alone, the first want found nothing to drain
 /// beside two chunks half empty.
 TEST(RtxSlotLedgerTest, aPieceWantedDrainsAChunkWhereNoSlabDrainsAndTheFewerBytesOfTheTwo) {
-    struct Case
-    {
+    struct Case {
         bool mSlabsOpen;
         std::uint32_t mInSecond;
         bool mChunkDrains;

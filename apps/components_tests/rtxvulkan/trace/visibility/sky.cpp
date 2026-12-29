@@ -39,10 +39,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A camera with nothing in the air but the world's edge, under an even sky. The weather's own
 /// extinction stays at nothing so the edge is the only thing between the eye and what it looks at, and
 /// the sky is even so a wall's radiance is exactly its albedo times one number whatever way the bounce
@@ -648,8 +646,7 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
     const std::array<TextureData, 1> sheet{ describeTexel(white) };
 
-    struct Read
-    {
+    struct Read {
         std::uint8_t mRed;
         std::uint8_t mGreen;
     };
@@ -769,8 +766,7 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
     };
 
     // The channel's red at the centre, and the composed frame's there.
-    struct Read
-    {
+    struct Read {
         float mChannel;
         float mComposed;
     };

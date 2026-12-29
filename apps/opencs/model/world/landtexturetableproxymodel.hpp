@@ -7,11 +7,9 @@
 class QModelIndex;
 class QObject;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 /// \brief Removes base records from filtered results.
-class LandTextureTableProxyModel : public IdTableProxyModel
-{
+class LandTextureTableProxyModel : public IdTableProxyModel {
     Q_OBJECT
 public:
     explicit LandTextureTableProxyModel(QObject* parent = nullptr);

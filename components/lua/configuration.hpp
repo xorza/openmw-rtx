@@ -9,18 +9,15 @@
 #include <components/esm3/refnum.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 using ScriptIdsWithInitializationData = std::map<std::int32_t, std::string_view>;
 
-class ScriptsConfiguration
-{
+class ScriptsConfiguration {
 public:
     void init(ESM::LuaScriptsCfg, bool);
 
@@ -58,8 +55,7 @@ private:
     std::vector<ESM::LuaScriptCfg> mScripts;
     std::map<VFS::Path::Normalized, std::int32_t, std::less<>> mPathToIndex;
 
-    struct DetailedConf
-    {
+    struct DetailedConf {
         std::int32_t mScriptId;
         bool mAttach;
         std::string_view mInitializationData;

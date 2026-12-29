@@ -8,8 +8,7 @@
 #include "navmeshtilestore.hpp"
 #include "recastglobalallocator.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::unique_ptr<Navigator> makeNavigator(
     const Settings& settings,
     const std::filesystem::path& cachePath,

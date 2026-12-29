@@ -7,8 +7,7 @@
 
 #include "timeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Graveyard::Graveyard(const LogicalDevice& device, const Timeline& timeline)
     : mDevice(device)
     , mTimeline(timeline) {}

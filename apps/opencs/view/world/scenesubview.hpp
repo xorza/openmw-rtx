@@ -8,34 +8,28 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <apps/opencs/view/doc/subview.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CellSelection;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 class PagedWorldspaceWidget;
 class UnpagedWorldspaceWidget;
 } // namespace CSVRender
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class TableBottomBox;
 
-class SceneSubView : public CSVDoc::SubView
-{
+class SceneSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     TableBottomBox* mBottom;
@@ -63,11 +57,7 @@ private:
 
     void replaceToolbarAndWorldspace(CSVRender::WorldspaceWidget* widget, CSVWidget::SceneToolbar* toolbar);
 
-    enum WidgetType
-    {
-        widget_Paged,
-        widget_Unpaged
-    };
+    enum WidgetType { widget_Paged, widget_Unpaged };
 
     CSVWidget::SceneToolbar* makeToolbar(CSVRender::WorldspaceWidget* widget, WidgetType type);
 

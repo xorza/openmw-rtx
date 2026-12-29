@@ -5,15 +5,13 @@
 #include "cellref.hpp"
 #include "locals.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 /// \brief Storage structure for global script state (only used in saved games)
 
-struct GlobalScript
-{
+struct GlobalScript {
     RefId mId; /// \note must be lowercase
     Locals mLocals;
     bool mRunning{};

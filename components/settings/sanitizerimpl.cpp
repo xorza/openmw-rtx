@@ -13,13 +13,10 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-namespace Settings
-{
-namespace
-{
+namespace Settings {
+namespace {
 template <class T>
-struct Max final : Sanitizer<T>
-{
+struct Max final : Sanitizer<T> {
     T mMax;
 
     explicit Max(const T& max)
@@ -29,8 +26,7 @@ struct Max final : Sanitizer<T>
 };
 
 template <class T>
-struct MaxStrict final : Sanitizer<T>
-{
+struct MaxStrict final : Sanitizer<T> {
     static_assert(std::is_floating_point_v<T>);
 
     T mMax;
@@ -42,8 +38,7 @@ struct MaxStrict final : Sanitizer<T>
 };
 
 template <>
-struct MaxStrict<glm::vec3> final : Sanitizer<glm::vec3>
-{
+struct MaxStrict<glm::vec3> final : Sanitizer<glm::vec3> {
     glm::vec3 mMax;
 
     explicit MaxStrict(const glm::vec3& max)
@@ -59,8 +54,7 @@ struct MaxStrict<glm::vec3> final : Sanitizer<glm::vec3>
 };
 
 template <class T>
-struct Clamp final : Sanitizer<T>
-{
+struct Clamp final : Sanitizer<T> {
     T mMin;
     T mMax;
 
@@ -80,8 +74,7 @@ auto getPrev(const T& value) -> T
 }
 
 template <class T>
-struct ClampStrictMax final : Sanitizer<T>
-{
+struct ClampStrictMax final : Sanitizer<T> {
     T mMin;
     T mMax;
 
@@ -93,8 +86,7 @@ struct ClampStrictMax final : Sanitizer<T>
 };
 
 template <class T>
-struct Enum final : Sanitizer<T>
-{
+struct Enum final : Sanitizer<T> {
     std::vector<T> mValues;
 
     Enum(std::initializer_list<T> value)
@@ -111,8 +103,7 @@ struct Enum final : Sanitizer<T>
 };
 
 template <class T>
-struct EqualOrMax final : Sanitizer<T>
-{
+struct EqualOrMax final : Sanitizer<T> {
     T mEqual;
     T mMax;
 

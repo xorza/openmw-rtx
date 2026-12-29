@@ -17,18 +17,15 @@
 
 #include "checks.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class OffscreenView;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 class PictureShelf;
 class RunRecord;
 
@@ -38,8 +35,7 @@ class RunRecord;
 ///
 /// Held for the whole run for its read-back buffer alone: three of the writers land a frame in host memory,
 /// and a stop that allocates one is a stop measuring its own allocator.
-class StopWriter
-{
+class StopWriter {
 public:
     /// Does everything `actions` asks of the frame `owner` last drew, and says what it came to
     /// in `record`.
@@ -64,8 +60,7 @@ private:
     /// member: the renderer and the reconstruction arrive per frame (`Session` is built before the engine, so
     /// there is no renderer to hold), and the record belongs to the run. Bundled to keep them off every
     /// writer's signature.
-    struct Writing
-    {
+    struct Writing {
         const MWRender::FrameContext& mContext;
         const MWRender::FrameReport& mReport;
         RunRecord& mRecord;

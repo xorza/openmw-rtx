@@ -9,10 +9,8 @@
 
 #include <components/rtx/containers/runs.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Runs handed out one after another are laid end to end, and the buffer is as long as they
 /// are together.
 /// **Items split into runs whose bytes fit the room, in order**: 5 and 3 fill a room of 8, 4 starts the next, 9

@@ -45,14 +45,11 @@
 #include <components/rtx/scene/uvdensity.hpp>
 #include <components/shader/automaps.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A resolver on a scene of its own, inside a pass, which is what `MirrorPass::getStats`
 /// insists on.
-struct Resolving
-{
+struct Resolving {
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities };
     ExtractionStats mStats;

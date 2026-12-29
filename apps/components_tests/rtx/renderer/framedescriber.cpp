@@ -17,10 +17,8 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/skycontent.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 Viewpoint viewpoint() {
     const osg::Matrixd view = osg::Matrixd::lookAt(
         osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)

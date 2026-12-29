@@ -14,8 +14,7 @@
 #include "hdrdisplay.hpp"
 #include "presentids.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The format a swapchain is made in, of what the surface offers: a plain unsigned-normalised
 /// one in the sRGB colour space, or the first where none is. Throws `Unsupported` where the
 /// surface offers none.
@@ -47,8 +46,7 @@ class PresentFence;
 class Surface;
 
 /// What an acquire came to.
-enum class Acquired
-{
+enum class Acquired {
     /// An image, and the semaphore will be signalled.
     Image,
 
@@ -67,8 +65,7 @@ enum class Acquired
 };
 
 /// What the surface says of the window.
-enum class SurfaceState
-{
+enum class SurfaceState {
     /// It has an extent, and a swapchain can stand on it.
     Shown,
 
@@ -80,8 +77,7 @@ enum class SurfaceState
 };
 
 /// What a present came to.
-enum class Presented
-{
+enum class Presented {
     Shown,
 
     /// Shown, and the surface no longer matches the swapchain exactly
@@ -98,8 +94,7 @@ enum class Presented
 /// The images the window presents, and the two calls that hand them back and forth. The
 /// renderer renders into an image of its own and blits, because the format a surface offers is
 /// not one a compute shader may store to.
-class Swapchain
-{
+class Swapchain {
 public:
     /// @param surface what the images are presented to, which outlives this.
     /// @param hdr as `setHdr` takes it.

@@ -8,29 +8,21 @@
 
 #include "windowbase.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class RaceSelectionPreview;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct NPC;
 }
 
-namespace MWGui
-{
-class RaceDialog : public WindowModal
-{
+namespace MWGui {
+class RaceDialog : public WindowModal {
 public:
     RaceDialog();
     ~RaceDialog() override;
 
-    enum Gender
-    {
-        GM_Male,
-        GM_Female
-    };
+    enum Gender { GM_Male, GM_Female };
 
     const ESM::NPC& getResult() const;
 

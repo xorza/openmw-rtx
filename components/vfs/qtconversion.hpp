@@ -4,8 +4,7 @@
 
 #include "pathutil.hpp"
 
-namespace VFS::Path
-{
+namespace VFS::Path {
 QString normalizedToQString(NormalizedView path);
 
 QString normalizedToQString(Normalized&& path);

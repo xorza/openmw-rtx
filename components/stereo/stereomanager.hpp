@@ -14,25 +14,21 @@
 
 #include "types.hpp"
 
-namespace osg
-{
+namespace osg {
 class FrameBufferObject;
 class Texture2D;
 class Texture2DArray;
 } // namespace osg
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class MWShadowTechnique;
 }
 
-namespace Stereo
-{
+namespace Stereo {
 class MultiviewFramebuffer;
 class StereoFrustumManager;
 class MultiviewStereoStatesetUpdateCallback;
@@ -43,11 +39,9 @@ bool getStereo();
 void shaderStereoDefines(Shader::ShaderManager::DefineMap& defines);
 
 //! Class that provides tools for managing stereo mode
-class Manager
-{
+class Manager {
 public:
-    struct UpdateViewCallback
-    {
+    struct UpdateViewCallback {
         virtual ~UpdateViewCallback() = default;
 
         //! Called during the update traversal of every frame to update stereo views.
@@ -56,8 +50,7 @@ public:
 
     //! An UpdateViewCallback that supplies a fixed, custom view. Useful for debugging purposes,
     //! such as emulating a given HMD's view.
-    struct CustomViewCallback : public UpdateViewCallback
-    {
+    struct CustomViewCallback : public UpdateViewCallback {
     public:
         CustomViewCallback(View& left, View& right);
 
@@ -159,14 +152,12 @@ private:
     osg::ref_ptr<Identifier> mIdentifierRight = new Identifier();
 };
 
-struct CustomView
-{
+struct CustomView {
     Stereo::View mLeft;
     Stereo::View mRight;
 };
 
-struct Settings
-{
+struct Settings {
     bool mMultiview{};
     bool mAllowDisplayListsForMultiview{};
     bool mSharedShadowMaps{};
@@ -175,8 +166,7 @@ struct Settings
 };
 
 //! Performs stereo-specific initialization operations.
-class InitializeStereoOperation final : public osg::GraphicsOperation
-{
+class InitializeStereoOperation final : public osg::GraphicsOperation {
 public:
     explicit InitializeStereoOperation(const Settings& settings);
 

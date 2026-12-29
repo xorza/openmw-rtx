@@ -27,10 +27,8 @@
 
 #include "offscreen.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 constexpr std::int32_t sWidth = 80;
 constexpr std::int32_t sHeight = 24;
 
@@ -77,8 +75,7 @@ constexpr QStyle::State sEnabled = QStyle::State_Enabled;
 constexpr QPoint sEdge(0, sHeight / 2);
 constexpr QPoint sMiddle(sWidth / 2, sHeight / 2);
 
-class GraphiteStyleTest : public ::testing::Test
-{
+class GraphiteStyleTest : public ::testing::Test {
 protected:
     void SetUp() override { offscreenApplication(); }
 

@@ -5,12 +5,10 @@
 
 #include "mask.hpp"
 
-namespace CSVRender
-{
+namespace CSVRender {
 struct WorldspaceHitResult;
 
-class TagBase : public osg::Referenced
-{
+class TagBase : public osg::Referenced {
     Mask mMask;
 
 public:

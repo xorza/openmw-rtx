@@ -2,12 +2,10 @@
 
 #include "typedaipackage.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief AiPackage to have an actor resurface to breathe
 // The AI will go up if lesser than half breath left
-class AiBreathe final : public TypedAiPackage<AiBreathe>
-{
+class AiBreathe final : public TypedAiPackage<AiBreathe> {
 public:
     bool execute(
         const MWWorld::Ptr& actor,

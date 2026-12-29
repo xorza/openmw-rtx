@@ -11,10 +11,8 @@
 
 #include <components/platform/process.hpp>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 using Thread = std::atomic_ref<std::uint64_t>;
 using Word = std::atomic_ref<std::uint32_t>;
 } // namespace
@@ -25,17 +23,14 @@ using Word = std::atomic_ref<std::uint32_t>;
 /// the owner anywhere: odd while the owner writes, so a note stopped halfway is known as one.
 /// Plain words reached through `std::atomic_ref`, so the table is trivially copyable and the
 /// monitor can read it as the bytes it took out of the game.
-struct NoteSlot
-{
+struct NoteSlot {
     alignas(Thread::required_alignment) std::uint64_t mThread;
     alignas(Word::required_alignment) std::uint32_t mSequence;
     char mText[sNoteCapacity];
 };
 
-namespace
-{
-struct Table
-{
+namespace {
+struct Table {
     char mReason[sNoteCapacity];
     alignas(Word::required_alignment) std::uint32_t mRefused;
     NoteSlot mSlots[sNoteThreads];
@@ -65,8 +60,7 @@ static_assert(std::atomic<bool>::is_always_lock_free);
 
 /// A thread's hold on its slot, given back as the thread ends, so that threads made and
 /// ended by the hundred do not fill the table with the dead.
-struct Claim
-{
+struct Claim {
     NoteSlot* mSlot = nullptr;
 
     /// Whether this thread found the table full and was counted for it.

@@ -9,19 +9,16 @@
 // Events //
 ////////////
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 
 /** Extended mouse event struct where we treat the wheel like an axis, like everyone expects */
-struct MouseMotionEvent : SDL_MouseMotionEvent
-{
+struct MouseMotionEvent : SDL_MouseMotionEvent {
 
     Sint32 zrel;
     Sint32 z;
 };
 
-struct TouchEvent
-{
+struct TouchEvent {
     std::int32_t mDevice;
     std::int32_t mFinger;
     float mX;
@@ -40,8 +37,7 @@ struct TouchEvent
 // Listeners //
 ///////////////
 
-class MouseListener
-{
+class MouseListener {
 public:
     virtual ~MouseListener() = default;
     virtual void mouseMoved(const MouseMotionEvent& arg) = 0;
@@ -50,16 +46,14 @@ public:
     virtual void mouseWheelMoved(const SDL_MouseWheelEvent& arg) = 0;
 };
 
-class SensorListener
-{
+class SensorListener {
 public:
     virtual ~SensorListener() = default;
     virtual void sensorUpdated(const SDL_SensorEvent& arg) = 0;
     virtual void displayOrientationChanged() = 0;
 };
 
-class KeyListener
-{
+class KeyListener {
 public:
     virtual ~KeyListener() = default;
 
@@ -69,8 +63,7 @@ public:
     virtual void keyReleased(const SDL_KeyboardEvent& arg) = 0;
 };
 
-class ControllerListener
-{
+class ControllerListener {
 public:
     virtual ~ControllerListener() = default;
 
@@ -87,8 +80,7 @@ public:
     virtual void touchpadReleased(std::int32_t deviceId, const TouchEvent& arg) = 0;
 };
 
-class WindowListener
-{
+class WindowListener {
 public:
     virtual ~WindowListener() = default;
 

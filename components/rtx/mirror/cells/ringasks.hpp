@@ -11,15 +11,13 @@
 #include "heldgrass.hpp"
 #include "worldaround.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// **What the cells the ring holds ask of their materials' textures**, each at the footprint its distance
 /// makes of it (`docs/architecture.md`, "A texture stands from the level its nearest user asks"): gathered as
 /// a cell is held, asked again as its distance crosses a band, and taken back before the cell is let go.
-class RingAsks
-{
+class RingAsks {
 public:
     explicit RingAsks(SceneDesc& scene)
         : mScene(scene) {}

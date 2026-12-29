@@ -5,10 +5,8 @@
 #include <iostream>
 #include <mutex>
 
-namespace Debug
-{
-enum Level : std::uint32_t
-{
+namespace Debug {
+enum Level : std::uint32_t {
     Error = 1,
     Warning = 2,
     Info = 3,
@@ -21,8 +19,7 @@ enum Level : std::uint32_t
 [[nodiscard]] std::unique_lock<std::mutex> lockLog();
 } // namespace Debug
 
-class Log
-{
+class Log {
 public:
     static Debug::Level sMinDebugLevel;
     static bool sWriteLevel;

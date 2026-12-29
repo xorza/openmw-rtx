@@ -1,7 +1,6 @@
 #include "interfacefonts.hpp"
 
-namespace Gui
-{
+namespace Gui {
 InterfaceFonts::InterfaceFonts(
     ToUTF8::FromType encoding,
     const VFS::Manager* vfs,

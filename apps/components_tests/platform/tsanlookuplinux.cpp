@@ -2,8 +2,7 @@
 
 #include <dlfcn.h>
 
-namespace
-{
+namespace {
 /// **A thread function asked of the C library by handle is the global scope's, where the version asked is the
 /// library's default, and nothing else is moved**: `pthread_create` at the version NVIDIA's driver names, which
 /// the library keeps at its default's address, comes back as what interposes it, the sanitizer's, and so a

@@ -31,33 +31,27 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Fg
-{
+namespace Fg {
 // A FaceGen CTL file (FRCTL001), e.g. si.ctl. Controls, densities, and slider data.
-struct Ctl
-{
-    struct LinearControl
-    {
+struct Ctl {
+    struct LinearControl {
         std::vector<float> mCoefficients;
         std::string mLabel;
     };
 
-    struct OffsetLinearControl
-    {
+    struct OffsetLinearControl {
         std::vector<float> mCoefficients;
         float mOffset = 0;
     };
 
-    struct RaceGroupControls
-    {
+    struct RaceGroupControls {
         OffsetLinearControl mAgeShape;
         OffsetLinearControl mAgeTexture;
         OffsetLinearControl mGenderShape;
         OffsetLinearControl mGenderTexture;
     };
 
-    enum RaceGroup
-    {
+    enum RaceGroup {
         RaceGroup_All,
         RaceGroup_Afro,
         RaceGroup_Asia,

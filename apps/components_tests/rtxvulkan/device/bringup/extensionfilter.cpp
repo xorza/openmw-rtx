@@ -6,10 +6,8 @@
 
 #include <components/rtxvulkan/device/bringup/extensionfilter.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A name NGX asks for is not one of the renderer's optional extensions: the filter must keep it
 /// out of the device's own list rather than asking the optional list and removing every NGX one.
 TEST(RtxExtensionFilterTest, anExtensionTheDeviceOffersSurvivesEvenWhenItIsNotAnOptionalOption) {

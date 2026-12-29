@@ -4,8 +4,7 @@
 
 #include <MyGUI_Button.h>
 
-namespace Gui
-{
+namespace Gui {
 
 class SharedStateButton;
 
@@ -13,8 +12,7 @@ using ButtonGroup = std::vector<SharedStateButton*>;
 
 /// @brief A button that applies its own state changes to other widgets, to do this you define it as part of a
 /// ButtonGroup.
-class SharedStateButton final : public MyGUI::Button
-{
+class SharedStateButton final : public MyGUI::Button {
     MYGUI_RTTI_DERIVED(SharedStateButton)
 
 public:

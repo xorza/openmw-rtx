@@ -15,38 +15,31 @@
 
 #include "ptr.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsSystem;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Quat;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class EffectAnimationTime;
 class RenderingManager;
 } // namespace MWRender
 
-namespace MWWorld
-{
+namespace MWWorld {
 
-class ProjectileManager
-{
+class ProjectileManager {
 public:
     ProjectileManager(
         osg::Group* parent,
@@ -100,8 +93,7 @@ private:
     MWPhysics::PhysicsSystem* mPhysics;
     float mCleanupTimer = 0.0f;
 
-    struct State
-    {
+    struct State {
         osg::ref_ptr<osg::PositionAttitudeTransform> mNode;
         std::shared_ptr<MWRender::EffectAnimationTime> mEffectAnimationTime;
 
@@ -120,8 +112,7 @@ private:
         bool mToDelete{};
     };
 
-    struct MagicBoltState : public State
-    {
+    struct MagicBoltState : public State {
         ESM::RefId mSpellId;
 
         // Name of item to display as effect source in magic menu (in case we casted an enchantment)
@@ -137,8 +128,7 @@ private:
         std::set<ESM::RefId> mSoundIds;
     };
 
-    struct ProjectileState : public State
-    {
+    struct ProjectileState : public State {
         // RefID of the bow or crossbow the actor was using when this projectile was fired (may be empty)
         ESM::RefId mBowId;
 

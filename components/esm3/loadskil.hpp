@@ -9,14 +9,12 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct MagicSchool
-{
+struct MagicSchool {
     ESM::RefId mAreaSound;
     ESM::RefId mBoltSound;
     ESM::RefId mCastSound;
@@ -36,8 +34,7 @@ struct MagicSchool
  *
  */
 
-struct Skill
-{
+struct Skill {
 
     constexpr static RecNameInts sRecordId = REC_SKIL;
 
@@ -48,8 +45,7 @@ struct Skill
     RefId mId;
 
     //! Enum that defines the index into SKDTstruct::mUseValue for all vanilla skill uses
-    enum UseType
-    {
+    enum UseType {
         // These are shared by multiple skills
         Armor_HitByOpponent = 0,
         Block_Success = 0,
@@ -78,8 +74,7 @@ struct Skill
         Athletics_SwimOneSecond = 1,
     };
 
-    struct SKDTstruct
-    {
+    struct SKDTstruct {
         ESM::RefId mAttribute; // see defs.hpp
         std::int32_t mSpecialization{}; // 0 - Combat, 1 - Magic, 2 - Stealth
         std::array<float, 4> mUseValue{}; // How much skill improves through use. Meaning

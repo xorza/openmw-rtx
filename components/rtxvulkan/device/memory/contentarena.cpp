@@ -16,10 +16,8 @@
 #include "bufferusage.hpp"
 #include "image.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The lowest of `types` that is video memory alone, as content stands in: the arena a kind of resource's
 /// requirements allow.
 ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {

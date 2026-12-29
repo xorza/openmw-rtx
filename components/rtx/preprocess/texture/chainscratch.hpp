@@ -7,11 +7,9 @@
 
 #include <components/rtx/image/chainbuild.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A buffer a chain's make holds that grows with its image (`ChainScratch`).
-enum class ChainBuffer : std::uint8_t
-{
+enum class ChainBuffer : std::uint8_t {
     /// The file's levels laid where they are not spanned in place (`describeImage`).
     File,
     /// `ChainBuild::Scratch`'s four.
@@ -37,8 +35,7 @@ enum class ChainBuffer : std::uint8_t
 /// makes (`ContentPreprocessor::chainScratch`), and what one make needs at most (`ChainPass::scratchOf`,
 /// `ConversionPass::scratchOf`), so a dispatcher counts what a make adds past what its thread keeps,
 /// buffer by buffer.
-struct ChainScratch
-{
+struct ChainScratch {
     std::array<std::size_t, static_cast<std::size_t>(ChainBuffer::Count)> mBytes{};
 
     std::size_t& operator[](ChainBuffer buffer) { return mBytes[static_cast<std::size_t>(buffer)]; }

@@ -9,8 +9,7 @@
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -27,8 +26,7 @@ const uint UNORM_ROUND_BIND_MEANS = 3;
 const uint UNORM_ROUND_BIND_VARIANCES = 4;
 const uint UNORM_ROUND_BIND_NEAREST = 5;
 
-struct UnormRoundConstants
-{
+struct UnormRoundConstants {
     /// How many floats there are.
     uint mCount;
 };

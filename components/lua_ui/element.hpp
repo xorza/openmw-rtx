@@ -7,10 +7,8 @@
 
 #include "widget.hpp"
 
-namespace LuaUi
-{
-struct Element
-{
+namespace LuaUi {
+struct Element {
     static std::shared_ptr<Element> make(
         sol::table layout,
         bool menu,
@@ -45,8 +43,7 @@ struct Element
     // From options
     bool mNoWarnUnused{ false };
 
-    enum State
-    {
+    enum State {
         New,
         Created,
         Update,

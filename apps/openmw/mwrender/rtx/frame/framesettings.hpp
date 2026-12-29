@@ -8,19 +8,16 @@
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/settings/categories.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Renderer;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 struct RtxSettings;
 
 /// What a menu moved since the last frame, applied at the next one's start: each can rebuild the targets or the
 /// swapchain and fail, and a failure inside a `noexcept` call of the menu's ends the process unexplained.
-class FrameSettings
-{
+class FrameSettings {
 public:
     /// @param upscale what the run upscales by until the menu moves it.
     explicit FrameSettings(Rtx::Upscale upscale)
@@ -47,8 +44,7 @@ public:
     void apply(Rtx::Renderer& renderer, std::optional<Rtx::Upscale> stopUpscale);
 
 private:
-    struct Pending
-    {
+    struct Pending {
         std::optional<std::uint32_t> mAnisotropy;
         std::optional<float> mGamma;
         std::optional<bool> mHdr;

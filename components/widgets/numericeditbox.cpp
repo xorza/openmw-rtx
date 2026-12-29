@@ -5,8 +5,7 @@
 
 #include <components/misc/strings/conversion.hpp>
 
-namespace Gui
-{
+namespace Gui {
 
 void NumericEditBox::initialiseOverride() {
     Base::initialiseOverride();

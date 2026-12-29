@@ -11,16 +11,14 @@
 #include "spellmodel.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 class QuickKeysMenuAssign;
 class MagicSelectionDialog;
 class ItemWidget;
 class SpellView;
 
-class QuickKeysMenu : public WindowBase
-{
+class QuickKeysMenu : public WindowBase {
 public:
     QuickKeysMenu();
 
@@ -49,8 +47,7 @@ public:
     std::string_view getWindowIdForLua() const override { return "QuickKeys"; }
 
 private:
-    struct keyData
-    {
+    struct keyData {
         std::int32_t index = -1;
         ItemWidget* button = nullptr;
         ESM::QuickKeys::Type type = ESM::QuickKeys::Type::Unassigned;
@@ -81,8 +78,7 @@ private:
     std::size_t mControllerFocus = 0;
 };
 
-class QuickKeysMenuAssign : public WindowModal
-{
+class QuickKeysMenuAssign : public WindowModal {
 public:
     explicit QuickKeysMenuAssign(QuickKeysMenu* parent);
 
@@ -99,8 +95,7 @@ private:
     std::size_t mControllerFocus = 0;
 };
 
-class MagicSelectionDialog : public WindowModal
-{
+class MagicSelectionDialog : public WindowModal {
 public:
     explicit MagicSelectionDialog(QuickKeysMenu* parent);
 

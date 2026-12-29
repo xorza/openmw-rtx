@@ -25,10 +25,8 @@
 #include "tracerecording.hpp"
 #include "wavepass.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the composite writes the frame into, in its own order and at its own width.
 ImageDescription composedDescription(
     const std::uint32_t width,

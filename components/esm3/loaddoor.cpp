@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void Door::load(ESMReader& esm, bool& isDeleted) {
     isDeleted = false;
     mRecordFlags = esm.getRecordFlags();

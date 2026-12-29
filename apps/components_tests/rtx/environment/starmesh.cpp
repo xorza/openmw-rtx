@@ -37,10 +37,8 @@
 #include <components/rtx/world/nightsky.hpp>
 #include <components/rtx/world/skycontent.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A patch of sky around `towards`, unit, a tenth of a radian across: four corners, one
 /// sheet laid once over them, two triangles.
 osg::ref_ptr<osg::Geometry> patchAround(const osg::Vec3f& towards, const osg::Vec3f& side) {
@@ -84,8 +82,7 @@ osg::ref_ptr<osg::StateSet> binding(
 
 /// The holds a read took, given back however the test ends, since a hold left standing aborts
 /// the binary.
-struct Given
-{
+struct Given {
     SceneDesc& mScene;
     std::vector<ReadingHold>& mHolds;
 
@@ -162,8 +159,7 @@ TEST(RtxNightSkyTest, aPatchStandsWhereTheGraphPlacesItAndWearsTheSheetItsPathBi
 /// one, laid across the seam at a half turn; and one of the mage, straight about the zenith and turned.
 /// A constellation reaches solid and shines as the stars do; a wash does not.
 TEST(RtxNightSkyTest, aSheetLiesWhereTheMeshsCoordinatesLayIt) {
-    struct Corner
-    {
+    struct Corner {
         osg::Vec3f mTowards;
         osg::Vec2f mUv;
     };

@@ -18,10 +18,8 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr float sCell = 8192.0f;
 
 WorldMap landAt(const std::vector<osg::Vec2i>& cells, const float highest = 0.0f) {

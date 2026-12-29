@@ -20,8 +20,7 @@
 #include "ptr.hpp"
 #include "timestamp.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ReadersCache;
 struct Cell;
 struct CellState;
@@ -51,8 +50,7 @@ struct BodyPart;
 struct CellCommon;
 } // namespace ESM
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 struct Cell;
 struct Reference;
@@ -82,8 +80,7 @@ struct Creature;
 struct Npc;
 } // namespace ESM4
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 struct CellStoreImp;
 
@@ -135,15 +132,9 @@ using CellStoreTuple = std::tuple<
     CellRefList<ESM4::StaticCollection>>;
 
 /// \brief Mutable state of a cell
-class CellStore
-{
+class CellStore {
 public:
-    enum State
-    {
-        State_Unloaded,
-        State_Preloaded,
-        State_Loaded
-    };
+    enum State { State_Unloaded, State_Preloaded, State_Loaded };
 
     /// Should this reference be accessible to the outside world (i.e. to scripts / game logic)?
     /// Determined based on the deletion flags. By default, objects deleted by content files are never accessible;
@@ -362,8 +353,7 @@ public:
 
     void writeReferences(ESM::ESMWriter& writer) const;
 
-    struct GetCellStoreCallback
-    {
+    struct GetCellStoreCallback {
         ///@note must return nullptr if the cell is not found
         virtual CellStore* getCellStore(const ESM::RefId& cellId) = 0;
         virtual ~GetCellStoreCallback() = default;

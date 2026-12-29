@@ -7,8 +7,7 @@
 
 #include "wineutils.hpp"
 
-namespace
-{
+namespace {
 /// The platform's, which reads the password database reentrantly where the environment names no home.
 std::filesystem::path getUserHome() {
     return Platform::userHome().value_or(std::filesystem::path());
@@ -30,8 +29,7 @@ std::filesystem::path getEnv(const std::string& envVariable, const std::filesyst
 /**
  * \namespace Files
  */
-namespace Files
-{
+namespace Files {
 
 std::string_view applicationName() {
     return "openmw";

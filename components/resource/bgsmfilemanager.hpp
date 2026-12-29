@@ -6,13 +6,11 @@
 
 #include "resourcemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 
 /// @brief Handles caching of material files.
 /// @note May be used from any thread.
-class BgsmFileManager : public ResourceManager<Bgsm::MaterialFilePtr>
-{
+class BgsmFileManager : public ResourceManager<Bgsm::MaterialFilePtr> {
 public:
     BgsmFileManager(const VFS::Manager* vfs, double expiryDelay);
     ~BgsmFileManager() override = default;

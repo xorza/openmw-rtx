@@ -8,8 +8,7 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What FSR 3.1.4's host keeps from one frame to the next and hands its passes: a port of the constant half of
 /// `ffx_fsr3upscaler.cpp`'s dispatch, with no device in it, so a test reads every number off it. The renderer's
 /// frame, in FSR's terms:
@@ -22,13 +21,11 @@ namespace Rtx
 /// - **The field of view is the camera's own**: the eye's `mRight` and `mUp` are the half extents of the image
 ///   plane at unit distance, the tangents of the half angles FSR works out from a vertical angle and an
 ///   aspect.
-class FsrFrame
-{
+class FsrFrame {
 public:
     /// What one frame is: the extents, where the trace sampled in its pixel, how many phases its
     /// jitter cycles through, and how long since the last frame.
-    struct Frame
-    {
+    struct Frame {
         VkExtent2D mRender{};
         VkExtent2D mOutput{};
 
@@ -53,8 +50,7 @@ public:
 
     /// The luma pyramids' block for a render extent, `ffxSpdSetup` over the whole of it, and how
     /// many workgroups the pyramids dispatch across and down.
-    struct Pyramid
-    {
+    struct Pyramid {
         Shaders::FsrPyramidConstants mConstants;
         std::uint32_t mGroupsX = 0;
         std::uint32_t mGroupsY = 0;

@@ -18,51 +18,39 @@
 #include <components/sky/timeofday.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Region;
 struct RegionWeatherState;
 class ESMWriter;
 class ESMReader;
 } // namespace ESM
 
-namespace MWRender
-{
+namespace MWRender {
 class RenderingManager;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace Fallback
-{
+namespace Fallback {
 class Map;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class TimeStamp;
 
-struct Moon
-{
+struct Moon {
     std::string_view mName;
     MWRender::MoonState::Phase mPhase;
     std::uint32_t mPhaseValue;
     float mAlpha;
 };
 
-enum NightDayMode
-{
-    Default = 0,
-    ExteriorNight = 1,
-    InteriorDay = 2
-};
+enum NightDayMode { Default = 0, ExteriorNight = 1, InteriorDay = 2 };
 
 /// Defines a single weather setting (according to INI)
-class Weather
-{
+class Weather {
 public:
     static std::string_view getRecordType() { return "Weather"; }
 
@@ -112,8 +100,7 @@ public:
     float mGlareView{};
 
     // Fog factor and offset used with distant land rendering.
-    struct
-    {
+    struct {
         float FogFactor;
         float FogOffset;
     } mDL{};
@@ -187,8 +174,7 @@ float windSpeedAfter(const Weather& weather, float currentSpeed, bool paused, Mi
 class WeatherStore;
 
 /// A class for storing a region's weather.
-class RegionWeather
-{
+class RegionWeather {
 public:
     explicit RegionWeather(const ESM::Region& region);
     explicit RegionWeather(const ESM::RegionWeatherState& state);
@@ -215,8 +201,7 @@ private:
 };
 
 /// A class that acts as a model for the moons.
-class MoonModel
-{
+class MoonModel {
 public:
     explicit MoonModel(const std::string& name);
     MoonModel(
@@ -237,8 +222,7 @@ public:
     MWRender::MoonState calculateState(const TimeStamp& gameTime) const;
 
 private:
-    struct CycleDay
-    {
+    struct CycleDay {
         float mRiseHour{};
         float mHandoverHour{};
     };
@@ -292,8 +276,7 @@ private:
     float earlyMoonShadowAlpha(float angle) const;
 };
 
-class WeatherStore
-{
+class WeatherStore {
     std::vector<Weather> mInitial;
     std::unordered_map<ESM::RefId, Weather> mStatic;
     std::vector<Weather*> mShared;
@@ -323,8 +306,7 @@ public:
 };
 
 /// Interface for weather settings
-class WeatherManager
-{
+class WeatherManager {
 public:
     // Have to pass fallback and Store, can't use singleton since World isn't fully constructed yet at the time
     WeatherManager(

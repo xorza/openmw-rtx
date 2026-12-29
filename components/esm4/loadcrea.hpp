@@ -40,15 +40,12 @@
 #include "actor.hpp"
 #include "inventory.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Creature
-{
-    enum ActorBaseFlagsTes4
-    {
+struct Creature {
+    enum ActorBaseFlagsTes4 {
         TES4_Essential = 0x000002,
         TES4_WeapAndShield = 0x000004,
         TES4_Respawn = 0x000008,
@@ -62,8 +59,7 @@ struct Creature
         TES4_NoCorpseCheck = 0x100000 // opposite of npc_
     };
 
-    enum ActorBaseFlagsFo3 : std::uint32_t
-    {
+    enum ActorBaseFlagsFo3 : std::uint32_t {
         FO3_Biped = 0x00000001,
         FO3_Essential = 0x00000002,
         FO3_Weap_Shield = 0x00000004,
@@ -96,8 +92,7 @@ struct Creature
 
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint8_t unknown;
         std::uint8_t combat;
         std::uint8_t magic;

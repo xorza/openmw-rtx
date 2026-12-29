@@ -16,13 +16,10 @@
 
 #include "skymesh.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The radius and height of every vertex of one ring, summed, as the graph places them.
-struct RingSum
-{
+struct RingSum {
     double mRadius = 0.0;
     double mHeight = 0.0;
     std::size_t mCount = 0;
@@ -36,8 +33,7 @@ struct RingSum
 
 /// Every vertex of the mesh into the ring its alpha puts it in, placed where the graph puts
 /// it (`placedVertices`).
-class RingReader : public osg::NodeVisitor
-{
+class RingReader : public osg::NodeVisitor {
 public:
     RingReader()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}

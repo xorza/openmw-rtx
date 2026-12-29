@@ -8,10 +8,8 @@
 
 #include "writer.hpp"
 
-namespace Fg
-{
-namespace
-{
+namespace Fg {
+namespace {
 Writer makeEgt() {
     Writer w;
     w.mData.append("FREGT003");

@@ -6,12 +6,10 @@
 
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class RecastMesh;
 
-struct RecastMeshProvider
-{
+struct RecastMeshProvider {
     virtual ~RecastMeshProvider() = default;
 
     virtual std::shared_ptr<RecastMesh> getMesh(ESM::RefId worldspace, const TilePosition& tilePosition) const = 0;

@@ -2,14 +2,12 @@
 
 #include <MyGUI_Window.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 /**
  * @brief subclass to provide access to some Widget internals.
  */
-class Window : public MyGUI::Window
-{
+class Window : public MyGUI::Window {
     MYGUI_RTTI_DERIVED(Window)
 
 public:

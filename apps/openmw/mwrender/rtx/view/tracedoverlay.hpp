@@ -11,28 +11,23 @@
 
 #include "pendingpaints.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PaintedTexture;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 class RenderManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class ViewRegister;
 
 /// The world map's overlay as the ray tracer draws it: composited in main memory, in the image
@@ -42,8 +37,7 @@ class ViewRegister;
 ///
 /// A tile's picture comes back off the device frames after it was traced, so a paint is kept until the
 /// copy is there and finished then (`finish`), and never polled for from the interface.
-class TracedOverlay final : public MapOverlay
-{
+class TracedOverlay final : public MapOverlay {
 public:
     /// @param views the register this joins, off which `ViewQueue::finishOverlays` finishes its paints.
     TracedOverlay(const MapOverlaySpec& spec, ViewRegister& views, MyGUIRtx::RenderManager& gui);

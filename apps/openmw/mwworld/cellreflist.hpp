@@ -4,18 +4,14 @@
 
 #include "livecellref.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 
-struct CellRefListBase
-{
-};
+struct CellRefListBase {};
 
 /// \brief Collection of references of one type
 template <typename X>
-struct CellRefList : public CellRefListBase
-{
+struct CellRefList : public CellRefListBase {
     using LiveRef = LiveCellRef<X>;
     using List = std::list<LiveRef>;
     List mList;

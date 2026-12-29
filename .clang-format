@@ -20,24 +20,9 @@ AlwaysBreakBeforeMultilineStrings: true
 AlwaysBreakTemplateDeclarations: Yes
 BinPackArguments: true
 BinPackParameters: OnePerLine
-BraceWrapping:
-  AfterCaseLabel: false
-  AfterClass:      true
-  AfterControlStatement: Never
-  AfterEnum:       true
-  AfterFunction:   false
-  AfterNamespace:  true
-  AfterObjCDeclaration: true
-  AfterStruct:     true
-  AfterUnion:      true
-  AfterExternBlock: true
-  BeforeCatch:     false
-  BeforeElse:      false
-  BeforeLambdaBody: false
-  IndentBraces:    false
 BreakAfterOpenBracketFunction: true
 BreakBeforeBinaryOperators: All
-BreakBeforeBraces: Custom
+BreakBeforeBraces: Attach
 BreakBeforeCloseBracketFunction: true
 BreakBeforeInheritanceComma: false
 BreakBeforeTernaryOperators: true

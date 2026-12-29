@@ -7,20 +7,17 @@
 
 #include "layout.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class DragAndDrop;
 
 std::size_t wrap(std::size_t index, std::size_t max, std::int32_t delta);
 void setControllerFocus(const std::vector<MyGUI::Button*>& buttons, std::size_t index, bool focused);
 
-struct ControllerButtons
-{
+struct ControllerButtons {
     std::string mA;
     std::string mB;
     std::string mDpad;
@@ -38,8 +35,7 @@ struct ControllerButtons
     std::string mY;
 };
 
-class WindowBase : public Layout
-{
+class WindowBase : public Layout {
 public:
     explicit WindowBase(std::string_view parLayout);
 
@@ -121,8 +117,7 @@ private:
 /*
  * "Modal" windows cause the rest of the interface to be inaccessible while they are visible
  */
-class WindowModal : public WindowBase
-{
+class WindowModal : public WindowBase {
 public:
     explicit WindowModal(const std::string& parLayout);
     void onOpen() override;
@@ -133,8 +128,7 @@ public:
 
 /// A window that cannot be the target of a drag&drop action.
 /// When hovered with a drag item, the window will become transparent and allow click-through.
-class NoDrop
-{
+class NoDrop {
 public:
     NoDrop(DragAndDrop* drag, MyGUI::Widget* widget);
 
@@ -148,8 +142,7 @@ private:
     bool mTransparent = false;
 };
 
-class BookWindowBase : public WindowBase
-{
+class BookWindowBase : public WindowBase {
 public:
     explicit BookWindowBase(std::string_view parLayout);
 

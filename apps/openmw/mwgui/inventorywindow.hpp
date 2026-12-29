@@ -12,15 +12,12 @@
 #include "mode.hpp"
 #include "windowpinnablebase.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class InventoryPreview;
 }
 
-namespace MWGui
-{
-namespace Widgets
-{
+namespace MWGui {
+namespace Widgets {
 class MWDynamicStat;
 }
 
@@ -31,8 +28,7 @@ class DragAndDrop;
 class ItemModel;
 class ItemTransfer;
 
-class InventoryWindow : public WindowPinnableBase
-{
+class InventoryWindow : public WindowPinnableBase {
 public:
     explicit InventoryWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer);
     ~InventoryWindow() override;
@@ -132,8 +128,7 @@ private:
 
     void onBackgroundSelected();
 
-    enum class ControllerAction
-    {
+    enum class ControllerAction {
         None,
         Use,
         Transfer,

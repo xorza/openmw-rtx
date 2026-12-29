@@ -7,8 +7,7 @@
 
 #include "conversion.hpp"
 
-namespace Files
-{
+namespace Files {
 Collections::Collections()
     : mDirectories()
     , mCollections() {}

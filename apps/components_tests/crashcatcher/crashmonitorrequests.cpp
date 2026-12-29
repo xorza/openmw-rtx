@@ -4,8 +4,7 @@
 
 #include <components/crashcatcher/crashmonitorrequests.hpp>
 
-namespace
-{
+namespace {
 /// **A question is taken in order, but never ahead of the game's end**, and every question the end passed, or
 /// that came after it, is counted once: a hang's dump that outlasted the game posted its question after the
 /// handler said the game was gone, and the monitor dropped it without a word in the log.

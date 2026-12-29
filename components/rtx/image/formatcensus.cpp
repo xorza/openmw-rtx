@@ -3,8 +3,7 @@
 #include <cassert>
 #include <cstddef>
 
-namespace Rtx
-{
+namespace Rtx {
 void FormatCensus::count(const TextureFormat format, const bool mipped, const std::uint32_t pixelFormat) {
     FormatCount& met = mMet[static_cast<std::size_t>(format)];
     ++met.mMet;

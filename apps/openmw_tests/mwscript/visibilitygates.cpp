@@ -35,8 +35,7 @@
 
 #include "testutils.hpp"
 
-namespace
-{
+namespace {
 using namespace MWScriptTesting;
 
 using Terrain::GateState;
@@ -89,8 +88,7 @@ End
 )";
 
 /// A compiler context that knows the globals and the reference the scripts here name.
-class GlobalsContext final : public TestCompilerContext
-{
+class GlobalsContext final : public TestCompilerContext {
 public:
     char getGlobalType(const std::string& name) const override {
         using Misc::StringUtils::ciEqual;
@@ -108,8 +106,7 @@ public:
     }
 };
 
-class FakeReads final : public MWScript::VisibilityReads
-{
+class FakeReads final : public MWScript::VisibilityReads {
 public:
     char getGlobalType(std::string_view name) const override {
         if (mFloats.contains(name)) {
@@ -147,14 +144,12 @@ public:
     std::map<ESM::RefId, std::int32_t> mJournal;
 };
 
-struct Compiled
-{
+struct Compiled {
     Interpreter::Program mProgram;
     Compiler::Locals mLocals;
 };
 
-class VisibilityGatesTest : public ::testing::Test
-{
+class VisibilityGatesTest : public ::testing::Test {
 public:
     VisibilityGatesTest()
         : mParser(mErrors, mContext) {
@@ -198,8 +193,7 @@ public:
     }
 
     /// A gates build's scripts, compiled here from the store's text and kept for the gates.
-    class Kept final : public MWScript::GateScripts
-    {
+    class Kept final : public MWScript::GateScripts {
     public:
         Kept(VisibilityGatesTest& test, const MWWorld::ESMStore& store)
             : mTest(test)
@@ -260,8 +254,7 @@ TEST_F(VisibilityGatesTest, aLongGlobalIsReadWhole) {
 TEST_F(VisibilityGatesTest, aRunAnswersWhatTheReferencesFramesInAnActiveCellWouldLeaveItAs) {
     std::vector<MWScript::VisibilityInput> inputs;
 
-    struct Row
-    {
+    struct Row {
         std::int32_t mStronghold;
         GateState mState;
     };
@@ -465,8 +458,7 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     }
     store.setUp();
 
-    class FromStore final : public MWScript::GateScripts
-    {
+    class FromStore final : public MWScript::GateScripts {
     public:
         FromStore(VisibilityGatesTest& test, const MWWorld::ESMStore& store)
             : mTest(test)
@@ -602,8 +594,7 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
 /// sum no literal names: from 19.1 it stays out at 19.7, since no literal of the script lies
 /// between, and is lit as the hour turns. Through the hour after, neither runs again.
 TEST_F(VisibilityGatesTest, aScriptThatReadsTheHourRunsAgainWhereItsAnswerCanChange) {
-    struct Row
-    {
+    struct Row {
         std::string_view mText;
         float mFrom;
         GateState mAtNineteenSeven;
@@ -626,8 +617,7 @@ TEST_F(VisibilityGatesTest, aLocalSomethingOutsideWritesLeavesTheGateUndecided) 
     static constexpr std::string_view door
         = "begin door_state\nshort open\nif ( open == 1 )\nenable\nelse\ndisable\nendif\nend door_state\n";
 
-    struct Row
-    {
+    struct Row {
         std::string_view mLever;
         GateState mState;
     };

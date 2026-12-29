@@ -94,11 +94,9 @@
 #include "util.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 /// Removes all particle systems and related nodes in a subgraph.
-class RemoveParticlesVisitor : public osg::NodeVisitor
-{
+class RemoveParticlesVisitor : public osg::NodeVisitor {
 public:
     RemoveParticlesVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -131,8 +129,7 @@ private:
     std::vector<osg::ref_ptr<osg::Node>> mToRemove;
 };
 
-class DayNightCallback : public SceneUtil::NodeCallback<DayNightCallback, osg::Switch*>
-{
+class DayNightCallback : public SceneUtil::NodeCallback<DayNightCallback, osg::Switch*> {
 public:
     void operator()(osg::Switch* node, osg::NodeVisitor* nv) {
         std::uint32_t state = MWBase::Environment::get().getWorld()->getNightDayMode();
@@ -147,8 +144,7 @@ public:
     }
 };
 
-class AddSwitchCallbacksVisitor : public osg::NodeVisitor
-{
+class AddSwitchCallbacksVisitor : public osg::NodeVisitor {
 public:
     AddSwitchCallbacksVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -162,8 +158,7 @@ public:
     }
 };
 
-class HarvestVisitor : public osg::NodeVisitor
-{
+class HarvestVisitor : public osg::NodeVisitor {
 public:
     HarvestVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -232,8 +227,7 @@ float calcAnimVelocity(
     return 0.0f;
 }
 
-class GetExtendedBonesVisitor : public osg::NodeVisitor
-{
+class GetExtendedBonesVisitor : public osg::NodeVisitor {
 public:
     GetExtendedBonesVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -250,8 +244,7 @@ public:
     std::vector<std::pair<osg::Node*, osg::Group*>> mFoundBones;
 };
 
-class RemoveFinishedCallbackVisitor : public SceneUtil::RemoveVisitor
-{
+class RemoveFinishedCallbackVisitor : public SceneUtil::RemoveVisitor {
 public:
     bool mHasMagicEffects = false;
 
@@ -280,8 +273,7 @@ public:
     void apply(osg::Geometry&) override {}
 };
 
-class RemoveCallbackVisitor : public SceneUtil::RemoveVisitor
-{
+class RemoveCallbackVisitor : public SceneUtil::RemoveVisitor {
 public:
     bool mHasMagicEffects;
 
@@ -319,8 +311,7 @@ private:
     std::string_view mEffectId;
 };
 
-class FindVfxCallbacksVisitor : public osg::NodeVisitor
-{
+class FindVfxCallbacksVisitor : public osg::NodeVisitor {
 public:
     std::vector<MWRender::UpdateVfxCallback*> mCallbacks;
 
@@ -402,10 +393,8 @@ void assignBoneBlendCallbackRecursive(MWRender::BoneAnimBlendController* control
 }
 } // namespace
 
-namespace MWRender
-{
-class TransparencyUpdater : public SceneUtil::StateSetUpdater
-{
+namespace MWRender {
+class TransparencyUpdater : public SceneUtil::StateSetUpdater {
 public:
     TransparencyUpdater(float actorFade, float alpha)
         : mActorFade(actorFade)
@@ -438,8 +427,7 @@ private:
     float mAlpha;
 };
 
-struct Animation::AnimSource
-{
+struct Animation::AnimSource {
     std::shared_ptr<const SceneUtil::KeyframeHolder> mKeyframes;
 
     using ControllerMap = std::map<std::string, osg::ref_ptr<SceneUtil::KeyframeController>>;
@@ -482,8 +470,7 @@ void UpdateVfxCallback::operator()(osg::Node* node, osg::NodeVisitor* nv) {
     }
 }
 
-class ResetAccumRootCallback : public SceneUtil::NodeCallback<ResetAccumRootCallback, osg::MatrixTransform*>
-{
+class ResetAccumRootCallback : public SceneUtil::NodeCallback<ResetAccumRootCallback, osg::MatrixTransform*> {
 public:
     void operator()(osg::MatrixTransform* transform, osg::NodeVisitor* nv) {
         osg::Matrix mat = transform->getMatrix();
@@ -1392,8 +1379,7 @@ void Animation::setLoopingEnabled(std::string_view groupname, bool enabled) {
     }
 }
 
-namespace
-{
+namespace {
 void loadBonesFromFile(
     osg::ref_ptr<osg::Node>& baseNode,
     VFS::Path::NormalizedView model,

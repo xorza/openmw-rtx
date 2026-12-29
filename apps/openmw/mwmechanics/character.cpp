@@ -78,8 +78,7 @@
 #include "spellcasting.hpp"
 #include "weapontype.hpp"
 
-namespace
-{
+namespace {
 
 const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
 
@@ -325,8 +324,7 @@ float getFallDamage(const MWWorld::Ptr& ptr, float fallHeight) {
 
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 std::string CharacterController::chooseRandomGroup(const std::string& prefix, std::int32_t* num) const {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();

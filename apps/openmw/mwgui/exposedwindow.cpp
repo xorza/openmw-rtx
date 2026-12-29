@@ -1,7 +1,6 @@
 #include "exposedwindow.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 MyGUI::VectorWidgetPtr Window::getSkinWidgetsByName(const std::string& name) {
     return MyGUI::Widget::getSkinWidgetsByName(name);
 }

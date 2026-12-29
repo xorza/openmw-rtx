@@ -10,8 +10,7 @@
 #include <osg/Referenced>
 #include <osg/UserDataContainer>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// A number the engine stamps on a node it stands something at, so that whatever mirrors the graph
 /// tells one thing from the next by what it is and not by where its node sits in memory. One per
 /// reference root, per cell root and for the player; everything under such a node is told apart by its
@@ -19,8 +18,7 @@ namespace SceneUtil
 ///
 /// Kept in the node's user data slot rather than among its user objects, so a reader finds it in one
 /// load rather than a scan; the game writes nothing else there on the nodes it stamps.
-class StableIdentity final : public osg::Object
-{
+class StableIdentity final : public osg::Object {
 public:
     StableIdentity() = default;
 

@@ -43,8 +43,7 @@
 #include "lighting.hpp"
 #include "reader.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 struct ReaderContext;
@@ -65,8 +64,7 @@ enum CellFlags // TES4                     TES5
 
 // Unlike TES3, multiple cells can have the same exterior co-ordinates.
 // The cells need to be organised under world spaces.
-struct Cell
-{
+struct Cell {
     static constexpr std::int32_t sSize = Constants::ESM4CellSizeInUnits;
 
     ESM::RefId mId; // from the header

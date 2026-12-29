@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The distance between the two half floats either side of `value`: what one reading kept
 /// in halves can be wrong by, at most half of it each way. The subnormal spacing under
 /// 2^-14, where the exponent stops falling.

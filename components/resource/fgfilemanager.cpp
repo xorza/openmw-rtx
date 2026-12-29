@@ -34,8 +34,7 @@
 #include "cachestats.hpp"
 #include "objectcache.hpp"
 
-namespace Resource
-{
+namespace Resource {
 FgFileManager::FgFileManager(const VFS::Manager* vfs, double expiryDelay)
     : ResourceManager(vfs, expiryDelay) {}
 

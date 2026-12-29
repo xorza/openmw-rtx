@@ -2,8 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What each kind of buffer this renderer makes is created able to do, named once: a usage
 /// re-declared per file is one that drifts where nothing decides.
 ///

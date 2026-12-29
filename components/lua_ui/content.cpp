@@ -2,8 +2,7 @@
 
 #include "element.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 sol::protected_function loadContentConstructor(LuaUtil::LuaState* state) {
     sol::protected_function loader = state->loadInternalLib("content");
     sol::set_environment(state->newInternalLibEnvironment(), loader);

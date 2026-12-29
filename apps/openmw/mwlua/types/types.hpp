@@ -9,8 +9,7 @@
 #include <components/esm/defs.hpp>
 #include <components/lua/luastate.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 // `getLiveCellRefType()` is not exactly what we usually mean by "type" because some refids have special meaning.
 // This function handles these special refids (and by this adds some performance overhead).
 // We use this "fixed" type in Lua because we don't want to expose the weirdness of Morrowind internals to our API.

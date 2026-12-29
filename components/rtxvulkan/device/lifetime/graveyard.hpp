@@ -8,8 +8,7 @@
 
 #include <components/rtx/containers/retiring.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 class Timeline;
 
@@ -30,8 +29,7 @@ using EndHandle = void (*)(VkDevice device, std::uint64_t handle);
 /// go of a prefix, and what an owner's destructor buried first ends first — a view before its image. **Any thread
 /// may bury**, because a pipeline a compiling thread fails to finish ends on that thread; only the device's own
 /// thread collects.
-class Graveyard
-{
+class Graveyard {
 public:
     Graveyard(const LogicalDevice& device, const Timeline& timeline);
     ~Graveyard();
@@ -61,8 +59,7 @@ public:
 
 private:
     /// A handle and what ends it.
-    struct BuriedHandle
-    {
+    struct BuriedHandle {
         EndHandle mEnd = nullptr;
         std::uint64_t mHandle = 0;
     };

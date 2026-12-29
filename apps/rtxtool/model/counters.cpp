@@ -1,7 +1,6 @@
 #include "counters.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 Counters Counters::atStart(
     const std::optional<Platform::Process::MachineStalls>& machine,
     const std::optional<std::uint64_t> compactionStalls

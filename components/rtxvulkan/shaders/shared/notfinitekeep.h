@@ -15,8 +15,7 @@
 // frame but the one kept.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where the three modules bind what they read and write in set 0: the frame's images in the digest's
@@ -42,8 +41,7 @@ const uint KEEP_FIND_WORKGROUP = 16u;
 
 /// What the device keeps, zeroed as it is made. The two dispatches' sizes first, where an indirect
 /// dispatch reads them (`VkDispatchIndirectCommand`).
-struct NotFiniteKept
-{
+struct NotFiniteKept {
     uint mFind[3];
     uint mCopy[3];
 
@@ -75,8 +73,7 @@ struct NotFiniteKept
 };
 
 /// What `notfinitegate.comp` is told: the extent the images are read over, and the frame's number.
-struct NotFiniteGateConstants
-{
+struct NotFiniteGateConstants {
     uint mWidth;
     uint mHeight;
     uint mFrameLow;
@@ -87,8 +84,7 @@ struct NotFiniteGateConstants
 /// extent, which slots are bound and which float slots are stored in fields, as the digest is told
 /// (`DigestConstants`), the frame's sample number, which says how its fields lie, and which kept image
 /// each slot holds, the float slots' first.
-struct NotFiniteKeepConstants
-{
+struct NotFiniteKeepConstants {
     uint mWidth;
     uint mHeight;
     uint mFloats;

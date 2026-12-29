@@ -23,10 +23,8 @@
 #include "luamanagerimp.hpp"
 #include "object.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 bool setLocalScriptEnabled(const Context& context, const GObject& obj, sol::optional<GObject> player, bool enabled) {
     if (player.has_value() && player->ptr() != MWBase::Environment::get().getWorld()->getPlayerPtr()) {
         throw std::runtime_error("Second argument must either be a player or be missing");
@@ -43,8 +41,7 @@ bool setLocalScriptEnabled(const Context& context, const GObject& obj, sol::opti
     return true;
 }
 
-struct MWScriptRef
-{
+struct MWScriptRef {
     ESM::RefId mId;
     sol::optional<GObject> mObj;
 
@@ -66,37 +63,27 @@ struct MWScriptRef
     }
 };
 
-struct MWScriptVariables
-{
+struct MWScriptVariables {
     MWScriptRef mRef;
 };
 } // namespace
 
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::MWScriptRef> : std::false_type
-{
-};
+struct is_automagical<MWLua::MWScriptRef> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::MWScriptVariables> : std::false_type
-{
-};
+struct is_automagical<MWLua::MWScriptVariables> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Global> : std::false_type
-{
-};
+struct is_automagical<ESM::Global> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 float getGlobalVariableValue(const std::string_view globalId) {
     char varType = MWBase::Environment::get().getWorld()->getGlobalVariableType(globalId);
     if (varType == 'f') {

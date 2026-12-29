@@ -8,13 +8,11 @@
 #include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a traced pixel is painted with: the light, or one input of the surface the light is
 /// computed from, written straight out. What a test asserting "this pixel is that texel" needs,
 /// and what makes a map problem visible as itself.
-enum class SurfaceView : std::uint32_t
-{
+enum class SurfaceView : std::uint32_t {
     Shaded = Shaders::SHOW_SHADED,
 
     /// The diffuse albedo.

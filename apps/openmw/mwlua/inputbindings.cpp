@@ -21,26 +21,18 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<SDL_KeyboardEvent> : std::false_type
-{
-};
+struct is_automagical<SDL_KeyboardEvent> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::InputAction::Info> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::InputAction::Info> : std::false_type {};
 
 template <>
-struct is_automagical<LuaUtil::InputAction::Registry> : std::false_type
-{
-};
+struct is_automagical<LuaUtil::InputAction::Registry> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
 sol::table initInputPackage(const Context& context) {
     sol::object cached = context.getTypePackage("openmw_input");

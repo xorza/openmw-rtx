@@ -14,10 +14,8 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The first level read, the chain's counter, and a level written each.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::MIPCHAIN_BINDINGS> sBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::MIPCHAIN_BINDINGS> bindings

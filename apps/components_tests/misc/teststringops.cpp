@@ -15,10 +15,8 @@
 #include <components/misc/strings/format.hpp>
 #include <components/misc/strings/lower.hpp>
 
-namespace
-{
-struct PartialBinarySearchTest : public ::testing::Test
-{
+namespace {
+struct PartialBinarySearchTest : public ::testing::Test {
 protected:
     std::vector<std::string> mDataVec;
 
@@ -62,15 +60,12 @@ TEST_F(PartialBinarySearchTest, ci_test) {
     EXPECT_TRUE(Misc::StringUtils::lowerCase(unicode1) == unicode1);
 }
 
-namespace
-{
+namespace {
 using namespace ::Misc::StringUtils;
 using namespace ::testing;
 
 template <class T>
-struct MiscStringUtilsCiEqualEmptyTest : Test
-{
-};
+struct MiscStringUtilsCiEqualEmptyTest : Test {};
 
 TYPED_TEST_SUITE_P(MiscStringUtilsCiEqualEmptyTest);
 
@@ -96,9 +91,7 @@ using EmptyStringTypePairsTypes = Types<
 INSTANTIATE_TYPED_TEST_SUITE_P(EmptyStringTypePairs, MiscStringUtilsCiEqualEmptyTest, EmptyStringTypePairsTypes);
 
 template <class T>
-struct MiscStringUtilsCiEqualNotEmptyTest : Test
-{
-};
+struct MiscStringUtilsCiEqualNotEmptyTest : Test {};
 
 TYPED_TEST_SUITE_P(MiscStringUtilsCiEqualNotEmptyTest);
 

@@ -11,20 +11,17 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 class PushButton;
 
 ///< \brief Multi-Toggle tool
 ///
 /// Top level button is using predefined icons instead building a composite icon.
-class SceneToolToggle2 : public SceneTool
-{
+class SceneToolToggle2 : public SceneTool {
     Q_OBJECT
 
-    struct ButtonDesc
-    {
+    struct ButtonDesc {
         std::uint32_t mButtonId{};
         std::uint32_t mMask{};
         QString mName;

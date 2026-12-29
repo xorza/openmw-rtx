@@ -9,8 +9,7 @@
 #include <components/resource/imagemanager.hpp>
 #include <components/sceneutil/billboardgeometry.hpp>
 
-namespace SptOsg
-{
+namespace SptOsg {
 std::uint32_t Loader::sBillboardNodeMask = ~0u;
 
 void Loader::setBillboardNodeMask(std::uint32_t mask) {

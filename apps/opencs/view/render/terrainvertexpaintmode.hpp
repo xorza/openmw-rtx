@@ -18,48 +18,34 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolVertexPaintBrush;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
 /// \brief EditMode for handling terrain vertex colour painting
-class TerrainVertexPaintMode : public EditMode
-{
+class TerrainVertexPaintMode : public EditMode {
     Q_OBJECT
 
 public:
-    enum InteractionType
-    {
-        InteractionType_PrimaryEdit,
-        InteractionType_PrimarySelect,
-        InteractionType_None
-    };
+    enum InteractionType { InteractionType_PrimaryEdit, InteractionType_PrimarySelect, InteractionType_None };
 
-    enum VertexPaintEditTool
-    {
-        VertexPaintEditTool_Replace = 0
-    };
+    enum VertexPaintEditTool { VertexPaintEditTool_Replace = 0 };
 
     /// Editmode for terrain vertex colour grid
     TerrainVertexPaintMode(WorldspaceWidget*, osg::Group* parentNode, QWidget* parent = nullptr);

@@ -8,8 +8,7 @@
 #include "tracedview.hpp"
 #include "viewschedule.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 bool ViewQueue::holdsRoom() const {
     return std::ranges::any_of(mRegister.getViews(), [](const TracedView* view) { return view->holdsRoom(); });
 }

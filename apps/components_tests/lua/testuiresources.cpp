@@ -2,8 +2,7 @@
 
 #include <components/lua_ui/resources.hpp>
 
-namespace
-{
+namespace {
 LuaUi::CursorData cursor(std::string name, bool menu = false) {
     LuaUi::CursorData data;
     data.mName = std::move(name);

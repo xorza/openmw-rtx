@@ -4,10 +4,8 @@
 #include <chrono>
 #include <utility>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 double millisecondsOf(const FrameLedger::Clock::duration span) {
     return std::chrono::duration<double, std::milli>(span).count();
 }

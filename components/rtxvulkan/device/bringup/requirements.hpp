@@ -13,8 +13,7 @@
 
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether this build names its Vulkan objects, labels its command buffers and sets checkpoints:
 /// every build but Release. Read here, where what the build asks of the driver is decided, and
 /// asked by a caller before it builds a name, or a release run spends a heap allocation per
@@ -31,8 +30,7 @@ std::string versionString(std::uint32_t version);
 /// Every feature structure the renderer touches, chained by the constructor. One type serves
 /// both directions — what a device offers and what the renderer asks for — so they cannot
 /// drift apart. Non-copyable because the `pNext` pointers refer to its own members.
-struct DeviceFeatures
-{
+struct DeviceFeatures {
     /// Every structure chained: what a device whose extensions were checked is made with.
     DeviceFeatures();
 
@@ -74,8 +72,7 @@ private:
 
 /// The properties worth reporting or budgeting against: one chained query, and the memory
 /// layout beside it. Non-copyable for the same reason as `DeviceFeatures`.
-struct DeviceProperties
-{
+struct DeviceProperties {
     /// Every structure chained, as `DeviceFeatures()` chains them.
     DeviceProperties();
 
@@ -117,8 +114,7 @@ private:
 
 /// A feature the renderer will not start without, and how to reach it in the chain, so one
 /// table both checks a device and asks for exactly the set that was checked.
-struct RequiredFeature
-{
+struct RequiredFeature {
     std::string_view mName;
     VkBool32& (*mField)(DeviceFeatures& features);
 };
@@ -127,8 +123,7 @@ struct RequiredFeature
 /// optimal tiling, and what for. Vulkan makes most of what the frame writes mandatory and a
 /// few things optional, and a card that lacks an optional one is named for it here rather
 /// than found out by a validation message under the first texture.
-struct RequiredFormat
-{
+struct RequiredFormat {
     VkFormat mFormat;
     VkFormatFeatureFlags mFeatures;
     std::string_view mFor;
@@ -137,8 +132,7 @@ struct RequiredFormat
 /// An image a texture is made as, which the device has to take: the format, what it is used
 /// for, how it is created, and what for. Asked once, when the device is chosen, both whether the
 /// device takes it and how large (`PhysicalDevice::Profile::mTextureSide`).
-struct RequiredImage
-{
+struct RequiredImage {
     VkFormat mFormat;
     VkImageUsageFlags mUsage;
     VkImageCreateFlags mFlags;
@@ -157,8 +151,7 @@ std::span<const RequiredFormat> getRequiredFormats();
 std::span<const RequiredImage> getRequiredTextureImages();
 
 /// What the renderer does where the driver offers it and goes without where it does not.
-enum class DeviceOption : std::uint8_t
-{
+enum class DeviceOption : std::uint8_t {
     FaultReport,
     MemoryBudget,
     MemoryPriority,
@@ -204,8 +197,7 @@ std::string describeTaken(std::span<const bool> taken);
 /// is asked for, and enabled with where it has it. Outside `DeviceFeatures`, which is what the
 /// renderer requires, asked and enabled as one list: a feature it can do without has no place
 /// in a list a device is refused for lacking. Non-copyable for the reason `DeviceFeatures` is.
-struct OptionalFeatures
-{
+struct OptionalFeatures {
     OptionalFeatures();
     OptionalFeatures(const OptionalFeatures&) = delete;
     OptionalFeatures& operator=(const OptionalFeatures&) = delete;
@@ -223,8 +215,7 @@ struct OptionalFeatures
 
 /// The one feature an option is no use without, and how to reach its structure and its flag,
 /// so one table asks a device for it and enables it where the device has it.
-struct OptionalFeature
-{
+struct OptionalFeature {
     VkBaseOutStructure& (*mStructure)(OptionalFeatures& features);
     VkBool32& (*mField)(OptionalFeatures& features);
 };
@@ -233,8 +224,7 @@ struct OptionalFeature
 /// says has to be enabled beside them — an instance extension or a device one — before any of
 /// them may be. An option whose needs are not met is not taken, however much of it the driver
 /// offers: a present fence rests on a swapchain, which a device with no window has none of.
-struct OptionalExtensions
-{
+struct OptionalExtensions {
     DeviceOption mOption{};
     std::span<const char* const> mExtensions;
     std::span<const char* const> mNeeds;

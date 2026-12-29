@@ -10,13 +10,11 @@
 #include <components/debug/debuglog.hpp>
 #include <components/widgets/list.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 /** The Layout class is an utility class used to load MyGUI layouts
     from xml files, and to manipulate member widgets.
  */
-class Layout
-{
+class Layout {
 public:
     explicit Layout(std::string_view layout) {
         initialise(layout);

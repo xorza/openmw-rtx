@@ -16,8 +16,7 @@
 #include "creaturestats.hpp"
 #include "spells.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 /// Call when \a actor has got in contact with \a carrier (e.g. hit by him, or loots him)
 /// @param actor The actor that will potentially catch diseases. Actors cannot catch diseases from the player.

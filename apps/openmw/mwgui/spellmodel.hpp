@@ -6,17 +6,10 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/effectlist.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
-struct Spell
-{
-    enum Type
-    {
-        Type_Power,
-        Type_Spell,
-        Type_EnchantedItem
-    };
+struct Spell {
+    enum Type { Type_Power, Type_Spell, Type_EnchantedItem };
 
     Type mType = Type_Spell;
     std::string mName;
@@ -32,8 +25,7 @@ struct Spell
 };
 
 ///@brief Model that lists all usable powers, spells and enchanted items for an actor.
-class SpellModel
-{
+class SpellModel {
 public:
     SpellModel(const MWWorld::Ptr& actor, std::string filter);
     explicit SpellModel(const MWWorld::Ptr& actor);

@@ -12,10 +12,8 @@
 
 #include <components/platform/wholefile.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How many values a line of the source holds.
 constexpr std::size_t sPerLine = 12;
 

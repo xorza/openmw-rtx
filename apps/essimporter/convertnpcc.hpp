@@ -4,8 +4,7 @@
 
 #include "importnpcc.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertNPCC(const NPCC& npcc, ESM::NpcState& npcState);
 

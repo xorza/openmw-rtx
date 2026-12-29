@@ -14,8 +14,7 @@
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 void Repair::repair(const MWWorld::Ptr& itemToRepair) {
     MWWorld::Ptr player = getPlayer();

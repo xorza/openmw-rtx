@@ -31,17 +31,14 @@
 #include <components/platform/folder.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace ContentStore
-{
-struct Asked
-{
+namespace ContentStore {
+struct Asked {
     Key mKey;
     std::uint32_t mKind = 0;
     std::uint32_t mVersion = 0;
 };
 
-namespace
-{
+namespace {
 /// What an entry's file ends with, after its payload and its segments' table: the payload's own length, the
 /// table's length and digest, as `PipelineCache` writes its own, because a file a power loss zeroed after its
 /// rename, or one cut short, passes every check of the fields before them. Written `Durability::Whole` and not
@@ -49,8 +46,7 @@ namespace
 /// the disk. At the end and not the front, as Parquet puts its footer: a read takes the whole file into the
 /// buffer the payload is handed in and drops the table and the trailer by a resize, where a header taken off
 /// the front moved every byte after it.
-struct EntryTrailer
-{
+struct EntryTrailer {
     std::uint32_t mMagic;
     std::uint32_t mFormat;
     std::uint32_t mKind;
@@ -65,8 +61,7 @@ struct EntryTrailer
 static_assert(sizeof(EntryTrailer) == 64, "the trailer carries no padding");
 
 /// One segment of the payload in the table before the trailer: where it ends, and its bytes' digest.
-struct SegmentRecord
-{
+struct SegmentRecord {
     std::uint64_t mEnd;
     Misc::DigestWords mDigest;
 };
@@ -130,8 +125,7 @@ std::string_view checkTrailer(const EntryTrailer& trailer, const Asked& asked, c
 }
 
 /// What a read of a part of an entry's file came to.
-enum class Read : std::uint8_t
-{
+enum class Read : std::uint8_t {
     Whole,
 
     /// The file ended first: an entry cut short, which is refused.
@@ -246,8 +240,7 @@ bool isFile(const std::filesystem::directory_entry& entry) {
 }
 
 /// What a start found in the folder of the temporaries.
-struct Temporaries
-{
+struct Temporaries {
     /// Temporaries a killed process left, removed.
     std::uint64_t mStale = 0;
 

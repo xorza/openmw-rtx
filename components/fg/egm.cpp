@@ -34,8 +34,7 @@
 
 #include "stream.hpp"
 
-namespace Fg
-{
+namespace Fg {
 Egm readEgm(Files::IStreamPtr&& stream) {
     Stream egm(std::move(stream));
 

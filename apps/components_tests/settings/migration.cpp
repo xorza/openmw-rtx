@@ -19,10 +19,8 @@
 
 #include "registry.hpp"
 
-namespace Settings
-{
-namespace
-{
+namespace Settings {
+namespace {
 /// **A file from upstream keeps the window it had.** Upstream's `resolution x/y` was the
 /// window, and the fork reads those keys as the frame: a windowed player who came with 2560
 /// by 1440 got an 800 by 600 window drawing 2560 wide. The values move to the window, and the

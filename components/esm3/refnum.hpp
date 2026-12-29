@@ -2,7 +2,6 @@
 
 #include <components/esm/formid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 using RefNum = ESM::FormId;
 }

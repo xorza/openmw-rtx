@@ -9,10 +9,8 @@
 
 #include "textcolours.hpp"
 
-namespace
-{
-struct AddContent
-{
+namespace {
+struct AddContent {
     std::shared_ptr<MWGui::BookTypesetter> mTypesetter;
     MWGui::BookTypesetter::Style* mBodyStyle;
 
@@ -21,8 +19,7 @@ struct AddContent
         , mBodyStyle(bodyStyle) {}
 };
 
-struct AddSpan : AddContent
-{
+struct AddSpan : AddContent {
     explicit AddSpan(std::shared_ptr<MWGui::BookTypesetter> typesetter, MWGui::BookTypesetter::Style* bodyStyle)
         : AddContent(std::move(typesetter), bodyStyle) {}
 
@@ -41,8 +38,7 @@ struct AddSpan : AddContent
     }
 };
 
-struct AddEntry
-{
+struct AddEntry {
     std::shared_ptr<MWGui::BookTypesetter> mTypesetter;
     MWGui::BookTypesetter::Style* mBodyStyle;
 
@@ -57,8 +53,7 @@ struct AddEntry
     }
 };
 
-struct AddJournalEntry : AddEntry
-{
+struct AddJournalEntry : AddEntry {
     bool mAddHeader;
     MWGui::BookTypesetter::Style* mHeaderStyle;
 
@@ -84,8 +79,7 @@ struct AddJournalEntry : AddEntry
     }
 };
 
-struct AddTopicEntry : AddEntry
-{
+struct AddTopicEntry : AddEntry {
     const MWGui::TypesetBook::Content* mContentId;
     MWGui::BookTypesetter::Style* mHeaderStyle;
 
@@ -112,8 +106,7 @@ struct AddTopicEntry : AddEntry
     }
 };
 
-struct AddTopicName : AddContent
-{
+struct AddTopicName : AddContent {
     AddTopicName(std::shared_ptr<MWGui::BookTypesetter> typesetter, MWGui::BookTypesetter::Style* style)
         : AddContent(std::move(typesetter), style) {}
 
@@ -123,8 +116,7 @@ struct AddTopicName : AddContent
     }
 };
 
-struct AddQuestName : AddContent
-{
+struct AddQuestName : AddContent {
     AddQuestName(std::shared_ptr<MWGui::BookTypesetter> typesetter, MWGui::BookTypesetter::Style* style)
         : AddContent(std::move(typesetter), style) {}
 
@@ -135,8 +127,7 @@ struct AddQuestName : AddContent
 };
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 std::int32_t getCyrillicIndexPageCount() {
     // For small font size split alphabet to two columns (2x15 characers), for big font size split it to three

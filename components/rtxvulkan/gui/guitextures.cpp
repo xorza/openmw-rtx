@@ -22,8 +22,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 GuiTextures::GuiTextures(const Device& device)
     : mDevice(device)
     , mBatch(device.getPool()) {}

@@ -2,11 +2,9 @@
 
 #include <osg/Vec3f>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// Desired movement for an actor
-struct Movement
-{
+struct Movement {
     // Desired movement. Direction is relative to the current orientation.
     // Length of the vector controls desired speed. 0 - stay, 0.5 - half-speed, 1.0 - max speed.
     float mPosition[3]{};

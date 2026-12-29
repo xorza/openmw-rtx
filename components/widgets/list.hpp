@@ -5,14 +5,12 @@
 
 #include <MyGUI_ScrollView.h>
 
-namespace Gui
-{
+namespace Gui {
 /**
  * \brief a very simple list widget that supports word-wrapping entries
  * \note if the width or height of the list changes, you must call adjustSize() method
  */
-class MWList : public MyGUI::Widget
-{
+class MWList : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWList)
 public:
     MWList();
@@ -68,8 +66,7 @@ private:
     MyGUI::Widget* mClient = nullptr;
     std::string mListItemSkin;
 
-    struct ListItemData
-    {
+    struct ListItemData {
         std::string mName;
         std::int32_t mVPadding;
 

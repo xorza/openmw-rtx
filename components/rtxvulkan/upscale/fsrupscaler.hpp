@@ -22,8 +22,7 @@
 #include "fsrframe.hpp"
 #include "upscaleinputs.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -32,8 +31,7 @@ class GpuTimer;
 /// (`shaders/upscale/`), and this is the SDK host's dispatch (`ffx_fsr3upscaler.cpp`): the resources, the order,
 /// the clears. `FsrFrame` is its constants. Compute shaders and nothing else, so every device that runs the
 /// renderer runs it.
-class FsrUpscaler
-{
+class FsrUpscaler {
 public:
     explicit FsrUpscaler(const Device& device);
     ~FsrUpscaler();
@@ -110,8 +108,7 @@ public:
     static std::string_view describe() { return "FSR 3.1.4, ported"; }
 
     /// What the passes are, in the order `record` dispatches them.
-    enum class Pass : std::uint8_t
-    {
+    enum class Pass : std::uint8_t {
         Inputs,
         LumaPyramid,
         ChangePyramid,

@@ -13,10 +13,8 @@
 #include "collection.hpp"
 #include "info.hpp"
 
-namespace CSMWorld
-{
-namespace
-{
+namespace CSMWorld {
+namespace {
 std::string_view getInfoTopicId(const ESM::RefId& infoId) {
     return parseInfoRefId(infoId).first;
 }

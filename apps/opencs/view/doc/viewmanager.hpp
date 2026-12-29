@@ -8,28 +8,23 @@
 
 #include "loader.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 class DocumentManager;
 } // namespace CSMDoc
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegateFactoryCollection;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class View;
 
-class ViewManager : public QObject
-{
+class ViewManager : public QObject {
     Q_OBJECT
 
     CSMDoc::DocumentManager& mDocumentManager;

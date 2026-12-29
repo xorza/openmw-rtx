@@ -9,21 +9,17 @@
 
 #include "character.hpp"
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class CellStore;
 } // namespace MWWorld
 
-namespace MWMechanics
-{
-class Objects
-{
+namespace MWMechanics {
+class Objects {
     std::list<CharacterController> mObjects;
     std::map<const MWWorld::LiveCellRefBase*, std::list<CharacterController>::iterator> mIndex;
 

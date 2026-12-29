@@ -4,8 +4,7 @@
 #include <iterator>
 #include <string>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void LongestFrames::offer(const Rtx::FrameSpend& spend, const Seen& seen) {
     const double ms = spend.at(Rtx::Timing::Frame);
     if (!mKept.keeps(ms)) {

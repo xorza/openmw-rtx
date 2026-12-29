@@ -4,22 +4,18 @@
 
 class QObject;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 
-class RecordStatusDelegate : public DataDisplayDelegate
-{
+class RecordStatusDelegate : public DataDisplayDelegate {
 public:
     RecordStatusDelegate(
         const ValueList& values,
@@ -30,8 +26,7 @@ public:
     );
 };
 
-class RecordStatusDelegateFactory : public DataDisplayDelegateFactory
-{
+class RecordStatusDelegateFactory : public DataDisplayDelegateFactory {
 public:
     RecordStatusDelegateFactory();
 

@@ -23,8 +23,7 @@
 #include "creaturestats.hpp"
 #include "magiceffects.hpp"
 
-namespace
-{
+namespace {
 constexpr std::size_t sNumEffects = 4;
 
 std::optional<MWMechanics::EffectKey> toKey(const ESM::Ingredient& ingredient, std::size_t i) {

@@ -10,10 +10,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct GameCategory : WithIndex
-{
+namespace Settings {
+struct GameCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::int32_t> mShowOwned{ mIndex, "Game", "show owned", makeEnumSanitizerInt({ 0, 1, 2, 3 }) };

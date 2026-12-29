@@ -8,8 +8,7 @@
 
 #include "lightmanager.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 LightController::LightController()
     : mPhase(0.25f + Misc::Rng::rollClosedProbability() * 0.75f) {}

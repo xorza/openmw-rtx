@@ -4,14 +4,12 @@
 
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many frames a history keeps, from a span of time (`Shaders::ACCUMULATE_SECONDS` for the bounce's,
 /// `Shaders::LAYER_HISTORY_SECONDS` for the glossy and the pane filters'): NRD's `GetMaxAccumulatedFrameNum`,
 /// over the frame time NRD smooths for it — a low pass of 0.2 seconds, so a stutter of a frame or two does
 /// not cut every history short and leave it to grow back.
-class HistoryLength
-{
+class HistoryLength {
 public:
     /// Takes a frame traced `sinceLast` seconds after the one before, nought where nothing was traced before
     /// it or no clock measured it.

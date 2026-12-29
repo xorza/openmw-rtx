@@ -10,11 +10,9 @@
 #include "localscripts.hpp"
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
-class EngineEvents::Visitor
-{
+class EngineEvents::Visitor {
 public:
     explicit Visitor(GlobalScripts& globalScripts)
         : mGlobalScripts(globalScripts) {}

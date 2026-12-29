@@ -9,11 +9,9 @@
 #include "actorconvexcallback.hpp"
 #include "collisiontype.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 
-namespace
-{
+namespace {
 ActorConvexCallback sweepHelper(
     const btCollisionObject* actor,
     const btVector3& from,

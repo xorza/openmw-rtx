@@ -2,15 +2,13 @@
 
 #include <cstdint>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a run of the harness ends with, which `driver/exitstatus.py` mirrors: a driver tells "the run
 /// broke" from "the run found a difference" by this number and not by the report's wording, which a reworded
 /// sentence would swap.
 ///
 /// Listed from the best to the worst, which is how two parts of one run are told apart (`worseOf`).
-enum class ExitStatus : std::int32_t
-{
+enum class ExitStatus : std::int32_t {
     Passed = 0,
 
     /// Did everything it was asked, and something it was held to differed: a hashed frame from its reference,

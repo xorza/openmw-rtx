@@ -31,12 +31,10 @@
 
 #include <components/esm/fourcc.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 using ESM::fourCC;
 
-enum MagicEffectID
-{
+enum MagicEffectID {
     // Alteration
     EFI_BRDN = fourCC("BRDN"),
     EFI_FTHR = fourCC("FTHR"),

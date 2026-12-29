@@ -16,21 +16,18 @@
 #include <components/myguiplatform/guirendermanager.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 
 class RenderManager;
 class Texture;
 
 /// What ends a texture a caller took under its own name: the manager's own destroy, which is
 /// the one MyGUI's widgets would call.
-struct TextureDestroyer
-{
+struct TextureDestroyer {
     RenderManager* mManager = nullptr;
 
     void operator()(Texture* texture) const;
@@ -51,8 +48,7 @@ using TextureHandle = std::unique_ptr<Texture, TextureDestroyer>;
 /// **Nothing here is driven by a scene graph.** The other backend hangs its update on an OSG update
 /// callback and its draw on a cull callback; this one is called by the renderer's frame directly, so a
 /// renderer that traverses but never culls still draws a GUI.
-class RenderManager final : public MyGUIPlatform::GuiRenderManager, public MyGUI::IRenderTarget
-{
+class RenderManager final : public MyGUIPlatform::GuiRenderManager, public MyGUI::IRenderTarget {
 public:
     /// @param scalingFactor how many device pixels a GUI pixel is worth.
     RenderManager(Rtx::GuiRenderer& renderer, Resource::ImageManager* imageManager, float scalingFactor);

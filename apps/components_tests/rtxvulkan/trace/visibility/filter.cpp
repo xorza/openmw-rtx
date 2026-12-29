@@ -41,10 +41,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The frames the accumulator's history spans in a test, whose frames no clock measured: a quarter of a
 /// second at a sixtieth (`ACCUMULATE_SECONDS`, `ACCUMULATE_REFERENCE_RATE`).
 const auto sBounceHistory
@@ -682,8 +680,7 @@ TestTexture paintStripes() {
 }
 
 /// How a run of `RtxHistoryFixTest` is read.
-struct StripReading
-{
+struct StripReading {
     /// Whether the clamp runs, which every run but the fast mean's leaves off.
     bool mAntilag = false;
 
@@ -698,8 +695,7 @@ struct StripReading
 /// turns over them, and what a run of it reads off the strip it turns to. **A test traces only
 /// the runs it reads**: a frame is a millisecond of the host's, and a run is four draws of
 /// thirty-three of them.
-class RtxHistoryFixTest : public RtxSettlingTest
-{
+class RtxHistoryFixTest : public RtxSettlingTest {
 protected:
     static constexpr std::uint32_t sSize = 64;
     static constexpr std::uint32_t sStill = 32;
@@ -714,8 +710,7 @@ protected:
     /// Each column's green channel at the last frame of a run of `sStill` frames standing at
     /// one yaw and the rest at another: its spread over the draws, as a variance summed over
     /// the rows, and its sum over the rows and the draws.
-    struct Columns
-    {
+    struct Columns {
         std::vector<double> mVariances;
         std::vector<double> mSums;
         std::uint32_t mDraws = 0;

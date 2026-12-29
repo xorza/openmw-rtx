@@ -3,8 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 std::string describeChange(const CellWorld& from, const CellWorld& to) {
     std::string moved;
     const auto add = [&](const bool changed, const std::string_view name) {

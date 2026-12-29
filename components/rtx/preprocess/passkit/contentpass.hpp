@@ -11,14 +11,12 @@
 #include <components/contentstore/store.hpp>
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Every computation the renderer makes of what the content files hold, as it loads them. What
 /// a pass computes is a function of its input alone, so it can be filed under that input and
 /// found again (`ContentCache`); a format conversion such as a colour decode, which costs no
 /// more than reading what it converts, is not one.
-enum class ContentPassId : std::uint32_t
-{
+enum class ContentPassId : std::uint32_t {
     /// A shape's reversed twins and pockets folded away, and its normals split where the content
     /// smoothed them across a hard edge — `ShapePass`.
     Shape,
@@ -66,8 +64,7 @@ constexpr std::uint32_t storeKindOf(ContentPassId pass) {
 }
 
 /// An entry the store holds: its key and the pass that filed it, which a key alone does not say.
-struct StoredKey
-{
+struct StoredKey {
     ContentStore::Key mKey{};
     ContentPassId mPass = ContentPassId::Count;
 

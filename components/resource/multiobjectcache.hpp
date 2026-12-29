@@ -11,19 +11,16 @@
 #include "cachestats.hpp"
 #include "objectcache.hpp"
 
-namespace osg
-{
+namespace osg {
 class State;
 }
 
-namespace Resource
-{
+namespace Resource {
 
 /// @brief Cache for "non reusable" objects. Templated on its value type for the
 /// same reason GenericObjectCache is; see objectcache.hpp.
 template <class ValueType>
-class MultiObjectCache
-{
+class MultiObjectCache {
 public:
     void removeUnreferencedObjectsInCache() {
         std::vector<ValueType> objectsToRemove;

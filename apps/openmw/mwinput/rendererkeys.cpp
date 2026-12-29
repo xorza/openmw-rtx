@@ -9,8 +9,7 @@
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/rendersupport.hpp>
 
-namespace MWInput
-{
+namespace MWInput {
 RendererKeys::RendererKeys(MWRender::Renderer& renderer)
     : mRenderer(renderer) {}
 

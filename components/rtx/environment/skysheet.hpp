@@ -6,8 +6,7 @@
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// The slot a sky's sheet stands in — a cloud deck's, the star field's, a moon's face — held for

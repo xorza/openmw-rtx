@@ -19,15 +19,11 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Dialogue
-{
-namespace
-{
+namespace MWScript {
+namespace Dialogue {
+namespace {
 template <class R>
-class OpJournal : public Interpreter::Opcode0
-{
+class OpJournal : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false); // required=false
@@ -52,8 +48,7 @@ public:
     }
 };
 
-class OpSetJournalIndex : public Interpreter::Opcode0
-{
+class OpSetJournalIndex : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId quest = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -66,8 +61,7 @@ public:
     }
 };
 
-class OpGetJournalIndex : public Interpreter::Opcode0
-{
+class OpGetJournalIndex : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId quest = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -79,8 +73,7 @@ public:
     }
 };
 
-class OpFillJournal : public Interpreter::Opcode0
-{
+class OpFillJournal : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const MWWorld::Store<ESM::Dialogue>& dialogues = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
@@ -105,8 +98,7 @@ public:
     }
 };
 
-class OpAddTopic : public Interpreter::Opcode0
-{
+class OpAddTopic : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId topic = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -121,8 +113,7 @@ public:
     }
 };
 
-class OpChoice : public Interpreter::Opcode1
-{
+class OpChoice : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWBase::DialogueManager* dialogue = MWBase::Environment::get().getDialogueManager();
@@ -142,8 +133,7 @@ public:
 };
 
 template <class R>
-class OpForceGreeting : public Interpreter::Opcode0
-{
+class OpForceGreeting : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -174,15 +164,13 @@ public:
     }
 };
 
-class OpGoodbye : public Interpreter::Opcode0
-{
+class OpGoodbye : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override { MWBase::Environment::get().getDialogueManager()->goodbye(); }
 };
 
 template <class R>
-class OpModReputation : public Interpreter::Opcode0
-{
+class OpModReputation : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -194,8 +182,7 @@ public:
 };
 
 template <class R>
-class OpSetReputation : public Interpreter::Opcode0
-{
+class OpSetReputation : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -207,8 +194,7 @@ public:
 };
 
 template <class R>
-class OpGetReputation : public Interpreter::Opcode0
-{
+class OpGetReputation : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -218,8 +204,7 @@ public:
 };
 
 template <class R>
-class OpSameFaction : public Interpreter::Opcode0
-{
+class OpSameFaction : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -230,8 +215,7 @@ public:
     }
 };
 
-class OpModFactionReaction : public Interpreter::Opcode0
-{
+class OpModFactionReaction : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId faction1 = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -247,8 +231,7 @@ public:
     }
 };
 
-class OpGetFactionReaction : public Interpreter::Opcode0
-{
+class OpGetFactionReaction : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId faction1 = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -261,8 +244,7 @@ public:
     }
 };
 
-class OpSetFactionReaction : public Interpreter::Opcode0
-{
+class OpSetFactionReaction : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId faction1 = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -279,8 +261,7 @@ public:
 };
 
 template <class R>
-class OpClearInfoActor : public Interpreter::Opcode0
-{
+class OpClearInfoActor : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);

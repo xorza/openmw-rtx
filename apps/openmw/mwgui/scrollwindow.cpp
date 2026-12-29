@@ -17,8 +17,7 @@
 
 #include "formatting.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 ScrollWindow::ScrollWindow()
     : BookWindowBase("openmw_scroll.layout") {

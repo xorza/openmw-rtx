@@ -21,27 +21,16 @@
 
 #include "types.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class AutoSizedTextBox;
 class AutoSizedButton;
 } // namespace Gui
 
-namespace Fx
-{
-namespace Widgets
-{
-enum Index
-{
-    None = -1,
-    Zero = 0,
-    One = 1,
-    Two = 2,
-    Three = 3
-};
+namespace Fx {
+namespace Widgets {
+enum Index { None = -1, Zero = 0, One = 1, Two = 2, Three = 3 };
 
-class EditBase
-{
+class EditBase {
 public:
     virtual ~EditBase() = default;
 
@@ -59,8 +48,7 @@ protected:
     Index mIndex{};
 };
 
-class EditBool : public EditBase, public MyGUI::Widget
-{
+class EditBool : public EditBase, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(EditBool)
 
 public:
@@ -77,8 +65,7 @@ private:
 };
 
 template <class T, class UType>
-class EditNumber : public EditBase, public MyGUI::Widget
-{
+class EditNumber : public EditBase, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(EditNumber)
 
 public:
@@ -239,33 +226,27 @@ private:
     std::int32_t mLastPointerX{ 0 };
 };
 
-class EditNumberFloat4 : public EditNumber<float, osg::Vec4f>
-{
+class EditNumberFloat4 : public EditNumber<float, osg::Vec4f> {
     MYGUI_RTTI_DERIVED(EditNumberFloat4)
 };
 
-class EditNumberFloat3 : public EditNumber<float, osg::Vec3f>
-{
+class EditNumberFloat3 : public EditNumber<float, osg::Vec3f> {
     MYGUI_RTTI_DERIVED(EditNumberFloat3)
 };
 
-class EditNumberFloat2 : public EditNumber<float, osg::Vec2f>
-{
+class EditNumberFloat2 : public EditNumber<float, osg::Vec2f> {
     MYGUI_RTTI_DERIVED(EditNumberFloat2)
 };
 
-class EditNumberFloat : public EditNumber<float, float>
-{
+class EditNumberFloat : public EditNumber<float, float> {
     MYGUI_RTTI_DERIVED(EditNumberFloat)
 };
 
-class EditNumberInt : public EditNumber<std::int32_t, std::int32_t>
-{
+class EditNumberInt : public EditNumber<std::int32_t, std::int32_t> {
     MYGUI_RTTI_DERIVED(EditNumberInt)
 };
 
-class EditChoice : public EditBase, public MyGUI::Widget
-{
+class EditChoice : public EditBase, public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(EditChoice)
 
 public:
@@ -281,8 +262,7 @@ private:
     MyGUI::ComboBox* mChoices{ nullptr };
 };
 
-class UniformBase final : public MyGUI::Widget
-{
+class UniformBase final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(UniformBase)
 
 public:

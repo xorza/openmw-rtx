@@ -17,12 +17,9 @@
 #include <apps/opencs/model/world/refidcollection.hpp>
 #include <components/esm3/loadgmst.hpp>
 
-namespace CSMTools
-{
-namespace
-{
-class SearchTest : public ::testing::TestWithParam<Search::Type>
-{
+namespace CSMTools {
+namespace {
+class SearchTest : public ::testing::TestWithParam<Search::Type> {
 protected:
     CSMWorld::NestedInfoCollection mInfos;
     CSMWorld::IdTree mModel{ &mInfos, &mInfos };

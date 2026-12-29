@@ -2,17 +2,14 @@
 
 #include <string>
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 
-class Context
-{
+class Context {
     const Extensions* mExtensions = nullptr;
 
 public:

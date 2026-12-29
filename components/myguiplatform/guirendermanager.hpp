@@ -8,18 +8,15 @@
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_Types.h>
 
-namespace osg
-{
+namespace osg {
 class Texture2D;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PaintedTexture;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 /// MyGUI's render manager, plus the calls MyGUI does not declare and every backend needs.
 ///
@@ -27,8 +24,7 @@ namespace MyGUIPlatform
 /// is laid out at, and one route for a picture, and no idea what draws. It is here because upstream's
 /// `Platform` owns it and calls the two hooks. A MyGUI type that names a backend — the layer that draws
 /// additively — is the backend's own, registered through `registerFactories`.
-class GuiRenderManager : public MyGUI::RenderManager
-{
+class GuiRenderManager : public MyGUI::RenderManager {
 public:
     /// @param scalingFactor how many device pixels a GUI pixel is worth.
     explicit GuiRenderManager(float scalingFactor)

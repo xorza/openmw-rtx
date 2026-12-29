@@ -9,8 +9,7 @@
 
 #include "refnum.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMWriter;
 class ESMReader;
 
@@ -20,8 +19,7 @@ loading process, but are rather loaded later on demand when we are
 setting up a specific cell.
 */
 
-class CellRef
-{
+class CellRef {
 public:
     static constexpr std::string_view getRecordType() { return "CellRef"; }
 
@@ -55,8 +53,7 @@ public:
     // For tools (lockpicks, probes, repair hammer) it is the remaining uses.
     // For lights it is remaining time.
     // This could be -1 if the charge was not touched yet (i.e. full).
-    union
-    {
+    union {
         std::int32_t mChargeInt{}; // Used by everything except lights
         float mChargeFloat; // Used only by lights
     };

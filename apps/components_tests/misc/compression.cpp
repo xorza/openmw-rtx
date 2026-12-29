@@ -5,8 +5,7 @@
 
 #include <components/misc/compression.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Misc;
 

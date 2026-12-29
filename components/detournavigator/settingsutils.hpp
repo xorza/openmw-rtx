@@ -11,8 +11,7 @@
 #include "tilebounds.hpp"
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 inline float toNavMeshCoordinates(const RecastSettings& settings, float value) {
     return value * settings.mRecastScaleFactor;
 }

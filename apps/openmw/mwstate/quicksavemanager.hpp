@@ -5,10 +5,8 @@
 
 #include "character.hpp"
 
-namespace MWState
-{
-class QuickSaveManager
-{
+namespace MWState {
+class QuickSaveManager {
     std::string mSaveName;
     std::uint32_t mMaxSaves;
     std::uint32_t mSlotsVisited = 0;

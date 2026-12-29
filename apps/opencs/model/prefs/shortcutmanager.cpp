@@ -11,8 +11,7 @@
 #include "shortcut.hpp"
 #include "shortcuteventhandler.hpp"
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 ShortcutManager::ShortcutManager() {
     createLookupTables();
     mEventHandler = new ShortcutEventHandler(this);

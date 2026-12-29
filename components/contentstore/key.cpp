@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ContentStore
-{
+namespace ContentStore {
 Digest::Digest(const std::string_view maker, const std::uint32_t version) {
     add(std::span<const char>(maker));
     add(version);

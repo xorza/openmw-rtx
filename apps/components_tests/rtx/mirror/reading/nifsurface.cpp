@@ -31,10 +31,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using namespace testing;
 using namespace NifOsg;
 using namespace Nif::Testing;
@@ -42,8 +40,7 @@ using namespace Nif::Testing;
 constexpr VFS::Path::NormalizedView testNif("test.nif");
 
 /// Folds the state sets in force at the first drawable, root first, the way a walk does.
-struct FindMaterial : osg::NodeVisitor
-{
+struct FindMaterial : osg::NodeVisitor {
     std::optional<Rtx::SurfaceDescription> mFound;
     std::vector<const osg::StateSet*> mChain;
 
@@ -85,8 +82,7 @@ struct FindMaterial : osg::NodeVisitor
 };
 
 /// What the loader builds in OSG's terms, read back in `Surface`'s.
-struct RtxNifSurfaceTest : Test
-{
+struct RtxNifSurfaceTest : Test {
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImageManager{ &mVfs, mBudget };
@@ -225,8 +221,7 @@ TEST_F(RtxNifSurfaceTest, aSurfaceShowsOneFaceUnlessAStencilPropertyDrawsBoth) {
 
 /// A source that always says the same thing, so a controller's output is what it computed and
 /// not what a clock happened to read.
-struct FixedSource : SceneUtil::ControllerSource
-{
+struct FixedSource : SceneUtil::ControllerSource {
     float mValue = 0.0f;
 
     float getValue(osg::NodeVisitor*) override { return mValue; }

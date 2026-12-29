@@ -7,19 +7,16 @@
 #include "spellicons.hpp"
 #include "statswatcher.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class DragAndDrop;
 class ItemWidget;
 class SpellWidget;
 
-class HUD : public WindowBase, public LocalMapBase, public StatsListener
-{
+class HUD : public WindowBase, public LocalMapBase, public StatsListener {
 public:
     HUD(CustomMarkerCollection& customMarkers, DragAndDrop* dragAndDrop, MWRender::LocalMap* localMapRender);
     ~HUD() override;

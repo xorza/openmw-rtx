@@ -21,10 +21,8 @@
 
 #include "blockchain.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The two finest levels, out.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::GROUND_COMPOSITE_BINDINGS> sBindings{
     computeBinding(Shaders::GROUND_COMPOSITE_BIND_ALBEDO, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),

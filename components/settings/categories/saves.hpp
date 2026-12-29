@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct SavesCategory : WithIndex
-{
+namespace Settings {
+struct SavesCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::string> mCharacter{ mIndex, "Saves", "character" };

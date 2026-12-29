@@ -4,16 +4,13 @@
 
 #include "messagebundles.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace L10n
-{
+namespace L10n {
 
-class Manager
-{
+class Manager {
 public:
     explicit Manager(const VFS::Manager* vfs)
         : mVFS(vfs) {}

@@ -85,10 +85,8 @@
 
 #include "profile.hpp"
 
-namespace
-{
-struct ScreenCaptureMessageBox
-{
+namespace {
+struct ScreenCaptureMessageBox {
     void operator()(const std::string& filePath) const {
         if (filePath.empty()) {
             MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
@@ -107,13 +105,11 @@ struct ScreenCaptureMessageBox
     }
 };
 
-struct IgnoreString
-{
+struct IgnoreString {
     void operator()(const std::string&) const {}
 };
 
-class OsgFrameStats final : public Misc::FrameStats
-{
+class OsgFrameStats final : public Misc::FrameStats {
 public:
     explicit OsgFrameStats(osg::Stats& stats)
         : mStats(&stats) {}

@@ -10,10 +10,8 @@ class QPushButton;
 class QWidget;
 class QIcon;
 
-namespace CSVDoc
-{
-class StartupDialogue : public QWidget
-{
+namespace CSVDoc {
+class StartupDialogue : public QWidget {
     Q_OBJECT
 
 private:

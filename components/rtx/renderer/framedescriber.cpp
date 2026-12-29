@@ -9,8 +9,7 @@
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framesampling.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 FrameDescribed FrameDescriber::describe(const FrameRequest& request, const SceneOrigin& origin) {
     assert(request.mSky != nullptr && "a frame described with no sky to read its sheets from");
 

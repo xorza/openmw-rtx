@@ -7,20 +7,16 @@
 
 #include "typedaipackage.hpp"
 
-namespace ESM
-{
-namespace AiSequence
-{
+namespace ESM {
+namespace AiSequence {
 struct AiActivate;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief Causes actor to walk to activatable object and activate it
 /** Will activate when close to object **/
-class AiActivate final : public TypedAiPackage<AiActivate>
-{
+class AiActivate final : public TypedAiPackage<AiActivate> {
 public:
     /// Constructor
     /** \param objectId Reference to object to activate **/

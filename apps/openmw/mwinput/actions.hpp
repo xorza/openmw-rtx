@@ -1,9 +1,7 @@
 #pragma once
 
-namespace MWInput
-{
-enum Actions
-{
+namespace MWInput {
+enum Actions {
     // Action IDs are used in the configuration file input_v3.xml
 
     A_GameMenu = 0,

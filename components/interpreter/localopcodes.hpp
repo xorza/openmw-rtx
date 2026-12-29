@@ -6,10 +6,8 @@
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
-namespace Interpreter
-{
-class OpStoreLocalShort : public Opcode0
-{
+namespace Interpreter {
+class OpStoreLocalShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -22,8 +20,7 @@ public:
     }
 };
 
-class OpStoreLocalLong : public Opcode0
-{
+class OpStoreLocalLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -36,8 +33,7 @@ public:
     }
 };
 
-class OpStoreLocalFloat : public Opcode0
-{
+class OpStoreLocalFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[0].mFloat;
@@ -50,8 +46,7 @@ public:
     }
 };
 
-class OpFetchIntLiteral : public Opcode0
-{
+class OpFetchIntLiteral : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer intValue = runtime.getIntegerLiteral(runtime[0].mInteger);
@@ -59,8 +54,7 @@ public:
     }
 };
 
-class OpFetchFloatLiteral : public Opcode0
-{
+class OpFetchFloatLiteral : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float floatValue = runtime.getFloatLiteral(runtime[0].mInteger);
@@ -68,8 +62,7 @@ public:
     }
 };
 
-class OpFetchLocalShort : public Opcode0
-{
+class OpFetchLocalShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -78,8 +71,7 @@ public:
     }
 };
 
-class OpFetchLocalLong : public Opcode0
-{
+class OpFetchLocalLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -88,8 +80,7 @@ public:
     }
 };
 
-class OpFetchLocalFloat : public Opcode0
-{
+class OpFetchLocalFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -98,8 +89,7 @@ public:
     }
 };
 
-class OpStoreGlobalShort : public Opcode0
-{
+class OpStoreGlobalShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -114,8 +104,7 @@ public:
     }
 };
 
-class OpStoreGlobalLong : public Opcode0
-{
+class OpStoreGlobalLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -130,8 +119,7 @@ public:
     }
 };
 
-class OpStoreGlobalFloat : public Opcode0
-{
+class OpStoreGlobalFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[0].mFloat;
@@ -146,8 +134,7 @@ public:
     }
 };
 
-class OpFetchGlobalShort : public Opcode0
-{
+class OpFetchGlobalShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -157,8 +144,7 @@ public:
     }
 };
 
-class OpFetchGlobalLong : public Opcode0
-{
+class OpFetchGlobalLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -168,8 +154,7 @@ public:
     }
 };
 
-class OpFetchGlobalFloat : public Opcode0
-{
+class OpFetchGlobalFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t index = runtime[0].mInteger;
@@ -180,8 +165,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpStoreMemberShort : public Opcode0
-{
+class OpStoreMemberShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -199,8 +183,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpStoreMemberLong : public Opcode0
-{
+class OpStoreMemberLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -218,8 +201,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpStoreMemberFloat : public Opcode0
-{
+class OpStoreMemberFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[0].mFloat;
@@ -237,8 +219,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpFetchMemberShort : public Opcode0
-{
+class OpFetchMemberShort : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer index = runtime[0].mInteger;
@@ -253,8 +234,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpFetchMemberLong : public Opcode0
-{
+class OpFetchMemberLong : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer index = runtime[0].mInteger;
@@ -269,8 +249,7 @@ public:
 };
 
 template <bool TGlobal>
-class OpFetchMemberFloat : public Opcode0
-{
+class OpFetchMemberFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer index = runtime[0].mInteger;

@@ -7,19 +7,16 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct RegionWeatherState
-{
+struct RegionWeatherState {
     RefId mWeather;
     std::map<RefId, std::uint8_t> mChances;
 };
 
-struct WeatherState
-{
+struct WeatherState {
     ESM::RefId mCurrentRegion;
     float mTimePassed{};
     bool mFastForward{};

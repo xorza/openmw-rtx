@@ -7,10 +7,8 @@
 
 #include <components/esm/refid.hpp>
 
-namespace Interpreter
-{
-class Context
-{
+namespace Interpreter {
+class Context {
 public:
     virtual ~Context() = default;
 

@@ -5,8 +5,7 @@
 
 #include "importplayer.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertPCDT(
     const PCDT& pcdt,

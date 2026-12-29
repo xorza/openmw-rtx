@@ -11,11 +11,9 @@
 #include "frameledger.hpp"
 #include "frametimer.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// How the frames ran: this frame's arrival, the stretch since a cut, the session, and the title's rate.
-class SessionTimes
-{
+class SessionTimes {
 public:
     /// A frame of the world arrived (`FrameLedger::arrive`). The frame that closes counts towards the stretch and
     /// the session where the game was not `paused` for this one: the span the arrival closes is the frame before's

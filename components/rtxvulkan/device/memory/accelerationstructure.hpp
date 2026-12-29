@@ -8,16 +8,14 @@
 #include <components/rtx/containers/emptying.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 
 /// A `VkAccelerationStructureKHR` and its device address, made once with its address asked once — a handle lasts
 /// until the mesh it belongs to is released, and the alternative was the same question per instance per frame.
 /// Destroying one buries the handle, so a frame still tracing it traces it to the end; the range it stood in is
 /// its owner's, which hands it out again only once those frames are done (a slot's epoch).
-class AccelerationStructure
-{
+class AccelerationStructure {
 public:
     /// A slot with nothing in it: a mesh the scene took back and has not filled.
     AccelerationStructure() = default;

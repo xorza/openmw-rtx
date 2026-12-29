@@ -13,10 +13,8 @@
 #include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::int32_t sSize = static_cast<std::int32_t>(Shaders::FOG_FIELD_SIZE);
 constexpr std::int32_t sLevels = static_cast<std::int32_t>(Shaders::FOG_FIELD_LEVELS);
 

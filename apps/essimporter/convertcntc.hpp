@@ -4,8 +4,7 @@
 
 #include "importcntc.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertCNTC(const CNTC& cntc, ESM::ContainerState& state);
 

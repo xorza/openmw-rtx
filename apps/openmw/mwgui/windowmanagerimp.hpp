@@ -42,54 +42,45 @@
 #include "tooltips.hpp"
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 class Window;
 class UString;
 class ImageBox;
 } // namespace MyGUI
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 class ESMStore;
 } // namespace MWWorld
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Translation
-{
+namespace Translation {
 class Storage;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class LocalMap;
 class Renderer;
 } // namespace MWRender
 
-namespace Gui
-{
+namespace Gui {
 struct FontFit;
 class InterfaceFonts;
 } // namespace Gui
 
-namespace MWGui
-{
+namespace MWGui {
 class HUD;
 class MapWindow;
 class MainMenu;
@@ -122,8 +113,7 @@ class ItemTransfer;
 class ControllerButtonsOverlay;
 class InventoryTabsOverlay;
 
-class WindowManager : public MWBase::WindowManager
-{
+class WindowManager : public MWBase::WindowManager {
 public:
     using Faction = std::pair<std::string, std::int32_t>;
     using FactionList = std::vector<Faction>;
@@ -549,8 +539,7 @@ private:
 
     std::unique_ptr<MyGUI::Gui> mGui; // Gui
 
-    struct GuiModeState
-    {
+    struct GuiModeState {
         explicit GuiModeState(WindowBase* window) { mWindows.push_back(window); }
 
         explicit GuiModeState(const std::vector<WindowBase*>& windows)
@@ -583,8 +572,7 @@ private:
     /// A cursor a script registered, kept so `createCursors` makes it anew with the interface's
     /// own: its size and hotspot are in units of the interface, as theirs are, and a cursor
     /// made once was dropped by the first `fitCursors` and never made again.
-    struct LuaCursor
-    {
+    struct LuaCursor {
         std::string mPath;
         MyGUI::IntSize mSize;
         MyGUI::IntPoint mHotspot;
@@ -635,8 +623,7 @@ private:
     /// covered — what a Lua cursor is scaled by, whose size a script states in the pixels
     /// upstream drew it at, and not in the interface's units — and the display's scale. The
     /// three apart, because a frame picked smaller moves the second and leaves the first.
-    struct CursorFit
-    {
+    struct CursorFit {
         float mInterface = 0.f;
         float mLua = 0.f;
         float mDisplay = 0.f;
@@ -646,8 +633,7 @@ private:
 
     CursorFit mCursorFit;
 
-    struct ScheduledMessageBox
-    {
+    struct ScheduledMessageBox {
         std::string mMessage;
         MWGui::ShowInDialogueMode mShowInDialogueMode;
 

@@ -4,8 +4,7 @@
 #include <cassert>
 #include <cstddef>
 
-namespace Rtx
-{
+namespace Rtx {
 osg::Vec2d SheetFit::at(const osg::Vec2d& point) const {
     const osg::Vec2d from = point - mMiddle;
     return mMiddleUv + osg::Vec2d(mAlongU * from, mAlongV * from);

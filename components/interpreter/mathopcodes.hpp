@@ -7,11 +7,9 @@
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
-namespace Interpreter
-{
+namespace Interpreter {
 template <typename T>
-class OpAddInt : public Opcode0
-{
+class OpAddInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         T result = getData<T>(runtime[1]) + getData<T>(runtime[0]);
@@ -23,8 +21,7 @@ public:
 };
 
 template <typename T>
-class OpSubInt : public Opcode0
-{
+class OpSubInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         T result = getData<T>(runtime[1]) - getData<T>(runtime[0]);
@@ -36,8 +33,7 @@ public:
 };
 
 template <typename T>
-class OpMulInt : public Opcode0
-{
+class OpMulInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         T result = getData<T>(runtime[1]) * getData<T>(runtime[0]);
@@ -49,8 +45,7 @@ public:
 };
 
 template <typename T>
-class OpDivInt : public Opcode0
-{
+class OpDivInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         T left = getData<T>(runtime[0]);
@@ -68,8 +63,7 @@ public:
 };
 
 template <typename T, typename C>
-class OpCompare : public Opcode0
-{
+class OpCompare : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         std::int32_t result = C()(getData<T>(runtime[1]), getData<T>(runtime[0]));

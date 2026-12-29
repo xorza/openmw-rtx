@@ -10,12 +10,10 @@
 // `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
-struct FrameCounts
-{
+struct FrameCounts {
     /// Primary rays that reached nothing, summed where the kernel draws the sky and the trace was
     /// built to count — `COUNTING`. The host reports the hits, which are the pixels traced less
     /// these: `FrameRing::finishOldest`.
@@ -57,8 +55,7 @@ const uint SPEC_CENSUS_KERNEL = 1000u;
 /// clears as it ends (`NotFiniteCensus`). Every one is a logic error, which nothing refuses: a history
 /// that takes one keeps it and spreads it, as a froxel that took `0 / 0` once spread across the whole
 /// frame in eight-pixel blocks. `Check::Finite` asserts nought over a stop.
-struct Census
-{
+struct Census {
     uint mNotFinite[CENSUS_KERNELS];
 
     /// Where each module first stored one, as `censusFirst` keys the invocation that did: the topmost,

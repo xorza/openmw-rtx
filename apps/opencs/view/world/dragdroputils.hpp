@@ -4,16 +4,13 @@
 
 class QDropEvent;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class TableMimeData;
 class UniversalId;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-namespace DragDropUtils
-{
+namespace CSVWorld {
+namespace DragDropUtils {
 const CSMWorld::TableMimeData* getTableMimeData(const QDropEvent& event);
 
 bool canAcceptData(const QDropEvent& event, CSMWorld::ColumnBase::Display type);

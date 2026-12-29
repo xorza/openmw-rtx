@@ -8,8 +8,7 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// **How long a stop waits on a world that stopped arriving, in milliseconds of the wall.** A settled walk
 /// adopts a cell a frame and an unsettled one whenever the reader hands one over (the deck's whole band, 420
 /// frames, stood in seven seconds); ten seconds with no cell and no image nearer is a stuck reader or a ring that
@@ -17,8 +16,7 @@ namespace RtxTool
 inline constexpr double sStallMs = 10000.0;
 
 /// What one frame tells the measuring window: the facts of `MWRender::FrameReport` it decides by.
-struct WindowFrame
-{
+struct WindowFrame {
     /// The world stood paused under the frame.
     bool mPaused = false;
 
@@ -42,8 +40,7 @@ struct WindowFrame
 /// (`Rtx::FrameSpend::closedBy`), and the meshes the frame before brought. `Timing::Frame` runs from the last
 /// frame's opening to this one's, so it holds the game's update this frame arrived through and the renderer's
 /// work of the frame before: the span a hitch is read in.
-struct ClosedSpan
-{
+struct ClosedSpan {
     Rtx::FrameSpend mSpend;
     std::uint32_t mArrived = 0;
 };
@@ -53,8 +50,7 @@ struct ClosedSpan
 /// measured from its second frame, as a player's flight is not held up at a line nobody drew. **Not its first**:
 /// that one's wall time runs from the stop before's last frame, and holds what the session does between two stops
 /// (`Session::endStop`), its report of the host's memory among it.
-enum class WorldStands : std::uint8_t
-{
+enum class WorldStands : std::uint8_t {
     Awaited,
     Already,
 };
@@ -71,12 +67,10 @@ enum class WorldStands : std::uint8_t
 /// measurement count toward neither the wait nor the warm-up, and fail it after `pauseLimit`
 /// of them. **A session somebody plays waits for neither**: its world stands from its first frame, whatever
 /// that frame lacked, and its pauses are theirs.
-class MeasureWindow
-{
+class MeasureWindow {
 public:
     /// What a frame came to.
-    enum class Outcome
-    {
+    enum class Outcome {
         /// Ahead of the measurement, waiting for the world or warming up.
         Ahead,
 
@@ -90,8 +84,7 @@ public:
         PausedTooLong,
     };
 
-    struct Taken
-    {
+    struct Taken {
         Outcome mOutcome = Outcome::Ahead;
 
         /// This frame is the first measured one.

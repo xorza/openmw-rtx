@@ -80,10 +80,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// Morrowind scrolls lava, waterfalls and banners by moving a texture matrix rather than geometry. The
 /// sampler takes `uv * xy + zw`, so the scale-about-the-middle is resolved on the way through: a surface
 /// scaled by two with no offset samples `uv * 2 - 0.5`, the middle of the texture staying put.
@@ -693,8 +691,7 @@ TEST_F(RtxSceneExtractorTest, aModelsOwnImageIsTracedUnderItsStampAndANamelessOn
 TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecularMapOnlyInItsLayout) {
     // The rows as they stood, and their paths apart: a row names its path in its table's characters, which go
     // with the scene.
-    struct Extracted
-    {
+    struct Extracted {
         Rtx::Material mMaterial;
         std::vector<TextureRow> mRows;
         std::vector<std::string> mPaths;
@@ -860,8 +857,7 @@ TEST_F(RtxSceneExtractorTest, aDiffusePairedWithTwoClassicSpecularMapsIsTwoBaseC
 /// A controller that shows a different sheet every frame, out of `mSheets`, on the unit the enchantment's
 /// glow uses, each in a texture made for the frame: one whose list the mirror cannot read, as it reads a
 /// `SceneUtil::GlowUpdater`'s and a `NifOsg::FlipController`'s.
-class FlipController : public SceneUtil::StateSetUpdater
-{
+class FlipController : public SceneUtil::StateSetUpdater {
 public:
     std::vector<osg::ref_ptr<osg::Image>> mSheets;
     std::size_t mShown = 0;
@@ -979,8 +975,7 @@ TEST_F(RtxSceneExtractorTest, anAnimatedMaterialKeepsEveryTextureItHasWorn) {
 
 /// A flipbook as `NifOsg` builds one from a `NiFlipController`: `count` frames, each a file `name` numbers,
 /// turned on `unit` once a second of the walk's clock, so a walk a second shows the next frame.
-struct Flipbook
-{
+struct Flipbook {
     std::vector<osg::ref_ptr<osg::Texture2D>> mFrames;
     osg::ref_ptr<NifOsg::FlipController> mController;
 
@@ -1249,8 +1244,7 @@ TEST_F(RtxSceneExtractorTest, anEnchantedGlowsEverySheetIsHeldFromItsMaterialsFi
 
 /// What `MWRender::TransparencyUpdater` does: sets its blend and its two uniforms up, and
 /// writes the fade every frame with no test that the uniform is there.
-class FadeController : public SceneUtil::StateSetUpdater
-{
+class FadeController : public SceneUtil::StateSetUpdater {
 public:
     float mFade = 1.0f;
 
@@ -1959,8 +1953,7 @@ TEST_F(RtxSceneExtractorTest, aDrawableTheCallerCallsWaterIsShadedAsWaterAndTheR
 
 /// A controller of the shape `NifOsg` builds out of a `NiUVController`: it moves the texture
 /// matrix every time it is applied, and keeps everything else the state set already says.
-class ScrollController : public SceneUtil::StateSetUpdater
-{
+class ScrollController : public SceneUtil::StateSetUpdater {
 public:
     void setDefaults(osg::StateSet* stateset) override {
         SceneUtil::setupTexMatForStateSet(*stateset, 0, osg::Matrixf{});

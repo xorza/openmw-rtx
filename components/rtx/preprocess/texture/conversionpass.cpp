@@ -16,10 +16,8 @@
 #include <components/rtx/shaders/brdf.h>
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Khronos' guard against a division by nought where the metalness is nought or one.
 constexpr float sEpsilon = 1e-6f;
 

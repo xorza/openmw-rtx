@@ -29,10 +29,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 constexpr std::uint32_t sSize = 64;
 
 /// A grey diffuse texel.
@@ -43,8 +41,7 @@ constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
 /// metalness of `metal / 255` at a roughness of `roughness / 255`, open to the light by `open / 255`, all
 /// of it unless a test says: a metal returns its lobe and nothing else, so all of the noise is in the lobe,
 /// and a dielectric has both halves.
-struct GlossyFloor
-{
+struct GlossyFloor {
     std::array<std::uint8_t, 4> mMapTexel;
     std::array<TextureData, 2> mTextures;
     SceneIdentities mIdentities;
@@ -168,8 +165,7 @@ TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheL
     constexpr std::size_t pixels = std::size_t{ sSize } * sSize;
     Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
 
-    struct Gathered
-    {
+    struct Gathered {
         std::vector<double> mSum = std::vector<double>(pixels);
         std::vector<double> mSquares = std::vector<double>(pixels);
     };

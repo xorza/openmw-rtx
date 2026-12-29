@@ -35,10 +35,8 @@
 #include "crashsummary.hpp"
 #include "crashuncaught.hpp"
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 // Less the terminator, which `SetFromStringView` writes inside the value's bytes.
 static_assert(crashpad::SimpleStringDictionary::value_size - 1 == sAnnotationLength);
 
@@ -48,8 +46,7 @@ static_assert(crashpad::SimpleStringDictionary::value_size - 1 == sAnnotationLen
 /// inside a report. The process's end unmaps the page, and the monitor unlinks its name when it
 /// opens it, so nothing of it stays in the system. Only the note table stays apart, in
 /// `crashnote.cpp`, because a signal handler writes the reason into it.
-struct Catcher
-{
+struct Catcher {
     crashpad::CrashpadClient mClient;
 
     /// What `annotate` sets, registered with Crashpad at install: here from the first

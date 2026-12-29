@@ -53,10 +53,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A mesh moved by its instance and a mesh whose vertices were already moved must render to the same
 /// bytes. The transform path has a unit test, but every other test here places its geometry with the
 /// identity, so a transposed rotation would sail through them; this puts a rotation through the
@@ -153,8 +151,7 @@ TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDr
     constexpr std::uint32_t size = 64;
 
     /// Says the tuples made again however the test ends, since the renderer is every test's.
-    struct Unmade
-    {
+    struct Unmade {
         explicit Unmade(Testing::RendererProbe& probe)
             : mProbe(probe) {
             mProbe.setTuplesMade(false);
@@ -941,8 +938,7 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
         return camera;
     };
 
-    struct Seen
-    {
+    struct Seen {
         osg::Vec3f mMotion;
         float mDistance = 0.0f;
     };
@@ -1317,8 +1313,7 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
         osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 10000.0f
     );
 
-    struct Seen
-    {
+    struct Seen {
         std::array<std::uint8_t, 3> mArm;
         std::array<std::uint8_t, 3> mMiddle;
         float mArmDistance = 0.0f;

@@ -4,10 +4,8 @@
 
 #include <MyGUI_Delegate.h>
 
-namespace MWGui
-{
-class TimeAdvancer
-{
+namespace MWGui {
+class TimeAdvancer {
 public:
     TimeAdvancer();
 

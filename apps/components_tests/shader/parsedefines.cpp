@@ -2,15 +2,13 @@
 
 #include <components/shader/shadermanager.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Shader;
 
 using DefineMap = ShaderManager::DefineMap;
 
-struct ShaderParseDefinesTest : Test
-{
+struct ShaderParseDefinesTest : Test {
     std::string mSource;
     const std::string mName = "shader";
     DefineMap mDefines;
@@ -50,11 +48,8 @@ TEST_F(ShaderParseDefinesTest, should_prefer_define_over_global_define) {
     EXPECT_EQ(mSource, "13\n");
 }
 
-namespace SupportedTerminals
-{
-struct ShaderParseDefinesTest : ::ShaderParseDefinesTest, WithParamInterface<char>
-{
-};
+namespace SupportedTerminals {
+struct ShaderParseDefinesTest : ::ShaderParseDefinesTest, WithParamInterface<char> {};
 
 TEST_P(ShaderParseDefinesTest, support_defines_terminated_by) {
     mDefines["foo"] = "13";

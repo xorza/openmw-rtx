@@ -7,16 +7,13 @@
 
 #include <apps/opencs/view/widget/brushshapes.hpp>
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 class Group;
 } // namespace osg
 
-namespace CSVRender
-{
-class BrushDraw
-{
+namespace CSVRender {
+class BrushDraw {
 public:
     explicit BrushDraw(osg::ref_ptr<osg::Group> parentNode, bool textureMode = false);
     ~BrushDraw();

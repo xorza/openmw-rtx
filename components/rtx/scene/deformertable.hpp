@@ -16,14 +16,12 @@
 #include "mesh.hpp"
 #include "sceneroom.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Sixteen bytes, which is what both poses are laid in: a bone is three words and a morph's
 /// weights fill words four at a time, zero-padded past the last. `Shaders::BONE_ALIGN` is why
 /// a word is this wide: a run of bones handed to the kernel claims that alignment of every
 /// address it is built from.
-struct alignas(16) PoseWord
-{
+struct alignas(16) PoseWord {
     std::array<float, 4> mValues;
 
     bool operator==(const PoseWord& other) const = default;
@@ -65,8 +63,7 @@ Shaders::GpuBone skinTransformOf(std::span<const PoseWord> pose);
 float weightAt(std::span<const PoseWord> pose, std::uint32_t at);
 
 /// A skin: a run word a vertex, and the influences those words name.
-struct Rig
-{
+struct Rig {
     /// One run word per vertex this rig skins. Never empty for a rig a mesh stands on, because an allocator
     /// hands out no run of nothing, which is why the run is kept rather than the count.
     Run mRuns{};
@@ -81,8 +78,7 @@ struct Rig
 };
 
 /// A set of morph targets.
-struct Morph
-{
+struct Morph {
     /// Every target's offsets, target by target and `vertexCountOf` apiece.
     Run mOffsets{};
 
@@ -95,8 +91,7 @@ struct Morph
 /// What poses one kind of mesh, a skin or a set of morph targets. Shared by every mesh built from one skin,
 /// because `SceneUtil::RigGeometry` copies keep one `InfluenceData` between them, and by every copy of a face; a
 /// deformer goes with its last mesh, and the slot it leaves is a rig of nothing.
-struct Deformer
-{
+struct Deformer {
     std::variant<Rig, Morph> mBy;
 
     bool operator==(const Deformer& other) const = default;
@@ -114,8 +109,7 @@ std::uint32_t poseWordsOf(const Deformer& deformer);
 /// A skin as a mesh arrives with it: the run word per vertex, the influences those words
 /// name, and how many bones a pose has. Spans into the reader's own buffers, good for the
 /// call that adds it.
-struct RigSpec
-{
+struct RigSpec {
     std::span<const std::uint32_t> mRuns;
     std::span<const Shaders::GpuInfluence> mInfluences;
     std::uint32_t mBones = 0;
@@ -125,8 +119,7 @@ struct RigSpec
 
 /// A set of morph targets as a mesh arrives with them: every target's offsets end to end, the
 /// base's included, and how many targets there are.
-struct MorphSpec
-{
+struct MorphSpec {
     std::span<const osg::Vec3f> mOffsets;
     std::uint32_t mTargets = 0;
 
@@ -141,8 +134,7 @@ struct MorphSpec
 /// one hold on its row. Every call takes what the mesh holds of its deformer (`DeformedBy`), because which
 /// deformer poses a mesh is the mesh's own fact. A row's holds are nought only between `addRig` or `addMorph`
 /// and the stand `SceneDesc::addMesh` makes in the same call.
-class DeformerTable : public CountedRows<Deformer, DeformerIndex>
-{
+class DeformerTable : public CountedRows<Deformer, DeformerIndex> {
 public:
     /// What poses `mesh`: its deformer's kind, or `Deform::None` for a mesh that stands.
     Deform kindOf(const MeshRange& mesh) const {

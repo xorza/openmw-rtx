@@ -18,23 +18,19 @@ class QPoint;
 class QPushButton;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TerrainShapeMode;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 
 /// \brief Layout-box for some brush button settings
-class ShapeBrushSizeControls : public QGroupBox
-{
+class ShapeBrushSizeControls : public QGroupBox {
     Q_OBJECT
 
 public:
@@ -49,8 +45,7 @@ private:
 };
 
 /// \brief Brush settings window
-class ShapeBrushWindow : public QFrame
-{
+class ShapeBrushWindow : public QFrame {
     Q_OBJECT
 
 public:
@@ -87,8 +82,7 @@ signals:
     void passBrushShape(CSVWidget::BrushShape brushShape);
 };
 
-class SceneToolShapeBrush : public SceneTool
-{
+class SceneToolShapeBrush : public SceneTool {
     Q_OBJECT
 
     QString mToolTip;

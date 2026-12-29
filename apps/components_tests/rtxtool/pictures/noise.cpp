@@ -16,10 +16,8 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/options/upscale.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **An unfiltered picture at a held exposure warms over the air's decay** (`sAirFrames`),
 /// where a filtered one warms over four accumulator lengths (`sHistoryFrames`): the air keeps
 /// 0.9 of itself a frame, and the accumulator's `(31/32)^128 = 0.0172` is passed at

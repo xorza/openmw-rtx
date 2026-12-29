@@ -5,10 +5,8 @@
 
 #include <components/rtx/common/halffloat.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Every half read back is the half it was**: the two conversions are each other's
 /// inverse over all 63 488 halves that are numbers, both zeros, both infinities and every
 /// subnormal included.

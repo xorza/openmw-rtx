@@ -2,10 +2,8 @@
 
 #include <cstdint>
 
-namespace Compiler
-{
-namespace Ai
-{
+namespace Compiler {
+namespace Ai {
 const std::int32_t opcodeAiTravel = 0x20000;
 const std::int32_t opcodeAiTravelExplicit = 0x20001;
 const std::int32_t opcodeAiEscort = 0x20002;
@@ -63,8 +61,7 @@ const std::int32_t opcodeFace = 0x200024c;
 const std::int32_t opcodeFaceExplicit = 0x200024d;
 } // namespace Ai
 
-namespace Animation
-{
+namespace Animation {
 const std::int32_t opcodeSkipAnim = 0x2000138;
 const std::int32_t opcodeSkipAnimExplicit = 0x2000139;
 const std::int32_t opcodePlayAnim = 0x20006;
@@ -73,8 +70,7 @@ const std::int32_t opcodeLoopAnim = 0x20008;
 const std::int32_t opcodeLoopAnimExplicit = 0x20009;
 } // namespace Animation
 
-namespace Cell
-{
+namespace Cell {
 const std::int32_t opcodeCellChanged = 0x2000000;
 const std::int32_t opcodeTestCells = 0x200030e;
 const std::int32_t opcodeTestInteriorCells = 0x200030f;
@@ -87,13 +83,9 @@ const std::int32_t opcodeSetWaterLevel = 0x2000142;
 const std::int32_t opcodeModWaterLevel = 0x2000143;
 } // namespace Cell
 
-namespace Console
-{
+namespace Console {}
 
-}
-
-namespace Container
-{
+namespace Container {
 const std::int32_t opcodeAddItem = 0x2000076;
 const std::int32_t opcodeAddItemExplicit = 0x2000077;
 const std::int32_t opcodeGetItemCount = 0x2000078;
@@ -112,8 +104,7 @@ const std::int32_t opcodeGetWeaponType = 0x20001e0;
 const std::int32_t opcodeGetWeaponTypeExplicit = 0x20001e1;
 } // namespace Container
 
-namespace Control
-{
+namespace Control {
 const std::int32_t numberOfControls = 7;
 
 inline constexpr const char* controls[numberOfControls] = {
@@ -158,8 +149,7 @@ const std::int32_t opcodeGetForceJumpExplicit = 0x2000261;
 const std::int32_t opcodeGetForceMoveJumpExplicit = 0x2000263;
 } // namespace Control
 
-namespace Dialogue
-{
+namespace Dialogue {
 const std::int32_t opcodeJournal = 0x2000133;
 const std::int32_t opcodeJournalExplicit = 0x200030b;
 const std::int32_t opcodeSetJournalIndex = 0x2000134;
@@ -185,8 +175,7 @@ const std::int32_t opcodeClearInfoActor = 0x2000245;
 const std::int32_t opcodeClearInfoActorExplicit = 0x2000246;
 } // namespace Dialogue
 
-namespace Gui
-{
+namespace Gui {
 const std::int32_t opcodeEnableBirthMenu = 0x200000e;
 const std::int32_t opcodeEnableClassMenu = 0x200000f;
 const std::int32_t opcodeEnableNameMenu = 0x2000010;
@@ -209,8 +198,7 @@ const std::int32_t opcodeMenuTest = 0x2002c;
 const std::int32_t opcodeToggleMenus = 0x200024b;
 } // namespace Gui
 
-namespace Misc
-{
+namespace Misc {
 const std::int32_t opcodeXBox = 0x200000c;
 const std::int32_t opcodeOnActivate = 0x200000d;
 const std::int32_t opcodeOnActivateExplicit = 0x2000306;
@@ -333,8 +321,7 @@ const std::int32_t opcodeReloadLua = 0x2000321;
 const std::int32_t opcodeTestModels = 0x2000325;
 } // namespace Misc
 
-namespace Sky
-{
+namespace Sky {
 const std::int32_t opcodeToggleSky = 0x2000021;
 const std::int32_t opcodeTurnMoonWhite = 0x2000022;
 const std::int32_t opcodeTurnMoonRed = 0x2000023;
@@ -345,8 +332,7 @@ const std::int32_t opcodeChangeWeather = 0x2000140;
 const std::int32_t opcodeModRegion = 0x20026;
 } // namespace Sky
 
-namespace Sound
-{
+namespace Sound {
 const std::int32_t opcodeSay = 0x2000001;
 const std::int32_t opcodeSayDone = 0x2000002;
 const std::int32_t opcodeStreamMusic = 0x2000003;
@@ -369,8 +355,7 @@ const std::int32_t opcodeStopSoundExplicit = 0x200001f;
 const std::int32_t opcodeGetSoundPlayingExplicit = 0x2000020;
 } // namespace Sound
 
-namespace Stats
-{
+namespace Stats {
 const std::int32_t numberOfAttributes = 8;
 const std::int32_t numberOfDynamics = 3;
 const std::int32_t numberOfSkills = 27;
@@ -501,8 +486,7 @@ const std::int32_t opcodeSetPCVisionBonus = 0x2000323;
 const std::int32_t opcodeModPCVisionBonus = 0x2000324;
 } // namespace Stats
 
-namespace Transformation
-{
+namespace Transformation {
 const std::int32_t opcodeSetScale = 0x2000164;
 const std::int32_t opcodeSetScaleExplicit = 0x2000165;
 const std::int32_t opcodeSetAngle = 0x2000166;
@@ -547,8 +531,7 @@ const std::int32_t opcodeGetDistance = 0x200031e;
 const std::int32_t opcodeGetDistanceExplicit = 0x200031f;
 } // namespace Transformation
 
-namespace User
-{
+namespace User {
 const std::int32_t opcodeUser1 = 0x200016c;
 const std::int32_t opcodeUser2 = 0x200016d;
 const std::int32_t opcodeUser3 = 0x200016e;

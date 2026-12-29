@@ -10,13 +10,11 @@
 #include "columns.hpp"
 #include "idtablebase.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Resources;
 class UniversalId;
 
-class ResourceTable : public IdTableBase
-{
+class ResourceTable : public IdTableBase {
     const Resources* mResources;
 
 public:

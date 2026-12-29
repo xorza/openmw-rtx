@@ -5,8 +5,7 @@
 #include <MyGUI_ComboBox.h>
 #include <MyGUI_UString.h>
 
-namespace Gui
-{
+namespace Gui {
 bool replaceComboBoxItems(MyGUI::ComboBox& box, std::span<const std::string> items) {
     const std::size_t selected = box.getIndexSelected();
     const MyGUI::UString chosen = selected == MyGUI::ITEM_NONE ? MyGUI::UString() : box.getItemNameAt(selected);

@@ -23,18 +23,15 @@
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace osg
-{
+namespace osg {
 class Texture;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// What of a surface's state the trace does not read, one bit each: a fact the content stated
 /// that the rasterizer would draw and the trace does not. `MaterialResolver` reports each as a
 /// refusal, once for each texture a surface names, and draws the rest of the surface.
-enum class UnreadState : std::uint32_t
-{
+enum class UnreadState : std::uint32_t {
     /// A blend other than the four the shipped files state.
     BlendPair = 1u << 1,
     BlendEquation = 1u << 2,
@@ -65,8 +62,7 @@ std::string_view whyUnread(UnreadState state);
 
 /// What a texture is for, as the content file said. A role and not a texture unit: where a unit
 /// is bound, and whether there are units at all, is a renderer's business.
-enum class TextureRole
-{
+enum class TextureRole {
     Diffuse,
     Normal,
 
@@ -107,8 +103,7 @@ inline constexpr NamedEnum sTextureRoleNames{ std::array{
 
 /// The maps a surface keeps: every role the trace reads, a normal map with or without its height one.
 /// `TextureRole` names what the content can bind, so a unit can be told from one that is no role at all.
-enum class SurfaceMap : std::uint8_t
-{
+enum class SurfaceMap : std::uint8_t {
     Diffuse,
     Emissive,
     Dark,
@@ -168,8 +163,7 @@ constexpr SurfaceMap mapOf(const TextureRole role) {
 /// **The image and not an `osg::Texture2D`**, for the reason `SurfaceDescription::mTextures` gives; **and the wrap
 /// beside it**, because that is the one piece of sampler state the content decides per texture: a `NiSourceTexture`
 /// states a clamp, and a renderer that read the image alone repeated every banner's edge.
-struct TextureUse
-{
+struct TextureUse {
     osg::ref_ptr<const osg::Image> mImage;
     TextureWrap mWrap = TextureWrap::Repeat;
 
@@ -191,8 +185,7 @@ inline osg::Vec3f meanUnder(const MeanTexel& mean, const BlendKind blend) {
 /// One texture unit's transform as `NifOsg::UVController` builds its matrix: scaled about the middle of the
 /// texture, then offset. The resolved translation, because a `BSShaderProperty` and a `NiUVController` negate
 /// different components of what they record.
-struct UnitTransform
-{
+struct UnitTransform {
     osg::Vec2f mScale{ 1.0f, 1.0f };
     osg::Vec2f mOffset{ 0.0f, 0.0f };
 
@@ -203,8 +196,7 @@ struct UnitTransform
 /// finished `osg::StateSet` by `describeStateSet`, because that is the one place whoever loaded
 /// the content kept the fact, whatever a controller has done to it since. A value, and cheap to
 /// copy: a chain of state sets is folded into one of these in order.
-struct SurfaceDescription
-{
+struct SurfaceDescription {
     /// One texture per map the trace reads, null where the content has none. The image and not an `osg::Texture2D`:
     /// `osgDB::SharedStateManager` replaces the texture `NifOsg` bound by one it never saw, and the image is what
     /// `Resource::ImageManager` caches by path and what carries the file name a renderer identifies a texture by.

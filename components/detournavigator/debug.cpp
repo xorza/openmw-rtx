@@ -20,8 +20,7 @@
 #include "tilespositionsrange.hpp"
 #include "version.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::ostream& operator<<(std::ostream& stream, const TileBounds& value) {
     return stream << "TileBounds {" << value.mMin << ", " << value.mMax << "}";
 }
@@ -87,8 +86,7 @@ std::ostream& operator<<(std::ostream& s, const AgentBounds& v) {
              << v.mHalfExtents.z() << "}}";
 }
 
-namespace
-{
+namespace {
 using StatusString = Debug::FlagString<std::uint32_t>;
 
 constexpr std::array dtStatuses{
@@ -231,16 +229,14 @@ void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const 
     const std::int32_t navMeshSetMagic = 'M' << 24 | 'S' << 16 | 'E' << 8 | 'T'; //'MSET';
     const std::int32_t navMeshSetVersion = 1;
 
-    struct NavMeshSetHeader
-    {
+    struct NavMeshSetHeader {
         std::int32_t magic;
         std::int32_t version;
         std::int32_t numTiles;
         dtNavMeshParams params;
     };
 
-    struct NavMeshTileHeader
-    {
+    struct NavMeshTileHeader {
         dtTileRef tileRef;
         std::int32_t dataSize;
     };

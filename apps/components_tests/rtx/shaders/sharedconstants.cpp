@@ -5,10 +5,8 @@
 
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A constant a transcendental derives is its derivation, correctly rounded**: each literal
 /// `portable.h` asks for, held to the expression its comment states, worked in double and
 /// rounded once to the float both sides read.

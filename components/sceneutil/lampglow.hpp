@@ -4,13 +4,11 @@
 
 #include <osg/Vec3f>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// How wide the glowing part of a lamp's model is, as half the longest side of its box, in the space
 /// under `model`'s own transform; or nothing where the model says nothing of it, as a brazier whose
 /// flame is particles over its coals.

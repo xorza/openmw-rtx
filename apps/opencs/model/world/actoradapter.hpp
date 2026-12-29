@@ -18,20 +18,17 @@
 
 #include "idcollection.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Race;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class RefIdCollection;
 
 /// Adapts multiple collections to provide the data needed to render
 /// an npc or creature.
-class ActorAdapter : public QObject
-{
+class ActorAdapter : public QObject {
     Q_OBJECT
 public:
     /// A list indexed by ESM::PartReferenceType
@@ -41,15 +38,13 @@ public:
     /// Tracks unique strings
     using RefIdSet = std::unordered_set<ESM::RefId>;
 
-    struct WeightsHeights
-    {
+    struct WeightsHeights {
         osg::Vec2f mMaleWeightHeight;
         osg::Vec2f mFemaleWeightHeight;
     };
 
     /// Contains base race data shared between actors
-    class RaceData
-    {
+    class RaceData {
     public:
         RaceData();
 
@@ -96,8 +91,7 @@ public:
 
     /// Contains all the data needed to render an actor. Tracks dependencies
     /// so that pertinent data changes can be checked.
-    class ActorData
-    {
+    class ActorData {
     public:
         ActorData();
 

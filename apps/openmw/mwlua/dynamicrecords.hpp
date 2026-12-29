@@ -10,8 +10,7 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/misc/tuplehelpers.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 template <class T>
 concept StoredRecord = Misc::TupleHasType<MWWorld::Store<T>, MWWorld::ESMStore::StoreTuple>::value
     && std::derived_from<MWWorld::Store<T>, MWWorld::TypedDynamicStore<T>>;
@@ -31,11 +30,9 @@ void expireWhenGameEnds(lua_State* state, std::int32_t recordIndex);
 void expireDynamicRecords(lua_State* state);
 } // namespace MWLua
 
-namespace sol::stack
-{
+namespace sol::stack {
 template <MWLua::StoredRecord T>
-struct unqualified_pusher<const T*>
-{
+struct unqualified_pusher<const T*> {
     static std::int32_t push(lua_State* state, const T* record) {
         const std::int32_t pushed = stack::push<detail::as_pointer_tag<const T>>(state, record);
         if (record != nullptr && MWLua::isDynamicRecord(*record)) {

@@ -9,8 +9,7 @@
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;
@@ -19,8 +18,7 @@ class ShaderCode;
 /// One run of vertices drawn with one texture. A run and not an index range, because MyGUI
 /// hands over triangle lists and no indices: a batch is a stretch of the vertex buffer and a
 /// texture to read while drawing it.
-struct GuiDraw
-{
+struct GuiDraw {
     VkImageView mTexture = VK_NULL_HANDLE;
     std::uint32_t mFirstVertex = 0;
     std::uint32_t mVertexCount = 0;
@@ -39,8 +37,7 @@ struct GuiDraw
 /// The GUI, over the finished picture — after tone mapping, because MyGUI picked its colours
 /// looking at a monitor and a curve meant for radiance turns a menu grey. The only triangles
 /// in this backend, because a font atlas is not something to trace.
-class GuiPass
-{
+class GuiPass {
 public:
     /// @param target what is drawn into is made in, `PresentTarget::formatOf` its range.
     GuiPass(const Device& device, VkFormat target);

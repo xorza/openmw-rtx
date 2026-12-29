@@ -13,13 +13,10 @@
 #include "preparednavmeshdata.hpp"
 #include "recast.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 template <Serialization::Mode mode>
-struct Format : Serialization::Format<mode, Format<mode>>
-{
+struct Format : Serialization::Format<mode, Format<mode>> {
     using Serialization::Format<mode, Format<mode>>::operator();
 
     template <class Visitor, class T>
@@ -117,8 +114,7 @@ struct Format : Serialization::Format<mode, Format<mode>>
 } // namespace
 } // namespace DetourNavigator
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::vector<std::byte> serialize(const PreparedNavMeshData& value) {
     constexpr Format<Serialization::Mode::Write> format;
     Serialization::SizeAccumulator sizeAccumulator;

@@ -6,16 +6,14 @@
 #include <components/rtx/shaders/portable.h>
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What every upscaler's input reads the trace's channels with, for the shader and the host that
 /// writes it: the two eyes a pixel's surface can name, the near plane the reversed depth is
 /// written against (`upscaleDepth`), and the frame whose field mapping wrote the channels
 /// (`fieldSwapOf`).
-struct UpscaleInputConstants
-{
+struct UpscaleInputConstants {
     Eyes mEyes;
     float mNear;
     uint mFrame;

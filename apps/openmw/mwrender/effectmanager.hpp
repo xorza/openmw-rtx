@@ -7,26 +7,22 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Vec3f;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class EffectAnimationTime;
 
 // Note: effects attached to another object should be managed by MWRender::Animation::addEffect.
 // This class manages "free" effects, i.e. attached to a dedicated scene node in the world.
-class EffectManager
-{
+class EffectManager {
 public:
     EffectManager(osg::ref_ptr<osg::Group> parent, Resource::ResourceSystem* resourceSystem);
     EffectManager(const EffectManager&) = delete;
@@ -53,8 +49,7 @@ public:
     void clear();
 
 private:
-    struct Effect
-    {
+    struct Effect {
         std::string mEffectId;
         float mMaxControllerLength{};
         bool mLoop{};

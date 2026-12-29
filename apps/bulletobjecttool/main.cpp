@@ -42,8 +42,7 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/registerarchives.hpp>
 
-namespace
-{
+namespace {
 namespace bpo = boost::program_options;
 
 using StringsVector = std::vector<std::string>;
@@ -105,8 +104,7 @@ bpo::options_description makeOptionsDescription() {
     return result;
 }
 
-struct WriteArray
-{
+struct WriteArray {
     const float (&mValue)[3];
 
     friend std::ostream& operator<<(std::ostream& stream, const WriteArray& value) {

@@ -11,8 +11,7 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Barriers;
 class Device;
 class GpuTimer;
@@ -30,8 +29,7 @@ inline constexpr VkDeviceSize sSpreadMeansRoom = 64 * 1024 * 1024;
 ///
 /// Work names its images by address, so an image stays where it is from the call that names it to `record`. Kept
 /// and refilled per run, so what it holds settles at the busiest run so far.
-class TextureArrival
-{
+class TextureArrival {
 public:
     /// @param meansRoom what one group of spreads works in: `sSpreadMeansRoom`, and less for a
     ///        test that splits a few maps into groups.
@@ -77,29 +75,25 @@ public:
     const Buffer& getMeans() const { return mMeans.get(); }
 
 private:
-    struct Upload
-    {
+    struct Upload {
         const Image* mImage{};
         StagingRun mStaged;
         std::uint32_t mFirst{};
         std::uint32_t mCount{};
     };
 
-    struct Spread
-    {
+    struct Spread {
         const Image* mMap;
         const Image* mSpread;
     };
 
-    struct Move
-    {
+    struct Move {
         const Image* mFrom;
         std::uint32_t mDropped;
         const Image* mTo;
     };
 
-    struct Bake
-    {
+    struct Bake {
         const Image* mSource;
         const Image* mBake;
     };

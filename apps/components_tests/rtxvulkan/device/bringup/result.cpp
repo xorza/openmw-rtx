@@ -11,10 +11,8 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A teardown lets nothing out, whatever it was handed.
 ///
 /// **The one promise the idiom rests on.** Every destructor in this backend does work that fails when the

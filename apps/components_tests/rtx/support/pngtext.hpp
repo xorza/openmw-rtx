@@ -14,10 +14,8 @@
 
 #include <zlib.h>
 
-namespace Rtx::Testing
-{
-struct PngText
-{
+namespace Rtx::Testing {
+struct PngText {
     std::string mKey;
     std::string mText;
 };
@@ -37,8 +35,7 @@ inline std::uint32_t crcOf(const std::string_view bytes) {
 }
 
 /// One chunk of a PNG: its type and its data.
-struct PngChunk
-{
+struct PngChunk {
     std::string mType;
     std::string mData;
 };

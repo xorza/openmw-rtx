@@ -17,12 +17,10 @@
 #include "cameratrack.hpp"
 #include "cruise.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One key of a film, as a keys file states it: the place a window prints on Home, and what a
 /// film does at it and on the way to it.
-struct FilmKey
-{
+struct FilmKey {
     /// Where it stands and under what sky: a place, whose cell, eye and look `readKeys` requires
     /// and whose hour and weather it settles at the file's own where the block names none, the
     /// rule `describeBlock` leaves them out by. The day stays unsaid where the block names none.
@@ -64,16 +62,14 @@ std::vector<FilmKey> loadKeys(const std::filesystem::path& path);
 
 /// Who named a film's length: the command line, or nobody, where `FilmPacing::sLengthByDefault`
 /// stands in for a length and not for a speed.
-enum class FilmLengthSource
-{
+enum class FilmLengthSource {
     Named,
     ByDefault,
 };
 
 /// How long a film is to be, in seconds, and who said so: a named length that cannot be filled
 /// refuses the film, and the default stands aside for the keys' own seconds and `mSpeed`.
-struct FilmLength
-{
+struct FilmLength {
     float mSeconds = 0.0f;
     FilmLengthSource mSource = FilmLengthSource::Named;
 
@@ -81,8 +77,7 @@ struct FilmLength
 };
 
 /// What paces a film: the command line's, each a default `film --help` states.
-struct FilmPacing
-{
+struct FilmPacing {
     /// How long one frame of the film stands for: the run's own step (`SessionRequest::mStep`), which
     /// every length below is counted in frames by, and `--fps` is one over.
     float mStep = sStepSeconds;
@@ -156,8 +151,7 @@ struct FilmPacing
 
 /// Which of a segment's changes set its length: the flight's speed, a key's own seconds, or
 /// for a segment that goes nowhere the longest of what else it changes.
-enum class FilmPace
-{
+enum class FilmPace {
     Given,
     Distance,
     Turn,
@@ -167,8 +161,7 @@ enum class FilmPace
 };
 
 /// The flight from one key to the next, as the plan timed it.
-struct FilmSegment
-{
+struct FilmSegment {
     /// The key it arrives at.
     std::size_t mTo = 0;
 
@@ -198,8 +191,7 @@ struct FilmSegment
 };
 
 /// Why a take begins with a cut.
-enum class FilmCut
-{
+enum class FilmCut {
     First,
     Asked,
     Indoors,
@@ -209,8 +201,7 @@ enum class FilmCut
 };
 
 /// A run of keys with no cut between them: one flight.
-struct FilmTake
-{
+struct FilmTake {
     /// Its keys, as indices into the plan's, from `mFirst` up to but not including `mEnd`.
     std::size_t mFirst = 0;
     std::size_t mEnd = 0;
@@ -237,8 +228,7 @@ struct FilmTake
 };
 
 /// A keys file split into takes and timed, before a frame is drawn.
-struct FilmPlan
-{
+struct FilmPlan {
     std::vector<FilmKey> mKeys;
     std::vector<FilmTake> mTakes{};
 

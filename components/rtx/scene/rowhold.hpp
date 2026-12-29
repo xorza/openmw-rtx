@@ -8,8 +8,7 @@
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 
 /// One hold on one row of a scene table, taken by the `SceneDesc` call that answers it and
@@ -28,8 +27,7 @@ class SceneDesc;
 ///
 /// **It states its tier** (`HoldTier`), which its row is counted at while it stands and given back at.
 template <class Row, class I>
-class Hold
-{
+class Hold {
 public:
     Hold() = default;
 
@@ -75,8 +73,7 @@ private:
 /// **One ask of a material's textures at a footprint's step**, taken by `SceneDesc::askMaterial` and given back
 /// by `SceneDesc::unask`, which empties it, as a `Hold` is: the step it was asked at goes back with it, where a
 /// caller that repeated the step could give back another. Move-only and asserted empty where it goes, as a hold.
-class MaterialAsk
-{
+class MaterialAsk {
 public:
     MaterialAsk() = default;
 

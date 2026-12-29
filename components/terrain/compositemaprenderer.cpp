@@ -7,8 +7,7 @@
 #include <osg/RenderInfo>
 #include <osg/Texture2D>
 
-namespace Terrain
-{
+namespace Terrain {
 
 CompositeMapRenderer::CompositeMapRenderer() {
     setSupportsDisplayList(false);

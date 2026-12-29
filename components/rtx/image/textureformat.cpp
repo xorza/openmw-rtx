@@ -9,17 +9,14 @@
 
 #include <components/sceneutil/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A pixel format and a data type a loaded image names, and the format each encoding reads it as. **A loose
 /// format is the two together**: the pixel format says which channels and the data type how many bits they
 /// take, so `GL_BGRA` is four bytes a texel under `GL_UNSIGNED_BYTE` and two under
 /// `GL_UNSIGNED_SHORT_1_5_5_5_REV`. A block states its own size, and its data type means nothing (`sAnyType`).
 /// A pair not listed is `Unnamed`.
-struct GlFormat
-{
+struct GlFormat {
     GLenum mPixelFormat;
     GLenum mType;
     TextureFormat mColour;

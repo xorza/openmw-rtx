@@ -6,21 +6,17 @@
 #include <apps/opencs/model/world/idcollection.hpp>
 #include <components/esm3/loadscpt.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 class Script;
 struct StartScript;
 } // namespace ESM
 
-namespace CSMTools
-{
-class StartScriptCheckStage : public CSMDoc::Stage
-{
+namespace CSMTools {
+class StartScriptCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::StartScript>& mStartScripts;
     const CSMWorld::IdCollection<ESM::Script>& mScripts;
     bool mIgnoreBaseRecords;

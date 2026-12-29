@@ -9,12 +9,10 @@
 #include <components/misc/result.hpp>
 #include <components/platform/filestat.hpp>
 
-namespace VFS
-{
+namespace VFS {
 /// What tells a file from the one a name answered before, with no read of it: its own stat, or its archive's with
 /// where the entry stands in it.
-struct FileStat
-{
+struct FileStat {
     Platform::FileStat mFile;
     std::uint64_t mEntryOffset = 0;
     std::uint64_t mEntrySize = 0;
@@ -22,8 +20,7 @@ struct FileStat
     friend bool operator==(const FileStat&, const FileStat&) = default;
 };
 
-class File
-{
+class File {
 public:
     virtual ~File() = default;
 

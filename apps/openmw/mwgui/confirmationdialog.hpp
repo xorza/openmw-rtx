@@ -2,10 +2,8 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class ConfirmationDialog : public WindowModal
-{
+namespace MWGui {
+class ConfirmationDialog : public WindowModal {
 public:
     ConfirmationDialog();
     void askForConfirmation(const std::string& message);

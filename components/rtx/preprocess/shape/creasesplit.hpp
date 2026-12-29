@@ -10,8 +10,7 @@
 
 #include "probetable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Splits the normals the content smoothed across a hard edge, as a modelling tool's auto-smooth
 /// does, and weighs what stays smooth by its faces' areas, as face-weighted normals do, so every
 /// normal a mesh ends with describes the surface around it.
@@ -45,21 +44,18 @@ namespace Rtx
 /// a wall carry the mean of the two across a right angle. So the faces the model holds beside the
 /// mesh (`Beside`) join its smoothing groups, find their hard edges and weigh in their pieces'
 /// normals, and only the mesh's own corners are written.
-class CreaseSplit
-{
+class CreaseSplit {
 public:
     /// The faces a mesh's model holds beside it, in the mesh's own space: the other shapes'
     /// positions, the normals the content wrote them, and their triangles over those positions.
-    struct Beside
-    {
+    struct Beside {
         std::span<const osg::Vec3f> mPositions;
         std::span<const osg::Vec3f> mNormals;
         std::span<const std::uint32_t> mTriangles;
     };
 
     /// What a split writes, into the caller's buffers.
-    struct Split
-    {
+    struct Split {
         /// One normal a vertex, the added ones last — empty where nothing changed.
         std::vector<osg::Vec3f>& mNormals;
 
@@ -147,8 +143,7 @@ private:
 
     /// Whether a smoothing group's faces stand in one plane, which keeps what the content wrote,
     /// or bend, which reweighs it.
-    enum class GroupState : std::uint8_t
-    {
+    enum class GroupState : std::uint8_t {
         Flat,
         Bent,
     };
@@ -165,8 +160,7 @@ private:
     /// A corner of the fan under a key of two numbers, sorted by both and then by its place:
     /// its group and a neighbouring position, to find the corners across an edge, or its vertex
     /// and piece, to find where it was placed.
-    struct Keyed
-    {
+    struct Keyed {
         std::uint32_t mFirst;
         std::uint32_t mSecond;
         std::uint32_t mAt;

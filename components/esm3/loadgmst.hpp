@@ -8,8 +8,7 @@
 
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -19,8 +18,7 @@ class ESMWriter;
  *
  */
 
-struct GameSetting
-{
+struct GameSetting {
     constexpr static RecNameInts sRecordId = REC_GMST;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

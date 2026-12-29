@@ -25,8 +25,7 @@
 #include <components/misc/strings/conversion.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 TravelWindow::TravelWindow()
     : WindowBase("openmw_travel_window.layout") {
     getWidget(mCancelButton, "CancelButton");

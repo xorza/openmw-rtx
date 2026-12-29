@@ -11,17 +11,14 @@
 
 #include "movement.hpp"
 
-namespace MWMechanics
-{
-namespace
-{
+namespace MWMechanics {
+namespace {
 // NOTE: determined empirically but probably need further tweaking
 constexpr float distanceSameSpot = 0.5f;
 constexpr float durationSameSpot = 1.5f;
 constexpr float durationToEvade = 1;
 
-struct EvadeDirection
-{
+struct EvadeDirection {
     float mMovementX;
     float mMovementY;
     MWWorld::MovementDirectionFlag mRequiredAnimation;
@@ -45,10 +42,8 @@ bool proximityToDoor(const MWWorld::Ptr& actor, float minDist) {
     return true;
 }
 
-namespace
-{
-struct GetNearbyDoorVisitor
-{
+namespace {
+struct GetNearbyDoorVisitor {
     MWWorld::Ptr mResult;
 
     GetNearbyDoorVisitor(const MWWorld::Ptr& actor, const float minDist)

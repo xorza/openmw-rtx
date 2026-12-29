@@ -2,8 +2,7 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace MWSound
-{
+namespace MWSound {
 constexpr VFS::Path::NormalizedView battlePlaylist("battle");
 constexpr VFS::Path::NormalizedView explorePlaylist("explore");
 constexpr VFS::Path::NormalizedView titleMusic("music/special/morrowind title.mp3");

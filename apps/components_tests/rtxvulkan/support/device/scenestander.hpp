@@ -14,22 +14,19 @@
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class SceneDesc;
 class SceneHolder;
 } // namespace Rtx
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// **What a GPU test stands a scene's textures and structures with**: the textures it describes and every mesh's
 /// structure stood whole in slots of a ledger of its own, as residency would issue them, with no plan, cap or feed
 /// between — a test of what the device makes of an operation, not of what residency decides. Each texture from its
 /// want (`TextureData::mWant`), a bake from its description, each structure built loose and left so. One a
 /// renderer, kept across the tests that share it.
-class SceneStander
-{
+class SceneStander {
 public:
     explicit SceneStander(ResidencyDevice& device);
 
@@ -62,24 +59,21 @@ public:
     void handedOver(DeviceEpoch epoch);
 
 private:
-    struct Standing
-    {
+    struct Standing {
         SceneSlot mScene;
         TextureIndex mTexture = sNoRow;
         Slot mSlot;
         ImageShape mShape;
     };
 
-    struct StructureStanding
-    {
+    struct StructureStanding {
         SceneSlot mScene;
         MeshIndex mMesh = sNoRow;
         Slot mSlot;
     };
 
     /// What a slot's hand-overs last read of its scene's meshes: the revision, and the count of freed rows.
-    struct MeshesSeen
-    {
+    struct MeshesSeen {
         std::uint64_t mRevision = 0;
         std::uint64_t mFreed = 0;
     };
@@ -117,8 +111,7 @@ private:
     std::vector<StructureStanding> mStructures;
 
     /// What the next hand-over stands, each a copy of the test's description spanning the test's storage.
-    struct Queued
-    {
+    struct Queued {
         SceneSlot mScene;
         TextureData mTexels;
     };
@@ -146,8 +139,7 @@ void releaseStanderOf(const ResidencyDevice& renderer);
 
 /// **The device's content arena as a device residency hands operations to**, for a test that stands textures in an
 /// array of its own and executes them itself: prices and blocks the device's, and no scene to hand over.
-class ArenaDevice final : public ResidencyDevice
-{
+class ArenaDevice final : public ResidencyDevice {
 public:
     explicit ArenaDevice(const Device& device)
         : mDevice(device) {}

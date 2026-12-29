@@ -9,8 +9,7 @@
 
 #include "livecellref.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ContainerStore;
 class CellStore;
 struct LiveCellRefBase;
@@ -18,8 +17,7 @@ struct LiveCellRefBase;
 /// \brief Pointer to a LiveCellRef
 /// @note PtrBase is never used directly and needed only to define Ptr and ConstPtr
 template <template <class> class TypeTransform>
-class PtrBase
-{
+class PtrBase {
 public:
     using LiveCellRefBaseType = TypeTransform<MWWorld::LiveCellRefBase>;
     using CellStoreType = TypeTransform<CellStore>;
@@ -128,8 +126,7 @@ protected:
 
 /// @note It is possible to get mutable values from const Ptr. So if a function accepts const Ptr&, the object is
 /// still mutable. To make it really const the argument should be const ConstPtr&.
-class Ptr : public PtrBase<std::remove_const_t>
-{
+class Ptr : public PtrBase<std::remove_const_t> {
 public:
     // Default-constructs the empty Ptr, and converts from a reference.
     // NOLINTNEXTLINE(google-explicit-constructor)
@@ -139,8 +136,7 @@ public:
 
 /// @note The difference between Ptr and ConstPtr is that the second one adds const to the underlying pointers.
 /// @note a Ptr can be implicitely converted to a ConstPtr, but you can not convert a ConstPtr to a Ptr.
-class ConstPtr : public PtrBase<std::add_const_t>
-{
+class ConstPtr : public PtrBase<std::add_const_t> {
 public:
     // A Ptr converts to the ConstPtr of the same object, as a pointer does to a pointer to const.
     // NOLINTNEXTLINE(google-explicit-constructor)
@@ -155,8 +151,7 @@ public:
 // SafePtr holds Ptr and automatically updates it via WorldModel if the Ptr becomes invalid.
 // Uses ESM::RefNum as an unique id. Can not be used for Ptrs without RefNum.
 // Note: WorldModel automatically assignes RefNum to all registered Ptrs.
-class SafePtr
-{
+class SafePtr {
 public:
     using Id = ESM::FormId;
 

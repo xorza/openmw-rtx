@@ -7,13 +7,11 @@
 
 #include "nodecallback.hpp"
 
-namespace osgUtil
-{
+namespace osgUtil {
 class CullVisitor;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// @brief Implements efficient per-frame updating of StateSets.
 /// @par With a naive update there would be race conditions when the OSG draw thread of the last frame
@@ -34,8 +32,7 @@ namespace SceneUtil
 /// @note Do not add the same StateSetUpdater to multiple nodes.
 /// @note Do not add multiple StateSetUpdaters on the same Node as they will conflict - instead use the
 /// CompositeStateSetUpdater.
-class StateSetUpdater : public SceneUtil::NodeCallback<StateSetUpdater>
-{
+class StateSetUpdater : public SceneUtil::NodeCallback<StateSetUpdater> {
 public:
     StateSetUpdater();
     StateSetUpdater(const StateSetUpdater& copy, const osg::CopyOp& copyop);
@@ -77,8 +74,7 @@ private:
 
 /// @brief A variant of the StateSetController that can be made up of multiple controllers all controlling the same
 /// target.
-class CompositeStateSetUpdater : public StateSetUpdater
-{
+class CompositeStateSetUpdater : public StateSetUpdater {
 public:
     CompositeStateSetUpdater();
     CompositeStateSetUpdater(const CompositeStateSetUpdater& copy, const osg::CopyOp& copyop);

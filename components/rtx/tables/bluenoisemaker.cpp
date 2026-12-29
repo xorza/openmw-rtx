@@ -13,10 +13,8 @@
 #include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
 constexpr std::size_t sCount = Shaders::BLUE_NOISE_PIXELS;
 
@@ -39,8 +37,7 @@ constexpr std::size_t sInitialOnes = sCount / 10;
 
 /// The pattern being ranked and the field saying where its ones are crowded. The field is
 /// carried rather than recomputed, which keeps the search quadratic rather than cubic.
-struct Field
-{
+struct Field {
     std::vector<float> mKernel;
     std::vector<std::uint8_t> mOnes;
     std::vector<float> mEnergy;

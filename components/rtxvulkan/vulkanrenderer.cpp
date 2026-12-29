@@ -79,10 +79,8 @@
 
 #include "memorypricing.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the frame's targets take under `profile` at an output `width` by `height`, shown in `range`, with
 /// the pictures' chain at `pictures`: what `createTargets` makes, including the arena of `declared`
 /// and, where the run sums, the running sum and the deep picture.

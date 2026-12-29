@@ -7,24 +7,20 @@
 
 struct SDL_Cursor;
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// How a video driver shows a cursor's image: at the window's points, scaled to the display
 /// from an image that size (`SDL_HINT_MOUSE_DPI_SCALE_CURSORS` on Windows, the buffer scale on
 /// Wayland), or as its pixels are, which X11 does.
-enum class CursorScaling
-{
+enum class CursorScaling {
     ByDisplay,
     AsPixels,
 };
 
-class SDLCursorManager
-{
+class SDLCursorManager {
 public:
     /// How the driver SDL names `driver` (`SDL_GetCurrentVideoDriver`) shows a cursor.
     static CursorScaling scalingOf(std::string_view driver);

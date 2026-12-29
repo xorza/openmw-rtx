@@ -24,10 +24,8 @@
 #include <components/rtxvulkan/trace/traceinputs.hpp>
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The display pass's own description of the frame, on the picture's grid. The alpha
 /// carries the puffs' transmittance.
 ///

@@ -4,17 +4,14 @@
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class SubView;
 
-class SubViewFactoryBase
-{
+class SubViewFactoryBase {
 public:
     SubViewFactoryBase() = default;
     SubViewFactoryBase(const SubViewFactoryBase&) = delete;
@@ -25,8 +22,7 @@ public:
     ///< The ownership of the returned sub view is not transferred.
 };
 
-class SubViewFactoryManager
-{
+class SubViewFactoryManager {
     std::map<CSMWorld::UniversalId::Type, SubViewFactoryBase*> mSubViewFactories;
 
 public:

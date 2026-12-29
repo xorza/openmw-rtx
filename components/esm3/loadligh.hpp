@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -18,15 +17,13 @@ class ESMWriter;
  * and torches.
  */
 
-struct Light
-{
+struct Light {
     constexpr static RecNameInts sRecordId = REC_LIGH;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Light"; }
 
-    enum Flags
-    {
+    enum Flags {
         Dynamic = 0x001,
         Carry = 0x002, // Can be carried
         Negative = 0x004, // Negative light - i.e. darkness
@@ -39,8 +36,7 @@ struct Light
         PulseSlow = 0x100
     };
 
-    struct LHDTstruct
-    {
+    struct LHDTstruct {
         float mWeight;
         std::int32_t mValue;
         std::int32_t mTime; // Duration

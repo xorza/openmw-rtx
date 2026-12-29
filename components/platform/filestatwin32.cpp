@@ -7,8 +7,7 @@
 
 #include <components/misc/windows.hpp>
 
-namespace Platform
-{
+namespace Platform {
 Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {
     // Its attributes alone, shared with every other use of it, and a folder's as a file's.
     const HANDLE handle = CreateFileW(

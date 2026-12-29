@@ -4,10 +4,8 @@
 
 #include "multidircollection.hpp"
 
-namespace Files
-{
-class Collections
-{
+namespace Files {
+class Collections {
 public:
     Collections();
 

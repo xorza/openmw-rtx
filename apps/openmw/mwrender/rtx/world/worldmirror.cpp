@@ -66,10 +66,8 @@
 #include "scenecontent.hpp"
 #include "tracedgroundcover.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// Which child the ring's day-night switches show: the game's mode, whose value is the
 /// child's index as the ring's is, or the child each file opens on where the game drives
 /// no switch.
@@ -91,8 +89,7 @@ Rtx::NightDayMode nightDayOf(const WorldState& world) {
 /// What each walk over the one extractor is anchored at: four roots the walk cannot tell apart by
 /// structure. The world's is nought, which `SceneExtractor::extract` calls a caller that walks one
 /// whole graph.
-namespace Anchor
-{
+namespace Anchor {
 constexpr std::size_t World = 0;
 constexpr std::size_t Sea = 1;
 constexpr std::size_t Rain = 2;

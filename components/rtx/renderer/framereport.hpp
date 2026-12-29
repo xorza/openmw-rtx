@@ -14,12 +14,10 @@
 #include "framedigest.hpp"
 #include "framezone.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One stretch of a frame, measured by the device's own clock — what each dispatch and each
 /// structure build cost, which a wall clock around a submit cannot tell.
-struct GpuSpan
-{
+struct GpuSpan {
     FrameZone mZone = FrameZone::Count;
     double mMs = 0.0;
 };
@@ -42,8 +40,7 @@ inline constexpr std::uint32_t sMaxGpuZones = [] {
 /// Owned by the report rather than borrowed from the timer that measured it: with
 /// `sFramesInFlight` in flight, the frame that takes this frame's slot begins its timer before
 /// this report is read.
-class GpuZones
-{
+class GpuZones {
 public:
     void clear() {
         mCount = 0;
@@ -91,8 +88,7 @@ inline constexpr std::uint32_t sMaxCensusKernels = 96;
 
 /// Where a shader module stored a value that was not finite: the invocation that did, whose x and y a
 /// kernel over a frame's pixels takes from the pixel, and a launch from its ray. A vertex stage names none.
-struct NotFiniteAt
-{
+struct NotFiniteAt {
     std::uint32_t mX = 0;
     std::uint32_t mY = 0;
 
@@ -101,8 +97,7 @@ struct NotFiniteAt
 
 /// One shader module's stores that were not finite, and where the first frame they came in stored its first:
 /// the topmost, then the leftmost invocation, where a census says where (`Shaders::Census::mFirst`).
-struct NotFiniteStores
-{
+struct NotFiniteStores {
     /// The module's name, which the backend keeps for as long as it lives.
     std::string_view mKernel;
     std::uint32_t mStores = 0;
@@ -114,8 +109,7 @@ struct NotFiniteStores
 /// history that takes one keeps it and spreads it to its neighbours a frame, so the picture goes
 /// black in blocks from there, and nothing on the way refuses it. Holds the modules that wrote
 /// one, in the order they were first added. Summed over a stop for `Check::Finite`.
-class NotFinite
-{
+class NotFinite {
 public:
     /// Adds `stores` against `kernel`, beside what it holds already, and where they were first stored: the
     /// first a kernel came with is kept, the frame before's over the frame after's.
@@ -170,8 +164,7 @@ private:
 };
 
 /// One image of what a counting renderer kept of a frame (`NotFiniteFrame`).
-struct NotFiniteImage
-{
+struct NotFiniteImage {
     /// How far a window reaches from its centre, its side, and its texels.
     static constexpr std::uint32_t sRadius = 4;
     static constexpr std::uint32_t sSide = 2 * sRadius + 1;
@@ -197,8 +190,7 @@ struct NotFiniteImage
 /// finite by the time the denoiser's answers were read (`Renderer::takeNotFiniteFrame`): its images around
 /// the first texel that held one. The census's report comes back frames late, after later frames wrote
 /// over every one of them, so the renderer keeps them as the frame runs.
-struct NotFiniteFrame
-{
+struct NotFiniteFrame {
     /// Which frame, as `FrameResult::mFrame` numbers it, and the extent its images were read over.
     std::uint64_t mFrame = 0;
     std::uint32_t mWidth = 0;
@@ -214,8 +206,7 @@ struct NotFiniteFrame
     std::vector<NotFiniteImage> mImages;
 };
 
-struct FrameResult
-{
+struct FrameResult {
     /// Primary rays that hit something: what tells "the cell rendered" from "the camera faced
     /// away" without opening the image. Nought where the renderer plays (`RendererOptions::mReporting`).
     std::uint32_t mHits = 0;

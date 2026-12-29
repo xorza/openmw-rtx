@@ -15,8 +15,7 @@
 #include "itemwidget.hpp"
 #include "sortfilteritemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 Recharge::Recharge()
     : WindowBase("openmw_recharge_dialog.layout") {

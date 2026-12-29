@@ -16,8 +16,7 @@
 
 #include "esm4base.hpp"
 
-namespace
-{
+namespace {
 template <class LevelledRecord, class TargetRecord>
 std::vector<const TargetRecord*> withBaseTemplates(
     const TargetRecord* rec,
@@ -44,10 +43,8 @@ const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, std::
 }
 } // namespace
 
-namespace MWClass
-{
-class ESM4NpcCustomData : public MWWorld::TypedCustomData<ESM4NpcCustomData>
-{
+namespace MWClass {
+class ESM4NpcCustomData : public MWWorld::TypedCustomData<ESM4NpcCustomData> {
 public:
     const ESM4::Npc* mTraits{};
     const ESM4::Npc* mBaseData{};

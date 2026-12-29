@@ -15,8 +15,7 @@
 #include <components/esm3/loadskil.hpp>
 #include <components/misc/rng.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 PickpocketItemModel::PickpocketItemModel(
     const MWWorld::Ptr& actor,

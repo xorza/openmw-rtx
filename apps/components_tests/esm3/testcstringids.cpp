@@ -4,10 +4,8 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loaddial.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 TEST(Esm3CStringIdTest, dialNameShouldBeNullTerminated) {
     std::unique_ptr<std::istream> stream;
 

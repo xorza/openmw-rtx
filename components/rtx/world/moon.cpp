@@ -14,10 +14,8 @@
 
 #include "skylight.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// This moon's colour, on a scale where the shipped Masser's luminance is one, so that
 /// `Shaders::MOON_ALBEDO` is the albedo of exactly one moon. Normalised on the shipped portrait
 /// and not the one that opened, because a replacement that hides a moon paints it black or clear,

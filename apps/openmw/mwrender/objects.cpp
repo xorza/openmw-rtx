@@ -18,8 +18,7 @@
 #include "npcanimation.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 Objects::Objects(
     Resource::ResourceSystem* resourceSystem,

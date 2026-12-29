@@ -64,8 +64,7 @@
 #define SHADOW_PENUMBRA_TILES STORAGE_R16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The side of the square of pixels one workgroup of either pass covers, and so of a tile of the
@@ -143,8 +142,7 @@ const float SHADOW_MOMENT_FRAMES = 128.0f;
 /// What the mask pass reads that is not an image: the frame's extent, past which a bit is nought,
 /// its number, which says how its fields lie (`fieldSwapOf`), and one where the field's value is a
 /// fraction (`CHANNEL_LAMPED_SHARE`), which says where all of a receiver's light got through.
-struct ShadowMaskConstants
-{
+struct ShadowMaskConstants {
     uint mWidth;
     uint mHeight;
     uint mFrame;
@@ -164,8 +162,7 @@ const uint SHADOW_FIELD_COUNT = 2u;
 /// pass rebuilds no plane to ask it again. **And no field**: the module is the field's
 /// (`SHADOW_TILES_SPEC_FRACTION`), the sky's or the lamps'. And one where a surface of the frame can have a lobe,
 /// which the lamps' share is held by (`packLampedShare`).
-struct ShadowTilesConstants
-{
+struct ShadowTilesConstants {
     uint mWidth;
     uint mHeight;
     uint mFrame;
@@ -177,8 +174,7 @@ struct ShadowTilesConstants
 /// What a filter level reads that is not an image: the two eyes a pixel's ray can have left, so
 /// its position is rebuilt through the one that cast it, as the wavelet rebuilds it; and the
 /// frame, which the first level's rounding is seeded by.
-struct ShadowFilterConstants
-{
+struct ShadowFilterConstants {
     Eyes mEyes;
     uint mFrame;
 };

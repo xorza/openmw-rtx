@@ -13,10 +13,8 @@
 
 #include "esm4base.hpp"
 
-namespace MWClass
-{
-class ESM4Npc final : public MWWorld::RegisteredClass<ESM4Npc>
-{
+namespace MWClass {
+class ESM4Npc final : public MWWorld::RegisteredClass<ESM4Npc> {
 public:
     ESM4Npc()
         : MWWorld::RegisteredClass<ESM4Npc>(ESM4::Npc::sRecordId) {}

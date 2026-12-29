@@ -21,10 +21,8 @@
 #include <components/interpreter/opcodes.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace MWScriptTesting
-{
-class TestCompilerContext : public Compiler::Context
-{
+namespace MWScriptTesting {
+class TestCompilerContext : public Compiler::Context {
 public:
     bool canDeclareLocals() const override { return true; }
 
@@ -37,8 +35,7 @@ public:
     bool isId(const ESM::RefId& name) const override { return name == "player"; }
 };
 
-class TestErrorHandler : public Compiler::ErrorHandler
-{
+class TestErrorHandler : public Compiler::ErrorHandler {
     std::vector<std::pair<std::string, Compiler::TokenLoc>> mErrors;
 
     void report(const std::string& message, const Compiler::TokenLoc& loc, Compiler::ErrorHandler::Type type) override {
@@ -58,8 +55,7 @@ public:
     const std::vector<std::pair<std::string, Compiler::TokenLoc>>& getErrors() const { return mErrors; }
 };
 
-class LocalVariables
-{
+class LocalVariables {
     std::vector<std::int32_t> mShorts;
     std::vector<std::int32_t> mLongs;
     std::vector<float> mFloats;
@@ -100,8 +96,7 @@ public:
     void setFloat(std::size_t index, float value) { setLocal(value, index, mFloats); }
 };
 
-class GlobalVariables
-{
+class GlobalVariables {
     std::map<std::string, std::int32_t, std::less<>> mShorts;
     std::map<std::string, std::int32_t, std::less<>> mLongs;
     std::map<std::string, float, std::less<>> mFloats;
@@ -135,8 +130,7 @@ public:
     void setFloat(std::string_view name, float value) { mFloats[std::string(name)] = value; }
 };
 
-class TestInterpreterContext : public Interpreter::Context
-{
+class TestInterpreterContext : public Interpreter::Context {
 public:
     using Message = std::pair<std::string, std::vector<std::string>>;
     using Messages = std::vector<Message>;
@@ -258,8 +252,7 @@ public:
     }
 };
 
-struct CompiledScript
-{
+struct CompiledScript {
     Interpreter::Program mProgram;
     Compiler::Locals mLocals;
 

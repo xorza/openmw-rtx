@@ -15,8 +15,7 @@
 
 #include "worldtransform.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a space the scene is laid in begins in the world's: a corner of a grid of tiles, in x and y. The frame's
 /// is the corner nearest the eye, and a row's the corner nearest its own place. What the device is handed is a
 /// place less this, the difference taken in doubles and narrowed once, so an eye is never a tile from nought and
@@ -25,8 +24,7 @@ namespace Rtx
 ///
 /// **Heights are the world's**: no content stands a place high enough for a float to step coarsely there, and
 /// a water level, a roof over the rain and the fog's floor stay the numbers the game says.
-class SceneOrigin
-{
+class SceneOrigin {
 public:
     /// One tile's side, in units: Morrowind's cell. A power of two, so a whole number of tiles is exact in a
     /// float as in a double, and the difference of two origins moves nothing off its bits.

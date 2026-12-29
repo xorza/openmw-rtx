@@ -15,8 +15,7 @@
 #include <components/nif/node.hpp>
 #include <components/nif/parent.hpp>
 
-namespace
-{
+namespace {
 
 bool pathFileNameStartsWithX(const std::string& path) {
     const std::size_t slashpos = path.find_last_of("/\\");
@@ -26,8 +25,7 @@ bool pathFileNameStartsWithX(const std::string& path) {
 
 } // namespace
 
-namespace NifBullet
-{
+namespace NifBullet {
 
 std::shared_ptr<Resource::BulletShape> BulletNifLoader::load(Nif::FileView nif) {
     mShape = std::make_shared<Resource::BulletShape>();

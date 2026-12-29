@@ -31,13 +31,11 @@
 
 #include <cstdint>
 
-namespace ESM4
-{
+namespace ESM4 {
 #pragma pack(push, 1)
 
 // FO3/FNV version of the struct
-struct Lighting
-{ //                                  | Aichan Prison values
+struct Lighting { //                  | Aichan Prison values
     std::uint32_t ambient = 0; //     | 16 17 19 00 (RGBA)
     std::uint32_t directional = 0; // | 00 00 00 00 (RGBA)
     std::uint32_t fogColor = 0; //    | 1D 1B 16 00 (RGBA)
@@ -51,8 +49,7 @@ struct Lighting
 };
 
 // Currently unused
-struct Lighting_TES5
-{
+struct Lighting_TES5 {
     std::uint32_t ambient;
     std::uint32_t directional;
     std::uint32_t fogColor;

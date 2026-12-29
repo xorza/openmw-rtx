@@ -21,10 +21,8 @@
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/skylight.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::int32_t sSize = static_cast<std::int32_t>(Shaders::FOG_FIELD_SIZE);
 constexpr std::int32_t sLevels = static_cast<std::int32_t>(Shaders::FOG_FIELD_LEVELS);
 
@@ -385,8 +383,7 @@ TEST(RtxFogNoiseTest, theStackOfScalesHasTheSpreadOneScaleHas) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// A recorded fog depth becomes the extinction that halves where the original ramp does.
 ///
 /// The original engine fogs *linearly* between `view * (1 - depth)` and `view`, so it is

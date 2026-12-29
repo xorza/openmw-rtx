@@ -25,10 +25,8 @@
 #include <components/settings/windowmode.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **A watched window keeps the player's frame-rate limit**, and an unwatched one none. **Never the
 /// player's vertical sync**, which held a frame between two refreshes. **The shipped defaults are
 /// read once and asked as the game reads them**: a number through the finite reader, a switch as

@@ -6,14 +6,12 @@
 
 #include <components/lua/luastate.hpp>
 
-namespace LuaUi
-{
+namespace LuaUi {
 sol::protected_function loadContentConstructor(LuaUtil::LuaState* state);
 
 bool isValidContent(const sol::object& object);
 
-class ContentView
-{
+class ContentView {
 public:
     // accepts only Lua tables returned by ui.content
     explicit ContentView(sol::main_table table)

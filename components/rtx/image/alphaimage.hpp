@@ -11,19 +11,16 @@
 #include "alpharange.hpp"
 #include "texturedata.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// A texture's alpha channel, decoded to a byte a texel, at every level the file carried —
 /// what a cutout is, apart from what it looks like, decoded once because a reader walks every
 /// texel it asks for. Alpha is linear in every format, so a byte means what it says.
 /// The whole chain, because a sprite is sampled at whatever level the ray's cone can resolve.
-class AlphaImage
-{
+class AlphaImage {
 public:
     AlphaImage() = default;
 
@@ -68,8 +65,7 @@ private:
 /// The buffers the texture passes read an image through — `describeFinest`, and `meanTexel`'s
 /// alpha and colours — held by a thread's `ContentPreprocessor` rather than made per call,
 /// because a cell arrives with many translucent diffuse maps.
-struct TexelScratch
-{
+struct TexelScratch {
     std::vector<MipLevel> mLevels;
     std::vector<std::byte> mTexels;
     AlphaImage mAlpha;

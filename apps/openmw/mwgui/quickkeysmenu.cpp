@@ -33,8 +33,7 @@
 #include "sortfilteritemmodel.hpp"
 #include "spellview.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 QuickKeysMenu::QuickKeysMenu()
     : WindowBase("openmw_quickkeys_menu.layout")

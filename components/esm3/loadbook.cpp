@@ -8,12 +8,9 @@
 #include "esmwriter.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
-namespace
-{
-struct EsmBKDTstruct
-{
+namespace ESM {
+namespace {
+struct EsmBKDTstruct {
     float mWeight;
     std::int32_t mValue, mIsScroll, mSkillId, mEnchant;
 };

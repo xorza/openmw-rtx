@@ -13,8 +13,7 @@
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 struct TracePasses;
 
@@ -24,16 +23,14 @@ struct TracePasses;
 /// (`VulkanRenderer::traceFrame`), which orders the parts it owns. The upscaler is the
 /// renderer's, handed in at each call that places or measures it: it is made before the trace's
 /// kernels, which are specialized on the masks it reads.
-class FrameTracer
-{
+class FrameTracer {
 public:
     /// @param passes what the chain traces with, which outlives it.
     FrameTracer(const Device& device, const TracePasses& passes);
 
     /// What the frame's targets stand at: the chain's shape, the extent the frame is shown at, the mode the
     /// upscaler runs at, and the most bounce rays a frame traces, which the chain's stage images are counted by.
-    struct Shape
-    {
+    struct Shape {
         ChainShape mChain;
         VkExtent2D mOutput{};
         Upscale mUpscale{};
@@ -60,8 +57,7 @@ public:
     /// that keeps something across it is handed: the extents against the last `resize`'s, and what
     /// is made again (the chain of another shape, the upscaler at other extents or a mode turned it
     /// off, the arena where its declarations moved). A part made again is let go first (`release`).
-    struct Moves
-    {
+    struct Moves {
         /// The traced extent, and the shown one, where they differ from the last `resize`'s: no
         /// history reprojects across either.
         bool mRenderExtent = false;

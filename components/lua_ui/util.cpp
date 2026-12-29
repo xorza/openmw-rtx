@@ -16,8 +16,7 @@
 #include "widget.hpp"
 #include "window.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 
 void registerAllWidgets() {
     MyGUI::FactoryManager::getInstance().registerFactory<LuaAdapter>("Widget");

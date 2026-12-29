@@ -7,16 +7,13 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct GameSetting;
 }
 
-namespace MWClass
-{
+namespace MWClass {
 /// \brief Class holding functionality common to Creature and NPC
-class Actor : public MWWorld::Class
-{
+class Actor : public MWWorld::Class {
 protected:
     explicit Actor(std::uint32_t type)
         : Class(type) {}

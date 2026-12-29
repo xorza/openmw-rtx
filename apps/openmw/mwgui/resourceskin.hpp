@@ -2,10 +2,8 @@
 
 #include <MyGUI_ResourceSkin.h>
 
-namespace MWGui
-{
-class AutoSizedResourceSkin final : public MyGUI::ResourceSkin
-{
+namespace MWGui {
+class AutoSizedResourceSkin final : public MyGUI::ResourceSkin {
     MYGUI_RTTI_DERIVED(AutoSizedResourceSkin)
 
 public:

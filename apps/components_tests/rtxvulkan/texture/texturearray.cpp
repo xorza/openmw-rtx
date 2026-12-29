@@ -44,16 +44,12 @@
 #include <components/rtxvulkan/texture/texturecost.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
-class RtxTextureArrayTest : public Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+class RtxTextureArrayTest : public Testing::DeviceTest {
 protected:
     /// What every array of a test is made over, made before it and gone after it.
-    struct Ground
-    {
+    struct Ground {
         explicit Ground(Device& device)
             : mLayout(TextureArray::describeLayout(device))
             , mPasses(device)

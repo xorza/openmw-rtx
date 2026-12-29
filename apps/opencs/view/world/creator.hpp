@@ -10,11 +10,9 @@
 #include <apps/opencs/model/world/scope.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Record creator UI base class
-class Creator : public QWidget
-{
+class Creator : public QWidget {
     Q_OBJECT
 
 public:
@@ -47,8 +45,7 @@ signals:
 };
 
 /// \brief Base class for Creator factory
-class CreatorFactoryBase
-{
+class CreatorFactoryBase {
 public:
     virtual ~CreatorFactoryBase() = default;
 
@@ -60,8 +57,7 @@ public:
 };
 
 /// \brief Creator factory that does not produces any creator
-class NullCreatorFactory : public CreatorFactoryBase
-{
+class NullCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
     ///< The ownership of the returned Creator is transferred to the caller.
@@ -70,8 +66,7 @@ public:
 };
 
 template <class CreatorT, std::uint32_t scope = CSMWorld::Scope_Content>
-class CreatorFactory : public CreatorFactoryBase
-{
+class CreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
     ///< The ownership of the returned Creator is transferred to the caller.

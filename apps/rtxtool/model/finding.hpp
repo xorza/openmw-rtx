@@ -20,11 +20,9 @@
 #include "findingkind.hpp"
 #include "measurewindow.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// The sky a finding was met under, as it crossed from one weather to the next.
-struct FindingSky
-{
+struct FindingSky {
     Rtx::Weather mLeft = Rtx::Weather::Clear;
     Rtx::Weather mArriving = Rtx::Weather::Clear;
     float mCrossed = 0.0f;
@@ -33,8 +31,7 @@ struct FindingSky
 /// Where a finding was met: the leg's stop, the leg's frame, the place the eye stood at
 /// (`describeBlock`) with its hour, and the sky. A line logged on another thread is placed at its leg and frame
 /// alone, with no eye, hour or sky.
-struct FindingPlace
-{
+struct FindingPlace {
     std::string mLeg;
     std::uint32_t mFrame = 0;
     Place mStood{};
@@ -43,8 +40,7 @@ struct FindingPlace
 
 /// One finding: its kind, what it is, where it is placed (`placedOf`) and what it came to there where the
 /// detail does not say (a hitch's figures), how often, and the worst figure it came with.
-struct Finding
-{
+struct Finding {
     FindingKind mKind = FindingKind::Count;
     std::string mDetail;
     FindingPlace mPlace;
@@ -58,8 +54,7 @@ struct Finding
 
 /// What one meeting of a finding came to: its figure, how many times it is counted, and what it came to where
 /// the finding is placed at it.
-struct FindingMet
-{
+struct FindingMet {
     double mMs = 0.0;
     std::uint32_t mTimes = 1;
     std::string_view mNote{};
@@ -69,8 +64,7 @@ struct FindingMet
 /// `sMost` costs and marks: past either a finding is counted as dropped, by kind, so a content whose every
 /// frame finds something holds the run's memory to a bound and still says how many. A cost never takes a
 /// fault's room, and a cost the line fails on fails the run dropped as it does held.
-class FindingTable
-{
+class FindingTable {
 public:
     static constexpr std::size_t sMost = 2048;
 
@@ -110,8 +104,7 @@ private:
     bool hasRoom(FindingKind kind) const;
 
     /// A string table that is asked by a view, so a lookup builds no string.
-    struct DetailHash
-    {
+    struct DetailHash {
         using is_transparent = void;
 
         std::size_t operator()(std::string_view detail) const noexcept { return std::hash<std::string_view>{}(detail); }
@@ -135,8 +128,7 @@ private:
 void describeHitchKey(std::string& into, std::string_view leg, const Rtx::FrameSpend& spend);
 
 /// A hitch as its note tells it.
-struct HitchMet
-{
+struct HitchMet {
     /// The span the slow frame closed.
     ClosedSpan mSpan;
 
@@ -161,8 +153,7 @@ std::string describeHitch(const HitchMet& hitch);
 /// slots, the content's run ends), and the device the textures that rest (`TextureTable`), which the closing pass
 /// inherits from the whole tour and which no leak is. The textures by their count, which the scene and the
 /// content both state exactly, where the bytes of a texture that rests are the host's figure and not the device's.
-struct SoakFigures
-{
+struct SoakFigures {
     std::uint32_t mVerticesUsed = 0;
     std::uint32_t mIndicesUsed = 0;
     std::uint32_t mInstances = 0;
@@ -188,8 +179,7 @@ std::string describeFindings(const FindingTable& table);
 
 /// How many findings a table holds of each standing in the report: the faults, the costs and marks, and those
 /// the content is known to meet.
-struct FindingCounts
-{
+struct FindingCounts {
     std::size_t mFaults = 0;
     std::size_t mCosts = 0;
     std::size_t mExpected = 0;

@@ -36,15 +36,13 @@
 #include <components/esm/common.hpp> // ESMVersion, MasterData
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
 #pragma pack(push, 1)
 
-struct Data
-{
+struct Data {
     ESM::ESMVersion version; // File format version.
     std::int32_t records; // Number of records
     std::uint32_t nextObjectId;
@@ -52,8 +50,7 @@ struct Data
 
 #pragma pack(pop)
 
-struct Header
-{
+struct Header {
     std::uint32_t mFlags{}; // 0x01 esm, 0x80 localised strings
 
     Data mData{};

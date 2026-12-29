@@ -6,8 +6,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void SpellState::load(ESMReader& esm) {
     if (esm.getFormatVersion() <= MaxClearModifiersFormatVersion) {

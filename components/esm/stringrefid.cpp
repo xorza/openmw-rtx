@@ -13,10 +13,8 @@
 
 #include "serializerefid.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 using StringsSet = std::unordered_set<std::string, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>;
 
 const std::string emptyString;

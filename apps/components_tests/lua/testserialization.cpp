@@ -16,8 +16,7 @@
 #include <components/misc/endianness.hpp>
 #include <components/testing/expecterror.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 
 TEST(LuaSerializationTest, Nil) {
@@ -207,18 +206,15 @@ TEST(LuaSerializationTest, Table) {
     Testing::expectError([&] { return lua.safe_script("ro_t.nested.x = 5"); }, "userdata value");
 }
 
-struct TestStruct1
-{
+struct TestStruct1 {
     double a, b;
 };
 
-struct TestStruct2
-{
+struct TestStruct2 {
     std::int32_t a, b;
 };
 
-class TestSerializer final : public LuaUtil::UserdataSerializer
-{
+class TestSerializer final : public LuaUtil::UserdataSerializer {
     bool serialize(LuaUtil::BinaryData& out, const sol::userdata& data) const override {
         if (data.is<TestStruct1>()) {
             TestStruct1 t = data.as<TestStruct1>();

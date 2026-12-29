@@ -10,10 +10,8 @@
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/objectstate.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 ESM::CellRef makeRef() {
     ESM::CellRef ref;
     ref.blank();

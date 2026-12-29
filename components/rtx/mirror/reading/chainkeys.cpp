@@ -11,8 +11,7 @@
 
 #include <components/rtx/common/maproom.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 std::size_t ChainKeys::PairHash::operator()(const Pair& pair) const {
     const std::size_t above = std::hash<const osg::StateSet*>{}(pair.mAbove);
     return above ^ (std::hash<const osg::StateSet*>{}(pair.mOwn) + 0x9e3779b97f4a7c15ull + (above << 6) + (above >> 2));

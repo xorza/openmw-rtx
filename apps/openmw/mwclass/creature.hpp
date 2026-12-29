@@ -6,15 +6,12 @@
 
 #include "actor.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct GameSetting;
 }
 
-namespace MWClass
-{
-class Creature : public MWWorld::RegisteredClass<Creature, Actor>
-{
+namespace MWClass {
+class Creature : public MWWorld::RegisteredClass<Creature, Actor> {
     friend MWWorld::RegisteredClass<Creature, Actor>;
 
     Creature();
@@ -26,8 +23,7 @@ class Creature : public MWWorld::RegisteredClass<Creature, Actor>
     static std::int32_t getSndGenTypeFromName(const MWWorld::Ptr& ptr, std::string_view name);
 
     // cached GMSTs
-    struct GMST
-    {
+    struct GMST {
         const ESM::GameSetting* fMinWalkSpeedCreature;
         const ESM::GameSetting* fMaxWalkSpeedCreature;
         const ESM::GameSetting* fEncumberedMoveEffect;

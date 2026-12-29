@@ -5,10 +5,8 @@
 
 #include <apps/openmw/mwrender/framesaside.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using std::chrono::milliseconds;
 
 FramesAside::TimePoint at(const std::int32_t ms) {

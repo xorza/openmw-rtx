@@ -16,8 +16,7 @@
 #include <components/files/qtconversion.hpp>
 #include <components/settings/values.hpp>
 
-namespace
-{
+namespace {
 void loadSettingBool(const Settings::SettingValue<bool>& value, QCheckBox& checkbox) {
     checkbox.setCheckState(value ? Qt::Checked : Qt::Unchecked);
 }
@@ -62,8 +61,7 @@ std::int32_t toIndex(Settings::HrtfMode value) {
     return 0;
 }
 
-enum FileTypeRoles
-{
+enum FileTypeRoles {
     Role_ThisFile = Qt::ItemDataRole::UserRole,
     Role_IsMainUserConfigDirectory,
     Role_ConfigDirectory,
@@ -74,8 +72,7 @@ enum FileTypeRoles
     Role_SettingsCfg,
 };
 
-struct FileType
-{
+struct FileType {
     FileTypeRoles itemDataRole;
     const char* name;
     bool showInAllConfigDirectories;

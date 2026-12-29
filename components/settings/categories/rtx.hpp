@@ -7,13 +7,11 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
+namespace Settings {
 /// The ray tracing renderer's own settings, read as they are wanted.
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
-struct RTXCategory : WithIndex
-{
+struct RTXCategory : WithIndex {
     using WithIndex::WithIndex;
 
     /// The most cells `distant land cells` takes: a bound on how much world a frame is asked to

@@ -11,10 +11,8 @@
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
 #include <components/myguirtx/slottexture.hpp>
 
-namespace MyGUIRtx
-{
-namespace
-{
+namespace MyGUIRtx {
+namespace {
 /// **A text draws two triangles a glyph, against its font's texture**: "Abc" in the skin a
 /// window's labels use is one batch of eighteen vertices, and its texture is the default
 /// font's atlas. What every test of the interface's fonts reads.

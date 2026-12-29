@@ -4,8 +4,7 @@
 
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 DescriptorSets::DescriptorSets(
     Graveyard& graveyard,
     const std::span<const VkDescriptorSetLayoutBinding> bindings,

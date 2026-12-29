@@ -54,10 +54,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// How far the vertex normals of `leaningFloor` lean off their own triangle: seventy degrees, which is
 /// what the content is like (four hits in a hundred of a Morrowind frame carry a shading normal more
 /// than sixty degrees off their triangle), inside the range the renderer meets and not a corner built
@@ -101,8 +99,7 @@ TEST_F(RtxVisibilityTest, theSunLightsWhatItFacesAndTheOccluderTakesItAway) {
 
     // The occluder as each of the two faces a shadow ray can meet: facing the sun, and facing
     // the wall it stands in front of.
-    enum class Occluder
-    {
+    enum class Occluder {
         None,
         FacingTheSun,
         FacingTheWall,
@@ -524,13 +521,11 @@ TEST_F(RtxVisibilityTest, aLayerPastTheRaysReadsItsShadowOutOfTheAir) {
     const osg::Vec3f towardSun = osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>;
     camera.mSun = Shaders::sunSource(towardSun, osg::Vec3f(4.0f, 4.0f, 4.0f));
 
-    enum class Layers
-    {
+    enum class Layers {
         Material,
         Faded,
     };
-    enum class Over
-    {
+    enum class Over {
         Open,
         Speck,
         Roof,
@@ -679,8 +674,7 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
 
     // What each frame's bits under a translucent occluder say: how many were drawn by it,
     // and how many of those came out open.
-    struct Drawn
-    {
+    struct Drawn {
         std::size_t mDraws = 0;
         std::size_t mOpen = 0;
     };
@@ -1403,8 +1397,7 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheIndirectLightAndNothingEls
         osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
     );
 
-    struct Read
-    {
+    struct Read {
         std::vector<float> mAlbedo;
         std::vector<float> mAmbient;
         std::vector<float> mLamped;
@@ -2183,16 +2176,14 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
     const std::array<osg::Vec3f, 4> normals{ normal, normal, normal, normal };
     const std::array<osg::Vec4f, 4> tangents{ tangent, tangent, tangent, tangent };
 
-    enum class Role
-    {
+    enum class Role {
         Normal,
         Specular,
         Dark,
         Emissive,
         Environment,
     };
-    enum class Held
-    {
+    enum class Held {
         Nothing,
         StandIn,
         Map,
@@ -2274,8 +2265,7 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
 
 /// The wall of the specular test, facing the eye along `-Y`: a grey metal at half roughness, whose lobe is all
 /// it returns. Pinned: its textures point into it.
-struct SpecularWall
-{
+struct SpecularWall {
     SpecularWall() {
         const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
         const std::array normals{ sNormal, sNormal, sNormal, sNormal };
@@ -2688,8 +2678,7 @@ TEST_F(RtxVisibilityTest, aLeafsPenumbraIsTheSameLitThroughItsBackAsItsFront) {
 /// place in the penumbra and averaging the column averages draws of one quantity. Each is divided by
 /// what the same pixel reads with nothing in the way, so the falloff and cosine, which differ down the
 /// column, cancel and what is left is visibility.
-class RtxPenumbraTest : public RtxVisibilityTest
-{
+class RtxPenumbraTest : public RtxVisibilityTest {
 protected:
     static constexpr std::uint32_t sSize = 33;
     static constexpr std::uint32_t sColumn = sSize / 2;
@@ -3071,8 +3060,7 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
     constexpr std::uint32_t size = 32;
     constexpr float lid = 70.0f;
 
-    struct Shaded
-    {
+    struct Shaded {
         Frame mFrame;
         std::vector<float> mIndirect{};
         std::vector<float> mFill{};
@@ -3635,8 +3623,7 @@ TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsIts
 
     // A solid, a metal, whose light is its lobe's, and a pane, which the layers' stage lights and not the
     // direct one.
-    enum class Wears
-    {
+    enum class Wears {
         Solid,
         Metal,
         Pane,
@@ -3646,8 +3633,7 @@ TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsIts
     const std::array<TextureData, 2> metalTextures{ describeTexel(white, TextureIndex(0)),
         describeTexel(metalTexel, TextureIndex(1)) };
 
-    struct Case
-    {
+    struct Case {
         Wears mWears = Wears::Solid;
         bool mLampBody = false;
         float mHeight = 10.0f;
@@ -4036,8 +4022,7 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
     );
     const double chance = specular / (specular + scattering);
 
-    struct Lit
-    {
+    struct Lit {
         bool mCeiling;
         std::uint32_t mRays;
     };

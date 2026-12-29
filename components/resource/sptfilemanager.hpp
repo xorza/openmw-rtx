@@ -6,10 +6,8 @@
 
 #include "resourcemanager.hpp"
 
-namespace Resource
-{
-class SptFileManager : public ResourceManager<Spt::SPTFilePtr>
-{
+namespace Resource {
+class SptFileManager : public ResourceManager<Spt::SPTFilePtr> {
 public:
     SptFileManager(const VFS::Manager* vfs, double expiryDelay);
     ~SptFileManager() override = default;

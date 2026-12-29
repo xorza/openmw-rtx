@@ -33,12 +33,10 @@
 
 #include "settingvalue.hpp"
 
-namespace Settings
-{
+namespace Settings {
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
-struct Values : WithIndex
-{
+struct Values : WithIndex {
     using WithIndex::WithIndex;
 
     CameraCategory mCamera{ mIndex };
@@ -69,8 +67,7 @@ struct Values : WithIndex
     RTXCategory mRTX{ mIndex };
 };
 
-class StaticValues
-{
+class StaticValues {
 public:
     static void initDefaults();
 

@@ -37,21 +37,17 @@
 
 class dtNavMesh;
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace DetourNavigator
-{
-enum class JobState
-{
+namespace DetourNavigator {
+enum class JobState {
     Initial,
     WithStoreResult,
 };
 
-struct Job
-{
+struct Job {
     const std::size_t mId;
     const AgentBounds mAgentBounds;
     const std::weak_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItem;
@@ -89,8 +85,7 @@ using JobIt = std::list<Job>::iterator;
 /// mesh's tile"): an agent is given a new mesh at a change of worldspace and when its last actor left and
 /// another came, and a job of the mesh before is no job of the new one's. The pointer is compared by owner
 /// and held, so a mesh that is gone is told from every mesh made after it.
-struct MeshTile
-{
+struct MeshTile {
     std::weak_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItem;
     TilePosition mPosition;
 
@@ -105,8 +100,7 @@ struct MeshTile
     }
 };
 
-class SpatialJobQueue
-{
+class SpatialJobQueue {
 public:
     std::size_t size() const { return mSize; }
 
@@ -142,8 +136,7 @@ private:
     UpdatingMap::iterator erase(UpdatingMap::iterator tile);
 };
 
-class JobQueue
-{
+class JobQueue {
 public:
     JobQueue() = default;
 
@@ -195,8 +188,7 @@ private:
     std::optional<JobIt> popDue(std::chrono::steady_clock::time_point now);
 };
 
-enum class JobStatus
-{
+enum class JobStatus {
     Done,
     Fail,
     MemoryCacheMiss,
@@ -205,8 +197,7 @@ enum class JobStatus
 std::ostream& operator<<(std::ostream& stream, JobStatus value);
 
 /// The jobs the store's reader is handed, nearest the player first.
-class TileStoreJobQueue
-{
+class TileStoreJobQueue {
 public:
     void push(JobIt job);
 
@@ -230,8 +221,7 @@ class AsyncNavMeshUpdater;
 
 /// Reads a job's tile from the store on a thread of its own, off the updater's, which a read would wait
 /// on the disk on, and hands the job back with what it found.
-class TileStoreReader
-{
+class TileStoreReader {
 public:
     TileStoreReader(AsyncNavMeshUpdater& updater, NavMeshTileStore& store);
 
@@ -258,8 +248,7 @@ private:
     inline void read(Job& job);
 };
 
-class AsyncNavMeshUpdater
-{
+class AsyncNavMeshUpdater {
 public:
     /// @param clock what a job's delay is timed by, which outlives the updater.
     AsyncNavMeshUpdater(

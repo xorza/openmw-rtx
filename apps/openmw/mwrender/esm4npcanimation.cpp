@@ -25,8 +25,7 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/visitor.hpp>
 
-namespace
-{
+namespace {
 constexpr std::array<VFS::Path::NormalizedView, 2> sTES4BodyMeshes[] = {
     { VFS::Path::NormalizedView("characters/_male/upperbody.nif"),
         VFS::Path::NormalizedView("characters/_male/femaleupperbody.nif") },
@@ -148,8 +147,7 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
     const MWWorld::ESMStore& store
 ) {

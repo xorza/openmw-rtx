@@ -8,8 +8,7 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a host makes of this backend: a `Renderer` over Vulkan. Throws `Unsupported`
 /// where this machine cannot run it and `DeviceError` where the device failed, so a host can
 /// tell a machine to skip from a fault to report. Behind this the backend's headers are its

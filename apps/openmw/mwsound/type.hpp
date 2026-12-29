@@ -1,9 +1,7 @@
 #pragma once
 
-namespace MWSound
-{
-enum class Type
-{
+namespace MWSound {
+enum class Type {
     Sfx = 1 << 5, /* Normal SFX sound */
     Voice = 1 << 6, /* Voice sound */
     Foot = 1 << 7, /* Footstep sound */

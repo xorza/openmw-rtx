@@ -5,8 +5,7 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/rtx/common/error.hpp>
 
-namespace
-{
+namespace {
 /// **An error says what its thread was doing as it was raised**, which the note forgets as the
 /// stack unwinds: each of the four that reach the player, the note's path whole, nothing added
 /// where the thread noted nothing, and nothing twice where an error is raised again as another.

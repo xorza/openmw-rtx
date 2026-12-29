@@ -7,8 +7,7 @@
 #include "search.hpp"
 #include "searchoperation.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 

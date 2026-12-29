@@ -9,15 +9,13 @@
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class Node;
 class Transform;
 } // namespace osg
 
-namespace MWRender
-{
+namespace MWRender {
 /// Reads what the game's debug modes drew this frame off the world root — every
 /// `osg::Geometry` under a node of `Mask_Debug` — into the flat lists the ray tracer's line pass
 /// draws. Primitives are taken apart into lines and triangles by the world transform in force at
@@ -36,8 +34,7 @@ namespace MWRender
 ///
 /// The lists live across frames and are refilled: a walk allocates nothing after the busiest
 /// frame so far.
-class DebugWalk : public osg::NodeVisitor
-{
+class DebugWalk : public osg::NodeVisitor {
 public:
     DebugWalk();
 
@@ -51,8 +48,7 @@ public:
     void apply(osg::Drawable& drawable) override;
 
     /// What the state sets along the path leave in force where the walk stands.
-    struct Drawn
-    {
+    struct Drawn {
         /// Whether a polygon is drawn as its edges.
         bool mEdges = false;
 

@@ -14,8 +14,7 @@ const char Config::GameSettings::sArchiveKey[] = "fallback-archive";
 const char Config::GameSettings::sContentKey[] = "content";
 const char Config::GameSettings::sDirectoryKey[] = "data";
 
-namespace
-{
+namespace {
 template <typename T>
 QList<T> reverse(QList<T> values) {
     std::reverse(values.begin(), values.end());

@@ -12,23 +12,19 @@ class QContextMenuEvent;
 class QDragMoveEvent;
 class QDropEvent;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class NestedTableProxyModel;
 class CommandDispatcher;
 } // namespace CSMWorld
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class TableEditIdAction;
 
-class NestedTable : public DragRecordTable
-{
+class NestedTable : public DragRecordTable {
     Q_OBJECT
 
     QAction* mAddNewRowAction = nullptr;

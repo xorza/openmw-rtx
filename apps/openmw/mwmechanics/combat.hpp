@@ -3,18 +3,15 @@
 #include <cstdint>
 #include <utility>
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 void applyOnStrikeEnchantment(
     const MWWorld::Ptr& attacker,

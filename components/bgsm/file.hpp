@@ -11,18 +11,15 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Bgsm
-{
+namespace Bgsm {
 class BGSMStream;
 
-enum class ShaderType
-{
+enum class ShaderType {
     Lighting,
     Effect,
 };
 
-struct MaterialFile
-{
+struct MaterialFile {
     ShaderType mShaderType{};
     std::uint32_t mVersion{};
     std::uint32_t mClamp{};
@@ -58,8 +55,7 @@ struct MaterialFile
     bool wrapS() const { return mClamp & 2; }
 };
 
-struct BGSMFile : MaterialFile
-{
+struct BGSMFile : MaterialFile {
     std::string mDiffuseMap;
     std::string mNormalMap;
     std::string mSmoothSpecMap;
@@ -134,8 +130,7 @@ struct BGSMFile : MaterialFile
     void read(BGSMStream& stream) override;
 };
 
-struct BGEMFile : MaterialFile
-{
+struct BGEMFile : MaterialFile {
     std::string mBaseMap;
     std::string mGrayscaleMap;
     std::string mEnvMap;

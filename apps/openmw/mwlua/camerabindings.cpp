@@ -14,8 +14,7 @@
 #include <components/misc/finitevalues.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 using CameraMode = MWRender::Camera::Mode;
 
 sol::table initCameraPackage(sol::state_view lua) {

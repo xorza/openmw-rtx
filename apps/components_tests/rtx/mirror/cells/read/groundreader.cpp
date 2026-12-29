@@ -28,10 +28,8 @@
 #include <components/terrain/defs.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// One triangle list against the other, index for index.
 void expectSameTriangles(const std::span<const std::uint32_t> read, const osg::DrawElements& built) {
     ASSERT_EQ(read.size(), built.getNumIndices());
@@ -189,8 +187,7 @@ TEST(RtxGroundReaderTest, anEsm4CellWithNoLandKeepsNoLayersOfTheCellBefore) {
 
 /// A land whose one cell blends two masks of two formats: the game's own, and one a mod
 /// might ship.
-class TwoFormats final : public FakeLand
-{
+class TwoFormats final : public FakeLand {
 public:
     TwoFormats() {
         mWithData = { osg::Vec2i(0, 0) };

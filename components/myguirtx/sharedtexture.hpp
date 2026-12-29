@@ -8,14 +8,12 @@
 
 #include "mirrortexture.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 class Texture2D;
 } // namespace osg
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 /// A mirror of a picture the game holds as an `osg::Image`: a video frame, the world map's base, a
 /// save's thumbnail and the frozen loading frame. This backend cannot draw an OSG texture, so it reads
 /// the image again whenever another one is put under the texture or its modified count moves —
@@ -24,8 +22,7 @@ namespace MyGUIRtx
 /// **Whole, because none of these is written in part.** A picture written in part names the rectangle it
 /// painted, and is `PaintedMirror`: finding that rectangle by comparison would cost a copy of what was
 /// sent, which for the frozen frame is the whole output held for the life of the game.
-class SharedTexture final : public MirrorTexture
-{
+class SharedTexture final : public MirrorTexture {
 public:
     /// Holds `source`, which may have no other owner: a picture decoded for the interface is held by this alone
     /// (`MyGUIPlatform::shareTexture`).

@@ -30,10 +30,8 @@
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `width` by `height` of loose RGBA8, mid grey and opaque, with no chain.
 osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height) {
     return Testing::makeFlatImage("textures/tx_loose.dds", width, height, 128);
@@ -139,8 +137,7 @@ TEST(RtxChainPassTest, aChainlessBc7ColourKeepsItsFinestAsTheFileHoldsIt) {
 /// its own format, one with its chain as it stands, and a chainless BC7 under its own finest. Each run of the
 /// opaque files says the same of its texels.
 TEST(RtxChainPassTest, aHeaderTellsTheFormItsRunWillMake) {
-    struct Case
-    {
+    struct Case {
         osg::ref_ptr<osg::Image> mImage;
         TextureEncoding mEncoding;
         ChainForm mForm;

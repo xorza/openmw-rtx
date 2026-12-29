@@ -6,8 +6,7 @@
 #include <format>
 #include <utility>
 
-namespace
-{
+namespace {
 constexpr std::string_view UTF8PATT = "[%z\x01-\x7F\xC2-\xF4][\x80-\xBF]*"; // %z is deprecated in Lua5.2
 // constexpr uint32_t MAXUTF = 0x7FFFFFFFu;
 constexpr std::uint32_t MAXUNICODE = 0x10FFFFu;
@@ -107,8 +106,7 @@ std::pair<std::int64_t, std::int64_t> decodeNextUTF8Character(std::string_view s
 
 } // namespace
 
-namespace LuaUtf8
-{
+namespace LuaUtf8 {
 sol::table initUtf8Package(sol::state_view& lua) {
     sol::table utf8(lua, sol::create);
 

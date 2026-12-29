@@ -14,28 +14,23 @@
 
 class dtNavMesh;
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 class NavMeshCacheItem;
 struct Settings;
 } // namespace DetourNavigator
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 }
 
-namespace MWRender
-{
-class NavMesh
-{
+namespace MWRender {
+class NavMesh {
 public:
     explicit NavMesh(
         const osg::ref_ptr<osg::Group>& root,
@@ -66,8 +61,7 @@ public:
     void setMode(Settings::NavMeshRenderMode value);
 
 private:
-    struct Tile
-    {
+    struct Tile {
         DetourNavigator::Version mVersion;
         osg::ref_ptr<osg::Group> mGroup;
     };

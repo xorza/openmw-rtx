@@ -6,17 +6,10 @@
 
 class QLabel;
 
-namespace CSVDoc
-{
-enum ContentAction
-{
-    ContentAction_New,
-    ContentAction_Edit,
-    ContentAction_Undefined
-};
+namespace CSVDoc {
+enum ContentAction { ContentAction_New, ContentAction_Edit, ContentAction_Undefined };
 
-class AdjusterWidget : public QWidget
-{
+class AdjusterWidget : public QWidget {
     Q_OBJECT
 
 public:

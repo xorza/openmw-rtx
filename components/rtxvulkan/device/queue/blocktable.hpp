@@ -7,15 +7,13 @@
 
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 
 /// **The table of block addresses a shader resolves a global id through**: its address is what the frame block
 /// carries, and a shader divides an id by the block's size to find its row here. Written by whoever owns the
 /// blocks, one run's (`BlockedBuffer`) or two kinds joined (`JoinedBlocks`).
-class BlockTable
-{
+class BlockTable {
 public:
     /// Makes the table again of `addresses`, or of one null address where there is none, so every table a frame
     /// names is a buffer.

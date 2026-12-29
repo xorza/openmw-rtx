@@ -7,8 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace Platform::KernelFile
-{
+namespace Platform::KernelFile {
 Read readOpened(const std::int32_t descriptor, const std::span<char> buffer) noexcept {
     std::size_t length = 0;
     while (length < buffer.size()) {

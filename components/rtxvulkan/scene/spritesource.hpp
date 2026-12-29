@@ -4,14 +4,12 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 
 /// What a placement holds of its sprites, for a bin to copy and shade: the pristine table the
 /// host wrote and the emitters that placed them.
-struct SpriteSource
-{
+struct SpriteSource {
     const Buffer* mSprites = nullptr;
     VkDeviceAddress mEmitters = 0;
     std::uint32_t mSpriteCount = 0;

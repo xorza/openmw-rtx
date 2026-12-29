@@ -9,8 +9,7 @@
 #include <pthread.h>
 #include <sched.h>
 
-namespace Platform
-{
+namespace Platform {
 void nameThisThread(const std::string_view name) {
     // Linux refuses a name of sixteen bytes or more, terminator included, rather than cutting it.
     const std::string kept(name.substr(0, sThreadNameLength));

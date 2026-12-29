@@ -50,10 +50,8 @@
 #include <components/sky/skyclock.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sSize = 64;
 constexpr std::uint32_t sEveryPixel = sSize * sSize;
 
@@ -66,8 +64,7 @@ Shaders::VisibilityConstants ahead() {
 /// **What is under test is that a frame keeps the world it was given.** The CPU places the next frame while
 /// the device draws this one, so every test here places and draws several frames before it asks about any of
 /// them.
-class RtxFramesTest : public Testing::RendererTest
-{
+class RtxFramesTest : public Testing::RendererTest {
 protected:
     void SetUp() override {
         Testing::RendererTest::SetUp();
@@ -470,8 +467,7 @@ TEST_F(RtxFramesTest, aPoseMovesAMotionVectorAsAnInstanceDoes) {
         return osg::Vec3f(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]);
     };
 
-    struct Moved
-    {
+    struct Moved {
         osg::Vec3f mByInstance;
         osg::Vec3f mByPose;
     };

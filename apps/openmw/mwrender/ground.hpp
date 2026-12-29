@@ -8,29 +8,24 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/refnum.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 class World;
 enum class GateState : std::uint8_t;
 } // namespace Terrain
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ConstPtr;
 class GroundcoverStore;
 } // namespace MWWorld
 
-namespace MWRender
-{
+namespace MWRender {
 /// What the game has for a worldspace's ground and hands a renderer to build it from.
-struct GroundSpec
-{
+struct GroundSpec {
     osg::Group& mSceneRoot;
     osg::Group& mWorldRoot;
     Terrain::Storage& mStorage;
@@ -43,8 +38,7 @@ struct GroundSpec
 /// stands the statics the content files put beyond the loaded cells. The rasterizer pages them
 /// onto its chunks, the ray tracer stands them in its own ring, and the game tells both the
 /// same things through this: a script's toggle, a moved object, a new game.
-class Ground
-{
+class Ground {
 public:
     virtual ~Ground() = default;
 

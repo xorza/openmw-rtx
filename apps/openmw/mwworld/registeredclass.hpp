@@ -4,11 +4,9 @@
 
 #include "class.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 template <class Derived, class Base = Class>
-class RegisteredClass : public Base
-{
+class RegisteredClass : public Base {
 public:
     static void registerSelf() {
         static Derived instance;

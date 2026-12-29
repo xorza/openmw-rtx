@@ -7,8 +7,7 @@
 
 #include "stats.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 NavMeshTilesCache::NavMeshTilesCache(Resource::CacheBudget& budget)
     : mBudget(budget) {
     mBudget.join(*this, Resource::EvictionTurn::First);

@@ -32,13 +32,10 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Fg
-{
+namespace Fg {
 // A FaceGen TRI file (FRTRI003). Base vertices and named morphs.
-struct Tri
-{
-    struct Morph
-    {
+struct Tri {
+    struct Morph {
         std::string mLabel;
         std::vector<osg::Vec3f> mOffsets; // one per base vertex
     };

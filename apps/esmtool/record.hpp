@@ -8,19 +8,16 @@
 #include <components/esm3/cellstate.hpp>
 #include <components/esm3/fogstate.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace EsmTool
-{
+namespace EsmTool {
 template <class T>
 class Record;
 
-class RecordBase
-{
+class RecordBase {
 protected:
     std::string mId;
     std::uint32_t mFlags = 0;
@@ -55,8 +52,7 @@ public:
     }
 };
 
-struct CellState
-{
+struct CellState {
     ESM::CellState mCellState;
     ESM::FogState mFogState;
 
@@ -66,8 +62,7 @@ struct CellState
 };
 
 template <class T>
-class Record : public RecordBase
-{
+class Record : public RecordBase {
     T mData;
     bool mIsDeleted = false;
 

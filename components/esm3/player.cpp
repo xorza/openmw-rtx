@@ -6,8 +6,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void Player::load(ESMReader& esm) {
     mObject.mRef.loadId(esm, true);

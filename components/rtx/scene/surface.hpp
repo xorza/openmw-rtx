@@ -4,13 +4,11 @@
 
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the alpha channel of a surface's diffuse texture means. `Cutout` and `Blend` are not
 /// exclusive in a NIF, and the rasterizer already resolves them this way: blending wins, and the
 /// test threshold survives for a renderer that would rather cut out.
-enum class AlphaMode
-{
+enum class AlphaMode {
     Opaque,
 
     /// Test against the material's own threshold.
@@ -24,8 +22,7 @@ enum class AlphaMode
 
 /// What a blend's diffuse alpha is, off its texels (`ImageFacts`): what tells a mask a blend may cut from a pane it
 /// draws at its alpha, and a pane from a cloud.
-enum class DiffuseAlpha : std::uint8_t
-{
+enum class DiffuseAlpha : std::uint8_t {
     /// Solid wherever its paint is, as a leaf, a banner and a rope are: a cut at a half misstates little of it.
     Mask,
 
@@ -47,8 +44,7 @@ inline constexpr float sPaneCutMisstates = 0.28f;
 /// An alpha test as OpenGL states one: a reference, and the sides of it a texel passes on
 /// (`Shaders::ALPHA_PASSES_BELOW` and its two siblings). At least the reference until the content
 /// says otherwise, which is the cut a blend with no test of its own is traced with.
-struct AlphaTest
-{
+struct AlphaTest {
     float mReference = 0.0f;
     std::uint32_t mPasses = Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE;
 
@@ -62,8 +58,7 @@ struct AlphaTest
 /// (`SceneUtil::VertexColorModes`) — a NIF's emission and ambient-and-diffuse, and the diffuse and
 /// the ambient alone, which an OSG model's colour mode states. Specular is none of them: the
 /// renderer has no specular colour for it to replace.
-enum class VertexColour
-{
+enum class VertexColour {
     /// The colours are there and mean nothing, or there are none at all.
     None,
 
@@ -89,8 +84,7 @@ enum class VertexColour
 /// `SRC_ALPHA, ONE_MINUS_SRC_ALPHA` on 3,808 records, `SRC_ALPHA, ONE` on 785 and
 /// `SRC_ALPHA, DST_ALPHA` on eight — which adds, since the frame's alpha is one — and
 /// `ONE, ONE` on one.
-enum class BlendKind : std::uint8_t
-{
+enum class BlendKind : std::uint8_t {
     /// Covers what is behind it by its alpha.
     Over,
 

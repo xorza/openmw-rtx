@@ -11,10 +11,8 @@
 #include "constants.hpp"
 #include "movementsolver.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 bool canStepDown(const ActorTracer& stepper) {
     if (!stepper.mHitObject) {
         return false;

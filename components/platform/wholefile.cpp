@@ -6,10 +6,8 @@
 #include "process.hpp"
 #include "wholefilesystem.hpp"
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 template <class Buffer>
 std::byte* grow(void* buffer, const std::size_t bytes) {
     Buffer& into = *static_cast<Buffer*>(buffer);

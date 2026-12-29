@@ -9,16 +9,13 @@
 
 #include "sceneframe.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// Where a frame stands: outdoors, a room under a sky or a room, with a room's facts off its record.
-struct FramePlace
-{
+struct FramePlace {
     Location mLocation = Location::Interior;
     std::optional<ESM::Cell::AMBIstruct> mRoom;
 };
@@ -28,8 +25,7 @@ struct FramePlace
 FramePlace placeOf(const MWWorld::Cell& cell);
 
 /// What the simulation says of a frame, each as `WorldState` carries it.
-struct SimulationFacts
-{
+struct SimulationFacts {
     /// Where the player stands, which `FrameDescriber::describe` stands the frame in: a room with no facts where
     /// the player stands in no cell, as in the main menu. `describeStill` takes its destination's instead.
     FramePlace mPlayerPlace;

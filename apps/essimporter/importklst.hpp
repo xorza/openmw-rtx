@@ -5,17 +5,14 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Kill Stats
-struct KLST
-{
+struct KLST {
     void load(ESM::ESMReader& esm);
 
     std::map<ESM::RefId, std::int32_t> mKillCounter;

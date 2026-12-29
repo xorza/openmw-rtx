@@ -11,25 +11,20 @@
 
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ScrollView;
 class EditBox;
 class TabItem;
 } // namespace MyGUI
 
-namespace Gui
-{
+namespace Gui {
 class AutoSizedButton;
 class AutoSizedEditBox;
 } // namespace Gui
 
-namespace MWGui
-{
-class PostProcessorHud : public WindowBase
-{
-    class ListWrapper final : public MyGUI::ListBox
-    {
+namespace MWGui {
+class PostProcessorHud : public WindowBase {
+    class ListWrapper final : public MyGUI::ListBox {
         MYGUI_RTTI_DERIVED(ListWrapper)
     protected:
         void onKeyButtonPressed(MyGUI::KeyCode key, MyGUI::Char ch) override;
@@ -73,11 +68,7 @@ private:
 
     void notifyMouseWheel(MyGUI::Widget* sender, std::int32_t rel);
 
-    enum class Direction
-    {
-        Up,
-        Down
-    };
+    enum class Direction { Up, Down };
 
     void moveShader(Direction direction);
 

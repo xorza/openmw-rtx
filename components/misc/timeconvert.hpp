@@ -13,8 +13,7 @@
 
 #include <components/platform/localtime.hpp>
 
-namespace Misc
-{
+namespace Misc {
 inline std::time_t toTimeT(std::filesystem::file_time_type tp) {
     // Note: this conversion has a precision loss, so it should not be used in exact comparisons
     // or another cases when milliseconds matter.

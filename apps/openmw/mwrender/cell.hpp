@@ -2,10 +2,8 @@
 
 #include <string>
 
-namespace MWRender
-{
-class CellRender
-{
+namespace MWRender {
+class CellRender {
 public:
     virtual ~CellRender() = default;
 

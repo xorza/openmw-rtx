@@ -6,10 +6,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/rtxvulkan/present/presentids.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A frame waits for the present before the last the queue took, and for each once.** Nothing until the
 /// queue took two; then 1 after 2, and 2 after 3, each answered once however often it is asked. An id the
 /// queue refused is spent and never waited for: 4 is passed and refused, 5 is taken, and the present before

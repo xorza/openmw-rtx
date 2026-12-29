@@ -5,10 +5,8 @@
 
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The mask the driver answers with, in the words a report prints.
 ///
 /// **The bits are NVML's and this file is the only place that knows them**, so a wrong one is a

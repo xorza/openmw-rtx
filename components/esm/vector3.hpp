@@ -3,11 +3,9 @@
 #include <glm/vec3.hpp>
 #include <osg/Vec3f>
 
-namespace ESM
-{
+namespace ESM {
 // format 0, savegames only
-struct Vector3
-{
+struct Vector3 {
     float mValues[3];
 
     Vector3() = default;

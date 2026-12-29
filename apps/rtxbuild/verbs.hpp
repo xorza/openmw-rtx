@@ -2,8 +2,7 @@
 
 #include <span>
 
-namespace RtxBuild
-{
+namespace RtxBuild {
 /// What a verb is handed: its own arguments, past the verb.
 using Arguments = std::span<char* const>;
 

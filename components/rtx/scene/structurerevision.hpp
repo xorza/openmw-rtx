@@ -2,14 +2,12 @@
 
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a backend built a scene's slot from, by kind: how many times each kind a build or an
 /// extend stages has appeared in the scene's tables. Equal is nothing to stage; any other is an
 /// arrival, and the field that moved says of what. A kind added later is a field here, which the
 /// compiler then shows at every reader, where a sum hid one kind behind another.
-struct StructureRevision
-{
+struct StructureRevision {
     /// Meshes, each of which is a bottom-level structure to build (`MeshTable::getRevision`).
     std::uint64_t mMeshes = 0;
 

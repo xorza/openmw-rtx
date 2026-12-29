@@ -65,11 +65,9 @@
 #include "objectstorage.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
-namespace
-{
+namespace {
 constexpr float sLargeRefLODGridDistance = 5.5f;
 
 // The paging's own kinds unless a caller names others: what a chunk stands, and never a light
@@ -220,10 +218,8 @@ osg::ref_ptr<osg::Node> ObjectPaging::getChunk(
     return node;
 }
 
-namespace
-{
-class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
-{
+namespace {
+class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback {
 public:
     bool isOperationPermissibleForObjectImplementation(
         const SceneUtil::Optimizer* optimizer,
@@ -256,8 +252,7 @@ LODRange operator/(const LODRange& r, float div) {
     return { r.first / div, r.second / div };
 }
 
-class CopyOp : public osg::CopyOp
-{
+class CopyOp : public osg::CopyOp {
 public:
     bool mActiveGrid = false;
     LODRange mDistances = { 0.f, 0.f };
@@ -414,8 +409,7 @@ public:
     osg::Callback* operator()(const osg::Callback* callback) const override { return nullptr; }
 };
 
-class AnalyzeVisitor : public osg::NodeVisitor
-{
+class AnalyzeVisitor : public osg::NodeVisitor {
 public:
     explicit AnalyzeVisitor(osg::Node::NodeMask analyzeMask)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {
@@ -424,8 +418,7 @@ public:
 
     using StateSetCounter = std::unordered_map<osg::StateSet*, std::uint32_t>;
 
-    struct Result
-    {
+    struct Result {
         StateSetCounter mStateSetCounter;
         std::uint32_t mNumVerts = 0;
     };
@@ -499,8 +492,7 @@ public:
     LODRange mDistances = { 0.f, 0.f };
 };
 
-class DebugVisitor : public osg::NodeVisitor
-{
+class DebugVisitor : public osg::NodeVisitor {
 public:
     DebugVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -521,8 +513,7 @@ public:
     }
 };
 
-class AddRefnumMarkerVisitor : public osg::NodeVisitor
-{
+class AddRefnumMarkerVisitor : public osg::NodeVisitor {
 public:
     explicit AddRefnumMarkerVisitor(ESM::RefNum refnum)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -552,8 +543,7 @@ ObjectPaging::ObjectPaging(Resource::SceneManager* sceneManager, ESM::RefId worl
     , mMinSizeMergeFactor(Settings::terrain().mObjectPagingMinSizeMergeFactor)
     , mMinSizeCostMultiplier(Settings::terrain().mObjectPagingMinSizeCostMultiplier) {}
 
-namespace
-{
+namespace {
 using PagedCellRef = Terrain::PagedCellRef;
 
 osg::Quat makeAttitude(const osg::Vec3f& rotation) {
@@ -614,8 +604,7 @@ PagedCellRef makePagedCellRef(const ESM4::Reference& value) {
 // The walks tell a sink what each reference comes to, `assign` or `erase`, in the order the
 // content files stack; the paging reduces into a map and the ray tracer's collector into a
 // buffer it keeps.
-struct RefMap
-{
+struct RefMap {
     std::map<ESM::RefNum, PagedCellRef> mRefs;
 
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) { mRefs.insert_or_assign(refNum, ref); }
@@ -769,8 +758,7 @@ std::map<ESM::RefNum, PagedCellRef> collectESM4References(
 
 /// `ObjectStorage`'s collector: the readers the walk opens, kept open for the next cell,
 /// and what the walk said of each reference.
-class RefBuffer final : public Terrain::RefCollector
-{
+class RefBuffer final : public Terrain::RefCollector {
 public:
     ESM::ReadersCache mReaders;
     Terrain::RefStack mStack;
@@ -821,8 +809,7 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
         static_cast<std::int32_t>(std::ceil(maxBound.x())), static_cast<std::int32_t>(std::ceil(maxBound.y()))
     );
 
-    struct InstanceList
-    {
+    struct InstanceList {
         std::vector<const PagedCellRef*> mInstances;
         AnalyzeVisitor::Result mAnalyzeResult;
         bool mNeedCompile = false;
@@ -1129,8 +1116,7 @@ std::uint32_t ObjectPaging::getNodeMask() {
     return Mask_Static;
 }
 
-namespace
-{
+namespace {
 osg::Vec2f clampToCell(const osg::Vec3f& cellPos, const osg::Vec2i& cell) {
     return osg::Vec2f(
         std::clamp(cellPos.x(), static_cast<float>(cell.x()), static_cast<float>(cell.x()) + 1.f),
@@ -1138,8 +1124,7 @@ osg::Vec2f clampToCell(const osg::Vec3f& cellPos, const osg::Vec2i& cell) {
     );
 }
 
-class CollectIntersecting
-{
+class CollectIntersecting {
 public:
     explicit CollectIntersecting(
         bool activeGridOnly,
@@ -1264,10 +1249,8 @@ bool ObjectPaging::unlockCache() {
     return true;
 }
 
-namespace
-{
-struct GetRefnumsFunctor
-{
+namespace {
+struct GetRefnumsFunctor {
     explicit GetRefnumsFunctor(std::vector<ESM::RefNum>& output)
         : mOutput(output) {}
 

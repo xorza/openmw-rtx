@@ -22,14 +22,12 @@
  * the nested data. Vast majority of methods makes sense only for the top level data.
  */
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CollectionBase;
 class NestedCollection;
 struct NestedTableWrapperBase;
 
-class IdTree : public IdTable
-{
+class IdTree : public IdTable {
     Q_OBJECT
 
 private:

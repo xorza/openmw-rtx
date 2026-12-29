@@ -16,8 +16,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// **What every backend owes residency, one suite run over each** (`ResidencyDevice`): a type-parameterized gtest
 /// suite, its tests written once here and instantiated by each binary over a factory of its device, so a backend
 /// that keeps the null device's contract keeps the card's. `Factory::make()` returns a fresh `Factory::Device`,
@@ -25,8 +24,7 @@ namespace Rtx::Testing
 /// `Factory::sFramesMost` bounds the frames an epoch may take to finish, and `Factory::sBlockFramesMost` the
 /// frames a block's answer may take.
 template <class Factory>
-class ResidencyDeviceConformance : public testing::Test
-{
+class ResidencyDeviceConformance : public testing::Test {
 protected:
     std::unique_ptr<typename Factory::Device> mOwned = Factory::make();
     ResidencyDevice* mDevice = mOwned.get();

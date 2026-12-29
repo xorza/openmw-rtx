@@ -22,8 +22,7 @@
 #include "mousemanager.hpp"
 #include "sensormanager.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 InputManager::InputManager(
     MWRender::Renderer& renderer,
     std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,

@@ -2,20 +2,16 @@
 
 #include <osg/Vec4>
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Light;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Light;
 }
 
-namespace SceneUtil
-{
-struct LightCommon
-{
+namespace SceneUtil {
+struct LightCommon {
     explicit LightCommon(const ESM::Light& light);
     explicit LightCommon(const ESM4::Light& light);
 

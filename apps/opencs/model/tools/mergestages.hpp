@@ -14,15 +14,12 @@
 
 #include "mergestate.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMTools
-{
-class StartMergeStage : public CSMDoc::Stage
-{
+namespace CSMTools {
+class StartMergeStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:
@@ -35,8 +32,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class FinishMergedDocumentStage : public CSMDoc::Stage
-{
+class FinishMergedDocumentStage : public CSMDoc::Stage {
     MergeState& mState;
     ToUTF8::Utf8Encoder mEncoder;
 
@@ -51,8 +47,7 @@ public:
 };
 
 template <typename RecordType, typename Collection = CSMWorld::IdCollection<RecordType>>
-class MergeIdCollectionStage : public CSMDoc::Stage
-{
+class MergeIdCollectionStage : public CSMDoc::Stage {
     MergeState& mState;
     Collection& (CSMWorld::Data::*mAccessor)();
 
@@ -95,8 +90,7 @@ void MergeIdCollectionStage<RecordType, Collection>::perform(std::int32_t stage,
     }
 }
 
-class MergeRefIdsStage : public CSMDoc::Stage
-{
+class MergeRefIdsStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:
@@ -109,8 +103,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class MergeReferencesStage : public CSMDoc::Stage
-{
+class MergeReferencesStage : public CSMDoc::Stage {
     MergeState& mState;
     std::map<ESM::RefId, std::int32_t> mIndex;
 
@@ -125,8 +118,7 @@ public:
 };
 
 /// Adds all land texture records that could potentially be referenced when merging
-class PopulateLandTexturesMergeStage : public CSMDoc::Stage
-{
+class PopulateLandTexturesMergeStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:
@@ -139,8 +131,7 @@ public:
     ///< Messages resulting from this stage will be appended to \a messages.
 };
 
-class MergeLandStage : public CSMDoc::Stage
-{
+class MergeLandStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:
@@ -155,8 +146,7 @@ public:
 
 /// During this stage, the complex process of combining LandTextures from
 /// potentially multiple plugins is undertaken.
-class FixLandsAndLandTexturesMergeStage : public CSMDoc::Stage
-{
+class FixLandsAndLandTexturesMergeStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:
@@ -171,8 +161,7 @@ public:
 
 /// Removes base LandTexture records. This gets rid of the base records previously
 /// needed in FixLandsAndLandTexturesMergeStage.
-class CleanupLandTexturesMergeStage : public CSMDoc::Stage
-{
+class CleanupLandTexturesMergeStage : public CSMDoc::Stage {
     MergeState& mState;
 
 public:

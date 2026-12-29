@@ -7,8 +7,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -17,15 +16,13 @@ class ESMWriter;
  * Alchemy ingredient
  */
 
-struct Ingredient
-{
+struct Ingredient {
     constexpr static RecNameInts sRecordId = REC_INGR;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Ingredient"; }
 
-    struct IRDTstruct
-    {
+    struct IRDTstruct {
         float mWeight{};
         std::int32_t mValue{};
         RefId mEffectID[4]; // Effect, EmptyRefId means none

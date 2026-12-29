@@ -5,10 +5,8 @@
 
 #include <osg/Texture>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Whether a texture's wrap mode clamps. `CLAMP`, `CLAMP_TO_EDGE` and `CLAMP_TO_BORDER` are
 /// three spellings of one edge; `MIRROR` does not occur in the content and repeats.
 bool clamps(const osg::Texture::WrapMode mode) {

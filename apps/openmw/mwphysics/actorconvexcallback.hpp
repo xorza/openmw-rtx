@@ -4,10 +4,8 @@
 
 class btCollisionObject;
 
-namespace MWPhysics
-{
-class ActorConvexCallback : public btCollisionWorld::ClosestConvexResultCallback
-{
+namespace MWPhysics {
+class ActorConvexCallback : public btCollisionWorld::ClosestConvexResultCallback {
 public:
     explicit ActorConvexCallback(
         const btCollisionObject* me,

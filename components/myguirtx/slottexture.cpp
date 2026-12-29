@@ -24,14 +24,11 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace MyGUIRtx
-{
-namespace
-{
+namespace MyGUIRtx {
+namespace {
 /// Where each of a pixel's four channels comes from in a format's own bytes, or none for an
 /// alpha the format has not got, which is opaque.
-struct ByteLayout
-{
+struct ByteLayout {
     std::size_t mBytes = 0;
     std::array<std::int32_t, 4> mFrom{};
 };

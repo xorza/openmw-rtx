@@ -11,8 +11,7 @@
 
 #include "blockfile.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 CellAddress::CellAddress(const std::string_view spelling)
     : mSpelling(spelling) {
     const std::size_t comma = spelling.find(',');

@@ -9,8 +9,7 @@
 #include "entrybytes.hpp"
 #include "objectcache.hpp"
 
-namespace Resource
-{
+namespace Resource {
 
 NifFileManager::NifFileManager(
     const VFS::Manager* vfs,

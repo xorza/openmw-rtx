@@ -7,15 +7,13 @@
 
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx
-{
+namespace Rtx {
 struct TraceSubject;
 
 /// Which kernel a tile's surfaces ask of a stage (`Shaders::STAGE_CLASS_*`, by value), in the order each asks
 /// more than the one before: neither maps nor a relief, the maps, and a relief, which only a mapped surface
 /// carries.
-enum class StageClass : std::uint8_t
-{
+enum class StageClass : std::uint8_t {
     Plain,
     Maps,
     Relief,
@@ -30,8 +28,7 @@ static_assert(static_cast<std::uint32_t>(StageClass::Relief) + 1 == Shaders::STA
 /// surface of it asks. Each is only ever less than the whole where the shader's own test already answers no, so
 /// a tuple takes out dead code and never an answer (`lib/variants.glsl`). **A relief without the maps cannot be
 /// stated**: the march reads a normal map, and the class is the invariant, so every table over tuples is dense.
-struct TraceTuple
-{
+struct TraceTuple {
     bool mSea = true;
     StageClass mClass = StageClass::Relief;
 

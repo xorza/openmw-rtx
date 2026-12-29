@@ -6,10 +6,8 @@
 
 #include <components/rtx/frame/spritelistsize.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A frame's tiles at 1920x1080, which is 120 by 68 at a sixteen-pixel tile.
 constexpr std::uint32_t sTiles = 120 * 68;
 

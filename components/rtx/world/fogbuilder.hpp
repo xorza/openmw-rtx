@@ -2,11 +2,9 @@
 
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The air in a cell, in the units the shader takes.
-struct Fog
-{
+struct Fog {
     /// What the air scatters toward the eye, linear: out of doors `fogColour` of the dome's
     /// mean, and a room's record as it is.
     osg::Vec3f mColour;
@@ -86,8 +84,7 @@ osg::Vec3f fogColour(const osg::Vec3f& skyMean, const osg::Vec3f& hue);
 constexpr float sInteriorFogReach = 25.0f * sOriginalViewDistance;
 
 /// The open air a weather is at, as its record says it.
-struct WeatherAir
-{
+struct WeatherAir {
     /// What the air scatters toward the eye, linear (`fogColour`).
     osg::Vec3f mColour;
 
@@ -106,8 +103,7 @@ struct WeatherAir
 
 /// The original's ramp for a weather, over a world built farther than the original drew: clear to
 /// `mOver * (1 - mDepth)` and gone at `mOver`, which `fogExtinction` reads.
-struct FogRamp
-{
+struct FogRamp {
     float mDepth = 0.0f;
     float mOver = 0.0f;
 

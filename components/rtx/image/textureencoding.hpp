@@ -8,8 +8,7 @@
 
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a texture's texels are: a colour, which the file holds display-encoded and the hardware decodes inside the
 /// filter; data, which is read as it is stored; or a normal map, whose channels are a direction that the sRGB
 /// curve would bend toward one corner. The file does not say which it is; what a surface binds it as does, so the
@@ -18,8 +17,7 @@ namespace Rtx
 /// **A normal map is an encoding of its own because of what is made beside it**, and not because of how it is
 /// stored: its companion is the roughness each of its levels loses to the normals it averages
 /// (`TextureCompanion::Spread`), where every other's is neutral.
-enum class TextureEncoding : std::uint8_t
-{
+enum class TextureEncoding : std::uint8_t {
     Colour = 0,
     Data = 1,
     Normal = 2,
@@ -54,8 +52,7 @@ inline constexpr bool isConverted(const TextureEncoding encoding) {
 }
 
 /// What stands beside a texture at its slot of the companion array.
-enum class TextureCompanion : std::uint8_t
-{
+enum class TextureCompanion : std::uint8_t {
     /// Nothing measured.
     Neutral,
 

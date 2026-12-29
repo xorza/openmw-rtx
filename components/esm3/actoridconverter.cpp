@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 void ActorIdConverter::apply() {
     for (auto& [refNum, actorId] : mToConvert) {
         auto it = mMappings.find(actorId);

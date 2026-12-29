@@ -3,10 +3,8 @@
 #include <apps/openmw/mwdialogue/keywordsearch.hpp>
 #include <components/translation/translation.hpp>
 
-namespace
-{
-struct KeywordSearchTest : public ::testing::Test
-{
+namespace {
+struct KeywordSearchTest : public ::testing::Test {
 protected:
     void SetUp() override {}
 

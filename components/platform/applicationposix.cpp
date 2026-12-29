@@ -1,7 +1,6 @@
 #include "application.hpp"
 
-namespace Platform
-{
+namespace Platform {
 void Application::followSystemLook() {}
 
 void Application::updateStyle(bool /*isDark*/) {}

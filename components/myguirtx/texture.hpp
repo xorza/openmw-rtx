@@ -11,13 +11,11 @@
 
 #include "slottexture.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 /// A picture of the interface's own, made by `createManual` or loaded from a file, and written through
 /// MyGUI's `lock` and `unlock`.
 ///
@@ -28,8 +26,7 @@ namespace MyGUIRtx
 /// **The exception is a format the table does not hold.** One, two or three channels are widened on the
 /// way out, so they land in `mPixels` first: the widening has to read them, and the memory the renderer
 /// lends is written far faster than it is read.
-class Texture final : public SlotTexture
-{
+class Texture final : public SlotTexture {
 public:
     Texture(std::string name, Rtx::GuiRenderer& renderer, Resource::ImageManager* imageManager);
 

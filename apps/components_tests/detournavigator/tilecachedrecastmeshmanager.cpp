@@ -19,14 +19,12 @@
 
 #include "rest.hpp"
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 using namespace DetourNavigator::Tests;
 
-struct DetourNavigatorTileCachedRecastMeshManagerTest : Test
-{
+struct DetourNavigatorTileCachedRecastMeshManagerTest : Test {
     RecastSettings mSettings;
     const std::shared_ptr<const Resource::BulletShape> mShape = std::make_shared<Resource::BulletShape>();
     const std::shared_ptr<const Resource::BulletShapeInstance> mInstance

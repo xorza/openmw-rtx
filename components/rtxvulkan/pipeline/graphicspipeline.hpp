@@ -11,15 +11,13 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class Image;
 class ShaderCode;
 
 /// How what a pipeline draws reaches what is already in the attachment.
-enum class Blend
-{
+enum class Blend {
     /// Straight through: what is written replaces what is there.
     None,
 
@@ -32,8 +30,7 @@ enum class Blend
 };
 
 /// How a source's colour stands to its alpha, which is what the blend's source factor is.
-enum class AlphaForm
-{
+enum class AlphaForm {
     /// Apart: the blend weighs the colour by the alpha. Every texture the host writes is this —
     /// a font, a skin, a video frame.
     Straight,
@@ -47,8 +44,7 @@ enum class AlphaForm
 /// What a raster pipeline is made of. No span outlives the call: every one is read into Vulkan's
 /// own copies inside the constructor, so a caller may pass the address of one of its own locals.
 /// The layout does, which the pipeline borrows for its own length.
-struct GraphicsPipelineSpec
-{
+struct GraphicsPipelineSpec {
     const PipelineLayout& mLayout;
 
     std::span<const VkVertexInputBindingDescription> mVertexBindings;
@@ -98,8 +94,7 @@ PipelineLayout graphicsLayout(const Device& device, const std::span<const VkDesc
 /// A graphics pipeline, pushed a `Constants` to both stages. The one thing in this backend that is
 /// not compute, because there is nothing to be gained by tracing a font atlas.
 template <class Constants>
-class GraphicsPipeline : public TypedPipeline<Constants>
-{
+class GraphicsPipeline : public TypedPipeline<Constants> {
 public:
     /// @param code where the stages' files are read, shared by the pipelines a pass makes of
     ///        one pair of modules.
@@ -114,15 +109,13 @@ public:
 /// Which way the clip space a pass writes has `+Y`: Vulkan's own, down as a picture is
 /// indexed, or OpenGL's, up, which MyGUI computes its vertices for and a flipped viewport
 /// answers at no cost.
-enum class ClipUp
-{
+enum class ClipUp {
     Down,
     Up,
 };
 
 /// What a draw over a target does with what the target holds.
-enum class Underneath
-{
+enum class Underneath {
     /// Loaded, because the picture is already in it.
     Kept,
 

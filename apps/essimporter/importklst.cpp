@@ -4,8 +4,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void KLST::load(ESM::ESMReader& esm) {
     while (esm.isNextSub("KNAM")) {

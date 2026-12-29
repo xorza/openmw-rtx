@@ -37,13 +37,11 @@
 
 #include "reference.hpp" // Placement, EnableParent
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct ActorCharacter
-{
+struct ActorCharacter {
     ESM::FormId mId; // from the header
     ESM::RefId mParent; // cell FormId , from the loading sequence
                         // NOTE: for exterior cells it will be the dummy cell FormId
@@ -69,8 +67,7 @@ struct ActorCharacter
     static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACHR4;
 };
 
-struct ActorCreature : public ActorCharacter
-{
+struct ActorCreature : public ActorCharacter {
     static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACRE4;
 };
 } // namespace ESM4

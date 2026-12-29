@@ -12,10 +12,8 @@
 
 #include <components/misc/convert.hpp>
 
-namespace DetourNavigator
-{
-struct TileBounds
-{
+namespace DetourNavigator {
+struct TileBounds {
     osg::Vec2f mMin;
     osg::Vec2f mMax;
 };

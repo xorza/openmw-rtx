@@ -28,8 +28,7 @@
 #include "record.hpp"
 #include "ref.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 inline std::pair<std::string_view, std::string_view> parseInfoRefId(const ESM::RefId& infoId) {
     const auto separator = infoId.getRefIdString().find('#');
     if (separator == std::string::npos) {
@@ -71,8 +70,7 @@ inline ESM::RefId getRecordId(const Land& record) {
 
 /// \brief Single-type record collection
 template <typename ESXRecordT>
-class Collection : public CollectionBase
-{
+class Collection : public CollectionBase {
 public:
     using ESXRecord = ESXRecordT;
 

@@ -43,30 +43,25 @@
 #include "common.hpp"
 #include "loadtes4.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace ESM4
-{
+namespace ESM4 {
 #pragma pack(push, 1)
 
 // NOTE: the label field of a group is not reliable (http://www.uesp.net/wiki/Tes4Mod:Mod_File_Format)
-union GroupLabel
-{
+union GroupLabel {
     std::uint32_t value; // formId, blockNo or raw int representation of type
     char recordType[4]; // record type in ascii
     std::int16_t grid[2]; // grid y, x (note the reverse order)
 };
 
-struct GroupTypeHeader
-{
+struct GroupTypeHeader {
     std::uint32_t typeId;
     std::uint32_t groupSize; // includes the 24 bytes (20 for TES4) of header (i.e. this struct)
     GroupLabel label; // format based on type
@@ -77,8 +72,7 @@ struct GroupTypeHeader
     std::uint16_t unknown2; // not in TES4
 };
 
-struct RecordTypeHeader
-{
+struct RecordTypeHeader {
     std::uint32_t typeId;
     std::uint32_t dataSize; // does *not* include 24 bytes (20 for TES4) of header
     std::uint32_t flags;
@@ -90,14 +84,12 @@ struct RecordTypeHeader
     ESM::FormId getFormId() const { return ESM::FormId::fromUint32(id); }
 };
 
-union RecordHeader
-{
+union RecordHeader {
     GroupTypeHeader group;
     RecordTypeHeader record;
 };
 
-struct SubRecordHeader
-{
+struct SubRecordHeader {
     std::uint32_t typeId;
     std::uint16_t dataSize;
 };
@@ -110,8 +102,7 @@ struct SubRecordHeader
 //                                                     v
 using GroupStack = std::vector<std::pair<ESM4::GroupTypeHeader, std::uint32_t>>;
 
-struct ReaderContext
-{
+struct ReaderContext {
     std::filesystem::path filename; // in case we need to reopen to restore the context
     std::uint32_t modIndex = 0; // the sequential position of this file in the load order:
     //  0x00 reserved, 0xFF in-game (see notes below)
@@ -144,15 +135,13 @@ struct ReaderContext
     ReaderContext();
 };
 
-enum class LocalizedStringType
-{
+enum class LocalizedStringType {
     Strings,
     ILStrings,
     DLStrings,
 };
 
-class Reader
-{
+class Reader {
     VFS::Manager const* mVFS{};
     Header mHeader; // ESM4 header
     ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown;

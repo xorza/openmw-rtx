@@ -17,8 +17,7 @@
 #include "memorybarrier.hpp"
 #include "util.hpp"
 
-namespace
-{
+namespace {
 void configurePosition(osg::Matrixf& mat, const osg::Vec4& pos) {
     mat(0, 0) = pos.x();
     mat(0, 1) = pos.y();
@@ -52,10 +51,8 @@ void configureAttenuation(osg::Matrixf& mat, float c, float l, float q, float r)
 }
 } // namespace
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 std::int32_t sLightId = 0;
 }
 
@@ -78,8 +75,7 @@ void configureSunAmbientOverride(const osg::Vec4f& ambient, osg::StateSet* state
     stateset->getOrCreateUniform("sun.ambient", osg::Uniform::FLOAT_VEC4)->set(ambient);
 }
 
-namespace
-{
+namespace {
 LightManager* findLightManager(const osg::NodePath& path) {
     for (auto entry : path) {
         if (auto* lightManager = dynamic_cast<LightManager*>(entry)) {
@@ -92,8 +88,7 @@ LightManager* findLightManager(const osg::NodePath& path) {
 // Set on a LightSource. Adds the light source to its light manager for the current frame.
 // This allows us to keep track of the current lights in the scene graph without tying creation & destruction to
 // the manager.
-class CollectLightCallback : public NodeCallback<CollectLightCallback>
-{
+class CollectLightCallback : public NodeCallback<CollectLightCallback> {
 public:
     CollectLightCallback()
         : mLightManager(nullptr) {}
@@ -125,8 +120,7 @@ private:
 };
 
 // Set on a LightManager. Clears the data from the previous frame.
-class LightManagerUpdateCallback : public SceneUtil::NodeCallback<LightManagerUpdateCallback>
-{
+class LightManagerUpdateCallback : public SceneUtil::NodeCallback<LightManagerUpdateCallback> {
 public:
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {
         auto* lightManager = static_cast<LightManager*>(node);

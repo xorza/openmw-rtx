@@ -44,10 +44,8 @@
 #include <components/sceneutil/skeleton.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The walk mask that keeps every node: a node mask's default is all ones.
 constexpr osg::Node::NodeMask sEveryNode = ~0u;
 
@@ -297,8 +295,7 @@ TEST(RtxOffscreenTraceTest, aRebuiltSubjectPlacesWhatArrivedAndHandsTheRoomToWha
 }
 
 /// A controller that notes the clock it was applied at, as a glow or a flipbook reads it.
-class ClockedController : public SceneUtil::StateSetUpdater
-{
+class ClockedController : public SceneUtil::StateSetUpdater {
 public:
     void setDefaults(osg::StateSet*) override {}
 

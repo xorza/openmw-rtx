@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace NifOsg
-{
+namespace NifOsg {
 MatrixTransform::MatrixTransform(const Nif::NiTransform& transform)
     : osg::MatrixTransform(transform.toMatrix())
     , mScale(transform.mScale)

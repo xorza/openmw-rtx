@@ -44,10 +44,8 @@
 #include "water.hpp"
 
 // Upstream's, from renderingmanager.cpp.
-namespace
-{
-class LightManagerUpdateVisitor : public osg::NodeVisitor
-{
+namespace {
+class LightManagerUpdateVisitor : public osg::NodeVisitor {
 public:
     LightManagerUpdateVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {
@@ -110,8 +108,7 @@ std::uint32_t getOutdoorShadowCastingMask() {
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 GlWorld::GlWorld(
     osgViewer::Viewer& viewer,
     RenderingManager& world,

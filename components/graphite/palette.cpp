@@ -6,10 +6,8 @@
 
 #include "colour.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// WCAG's floor for text against what it sits on.
 constexpr double sTextFloor = 4.5;
 

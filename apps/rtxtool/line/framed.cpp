@@ -21,8 +21,7 @@
 #include <components/settings/values.hpp>
 #include <components/settings/windowmode.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 ShippedDefaults::ShippedDefaults(const Files::ConfigurationManager& config)
     : ShippedDefaults(config.getActiveConfigPaths().front() / "defaults.bin") {}
 

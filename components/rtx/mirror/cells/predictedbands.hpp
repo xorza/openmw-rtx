@@ -9,15 +9,13 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slots.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Where the game predicts the eye will stand**, a centre a band of cells the streamer stands hidden around: one
 /// slot a view the preloader holds (`MWRender::TracedTerrain::createView`), filled as it preloads into the view and
 /// emptied as it resets or lets go of it, which is the game's own word that a position is predicted no more. The
 /// preload worker writes it and the frame reads it, under its one lock; bounded by the views the preloader holds,
 /// of whose centres a target keeps the nearest (`CellTarget::sCentresMost`).
-class PredictedBands
-{
+class PredictedBands {
 public:
     using Slot = RowIndex<struct PredictedBandRows>;
 

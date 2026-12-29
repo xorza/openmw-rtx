@@ -15,14 +15,10 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Gui
-{
-namespace
-{
-class OpEnableWindow : public Interpreter::Opcode0
-{
+namespace MWScript {
+namespace Gui {
+namespace {
+class OpEnableWindow : public Interpreter::Opcode0 {
     MWGui::GuiWindow mWindow;
 
 public:
@@ -34,8 +30,7 @@ public:
     }
 };
 
-class OpEnableRest : public Interpreter::Opcode0
-{
+class OpEnableRest : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::Environment::get().getWindowManager()->enableRest();
@@ -43,8 +38,7 @@ public:
 };
 
 template <class R>
-class OpShowRestMenu : public Interpreter::Opcode0
-{
+class OpShowRestMenu : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr bed = R()(runtime, false);
@@ -56,8 +50,7 @@ public:
     }
 };
 
-class OpShowDialogue : public Interpreter::Opcode0
-{
+class OpShowDialogue : public Interpreter::Opcode0 {
     MWGui::GuiMode mDialogue;
 
 public:
@@ -69,16 +62,14 @@ public:
     }
 };
 
-class OpGetButtonPressed : public Interpreter::Opcode0
-{
+class OpGetButtonPressed : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWindowManager()->readPressedButton());
     }
 };
 
-class OpToggleFogOfWar : public Interpreter::Opcode0
-{
+class OpToggleFogOfWar : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
@@ -87,8 +78,7 @@ public:
     }
 };
 
-class OpToggleFullHelp : public Interpreter::Opcode0
-{
+class OpToggleFullHelp : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
@@ -97,8 +87,7 @@ public:
     }
 };
 
-class OpShowMap : public Interpreter::Opcode0
-{
+class OpShowMap : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         std::string_view cell = runtime.getStringLiteral(runtime[0].mInteger);
@@ -126,8 +115,7 @@ public:
     }
 };
 
-class OpFillMap : public Interpreter::Opcode0
-{
+class OpFillMap : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const MWWorld::Store<ESM::Cell>& cells = MWBase::Environment::get().getESMStore()->get<ESM::Cell>();
@@ -141,8 +129,7 @@ public:
     }
 };
 
-class OpMenuTest : public Interpreter::Opcode1
-{
+class OpMenuTest : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         std::int32_t arg = 0;
@@ -179,8 +166,7 @@ public:
     }
 };
 
-class OpToggleMenus : public Interpreter::Opcode0
-{
+class OpToggleMenus : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool state = MWBase::Environment::get().getWindowManager()->setHudVisibility(

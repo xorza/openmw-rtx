@@ -2,8 +2,7 @@
 
 #include <osg/Vec3f>
 
-namespace Sky
-{
+namespace Sky {
 struct TimeOfDaySettings;
 
 /// Morrowind's own sun, hardcoded in the engine it came from: how far east and west its

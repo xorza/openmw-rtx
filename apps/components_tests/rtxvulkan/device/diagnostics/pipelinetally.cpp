@@ -10,10 +10,8 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using std::chrono::milliseconds;
 
 PipelineMade made(

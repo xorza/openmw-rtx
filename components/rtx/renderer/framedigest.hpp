@@ -8,16 +8,14 @@
 
 #include "denoiserimage.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a frame computed before anything past it had a say: every channel the trace wrote, the
 /// direct one holding the frame they compose, digested on the device, and the numbers the frame
 /// handed the reconstruction beside those images. What a comparison of two runs compares. The
 /// picture is hashed beside this, but where an upscaler reconstructed it the picture keeps a
 /// history, and the smallest difference stays in it for the rest of the run: there it is
 /// something to look at and never a verdict, and this is the verdict.
-struct FrameDigest
-{
+struct FrameDigest {
     /// The channels at their index (`indexOf`), the direct one holding the composed frame.
     std::array<Misc::DigestWords, Shaders::DIGEST_IMAGES> mImages{};
 

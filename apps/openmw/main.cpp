@@ -29,8 +29,7 @@
  * \retval true - Everything goes OK
  * \retval false - Error
  */
-namespace
-{
+namespace {
 bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::ConfigurationManager& cfgMgr) {
     // Create a local alias for brevity
     namespace bpo = boost::program_options;
@@ -142,8 +141,7 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
     return true;
 }
 
-class OSGLogHandler : public osg::NotifyHandler
-{
+class OSGLogHandler : public osg::NotifyHandler {
     void notify(osg::NotifySeverity severity, const char* msg) override {
         // Copy, because osg logging is not thread safe.
         std::string msgCopy(msg);

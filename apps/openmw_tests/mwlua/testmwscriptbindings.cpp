@@ -25,14 +25,11 @@
 #include <components/lua/luastate.hpp>
 #include <components/translation/translation.hpp>
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 using namespace MWScriptTesting;
 
-class MWLuaMWScriptBindingsTest : public testing::Test
-{
+class MWLuaMWScriptBindingsTest : public testing::Test {
 protected:
     MWBase::Environment mEnvironment;
     MWWorld::World mWorld{ nullptr, -1, {}, {}, {} };

@@ -14,10 +14,8 @@
 #include "windowmanagerimp.hpp"
 #include "worlditemmodel.hpp"
 
-namespace MWGui
-{
-class ItemTransfer
-{
+namespace MWGui {
+class ItemTransfer {
 public:
     explicit ItemTransfer(WindowManager& windowManager)
         : mWindowManager(&windowManager) {}

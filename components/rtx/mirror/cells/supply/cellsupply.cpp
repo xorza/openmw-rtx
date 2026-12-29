@@ -12,8 +12,7 @@
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 CellSupply::CellSupply() = default;
 
 CellSupply::~CellSupply() = default;

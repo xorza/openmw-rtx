@@ -6,10 +6,8 @@
 #include "esmwriter.hpp"
 #include "loadregn.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 constexpr NAME currentRegionRecord = "CREG";
 constexpr NAME timePassedRecord = "TMPS";
 constexpr NAME fastForwardRecord = "FAST";
@@ -24,8 +22,7 @@ constexpr NAME regionChanceRecord = "RGNC";
 } // namespace
 } // namespace ESM
 
-namespace ESM
-{
+namespace ESM {
 void WeatherState::load(ESMReader& esm) {
     mCurrentRegion = esm.getHNRefId(currentRegionRecord);
     esm.getHNT(mTimePassed, timePassedRecord);

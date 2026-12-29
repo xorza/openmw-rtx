@@ -11,10 +11,8 @@
 
 #include <gtest/gtest.h>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 std::filesystem::path sourceRoot() {
     return std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR };
 }

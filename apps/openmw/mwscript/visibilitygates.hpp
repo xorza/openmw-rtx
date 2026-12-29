@@ -15,23 +15,19 @@
 
 #include "visibilityrun.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 /// A script as a gate runs it: its code and its locals, as the script manager compiled them.
-struct GateScript
-{
+struct GateScript {
     const Interpreter::Program* mProgram = nullptr;
     const Compiler::Locals* mLocals = nullptr;
 };
 
 /// Where the gates' scripts are compiled: the script manager, or a test.
-class GateScripts
-{
+class GateScripts {
 public:
     virtual ~GateScripts() = default;
 
@@ -40,8 +36,7 @@ public:
 };
 
 /// A gate that changed what it says, for the renderers.
-struct GateChange
-{
+struct GateChange {
     std::uint32_t mGate = Terrain::sNoGate;
     Terrain::GateState mState = Terrain::GateState::Unknown;
 };
@@ -60,8 +55,7 @@ struct GateChange
 /// Per script and not per reference, because a run starts from what the content files say of a
 /// reference and reads nothing of its own but the locals it starts at nought: a script has a gate for
 /// the references that wear it, and one for each name it enables or disables.
-class VisibilityGates
-{
+class VisibilityGates {
 public:
     /// Finds every activator, door, container and lamp whose script enables or disables a reference, its
     /// own or one it names, and makes the gates. At load, before anything asks `mark`: the tables are not
@@ -96,8 +90,7 @@ public:
     void update(const VisibilityReads& reads, std::vector<GateChange>& changes);
 
 private:
-    struct Script
-    {
+    struct Script {
         ESM::RefId mId;
         Interpreter::Program mProgram;
         Compiler::Locals mLocals;
@@ -132,8 +125,7 @@ private:
         bool mRun = false;
     };
 
-    struct Gate
-    {
+    struct Gate {
         std::uint32_t mScript = 0;
 
         /// The record it decides, or none where it decides the script's own references.
@@ -147,16 +139,14 @@ private:
 
     /// One name some script enables or disables, and the gate: kept sorted by name, so a cell's
     /// reference finds what names it by one search. The script is the gate's.
-    struct NamedBy
-    {
+    struct NamedBy {
         ESM::RefId mName;
         std::uint32_t mGate = Terrain::sNoGate;
     };
 
     /// One value some script's last run read, other than `GameHour`, and whether this frame's
     /// read found it moved.
-    struct Watched
-    {
+    struct Watched {
         VisibilityInput mInput;
         bool mMoved = false;
     };
@@ -186,8 +176,7 @@ private:
 
     /// What a record's references wear: the script, and its gate for them. Apart from
     /// `mScripts`, whose runs `update` writes while a reader thread marks a cell.
-    struct Worn
-    {
+    struct Worn {
         std::uint32_t mScript = 0;
         std::uint32_t mOwnGate = Terrain::sNoGate;
     };

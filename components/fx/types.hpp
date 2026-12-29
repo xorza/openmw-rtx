@@ -13,12 +13,9 @@
 #include <components/sceneutil/depth.hpp>
 #include <components/settings/shadermanager.hpp>
 
-namespace Fx
-{
-namespace Types
-{
-struct SizeProxy
-{
+namespace Fx {
+namespace Types {
+struct SizeProxy {
     std::optional<float> mWidthRatio;
     std::optional<float> mHeightRatio;
     std::optional<std::int32_t> mWidth;
@@ -44,8 +41,7 @@ struct SizeProxy
     }
 };
 
-struct RenderTarget
-{
+struct RenderTarget {
     osg::ref_ptr<osg::Texture2D> mTarget = new osg::Texture2D;
     SizeProxy mSize;
     bool mMipMap = false;
@@ -53,15 +49,13 @@ struct RenderTarget
 };
 
 template <class T>
-struct Choice
-{
+struct Choice {
     std::string mLabel;
     T mValue{};
 };
 
 template <class T>
-struct Uniform
-{
+struct Uniform {
     std::optional<T> mValue;
     std::optional<std::vector<T>> mArray;
 
@@ -88,15 +82,9 @@ using Uniform_t = std::variant<
     Uniform<float>,
     Uniform<std::int32_t>>;
 
-enum SamplerType
-{
-    Texture_1D,
-    Texture_2D,
-    Texture_3D
-};
+enum SamplerType { Texture_1D, Texture_2D, Texture_3D };
 
-struct UniformBase
-{
+struct UniformBase {
     std::string mName;
     std::string mDisplayName;
     std::string mHeader;

@@ -10,10 +10,8 @@
 #include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <components/rtx/image/blockdecode.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 std::vector<std::byte> bytesOf(std::initializer_list<std::int32_t> values) {
     std::vector<std::byte> bytes;
     for (const std::int32_t value : values) {

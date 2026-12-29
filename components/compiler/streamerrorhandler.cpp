@@ -6,8 +6,7 @@
 
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 // Report error to the user.
 
 void StreamErrorHandler::report(const std::string& message, const TokenLoc& loc, Type type) {

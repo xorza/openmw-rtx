@@ -2,15 +2,12 @@
 
 #include <osg/Vec4f>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Cell;
 }
 
-namespace MWRender
-{
-class FogManager
-{
+namespace MWRender {
+class FogManager {
 public:
     FogManager();
 

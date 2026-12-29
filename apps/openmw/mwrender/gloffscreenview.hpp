@@ -9,13 +9,11 @@
 
 #include "offscreenview.hpp"
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class OSGTexture;
 }
 
-namespace osg
-{
+namespace osg {
 class FrameStamp;
 class Group;
 class Image;
@@ -23,18 +21,15 @@ class StateSet;
 class Texture2D;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class RTTNode;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class CharacterPreviewRTTNode;
 class DrawOnceCallback;
 class LocalMapRenderToTexture;
@@ -48,8 +43,7 @@ class LocalMapRenderToTexture;
 /// `characterpreview.cpp` and `localmap.cpp`, so what a doll or a map tile looks like is what
 /// it looked like before there was a second renderer.
 template <class View>
-class GlOffscreenView : public View
-{
+class GlOffscreenView : public View {
 public:
     ~GlOffscreenView() override;
     GlOffscreenView(const GlOffscreenView&) = delete;
@@ -92,8 +86,7 @@ private:
 /// A picture of a subtree the game assembled for it alone — the inventory doll, the race
 /// preview — drawn by upstream's `CharacterPreviewRTTNode` under the light rig, the sample count
 /// and the premultiplied alpha that `CharacterPreview` used to set up for itself.
-class GlDollView final : public GlOffscreenView<SubjectView>
-{
+class GlDollView final : public GlOffscreenView<SubjectView> {
 public:
     GlDollView(
         const OffscreenViewSpec& spec,
@@ -130,8 +123,7 @@ private:
 
 /// A tile of the world seen straight down, drawn by upstream's `LocalMapRenderToTexture` with
 /// the frame's own light manager under it and the sun overridden, as the local map always was.
-class GlTileView final : public GlOffscreenView<OffscreenView>
-{
+class GlTileView final : public GlOffscreenView<OffscreenView> {
 public:
     GlTileView(const OffscreenViewSpec& spec, osg::Group& parent, const osg::FrameStamp& frameStamp);
 

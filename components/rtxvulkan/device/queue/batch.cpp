@@ -17,8 +17,7 @@
 #include "commands.hpp"
 #include "stagingring.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 Batch::Batch(CommandPool& pool)
     : mPool(pool)
     , mHold(pool.takeHold()) {}

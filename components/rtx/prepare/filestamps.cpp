@@ -3,8 +3,7 @@
 #include <bit>
 #include <limits>
 
-namespace Rtx
-{
+namespace Rtx {
 KeptStamps::Shard& KeptStamps::shardOf(const std::string_view name) {
     // By the hash's highest bits, where a table takes its bucket by the lowest.
     static_assert(std::has_single_bit(sShardCount));

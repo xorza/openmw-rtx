@@ -13,16 +13,14 @@
 #include "contentcodec.hpp"
 #include "contentpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a pass's output is found again by its key instead of computed again, and where a
 /// computed one is kept for the next time the same input arrives — in this session or a later
 /// one: one thread's view of the process's `ContentStore::Store`, through its codecs.
 ///
 /// **It holds nothing where it has no store**, which a test and a picture with none hand it:
 /// every `find` misses and every `keep` is dropped, and no key is made (`holds`).
-class ContentCache
-{
+class ContentCache {
 public:
     /// @param store the process's store, or null for none.
     explicit ContentCache(ContentStore::Store* store)

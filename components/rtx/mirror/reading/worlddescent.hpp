@@ -13,8 +13,7 @@
 
 #include "nodekind.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The child of an LOD authored for the nearest eye: the one whose range starts least far. Found by the ranges and
 /// not taken as the first child, because `NifOsg` cuts overlapping ranges apart and a child can then stand in the
 /// list more than once. Read only as far as both lists reach, because a record can state more levels than it has

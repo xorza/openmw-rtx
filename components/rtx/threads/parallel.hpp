@@ -15,11 +15,9 @@
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many threads a batch runs on.
-enum class Hands : std::uint8_t
-{
+enum class Hands : std::uint8_t {
     /// One for each processor, the caller among them.
     Every,
 

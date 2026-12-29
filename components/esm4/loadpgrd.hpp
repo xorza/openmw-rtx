@@ -36,17 +36,14 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Pathgrid
-{
+struct Pathgrid {
 #pragma pack(push, 1)
 
-    struct PGRP
-    {
+    struct PGRP {
         float x;
         float y;
         float z;
@@ -55,14 +52,12 @@ struct Pathgrid
         std::uint16_t unknown; // probably padding
     };
 
-    struct PGRR
-    {
+    struct PGRR {
         std::int16_t startNode;
         std::int16_t endNode;
     };
 
-    struct PGRI
-    {
+    struct PGRI {
         std::int32_t localNode;
         float x; // foreign
         float y; // foreign
@@ -71,8 +66,7 @@ struct Pathgrid
 
 #pragma pack(pop)
 
-    struct PGRL
-    {
+    struct PGRL {
         ESM::FormId object;
         std::vector<std::int32_t> linkedNodes;
     };

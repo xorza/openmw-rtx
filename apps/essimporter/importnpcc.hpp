@@ -6,18 +6,14 @@
 
 #include "importinventory.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct NPCC
-{
-    struct NPDT
-    {
+struct NPCC {
+    struct NPDT {
         std::uint8_t mDisposition;
         std::uint8_t unknown;
         std::uint8_t mReputation;

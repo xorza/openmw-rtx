@@ -23,10 +23,8 @@
 #include "shading.hpp"
 #include "surfacedescription.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 Flipbook flipbookOf(const std::vector<osg::ref_ptr<osg::Texture2D>>& frames, const std::int32_t unit) {
     return Flipbook{ .mFrames = frames.data(), .mFrameCount = frames.size(), .mUnit = unit };
 }

@@ -13,8 +13,7 @@
 /// to its environment, which process it is, where it was started from, and the commands it runs. One header over
 /// `processlinux.cpp` and `processwin32.cpp`, the way `file.hpp` sits over its two, and no
 /// `#ifdef` anywhere the ray tracer asks these questions.
-namespace Platform::Process
-{
+namespace Platform::Process {
 /// The three below write the process's environment, which a read on another thread races: each is called
 /// before the process starts a thread, as a program's settings of its own libraries are.
 
@@ -92,8 +91,7 @@ bool showsADesktop();
 std::string shellWord(std::string_view text);
 
 /// How a command the shell ran ended.
-struct CommandEnd
-{
+struct CommandEnd {
     /// What it exited with: a status on POSIX, and on Windows the whole code, which an
     /// exception's is. Nought where a signal ended it.
     std::uint32_t mExitCode = 0;
@@ -142,8 +140,7 @@ void restartOnHugePages(char** argv);
 bool refuseTransparentHugePages();
 
 /// Who carries a process's picture to the person at it.
-enum class DesktopSession : std::uint8_t
-{
+enum class DesktopSession : std::uint8_t {
     /// The machine's own screen.
     Console,
     /// A remote display protocol, which draws to a display of its own and encodes it.
@@ -173,10 +170,8 @@ std::optional<std::uint64_t> compactionStalls();
 /// system trimmed onto its standby list and an integrated GPU's pages alike. The Windows machine's Repack tour
 /// called 13.3 GiB of 15.9 not resident with its device held under 4 GiB, its frames as fast as with 7.2 GiB
 /// (`docs/research/2026-11-18-device-memory-as-the-system-counts-it.md`).
-struct MemoryHeld
-{
-    enum class Elsewhere : std::uint8_t
-    {
+struct MemoryHeld {
+    enum class Elsewhere : std::uint8_t {
         SwappedOut,
         CommittedNotResident,
     };
@@ -201,8 +196,7 @@ std::optional<MemoryHeld> memoryHeld();
 /// **What holds a process's committed private memory**, split by who keeps it: the regions of the heaps the
 /// process's allocators keep, and every other private region, with how many there are, the largest of them and how
 /// many are that large, which is what names a driver's or a library's own allocation by the size it takes.
-struct PrivateMemoryHeld
-{
+struct PrivateMemoryHeld {
     std::uint64_t mHeaps = 0;
     std::uint64_t mOther = 0;
     std::uint32_t mOtherRegions = 0;
@@ -221,8 +215,7 @@ std::optional<PrivateMemoryHeld> privateMemoryHeld();
 /// system's memory the device maps (`gtt`), what of each stands there now, and what the driver moved out to the
 /// system's memory beyond the device's reach (`cpu`), where a buffer waits to be moved back before the device can
 /// read it. Read once a stop, every client of the process summed. Nothing on a system or driver that states none.
-struct DriverMemory
-{
+struct DriverMemory {
     std::uint64_t mTotalVram = 0;
     std::uint64_t mResidentVram = 0;
     std::uint64_t mTotalGtt = 0;
@@ -238,12 +231,10 @@ std::optional<DriverMemory> driverMemory();
 /// **What a process took of its machine since it started**, every thread's share, those that ended among them:
 /// how long it has lived, the processor time it ran in its own code and in the system's, and the page faults it
 /// took. Counts that only grow, so two readings' difference (`since`) is what the span between them took.
-struct Usage
-{
+struct Usage {
     /// What its read and write calls moved and in how many calls, whatever they read: a file's bytes the system
     /// held in memory count as those it fetched do, and so do a pipe's.
-    struct Calls
-    {
+    struct Calls {
         std::uint64_t mReadCalls = 0;
         std::uint64_t mWriteCalls = 0;
         std::uint64_t mReadBytes = 0;
@@ -261,8 +252,7 @@ struct Usage
 
     /// What reached the storage under the files, in bytes: what the process caused to be fetched, a page of a
     /// mapped file among them, and what it dirtied that the system then owes the storage.
-    struct Storage
-    {
+    struct Storage {
         std::uint64_t mReadBytes = 0;
         std::uint64_t mWrittenBytes = 0;
 
@@ -275,8 +265,7 @@ struct Usage
     };
 
     /// How many times a thread gave the processor up to wait, and how many times the system took it away.
-    struct Switches
-    {
+    struct Switches {
         std::uint64_t mVoluntary = 0;
         std::uint64_t mInvoluntary = 0;
 
@@ -337,8 +326,7 @@ std::optional<Usage> usage();
 /// stall information, `some` and `full`), and the bytes the system moved out to its swap and back. **The
 /// machine's, and not this process's alone**: what a run on a machine short of memory reads beside its frames,
 /// since a frame stalled there is the machine's reclaim, compaction or swap, and no zone of the frame holds it.
-struct MachineStalls
-{
+struct MachineStalls {
     std::chrono::microseconds mMemorySome{};
     std::chrono::microseconds mMemoryFull{};
     std::chrono::microseconds mStorageSome{};

@@ -19,10 +19,8 @@
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Records = StampedRecords<std::uint16_t>;
 
 void putKey(Misc::ByteBuffer& into, const std::string_view key) {

@@ -13,8 +13,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 bool TextureTable::hasRoom() {
     if (getLiveCount() < sCapacity) {
         return true;

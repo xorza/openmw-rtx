@@ -24,8 +24,7 @@
 #include <components/settings/values.hpp>
 #include <components/widgets/box.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 WaitDialogProgressBar::WaitDialogProgressBar()
     : WindowBase("openmw_wait_dialog_progressbar.layout") {

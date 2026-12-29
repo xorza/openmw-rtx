@@ -21,10 +21,8 @@
 #include "texels.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How hard rgbcx searches a block: the level its author names for when in doubt, among the
 /// ones that match squish and NVTT, since a chain is built once and kept.
 constexpr std::uint32_t sEncodeLevel = 10;
@@ -57,8 +55,7 @@ void initEncoders() {
 /// Four normals worked together, a component an array: **every step is written a lane at a time
 /// over the four**, so a compiler works them as one vector, and a normal's square root and its
 /// division do not wait their turn behind the normal before it, as they do one normal at a time.
-struct FourNormals
-{
+struct FourNormals {
     std::array<float, 4> mX{};
     std::array<float, 4> mY{};
     std::array<float, 4> mZ{};
@@ -321,8 +318,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // A row being laid, its means in the ring and its texels in the level: found once a row and not
     // once a texel, since a level's bytes are written between, which a compiler must take to move
     // everything a row is found from.
-    struct LaidRow
-    {
+    struct LaidRow {
         osg::Vec4f* mMeans = nullptr;
         std::byte* mTexels = nullptr;
     };
@@ -402,8 +398,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // **Every texel of the finest level its unit normal**, four decoded normals turned together: each
     // one's unit normal and the direction that is laid as, which is the unit normal's own direction
     // again. Its height is the file's alpha, the byte a height of that byte over 255 is laid as.
-    struct Turned
-    {
+    struct Turned {
         osg::Vec3f mUnit;
         std::array<std::byte, 3> mDirection{};
     };

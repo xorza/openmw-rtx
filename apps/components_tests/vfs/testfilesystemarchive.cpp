@@ -10,10 +10,8 @@
 #include <components/vfs/filemap.hpp>
 #include <components/vfs/filesystemarchive.hpp>
 
-namespace VFS
-{
-namespace
-{
+namespace VFS {
+namespace {
 using namespace testing;
 
 void createFile(const std::filesystem::path& path) {
@@ -31,8 +29,7 @@ std::vector<std::string> listResources(FileSystemArchive& archive) {
     return result;
 }
 
-struct VFSFileSystemArchiveTest : Test
-{
+struct VFSFileSystemArchiveTest : Test {
     const std::filesystem::path mDir = TestingOpenMW::currentTestDirPath();
 
     VFSFileSystemArchiveTest() {

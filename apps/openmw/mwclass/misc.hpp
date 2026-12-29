@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Miscellaneous : public MWWorld::RegisteredClass<Miscellaneous>
-{
+namespace MWClass {
+class Miscellaneous : public MWWorld::RegisteredClass<Miscellaneous> {
     friend MWWorld::RegisteredClass<Miscellaneous>;
 
     Miscellaneous();

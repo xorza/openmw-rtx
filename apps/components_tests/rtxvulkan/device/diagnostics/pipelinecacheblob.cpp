@@ -10,18 +10,15 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A cache that grows while it is read is asked again, and the last short answer is kept**: other threads
 /// compile into the cache between the size and the bytes, the driver answers `VK_INCOMPLETE` with as much as
 /// fits, and a save that returned there dropped the start's whole compile. A blob of 8 bytes that grows by 4
 /// under each of the first two reads comes whole at the third, 16 bytes; one that never stops growing is kept
 /// as the fourth try's short answer; a driver that refuses, or holds nothing, gives nothing.
 TEST(RtxPipelineCacheBlobTest, aGrowingCacheIsAskedAgainAndItsLastShortAnswerKept) {
-    struct Driver
-    {
+    struct Driver {
         std::size_t mHeld = 8;
         std::uint32_t mGrows = 0;
         std::uint32_t mReads = 0;

@@ -7,8 +7,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **A file read to its end, whatever size the system states**: `/proc` states nought for every
 /// file, and a reader that read the stated size read nothing. The process's status holds its
 /// name first and its context switches last; its memory map runs past the first read's page, a

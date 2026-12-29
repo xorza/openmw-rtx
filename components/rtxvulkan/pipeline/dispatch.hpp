@@ -17,8 +17,7 @@
 #include "computepipeline.hpp"
 #include "pipeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many workgroups of `workgroup` lanes cover `extent` of them. One statement for every
 /// pass, because a dispatch that fell a group short would leave a stripe of the frame
 /// untouched — and a rounding written once is one a test can hold.
@@ -31,8 +30,7 @@ constexpr std::uint32_t groupsFor(std::uint32_t extent, std::uint32_t workgroup)
 /// How many workgroups a dispatch launches along each axis, made from the extent they cover
 /// and the workgroup's edges wherever they cover one, so a pass never pairs a width with
 /// another pass's workgroup.
-struct Groups
-{
+struct Groups {
     std::uint32_t mX = 1;
     std::uint32_t mY = 1;
     std::uint32_t mZ = 1;
@@ -94,8 +92,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Count> computeBindings(VkDesc
 /// Made against the table of the set it writes, the one statement of each binding's type and
 /// count. Appended in binding order, every binding once, which a debug build asserts, so a
 /// binding a pass did not write or two it swapped fail instead of reading whatever the slot held.
-class DescriptorWrites
-{
+class DescriptorWrites {
 public:
     /// The most image infos one push or update carries: the fog volume's twenty images.
     static constexpr std::size_t sMostImages = BindingTable::sMost;

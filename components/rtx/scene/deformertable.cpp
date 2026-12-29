@@ -13,10 +13,8 @@
 
 #include <components/rtx/common/finite.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 // Word by word rather than one copy of the bytes: `osg::Vec4f` is not trivially copyable
 // as the compiler counts it, and a row is four floats either way.
 void layBone(const Shaders::GpuBone& bone, const std::span<PoseWord> into) {

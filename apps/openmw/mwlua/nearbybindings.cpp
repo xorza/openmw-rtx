@@ -23,8 +23,7 @@
 #include "luamanagerimp.hpp"
 #include "objectlists.hpp"
 
-namespace
-{
+namespace {
 template <class T = MWWorld::Ptr>
 std::vector<T> parseIgnoreList(const sol::table& options) {
     std::vector<T> ignore;
@@ -59,16 +58,12 @@ std::optional<glm::vec3> toGlm(const std::optional<osg::Vec3f>& value) {
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWPhysics::RayCastingResult> : std::false_type
-{
-};
+struct is_automagical<MWPhysics::RayCastingResult> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initNearbyPackage(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table api(lua, sol::create);

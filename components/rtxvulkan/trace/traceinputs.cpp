@@ -35,10 +35,8 @@
 #include "fogvolume.hpp"
 #include "tracemedia.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Whether every table has an address, and each is aligned as the reference that reads it
 /// declares. Debug-only, through the assert that calls it.
 [[maybe_unused]] bool everyTableAddressed(const Shaders::GpuTables& tables) {

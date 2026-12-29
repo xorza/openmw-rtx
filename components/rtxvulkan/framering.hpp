@@ -23,8 +23,7 @@
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class PresentTarget;
 
@@ -32,15 +31,13 @@ class PresentTarget;
 /// placement or a trace and not yet submitted, or submitted and not yet waited for. One
 /// step and not two flags, so a frame submitted twice or never begun is a call out of its
 /// turn and not a wait on a value nothing signals.
-enum class FrameState
-{
+enum class FrameState {
     Idle,
     Begun,
     Submitted,
 };
 
-struct FrameRecord
-{
+struct FrameRecord {
     /// @param reporting whether its zones write timestamps and it may carry a digest
     ///        (`RendererOptions::mReporting`).
     FrameRecord(const Device& device, Reporting reporting);
@@ -105,8 +102,7 @@ struct FrameRecord
 /// and queues here when making room finished it, or a caller asking once a frame would be
 /// answered for fewer than half of them. What a frame reads back (counts, picture, digest) is
 /// cleared, recorded, ordered and read here, so no two places disagree about whether it does.
-class FrameRing
-{
+class FrameRing {
 public:
     /// @param reporting whether a frame's zones write timestamps, and whether a frame may digest
     ///        what it traced, `readDigest`, which the digest's pass is made for

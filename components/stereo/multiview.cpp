@@ -21,10 +21,8 @@
 
 #include "stereomanager.hpp"
 
-namespace Stereo
-{
-namespace
-{
+namespace Stereo {
+namespace {
 bool getMultiviewSupportedImpl(std::uint32_t contextID) {
     Log(Debug::Verbose) << "Disabling Multiview (OSG does not support multiview)";
     return false;
@@ -108,10 +106,8 @@ void setVertexBufferHint(bool enableMultiview, bool allowDisplayListsForMultivie
     }
 }
 
-namespace
-{
-class Texture2DViewSubloadCallback : public osg::Texture2D::SubloadCallback
-{
+namespace {
+class Texture2DViewSubloadCallback : public osg::Texture2D::SubloadCallback {
 public:
     Texture2DViewSubloadCallback(osg::Texture2DArray* textureArray, std::int32_t layer);
 
@@ -310,8 +306,7 @@ std::uint32_t osgFaceControlledByMultiviewShader() {
 }
 
 class UpdateRenderStagesCallback
-    : public SceneUtil::NodeCallback<UpdateRenderStagesCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+    : public SceneUtil::NodeCallback<UpdateRenderStagesCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     explicit UpdateRenderStagesCallback(Stereo::MultiviewFramebuffer* multiviewFramebuffer)
         : mMultiviewFramebuffer(multiviewFramebuffer) {
@@ -475,8 +470,7 @@ osg::Texture2DArray* MultiviewFramebuffer::createTextureArray(
     return textureArray;
 }
 
-namespace
-{
+namespace {
 osg::FrameBufferAttachment makeSingleLayerAttachmentFromMultilayerAttachment(
     osg::FrameBufferAttachment attachment,
     std::int32_t layer

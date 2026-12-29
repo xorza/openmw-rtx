@@ -1,7 +1,6 @@
 #include "npcstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void NpcState::load(ESMReader& esm) {
     ObjectState::load(esm);

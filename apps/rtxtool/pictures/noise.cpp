@@ -27,10 +27,8 @@
 #include <components/misc/result.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Where the stop called `name` writes the picture `suffix` names, which is where the judge
 /// finds it on the shelf.
 std::filesystem::path noisePicture(
@@ -187,8 +185,7 @@ Result<void, std::string> writeNoiseRecord(
     return writeReport(path, file.view());
 }
 
-namespace
-{
+namespace {
 /// The truth a side is held against traces unfiltered, every frame a draw of its own
 /// (`ReconstructionRequest::unfiltered`): a frame that reused the ones before it is not another sample of
 /// the truth. Its indirect light stays the run's, since a traced bounce and none are two integrands.

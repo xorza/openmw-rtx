@@ -7,14 +7,12 @@
 
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The colour half of one block-compressed block: four colours and the texels that chose them.
 /// Eight bytes that every block-compressed format this renderer reads ends in — BC2 and BC3 put
 /// eight bytes of alpha in front — so one reader serves all three. The colours are as stored,
 /// display-encoded.
-struct ColourBlock
-{
+struct ColourBlock {
     /// In index order. The fourth is meaningless where `mCutout` is set.
     std::array<osg::Vec3f, 4> mPalette;
 

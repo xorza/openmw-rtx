@@ -4,15 +4,13 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Matrixf;
 class Uniform;
 class StateSet;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 osg::ref_ptr<osg::Uniform> createTexMatUniform(std::uint32_t texUnit, const osg::Matrixf& mat);
 

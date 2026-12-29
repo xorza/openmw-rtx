@@ -29,14 +29,12 @@
 #include "placing.hpp"
 #include "toplevelpackpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 static_assert(static_cast<std::uint32_t>(MaterialKind::Surface) == Shaders::KIND_SURFACE);
 static_assert(static_cast<std::uint32_t>(MaterialKind::Terrain) == Shaders::KIND_TERRAIN);
 static_assert(static_cast<std::uint32_t>(MaterialKind::Water) == Shaders::KIND_WATER);
 
-namespace
-{
+namespace {
 /// Whether `placed` counts, block by block, exactly the rows that place an instance:
 /// the counts are kept as each row is written, and this recounts them from the rows. Every
 /// row read, so for the assert alone.

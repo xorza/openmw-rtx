@@ -17,18 +17,15 @@
 
 #include "context.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 // Too many arguments may cause stack corruption and crash.
 constexpr std::size_t sMaximumReadArguments = 20;
 
 // Print a message if we read a large chunk of file to string.
 constexpr std::size_t sFileSizeWarningThreshold = 1024 * 1024;
 
-struct FileHandle
-{
+struct FileHandle {
 public:
     FileHandle(Files::IStreamPtr stream, std::string_view fileName) {
         mFilePtr = std::move(stream);

@@ -30,10 +30,8 @@
 
 #include "heapdescription.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr Rtx::NamedEnum sSessionNames{ std::array{
     std::pair{ Platform::Process::DesktopSession::Console, std::string_view("console") },
     std::pair{ Platform::Process::DesktopSession::Remote, std::string_view("remote") },
@@ -62,8 +60,7 @@ std::string pairOf(const std::int64_t first, const std::int64_t second) {
 
 /// The premises as they are gathered. **Each settings struct is bound whole**, so a field added to one does not
 /// compile here until it has a place; a field another premise says is named, with a word on which.
-class Gathered
-{
+class Gathered {
 public:
     /// What no switch is about, where the report says it as `shown`.
     void run(const std::string_view key, std::string json, std::string shown = {}) {

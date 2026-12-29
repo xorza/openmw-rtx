@@ -14,10 +14,8 @@
 
 #include "wavespectrum.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Significant wave height over the surface's rms elevation: the oceanographers'
 /// definition, the mean of the highest third, which for a Gaussian sea is four standard
 /// deviations. What `SeaState` normalises its spectrum to, so that the one figure a person

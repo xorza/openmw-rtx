@@ -7,13 +7,11 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keycode.h>
 
-namespace MyGUI
-{
+namespace MyGUI {
 struct MouseButton;
 }
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// The label printed on a face button of `gamepad`, or of a standard gamepad if it is null. The buttons are
 /// positions, so the south one is B on a Nintendo pad.
 SDL_GamepadButtonLabel gamepadButtonLabel(SDL_Gamepad* gamepad, std::int32_t button);

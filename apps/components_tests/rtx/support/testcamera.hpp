@@ -11,8 +11,7 @@
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The atmosphere a camera built by hand fades its sky by: an atmosphere whose lower ring stands
 /// on the horizon and whose upper ring is the zenith, so the fog colour runs to the sky colour
 /// over the whole hemisphere by `t = sin e / (sin e + cos e)`. Its cosine-weighted mean is a

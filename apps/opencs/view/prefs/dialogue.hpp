@@ -6,12 +6,10 @@ class QSplitter;
 class QStackedWidget;
 class QListWidgetItem;
 
-namespace CSVPrefs
-{
+namespace CSVPrefs {
 class PageBase;
 
-class Dialogue : public QMainWindow
-{
+class Dialogue : public QMainWindow {
     Q_OBJECT
 
     QStackedWidget* mContent{};

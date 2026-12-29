@@ -18,10 +18,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 FindingPlace placeAt(const std::string& leg, const std::uint32_t frame) {
     FindingPlace place{ .mLeg = leg, .mFrame = frame };
     place.mStood.mName = leg;

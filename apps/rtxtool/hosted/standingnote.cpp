@@ -20,10 +20,8 @@
 
 #include "stager.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How far ahead the `look` a run reports points: a landmark's distance rather than a nose's, since a person
 /// reading `pos` and `look` in `views.cfg` wants to tell where they point, and a cell is eight thousand
 /// units across.

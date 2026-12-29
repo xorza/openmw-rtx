@@ -9,8 +9,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 ConfirmationDialog::ConfirmationDialog()
     : WindowModal("openmw_confirmation_dialog.layout") {
     getWidget(mMessage, "Message");

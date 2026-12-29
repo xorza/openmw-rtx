@@ -10,8 +10,7 @@
 #include "objectcache.hpp"
 #include "scenemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 using AnimBlendRules = SceneUtil::AnimBlendRules;
 
 AnimBlendRulesManager::AnimBlendRulesManager(const VFS::Manager* vfs, double expiryDelay)
@@ -40,8 +39,7 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
 
     // Keep the cached sources referenced for as long as the merged rules live, so the cache doesn't expire and
     // reparse them while actors still use the result.
-    struct MergedRules
-    {
+    struct MergedRules {
         std::shared_ptr<const AnimBlendRules> mBase;
         std::shared_ptr<const AnimBlendRules> mOverrides;
         AnimBlendRules mRules;

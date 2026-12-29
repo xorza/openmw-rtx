@@ -8,10 +8,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct MapCategory : WithIndex
-{
+namespace Settings {
+struct MapCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::int32_t> mGlobalMapCellSize{ mIndex, "Map", "global map cell size",

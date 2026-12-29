@@ -6,19 +6,16 @@
 
 #include "tablesubviewbase.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class Table;
 class TableBottomBox;
 class CreatorFactoryBase;
 
-class TableSubView : public TableSubViewBase
-{
+class TableSubView : public TableSubViewBase {
     Q_OBJECT
 
     Table* mTable;

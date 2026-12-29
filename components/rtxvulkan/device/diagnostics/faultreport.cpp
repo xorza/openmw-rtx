@@ -12,10 +12,8 @@
 
 #include "buffermarkers.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Which stage a checkpoint was reported for, for the handful a queue reports on and
 /// the number for the rest.
 std::string checkpointStageName(const VkPipelineStageFlagBits stage) {

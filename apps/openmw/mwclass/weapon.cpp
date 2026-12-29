@@ -25,8 +25,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Weapon::Weapon()
     : MWWorld::RegisteredClass<Weapon>(ESM::Weapon::sRecordId) {}
 

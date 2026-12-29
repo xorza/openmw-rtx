@@ -17,10 +17,8 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 TEST(RtxBlockFileTest, aListOfNamesLosesItsSpacingAndItsEmptyEntries) {
     EXPECT_EQ(splitNames("balmora,vivec"), (std::vector<std::string>{ "balmora", "vivec" }));
     EXPECT_EQ(splitNames("  balmora ,\tvivec  "), (std::vector<std::string>{ "balmora", "vivec" }));

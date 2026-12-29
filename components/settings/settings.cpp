@@ -18,10 +18,8 @@
 #include "parser.hpp"
 #include "values.hpp"
 
-namespace Settings
-{
-namespace
-{
+namespace Settings {
+namespace {
 /// What `Misc::StringUtils::toNumeric` reads, which is a finite number for a floating-point
 /// setting, or a throw naming the setting: a value no number stands for is refused rather
 /// than carried into whatever reads it.

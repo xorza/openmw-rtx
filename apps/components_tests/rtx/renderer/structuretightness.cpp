@@ -4,10 +4,8 @@
 
 #include <components/rtx/renderer/structuretightness.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A structure falls in the octave of its triangles, the last holding every larger one**: 1 in the first,
 /// 2 and 3 in the second, 1000 in the tenth (512 to 1023), 2^19 and 2^30 both in the last; none in the first.
 TEST(RtxStructureTightnessTest, aStructureFallsInTheOctaveOfItsTriangles) {

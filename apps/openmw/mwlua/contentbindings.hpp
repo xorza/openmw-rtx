@@ -5,13 +5,11 @@
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/esm/refid.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 template <class T>
-struct MutableRecord
-{
+struct MutableRecord {
     MWWorld::Store<T>& mStore;
     ESM::RefId mId;
 

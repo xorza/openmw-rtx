@@ -32,8 +32,7 @@
 #include "textcolours.hpp"
 #include "tooltips.hpp"
 
-namespace
-{
+namespace {
 
 bool sortMagicEffects(const ESM::MagicEffect* effect1, const ESM::MagicEffect* effect2) {
     return effect1->mName < effect2->mName;
@@ -49,8 +48,7 @@ void init(ESM::ENAMstruct& effect) {
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 EditEffectDialog::EditEffectDialog()
     : WindowModal("openmw_edit_effect.layout") {

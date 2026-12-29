@@ -41,12 +41,9 @@
 #include "terrainstorage.hpp"
 #include "worldspacewidget.hpp"
 
-namespace CSVRender
-{
-namespace
-{
-class CellNodeContainer : public osg::Referenced
-{
+namespace CSVRender {
+namespace {
+class CellNodeContainer : public osg::Referenced {
 public:
     explicit CellNodeContainer(Cell* cell)
         : mCell(cell) {}
@@ -58,8 +55,7 @@ private:
 };
 } // namespace
 
-class CellNodeCallback : public osg::NodeCallback
-{
+class CellNodeCallback : public osg::NodeCallback {
 public:
     void operator()(osg::Node* node, osg::NodeVisitor* nv) override {
         traverse(node, nv);

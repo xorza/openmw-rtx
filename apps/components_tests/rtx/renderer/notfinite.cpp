@@ -5,10 +5,8 @@
 
 #include <components/rtx/renderer/framereport.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A module is one entry however often it is added, in the order it first came**, and a
 /// count of nought adds none: the census reads every module's word every frame, and a stop
 /// that summed sixty frames of nought would otherwise list every module the device made.

@@ -8,10 +8,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct GeneralCategory : WithIndex
-{
+namespace Settings {
+struct GeneralCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<std::int32_t> mAnisotropy{ mIndex, "General", "anisotropy", makeClampSanitizerInt(0, 16) };

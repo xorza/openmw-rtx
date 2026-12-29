@@ -23,8 +23,7 @@
 #include "aiwander.hpp"
 #include "creaturestats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 void AiSequence::copy(const AiSequence& sequence) {
     for (const auto& package : sequence.mPackages) {
@@ -212,8 +211,7 @@ bool AiSequence::isPackageDone() const {
     return mDone;
 }
 
-namespace
-{
+namespace {
 bool isActualAiPackage(AiPackageTypeId packageTypeId) {
     return (packageTypeId >= AiPackageTypeId::Wander && packageTypeId <= AiPackageTypeId::Activate);
 }

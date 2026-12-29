@@ -10,8 +10,7 @@
 
 #include "verbs.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// The harness's own folder in the build tree that built it, `RTX_HARNESS_DIR`: its places and
 /// suites, its scripts, its shaders and the driver's caches. Outside any bundle and named by no
 /// install rule, so no package carries the harness. Each folder and file here is the build's
@@ -37,8 +36,7 @@ std::filesystem::path expectationsFile(std::string_view name);
 /// `source` asks (for a profiler), and with the census where the verb's row asks for it (`VerbPolicy::mShaders`).
 /// `RTX_SPIRV_DIR` says why the source is a set apart. Or the set of a folder the run names, which another
 /// tree's build wrote: a shader candidate with no build of this binary.
-class HarnessShaders
-{
+class HarnessShaders {
 public:
     /// @param named `--shaders`' folder, or an empty path for the build's own sets.
     /// @throws Rtx::InputError where a folder's set cannot be read, or `named` is asked with `source` or of

@@ -6,15 +6,13 @@
 
 #include "tracetuple.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class GBuffer;
 class GpuTimer;
 class TraceKernels;
 
 /// What the stages of one trace are recorded with.
-struct StagesRun
-{
+struct StagesRun {
     const TraceKernels& mKernels;
 
     /// Whose lists the stages run over, and whose channels they write.

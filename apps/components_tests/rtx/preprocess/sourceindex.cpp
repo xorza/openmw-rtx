@@ -28,10 +28,8 @@
 #include <components/rtx/preprocess/sourceindex.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A record of a DXT1 file of 8 by 8 in three levels, its facts told apart by `stamp`.
 SourceRecord recordOf(const std::uint64_t stamp) {
     return SourceRecord{ .mShape = Resource::HeaderShape{ .mWidth = 8,

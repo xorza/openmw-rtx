@@ -5,8 +5,7 @@
 
 #include <Recast.h>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 constexpr std::size_t getVertsLength(const rcPolyMesh& value) noexcept {
     return 3 * static_cast<std::size_t>(value.nverts);
 }

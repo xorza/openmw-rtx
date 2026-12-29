@@ -32,14 +32,12 @@
 #include "stopwriter.hpp"
 #include "worldwatch.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 struct RendererSpec;
 } // namespace MWRender
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Drives a run of the game and measures it: the game, because a staged world never pays for the whole-graph
 /// walk, the sweep or a cell arriving, which are what cost a frame. It reads the world through
 /// `MWBase::Environment`, is fed each frame by `MWRender::RtxRenderer` through the interface it implements, and
@@ -50,8 +48,7 @@ namespace RtxTool
 /// built before the engine and makes the renderer with itself installed as `RtxSetup::mRun`; what it came to is
 /// read with `describe` once `Engine::go` has returned, where a run that ends its last stop and a window
 /// somebody closes both end, and only the first ever reaches `finish`.
-class Session final : public MWRender::RtxRun, public OMW::EngineHost
-{
+class Session final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
     explicit Session(SessionRequest request);
 

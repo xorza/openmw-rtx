@@ -7,8 +7,7 @@
 #include "configurationmanager.hpp"
 #include "qtconversion.hpp"
 
-namespace Files
-{
+namespace Files {
 inline QString getUserConfigPathQString(const Files::ConfigurationManager& cfgMgr) {
     return Files::pathToQString(cfgMgr.getUserConfigPath() / openmwCfgFile);
 }

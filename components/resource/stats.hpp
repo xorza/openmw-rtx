@@ -4,30 +4,24 @@
 
 #include <osgViewer/ViewerEventHandlers>
 
-namespace osgViewer
-{
+namespace osgViewer {
 class ViewerBase;
 }
 
-namespace osg
-{
+namespace osg {
 class Switch;
 }
 
-namespace osgText
-{
+namespace osgText {
 class Font;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Resource
-{
-class Profiler : public osgViewer::StatsHandler
-{
+namespace Resource {
+class Profiler : public osgViewer::StatsHandler {
 public:
     explicit Profiler(bool offlineCollect, const VFS::Manager& vfs);
 
@@ -41,8 +35,7 @@ private:
     osg::ref_ptr<osgText::Font> mTextFont;
 };
 
-class StatsHandler : public osgGA::GUIEventHandler
-{
+class StatsHandler : public osgGA::GUIEventHandler {
 public:
     explicit StatsHandler(bool offlineCollect, const VFS::Manager& vfs);
 

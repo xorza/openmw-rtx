@@ -8,10 +8,8 @@
 
 #include "scriptscontainer.hpp"
 
-namespace LuaUtil
-{
-class ScriptTracker
-{
+namespace LuaUtil {
+class ScriptTracker {
     using Frame = std::uint32_t;
     using TrackedScriptContainer = std::pair<ScriptsContainerWeakPtr, Frame>;
     std::queue<TrackedScriptContainer> mLoadedScripts;

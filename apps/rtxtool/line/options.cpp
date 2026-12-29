@@ -50,10 +50,8 @@
 
 namespace bpo = boost::program_options;
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How long a bench draws and throws away once the world stands whole, before it measures, where nobody says.
 /// Two rather than three, because the GPU's clock ramp and the scene's residency are over well inside it:
 /// measured interleaved on a hot card, three seconds ran 20 s and two ran 19.
@@ -73,8 +71,7 @@ Enum valueNamed(const Rtx::NamedEnum<Enum, N>& names, const std::string_view opt
 
 /// How each of `sReconstructionSwitches` is written into a request, in that order: the one rule
 /// the line's switches and the one `--versus` names are both read by.
-struct SwitchReader
-{
+struct SwitchReader {
     std::string_view mName;
     void (*mRead)(const bpo::variable_value& value, Rtx::ReconstructionRequest& request);
 };

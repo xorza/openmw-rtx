@@ -2,13 +2,11 @@
 
 #include <filesystem>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void writeScene(osg::Node* node, const std::filesystem::path& filename, const std::string& format);
 

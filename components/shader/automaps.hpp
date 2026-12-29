@@ -12,20 +12,17 @@
 #include <osg/NodeVisitor>
 #include <osg/StateSet>
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class Geometry;
 class Texture;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace Shader
-{
+namespace Shader {
 /// Every texture type a shader reads by name. `normalHeightMap` is not among them: a shader
 /// reads it as `normalMap`.
 inline constexpr std::array<std::string_view, 10> sDefaultTextures = { "diffuseMap", "normalMap", "emissiveMap",
@@ -43,8 +40,7 @@ osg::StateSet* getWritableStateSet(osg::Node& node);
 /// The `[Shaders]` switches and patterns that lead from a diffuse texture's file name to its
 /// companion maps: `foo.dds` to `foo_nh.dds`, or to `foo_n.dds` where there is no `_nh`, and to
 /// `foo_spec.dds`.
-struct AutoMapRules
-{
+struct AutoMapRules {
     bool mNormalMaps = false;
     std::string mNormalMapPattern;
     std::string mNormalHeightMapPattern;
@@ -58,8 +54,7 @@ struct AutoMapRules
 void appendCompanionPaths(const AutoMapRules& rules, std::string_view diffuse, std::vector<std::string>& into);
 
 /// What `attachAutoMaps` added, with the unit of each map, or -1 where it added none.
-struct AttachedMaps
-{
+struct AttachedMaps {
     const osg::Texture* mNormalMap = nullptr;
     std::int32_t mNormalUnit = -1;
 
@@ -113,8 +108,7 @@ void generateTangents(osg::Geometry& geometry, std::uint32_t unit);
 /// What a renderer that runs no `ShaderVisitor` still needs of it: the companion maps and the
 /// tangents a normal map is read through, by the same rules over the same state sets, so both
 /// renderers find the same maps.
-class MapVisitor : public osg::NodeVisitor
-{
+class MapVisitor : public osg::NodeVisitor {
 public:
     /// @param rules held by reference, for the one traversal this is made for.
     MapVisitor(const AutoMapRules& rules, Resource::ImageManager& images);

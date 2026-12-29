@@ -36,13 +36,11 @@
 
 #include "actions.hpp"
 
-namespace MWInput
-{
+namespace MWInput {
 static const std::int32_t sFakeDeviceId = 1; // As we only support one controller at a time, use a fake deviceID so
                                              // we don't lose bindings when switching controllers
 
-namespace
-{
+namespace {
 void clearAllKeyBindings(ICS::InputControlSystem* inputBinder, ICS::Control* control) {
     // right now we don't really need multiple bindings for the same action, so remove all others first
     if (inputBinder->getKeyBinding(control, ICS::Control::INCREASE) != SDL_SCANCODE_UNKNOWN) {
@@ -73,15 +71,13 @@ void clearAllControllerBindings(ICS::InputControlSystem* inputBinder, ICS::Contr
 }
 } // namespace
 
-class InputControlSystem : public ICS::InputControlSystem
-{
+class InputControlSystem : public ICS::InputControlSystem {
 public:
     explicit InputControlSystem(const std::filesystem::path& bindingsFile)
         : ICS::InputControlSystem(Files::pathToUnicodeString(bindingsFile), true, nullptr, nullptr, A_Last) {}
 };
 
-class BindingsListener : public ICS::ChannelListener, public ICS::DetectingBindingListener
-{
+class BindingsListener : public ICS::ChannelListener, public ICS::DetectingBindingListener {
 public:
     BindingsListener(ICS::InputControlSystem* inputBinder, BindingsManager* bindingsManager)
         : mInputBinder(inputBinder)

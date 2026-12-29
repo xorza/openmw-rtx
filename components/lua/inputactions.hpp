@@ -13,17 +13,14 @@
 #include "asyncpackage.hpp"
 #include "scriptscontainer.hpp"
 
-namespace LuaUtil::InputAction
-{
-enum class Type
-{
+namespace LuaUtil::InputAction {
+enum class Type {
     Boolean,
     Number,
     Range,
 };
 
-struct Info
-{
+struct Info {
     std::string mKey;
     Type mType{};
     std::string mL10n;
@@ -33,8 +30,7 @@ struct Info
     bool mPersistent{};
 };
 
-class MultiTree
-{
+class MultiTree {
 public:
     using Node = std::size_t;
 
@@ -58,8 +54,7 @@ private:
     bool validateTree() const;
 };
 
-class Registry
-{
+class Registry {
 public:
     using ConstIterator = std::vector<Info>::const_iterator;
     void insert(const Info& info);
@@ -88,8 +83,7 @@ private:
     using Id = MultiTree::Node;
     Id safeIdByKey(std::string_view key);
 
-    struct Binding
-    {
+    struct Binding {
         LuaUtil::Callback mCallback;
         std::vector<Id> mDependencies;
     };
@@ -104,10 +98,8 @@ private:
 };
 } // namespace LuaUtil::InputAction
 
-namespace LuaUtil::InputTrigger
-{
-struct Info
-{
+namespace LuaUtil::InputTrigger {
+struct Info {
     std::string mKey;
     std::string mL10n;
     std::string mName;
@@ -115,8 +107,7 @@ struct Info
     bool mPersistent{};
 };
 
-class Registry
-{
+class Registry {
 public:
     std::optional<std::string> firstKey() const {
         return mIds.empty() ? std::nullopt : std::optional(mIds.begin()->first);

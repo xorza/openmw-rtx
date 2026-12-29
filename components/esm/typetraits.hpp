@@ -1,7 +1,6 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 template <class T>
 concept HasId = requires { T::mId; };
 

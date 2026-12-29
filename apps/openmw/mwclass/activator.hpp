@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Activator final : public MWWorld::RegisteredClass<Activator>
-{
+namespace MWClass {
+class Activator final : public MWWorld::RegisteredClass<Activator> {
     friend MWWorld::RegisteredClass<Activator>;
 
     Activator();

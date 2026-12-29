@@ -11,8 +11,7 @@
 #include <components/vfs/file.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 std::optional<Rtx::FileStamp> VfsStamps::stampOf(const VFS::Path::NormalizedView path) {
     const Result<VFS::FileStat, std::error_code> stat = mVfs.getStat(path);
     if (!stat.isOk()) {

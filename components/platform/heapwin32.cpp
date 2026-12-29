@@ -5,8 +5,7 @@
 
 #include <malloc.h>
 
-namespace Platform
-{
+namespace Platform {
 void trimHeap() {
     _heapmin();
 }

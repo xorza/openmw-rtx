@@ -9,8 +9,7 @@
 #include "collection.hpp"
 #include "info.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Dialogue;
 class ESMReader;
 
@@ -18,12 +17,10 @@ template <class T>
 class InfoOrder;
 } // namespace ESM
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 using InfosRecordPtrByTopic = std::unordered_map<ESM::RefId, std::vector<const Record<Info>*>>;
 
-struct OrderedInfo
-{
+struct OrderedInfo {
     ESM::RefId mId;
     ESM::RefId mNext;
     ESM::RefId mPrev;
@@ -37,8 +34,7 @@ struct OrderedInfo
 using InfoOrder = ESM::InfoOrder<OrderedInfo>;
 using InfoOrderByTopic = std::map<ESM::RefId, ESM::InfoOrder<OrderedInfo>>;
 
-class InfoCollection : public Collection<Info>
-{
+class InfoCollection : public Collection<Info> {
 private:
     void load(const Info& value, bool base);
 

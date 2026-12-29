@@ -10,8 +10,7 @@
 // includes this, so a dial and the size it is measured against stay one statement.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// A slot of the bindless texture array that is not one: every optional map (cloud deck, star
@@ -518,8 +517,7 @@ const uint UNIT_SET_MASK = 0x3u;
 /// Where a mesh's vertices and indices begin in the shared buffers.
 ///
 /// Indices are mesh-local, so a triangle's vertex is `mVertexOffset` plus what the index says.
-struct GpuMesh
-{
+struct GpuMesh {
     uint mVertexOffset;
     uint mIndexOffset;
 
@@ -572,8 +570,7 @@ const float TANGENT_STEP = 1.0f / float(TANGENT_STEPS);
 /// first as `packHalf2x16` lays them, and blue in the low half of the other. **Halves**: a third
 /// of the bytes every hit reads, and unlike normalized words they hold a content file's colour
 /// past one, to eleven bits. `Rtx::MeshTable` packs it (`Rtx::toHalf`).
-struct GpuVertexColour
-{
+struct GpuVertexColour {
     uint mRedGreen;
     uint mBlue;
 };
@@ -588,8 +585,7 @@ const uint MATERIAL_ROW_FIRST = 1u;
 /// One tile's side, in units: the grid whose corners a scene's spaces begin at (`Rtx::SceneOrigin`).
 const uint SCENE_TILE = 8192u;
 
-struct GpuInstance
-{
+struct GpuInstance {
     uint mMesh;
 
     /// A row of the material table — `MATERIAL_ROW_FIRST` says how a material's index maps to it.
@@ -636,8 +632,7 @@ const uint LIGHT_CLASS_SHIFT = 8u;
 /// everything a shader needs already derived: a `LIGH` record has a colour and a radius and no
 /// intensity, and `Rtx::makeLight` settles both on the way in. **The scene's own row, and the
 /// device's**: `Rtx::Light` is this struct, hashed whole by the digest and uploaded as it lies.
-struct GpuLight
-{
+struct GpuLight {
     vec3 mPosition;
 
     /// Radiant intensity, linear, colour folded in, scaled by the square of the recorded radius
@@ -739,8 +734,7 @@ const uint LAMP_CHANGES_MOST = 16u;
 /// Where a lamp stood or stands, relative to the eye of the frame told of it, as far as a lamp change
 /// needs it: how far it reaches, nought where there was no lamp, and its source's radius
 /// (`GpuLight::mSourceRadius`).
-struct GpuLampSphere
-{
+struct GpuLampSphere {
     vec3 mCentre;
     float mReach;
     float mSource;
@@ -748,8 +742,7 @@ struct GpuLampSphere
 
 /// One lamp that moved, came or went between the lights the bounce's history was written under and those
 /// the frame is traced under: where it stood, and where it stands.
-struct GpuLampChange
-{
+struct GpuLampChange {
     GpuLampSphere mFrom;
     GpuLampSphere mTo;
 };
@@ -791,8 +784,7 @@ RTX_SHADER float lampChangeShare(GpuLampChange change, vec3 at) {
 /// frame's block** (`VisibilityConstants::mLightGrid`): a set of its own would cost a descriptor,
 /// a buffer per frame in flight and a storage read at every lamp lookup. A position outside the
 /// grid reaches no lamp, so its cell is empty by construction rather than by clamping.
-struct GpuLightGrid
-{
+struct GpuLightGrid {
     vec3 mOrigin;
     float mInverseCell;
     uvec3 mSize;
@@ -805,8 +797,7 @@ struct GpuLightGrid
 /// those that take light away (`Rtx::LightGrid::getCells`). One 16-byte row, so both runs lie in
 /// one 32-byte sector. The table claims four-row alignment (`TABLE_ALIGN_ROWS`): sixteen, which
 /// lets one load take the row, traced no faster (`./omw bench`).
-struct GpuLightCell
-{
+struct GpuLightCell {
     uvec2 mCount;
     uvec2 mFirst;
 };
@@ -850,8 +841,7 @@ const uint LAMP_LIST_NONE = 0xFFFFFFFFu;
 /// **No size beside an address**: robust access bounds a descriptor read, a pointer has none, so what
 /// stops a read past a table is its count. It costs a load path, a few per cent of an interior's trace
 /// and nothing on exteriors, for the bindings and a class of mistake gone.
-struct GpuTables
-{
+struct GpuTables {
     /// The tables of block addresses a global vertex or index id is resolved through. The normals
     /// and tangents are this slot's table, which a deforming mesh's ids reach past
     /// `POSED_FIRST_BLOCK` (`GpuMesh::mNormalShift`).
@@ -951,8 +941,7 @@ const uint LAYER_PARALLAX = 0x02u;
 /// **The scene's own row, and the device's**: `Rtx::MaterialLayer` is this struct, carried whole
 /// from the land record through `Rtx::PreparedLayer` to the layer run and the bake, so they cannot
 /// disagree about where a texel lands. The texture slot and mask offset are written at adoption.
-struct GpuLayer
-{
+struct GpuLayer {
     /// The ground texture, which tiles many times across a chunk.
     uint mDiffuse;
 
@@ -999,8 +988,7 @@ struct GpuLayer
 ///
 /// **The scene's own row, and the device's**: `Rtx::Sprite` is this struct, uploaded as it lies.
 /// The two layer counts at the end are the device's alone, and the host leaves them at nought.
-struct GpuSprite
-{
+struct GpuSprite {
     vec3 mPosition;
 
     /// Half the sprite's width in world units, which is what `osgParticle` means by a size.
@@ -1068,8 +1056,7 @@ const uint SPRITE_TILE_UNBINNED = 0x80000000u;
 /// is the whole spatial structure because one rejection throws a small emitter away for almost
 /// every pixel. **The scene's own row, and the device's**: `Rtx::SpriteEmitter` is this struct,
 /// built by `Rtx::SceneDesc::addEmitter`; the run is read through `Rtx::spritesOf`.
-struct GpuEmitter
-{
+struct GpuEmitter {
     vec3 mCentre;
 
     /// Far enough from `mCentre` to contain every sprite in the run, rim included.
@@ -1110,8 +1097,7 @@ struct GpuEmitter
 /// What one trace makes of an emitter, once for every sprite of it: `spriteemitters.rgen` writes a
 /// row an emitter ahead of the trace, and both walks of `spritesAlong` read it where they meet
 /// the emitter's run, instead of working it out at every pixel the emitter covers.
-struct GpuEmitterFrame
-{
+struct GpuEmitterFrame {
     /// The fog's coverage band over the path from the eye to the emitter, taken at the path's
     /// mean-value point: every sprite of the emitter is within `GpuEmitter::mReach` of the same
     /// air, and the band costs a fetch of the fog's tile per scale (`FOG_SCALES`).
@@ -1141,8 +1127,7 @@ const uint PRESENCE_EVERYWHERE = 4u;
 /// Where one instance of those kinds can be met: a sphere about everything it places, in world
 /// space, and the `PRESENCE_` bits it carries. Written by a placement, one row an instance of
 /// either kind, and binned into the screen's tiles by `spriterects.comp` beside the sprites.
-struct GpuPresence
-{
+struct GpuPresence {
     vec3 mCentre;
     float mRadius;
     uint mKinds;
@@ -1152,8 +1137,7 @@ struct GpuPresence
     uint mClass;
 };
 
-struct GpuMaterial
-{
+struct GpuMaterial {
     uint mDiffuse;
 
     /// The alpha test's reference, which the sides in `mFlags` (`MATERIAL_ALPHA_PASSES_SHIFT`) pass
@@ -1233,8 +1217,7 @@ struct GpuMaterial
 /// **The maps a mod's surfaces bind beside the diffuse, a row of their own beside each `GpuMaterial`** at the
 /// same index: read only where a material says it wears them (`MATERIAL_MOD_MAPS`), so the material row every hit
 /// reads keeps its 112 bytes, and a scene with none of them reads what it read before.
-struct GpuMaterialMaps
-{
+struct GpuMaterialMaps {
     /// The bump map's matrix, its entries row by row: its red and green move the sheet's coordinates by
     /// `(dot(rg, xy), dot(rg, zw))`, as `objects.frag` multiplies them by `bumpMapMatrix`; and its luma, which
     /// dims the sheet by `clamp(b * x + y, 0, 1)`. First, so the vector stands on the row's sixteen.
@@ -1266,8 +1249,7 @@ struct GpuMaterialMaps
 /// **Each texture unit's transform, for the few materials whose maps past the diffuse read through one**
 /// (`Rtx::Material::mUnitTransforms`), named from the maps' row (`GpuMaterialMaps::mTransforms`): a row of its own
 /// for each, so the material row every hit reads keeps its 112 bytes and a scene with none holds none.
-struct GpuUnitTransforms
-{
+struct GpuUnitTransforms {
     vec4 mUnits[MATERIAL_UNITS];
 };
 

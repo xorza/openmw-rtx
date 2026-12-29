@@ -9,13 +9,11 @@
 #include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A stretch of a frame the device times (`GpuSpan`), one a pass. A name and not a number in
 /// the report, the capture's labels and the checkpoints a lost device leaves; a value here,
 /// so a reader that wants one zone asks for it by what it is.
-enum class FrameZone : std::uint8_t
-{
+enum class FrameZone : std::uint8_t {
     Blas,
 
     /// The bottom levels a hand-over copies (`CopyStructure`): made tight, or moved whole out of a

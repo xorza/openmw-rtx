@@ -15,21 +15,18 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct ThreadContent;
 class SceneDesc;
 
 /// What the sky is read off — `Models/skyclouds`, the atmosphere and the two star domes, and
 /// each weather's cloud sheet — named by the host, because this library holds no settings or
 /// fallback registry.
-struct SkySources
-{
+struct SkySources {
     /// The cap the cloud deck is painted on.
     VFS::Path::Normalized mClouds;
 

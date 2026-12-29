@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct GroundcoverCategory : WithIndex
-{
+namespace Settings {
+struct GroundcoverCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mEnabled{ mIndex, "Groundcover", "enabled" };

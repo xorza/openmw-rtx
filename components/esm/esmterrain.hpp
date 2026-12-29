@@ -9,13 +9,11 @@
 
 #include <components/esm4/loadland.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Land;
 struct LandRecordData;
 
-class LandData
-{
+class LandData {
 public:
     LandData();
     explicit LandData(const ESM::Land& land, std::int32_t loadFlags);

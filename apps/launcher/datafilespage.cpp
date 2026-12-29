@@ -37,8 +37,7 @@
 
 const char* Launcher::DataFilesPage::mDefaultContentListName = "Default";
 
-namespace
-{
+namespace {
 void contentSubdirs(const QString& path, QStringList& dirs) {
     static const QStringList fileFilter{
         "*.esm",
@@ -98,12 +97,9 @@ QList<QPair<std::int32_t, QListWidgetItem*>> sortedSelectedItems(QListWidget* li
 }
 } // namespace
 
-namespace Launcher
-{
-namespace
-{
-struct HandleNavMeshToolMessage
-{
+namespace Launcher {
+namespace {
+struct HandleNavMeshToolMessage {
     std::int32_t mCellsCount;
     std::int32_t mExpectedMaxProgress;
     std::int32_t mMaxProgress;

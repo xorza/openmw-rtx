@@ -27,10 +27,8 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A frame of a camera ten units off the origin under an empty sky, which a describe reads.
 FrameRequest skied() {
     static const SkyContent sky;

@@ -38,8 +38,7 @@
 #include "mapoverlay.hpp"
 #include "renderer.hpp"
 
-namespace
-{
+namespace {
 std::vector<char> writePng(const osg::Image& overlayImage) {
     std::ostringstream ostream;
     osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("png");
@@ -59,11 +58,9 @@ std::vector<char> writePng(const osg::Image& overlayImage) {
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 
-class CreateMapWorkItem : public SceneUtil::WorkItem
-{
+class CreateMapWorkItem : public SceneUtil::WorkItem {
 public:
     CreateMapWorkItem(
         std::int32_t width,
@@ -151,8 +148,7 @@ public:
     osg::ref_ptr<osg::Image> mAlphaImage;
 };
 
-struct GlobalMap::WritePng final : public SceneUtil::WorkItem
-{
+struct GlobalMap::WritePng final : public SceneUtil::WorkItem {
     osg::ref_ptr<const osg::Image> mOverlayImage;
     std::vector<char> mImageData;
 
@@ -264,10 +260,8 @@ void GlobalMap::write(ESM::GlobalMap& map) {
     map.mImageData = writePng(mOverlay->getImage());
 }
 
-namespace
-{
-struct Box
-{
+namespace {
+struct Box {
     std::int32_t mLeft, mTop, mRight, mBottom;
 
     Box(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom)

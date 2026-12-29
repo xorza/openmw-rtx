@@ -2,12 +2,10 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 /// @brief implementation of Security skill
-class Security
-{
+class Security {
 public:
     explicit Security(const MWWorld::Ptr& actor);
 

@@ -16,11 +16,9 @@
 
 #include "istreamptr.hpp"
 
-namespace Files
-{
+namespace Files {
 // Reads little-endian values from a binary file
-class BinaryStream
-{
+class BinaryStream {
 public:
     explicit BinaryStream(IStreamPtr&& stream)
         : mStream(std::move(stream)) {}

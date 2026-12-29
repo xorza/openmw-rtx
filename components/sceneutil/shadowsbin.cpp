@@ -13,8 +13,7 @@
 
 using namespace osgUtil;
 
-namespace
-{
+namespace {
 template <typename T>
 inline void accumulateState(T& currentValue, T newValue, bool& isOverride, std::uint32_t overrideFlags) {
     if (isOverride && !(overrideFlags & osg::StateAttribute::PROTECTED)) {
@@ -45,8 +44,7 @@ inline bool materialNeedShadows(SceneUtil::Material* m) {
 }
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 ShadowsBin::ShadowsBin(const CastingPrograms& castingPrograms) {
     mNoTestStateSet = new osg::StateSet;

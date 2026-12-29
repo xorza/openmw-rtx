@@ -7,14 +7,12 @@
 #include "output.hpp"
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 
 // Script parser, to be used in dialogue scripts and as part of FileParser
 
-class ScriptParser : public Parser
-{
+class ScriptParser : public Parser {
     Output mOutput;
     LineParser mLineParser;
     ControlParser mControlParser;

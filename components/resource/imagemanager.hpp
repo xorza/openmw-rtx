@@ -13,16 +13,13 @@
 #include "objectcache.hpp"
 #include "resourcemanager.hpp"
 
-namespace osgDB
-{
+namespace osgDB {
 class Options;
 }
 
-namespace Resource
-{
+namespace Resource {
 /// What a loaded model's textures hold of their files.
-enum class ModelImages
-{
+enum class ModelImages {
     /// The texels, which the rasterizer uploads from the graph.
     Texels,
 
@@ -33,8 +30,7 @@ enum class ModelImages
 
 /// @brief Handles loading/caching of Images.
 /// @note May be used from any thread.
-class ImageManager : public BudgetedResourceManager<osg::ref_ptr<osg::Image>>
-{
+class ImageManager : public BudgetedResourceManager<osg::ref_ptr<osg::Image>> {
 public:
     ImageManager(const ImageManager&) = delete;
     void operator=(const ImageManager&) = delete;

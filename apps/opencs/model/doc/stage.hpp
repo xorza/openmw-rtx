@@ -2,12 +2,10 @@
 
 #include <cstdint>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 
-class Stage
-{
+class Stage {
 public:
     virtual ~Stage() = default;
 

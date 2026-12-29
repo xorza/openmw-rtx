@@ -11,12 +11,10 @@ class QString;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class Table;
 
-class ColumnSelectorDialog : public QDialog
-{
+class ColumnSelectorDialog : public QDialog {
     Table& mTable;
     QTreeWidget* mColumns;
     QCheckBox* mSelectAllCheckBox = nullptr;

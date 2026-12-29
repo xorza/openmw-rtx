@@ -4,16 +4,13 @@
 #include <string>
 #include <vector>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
-struct AnimationState
-{
-    struct ScriptedAnimation
-    {
+struct AnimationState {
+    struct ScriptedAnimation {
         ScriptedAnimation() = default;
 
         std::string mGroup;

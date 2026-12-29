@@ -12,14 +12,12 @@
 #include <components/rtx/mirror/reading/flipbook.hpp>
 #include <components/rtx/mirror/reading/materialreading.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The materials a model wears, read on a thread that is not the frame's with none of its meshes**: one reading
 /// a chain of state sets, however many drawables stand under it, with what the frame keys it on
 /// (`TemplateWalk::readMaterials`). What stands a model's textures ahead of the cell that wears it
 /// (`MaterialsAhead`). The readings point into the template's own state sets, which this holds.
-struct ModelMaterials
-{
+struct ModelMaterials {
     osg::ref_ptr<const osg::Node> mTemplate;
 
     std::vector<MaterialReading> mReadings;

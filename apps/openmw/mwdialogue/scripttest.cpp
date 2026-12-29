@@ -21,8 +21,7 @@
 
 #include "filter.hpp"
 
-namespace
-{
+namespace {
 
 bool test(
     const MWWorld::Ptr& actor,
@@ -78,11 +77,9 @@ bool superficiallyMatches(const MWWorld::Ptr& ptr, const ESM::DialInfo& info) {
 
 } // namespace
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 
-namespace ScriptTest
-{
+namespace ScriptTest {
 
 std::pair<std::int32_t, std::int32_t> compileAll(const Compiler::Extensions* extensions, std::int32_t warningsMode) {
     std::int32_t compiled = 0, total = 0;

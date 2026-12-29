@@ -7,14 +7,12 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// AMD's breadcrumbs, `VK_AMD_buffer_marker`, where the driver has no NVIDIA checkpoints: as
 /// each zone opens, its number (`MarkerRing::mark`) is written at the top of the pipe, which the queue passes as it
 /// reaches the zone, and at the bottom, which it passes once everything before the zone is done
 /// — the two stages AMD's breadcrumbs read. After a loss the two words say how far the queue got.
-class BufferMarkers
-{
+class BufferMarkers {
 public:
     /// @param write the device's `vkCmdWriteBufferMarkerAMD`.
     /// @param uncached whether `VK_AMD_device_coherent_memory` was enabled, and so the words go
@@ -25,8 +23,7 @@ public:
     void mark(VkCommandBuffer commands, std::uint32_t marker);
 
     /// The numbers the two words hold, the top of the pipe's and the bottom's: nought where nothing wrote one.
-    struct Passed
-    {
+    struct Passed {
         std::uint32_t mTop = 0;
         std::uint32_t mBottom = 0;
     };

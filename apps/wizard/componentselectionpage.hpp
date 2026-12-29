@@ -4,12 +4,10 @@
 
 #include "ui_componentselectionpage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class ComponentSelectionPage : public QWizardPage, private Ui::ComponentSelectionPage
-{
+class ComponentSelectionPage : public QWizardPage, private Ui::ComponentSelectionPage {
     Q_OBJECT
 public:
     explicit ComponentSelectionPage(QWidget* parent);

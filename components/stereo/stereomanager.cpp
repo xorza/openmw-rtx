@@ -17,13 +17,10 @@
 #include "frustum.hpp"
 #include "multiview.hpp"
 
-namespace Stereo
-{
-namespace
-{
+namespace Stereo {
+namespace {
 // Update stereo view/projection during update
-class StereoUpdateCallback final : public osg::Callback
-{
+class StereoUpdateCallback final : public osg::Callback {
 public:
     explicit StereoUpdateCallback(Manager* stereoView)
         : mStereoView(stereoView) {}
@@ -38,8 +35,7 @@ public:
 };
 
 // Update states during cull
-class BruteForceStereoStatesetUpdateCallback final : public SceneUtil::StateSetUpdater
-{
+class BruteForceStereoStatesetUpdateCallback final : public SceneUtil::StateSetUpdater {
 public:
     explicit BruteForceStereoStatesetUpdateCallback(Manager* manager)
         : mManager(manager) {}
@@ -71,8 +67,7 @@ private:
 } // namespace
 
 // Update states during cull
-class MultiviewStereoStatesetUpdateCallback : public SceneUtil::StateSetUpdater
-{
+class MultiviewStereoStatesetUpdateCallback : public SceneUtil::StateSetUpdater {
 public:
     explicit MultiviewStereoStatesetUpdateCallback(Manager* manager)
         : mManager(manager) {}
@@ -90,8 +85,7 @@ private:
     Manager* mManager;
 };
 
-namespace
-{
+namespace {
 bool sStereoEnabled = false;
 
 Manager* sInstance = nullptr;
@@ -187,8 +181,7 @@ void Manager::setupBruteForceTechnique() {
 
     mMainCamera->addCullCallback(new BruteForceStereoStatesetUpdateCallback(this));
 
-    struct ComputeStereoMatricesCallback : public osgUtil::SceneView::ComputeStereoMatricesCallback
-    {
+    struct ComputeStereoMatricesCallback : public osgUtil::SceneView::ComputeStereoMatricesCallback {
         explicit ComputeStereoMatricesCallback(Manager* sv)
             : mManager(sv) {}
 

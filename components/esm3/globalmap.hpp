@@ -6,21 +6,18 @@
 
 #include <components/esm/defs.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
 ///< \brief An image containing the explored areas on the global map.
-struct GlobalMap
-{
+struct GlobalMap {
     constexpr static RecNameInts sRecordId = REC_GMAP;
 
     // The minimum and maximum cell coordinates
-    struct Bounds
-    {
+    struct Bounds {
         std::int32_t mMinX, mMaxX, mMinY, mMaxY;
     };
 

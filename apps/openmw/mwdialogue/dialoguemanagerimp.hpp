@@ -18,17 +18,13 @@
 
 #include "keywordsearch.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Dialogue;
 }
 
-namespace MWDialogue
-{
-class DialogueManager : public MWBase::DialogueManager
-{
-    struct ActorKnownTopicInfo
-    {
+namespace MWDialogue {
+class DialogueManager : public MWBase::DialogueManager {
+    struct ActorKnownTopicInfo {
         std::int32_t mFlags;
         const ESM::DialInfo* mInfo;
     };

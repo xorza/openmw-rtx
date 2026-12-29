@@ -5,26 +5,21 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Resources;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Sound;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that sound records are internally consistent
-class SoundCheckStage : public CSMDoc::Stage
-{
+class SoundCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Sound>& mSounds;
     const CSMWorld::Resources& mSoundFiles;
     bool mIgnoreBaseRecords;

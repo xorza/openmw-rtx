@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace Interpreter
-{
+namespace Interpreter {
 using Type_Code = std::uint32_t;
 
 using Type_Short = std::int16_t;
@@ -13,8 +12,7 @@ using Type_Integer = std::int32_t;
 
 using Type_Float = float;
 
-union Data
-{
+union Data {
     Type_Integer mInteger;
     Type_Float mFloat;
 };

@@ -4,11 +4,9 @@
 #include <optional>
 #include <string>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One clock over every reading that read it: its range, and the sum and count its mean is.
-struct ClockRange
-{
+struct ClockRange {
     std::uint32_t mLowestMhz = 0;
     std::uint32_t mHighestMhz = 0;
     std::uint64_t mSumMhz = 0;
@@ -34,8 +32,7 @@ struct ClockRange
 ///
 /// What an instrument cannot read is unknown and not nought: AMD's sysfs states no reasons a card is held
 /// back and a missing hwmon file no temperature, and nought would claim an unthrottled card at freezing point.
-struct GpuClock
-{
+struct GpuClock {
     /// The graphics clock, and the memory's, each kept the same way: the mean is what a frame
     /// time is read against, and a low that one reading of a hundred saw is noise. The memory's
     /// count is its own, because an instrument can read the one and not the other.

@@ -16,10 +16,8 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class Console : public WindowBase, private Compiler::ErrorHandler, public ReferenceInterface
-{
+namespace MWGui {
+class Console : public WindowBase, private Compiler::ErrorHandler, public ReferenceInterface {
 public:
     /// Set the implicit object for script execution
     void setSelectedObject(const MWWorld::Ptr& object);

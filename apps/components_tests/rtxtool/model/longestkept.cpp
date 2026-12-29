@@ -4,12 +4,9 @@
 
 #include <apps/rtxtool/model/longestkept.hpp>
 
-namespace RtxTool
-{
-namespace
-{
-struct Timed
-{
+namespace RtxTool {
+namespace {
+struct Timed {
     double mMs = 0.0;
     char mName = '-';
 

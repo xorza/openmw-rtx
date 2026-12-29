@@ -43,8 +43,7 @@
 #include "rotatecontroller.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 VFS::Path::Normalized getVampireHead(ESM::RefId race, bool female) {
     static std::map<std::pair<ESM::RefId, bool>, const ESM::BodyPart*> sVampireMapping;
 
@@ -87,10 +86,8 @@ VFS::Path::Normalized getVampireHead(ESM::RefId race, bool female) {
 }
 } // namespace
 
-namespace MWRender
-{
-class HeadAnimationTime : public SceneUtil::ControllerSource
-{
+namespace MWRender {
+class HeadAnimationTime : public SceneUtil::ControllerSource {
 private:
     MWWorld::Ptr mReference;
     float mTalkStart = 0;
@@ -222,8 +219,7 @@ NpcAnimation::NpcType NpcAnimation::getNpcType(const MWWorld::Ptr& ptr) {
     return curType;
 }
 
-namespace
-{
+namespace {
 NpcAnimation::PartBoneMap createPartListMap() {
     return { { ESM::PRT_Head, "Head" },
         { ESM::PRT_Hair, "Head" }, // note it uses "Head" as attach bone, but "Hair" as filter
@@ -299,14 +295,12 @@ void NpcAnimation::setViewMode(NpcAnimation::ViewMode viewMode) {
     }
 }
 
-namespace
-{
+namespace {
 /// @brief A RenderBin callback to clear the depth buffer before rendering.
 /// Switches depth attachments to a proxy renderbuffer, reattaches original depth then redraws first person
 /// root. This gives a complete depth buffer which can be used for postprocessing, buffer resolves as if depth
 /// was never cleared.
-class DepthClearCallback : public osgUtil::RenderBin::DrawCallback
-{
+class DepthClearCallback : public osgUtil::RenderBin::DrawCallback {
 public:
     DepthClearCallback() {
         mDepth = new SceneUtil::AutoDepth;
@@ -356,8 +350,7 @@ public:
 
 /// Overrides Field of View to given value for rendering the subgraph.
 /// Must be added as cull callback.
-class OverrideFieldOfViewCallback : public osg::NodeCallback
-{
+class OverrideFieldOfViewCallback : public osg::NodeCallback {
 public:
     OverrideFieldOfViewCallback(float fov, RenderingManager* renderingManager)
         : mFov(fov)
@@ -567,8 +560,7 @@ void NpcAnimation::updateParts() {
         return;
     }
 
-    static const struct
-    {
+    static const struct {
         std::int32_t mSlot;
         std::int32_t mBasePriority;
     } slotlist[] = { // FIXME: Priority is based on the number of reserved slots. There should be a better way.
@@ -1128,8 +1120,7 @@ void NpcAnimation::updatePtr(const MWWorld::Ptr& updated) {
 // Remember body parts so we only have to search through the store once for each race/gender/viewmode combination
 using RaceMapping = std::map<std::pair<ESM::RefId, std::int32_t>, std::vector<const ESM::BodyPart*>>;
 
-namespace
-{
+namespace {
 RaceMapping sRaceMapping;
 }
 

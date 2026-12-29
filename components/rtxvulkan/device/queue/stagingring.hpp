@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 
 /// How much staging a batch takes at a time, sized so a town's tens of megabytes of textures
 /// cost a few blocks rather than hundreds of buffers. An upload larger than a block is given a
@@ -42,8 +41,7 @@ inline constexpr VkDeviceSize sStagingAlignment = 16;
 /// submit that last read them as the pool's command buffers are, so an arrival costs no staging
 /// buffer of its own. The ring settles at the busiest stretch so far, shrunk only by `trim` and
 /// `shed`. A block is named by its place in the ring, which never moves.
-class StagingRing
-{
+class StagingRing {
 public:
     /// A block of at least `bytes` that nothing on the queue reads, made on `device` where none
     /// is free. Taken until `give`.

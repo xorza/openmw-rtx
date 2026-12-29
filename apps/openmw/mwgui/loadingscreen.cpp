@@ -38,8 +38,7 @@
 #include "backgroundimage.hpp"
 #include "mode.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 LoadingScreen::LoadingScreen(Resource::ResourceSystem* resourceSystem, MWRender::Renderer& renderer)
     : WindowBase("openmw_loading_screen.layout")

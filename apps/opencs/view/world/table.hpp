@@ -20,40 +20,33 @@ class QModelIndex;
 class QMouseEvent;
 class QObject;
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableProxyModel;
 class IdTableBase;
 class CommandDispatcher;
 } // namespace CSMWorld
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CommandDelegate;
 class TableEditIdAction;
 
 ///< Table widget
-class Table : public DragRecordTable
-{
+class Table : public DragRecordTable {
     Q_OBJECT
 
-    enum DoubleClickAction
-    {
+    enum DoubleClickAction {
         Action_None,
         Action_InPlaceEdit,
         Action_EditRecord,

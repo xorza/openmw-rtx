@@ -8,8 +8,7 @@
 
 #include <components/misc/strings/lower.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 std::int32_t translateDynamicIndex(std::int32_t mwIndex) {
     if (mwIndex == 1) {

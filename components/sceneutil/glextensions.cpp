@@ -2,14 +2,11 @@
 
 #include <osg/GraphicsContext>
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 std::set<osg::observer_ptr<osg::GLExtensions>> sGLExtensions;
 
-class GLExtensionsObserver : public osg::Observer
-{
+class GLExtensionsObserver : public osg::Observer {
 public:
     static GLExtensionsObserver sInstance;
 

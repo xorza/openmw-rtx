@@ -12,10 +12,8 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 NodeKind classify(const osg::Object& object) {
     if (dynamic_cast<const SceneUtil::Skeleton*>(&object) != nullptr) {
         return NodeKind::Skeleton;

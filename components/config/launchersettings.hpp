@@ -12,12 +12,10 @@
 
 class QTextStream;
 
-namespace Config
-{
+namespace Config {
 class GameSettings;
 
-class LauncherSettings
-{
+class LauncherSettings {
 public:
     static constexpr char sLauncherConfigFileName[] = "launcher.cfg";
     static constexpr char sLauncherConfigBackupFileName[] = "launcher-wd.dat";
@@ -25,45 +23,39 @@ public:
     /// Keys of a section this version does not use, in file order, written back as read
     using UnknownKeys = QList<QPair<QString, QString>>;
 
-    struct Settings
-    {
+    struct Settings {
         QString mLanguage;
         bool mWatchdog = false;
         UnknownKeys mUnknown;
     };
 
-    struct MainWindow
-    {
+    struct MainWindow {
         std::int32_t mWidth = 0;
         std::int32_t mHeight = 0;
         std::int32_t mPosX = 0;
         std::int32_t mPosY = 0;
     };
 
-    struct General
-    {
+    struct General {
         bool mFirstRun = true;
         MainWindow mMainWindow;
         UnknownKeys mUnknown;
     };
 
-    struct Profile
-    {
+    struct Profile {
         QStringList mArchives;
         QStringList mData;
         QStringList mContent;
         QStringList mUserFilesInOrder;
     };
 
-    struct Profiles
-    {
+    struct Profiles {
         QString mCurrentProfile;
         std::map<QString, Profile> mValues;
         UnknownKeys mUnknown;
     };
 
-    struct Importer
-    {
+    struct Importer {
         bool mImportContentSetup = true;
         bool mImportFontSetup = true;
         UnknownKeys mUnknown;

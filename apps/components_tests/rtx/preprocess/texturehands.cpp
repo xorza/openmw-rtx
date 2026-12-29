@@ -39,10 +39,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A request for `file` read as colour, from level `first` to its last, under `ticket`.
 FeedRequest requestOf(
     const osg::ref_ptr<const osg::Image>& file,
@@ -58,8 +56,7 @@ FeedRequest requestOf(
 }
 
 /// A file a test puts other bytes in after its header was made, as a player replaces one while the game runs.
-class ReplacedFile final : public VFS::File
-{
+class ReplacedFile final : public VFS::File {
 public:
     explicit ReplacedFile(std::string content)
         : mContent(std::move(content)) {}
@@ -86,8 +83,7 @@ osg::ref_ptr<osg::Image> standingChain(const std::string& name, const std::uint3
 }
 
 /// Says which thread destroyed it: what a file's image carries to tell where its last hold went.
-class DestroyedOn final : public osg::Referenced
-{
+class DestroyedOn final : public osg::Referenced {
 public:
     explicit DestroyedOn(std::thread::id& into)
         : mInto(into) {}
@@ -186,8 +182,7 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
 
     // A frame at a time: every texel asked made, what came taken and let go, and what waits asked while it
     // fits.
-    struct Waiting
-    {
+    struct Waiting {
         osg::ref_ptr<const osg::Image> mFile;
         std::uint32_t mTicket;
     };

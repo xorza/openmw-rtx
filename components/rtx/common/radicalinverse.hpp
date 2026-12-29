@@ -3,8 +3,7 @@
 #include <cassert>
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The `index`th term of the radical inverse in `base`: write the index in that base and reflect its
 /// digits about the point. In base two it is Van der Corput's sequence.
 ///

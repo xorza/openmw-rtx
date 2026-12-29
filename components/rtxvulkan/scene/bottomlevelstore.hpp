@@ -22,8 +22,7 @@
 
 #include "structurebuild.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 class ContentArena;
 class Device;
@@ -35,8 +34,7 @@ class SceneDesc;
 /// was asked something every frame never drained, and grew by every structure built, with a
 /// reallocation on whichever frame crossed its capacity.
 template <std::copyable T>
-class Backlog
-{
+class Backlog {
 public:
     std::size_t size() const { return mItems.size() - mRead; }
 
@@ -76,8 +74,7 @@ inline constexpr VkDeviceSize sStructureBuildRoom = 64 * 1024 * 1024;
 /// copy would come to, which residency is told as an event (`TightSize`), and the copy residency then asks for is
 /// made into the slot it names. What stands where, and when, is residency's; this records the commands and keeps
 /// the handles. A structure built to be refitted keeps its slack, so it is built where it stays.
-class BottomLevelStore
-{
+class BottomLevelStore {
 public:
     /// What a structure of `shape` takes as built, the driver's answer for its counts, at the offset alignment
     /// a structure's range starts at (`ResidencyDevice::priceStructure`).
@@ -88,8 +85,7 @@ public:
     explicit BottomLevelStore(const Device& device, VkDeviceSize buildRoom = sStructureBuildRoom);
 
     /// What `execute` records into and reads from.
-    struct Executing
-    {
+    struct Executing {
         Batch& mBatch;
         const ContentArena& mArena;
 
@@ -185,8 +181,7 @@ private:
     /// Where a structure stands in its compaction: built to be refitted, slack and all; built loose and not yet
     /// asked about; its question in a batch the queue may not have reached; answered, residency told; copied
     /// tight.
-    enum class Compaction : std::uint8_t
-    {
+    enum class Compaction : std::uint8_t {
         Kept,
         Loose,
         Asked,
@@ -196,16 +191,14 @@ private:
 
     /// One question recorded, in the order they were, so the ones ready to read are a prefix.
     /// `mAt` is the timeline value the batch it was recorded into rides.
-    struct Ask
-    {
+    struct Ask {
         MeshIndex mSlot = sNoRow;
         std::uint64_t mAt = 0;
     };
 
     /// One mesh slot: its structure in the slot residency named, and what the refit and the compaction know about
     /// it. One row and not six lists, so a slot cannot be half updated.
-    struct Row
-    {
+    struct Row {
         AccelerationStructure mStructure;
 
         /// The slot it stands in and the tenant it was built for, which an operation names.
@@ -274,8 +267,7 @@ private:
 
     /// One build of a hand-over: how big its structure comes out, how much scratch its build works in, and where
     /// in its run's scratch that lands. Filled in passes over the list and read in the last, so they are one row.
-    struct BuildRow
-    {
+    struct BuildRow {
         VkDeviceSize mSize = 0;
         VkDeviceSize mScratch = 0;
         VkDeviceSize mScratchOffset = 0;

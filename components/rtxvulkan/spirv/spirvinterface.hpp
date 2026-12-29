@@ -5,12 +5,10 @@
 #include <span>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a module's resource is, as SPIR-V spells it: the half of a descriptor's type the shader
 /// states. A layout states the other half, so the two can be held to each other.
-enum class DescriptorKind : std::uint8_t
-{
+enum class DescriptorKind : std::uint8_t {
     /// A sampler on its own, which no image comes with.
     BareSampler,
     SampledImage,
@@ -25,8 +23,7 @@ enum class DescriptorKind : std::uint8_t
 
 /// One resource a module binds: its set, its binding, what it is, and how many — the length of
 /// an array of them, one for a single one, and nought for an array of no stated length.
-struct ModuleBinding
-{
+struct ModuleBinding {
     std::uint32_t mSet = 0;
     std::uint32_t mBinding = 0;
     DescriptorKind mKind = DescriptorKind::BareSampler;
@@ -37,15 +34,13 @@ struct ModuleBinding
 
 /// What a specialization constant takes: a `bool`, which a word of nought or one specializes,
 /// or a 32-bit number, which any word does.
-enum class SpecKind : std::uint8_t
-{
+enum class SpecKind : std::uint8_t {
     Bool,
     Word,
 };
 
 /// One specialization constant a module declares: the id its `constant_id` names, and its kind.
-struct ModuleSpecConstant
-{
+struct ModuleSpecConstant {
     std::uint32_t mId = 0;
     SpecKind mKind = SpecKind::Word;
 
@@ -53,8 +48,7 @@ struct ModuleSpecConstant
 };
 
 /// One input a stage reads at a location, and how many 32-bit components it reads there.
-struct ModuleInput
-{
+struct ModuleInput {
     std::uint32_t mLocation = 0;
     std::uint32_t mComponents = 0;
 
@@ -63,8 +57,7 @@ struct ModuleInput
 
 /// What a module states of how it is fed, read off the module the build wrote: the GLSL's own
 /// statement of each, which the C++ that feeds it is held to.
-struct ModuleInterface
-{
+struct ModuleInterface {
     /// Every resource with a set and a binding. A push block, which binds nothing, is not one.
     std::vector<ModuleBinding> mBindings;
 

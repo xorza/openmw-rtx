@@ -9,8 +9,7 @@
 
 #include <components/fallback/validate.hpp>
 
-namespace
-{
+namespace {
 Fallback::FallbackMap parse(const std::vector<std::string>& tokens) {
     boost::any parsed;
     Fallback::validate(parsed, tokens, nullptr, 0);

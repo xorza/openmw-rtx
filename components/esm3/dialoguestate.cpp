@@ -5,8 +5,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void DialogueState::load(ESMReader& esm) {
     while (esm.isNextSub("TOPI")) {

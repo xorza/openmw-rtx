@@ -15,14 +15,12 @@
 #include <components/platform/thread.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One task on a thread of its own: started once, counted as it goes, its end and what it threw
 /// waited for from any thread, and asked to stop when this goes — the work hears it through the
 /// token it is handed, and should give up at the next step rather than finish. Declare it last
 /// in whatever owns it, so it is joined before the members its work reads go.
-class Job
-{
+class Job {
 public:
     Job() = default;
 

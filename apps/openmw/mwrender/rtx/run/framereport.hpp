@@ -21,16 +21,14 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// What a frame's walk found, and what a second walk over the same graph added where a run
 /// asked for one.
 ///
 /// **The second half is optional, because a walk that did not happen has no count.** Two
 /// members with the second default-constructed read as a walk that resolved nothing, which is
 /// the answer a check for "the second walk adds nothing" cannot tell from a pass.
-struct WalkReport
-{
+struct WalkReport {
     Rtx::ExtractionStats mFound;
     std::optional<Rtx::ExtractionStats> mAgain;
 
@@ -46,8 +44,7 @@ struct WalkReport
 
 /// What one traced frame came to, handed to whoever measures it: what it spent, what the device
 /// answered for the frame behind, what put the picture back together, and what the walk found.
-struct FrameReport
-{
+struct FrameReport {
     /// What this fork owns of the frame, by phase. `Rtx::Timing` says which figure is a share
     /// of which. `Timing::Frame` is the whole frame, measured from one trace to the next:
     /// everything the game does between them, which is the number a player feels and the one

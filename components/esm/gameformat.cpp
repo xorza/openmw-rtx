@@ -9,10 +9,8 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 constexpr std::pair<std::string_view, GameFormat> gameFormatNames[] = {
     { "TES3", GameFormat::TES3 },
     { "TES4", GameFormat::TES4 },

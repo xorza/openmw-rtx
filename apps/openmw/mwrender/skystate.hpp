@@ -8,14 +8,12 @@
 
 #include "skyutil.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 /// What the weather manager settled about the sky, in the world's own numbers, undecoded.
 /// `MWWorld::WeatherManager` owns one and writes it where it decides each part; both renderers reach it
 /// through `MWBase::World::getSkyState`. What the game itself decides (the toggles, the water, the sun
 /// light) is `WorldState`'s.
-struct SkyState
-{
+struct SkyState {
     /// The weather the world settled on, whole, as `WeatherManager::calculateWeatherResult`
     /// returned it, its names standing on `mNames` (`keepNames`).
     WeatherResult mWeather;
@@ -25,8 +23,7 @@ struct SkyState
     /// worker runs, and a global script that sets a record's path frees the string a view stood on. The
     /// record `mWeather.mWeather` names is the weather manager's copy for the same reason
     /// (`WeatherManager::mShownWeather`).
-    struct Names
-    {
+    struct Names {
         VFS::Path::Normalized mCloudTexture;
         VFS::Path::Normalized mNextCloudTexture;
     };

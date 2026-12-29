@@ -36,13 +36,11 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct AIPackage
-{
+struct AIPackage {
 #pragma pack(push, 1)
 
     struct PKDT // data
@@ -77,8 +75,7 @@ struct AIPackage
 
     // NOTE: param1/param2 can be FormId or number, but assume FormId so that adjustFormId
     // can be called
-    struct CTDA
-    {
+    struct CTDA {
         std::uint8_t condition;
         std::uint8_t unknown1; // probably padding
         std::uint8_t unknown2; // probably padding

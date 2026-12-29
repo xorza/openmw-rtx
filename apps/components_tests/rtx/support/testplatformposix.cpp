@@ -6,8 +6,7 @@
 
 #include <sys/prctl.h>
 
-namespace Rtx::Testing::TestPlatform
-{
+namespace Rtx::Testing::TestPlatform {
 void* allocateAligned(const std::size_t size, const std::size_t alignment) noexcept {
     // `aligned_alloc` is specified only for a size that is a multiple of the alignment, so the
     // request is rounded up to one, which a size within an alignment of the largest wraps.

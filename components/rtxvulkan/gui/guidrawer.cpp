@@ -17,8 +17,7 @@
 #include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 GuiDrawer::GuiDrawer(const Device& device)
     : mDevice(device)
     , mTextures(device)

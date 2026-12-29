@@ -4,15 +4,13 @@
 
 #include <MyGUI_OverlappedLayer.h>
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 ///@brief A Layer that lays out and renders widgets in screen-relative coordinates. The "Size" property determines
 /// the size of the virtual screen,
 /// which is then upscaled to the real screen size during rendering. The aspect ratio is kept intact, adding blanks
 /// to the sides when necessary.
-class ScalingLayer final : public MyGUI::OverlappedLayer
-{
+class ScalingLayer final : public MyGUI::OverlappedLayer {
 public:
     MYGUI_RTTI_DERIVED(ScalingLayer)
 

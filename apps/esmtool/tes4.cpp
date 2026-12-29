@@ -106,12 +106,9 @@
 #include "arguments.hpp"
 #include "labels.hpp"
 
-namespace EsmTool
-{
-namespace
-{
-struct Params
-{
+namespace EsmTool {
+namespace {
+struct Params {
     const bool mQuiet;
 
     explicit Params(const Arguments& info)
@@ -148,8 +145,7 @@ std::string toString(ESM4::GroupType type) {
 }
 
 template <class T>
-struct WriteArray
-{
+struct WriteArray {
     std::string_view mPrefix;
     const T& mValue;
 
@@ -159,8 +155,7 @@ struct WriteArray
 };
 
 template <class T>
-struct WriteData
-{
+struct WriteData {
     const T& mValue;
 
     explicit WriteData(const T& value)
@@ -189,8 +184,7 @@ std::ostream& operator<<(std::ostream& stream, const WriteData<ESM4::GameSetting
     return stream;
 }
 
-struct WriteCellFlags
-{
+struct WriteCellFlags {
     std::uint16_t mValue;
 };
 

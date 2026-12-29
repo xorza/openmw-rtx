@@ -14,11 +14,9 @@
 #include <components/esm3/readerscache.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 /// Two cells and the actors that stand in them: references of one record, each a handle with its cell.
-struct Shore
-{
+struct Shore {
     Shore() {
         MWClass::Npc::registerSelf();
         mNpc.blank();

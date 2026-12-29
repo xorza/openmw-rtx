@@ -9,10 +9,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct FogCategory : WithIndex
-{
+namespace Settings {
+struct FogCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mUseDistantFog{ mIndex, "Fog", "use distant fog" };

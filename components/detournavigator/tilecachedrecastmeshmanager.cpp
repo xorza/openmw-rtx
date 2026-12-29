@@ -19,17 +19,14 @@
 #include "stats.hpp"
 #include "updateguard.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 const TilesPositionsRange infiniteRange{
     .mBegin = TilePosition(std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::min()),
     .mEnd = TilePosition(std::numeric_limits<std::int32_t>::max(), std::numeric_limits<std::int32_t>::max()),
 };
 
-struct AddHeightfield
-{
+struct AddHeightfield {
     osg::Vec2i mCellPosition;
     std::int32_t mCellSize;
     RecastMeshBuilder& mBuilder;
@@ -58,8 +55,7 @@ TilePosition makeTilePosition(const boost::geometry::model::point<std::int32_t, 
 }
 
 template <class Mutex>
-class MaybeLockGuard
-{
+class MaybeLockGuard {
 public:
     explicit MaybeLockGuard(Mutex& mutex, const UpdateGuard* guard)
         : mImpl(guard == nullptr ? std::optional<std::unique_lock<Mutex>>(mutex) : std::nullopt) {}

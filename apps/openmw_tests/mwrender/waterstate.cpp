@@ -2,12 +2,9 @@
 
 #include <apps/openmw/mwrender/sceneframe.hpp>
 
-namespace MWRender
-{
-namespace
-{
-struct WaterCase
-{
+namespace MWRender {
+namespace {
+struct WaterCase {
     float mZ;
     float mHeight;
     bool mEnabled;

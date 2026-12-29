@@ -9,8 +9,7 @@
 // about the level it writes. `Rtx::NormalSpreadPass` says what the spread is and why.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `normalspread.comp` binds what it reads and writes in set 0, and how many there are.
@@ -23,8 +22,7 @@ const uint NORMALSPREAD_BINDINGS = 3;
 const uint NORMAL_SPREAD_WORKGROUP = 16u;
 
 /// One level of the spread, which is one dispatch.
-struct NormalSpreadConstants
-{
+struct NormalSpreadConstants {
     /// Which of the normal map's levels the spread is written for, from one: the first averages
     /// the map's own texels, and every other the means of the one before.
     uint mLevel;
@@ -52,8 +50,7 @@ static_assert(sizeof(NormalSpreadConstants) == 28, "NormalSpreadConstants must b
 #define NORMAL_SPREAD_FORMAT STORAGE_R8
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The bytes of one texel of the means the chain is built through, a level at a time, with the

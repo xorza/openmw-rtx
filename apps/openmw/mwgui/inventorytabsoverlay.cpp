@@ -11,8 +11,7 @@
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 InventoryTabsOverlay::InventoryTabsOverlay()
     : WindowBase("openmw_inventory_tabs.layout") {
     MyGUI::Button* tab = nullptr;

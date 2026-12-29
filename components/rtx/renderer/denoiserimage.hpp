@@ -8,8 +8,7 @@
 
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What the denoiser leaves of a frame, each stage's answer as the frame ends: what a run's
 /// digest takes of it beside the trace's channels (`FrameDigest::mDenoiser`), so a comparison
 /// that finds the composed frame moved names the first stage that moved under it. **In the
@@ -17,8 +16,7 @@ namespace Rtx
 /// wavelet's levels by the image each ends in: its history the first, the narrow image the
 /// second — the fourth too, where the composite and not the level composes the frame — and
 /// the blend the third.
-enum class DenoiserImage : std::uint8_t
-{
+enum class DenoiserImage : std::uint8_t {
     AccumulateMoments,
     PaneMean,
     SpecularMean,

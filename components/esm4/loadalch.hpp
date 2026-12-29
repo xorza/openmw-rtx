@@ -38,22 +38,18 @@
 
 #include "effect.hpp" // FormId, ScriptEffect
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Potion
-{
+struct Potion {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         float weight;
     };
 
-    struct EnchantedItem
-    {
+    struct EnchantedItem {
         std::int32_t value;
         std::uint32_t flags;
         ESM::FormId32 withdrawl;

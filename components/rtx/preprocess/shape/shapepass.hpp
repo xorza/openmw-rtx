@@ -19,17 +19,14 @@
 #include "creasesplit.hpp"
 #include "shapefold.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a drawable's triangles come to, as a pass: the reversed twins and pockets folded away
 /// (`ShapeFold`), and then the normals the content smoothed across a hard edge split and the
 /// rest weighed by their faces (`CreaseSplit`) on what survived. One pass and not two, because
 /// the split reads the folded triangles and a key over one input is one entry a cache keeps.
-class ShapePass
-{
+class ShapePass {
 public:
-    struct Input
-    {
+    struct Input {
         std::span<const osg::Vec3f> mPositions;
 
         /// Empty where the drawable names none, which nothing is split for.
@@ -48,8 +45,7 @@ public:
         CreaseSplit::Beside mBeside{};
     };
 
-    struct Output
-    {
+    struct Output {
         /// The triangles the fold kept, in the order they were named, over the vertices the
         /// split left — added ones past the input's.
         std::vector<std::uint32_t>& mKept;
@@ -92,8 +88,7 @@ private:
 /// normals as their words read back (`ShapePass::run`), which every word reads back to
 /// (`aNormalsWordReadsBackToItsDirection`).
 template <>
-struct ContentCodec<ShapePass::Output>
-{
+struct ContentCodec<ShapePass::Output> {
     static void encode(const ShapePass::Output& shape, Misc::ByteBuffer& into) {
         const std::uint32_t most = std::max(
             shape.mKept.empty() ? 0u : std::ranges::max(shape.mKept),

@@ -5,10 +5,8 @@
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-namespace CSMWorld
-{
-namespace
-{
+namespace CSMWorld {
+namespace {
 using namespace ::testing;
 
 TEST(CSMWorldUniversalIdTest, shouldFailToConstructFromNoneWithInvalidType) {
@@ -67,8 +65,7 @@ TEST(CSMWorldUniversalIdTest, getRefIdShouldReturnValueForConstructedFromRefId) 
     EXPECT_EQ(id.getRefId(), ESM::IndexRefId(ESM::REC_SKIL, 42));
 }
 
-struct Params
-{
+struct Params {
     UniversalId mId;
     UniversalId::Type mType;
     UniversalId::Class mClass;
@@ -84,9 +81,7 @@ std::ostream& operator<<(std::ostream& stream, const Params& value) {
                   << " .mString = " << value.mString << " .mIcon = " << value.mIcon;
 }
 
-struct CSMWorldUniversalIdValidPerTypeTest : TestWithParam<Params>
-{
-};
+struct CSMWorldUniversalIdValidPerTypeTest : TestWithParam<Params> {};
 
 TEST_P(CSMWorldUniversalIdValidPerTypeTest, getTypeShouldReturnExpected) {
     EXPECT_EQ(GetParam().mId.getType(), GetParam().mType);

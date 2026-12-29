@@ -6,19 +6,16 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct DebugProfile
-{
+struct DebugProfile {
     constexpr static RecNameInts sRecordId = REC_DBGP;
 
     static constexpr std::string_view getRecordType() { return "DebugProfile"; }
 
-    enum Flags
-    {
+    enum Flags {
         Flag_Default = 1, // add to newly opened scene subviews
         Flag_BypassNewGame = 2, // bypass regular game startup
         Flag_Global = 4 // make available from main menu (i.e. not location specific)

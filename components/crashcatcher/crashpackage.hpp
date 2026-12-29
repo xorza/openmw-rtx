@@ -10,11 +10,9 @@
 
 #include <components/misc/result.hpp>
 
-namespace Crash
-{
+namespace Crash {
 /// One file of a package: the file on disk, and its name inside the archive.
-struct PackageFile
-{
+struct PackageFile {
     /// Forward slashes, UTF-8.
     std::string mName;
     std::filesystem::path mSource;
@@ -32,8 +30,7 @@ Result<void, std::string> writePackage(
 );
 
 /// What `writeSessionPackage` did.
-struct SessionPackage
-{
+struct SessionPackage {
     /// Where the package is. Empty where none was written.
     std::filesystem::path mZip;
 

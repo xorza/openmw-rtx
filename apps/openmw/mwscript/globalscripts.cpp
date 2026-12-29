@@ -16,10 +16,8 @@
 
 #include "interpretercontext.hpp"
 
-namespace
-{
-struct ScriptCreatingVisitor
-{
+namespace {
+struct ScriptCreatingVisitor {
     ESM::GlobalScript operator()(const MWWorld::Ptr& ptr) const {
         ESM::GlobalScript script;
         script.mRunning = false;
@@ -43,15 +41,13 @@ struct ScriptCreatingVisitor
     }
 };
 
-struct PtrGettingVisitor
-{
+struct PtrGettingVisitor {
     const MWWorld::Ptr* operator()(const MWWorld::Ptr& ptr) const { return &ptr; }
 
     const MWWorld::Ptr* operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return nullptr; }
 };
 
-struct PtrResolvingVisitor
-{
+struct PtrResolvingVisitor {
     MWWorld::Ptr operator()(const MWWorld::Ptr& ptr) const { return ptr; }
 
     MWWorld::Ptr operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const {
@@ -65,8 +61,7 @@ struct PtrResolvingVisitor
     }
 };
 
-class MatchPtrVisitor
-{
+class MatchPtrVisitor {
     const MWWorld::Ptr& mPtr;
 
 public:
@@ -78,8 +73,7 @@ public:
     bool operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return false; }
 };
 
-struct IdGettingVisitor
-{
+struct IdGettingVisitor {
     ESM::RefId operator()(const MWWorld::Ptr& ptr) const {
         if (ptr.isEmpty()) {
             return ESM::RefId();
@@ -91,8 +85,7 @@ struct IdGettingVisitor
 };
 } // namespace
 
-namespace MWScript
-{
+namespace MWScript {
 GlobalScriptDesc::GlobalScriptDesc() = default;
 
 const MWWorld::Ptr* GlobalScriptDesc::getPtrIfPresent() const {

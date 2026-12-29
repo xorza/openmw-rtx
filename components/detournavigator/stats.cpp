@@ -4,10 +4,8 @@
 
 #include <components/misc/framestats.hpp>
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 void reportStats(const AsyncNavMeshUpdaterStats& stats, std::uint32_t frameNumber, Misc::FrameStats& out) {
     out.setAttribute(frameNumber, "NavMesh Jobs", static_cast<double>(stats.mJobs));
     out.setAttribute(frameNumber, "NavMesh Removing", static_cast<double>(stats.mWaiting.mRemoving));

@@ -11,10 +11,8 @@
 
 #include <apps/rtxtool/instruments/numberof.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 std::optional<LegKind> legKindNamed(const std::string_view name) {
     if (name == "land") {
         return LegKind::Land;

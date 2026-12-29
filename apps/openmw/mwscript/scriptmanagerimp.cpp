@@ -24,13 +24,10 @@
 #include "extensions.hpp"
 #include "interpretercontext.hpp"
 
-namespace MWScript
-{
-namespace
-{
+namespace MWScript {
+namespace {
 /// The globals and the journal of the game in progress, as a gate reads them.
-class GameReads final : public VisibilityReads
-{
+class GameReads final : public VisibilityReads {
 public:
     char getGlobalType(std::string_view name) const override {
         return MWBase::Environment::get().getWorld()->getGlobalVariableType(name);
@@ -147,8 +144,7 @@ void ScriptManager::clear() {
 }
 
 void ScriptManager::buildVisibilityGates() {
-    class Compiled final : public GateScripts
-    {
+    class Compiled final : public GateScripts {
     public:
         explicit Compiled(ScriptManager& manager)
             : mManager(manager) {}

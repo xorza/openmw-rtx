@@ -2,8 +2,7 @@
 
 #include <span>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The mean of `values`, summed in double although both ends are float.
 ///
 /// A float accumulator loses the low bits of every term once the running total is a few orders

@@ -4,14 +4,11 @@
 
 #include <QString>
 
-namespace ContentSelectorModel
-{
+namespace ContentSelectorModel {
 /// \brief Details of a suspected Load Order problem a plug-in will have. This is basically a POD.
-class LoadOrderError
-{
+class LoadOrderError {
 public:
-    enum ErrorCode
-    {
+    enum ErrorCode {
         ErrorCode_None = 0,
         ErrorCode_MissingDependency = 1,
         ErrorCode_InactiveDependency = 2,

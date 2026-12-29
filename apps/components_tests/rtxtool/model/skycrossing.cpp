@@ -6,10 +6,8 @@
 #include <apps/rtxtool/model/skycrossing.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr Rtx::Weather sClear = Rtx::Weather::Clear;
 constexpr Rtx::Weather sCloudy = Rtx::Weather::Cloudy;
 constexpr Rtx::Weather sRain = Rtx::Weather::Rain;

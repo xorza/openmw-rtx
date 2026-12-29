@@ -17,10 +17,8 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 using RtxNvmlDeviceTest = Rtx::Testing::DeviceTest;
 using RtxCardWatchDeviceTest = Rtx::Testing::DeviceTest;
 

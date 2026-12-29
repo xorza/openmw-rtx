@@ -10,31 +10,25 @@
 
 #include "bulletshape.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ReadersCache;
 struct Cell;
 } // namespace ESM
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Resource
-{
+namespace Resource {
 class BulletShapeManager;
 }
 
-namespace EsmLoader
-{
+namespace EsmLoader {
 struct EsmData;
 }
 
-namespace Resource
-{
-struct BulletObject
-{
+namespace Resource {
+struct BulletObject {
     std::shared_ptr<const Resource::BulletShape> mShape;
     ESM::Position mPosition;
     float mScale;

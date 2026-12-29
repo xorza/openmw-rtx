@@ -38,17 +38,14 @@
 #include "stats.hpp"
 #include "weatherbindings.hpp"
 
-namespace
-{
+namespace {
 template <class T>
-struct MutableStore
-{
+struct MutableStore {
     MWWorld::Store<T>& mStore;
 };
 
 template <>
-struct MutableStore<MWWorld::Weather>
-{
+struct MutableStore<MWWorld::Weather> {
     MWWorld::WeatherStore& mStore;
 };
 
@@ -71,23 +68,16 @@ ESM::RefId validateId(std::string_view value) {
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <class T>
-struct is_automagical<MutableStore<T>> : std::false_type
-{
-};
+struct is_automagical<MutableStore<T>> : std::false_type {};
 
 template <class T>
-struct is_automagical<MWLua::MutableRecord<T>> : std::false_type
-{
-};
+struct is_automagical<MWLua::MutableRecord<T>> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 template <class LuaType, class Record, class Mapper = LuaType (*)(const Record*, sol::this_state)>
 void addESMVariantStore(
     sol::state_view& lua,

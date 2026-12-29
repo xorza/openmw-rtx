@@ -35,19 +35,15 @@
 
 #include "textcolours.hpp"
 
-namespace
-{
+namespace {
 bool isWhitespace(MyGUI::UString::code_point c) {
     return c == ' ' || c == '\t';
 }
 } // namespace
 
-namespace MWGui
-{
-namespace
-{
-class ConsoleInterpreterContext : public MWScript::InterpreterContext
-{
+namespace MWGui {
+namespace {
+class ConsoleInterpreterContext : public MWScript::InterpreterContext {
     Console& mConsole;
 
 public:
@@ -416,11 +412,7 @@ void Console::acceptSearchTerm(MyGUI::EditBox* /*sender*/) {
     findNextOccurrence(nullptr);
 }
 
-enum class Console::SearchDirection
-{
-    Forward,
-    Reverse
-};
+enum class Console::SearchDirection { Forward, Reverse };
 
 void Console::findNextOccurrence(MyGUI::Widget* /*sender*/) {
     findOccurrence(SearchDirection::Forward);

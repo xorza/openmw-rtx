@@ -8,8 +8,7 @@
 
 #include <components/misc/strings/lower.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 inline std::vector<std::string> generatePatternArray(const std::string& inputString) {
     if (inputString.empty() || inputString.find_first_not_of(' ') == std::string::npos) {
         return std::vector<std::string>();

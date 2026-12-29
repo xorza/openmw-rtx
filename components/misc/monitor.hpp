@@ -9,21 +9,18 @@
 
 #include <components/platform/thread.hpp>
 
-namespace Misc
-{
+namespace Misc {
 /// The lock between a frame and the workers it keeps, and the two waits across it — the dance and not
 /// the data, which stays with its owner. Every operation is a template on what it runs, so nothing here
 /// allocates on the frame's path. A worker that throws ends the process: `std::terminate` is called where
 /// it was thrown, and the crash catcher's report names the exception beside that thread's stack. A
 /// worker's failure is a bug; what the world supplies a worker refuses in its own results.
-class Monitor
-{
+class Monitor {
 public:
     Monitor() = default;
 
     /// How a wait with a patience ended (`awaitFor`).
-    enum class Awaited : std::uint8_t
-    {
+    enum class Awaited : std::uint8_t {
         Ready,
 
         /// No worker can make it ready, as `await` answers false.

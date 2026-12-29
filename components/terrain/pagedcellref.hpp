@@ -11,14 +11,12 @@
 // What a walk of the content files says of one reference, apart from `objectstorage.hpp` so that the
 // game's interfaces can name it without the storage.
 
-namespace Terrain
-{
+namespace Terrain {
 /// No gate: the reference stands by the content files and by what the game says of it.
 inline constexpr std::uint32_t sNoGate = ~0u;
 
 /// What the game says of a gate: whether the references behind it stand in the distance.
-enum class GateState : std::uint8_t
-{
+enum class GateState : std::uint8_t {
     /// Not yet evaluated, and so nothing behind it stands: a gate is told before the frame that reads
     /// it, and an undecided stage is more often down than up.
     Unknown,
@@ -33,8 +31,7 @@ enum class GateState : std::uint8_t
 };
 
 /// One reference a chunk stands, reduced to what the paging needs of it.
-struct PagedCellRef
-{
+struct PagedCellRef {
     ESM::RefId mRefId{};
     ESM::RefNum mRefNum{};
     osg::Vec3f mPosition{};

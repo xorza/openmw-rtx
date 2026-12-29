@@ -13,13 +13,10 @@
 #include <apps/openmw/mwrender/rtx/view/pendingpaints.hpp>
 #include <components/sceneutil/imageregion.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A tile whose picture comes back when the test says.
-class Tile final : public OffscreenView
-{
+class Tile final : public OffscreenView {
 public:
     void setView(const osg::Matrixd&) override {}
 
@@ -39,8 +36,7 @@ public:
     std::int32_t mCopiesAsked = 0;
 };
 
-struct Painted
-{
+struct Painted {
     SceneUtil::ImageRegion mWhere;
     const osg::Image* mPicture;
 };

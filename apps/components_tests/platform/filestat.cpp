@@ -11,10 +11,8 @@
 #include <components/platform/filestat.hpp>
 #include <components/testing/util.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 void write(const std::filesystem::path& path, const std::string_view text) {
     std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
 }

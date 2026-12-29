@@ -15,29 +15,25 @@
 
 #include "tagbase.hpp"
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 class Geometry;
 class Group;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandMacro;
 class Data;
 struct Pathgrid;
 } // namespace CSMWorld
 
-namespace CSVRender
-{
+namespace CSVRender {
 class Pathgrid;
 
 struct WorldspaceHitResult;
 
-class PathgridTag : public TagBase
-{
+class PathgridTag : public TagBase {
 public:
     explicit PathgridTag(Pathgrid* pathgrid);
 
@@ -49,8 +45,7 @@ private:
     Pathgrid* mPathgrid;
 };
 
-class Pathgrid
-{
+class Pathgrid {
 public:
     using NodeList = std::vector<std::uint16_t>;
 

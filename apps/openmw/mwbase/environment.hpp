@@ -4,25 +4,21 @@
 
 #include <components/misc/notnullptr.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace L10n
-{
+namespace L10n {
 class Manager;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 class WorldModel;
 class Scene;
 } // namespace MWWorld
 
-namespace MWBase
-{
+namespace MWBase {
 class World;
 class ScriptManager;
 class DialogueManager;
@@ -38,8 +34,7 @@ class LuaManager;
 ///
 /// This class allows each mw-subsystem to access any others subsystem's top-level manager class.
 ///
-class Environment
-{
+class Environment {
     static Environment* sThis;
 
     World* mWorld = nullptr;

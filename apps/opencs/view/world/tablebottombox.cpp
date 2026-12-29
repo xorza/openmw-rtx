@@ -15,8 +15,7 @@
 #include "extendedcommandconfigurator.hpp"
 #include "infocreator.hpp"
 
-namespace
-{
+namespace {
 constexpr const char* statusBarStyle = "QStatusBar::item { border: 0px }";
 }
 

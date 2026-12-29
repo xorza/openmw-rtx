@@ -12,8 +12,7 @@
 #include "storage.hpp"
 #include "world.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 CellBorder::CellBorder(
     Terrain::World* world,

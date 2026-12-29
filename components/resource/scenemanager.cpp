@@ -94,11 +94,9 @@
 #include "resourcemanager.hpp"
 #include "sptfilemanager.hpp"
 
-namespace
-{
+namespace {
 class InitWorldSpaceParticlesCallback
-    : public SceneUtil::NodeCallback<InitWorldSpaceParticlesCallback, osgParticle::ParticleSystem*>
-{
+    : public SceneUtil::NodeCallback<InitWorldSpaceParticlesCallback, osgParticle::ParticleSystem*> {
 public:
     void operator()(osgParticle::ParticleSystem* node, osg::NodeVisitor* nv) {
         // HACK: Ignore the InverseWorldMatrix transform the particle system is attached to
@@ -129,8 +127,7 @@ public:
     }
 };
 
-class InitParticlesVisitor : public osg::NodeVisitor
-{
+class InitParticlesVisitor : public osg::NodeVisitor {
 public:
     /// @param mask The node mask to set on ParticleSystem nodes.
     explicit InitParticlesVisitor(std::uint32_t mask)
@@ -158,8 +155,7 @@ private:
     std::uint32_t mMask;
 };
 
-class ReplaceMaterialVisitor : public osg::NodeVisitor
-{
+class ReplaceMaterialVisitor : public osg::NodeVisitor {
 public:
     ReplaceMaterialVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -205,10 +201,8 @@ private:
 };
 } // namespace
 
-namespace Resource
-{
-class SharedStateManager : public osgDB::SharedStateManager
-{
+namespace Resource {
+class SharedStateManager : public osgDB::SharedStateManager {
 public:
     std::size_t getNumSharedTextures() const { return _sharedTextureList.size(); }
 
@@ -221,11 +215,9 @@ public:
     }
 };
 
-namespace
-{
+namespace {
 /// Set texture filtering settings on textures contained in a FlipController.
-class SetFilterSettingsControllerVisitor : public SceneUtil::ControllerVisitor
-{
+class SetFilterSettingsControllerVisitor : public SceneUtil::ControllerVisitor {
 public:
     SetFilterSettingsControllerVisitor(
         osg::Texture::FilterMode minFilter,
@@ -253,8 +245,7 @@ private:
 };
 
 /// Set texture filtering settings on textures contained in StateSets.
-class SetFilterSettingsVisitor : public osg::NodeVisitor
-{
+class SetFilterSettingsVisitor : public osg::NodeVisitor {
 public:
     SetFilterSettingsVisitor(
         osg::Texture::FilterMode minFilter,
@@ -301,8 +292,7 @@ private:
 };
 
 // Check Collada extra descriptions
-class ColladaDescriptionVisitor : public osg::NodeVisitor
-{
+class ColladaDescriptionVisitor : public osg::NodeVisitor {
 public:
     ColladaDescriptionVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
@@ -414,8 +404,7 @@ public:
     std::vector<osg::ref_ptr<SceneUtil::RigGeometryHolder>> mRigGeometryHolders;
 };
 
-class ReplaceAnimationUnderscoresVisitor : public osg::NodeVisitor
-{
+class ReplaceAnimationUnderscoresVisitor : public osg::NodeVisitor {
 public:
     ReplaceAnimationUnderscoresVisitor()
         : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
@@ -587,11 +576,9 @@ void SceneManager::setUpNormalsRTForStateSet(osg::StateSet* stateset, bool enabl
     }
 }
 
-namespace
-{
+namespace {
 /// @brief Callback to read image files from the VFS.
-class ImageReadCallback : public osgDB::ReadFileCallback
-{
+class ImageReadCallback : public osgDB::ReadFileCallback {
 public:
     explicit ImageReadCallback(Resource::ImageManager* imageMgr)
         : mImageManager(imageMgr) {}
@@ -838,8 +825,7 @@ osg::ref_ptr<osg::Node> load(
     return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
 }
 
-class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
-{
+class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback {
 public:
     bool isReservedName(const std::string& name) const {
         if (name.empty()) {

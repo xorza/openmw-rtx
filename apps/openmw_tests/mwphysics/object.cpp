@@ -20,10 +20,8 @@
 
 #include "farroom.hpp"
 
-namespace MWPhysics
-{
-namespace
-{
+namespace MWPhysics {
+namespace {
 /// **What collides stands where its reference does, at a place no float holds**: when it is made, and
 /// again once the reference has moved a 64th of a unit, a quarter of a float's step there.
 TEST(PhysicsObjectTest, anObjectCollidesAtItsReferencesPlace) {

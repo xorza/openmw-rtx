@@ -2,10 +2,8 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class TextInputDialog : public WindowModal
-{
+namespace MWGui {
+class TextInputDialog : public WindowModal {
 public:
     TextInputDialog();
 

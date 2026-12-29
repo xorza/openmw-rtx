@@ -10,13 +10,11 @@
 
 #include <components/sdlutil/events.hpp>
 
-namespace MWInput
-{
+namespace MWInput {
 class BindingsListener;
 class InputControlSystem;
 
-class BindingsManager
-{
+class BindingsManager {
 public:
     BindingsManager(const std::filesystem::path& userFile, bool userFileExists);
 

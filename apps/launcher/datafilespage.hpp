@@ -20,31 +20,26 @@ class QAbstractItemModel;
 class QMenu;
 class QTimer;
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace ContentSelectorView
-{
+namespace ContentSelectorView {
 class ContentSelector;
 }
 
-namespace Config
-{
+namespace Config {
 class GameSettings;
 struct SettingValue;
 class LauncherSettings;
 } // namespace Config
 
-namespace Launcher
-{
+namespace Launcher {
 class MainDialog;
 class TextInputDialog;
 class ProfilesComboBox;
 
-class DataFilesPage : public QWidget
-{
+class DataFilesPage : public QWidget {
     Q_OBJECT
 
     ContentSelectorView::ContentSelector* mSelector;
@@ -114,8 +109,7 @@ public:
     const static char* mDefaultContentListName;
 
 private:
-    struct NavMeshToolProgress
-    {
+    struct NavMeshToolProgress {
         bool mEnabled = true;
         QByteArray mLogData;
         QByteArray mMessagesData;

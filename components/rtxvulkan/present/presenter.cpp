@@ -21,10 +21,8 @@
 
 #include "presenttarget.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The window's size in pixels, which is not the size it was asked for on a scaled display.
 VkExtent2D drawableSize(SDL_Window* window) {
     std::int32_t width = 0;

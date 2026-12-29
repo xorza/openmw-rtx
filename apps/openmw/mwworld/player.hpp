@@ -11,25 +11,21 @@
 
 #include "livecellref.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMWriter;
 class ESMReader;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class ConstPtr;
 
 /// \brief NPC object representing the player and additional player data
-class Player
-{
+class Player {
     LiveCellRef<ESM::NPC> mPlayer;
     MWWorld::CellStore* mCellStore = nullptr;
     ESM::RefId mSign;

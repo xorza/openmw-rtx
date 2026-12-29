@@ -13,8 +13,7 @@
 #include "mirrorpass.hpp"
 #include "released.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a material is held under: the chain of state sets that say anything at a drawable, as one object whose
 /// address is the identity.
 ///
@@ -29,8 +28,7 @@ namespace Rtx
 ///
 /// **And folded again where the frame adopts a reading** (`keyOf`), by this same table: the cell ring's reader
 /// keeps the links that state anything, so a chain the ring read and the walk met is one key, and one material.
-class ChainKeys
-{
+class ChainKeys {
 public:
     /// @param pass the walk in progress, borrowed: what a pair is stamped as met by.
     explicit ChainKeys(const MirrorPass& pass)
@@ -67,23 +65,20 @@ private:
     /// object this table holds for the pair.
     const osg::StateSet* under(const osg::StateSet& above, const osg::StateSet& stateSet);
 
-    struct Pair
-    {
+    struct Pair {
         const osg::StateSet* mAbove;
         const osg::StateSet* mOwn;
 
         bool operator==(const Pair& other) const = default;
     };
 
-    struct PairHash
-    {
+    struct PairHash {
         std::size_t operator()(const Pair& pair) const;
     };
 
     /// The pair's two state sets held, so neither address can be handed to another state set
     /// while the pair stands: `ByAddress` says why.
-    struct Held
-    {
+    struct Held {
         osg::ref_ptr<const osg::StateSet> mAbove;
         osg::ref_ptr<const osg::StateSet> mOwn;
         osg::ref_ptr<const osg::StateSet> mKey;

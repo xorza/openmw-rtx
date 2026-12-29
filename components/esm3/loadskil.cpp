@@ -9,8 +9,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 const RefId Skill::Block(ESM::StringRefId("Block"));
 const RefId Skill::Armorer(ESM::StringRefId("Armorer"));
 const RefId Skill::MediumArmor(ESM::StringRefId("MediumArmor"));
@@ -39,10 +38,8 @@ const RefId Skill::Mercantile(ESM::StringRefId("Mercantile"));
 const RefId Skill::Speechcraft(ESM::StringRefId("Speechcraft"));
 const RefId Skill::HandToHand(ESM::StringRefId("HandToHand"));
 
-namespace
-{
-struct EsmSKDTstruct
-{
+namespace {
+struct EsmSKDTstruct {
     std::int32_t mAttribute;
     std::int32_t mSpecialization;
     float mUseValue[4];

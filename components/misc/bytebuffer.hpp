@@ -6,19 +6,16 @@
 #include <utility>
 #include <vector>
 
-namespace Misc
-{
+namespace Misc {
 /// An allocator whose construction of a value with no arguments leaves it as the memory holds it:
 /// a `resize` grows a buffer and writes nothing, for one the next write fills whole. What
 /// `std::make_unique_for_overwrite` does for an array (P1020R1), which `std::vector` has no form of;
 /// Casey Carter's `default_init_allocator` is the idiom.
 template <class T>
-class DefaultInitAllocator : public std::allocator<T>
-{
+class DefaultInitAllocator : public std::allocator<T> {
 public:
     template <class U>
-    struct rebind
-    {
+    struct rebind {
         using other = DefaultInitAllocator<U>;
     };
 

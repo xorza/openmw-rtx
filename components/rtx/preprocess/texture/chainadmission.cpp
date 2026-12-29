@@ -13,8 +13,7 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ChainAdmission::Ticket::Ticket(ChainAdmission& owner, const std::uint64_t bytes)
     : mOwner(&owner)
     , mBytes(bytes) {}

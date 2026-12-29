@@ -8,17 +8,14 @@
 #include <osg/Program>
 #include <osg/Texture2D>
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class PingPongCanvas;
 
-class LuminanceCalculator
-{
+class LuminanceCalculator {
 
 public:
     LuminanceCalculator() = default;
@@ -46,8 +43,7 @@ public:
 private:
     void compile();
 
-    struct Container
-    {
+    struct Container {
         osg::ref_ptr<osg::FrameBufferObject> sceneLumFbo;
         osg::ref_ptr<osg::FrameBufferObject> resolveSceneLumFbo;
         osg::ref_ptr<osg::FrameBufferObject> resolveFbo;

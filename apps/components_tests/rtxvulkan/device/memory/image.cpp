@@ -9,13 +9,9 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxImageTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxImageTest : Testing::DeviceTest {};
 
 /// **An image moved out of takes everything it is with it, and the husk is a default-made
 /// image**, by construction and by assignment alike, as a buffer's is: a husk that still

@@ -11,8 +11,7 @@
 /// Text the Linux kernel writes about a process and its machine, read on every system: what reads
 /// it from the kernel is Linux's own (`processlinux.cpp`), and what it says is plain text a test
 /// on any machine can hand it.
-namespace Platform::LinuxText
-{
+namespace Platform::LinuxText {
 /// The share of a process's anonymous memory that stands on huge pages, from the memory rollup
 /// as `/proc/<pid>/smaps_rollup` writes it: transparent ones (`AnonHugePages`) over `Anonymous`,
 /// and reserved ones (`Private_Hugetlb`), which `Anonymous` leaves out, on both sides. **What
@@ -32,8 +31,7 @@ std::optional<std::uint64_t> compactionStalls(std::string_view vmstat);
 
 /// What the kernel swapped in and out, from its counters as `/proc/vmstat` writes them (`pswpin`, `pswpout`), in
 /// pages, or nothing where either is missing or not a number.
-struct SwappedPages
-{
+struct SwappedPages {
     std::uint64_t mIn = 0;
     std::uint64_t mOut = 0;
 
@@ -46,8 +44,7 @@ std::optional<SwappedPages> swappedPages(std::string_view vmstat);
 /// `/proc/pressure/io` write it: the `total=` of its `some` line, at least one task stalled, and of its `full`
 /// line, every task that could run stalled, in microseconds. Nothing where either line or its total is missing
 /// or not a number.
-struct PressureStalls
-{
+struct PressureStalls {
     std::chrono::microseconds mSome{};
     std::chrono::microseconds mFull{};
 
@@ -60,8 +57,7 @@ std::optional<PressureStalls> pressureStalls(std::string_view pressure);
 /// `/proc/<pid>/io` writes it: the calls' four (`rchar`, `wchar`, `syscr`, `syscw`) and the storage's two
 /// (`read_bytes`, `write_bytes`), each nothing where one of its fields is missing or not a number, as a kernel
 /// built with one accounting and not the other leaves them.
-struct IoCounts
-{
+struct IoCounts {
     std::optional<Process::Usage::Calls> mCalls;
     std::optional<Process::Usage::Storage> mStorage;
 
@@ -116,8 +112,7 @@ constexpr std::uint64_t cgroupRoom(std::uint64_t limit, std::uint64_t current, s
 
 /// One DRM client as one of its open files states it: the kernel's number for the client, `drm-client-id`, which
 /// every file that shares or duplicates it states too, and what it holds.
-struct DriverClient
-{
+struct DriverClient {
     std::uint64_t mId = 0;
     Process::DriverMemory mMemory;
 
@@ -132,8 +127,7 @@ struct DriverClient
 std::optional<DriverClient> driverClient(std::string_view fdinfo);
 
 /// What a process's `/proc/<pid>/stat` states of whether it stands and which process it is.
-struct ProcessStat
-{
+struct ProcessStat {
     /// Its state's letter: `Z` a zombie, `X` dead, any other a process that runs or waits.
     char mState = 0;
 

@@ -26,10 +26,8 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 RtxTool::Place makeSpot() {
     return RtxTool::Place{
         .mName = "balmora-mages-guild",

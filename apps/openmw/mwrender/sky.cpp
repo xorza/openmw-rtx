@@ -36,10 +36,8 @@
 #include "util.hpp"
 #include "vismask.hpp"
 
-namespace
-{
-class WrapAroundOperator : public osgParticle::Operator
-{
+namespace {
+class WrapAroundOperator : public osgParticle::Operator {
 public:
     WrapAroundOperator(osg::Camera* camera, const osg::Vec3& wrapRange)
         : osgParticle::Operator()
@@ -101,8 +99,7 @@ protected:
     osg::Vec3 getCameraPosition() { return mCamera->getInverseViewMatrix().getTrans(); }
 };
 
-class WeatherAlphaOperator : public osgParticle::Operator
-{
+class WeatherAlphaOperator : public osgParticle::Operator {
 public:
     WeatherAlphaOperator(float& alpha, bool rain)
         : mAlpha(alpha)
@@ -124,8 +121,7 @@ private:
 };
 
 // Updater for alpha value on a node's StateSet. Assumes the node has an existing Material StateAttribute.
-class AlphaFader : public SceneUtil::StateSetUpdater
-{
+class AlphaFader : public SceneUtil::StateSetUpdater {
 public:
     /// @param alpha the variable alpha value is recovered from
     explicit AlphaFader(const float& alpha)
@@ -147,8 +143,7 @@ protected:
 };
 
 // Helper for adding AlphaFaders to a subgraph
-class SetupVisitor : public osg::NodeVisitor
-{
+class SetupVisitor : public osg::NodeVisitor {
 public:
     explicit SetupVisitor(const float& alpha)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -186,8 +181,7 @@ private:
     const float& mAlpha;
 };
 
-class SkyRTT : public SceneUtil::RTTNode
-{
+class SkyRTT : public SceneUtil::RTTNode {
 public:
     SkyRTT(osg::Vec2f size, osg::Group* earlyRenderBinRoot)
         : RTTNode(
@@ -218,8 +212,7 @@ private:
 
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 SkyManager::SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager, bool enableSkyRTT)
     : mSceneManager(sceneManager)
     , mTimescaleClouds(Fallback::Map::getBool("Weather_Timescale_Clouds"))

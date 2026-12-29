@@ -3,10 +3,8 @@
 #include <QSize>
 #include <QWidget>
 
-namespace CSVDoc
-{
-class SizeHintWidget : public QWidget
-{
+namespace CSVDoc {
+class SizeHintWidget : public QWidget {
     QSize mSize;
 
 public:

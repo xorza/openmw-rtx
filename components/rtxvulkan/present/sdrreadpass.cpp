@@ -10,10 +10,8 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SDR_READ_BINDINGS> sBindings{
     computeBinding(Shaders::SDR_READ_BIND_PICTURE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
 };

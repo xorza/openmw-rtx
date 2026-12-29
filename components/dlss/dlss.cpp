@@ -7,8 +7,7 @@
 
 #include <components/platform/folder.hpp>
 
-namespace DlssLibrary
-{
+namespace DlssLibrary {
 Folders foldersIn(const std::filesystem::path& userLocalData, const std::filesystem::path& game) {
     return Folders{ .mRuntime = userLocalData.empty() ? std::filesystem::path() : userLocalData / "dlss",
         .mGame = game };

@@ -10,37 +10,28 @@
 #include "animation.hpp"
 #include "weaponanimation.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct NPC;
 struct BodyPart;
 } // namespace ESM
 
-namespace MWSound
-{
+namespace MWSound {
 class Sound;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class RotateController;
 class HeadAnimationTime;
 
-class NpcAnimation : public ActorAnimation, public WeaponAnimation, public MWWorld::InventoryStoreListener
-{
+class NpcAnimation : public ActorAnimation, public WeaponAnimation, public MWWorld::InventoryStoreListener {
 public:
     void equipmentChanged() override;
 
 public:
     using PartBoneMap = std::map<ESM::PartReferenceType, std::string>;
 
-    enum ViewMode
-    {
-        VM_Normal,
-        VM_FirstPerson,
-        VM_HeadOnly
-    };
+    enum ViewMode { VM_Normal, VM_FirstPerson, VM_HeadOnly };
 
 private:
     static const PartBoneMap sPartList;
@@ -56,12 +47,7 @@ private:
     bool mShowWeapons = false;
     bool mShowCarriedLeft = true;
 
-    enum NpcType
-    {
-        Type_Normal,
-        Type_Werewolf,
-        Type_Vampire
-    };
+    enum NpcType { Type_Normal, Type_Werewolf, Type_Vampire };
 
     NpcType mNpcType;
 

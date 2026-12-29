@@ -11,14 +11,12 @@
 
 #include "inputprocessor.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initMenuPackage(const Context& context);
 
-class MenuScripts : public LuaUtil::ScriptsContainer
-{
+class MenuScripts : public LuaUtil::ScriptsContainer {
 public:
     explicit MenuScripts(LuaUtil::LuaState* lua)
         : LuaUtil::ScriptsContainer(lua, "Menu")

@@ -8,21 +8,17 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Gui;
 class Widget;
 } // namespace MyGUI
 
-namespace MWGui
-{
-class SpellBuyingWindow : public ReferenceInterface, public WindowBase
-{
+namespace MWGui {
+class SpellBuyingWindow : public ReferenceInterface, public WindowBase {
 public:
     SpellBuyingWindow();
 

@@ -25,14 +25,11 @@
 // What `PerfControl` sends down a fifo, read off the fifo's other end. POSIX's alone, because a
 // fifo is: the tests that need none of one stay in `frametimes.cpp`, and Windows refuses the fifo
 // by name in `fifowin32.cpp`.
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A fifo with its reading end held open, standing in for the `perf record` that would
 /// normally be on the other side of it.
-class Reader
-{
+class Reader {
 public:
     explicit Reader(std::filesystem::path path)
         : mPath(std::move(path)) {

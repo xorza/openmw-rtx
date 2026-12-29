@@ -15,15 +15,13 @@
 #include "creaturestats.hpp"
 #include "stat.hpp"
 
-namespace
-{
+namespace {
 const ESM::Spell* getSpell(ESM::RefId id) {
     return MWBase::Environment::get().getESMStore()->get<ESM::Spell>().find(id);
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 Spells::Spells() = default;
 
 Spells::Spells(const Spells& spells)

@@ -5,8 +5,7 @@
 
 #include <osg/UserDataContainer>
 
-namespace Rtx
-{
+namespace Rtx {
 ModelFold::ModelFold(const ModelFold& copy, const osg::CopyOp& op)
     : osg::Object(copy, op)
     , mInput(copy.mInput)

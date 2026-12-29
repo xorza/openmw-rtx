@@ -24,18 +24,15 @@
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// The versions of `Pass`, every pass there is, stated once for whatever needs all of them: a pass left out does
 /// not compile, where a list written out at its reader left one out.
 template <ContentPass... Pass>
-struct ContentPassVersions
-{
+struct ContentPassVersions {
     static_assert(
         ((std::ranges::max(entryVersionsOf<Pass>()) == Pass::sVersion) && ...),
         "a pass's version is the highest of its classes', the folder its kind's entries stand in"
@@ -89,8 +86,7 @@ inline constexpr ContentStore::Policy sContentStorePolicy{ .mVersions = sStoreKi
 
 /// A made chain as the device is handed it: its form, and its bytes in a buffer of a `BufferPool`, empty where it
 /// stands.
-struct PooledChain
-{
+struct PooledChain {
     ChainForm mForm = ChainForm::Stands;
     PooledBuffer mBytes;
 
@@ -100,8 +96,7 @@ struct PooledChain
 
 /// What asking for a chain or a conversion came to. `NotAdmitted` is a state of the machine, which the next
 /// asking may find otherwise; `NotMade` is the file's, and no asking changes it.
-enum class Making : std::uint8_t
-{
+enum class Making : std::uint8_t {
     /// What was asked stands: found in the store, or made.
     Made,
 
@@ -121,8 +116,7 @@ enum class Making : std::uint8_t
 /// **One a thread**, as the passes' scratch is: the frame's walk has one and the cell ring's
 /// reader another. Pinned: the texture passes describe into the one scratch it holds for them, and
 /// the chain and conversion passes make their chains in its one build.
-class ContentPreprocessor
-{
+class ContentPreprocessor {
 public:
     /// @param store the process's store, or null for none (`ContentCache`): a test's, which
     ///        computes every ask.

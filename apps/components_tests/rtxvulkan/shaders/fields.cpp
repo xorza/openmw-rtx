@@ -6,10 +6,8 @@
 
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Shaders::fieldColumns;
 using Shaders::fieldGroupsAcross;
 using Shaders::fieldOf;

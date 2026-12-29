@@ -39,8 +39,7 @@
 #include "offscreenview.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 
 // Create a screen-aligned quad with given texture coordinates.
 // Assumes a top-left origin of the sampled image.
@@ -77,8 +76,7 @@ osg::ref_ptr<osg::Geometry> createTexturedQuad(
     return geom;
 }
 
-class CameraUpdateGlobalCallback : public SceneUtil::NodeCallback<CameraUpdateGlobalCallback, osg::Camera*>
-{
+class CameraUpdateGlobalCallback : public SceneUtil::NodeCallback<CameraUpdateGlobalCallback, osg::Camera*> {
 public:
     explicit CameraUpdateGlobalCallback(MWRender::GlMapOverlay* parent)
         : mParent(parent) {}
@@ -115,8 +113,7 @@ osg::ref_ptr<osg::Texture2D> textureOver(const osg::ref_ptr<osg::Image>& image) 
 }
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 GlMapOverlay::GlMapOverlay(
     const MapOverlaySpec& spec,
     osg::Group& root,

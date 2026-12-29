@@ -6,18 +6,12 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class BirthDialog : public WindowModal
-{
+namespace MWGui {
+class BirthDialog : public WindowModal {
 public:
     BirthDialog();
 
-    enum Gender
-    {
-        GM_Male,
-        GM_Female
-    };
+    enum Gender { GM_Male, GM_Female };
 
     const ESM::RefId& getBirthId() const { return mCurrentBirthId; }
 

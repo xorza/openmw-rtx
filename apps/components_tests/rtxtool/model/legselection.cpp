@@ -13,10 +13,8 @@
 #include <apps/rtxtool/model/tour.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A plan of three land legs, two rooms and the closing leg: legs 1 to 6 as `--plan` numbers them. The first
 /// two rows of land run on into each other and the third lies a sea away (`RtxTourTest`).
 TourPlan sixLegs() {

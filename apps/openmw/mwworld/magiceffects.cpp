@@ -26,8 +26,7 @@
 #include "esmstore.hpp"
 #include "worldmodel.hpp"
 
-namespace
-{
+namespace {
 template <class T>
 void getEnchantedItem(const ESM::RefId& id, ESM::RefId& enchantment, std::string& itemName) {
     const T* item = MWBase::Environment::get().getESMStore()->get<T>().search(id);
@@ -38,8 +37,7 @@ void getEnchantedItem(const ESM::RefId& id, ESM::RefId& enchantment, std::string
 }
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState& inventory, ESM::NpcStats* npcStats) {
     const auto& store = *MWBase::Environment::get().getESMStore();
     // Convert corprus to format 10

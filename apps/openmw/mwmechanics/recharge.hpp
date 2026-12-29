@@ -2,8 +2,7 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 bool rechargeItem(const MWWorld::Ptr& item, const float maxCharge, const float duration);
 

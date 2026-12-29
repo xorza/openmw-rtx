@@ -6,10 +6,8 @@
 #include <string_view>
 #include <system_error>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 /// `numerator / denominator` to the nearest whole number, halves up, for the positive
 /// sizes `present` divides: exact, where a float would round a 16K side.
 std::int32_t divideRounded(std::int64_t numerator, std::int64_t denominator) {

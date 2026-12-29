@@ -12,10 +12,8 @@
 #include "areatype.hpp"
 #include "version.hpp"
 
-namespace DetourNavigator
-{
-class Mesh
-{
+namespace DetourNavigator {
+class Mesh {
 public:
     Mesh(std::vector<std::int32_t>&& indices, std::vector<float>&& vertices, std::vector<AreaType>&& areaTypes);
 
@@ -45,8 +43,7 @@ private:
     }
 };
 
-struct Water
-{
+struct Water {
     std::int32_t mCellSize;
     float mLevel;
 };
@@ -56,8 +53,7 @@ inline bool operator<(const Water& lhs, const Water& rhs) noexcept {
     return tie(lhs) < tie(rhs);
 }
 
-struct CellWater
-{
+struct CellWater {
     osg::Vec2i mCellPosition;
     Water mWater;
 };
@@ -78,8 +74,7 @@ inline osg::Vec3f getWaterShift3d(const osg::Vec2i& cellPosition, std::int32_t c
     return osg::Vec3f(getWaterShift2d(cellPosition, cellSize), level);
 }
 
-struct Heightfield
-{
+struct Heightfield {
     osg::Vec2i mCellPosition;
     std::int32_t mCellSize{};
     std::uint8_t mLength{};
@@ -102,8 +97,7 @@ inline bool operator<(const Heightfield& lhs, const Heightfield& rhs) noexcept {
     return makeTuple(lhs) < makeTuple(rhs);
 }
 
-struct FlatHeightfield
-{
+struct FlatHeightfield {
     osg::Vec2i mCellPosition;
     std::int32_t mCellSize{};
     float mHeight{};
@@ -114,8 +108,7 @@ inline bool operator<(const FlatHeightfield& lhs, const FlatHeightfield& rhs) no
     return tie(lhs) < tie(rhs);
 }
 
-class RecastMesh
-{
+class RecastMesh {
 public:
     explicit RecastMesh(
         const Version& version,

@@ -5,12 +5,10 @@
 
 #include "setting.hpp"
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class Subcategory final : public Setting
-{
+class Subcategory final : public Setting {
     Q_OBJECT
 
 public:

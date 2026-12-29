@@ -5,12 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A BC7 block written a field at a time, each field's least significant bit first and the fields in the order the
 /// format lays them, from the block's first bit: what a test states a block by, so each field it reads is named.
-class Bc7Writer
-{
+class Bc7Writer {
 public:
     Bc7Writer& put(std::uint32_t value, std::uint32_t bits) {
         assert(bits <= 32 && mAt + bits <= 128 && "a field past the block");

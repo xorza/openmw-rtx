@@ -33,13 +33,11 @@
 
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 #pragma pack(push, 1)
 
 // LVLC, LVLI
-struct LVLO
-{
+struct LVLO {
     std::int16_t level;
     std::uint16_t unknown; // sometimes missing
     ESM::FormId32 item;

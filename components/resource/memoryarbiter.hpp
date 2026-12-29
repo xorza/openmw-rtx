@@ -8,8 +8,7 @@
 #include "systemsampler.hpp"
 #include "systemshare.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class CacheBudget;
 
 /// **One sampler of the system's memory for everything that budgets by it** (`docs/architecture.md`, "One
@@ -19,8 +18,7 @@ class CacheBudget;
 /// claims, and evicts to it. The device's figure reaches it as one its renderer posts once a frame, and its bound
 /// goes back the same way. A tick is its owner's thread's (`ResourceSystem`); the posts and the reads are any
 /// thread's.
-class MemoryArbiter
-{
+class MemoryArbiter {
 public:
     /// How often its owner ticks it.
     static constexpr std::chrono::seconds sPeriod{ 1 };

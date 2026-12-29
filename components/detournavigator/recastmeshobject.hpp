@@ -13,10 +13,8 @@
 class btCollisionShape;
 class btCompoundShape;
 
-namespace DetourNavigator
-{
-class CollisionShape
-{
+namespace DetourNavigator {
+class CollisionShape {
 public:
     CollisionShape(std::shared_ptr<const Resource::BulletShapeInstance> instance, const btCollisionShape& shape)
         : mInstance(std::move(instance))
@@ -31,8 +29,7 @@ private:
     std::reference_wrapper<const btCollisionShape> mShape;
 };
 
-class ChildRecastMeshObject
-{
+class ChildRecastMeshObject {
 public:
     ChildRecastMeshObject(const btCollisionShape& shape, const btTransform& transform, const AreaType areaType);
 
@@ -58,8 +55,7 @@ private:
     std::vector<ChildRecastMeshObject> mChildren;
 };
 
-class RecastMeshObject
-{
+class RecastMeshObject {
 public:
     RecastMeshObject(const CollisionShape& shape, const btTransform& transform, const AreaType areaType);
 

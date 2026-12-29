@@ -10,8 +10,7 @@
 #include "scanner.hpp"
 #include "skipparser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
     if (keyword == Scanner::K_endif || keyword == Scanner::K_elseif || keyword == Scanner::K_else) {
         std::pair<Codes, Codes> entry;

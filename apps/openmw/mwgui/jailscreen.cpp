@@ -17,8 +17,7 @@
 
 #include "mode.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 JailScreen::JailScreen()
     : WindowBase("openmw_jail_screen.layout") {
     getWidget(mProgressBar, "ProgressBar");

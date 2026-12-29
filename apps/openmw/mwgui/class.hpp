@@ -15,12 +15,10 @@
 #include "widgets.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 void setClassImage(MyGUI::ImageBox* imageBox, const ESM::RefId& classId);
 
-class InfoBoxDialog : public WindowModal
-{
+class InfoBoxDialog : public WindowModal {
 public:
     InfoBoxDialog();
 
@@ -57,23 +55,15 @@ private:
 };
 
 // Lets the player choose between 3 ways of creating a class
-class ClassChoiceDialog : public InfoBoxDialog
-{
+class ClassChoiceDialog : public InfoBoxDialog {
 public:
     // Corresponds to the buttons that can be clicked
-    enum ClassChoice
-    {
-        Class_Generate = 0,
-        Class_Pick = 1,
-        Class_Create = 2,
-        Class_Back = 3
-    };
+    enum ClassChoice { Class_Generate = 0, Class_Pick = 1, Class_Create = 2, Class_Back = 3 };
 
     ClassChoiceDialog();
 };
 
-class GenerateClassResultDialog : public WindowModal
-{
+class GenerateClassResultDialog : public WindowModal {
 public:
     GenerateClassResultDialog();
 
@@ -109,8 +99,7 @@ private:
     ESM::RefId mCurrentClassId;
 };
 
-class PickClassDialog : public WindowModal
-{
+class PickClassDialog : public WindowModal {
 public:
     PickClassDialog();
 
@@ -161,8 +150,7 @@ private:
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
 };
 
-class SelectSpecializationDialog : public WindowModal
-{
+class SelectSpecializationDialog : public WindowModal {
 public:
     SelectSpecializationDialog();
     ~SelectSpecializationDialog() override;
@@ -195,8 +183,7 @@ private:
     ESM::Class::Specialization mSpecializationId{};
 };
 
-class SelectAttributeDialog : public WindowModal
-{
+class SelectAttributeDialog : public WindowModal {
 public:
     SelectAttributeDialog();
     ~SelectAttributeDialog() override = default;
@@ -229,8 +216,7 @@ private:
     ESM::RefId mAttributeId;
 };
 
-class SelectSkillDialog : public WindowModal
-{
+class SelectSkillDialog : public WindowModal {
 public:
     SelectSkillDialog();
     ~SelectSkillDialog() override;
@@ -266,8 +252,7 @@ private:
     void selectNextColumn(std::int32_t direction);
 };
 
-class DescriptionDialog : public WindowModal
-{
+class DescriptionDialog : public WindowModal {
 public:
     DescriptionDialog();
     ~DescriptionDialog() override;
@@ -289,8 +274,7 @@ private:
     MyGUI::EditBox* mTextEdit{};
 };
 
-class CreateClassDialog : public WindowModal
-{
+class CreateClassDialog : public WindowModal {
 public:
     CreateClassDialog();
     ~CreateClassDialog() override;

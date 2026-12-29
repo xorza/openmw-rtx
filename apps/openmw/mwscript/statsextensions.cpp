@@ -25,8 +25,7 @@
 
 #include "ref.hpp"
 
-namespace
-{
+namespace {
 ESM::RefId getDialogueActorFaction(const MWWorld::ConstPtr& actor) {
     ESM::RefId factionId = actor.getClass().getPrimaryFaction(actor);
     if (factionId.empty()) {
@@ -66,15 +65,11 @@ void updateBaseRecord(MWWorld::Ptr& ptr) {
 }
 } // namespace
 
-namespace MWScript
-{
-namespace Stats
-{
-namespace
-{
+namespace MWScript {
+namespace Stats {
+namespace {
 template <class R>
-class OpGetLevel : public Interpreter::Opcode0
-{
+class OpGetLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -89,8 +84,7 @@ public:
 };
 
 template <class R>
-class OpSetLevel : public Interpreter::Opcode0
-{
+class OpSetLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -105,8 +99,7 @@ public:
 };
 
 template <class R>
-class OpGetAttribute : public Interpreter::Opcode0
-{
+class OpGetAttribute : public Interpreter::Opcode0 {
     ESM::RefId mIndex;
 
 public:
@@ -126,8 +119,7 @@ public:
 };
 
 template <class R>
-class OpSetAttribute : public Interpreter::Opcode0
-{
+class OpSetAttribute : public Interpreter::Opcode0 {
     ESM::RefId mIndex;
 
 public:
@@ -151,8 +143,7 @@ public:
 };
 
 template <class R>
-class OpModAttribute : public Interpreter::Opcode0
-{
+class OpModAttribute : public Interpreter::Opcode0 {
     ESM::RefId mIndex;
 
 public:
@@ -176,8 +167,7 @@ public:
 };
 
 template <class R>
-class OpGetDynamic : public Interpreter::Opcode0
-{
+class OpGetDynamic : public Interpreter::Opcode0 {
     std::int32_t mIndex;
 
 public:
@@ -203,8 +193,7 @@ public:
 };
 
 template <class R>
-class OpSetDynamic : public Interpreter::Opcode0
-{
+class OpSetDynamic : public Interpreter::Opcode0 {
     std::int32_t mIndex;
 
 public:
@@ -231,8 +220,7 @@ public:
 };
 
 template <class R>
-class OpModDynamic : public Interpreter::Opcode0
-{
+class OpModDynamic : public Interpreter::Opcode0 {
     std::int32_t mIndex;
 
 public:
@@ -280,8 +268,7 @@ public:
 };
 
 template <class R>
-class OpModCurrentDynamic : public Interpreter::Opcode0
-{
+class OpModCurrentDynamic : public Interpreter::Opcode0 {
     std::int32_t mIndex;
 
 public:
@@ -321,8 +308,7 @@ public:
 };
 
 template <class R>
-class OpGetDynamicGetRatio : public Interpreter::Opcode0
-{
+class OpGetDynamicGetRatio : public Interpreter::Opcode0 {
     std::int32_t mIndex;
 
 public:
@@ -344,8 +330,7 @@ public:
 };
 
 template <class R>
-class OpGetSkill : public Interpreter::Opcode0
-{
+class OpGetSkill : public Interpreter::Opcode0 {
     ESM::RefId mId;
 
 public:
@@ -367,8 +352,7 @@ public:
 };
 
 template <class R>
-class OpSetSkill : public Interpreter::Opcode0
-{
+class OpSetSkill : public Interpreter::Opcode0 {
     ESM::RefId mId;
 
 public:
@@ -392,8 +376,7 @@ public:
 };
 
 template <class R>
-class OpModSkill : public Interpreter::Opcode0
-{
+class OpModSkill : public Interpreter::Opcode0 {
     ESM::RefId mId;
 
 public:
@@ -415,8 +398,7 @@ public:
     }
 };
 
-class OpGetPCCrimeLevel : public Interpreter::Opcode0
-{
+class OpGetPCCrimeLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -425,8 +407,7 @@ public:
     }
 };
 
-class OpSetPCCrimeLevel : public Interpreter::Opcode0
-{
+class OpSetPCCrimeLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -442,8 +423,7 @@ public:
     }
 };
 
-class OpModPCCrimeLevel : public Interpreter::Opcode0
-{
+class OpModPCCrimeLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -460,8 +440,7 @@ public:
 };
 
 template <class R>
-class OpAddSpell : public Interpreter::Opcode0
-{
+class OpAddSpell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -488,8 +467,7 @@ public:
 };
 
 template <class R>
-class OpRemoveSpell : public Interpreter::Opcode0
-{
+class OpRemoveSpell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -518,8 +496,7 @@ public:
 };
 
 template <class R>
-class OpRemoveSpellEffects : public Interpreter::Opcode0
-{
+class OpRemoveSpellEffects : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -534,8 +511,7 @@ public:
 };
 
 template <class R>
-class OpRemoveEffects : public Interpreter::Opcode0
-{
+class OpRemoveEffects : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -552,8 +528,7 @@ public:
 };
 
 template <class R>
-class OpGetSpell : public Interpreter::Opcode0
-{
+class OpGetSpell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
 
@@ -573,8 +548,7 @@ public:
 };
 
 template <class R>
-class OpPCJoinFaction : public Interpreter::Opcode1
-{
+class OpPCJoinFaction : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr actor = R()(runtime, false);
@@ -598,8 +572,7 @@ public:
 };
 
 template <class R>
-class OpPCRaiseRank : public Interpreter::Opcode1
-{
+class OpPCRaiseRank : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr actor = R()(runtime, false);
@@ -628,8 +601,7 @@ public:
 };
 
 template <class R>
-class OpPCLowerRank : public Interpreter::Opcode1
-{
+class OpPCLowerRank : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr actor = R()(runtime, false);
@@ -654,8 +626,7 @@ public:
 };
 
 template <class R>
-class OpGetPCRank : public Interpreter::Opcode1
-{
+class OpGetPCRank : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -680,8 +651,7 @@ public:
 };
 
 template <class R>
-class OpModDisposition : public Interpreter::Opcode0
-{
+class OpModDisposition : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -700,8 +670,7 @@ public:
 };
 
 template <class R>
-class OpSetDisposition : public Interpreter::Opcode0
-{
+class OpSetDisposition : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -716,8 +685,7 @@ public:
 };
 
 template <class R>
-class OpGetDisposition : public Interpreter::Opcode0
-{
+class OpGetDisposition : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -730,8 +698,7 @@ public:
     }
 };
 
-class OpGetDeadCount : public Interpreter::Opcode0
-{
+class OpGetDeadCount : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId id = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -740,8 +707,7 @@ public:
 };
 
 template <class R>
-class OpGetPCFacRep : public Interpreter::Opcode1
-{
+class OpGetPCFacRep : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -765,8 +731,7 @@ public:
 };
 
 template <class R>
-class OpSetPCFacRep : public Interpreter::Opcode1
-{
+class OpSetPCFacRep : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -793,8 +758,7 @@ public:
 };
 
 template <class R>
-class OpModPCFacRep : public Interpreter::Opcode1
-{
+class OpModPCFacRep : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -823,8 +787,7 @@ public:
 };
 
 template <class R>
-class OpGetCommonDisease : public Interpreter::Opcode0
-{
+class OpGetCommonDisease : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -838,8 +801,7 @@ public:
 };
 
 template <class R>
-class OpGetBlightDisease : public Interpreter::Opcode0
-{
+class OpGetBlightDisease : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -853,8 +815,7 @@ public:
 };
 
 template <class R>
-class OpGetRace : public Interpreter::Opcode0
-{
+class OpGetRace : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::ConstPtr ptr = R()(runtime);
@@ -872,8 +833,7 @@ public:
     }
 };
 
-class OpGetWerewolfKills : public Interpreter::Opcode0
-{
+class OpGetWerewolfKills : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->getPlayerPtr();
@@ -883,8 +843,7 @@ public:
 };
 
 template <class R>
-class OpPcExpelled : public Interpreter::Opcode1
-{
+class OpPcExpelled : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -906,8 +865,7 @@ public:
 };
 
 template <class R>
-class OpPcExpell : public Interpreter::Opcode1
-{
+class OpPcExpell : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -927,8 +885,7 @@ public:
 };
 
 template <class R>
-class OpPcClearExpelled : public Interpreter::Opcode1
-{
+class OpPcClearExpelled : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::ConstPtr ptr = R()(runtime, false);
@@ -948,8 +905,7 @@ public:
 };
 
 template <class R>
-class OpRaiseRank : public Interpreter::Opcode0
-{
+class OpRaiseRank : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -980,8 +936,7 @@ public:
 };
 
 template <class R>
-class OpLowerRank : public Interpreter::Opcode0
-{
+class OpLowerRank : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1015,8 +970,7 @@ public:
 };
 
 template <class R>
-class OpOnDeath : public Interpreter::Opcode0
-{
+class OpOnDeath : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1036,8 +990,7 @@ public:
 };
 
 template <class R>
-class OpOnMurder : public Interpreter::Opcode0
-{
+class OpOnMurder : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1057,8 +1010,7 @@ public:
 };
 
 template <class R>
-class OpOnKnockout : public Interpreter::Opcode0
-{
+class OpOnKnockout : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1073,8 +1025,7 @@ public:
 };
 
 template <class R>
-class OpIsWerewolf : public Interpreter::Opcode0
-{
+class OpIsWerewolf : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1087,8 +1038,7 @@ public:
 };
 
 template <class R, bool set>
-class OpSetWerewolf : public Interpreter::Opcode0
-{
+class OpSetWerewolf : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1099,8 +1049,7 @@ public:
 };
 
 template <class R>
-class OpSetWerewolfAcrobatics : public Interpreter::Opcode0
-{
+class OpSetWerewolfAcrobatics : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1111,8 +1060,7 @@ public:
 };
 
 template <class R>
-class OpResurrect : public Interpreter::Opcode0
-{
+class OpResurrect : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -1159,8 +1107,7 @@ public:
 };
 
 template <class R>
-class OpGetStat : public Interpreter::Opcode0
-{
+class OpGetStat : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         // dummy
@@ -1170,8 +1117,7 @@ public:
 };
 
 template <class R>
-class OpGetMagicEffect : public Interpreter::Opcode0
-{
+class OpGetMagicEffect : public Interpreter::Opcode0 {
     ESM::RefId mPositiveEffect;
     ESM::RefId mNegativeEffect;
 
@@ -1214,8 +1160,7 @@ public:
 };
 
 template <class R>
-class OpSetMagicEffect : public Interpreter::Opcode0
-{
+class OpSetMagicEffect : public Interpreter::Opcode0 {
     ESM::RefId mPositiveEffect;
     ESM::RefId mNegativeEffect;
 
@@ -1265,8 +1210,7 @@ public:
 };
 
 template <class R>
-class OpModMagicEffect : public Interpreter::Opcode0
-{
+class OpModMagicEffect : public Interpreter::Opcode0 {
     ESM::RefId mPositiveEffect;
     ESM::RefId mNegativeEffect;
 
@@ -1294,8 +1238,7 @@ public:
     }
 };
 
-class OpGetPCVisionBonus : public Interpreter::Opcode0
-{
+class OpGetPCVisionBonus : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -1305,8 +1248,7 @@ public:
     }
 };
 
-class OpSetPCVisionBonus : public Interpreter::Opcode0
-{
+class OpSetPCVisionBonus : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         float arg = runtime[0].mFloat;
@@ -1319,8 +1261,7 @@ public:
     }
 };
 
-class OpModPCVisionBonus : public Interpreter::Opcode0
-{
+class OpModPCVisionBonus : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         float arg = runtime[0].mFloat;
@@ -1335,8 +1276,7 @@ public:
     }
 };
 
-struct MagicEffect
-{
+struct MagicEffect {
     ESM::RefId mPositiveEffect;
     ESM::RefId mNegativeEffect;
 };

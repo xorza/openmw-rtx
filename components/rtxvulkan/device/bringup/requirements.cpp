@@ -14,10 +14,8 @@
 
 #include "formats.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 template <class T>
 void chain(void*& next, T& structure, VkStructureType type) {
     structure.sType = type;
@@ -302,15 +300,13 @@ constexpr std::array sRequiredDeviceFeatures{
 };
 } // namespace
 
-namespace
-{
+namespace {
 constexpr std::size_t sOptionalStorageCount = static_cast<std::size_t>(
     std::ranges::count(sStorageFormats, StorageSupport::Optional, &StorageFormatRow::mSupport)
 );
 
 /// What a device short of one optional row is told it lacks, the row's qualifier after the words.
-struct StoredFor
-{
+struct StoredFor {
     static constexpr std::string_view sWords = "storage images of ";
 
     std::array<char, 32> mChars{};

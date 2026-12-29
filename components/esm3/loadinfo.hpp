@@ -10,8 +10,7 @@
 #include "dialoguecondition.hpp"
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -21,26 +20,18 @@ class ESMWriter;
  * and form a linked list of dialogue items.
  */
 
-struct DialInfo
-{
+struct DialInfo {
     constexpr static RecNameInts sRecordId = REC_INFO;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "DialInfo"; }
 
-    enum Gender
-    {
-        Male = 0,
-        Female = 1,
-        NA = -1
-    };
+    enum Gender { Male = 0, Female = 1, NA = -1 };
 
-    struct DATAstruct
-    {
+    struct DATAstruct {
         std::int32_t mType = 0; // See Dialogue::Type
 
-        union
-        {
+        union {
             std::int32_t mDisposition = 0; // Used for dialogue responses
             std::int32_t mJournalIndex; // Used for journal entries
         };
@@ -53,13 +44,7 @@ struct DialInfo
     DATAstruct mData;
 
     // Journal quest indices (introduced with the quest system in Tribunal)
-    enum QuestStatus
-    {
-        QS_None = 0,
-        QS_Name = 1,
-        QS_Finished = 2,
-        QS_Restart = 3
-    };
+    enum QuestStatus { QS_None = 0, QS_Name = 1, QS_Finished = 2, QS_Restart = 3 };
 
     // Rules for when to include this item in the final list of options
     // visible to the player.
@@ -85,8 +70,7 @@ struct DialInfo
     QuestStatus mQuestStatus{};
 
     // Hexadecimal versions of the various subrecord names.
-    enum SubNames
-    {
+    enum SubNames {
         REC_ONAM = 0x4d414e4f,
         REC_RNAM = 0x4d414e52,
         REC_CNAM = 0x4d414e43,

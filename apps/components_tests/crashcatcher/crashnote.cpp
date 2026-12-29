@@ -18,8 +18,7 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/platform/process.hpp>
 
-namespace
-{
+namespace {
 /// The table as the monitor reads it, with this thread first: every test reads it while the
 /// threads that wrote it wait, as the monitor reads a process that stands still.
 Crash::NotesRead readAll() {

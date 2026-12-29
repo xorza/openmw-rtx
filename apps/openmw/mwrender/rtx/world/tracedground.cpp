@@ -14,8 +14,7 @@
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 bool standsAway(
     const bool sameWorldspace,
     const ESM::Position& standing,

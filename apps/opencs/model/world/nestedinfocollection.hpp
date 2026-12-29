@@ -9,8 +9,7 @@
 #include "infocollection.hpp"
 #include "nestedcollection.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct NestedTableWrapperBase;
 class NestableColumn;
 struct ColumnBase;
@@ -19,8 +18,7 @@ struct Info;
 template <typename ESXRecordT>
 class NestedColumnAdapter;
 
-class NestedInfoCollection : public InfoCollection, public NestedCollection
-{
+class NestedInfoCollection : public InfoCollection, public NestedCollection {
     std::map<const ColumnBase*, NestedColumnAdapter<Info>*> mAdapters;
 
     const NestedColumnAdapter<Info>& getAdapter(const ColumnBase& column) const;

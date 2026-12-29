@@ -7,8 +7,7 @@
 
 #include <components/esm/refid.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 inline std::string getString(const QVariant& value) {
     return value.toString().toUtf8().constData();
 }

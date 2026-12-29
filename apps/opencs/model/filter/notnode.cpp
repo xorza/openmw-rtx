@@ -5,8 +5,7 @@
 #include "node.hpp"
 #include "unarynode.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 

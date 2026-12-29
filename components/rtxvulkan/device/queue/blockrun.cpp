@@ -11,8 +11,7 @@
 #include "batch.hpp"
 #include "uploads.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 BlockRun::BlockRun(
     const DeviceMakers makers,
     const std::uint32_t blockSize,

@@ -5,8 +5,7 @@
 
 #include <osgUtil/CullVisitor>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 MorphGeometry::MorphGeometry()
     : mLastFrameNumber(0)

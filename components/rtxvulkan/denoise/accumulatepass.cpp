@@ -16,10 +16,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Every binding is a storage image. The slow colour histories are read and not written, because
 /// the first wavelet level writes the history this reads next frame — SVGF's feedback.
 ///
@@ -84,8 +82,7 @@ ComputePipeline<Shaders::AccumulateClampConstants> makeClamp(
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// Whether the frame traces a fill, the low bit of a pipeline's place.
 std::size_t fillOf(const DenoiseFrame& frame) {
     return frame.mSampled.mBounceRays != 0 ? 1u : 0u;

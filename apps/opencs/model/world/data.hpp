@@ -57,34 +57,28 @@
 class QAbstractItemModel;
 class QModelIndex;
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class ActorAdapter;
 class CollectionBase;
 class Resources;
 
-class Data : public QObject
-{
+class Data : public QObject {
     Q_OBJECT
 
     ToUTF8::Utf8Encoder mEncoder;

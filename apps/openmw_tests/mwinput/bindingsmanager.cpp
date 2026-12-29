@@ -19,13 +19,10 @@
 #include <apps/openmw/mwinput/bindingsmanager.hpp>
 #include <components/testing/util.hpp>
 
-namespace MWInput
-{
-namespace
-{
+namespace MWInput {
+namespace {
 /// The input manager the bindings report a changed action to, which takes it and does nothing.
-class QuietInput final : public MWBase::InputManager
-{
+class QuietInput final : public MWBase::InputManager {
 public:
     void clear() override {}
 

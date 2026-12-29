@@ -9,8 +9,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -20,8 +19,7 @@ class ESMWriter;
  */
 
 // Requirements for each rank
-struct RankData
-{
+struct RankData {
     std::int32_t mAttribute1, mAttribute2; // Attribute level
 
     // Skill level (faction skills given in
@@ -38,8 +36,7 @@ struct RankData
     void blank();
 };
 
-struct Faction
-{
+struct Faction {
     constexpr static RecNameInts sRecordId = REC_FACT;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
@@ -49,13 +46,9 @@ struct Faction
     std::string mName;
     RefId mId;
 
-    enum Flags
-    {
-        Hidden = 1
-    };
+    enum Flags { Hidden = 1 };
 
-    struct FADTstruct
-    {
+    struct FADTstruct {
         // Which attributes we like
         std::array<ESM::RefId, 2> mAttribute;
 

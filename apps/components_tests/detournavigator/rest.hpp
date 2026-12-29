@@ -4,10 +4,8 @@
 
 #include <components/detournavigator/tilecachedrecastmeshmanager.hpp>
 
-namespace DetourNavigator
-{
-namespace Tests
-{
+namespace DetourNavigator {
+namespace Tests {
 constexpr std::chrono::milliseconds restTime(250);
 
 /// Everything the manager was told of rests where it was told: one `settle` that sees the tellings and one

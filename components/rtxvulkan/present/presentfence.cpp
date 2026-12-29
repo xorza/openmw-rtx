@@ -4,10 +4,8 @@
 
 #include <components/rtxvulkan/device/device.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 Fence makeFence(const Device& device) {
     const VkFenceCreateInfo create{ .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .pNext = nullptr, .flags = 0 };
     return Fence::make(device.getGraveyard(), vkCreateFence, create, "vkCreateFence");

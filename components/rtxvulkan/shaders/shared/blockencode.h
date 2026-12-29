@@ -8,8 +8,7 @@
 // lane a block, every level in one dispatch (`Rtx::BlockChain`).
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where an encoder binds what it reads and writes in set 0, and how many there are.

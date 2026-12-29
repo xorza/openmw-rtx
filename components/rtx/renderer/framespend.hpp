@@ -10,8 +10,7 @@
 
 #include <components/rtx/options/namedenum.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which of a measured frame's figures a row holds. `Wait` is the CPU standing still for the
 /// device — a wait near the frame is a device that cannot keep up, near nought a CPU that
 /// cannot — and `Finish` is the whole of collecting the frame behind, of which `Wait` is the
@@ -25,8 +24,7 @@ namespace Rtx
 /// profiled, because most of what a call into the driver costs is inside the driver with no
 /// frame pointer to walk. Together they close the frame: `Frame` less the rest is under 0.05 ms
 /// at every place that stands still, and a row that does not close is a stretch nobody has named.
-enum class Timing : std::uint32_t
-{
+enum class Timing : std::uint32_t {
     Frame,
     Finish,
     Wait,
@@ -91,8 +89,7 @@ inline constexpr std::size_t indexOf(const Timing timing) {
 /// is what `FrameSamples` holds and what it becomes, and a signature of six doubles in a row is
 /// six chances to hand them over in the wrong order. In the core rather than the bench,
 /// because `handScene` writes `Bake` and `Upload`.
-struct FrameSpend
-{
+struct FrameSpend {
     std::array<double, sTimingCount> mMs{};
 
     double& at(const Timing timing) { return mMs[indexOf(timing)]; }

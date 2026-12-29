@@ -17,8 +17,7 @@
 
 #include "testplatform.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// What a death test's child finds in its environment, which is how it knows it is one.
 /// **gtest runs the whole binary again in the child**, its global set-up included, and says so only
 /// through a flag it tells user code not to read. A set-up that builds what every test shares

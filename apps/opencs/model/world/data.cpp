@@ -56,10 +56,8 @@
 #include "subcellcollection.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
-namespace
-{
+namespace CSMWorld {
+namespace {
 void removeDialogueInfos(const ESM::RefId& dialogueId, InfoOrderByTopic& infoOrders, InfoCollection& infoCollection) {
     const auto topicInfoOrder = infoOrders.find(dialogueId);
 

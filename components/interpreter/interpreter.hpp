@@ -10,12 +10,10 @@
 #include "runtime.hpp"
 #include "types.hpp"
 
-namespace Interpreter
-{
+namespace Interpreter {
 struct Program;
 
-class Interpreter
-{
+class Interpreter {
     std::stack<Runtime> mCallstack;
     bool mRunning = false;
     Runtime mRuntime;

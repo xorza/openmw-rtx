@@ -11,15 +11,12 @@
 
 #include "sounddecoder.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 
 class MovieAudioDecoder;
 
-namespace
-{
-class MWSoundDecoderBridge final : public SoundDecoder
-{
+namespace {
+class MWSoundDecoderBridge final : public SoundDecoder {
 public:
     explicit MWSoundDecoderBridge(MWSound::MovieAudioDecoder* decoder)
         : SoundDecoder(nullptr)
@@ -39,8 +36,7 @@ private:
 };
 } // namespace
 
-class MovieAudioDecoder : public Video::MovieAudioDecoder
-{
+class MovieAudioDecoder : public Video::MovieAudioDecoder {
 public:
     explicit MovieAudioDecoder(Video::VideoState* videoState)
         : Video::MovieAudioDecoder(videoState)

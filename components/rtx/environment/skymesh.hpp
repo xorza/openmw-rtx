@@ -5,13 +5,11 @@
 #include <osg/Node>
 #include <osg/Vec3f>
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Appends each vertex of `geometry` where the graph puts it: through every transform on
 /// `path`, the node path a visitor reached it by. The one placement the sky's three readers
 /// take a mesh by, because Morrowind's meshes hang their shapes under transforms: the cloud

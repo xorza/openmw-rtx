@@ -6,8 +6,7 @@
 #include "extensions.hpp"
 #include "opcodes.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 void registerExtensions(Extensions& extensions, bool consoleOnly) {
     Ai::registerExtensions(extensions);
     Animation::registerExtensions(extensions);
@@ -28,8 +27,7 @@ void registerExtensions(Extensions& extensions, bool consoleOnly) {
     }
 }
 
-namespace Ai
-{
+namespace Ai {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("aiactivate", "c/l", opcodeAIActivate, opcodeAIActivateExplicit);
     extensions.registerInstruction("aitravel", "fff/lx", opcodeAiTravel, opcodeAiTravelExplicit);
@@ -66,8 +64,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Ai
 
-namespace Animation
-{
+namespace Animation {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("skipanim", "", opcodeSkipAnim, opcodeSkipAnimExplicit);
     extensions.registerInstruction("playgroup", "c/l", opcodePlayAnim, opcodePlayAnimExplicit);
@@ -75,8 +72,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Animation
 
-namespace Cell
-{
+namespace Cell {
 void registerExtensions(Extensions& extensions) {
     extensions.registerFunction("cellchanged", 'l', "", opcodeCellChanged);
     extensions.registerInstruction("testcells", "", opcodeTestCells);
@@ -93,13 +89,11 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Cell
 
-namespace Console
-{
+namespace Console {
 void registerExtensions(Extensions& extensions) {}
 } // namespace Console
 
-namespace Container
-{
+namespace Container {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("additem", "clX", opcodeAddItem, opcodeAddItemExplicit);
     extensions.registerFunction("getitemcount", 'l', "cX", opcodeGetItemCount, opcodeGetItemCountExplicit);
@@ -112,8 +106,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Container
 
-namespace Control
-{
+namespace Control {
 void registerExtensions(Extensions& extensions) {
     std::string enable("enable");
     std::string disable("disable");
@@ -151,8 +144,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Control
 
-namespace Dialogue
-{
+namespace Dialogue {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("journal", "cl", opcodeJournal, opcodeJournalExplicit);
     extensions.registerInstruction("setjournalindex", "cl", opcodeSetJournalIndex);
@@ -173,8 +165,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Dialogue
 
-namespace Gui
-{
+namespace Gui {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("enablebirthmenu", "", opcodeEnableBirthMenu);
     extensions.registerInstruction("enableclassmenu", "", opcodeEnableClassMenu);
@@ -208,8 +199,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Gui
 
-namespace Misc
-{
+namespace Misc {
 void registerExtensions(Extensions& extensions) {
     extensions.registerFunction("menumode", 'l', "", opcodeMenuMode);
     extensions.registerFunction("random", 'f', "l", opcodeRandom);
@@ -319,8 +309,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Misc
 
-namespace Sky
-{
+namespace Sky {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("togglesky", "", opcodeToggleSky);
     extensions.registerInstruction("ts", "", opcodeToggleSky);
@@ -334,8 +323,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Sky
 
-namespace Sound
-{
+namespace Sound {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("say", "SS", opcodeSay, opcodeSayExplicit);
     extensions.registerFunction("saydone", 'l', "", opcodeSayDone, opcodeSayDoneExplicit);
@@ -353,8 +341,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Sound
 
-namespace Stats
-{
+namespace Stats {
 void registerExtensions(Extensions& extensions) {
     static const char* attributes[numberOfAttributes]
         = { "strength", "intelligence", "willpower", "agility", "speed", "endurance", "personality", "luck" };
@@ -491,8 +478,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Stats
 
-namespace Transformation
-{
+namespace Transformation {
 void registerExtensions(Extensions& extensions) {
     extensions.registerFunction("getdistance", 'f', "c", opcodeGetDistance, opcodeGetDistanceExplicit);
     extensions.registerInstruction("setscale", "f", opcodeSetScale, opcodeSetScaleExplicit);
@@ -521,8 +507,7 @@ void registerExtensions(Extensions& extensions) {
 }
 } // namespace Transformation
 
-namespace User
-{
+namespace User {
 void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("user1", "", opcodeUser1);
     extensions.registerInstruction("user2", "", opcodeUser2);

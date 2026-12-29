@@ -7,13 +7,11 @@
 #include "itemselection.hpp"
 #include "spellcreationdialog.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemWidget;
 
-class EnchantingDialog : public WindowBase, public ReferenceInterface, public EffectEditorBase
-{
+class EnchantingDialog : public WindowBase, public ReferenceInterface, public EffectEditorBase {
 public:
     EnchantingDialog();
     ~EnchantingDialog() override = default;

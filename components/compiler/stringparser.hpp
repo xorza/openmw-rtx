@@ -8,12 +8,10 @@
 #include "parser.hpp"
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Literals;
 
-class StringParser : public Parser
-{
+class StringParser : public Parser {
     Literals& mLiterals;
     std::vector<Interpreter::Type_Code> mCode;
     bool mSmashCase = false;

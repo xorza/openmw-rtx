@@ -18,10 +18,8 @@
 
 #include "reportfile.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The `quantile`th value of an already sorted `times`, by nearest rank.
 double rank(const std::vector<double>& times, double quantile) {
     const auto place = static_cast<std::size_t>(std::ceil(quantile * static_cast<double>(times.size())));
@@ -74,10 +72,8 @@ FrameTimes summarise(std::vector<double>& times) {
 }
 } // namespace RtxTool
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 static_assert(
     Rtx::sFrameZoneCount <= std::numeric_limits<std::uint8_t>::max() + std::size_t{ 1 },
     "a zone's row that a run's byte cannot name"
@@ -259,8 +255,7 @@ std::string describeZones(std::span<const GpuZone> zones) {
     return row + "\n";
 }
 
-namespace
-{
+namespace {
 /// A counter's reading in a column of eleven: a count of waves or instructions runs to
 /// hundreds of millions, which a fixed point would print at eleven digits before its own.
 std::string compactCounter(const double value) {

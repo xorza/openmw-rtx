@@ -8,10 +8,8 @@
 
 #include "debug.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 Debug::Level getLogLevel(rcLogCategory category) {
     switch (category) {
         case RC_LOG_PROGRESS:

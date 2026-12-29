@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class NotFiniteCensus;
 
@@ -25,8 +24,7 @@ static_assert(Shaders::SET_PASS == 0, "the pass's own set is the first");
 /// and a bind put each at the number `shaders/sets.h` gives it, so no list's order has to agree
 /// with another's. Null is a set the pipeline does not read.
 template <class Handle>
-struct SharedSets
-{
+struct SharedSets {
     Handle mTextures{};
     Handle mChannels{};
     Handle mVolume{};
@@ -60,8 +58,7 @@ using SharedSetBinds = SharedSets<VkDescriptorSet>;
 /// ahead of its pipelines, and several of one push range and one set share one, so a set pushed or bound
 /// for one stands for the next (Vulkan's layout compatibility, the same layout the strongest form of it).
 /// Neither copied nor moved, since a pipeline holds it by reference.
-class PipelineLayout
-{
+class PipelineLayout {
 public:
     /// Nothing passed outlives the call. `bindings` is `SET_PASS`; `push` is the one push range, whole
     /// at offset zero, where a size of nought declares none (Vulkan takes no empty range); `shared` is

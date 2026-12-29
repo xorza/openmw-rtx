@@ -9,8 +9,7 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace
-{
+namespace {
 ESM::Creature tableToCreature(const sol::table& rec) {
     ESM::Creature crea;
     auto setCreatureFlag = [&](std::string_view key, std::int32_t flag) {
@@ -112,16 +111,12 @@ ESM::Creature tableToCreature(const sol::table& rec) {
 }
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Creature> : std::false_type
-{
-};
+struct is_automagical<ESM::Creature> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 void addCreatureBindings(sol::table creature, const Context& context) {
     sol::state_view lua = context.sol();
     creature["TYPE"] = LuaUtil::makeStrictReadOnly(

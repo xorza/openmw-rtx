@@ -9,10 +9,8 @@
 
 #include <components/misc/frameclock.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The longest a frame is allowed to stand for, whatever the wall says: a frame after a
 /// stall steps the world by this much and no more.
 constexpr FramePacer::Duration sLongestFrame = std::chrono::milliseconds(200);

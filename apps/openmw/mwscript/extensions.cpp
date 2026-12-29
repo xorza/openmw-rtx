@@ -18,8 +18,7 @@
 #include "transformationextensions.hpp"
 #include "userextensions.hpp"
 
-namespace MWScript
-{
+namespace MWScript {
 void installOpcodes(Interpreter::Interpreter& interpreter, bool consoleOnly) {
     Interpreter::installOpcodes(interpreter);
     Cell::installOpcodes(interpreter);

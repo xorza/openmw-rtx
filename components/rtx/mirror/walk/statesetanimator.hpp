@@ -23,14 +23,12 @@
 
 #include "mirroridentity.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The state sets the graph's controllers write, one a placement of a node**: which nodes carry a controller
 /// of state sets, the state set each placement's controllers are applied to every frame, and the flipbooks
 /// among them. Apart from the materials read off those state sets (`MaterialResolver`), none of which it reads:
 /// it is asked of every node of every walk, and answers nothing for nearly all of them.
-class StateSetAnimator
-{
+class StateSetAnimator {
 public:
     explicit StateSetAnimator(const MirrorPass& pass)
         : mAnimated(pass) {}
@@ -38,8 +36,7 @@ public:
     /// What `animate` answers for a node: the state set its controllers wrote this frame, null where none writes
     /// one, and the flipbooks among those controllers, a run of `flipbooks()` that the link made of the state
     /// set carries (`Shading::mFlipbooks`).
-    struct Animation
-    {
+    struct Animation {
         const osg::StateSet* mStateSet = nullptr;
         Run mFlipbooks{};
     };
@@ -85,8 +82,7 @@ private:
     /// are the update chain's. A callback moved from one chain to the other, added, removed or
     /// swapped makes another shape, where a mix of the pointers into one number could not tell
     /// a cull chain `A→B` from a cull chain `A` beside an update chain `B`.
-    struct ChainShape
-    {
+    struct ChainShape {
         /// The callbacks a shape holds; a node whose chains hold more is read again every frame.
         static constexpr std::size_t sMostCallbacks = 8;
 
@@ -105,8 +101,7 @@ private:
     /// another callback while the entry stands (`ByAddress`), where a callback the game freed
     /// and a new one made at its address passed for the chains as they were. The shape each
     /// frame probes stays raw, and is held only where it changed.
-    struct HeldChains
-    {
+    struct HeldChains {
         std::array<osg::ref_ptr<const osg::Callback>, ChainShape::sMostCallbacks> mCallbacks{};
         std::uint8_t mCount = 0;
         std::uint8_t mUpdates = 0;
@@ -137,14 +132,12 @@ private:
     /// Where an animated state set stands: a node, and the identity of the path the walk reached
     /// it by. Looked up by the address, and held by `Placed`, which keeps the node so its
     /// address cannot be handed to another while the entry stands (`ByAddress`).
-    struct Placement
-    {
+    struct Placement {
         const osg::Node* mNode;
         std::size_t mPath;
     };
 
-    struct Placed
-    {
+    struct Placed {
         explicit Placed(const Placement& at)
             : mNode(at.mNode)
             , mPath(at.mPath) {}
@@ -156,8 +149,7 @@ private:
         friend void keepKey(Released& released, const Placed& placed) { released.keep(placed.mNode); }
     };
 
-    struct ByPlacement
-    {
+    struct ByPlacement {
         using is_transparent = void;
 
         static std::size_t hash(const osg::Node* node, std::size_t path) {
@@ -182,8 +174,7 @@ private:
     /// The state set a node's controllers write into at one placement, kept so that the
     /// address a material is keyed on is the same one next frame. See `animate`. An entry like
     /// any other, so the map sweeps it by the reach every entry carries.
-    struct Animated
-    {
+    struct Animated {
         Reach mReach;
 
         osg::ref_ptr<osg::StateSet> mStateSet;

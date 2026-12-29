@@ -9,10 +9,8 @@
 
 #include <components/platform/heap.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// **A block held is in use, and given back is not**: 64 MiB taken moves what the heap holds in use by those
 /// bytes and up to a page more — the allocator's header and the page it rounds a block of its own to, as
 /// both glibc and Windows give a block this large memory of its own — and given back, to where it stood, each

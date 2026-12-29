@@ -9,8 +9,7 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Which lamps moved, came or went between the lights the bounce's history was written under and those a
 /// frame is traced under, which the accumulator drops its history by where their light changed
 /// (`Shaders::lampChangeShare`): A-SVGF's temporal gradient (Schied et al. 2018), computed from the lamps
@@ -23,8 +22,7 @@ namespace Rtx
 /// went is paired with the nearest that came whose reach overlaps its own, and the two are one lamp that
 /// moved. Its colour is not part of it: a flame flickers every frame, and the antilag follows a change of
 /// brightness where nothing moved.
-class LampChanges
-{
+class LampChanges {
 public:
     /// Keeps `lights` as the lights the next frame is traced under: the world's scene's, at each place it is
     /// built or placed, with the `origin` they are described about. A copy, because the scene's list is

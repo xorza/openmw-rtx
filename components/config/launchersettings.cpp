@@ -19,10 +19,8 @@
 
 #include "gamesettings.hpp"
 
-namespace Config
-{
-namespace
-{
+namespace Config {
+namespace {
 constexpr char sSettingsSection[] = "Settings";
 constexpr char sGeneralSection[] = "General";
 constexpr char sProfilesSection[] = "Profiles";

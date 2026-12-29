@@ -3,14 +3,12 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How long one copy of the sprite tile list is, and how much of it a bin may fill, both off
 /// one high-water mark that grows and never shrinks. A frame the sizing misjudges is slow and
 /// not wrong: the tiles past the room fall back to `SPRITE_TILE_UNBINNED`, and the next frame
 /// is sized to what the device reported.
-class SpriteListSize
-{
+class SpriteListSize {
 public:
     /// The most room the runs are ever given, so a report the device wrote cannot ask for an
     /// allocation no card has: sixty-four megabytes, room for four hundred thousand drops of
@@ -22,8 +20,7 @@ public:
     static constexpr std::uint32_t sUncountedShare = 64;
 
     /// What one bin into this copy came to.
-    struct Report
-    {
+    struct Report {
         /// The entries its runs needed, whether or not they fit.
         std::uint32_t mEntries = 0;
 

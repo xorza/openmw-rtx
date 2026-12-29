@@ -32,8 +32,7 @@
 #include "spellcasting.hpp"
 #include "spellresistance.hpp"
 
-namespace
-{
+namespace {
 
 float signedAngleRadians(const osg::Vec3f& v1, const osg::Vec3f& v2, const osg::Vec3f& normal) {
     return std::atan2((normal * (v1 ^ v2)), (v1 * v2));
@@ -41,8 +40,7 @@ float signedAngleRadians(const osg::Vec3f& v1, const osg::Vec3f& v2, const osg::
 
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 void applyOnStrikeEnchantment(
     const MWWorld::Ptr& attacker,

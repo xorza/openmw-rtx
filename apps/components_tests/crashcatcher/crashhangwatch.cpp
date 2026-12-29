@@ -5,8 +5,7 @@
 
 #include <components/crashcatcher/crashhangwatch.hpp>
 
-namespace
-{
+namespace {
 using namespace std::chrono_literals;
 
 const std::chrono::steady_clock::time_point sStart{};

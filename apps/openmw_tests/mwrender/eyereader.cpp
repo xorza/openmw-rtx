@@ -12,10 +12,8 @@
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/options/frameextents.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 constexpr Rtx::FrameExtents sExtents{ .mRenderWidth = 640,
     .mRenderHeight = 360,
     .mOutputWidth = 1280,

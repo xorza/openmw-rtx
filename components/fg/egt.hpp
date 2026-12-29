@@ -30,13 +30,10 @@
 
 #include <components/files/istreamptr.hpp>
 
-namespace Fg
-{
+namespace Fg {
 // A FaceGen EGT file (FREGT003). Texture modes of a statistical face model.
-struct Egt
-{
-    struct Mode
-    {
+struct Egt {
+    struct Mode {
         float mScale = 0;
         std::vector<std::int8_t> mValues; // R image, G image, B image
     };

@@ -20,11 +20,9 @@
 
 #include "zipreader.hpp"
 
-namespace
-{
+namespace {
 /// A folder of the test's own, empty at the start and gone at the end.
-class CrashPackageTest : public testing::Test
-{
+class CrashPackageTest : public testing::Test {
 protected:
     void SetUp() override {
         mFolder = std::filesystem::temp_directory_path()
@@ -124,8 +122,7 @@ TEST_F(CrashPackageTest, everyFileComesBackAsItWent) {
 /// 1980 is 1980-01-01 00:00:00, 1 << 5 | 1 = 33, and one past 2107 is 2107-12-31 23:59:58,
 /// 127 << 9 | 12 << 5 | 31 = 65439 and 23 << 11 | 59 << 5 | 29 = 49021.
 TEST_F(CrashPackageTest, eachEntryIsStampedInMsDosLocalTime) {
-    struct Case
-    {
+    struct Case {
         std::tm mLocal;
         std::uint32_t mDosTime;
     };
@@ -158,8 +155,7 @@ TEST_F(CrashPackageTest, everyFailureSaysWhyAndLeavesNothing) {
     std::filesystem::create_directories(folder);
     std::filesystem::create_directories(mFolder / "taken.zip");
 
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::vector<Crash::PackageFile> mFiles;
         std::filesystem::path mZip;
@@ -233,8 +229,7 @@ std::optional<std::string> decoded(std::string_view value) {
 }
 
 /// The title and the body of a new-issue address, decoded, where it is one.
-struct Issue
-{
+struct Issue {
     std::string mTitle;
     std::string mBody;
 };

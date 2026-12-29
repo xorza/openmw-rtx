@@ -10,10 +10,8 @@
 #include <components/files/streamwithbuffer.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 // Both buffers implement only the block-read and seek subset of the
 // std::streambuf protocol that FFmpegDecoder uses (read, gcount,
 // seekg, tellg); single-character access is unsupported by design.
@@ -29,8 +27,7 @@ constexpr std::streamoff sMaxWholeFileBytes = 1024 * 1024;
 // Reads in the lower half of the file extend the prefix; reads in the
 // upper half accumulate a suffix range, so both regions can be cached
 // and served next time.
-class RecordingBuf final : public std::streambuf
-{
+class RecordingBuf final : public std::streambuf {
 public:
     explicit RecordingBuf(Files::IStreamPtr inner)
         : mInner(std::move(inner)) {}
@@ -80,8 +77,7 @@ private:
     std::streamoff mFileSize = 0;
 };
 
-class HeadBuf final : public std::streambuf
-{
+class HeadBuf final : public std::streambuf {
 public:
     HeadBuf(std::shared_ptr<const HeadBuffer>&& buffer, const VFS::Manager& vfs)
         : mBuffer(std::move(buffer))

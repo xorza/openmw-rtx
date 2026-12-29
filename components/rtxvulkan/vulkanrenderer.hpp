@@ -55,19 +55,16 @@
 #include "frametracer.hpp"
 #include "picturetracer.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class RendererProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Presenter;
 class Surface;
 
 /// `Renderer` over Vulkan.
-class VulkanRenderer final : public Renderer
-{
+class VulkanRenderer final : public Renderer {
 public:
     /// Throws `Unsupported` where this machine cannot run it and `DeviceError` where the device
     /// failed. `createVulkanRenderer` is how a host makes one.

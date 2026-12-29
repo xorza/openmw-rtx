@@ -13,42 +13,35 @@
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
 
-namespace Bgsm
-{
+namespace Bgsm {
 struct MaterialFile;
 using MaterialFilePtr = std::shared_ptr<const MaterialFile>;
 } // namespace Bgsm
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Land;
 struct LandTexture;
 struct TextureSet;
 } // namespace ESM4
 
-namespace ESM
-{
+namespace ESM {
 class LandData;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 
-namespace Path
-{
+namespace Path {
 class Normalized;
 }
 } // namespace VFS
 
-namespace ESMTerrain
-{
+namespace ESMTerrain {
 
 class LandCache;
 
 /// @brief Wrapper around Land Data. Held as long as the data is still in use.
-class LandObject
-{
+class LandObject {
 public:
     LandObject() = default;
     LandObject(const ESM::Land& land, std::int32_t loadFlags);
@@ -79,8 +72,7 @@ using UniqueTextureId = std::pair<std::uint16_t, std::int32_t>;
 
 /// @brief Feeds data from ESM terrain records (ESM::Land, ESM::LandTexture)
 ///        into the terrain component, converting it on the fly as needed.
-class Storage : public Terrain::Storage
-{
+class Storage : public Terrain::Storage {
 public:
     explicit Storage(
         const VFS::Manager* vfs,

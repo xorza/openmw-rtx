@@ -6,10 +6,8 @@
 #include <apps/openmw/mwrender/framesaside.hpp>
 #include <components/misc/frameclock.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 using namespace std::chrono_literals;
 
 /// **A loop frame steps a wall clock by what stood, at most 200 ms, and a stated clock by its step**: 10 ms

@@ -18,12 +18,9 @@
 #include <components/misc/hashstate.hpp>
 #include <components/rtx/common/error.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct Line
-{
+namespace Rtx {
+namespace {
+struct Line {
     /// Empty for an instruction with no result.
     std::string_view mResult;
     std::string_view mOp;
@@ -117,8 +114,7 @@ std::vector<Line> linesOf(std::string_view text) {
 /// The bytes a digest is taken of. **Every part says where it ends** — a literal by its
 /// length, a digest by its fixed size, a local by its terminator — so no two sequences of
 /// parts write one byte string.
-class Canon
-{
+class Canon {
 public:
     void literal(std::string_view token) {
         mBytes += '#';
@@ -150,8 +146,7 @@ private:
     std::string mBytes;
 };
 
-class Program
-{
+class Program {
 public:
     explicit Program(std::string_view disassembly)
         : mLines(linesOf(disassembly)) {
@@ -265,8 +260,7 @@ public:
     }
 
 private:
-    struct Function
-    {
+    struct Function {
         std::size_t mBegin;
         std::size_t mEnd;
     };
@@ -487,8 +481,7 @@ private:
             order.push_back(at);
         }
 
-        struct Run
-        {
+        struct Run {
             std::size_t mBegin;
             std::size_t mEnd;
         };
@@ -571,8 +564,7 @@ private:
             return canon.hash();
         });
 
-        struct FirstRead
-        {
+        struct FirstRead {
             std::size_t mLine = std::numeric_limits<std::size_t>::max();
             std::size_t mOperand = 0;
 

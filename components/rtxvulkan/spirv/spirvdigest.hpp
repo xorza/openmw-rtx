@@ -4,8 +4,7 @@
 
 #include <components/misc/digestwords.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A digest of the program a module holds, read off `spirv-dis --raw-id --no-header`: two modules digest alike when
 /// they hold the same instructions, whatever ids they number them by and in whatever order they declare their
 /// types, constants and variables.

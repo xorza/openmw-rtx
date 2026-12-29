@@ -38,8 +38,7 @@
 #include "runidentity.hpp"
 #include "runpurpose.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How fast a measured run steps the world unless it states otherwise, in frames a second: world time and not
 /// wall time, so ten seconds is the same six hundred frames however fast the build draws them. Sixty because the
 /// frame budget is written against it. Never read in place of the step a run stated (`SessionRequest::mStep`).
@@ -58,8 +57,7 @@ inline float worldStep(const std::optional<float>& step) {
 /// One thing a run asserts about what the renderer was handed or what it drew, of the running
 /// game and never of a staged world, which reads its cells and dresses its people by rules of
 /// its own.
-enum class Check
-{
+enum class Check {
     /// A second walk over the same graph adds no mesh and no material, and stands no placement
     /// again: the property the incremental mirror rests on, and the only way to ask it is to
     /// ask twice.
@@ -152,8 +150,7 @@ bool canAsk(Check check, const Stop& stop, const Rtx::RenderProfile& profile);
 /// samples a shown pixel after `mAfter` frames of history, rounded down, at most `mMost` and never under one.
 /// The extents are the renderer's to give (DLSS's are NGX's), so a stop states its length this way and the
 /// session settles it into frames (`settleStops`).
-struct HeldFrames
-{
+struct HeldFrames {
     std::uint32_t mAfter = 0;
     std::uint32_t mMost = 0;
 
@@ -164,9 +161,7 @@ struct HeldFrames
 };
 
 /// The eye stays where the stop's stand puts it.
-struct Stands
-{
-};
+struct Stands {};
 
 /// **What moves the eye while a stop runs, one of three and never two**: nothing; a route flown to its end; or
 /// the flight a film's take or a tour's leg makes through its keys, frame by frame over the measured frames,
@@ -175,8 +170,7 @@ struct Stands
 using Motion = std::variant<Stands, Route, CameraTrack>;
 
 /// How long a stop runs and what moves while it does.
-struct Schedule
-{
+struct Schedule {
     /// How long it runs and how much of it is thrown away first.
     BenchSpec mSpec{};
 
@@ -238,19 +232,16 @@ struct Schedule
 };
 
 /// What a stop writes, and when.
-struct Actions
-{
+struct Actions {
     /// Where the last measured frame is written as a PNG, and at what depth.
-    struct Capture
-    {
+    struct Capture {
         std::filesystem::path mFile;
 
         /// The frame's bytes as shown, or the sum's own picture at sixteen bits a channel
         /// (`Rtx::Renderer::readDeepPixels`), undithered: a reference's, which a bias is measured
         /// against and whose byte would stand under it. Only a stop that sums
         /// (`Schedule::mAccumulate`) takes a deep one.
-        enum class Depth
-        {
+        enum class Depth {
             Shown,
             Deep,
         };
@@ -262,8 +253,7 @@ struct Actions
     /// A mean the last measured frame is added to, which the stop that adds the `mOf`th writes
     /// to `mFile` as a PNG: what a picture converges to, which no one stop draws. The stops one
     /// mean takes run one after another.
-    struct Mean
-    {
+    struct Mean {
         std::filesystem::path mFile;
         std::uint32_t mOf = 0;
     };
@@ -288,8 +278,7 @@ struct Actions
 
     /// Whose inventory doll to write, and where: a picture of a subject and not of the world,
     /// assembled by `MWRender::NpcAnimation` and traced against a scene of its own.
-    struct Doll
-    {
+    struct Doll {
         std::string mWho;
         std::filesystem::path mFile;
     };
@@ -303,8 +292,7 @@ struct Actions
     /// Where every measured frame is written as a numbered PNG, a film's frames: the directory,
     /// and the number the stop's first measured frame takes, so a take's frames follow the take
     /// before's whatever order they come back in.
-    struct Film
-    {
+    struct Film {
         std::filesystem::path mDirectory;
         std::uint32_t mFirst = 0;
     };
@@ -325,8 +313,7 @@ struct Actions
 
     /// Where the stop stands in a soak: the first pass, or the same flight flown again at the run's end, whose
     /// figures are held against the first's (`FindingKind::Growth`). A tour's first land leg and its closing leg.
-    enum class Soak : std::uint8_t
-    {
+    enum class Soak : std::uint8_t {
         None,
         First,
         Again,
@@ -340,8 +327,7 @@ struct Actions
 
 /// What a stop whose place the content does not hold comes to (`Staging::stage`): it is passed over either way and
 /// the run goes on, as a test runner goes on past a test whose premise is missing.
-enum class WhenAbsent : std::uint8_t
-{
+enum class WhenAbsent : std::uint8_t {
     /// The run fails at its end: somebody named the stop, so its absence is the content's fault or theirs.
     Fails,
 
@@ -350,8 +336,7 @@ enum class WhenAbsent : std::uint8_t
 };
 
 /// One place a run visits, and everything that is true of it.
-struct Stop
-{
+struct Stop {
     Place mPlace{};
     Schedule mSchedule{};
     Actions mActions{};
@@ -359,8 +344,7 @@ struct Stop
 };
 
 /// What a run does with a stop that fails as it runs: the world that never stood whole, a pause nobody closed.
-enum class WhenAStopFails : std::uint8_t
-{
+enum class WhenAStopFails : std::uint8_t {
     /// The run ends there, failed: what it measured after would rest on a stop that broke.
     EndsTheRun,
 
@@ -370,8 +354,7 @@ enum class WhenAStopFails : std::uint8_t
 };
 
 /// A whole run, as one description, filled by a launcher and read by the renderer.
-struct SessionRequest
-{
+struct SessionRequest {
     /// The stops as they were asked. What a run flies is the session's own, refused or settled from these
     /// once its renderer is made (`settleStops`), so nothing reads a length off these.
     std::vector<Stop> mStops;
@@ -467,8 +450,7 @@ struct SessionRequest
     /// What a run that turns what it meets into findings fails on besides the faults (`FindingKind`), whether its
     /// frames are held to the step, which makes a slow frame the limiter's and no finding, and where the findings
     /// are written after every stop, so a run that dies says how far it came: a tour's.
-    struct Watching
-    {
+    struct Watching {
         std::vector<FindingKind> mFailOn;
         bool mPaced = false;
         std::filesystem::path mFindings;
@@ -497,8 +479,7 @@ struct SessionRequest
 };
 
 /// What the renderer a run is traced by came to, once it is made: what the run's stops are settled under.
-struct TracedUnder
-{
+struct TracedUnder {
     /// What it traces and shows the run's own mode at.
     Rtx::FrameExtents mExtents;
 
@@ -548,8 +529,7 @@ inline const std::uint32_t sHistoryFrames = 4 * static_cast<std::uint32_t>(Rtx::
 void measureFrames(Stop& stop, std::uint32_t frames = 1);
 
 /// What a launcher reads back once `Engine::go` has returned.
-struct SessionResult
-{
+struct SessionResult {
     /// Failed where a stop somebody named could not be reached (`WhenAbsent::Fails`) or something else failed
     /// the run; else differed where a hashed frame differed from its reference; else passed.
     ExitStatus mExitStatus = ExitStatus::Passed;

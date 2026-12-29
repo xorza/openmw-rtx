@@ -15,28 +15,23 @@
 
 #include "locals.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMWriter;
 class ESMReader;
 struct FormId;
 using RefNum = FormId;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace MWScript
-{
-struct GlobalScriptDesc
-{
+namespace MWScript {
+struct GlobalScriptDesc {
     bool mRunning = false;
     Locals mLocals;
     std::variant<MWWorld::Ptr, std::pair<ESM::RefNum, ESM::RefId>> mTarget; // Used to start targeted script
@@ -51,8 +46,7 @@ struct GlobalScriptDesc
     ESM::RefId getId() const; // Returns the target's ID -- if any
 };
 
-class GlobalScripts
-{
+class GlobalScripts {
     const MWWorld::ESMStore& mStore;
     std::map<ESM::RefId, std::shared_ptr<GlobalScriptDesc>> mScripts;
 

@@ -6,8 +6,7 @@
 
 #include "devicescene.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 SceneSlots::SceneSlots() = default;
 
 SceneSlots::~SceneSlots() {

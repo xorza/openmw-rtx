@@ -5,8 +5,7 @@
 
 #include <components/esm3/statstate.hpp>
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 template <typename T>
 Stat<T>::Stat()
     : mBase(0)

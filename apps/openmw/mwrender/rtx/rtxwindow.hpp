@@ -10,22 +10,18 @@
 #include <components/misc/cstringview.hpp>
 #include <components/misc/presentation.hpp>
 
-namespace osg
-{
+namespace osg {
 class Camera;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Renderer;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// The SDL window the ray tracer draws into. No GL context is ever made on it. Before the backend in
 /// whatever owns both, because the backend's surface is on it.
-class RtxWindow
-{
+class RtxWindow {
 public:
     /// Makes the window from the video settings, or at `pixels` where a run states them, with
     /// `surface`, what the backend presents to (`surfaceFlagsOf`), or none for a window no frame

@@ -2,8 +2,7 @@
 
 #include "widget.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 void dispatchMouseWheel(MyGUI::Widget* widget, float left, float top, float x, float y) {
     while (widget) {
         if (auto* ext = dynamic_cast<WidgetExtension*>(widget)) {

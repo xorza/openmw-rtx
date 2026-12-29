@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <format>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::string jsonString(std::string_view text) {
     std::string quoted = "\"";
     for (const char c : text) {

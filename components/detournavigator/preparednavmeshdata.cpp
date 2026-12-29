@@ -5,8 +5,7 @@
 #include "preparednavmeshdatatuple.hpp"
 #include "recast.hpp"
 
-namespace
-{
+namespace {
 void initPolyMeshDetail(rcPolyMeshDetail& value) noexcept {
     value.meshes = nullptr;
     value.verts = nullptr;
@@ -17,8 +16,7 @@ void initPolyMeshDetail(rcPolyMeshDetail& value) noexcept {
 }
 } // namespace
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 PreparedNavMeshData::PreparedNavMeshData() noexcept {
     initPolyMeshDetail(mPolyMeshDetail);
 }

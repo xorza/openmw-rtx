@@ -21,10 +21,8 @@
 #include <components/misc/result.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A picture of one flat colour at an eight-bit `level`, so a test can then move exactly the
 /// pixels it means to.
 PngImage flat(std::uint32_t width, std::uint32_t height, std::uint8_t level) {
@@ -232,8 +230,7 @@ TEST(RtxCompareTest, eachPictureIsHeldToItsOwnRule) {
     ASSERT_EQ(one.mWorst, sDenoiserNoiseLevels);
     ASSERT_EQ(two.mWorst, sDenoiserNoiseLevels + 1);
 
-    struct Case
-    {
+    struct Case {
         PictureRule mRule;
         PictureVerdict mNone;
         PictureVerdict mOne;
@@ -306,8 +303,7 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
     draw("no-reference.png", before);
     writeTo(against / "not-drawn.png", before);
 
-    struct Case
-    {
+    struct Case {
         std::vector<WrittenPicture> mPictures;
         ExitStatus mStatus;
         const char* mWhat;

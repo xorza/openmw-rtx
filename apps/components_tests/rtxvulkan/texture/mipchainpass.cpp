@@ -22,12 +22,9 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxMipChainPassTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxMipChainPassTest : Testing::DeviceTest {
     /// Writes `texels` into the first level of each of `images` and builds their chains in one record, as a
     /// pass that wrote the first level by a dispatch builds them.
     void build(std::span<const std::pair<const Image*, std::span<const std::byte>>> images) {

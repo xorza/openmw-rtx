@@ -3,10 +3,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/openmw/mwrender/rtx/frame/traceclocks.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **Each clock's span since the trace before, apart**: the first trace has none on either, a
 /// paused world's frame moves the host's alone, and a world at half speed moves by half the host's.
 /// Every value a power of two, so each difference is exact in a float.

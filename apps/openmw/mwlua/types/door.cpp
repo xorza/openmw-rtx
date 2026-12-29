@@ -10,23 +10,16 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Door> : std::false_type
-{
-};
+struct is_automagical<ESM::Door> : std::false_type {};
 
 template <>
-struct is_automagical<ESM4::Door> : std::false_type
-{
-};
+struct is_automagical<ESM4::Door> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 void addPropertyFromTable(const sol::table& rec, std::string_view key, ESM::RefId& value) {
     if (rec[key] != sol::nil) {
         std::string_view id = rec[key].get<std::string_view>();
@@ -66,8 +59,7 @@ ESM::Door tableToDoor(const sol::table& rec) {
     return door;
 }
 
-namespace
-{
+namespace {
 const MWWorld::Ptr& doorPtr(const Object& o) {
     return verifyType(ESM::REC_DOOR, o.ptr());
 }

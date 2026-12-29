@@ -2,8 +2,7 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct EffectList;
 struct Enchantment;
 struct MagicEffect;
@@ -11,8 +10,7 @@ struct Potion;
 struct Spell;
 } // namespace ESM
 
-namespace MWLua
-{
+namespace MWLua {
 void addSpellBindings(sol::state_view&);
 void addMutableSpellType(sol::state_view& lua);
 ESM::Spell tableToSpell(const sol::table&);

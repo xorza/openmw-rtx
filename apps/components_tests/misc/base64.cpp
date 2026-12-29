@@ -4,8 +4,7 @@
 
 #include <Base64.h>
 
-namespace
-{
+namespace {
 /// **Every length round-trips, the ones under a block of three included**: an empty string, one byte and two
 /// encode to nothing, one block padded twice and one padded once, where the loop's bound `in_len - 2` wrapped
 /// for the first two and read past the input.

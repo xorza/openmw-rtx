@@ -21,13 +21,10 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What residency says stands: every texture but those a test names still read from their files.
-class Layers final : public LayerStanding
-{
+class Layers final : public LayerStanding {
 public:
     bool stands(const TextureIndex texture) const override {
         ++mAsked;

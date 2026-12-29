@@ -24,10 +24,8 @@
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxShaderCodeTest = Testing::DeviceTest;
 
 constexpr std::array<std::string_view, 1> sVisibility{ "visibility.comp.spv" };
@@ -71,8 +69,7 @@ VkDescriptorType typeOf(const DescriptorKind kind) {
 /// `module`'s own bindings in every set it reads, as a layout would declare them, and a
 /// range and words that agree with its push block and its constants: what lets a test read
 /// the module through a statement that agrees with it.
-struct ModuleTables
-{
+struct ModuleTables {
     std::array<BindingTable, Shaders::SET_COUNT> mTables;
     VkPushConstantRange mPush{ .stageFlags = VK_SHADER_STAGE_ALL, .offset = 0, .size = 0 };
     std::vector<std::uint32_t> mWords;

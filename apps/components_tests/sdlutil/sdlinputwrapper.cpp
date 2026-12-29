@@ -15,17 +15,12 @@
 
 #include "offscreenvideo.hpp"
 
-namespace SDLUtil
-{
-namespace
-{
-struct NoGraphics final : GraphicsListener
-{
-};
+namespace SDLUtil {
+namespace {
+struct NoGraphics final : GraphicsListener {};
 
 /// What the window listener was told, in order.
-struct Told final : WindowListener
-{
+struct Told final : WindowListener {
     void windowVisibilityChange(bool visible) override { mTold.push_back(visible); }
 
     void windowSized(std::int32_t width, std::int32_t height) override { mSized.emplace_back(width, height); }

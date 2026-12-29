@@ -1,7 +1,6 @@
 #pragma once
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 

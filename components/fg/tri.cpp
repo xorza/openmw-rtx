@@ -33,8 +33,7 @@
 
 #include "stream.hpp"
 
-namespace Fg
-{
+namespace Fg {
 Tri readTri(Files::IStreamPtr&& stream) {
     Stream tri(std::move(stream));
 

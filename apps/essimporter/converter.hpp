@@ -44,11 +44,9 @@
 #include "importscpt.hpp"
 #include "importsplm.h"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-class Converter
-{
+class Converter {
 public:
     /// @return the order for writing this converter's records to the output file, in relation to other converters
     virtual std::int32_t getStage() const { return 1; }
@@ -71,8 +69,7 @@ protected:
 
 /// Default converter: simply reads the record and writes it unmodified to the output
 template <typename T>
-class DefaultConverter : public Converter
-{
+class DefaultConverter : public Converter {
 public:
     std::int32_t getStage() const override { return 0; }
 
@@ -96,8 +93,7 @@ protected:
     std::map<ESM::RefId, T> mRecords;
 };
 
-class ConvertNPC : public Converter
-{
+class ConvertNPC : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         ESM::NPC npc;
@@ -127,8 +123,7 @@ public:
     }
 };
 
-class ConvertCREA : public Converter
-{
+class ConvertCREA : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         // See comment in ConvertNPC
@@ -144,8 +139,7 @@ public:
 // I've seen a CONT record in a certain save file, but the container contents in it
 // were identical to a corresponding CNTC record. See previous comment about redundancy...
 
-class ConvertGlobal : public DefaultConverter<ESM::Global>
-{
+class ConvertGlobal : public DefaultConverter<ESM::Global> {
 public:
     void read(ESM::ESMReader& esm) override {
         ESM::Global global;
@@ -168,8 +162,7 @@ public:
     }
 };
 
-class ConvertClass : public DefaultConverter<ESM::Class>
-{
+class ConvertClass : public DefaultConverter<ESM::Class> {
 public:
     void read(ESM::ESMReader& esm) override {
         ESM::Class classRecord;
@@ -184,8 +177,7 @@ public:
     }
 };
 
-class ConvertBook : public DefaultConverter<ESM::Book>
-{
+class ConvertBook : public DefaultConverter<ESM::Book> {
 public:
     void read(ESM::ESMReader& esm) override {
         ESM::Book book;
@@ -200,8 +192,7 @@ public:
     }
 };
 
-class ConvertNPCC : public Converter
-{
+class ConvertNPCC : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         auto id = esm.getHNRefId("NAME");
@@ -216,8 +207,7 @@ public:
     }
 };
 
-class ConvertREFR : public Converter
-{
+class ConvertREFR : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         CellRef refr;
@@ -254,8 +244,7 @@ private:
     ESM::RefId mSelectedSpell;
 };
 
-class ConvertPCDT : public Converter
-{
+class ConvertPCDT : public Converter {
 public:
     ConvertPCDT() = default;
 
@@ -286,8 +275,7 @@ private:
     bool mLevitationEnabled = true;
 };
 
-class ConvertCNTC : public Converter
-{
+class ConvertCNTC : public Converter {
     void read(ESM::ESMReader& esm) override {
         auto id = esm.getHNRefId("NAME");
         CNTC cntc;
@@ -296,8 +284,7 @@ class ConvertCNTC : public Converter
     }
 };
 
-class ConvertCREC : public Converter
-{
+class ConvertCREC : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         auto id = esm.getHNRefId("NAME");
@@ -307,8 +294,7 @@ public:
     }
 };
 
-class ConvertFMAP : public Converter
-{
+class ConvertFMAP : public Converter {
 public:
     void read(ESM::ESMReader& esm) override;
     void write(ESM::ESMWriter& esm) const override;
@@ -317,15 +303,13 @@ private:
     osg::ref_ptr<osg::Image> mGlobalMapImage;
 };
 
-class ConvertCell : public Converter
-{
+class ConvertCell : public Converter {
 public:
     void read(ESM::ESMReader& esm) override;
     void write(ESM::ESMWriter& esm) const override;
 
 private:
-    struct Cell
-    {
+    struct Cell {
         ESM::Cell mCell;
         std::vector<CellRef> mRefs;
     };
@@ -338,8 +322,7 @@ private:
     void writeCell(const Cell& cell, ESM::ESMWriter& esm) const;
 };
 
-class ConvertKLST : public Converter
-{
+class ConvertKLST : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         KLST klst;
@@ -362,8 +345,7 @@ private:
     std::map<ESM::RefId, std::int32_t> mKillCounter;
 };
 
-class ConvertFACT : public Converter
-{
+class ConvertFACT : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         ESM::Faction faction;
@@ -380,8 +362,7 @@ public:
 };
 
 /// Stolen items
-class ConvertSTLN : public Converter
-{
+class ConvertSTLN : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         std::string itemid = esm.getHNString("NAME");
@@ -436,8 +417,7 @@ private:
 /// - Journal is stored in one continuous HTML markup rather than each entry separately with associated info ID.
 /// - Seen dialogue responses only store the INFO id, rather than the fulltext.
 /// - Quest stages only store the INFO id, rather than the journal entry fulltext.
-class ConvertINFO : public Converter
-{
+class ConvertINFO : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         INFO info;
@@ -445,8 +425,7 @@ public:
     }
 };
 
-class ConvertDIAL : public Converter
-{
+class ConvertDIAL : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         std::string id = esm.getHNString("NAME");
@@ -473,8 +452,7 @@ private:
     std::map<std::string, DIAL> mDials;
 };
 
-class ConvertQUES : public Converter
-{
+class ConvertQUES : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         esm.getHNString("NAME");
@@ -483,8 +461,7 @@ public:
     }
 };
 
-class ConvertJOUR : public Converter
-{
+class ConvertJOUR : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         JOUR journal;
@@ -492,8 +469,7 @@ public:
     }
 };
 
-class ConvertGAME : public Converter
-{
+class ConvertGAME : public Converter {
 public:
     ConvertGAME() = default;
 
@@ -533,8 +509,7 @@ private:
 };
 
 /// Running global script
-class ConvertSCPT : public Converter
-{
+class ConvertSCPT : public Converter {
 public:
     void read(ESM::ESMReader& esm) override {
         SCPT script;
@@ -557,8 +532,7 @@ private:
 };
 
 /// Projectile converter
-class ConvertPROJ : public Converter
-{
+class ConvertPROJ : public Converter {
 public:
     std::int32_t getStage() const override { return 2; }
 
@@ -570,8 +544,7 @@ private:
     PROJ mProj;
 };
 
-class ConvertSPLM : public Converter
-{
+class ConvertSPLM : public Converter {
 public:
     void read(ESM::ESMReader& esm) override;
     void write(ESM::ESMWriter& esm) const override;

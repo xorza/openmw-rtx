@@ -19,10 +19,8 @@
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// **What the frame gives back is handed at once, into room the reader made when it lent it.** A cell given
 /// back while the reader waits with nothing to read lands in the list its read was filed beside. Two more
 /// are read and adopted and the reader is then held inside a third: each is handed by its own publish, the

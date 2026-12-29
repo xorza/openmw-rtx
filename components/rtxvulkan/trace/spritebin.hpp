@@ -14,13 +14,11 @@
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/scene/spritesource.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class RendererProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 class SpriteBinPass;
@@ -30,8 +28,7 @@ class SpriteShadePass;
 /// screen-space tile, and the jitter a trace samples by would move every tile by a fraction of a pixel a frame. A
 /// record and not an argument list, because `mOrigin` and `mToSun` are one type and a list takes either for the
 /// other.
-struct BinCamera
-{
+struct BinCamera {
     /// Where the eye stands, and the camera whose screen tiles the sprites are binned into.
     osg::Vec3f mOrigin;
     Shaders::Camera mCamera;
@@ -56,8 +53,7 @@ struct BinCamera
 /// them: what the frame block binds, and what the display reads of the same trace after it. A
 /// camera that draws no sprites binds its slot's bin all the same; the bin took no sprite, so its
 /// list holds none.
-struct SpriteTables
-{
+struct SpriteTables {
     VkDeviceAddress mSprites = 0;
     VkDeviceAddress mEmitterFrames = 0;
     VkDeviceAddress mTileList = 0;
@@ -73,8 +69,7 @@ struct SpriteTables
 };
 
 /// What one bin is of: the sprites, and where they are seen from.
-struct Binning
-{
+struct Binning {
     /// The sprites this bin took, as the scene's tables describe them.
     const SpriteSource& mSource;
 
@@ -89,8 +84,7 @@ struct Binning
 /// needed to be. The trace's and not the placement's, because every one is a function of a camera and a sun, and
 /// the placement copy was read by a frame in flight while the next bin rewrote it from the host. One per frame in
 /// flight in the world's chain, and one for the pictures, whose batches are ordered on the queue.
-class SpriteBin
-{
+class SpriteBin {
 public:
     /// @param shading what shades the sprites against the sun: the chain's, which outlives it.
     /// @param pass what bins them, the chain's as well.

@@ -17,8 +17,7 @@
 // compensate a lobe the shader does not draw.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// How many nodes the specular albedo table has along each of its axes: the square root of the
@@ -62,8 +61,7 @@ RTX_SHADER float specularTableRoughness(uint row) {
 
 /// Where a point falls among the table's nodes: the node under it on each axis, the node past
 /// it held to the table's edge, and how far between the two it stands.
-struct SpecularTableTaps
-{
+struct SpecularTableTaps {
     uint mLeft;
     uint mRight;
     uint mTop;

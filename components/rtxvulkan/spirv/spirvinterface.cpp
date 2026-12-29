@@ -12,14 +12,11 @@
 
 #include "spirvfile.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a module says of one member of a structure: where it starts, and how a matrix in
 /// it is laid out.
-struct MemberFacts
-{
+struct MemberFacts {
     std::optional<std::uint32_t> mOffset;
     std::uint32_t mMatrixStride = 0;
     bool mRowMajor = false;
@@ -27,8 +24,7 @@ struct MemberFacts
 
 /// What a module says of one id, gathered in one walk: its decorations, and what it is
 /// where it is a type, a constant or a variable.
-struct Facts
-{
+struct Facts {
     spv::Op mOp = spv::OpNop;
 
     /// The operands after the result id: a type's own, a constant's value, a variable's
@@ -148,8 +144,7 @@ std::uint32_t scalarBytes(const Facts& facts, const std::uint32_t owner) {
 
 /// **A walk down a block's types, a level a step**, for the variable or structure `mOwner` that holds them,
 /// which every refusal names, refused past `sTypeDepthMost`.
-struct TypeWalk
-{
+struct TypeWalk {
     const IdFacts& mIds;
     std::uint32_t mOwner = 0;
     std::uint32_t mDepth = 0;

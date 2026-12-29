@@ -10,8 +10,7 @@
 
 #include "dynamicrecords.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 // ObjectId is a unique identifier of a game object.
 // It can change only if the order of content files was change.
 using ObjectId = ESM::RefNum;
@@ -23,8 +22,7 @@ inline ObjectId getId(const MWWorld::Ptr& ptr) {
 // Lua scripts can't use MWWorld::Ptr directly, because lifetime of a script can be longer than lifetime of Ptr.
 // `GObject` and `LObject` are intended to be passed to Lua as a userdata.
 // It automatically updates the underlying Ptr when needed.
-class Object : public MWWorld::SafePtr
-{
+class Object : public MWWorld::SafePtr {
 public:
     using SafePtr::SafePtr;
 
@@ -44,26 +42,22 @@ public:
 };
 
 // Used only in local scripts
-struct LCell
-{
+struct LCell {
     MWWorld::CellStore* mStore;
 };
 
-class LObject : public Object
-{
+class LObject : public Object {
     using Object::Object;
 
     bool isLObject() const override { return true; }
 };
 
 // Used only in global scripts
-struct GCell
-{
+struct GCell {
     MWWorld::CellStore* mStore;
 };
 
-class GObject : public Object
-{
+class GObject : public Object {
     using Object::Object;
 
     bool isGObject() const override { return true; }
@@ -72,8 +66,7 @@ class GObject : public Object
 using ObjectIdList = std::shared_ptr<std::vector<ObjectId>>;
 
 template <typename Obj>
-struct ObjectList
-{
+struct ObjectList {
     ObjectIdList mIds;
 };
 
@@ -81,14 +74,12 @@ using GObjectList = ObjectList<GObject>;
 using LObjectList = ObjectList<LObject>;
 
 template <typename Obj>
-struct Inventory
-{
+struct Inventory {
     Obj mObj;
 };
 
 template <typename Obj>
-struct Owner
-{
+struct Owner {
     Obj mObj;
     bool mMutable = false; // mObj is a copy and never a SelfObject, so this can't be checked later
 };
@@ -103,37 +94,31 @@ std::int32_t pushCachedObject(lua_State* state, const GCell& value);
 void clearObjectCaches(lua_State* state);
 } // namespace MWLua
 
-namespace sol
-{
-namespace stack
-{
+namespace sol {
+namespace stack {
 template <>
-struct unqualified_pusher<MWLua::LObject>
-{
+struct unqualified_pusher<MWLua::LObject> {
     static std::int32_t push(lua_State* state, const MWLua::LObject& value) {
         return MWLua::pushCachedObject(state, value);
     }
 };
 
 template <>
-struct unqualified_pusher<MWLua::GObject>
-{
+struct unqualified_pusher<MWLua::GObject> {
     static std::int32_t push(lua_State* state, const MWLua::GObject& value) {
         return MWLua::pushCachedObject(state, value);
     }
 };
 
 template <>
-struct unqualified_pusher<MWLua::LCell>
-{
+struct unqualified_pusher<MWLua::LCell> {
     static std::int32_t push(lua_State* state, const MWLua::LCell& value) {
         return MWLua::pushCachedObject(state, value);
     }
 };
 
 template <>
-struct unqualified_pusher<MWLua::GCell>
-{
+struct unqualified_pusher<MWLua::GCell> {
     static std::int32_t push(lua_State* state, const MWLua::GCell& value) {
         return MWLua::pushCachedObject(state, value);
     }

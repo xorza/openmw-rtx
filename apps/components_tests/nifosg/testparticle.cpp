@@ -12,8 +12,7 @@
 #include <components/misc/rng.hpp>
 #include <components/nifosg/particle.hpp>
 
-namespace
-{
+namespace {
 osg::ref_ptr<NifOsg::BoxPlacer> makeBox() {
     osg::ref_ptr<NifOsg::BoxPlacer> placer = new NifOsg::BoxPlacer;
     placer->setCenter(osg::Vec3f(100.f, 0.f, 0.f));

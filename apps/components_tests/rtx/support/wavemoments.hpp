@@ -10,8 +10,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/world/wavecascade.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The wavevector the entry at `at` carries, in radians a world unit.
 ///
 /// **Written out on this side rather than taken off the builder**, which is what every helper

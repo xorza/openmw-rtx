@@ -6,8 +6,7 @@
 
 #include <components/platform/localtime.hpp>
 
-namespace
-{
+namespace {
 /// **The local calendar's time, and nothing past it**: a day after the epoch comes back to the
 /// same second through `mktime`, which reads a calendar time as local, and the last second a
 /// `time_t` holds is billions of years past any calendar's year.

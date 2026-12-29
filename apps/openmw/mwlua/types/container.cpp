@@ -7,16 +7,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Container> : std::false_type
-{
-};
+struct is_automagical<ESM::Container> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 ESM::Container tableToContainer(const sol::table& rec) {
     ESM::Container cont;
 
@@ -64,11 +60,9 @@ ESM::Container tableToContainer(const sol::table& rec) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 const MWWorld::Ptr& containerPtr(const Object& o) {
     return verifyType(ESM::REC_CONT, o.ptr());
 }

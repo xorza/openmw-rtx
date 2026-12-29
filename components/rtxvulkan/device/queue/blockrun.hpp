@@ -15,8 +15,7 @@
 #include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Batch;
 class Uploads;
 
@@ -28,8 +27,7 @@ class Uploads;
 /// run's first element covers the whole run. **The blocks alone, with no table of them**: a shader
 /// resolves an id through a `BlockTable` its owner writes of these addresses, `BlockedBuffer` of its own blocks and
 /// `JoinedBlocks` of two kinds joined, where every run made a table of its own that nothing read, six a scene.
-class BlockRun
-{
+class BlockRun {
 public:
     /// @param blockSize elements in a block, which the shader knows as `VERTEX_BLOCK` or
     ///        `INDEX_BLOCK` and divides by.

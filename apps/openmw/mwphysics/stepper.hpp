@@ -5,16 +5,13 @@
 class btCollisionObject;
 class btCollisionWorld;
 
-namespace osg
-{
+namespace osg {
 class Vec3d;
 class Vec3f;
 } // namespace osg
 
-namespace MWPhysics
-{
-class Stepper
-{
+namespace MWPhysics {
+class Stepper {
 private:
     const btCollisionWorld* mColWorld;
     const btCollisionObject* mColObj;

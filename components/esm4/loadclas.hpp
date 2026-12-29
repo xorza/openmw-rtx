@@ -35,15 +35,12 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Class
-{
-    struct Data
-    {
+struct Class {
+    struct Data {
         std::uint32_t attr;
     };
 

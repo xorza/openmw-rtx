@@ -17,18 +17,15 @@
 
 #include "store.hpp"
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class SpellList;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ReadersCache;
 class Script;
 struct Activator;
@@ -75,8 +72,7 @@ struct Weapon;
 struct WeaponType;
 } // namespace ESM
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 struct AcousticSpace;
 struct Activator;
@@ -124,12 +120,10 @@ struct Weapon;
 struct World;
 } // namespace ESM4
 
-namespace MWWorld
-{
+namespace MWWorld {
 struct ESMStoreImp;
 
-class ESMStore
-{
+class ESMStore {
     friend struct ESMStoreImp; // This allows StoreImp to extend esmstore without beeing included everywhere
 public:
     using StoreTuple = std::tuple<
@@ -236,8 +230,7 @@ private:
 
     std::unique_ptr<ESMStoreImp> mStoreImp;
 
-    struct RefInfo
-    {
+    struct RefInfo {
         std::int32_t mCount = 0;
         std::vector<const ESM::Cell*> mCells;
     };

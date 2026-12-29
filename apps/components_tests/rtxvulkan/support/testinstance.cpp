@@ -10,8 +10,7 @@
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 Result<std::unique_ptr<Instance>, std::string> makeInstance(const ValidationOptions& options) {
     if (Instance::getLoaderVersion() < sApiVersion) {
         return Err{ std::string("the Vulkan loader is absent or older than this renderer requires") };

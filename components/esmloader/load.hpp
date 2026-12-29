@@ -5,29 +5,24 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class Utf8Encoder;
 }
 
-namespace Files
-{
+namespace Files {
 class Collections;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace EsmLoader
-{
+namespace EsmLoader {
 struct EsmData;
 
 inline constexpr std::size_t fileProgress = 1000;
 
-struct Query
-{
+struct Query {
     bool mLoadActivators = false;
     bool mLoadCells = false;
     bool mLoadContainers = false;

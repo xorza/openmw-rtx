@@ -23,16 +23,12 @@
 #include "servicesoffered.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::NPC> : std::false_type
-{
-};
+struct is_automagical<ESM::NPC> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 std::size_t getValidRanksCount(const ESM::Faction* faction) {
     if (!faction) {
         return 0;
@@ -209,8 +205,7 @@ void verifyNpc(const MWWorld::Class& cls) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 void addNpcBindings(sol::table npc, const Context& context) {
     addNpcStatsBindings(npc, context);
 

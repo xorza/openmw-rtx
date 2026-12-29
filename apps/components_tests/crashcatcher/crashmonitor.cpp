@@ -23,8 +23,7 @@
 #include <components/platform/process.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **What the game writes is what its monitor reads**, whatever Crashpad puts around it: every
 /// field back as it went, and nothing of the game's left among Crashpad's arguments, which keep
 /// their order behind `argv[0]`.
@@ -314,8 +313,7 @@ TEST(CrashMonitorLogTest, whatWaitsIsWrittenAsTheLogEnds) {
 /// report is information, one reached with a code or a report a warning, and every end the game never reached an
 /// error, its exit said where the system names one.
 TEST(CrashSessionEndTest, theLastLineSaysTheEndAtItsLevel) {
-    struct Case
-    {
+    struct Case {
         Crash::SessionEndFacts mFacts;
         Debug::Level mLevel;
         std::string_view mText;

@@ -16,8 +16,7 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace
-{
+namespace {
 osg::ref_ptr<SceneUtil::RigGeometry> rigNamed(const std::string& name) {
     osg::ref_ptr<osg::Geometry> source = new osg::Geometry;
     source->setVertexArray(new osg::Vec3Array(3));

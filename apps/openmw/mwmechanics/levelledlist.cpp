@@ -14,8 +14,7 @@
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 ESM::RefId getLevelledItem(
     const ESM::LevelledListBase* levItem,

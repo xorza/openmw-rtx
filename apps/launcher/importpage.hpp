@@ -7,23 +7,19 @@
 #include "maindialog.hpp"
 #include "ui_importpage.h"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace Config
-{
+namespace Config {
 class GameSettings;
 class LauncherSettings;
 } // namespace Config
 
-namespace Launcher
-{
+namespace Launcher {
 class TextInputDialog;
 
-class ImportPage : public QWidget, private Ui::ImportPage
-{
+class ImportPage : public QWidget, private Ui::ImportPage {
     Q_OBJECT
 
 public:

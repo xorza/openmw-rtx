@@ -2,27 +2,19 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 struct EffectList;
 struct ENAMstruct;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 // RangeTypes using bitflags to allow multiple range types, as can be the case with spells having multiple effects.
-enum RangeTypes
-{
-    Self = 0x1,
-    Touch = 0x10,
-    Target = 0x100
-};
+enum RangeTypes { Self = 0x1, Touch = 0x10, Target = 0x100 };
 
 std::int32_t getRangeTypes(const ESM::EffectList& effects);
 

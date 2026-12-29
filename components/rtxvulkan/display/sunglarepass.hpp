@@ -6,8 +6,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/glare.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -15,8 +14,7 @@ class GpuTimer;
 /// the eye's rays take, zeroed before the trace and read after it, and the share eased toward
 /// what they say. `shaders/glare.h` says whose query this stands for; `tone.comp` lays the
 /// wash over the picture by it.
-class SunGlarePass
-{
+class SunGlarePass {
 public:
     explicit SunGlarePass(const Device& device);
 

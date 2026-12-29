@@ -5,14 +5,12 @@
 
 #include <components/misc/rng.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct LevelledListBase;
 class RefId;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 /// @return ID of resulting item, or empty if none
 ESM::RefId getLevelledItem(

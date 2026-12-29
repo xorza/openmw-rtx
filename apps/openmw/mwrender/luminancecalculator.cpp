@@ -9,8 +9,7 @@
 
 #include "pingpongcanvas.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 LuminanceCalculator::LuminanceCalculator(Shader::ShaderManager& shaderManager) {
     Shader::ShaderManager::DefineMap defines = {
         { "hdrExposureTime", std::to_string(Settings::postProcessing().mAutoExposureSpeed) },

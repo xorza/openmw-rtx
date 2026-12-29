@@ -4,13 +4,11 @@
 #include <cstdint>
 #include <vector>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class IObject;
 }
 
-namespace Gui
-{
+namespace Gui {
 /// **Everything drawn with the interface's fonts, known by construction**: each user enters this
 /// as it is made and leaves as it is destroyed, so a refit after the fonts are rasterized again
 /// reaches every one. A font's texture is replaced by its rasterization, and a user a refit
@@ -24,12 +22,10 @@ namespace Gui
 ///
 /// Pinned: what it holds and the factories MyGUI keeps call back into it. It outlives every
 /// user, the last ones leaving at MyGUI's shutdown.
-class FontUsers
-{
+class FontUsers {
 public:
     /// What the registry knows of a user.
-    class Entry
-    {
+    class Entry {
     public:
         Entry(const Entry&) = delete;
         Entry& operator=(const Entry&) = delete;
@@ -57,8 +53,7 @@ public:
 
     /// Which users a registry holds, fixed as it is made, and so which of MyGUI's factories it
     /// stands in.
-    enum class Users
-    {
+    enum class Users {
         /// The texts, through `EditText` and `SimpleText`.
         Texts,
 

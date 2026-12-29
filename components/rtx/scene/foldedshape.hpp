@@ -1,12 +1,10 @@
 #pragma once
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a shape's triangles turned out to be, once its reversed twins were folded away. Two
 /// facts and neither follows from the other: a shape may be both — two exteriors hold one
 /// each — so `ShapeFold` reports them apart rather than as one kind.
-struct FoldedShape
-{
+struct FoldedShape {
     /// Every triangle was one of a reversed pair, so the content doubled the whole shape for its
     /// back: a leaf, a fern, a grass card, a tabard. What that is for is `ShapeFold`'s doc, and
     /// a shader reads it as leave to light the mesh through its back.

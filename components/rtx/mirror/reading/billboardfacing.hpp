@@ -4,13 +4,11 @@
 
 #include <osg/Matrixd>
 
-namespace NifOsg
-{
+namespace NifOsg {
 class AutoTransform;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct ViewBasis;
 
 /// Where `billboard` stands in its parent's frame, turned toward `eye` as the rasterizer's cull turns it: the eye,

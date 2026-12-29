@@ -15,8 +15,7 @@
 #include "ptr.hpp"
 #include "worldmodel.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 LiveCellRefBase::LiveCellRefBase(std::uint32_t type, const ESM::CellRef& cref)
     : mClass(&Class::get(type))
     , mRef(cref)

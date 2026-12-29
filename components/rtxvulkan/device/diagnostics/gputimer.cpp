@@ -18,8 +18,7 @@
 #include "faultreport.hpp"
 #include "zonecounters.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, FaultReport& faults, const bool timing)
     : mDevice(graveyard.getDevice())
     , mFaults(faults) {

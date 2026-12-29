@@ -7,8 +7,7 @@
 
 #include <components/platform/appendfile.hpp>
 
-namespace
-{
+namespace {
 std::string contentsOf(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());

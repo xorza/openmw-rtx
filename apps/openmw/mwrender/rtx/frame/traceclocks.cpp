@@ -2,8 +2,7 @@
 
 #include <cassert>
 
-namespace MWRender
-{
+namespace MWRender {
 TracedSeconds TraceClocks::trace(const double host, const double world) {
     const std::optional<Stamp> last = mLast;
     mLast = Stamp{ .mHost = host, .mWorld = world };

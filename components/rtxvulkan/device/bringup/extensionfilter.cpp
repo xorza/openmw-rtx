@@ -2,8 +2,7 @@
 
 #include <algorithm>
 
-namespace Rtx
-{
+namespace Rtx {
 std::vector<std::string> filterOfferedExtensions(
     const std::span<const std::string> requested,
     const std::span<const std::string_view> offered

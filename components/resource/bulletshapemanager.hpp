@@ -11,8 +11,7 @@
 #include "multiobjectcache.hpp"
 #include "resourcemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 class NifFileManager;
 
@@ -22,8 +21,7 @@ class BulletShapeInstance;
 /// Handles loading, caching and "instancing" of bullet shapes.
 /// A shape 'instance' is a clone of another shape, with the goal of setting a different scale on this instance.
 /// @note May be used from any thread.
-class BulletShapeManager : public BudgetedResourceManager<std::shared_ptr<const BulletShape>>
-{
+class BulletShapeManager : public BudgetedResourceManager<std::shared_ptr<const BulletShape>> {
 public:
     BulletShapeManager(
         const VFS::Manager* vfs,

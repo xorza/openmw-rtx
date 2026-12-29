@@ -10,31 +10,26 @@
 
 #include "object.hpp"
 
-namespace osg
-{
+namespace osg {
 class Camera;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Material;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 using NodeMap = std::unordered_map<std::string, osg::ref_ptr<osg::Node>>;
 class WorldspaceWidget;
 
-class ObjectMarkerTag : public ObjectTag
-{
+class ObjectMarkerTag : public ObjectTag {
 public:
     ObjectMarkerTag(Object* object, std::int32_t axis);
 
     std::int32_t mAxis;
 };
 
-class ObjectMarker
-{
+class ObjectMarker {
     friend class WorldspaceWidget;
 
     WorldspaceWidget* mWorldspaceWidget;

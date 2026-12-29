@@ -18,14 +18,12 @@
 
 #include "preparedground.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct PreparedModel;
 
 /// Where a reference stands, as the content places it or the game holds it now: what a clone's
 /// transform is composed of (`transformOf`).
-struct ReferencePlace
-{
+struct ReferencePlace {
     osg::Vec3f mPosition;
 
     /// About x, y and z, in radians, as `ESM::Position::rot` holds it.
@@ -47,8 +45,7 @@ inline osg::Matrixf transformOf(const ReferencePlace& place) {
 }
 
 /// One reference a prepared cell stands: which of the cell's models, where, and how big.
-struct PreparedRef
-{
+struct PreparedRef {
     /// Into `PreparedCell::mModels`.
     std::uint32_t mModel = 0;
 
@@ -75,8 +72,7 @@ struct PreparedRef
 /// One `LIGH` reference a cell stands: where it stands and what its record says. The record
 /// and not a light, because a light is a function of the hour — a flame flickers — and the
 /// frame builds one from this every walk (`Rtx::makeLight`).
-struct PreparedLight
-{
+struct PreparedLight {
     /// The model's `AttachLight` node in the model's own space, which is where the game attaches
     /// the light (`SceneUtil::addLight`), and the origin for a model with none; and the
     /// reference's transform, which stands it in the world.
@@ -102,8 +98,7 @@ struct PreparedLight
 /// What a thread hands the frame for one cell: its ground, the references that page, reduced
 /// the way the content files stack, the models they name, and the lights the paging never
 /// draws. Owned by the reader and lent to the frame, as a model is.
-struct PreparedCell : Lent
-{
+struct PreparedCell : Lent {
     osg::Vec2i mCell;
 
     PreparedGround mGround;

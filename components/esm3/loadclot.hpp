@@ -9,8 +9,7 @@
 
 #include "loadarmo.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -19,15 +18,13 @@ class ESMWriter;
  * Clothing
  */
 
-struct Clothing
-{
+struct Clothing {
     constexpr static RecNameInts sRecordId = REC_CLOT;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Clothing"; }
 
-    enum Type
-    {
+    enum Type {
         Pants = 0,
         Shoes = 1,
         Shirt = 2,
@@ -40,8 +37,7 @@ struct Clothing
         Amulet = 9
     };
 
-    struct CTDTstruct
-    {
+    struct CTDTstruct {
         std::int32_t mType;
         float mWeight;
         std::uint16_t mValue;

@@ -6,17 +6,14 @@
 
 #include "ui_installationtargetpage.h"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class InstallationTargetPage : public QWizardPage, private Ui::InstallationTargetPage
-{
+class InstallationTargetPage : public QWizardPage, private Ui::InstallationTargetPage {
     Q_OBJECT
 public:
     InstallationTargetPage(QWidget* parent, const Files::ConfigurationManager& cfg);

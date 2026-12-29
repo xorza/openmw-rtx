@@ -8,8 +8,7 @@
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ZoneCounters::ZoneCounters(const LogicalDevice& device)
     : mDevice(device.getHandle()) {
     const VkPhysicalDevice physical = device.getPhysicalDevice().getHandle();

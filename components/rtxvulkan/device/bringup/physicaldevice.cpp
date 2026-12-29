@@ -27,10 +27,8 @@
 #include "requirements.hpp"
 #include "result.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 std::vector<std::string> getDeviceExtensions(VkPhysicalDevice device) {
     const std::vector<VkExtensionProperties> properties = enumerateVk<VkExtensionProperties>(
         "vkEnumerateDeviceExtensionProperties", [&](std::uint32_t* count, VkExtensionProperties* into) {
@@ -177,8 +175,7 @@ std::optional<std::uint32_t> findQueueFamily(
 }
 
 /// Everything a device says about itself, and what this renderer makes of it.
-struct Candidate
-{
+struct Candidate {
     std::unique_ptr<DeviceProperties> mProperties;
     PhysicalDevice::Profile mProfile;
 

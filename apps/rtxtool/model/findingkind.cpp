@@ -8,12 +8,9 @@
 #include <string>
 #include <string_view>
 
-namespace RtxTool
-{
-namespace
-{
-struct KindRow
-{
+namespace RtxTool {
+namespace {
+struct KindRow {
     FindingKind mKind;
     std::string_view mName;
     FindingVerdict mVerdict;

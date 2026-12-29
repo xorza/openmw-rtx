@@ -1,7 +1,6 @@
 #include "ownedtexture.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 void OwnedTexture::openChain(
     const std::uint32_t width,
     const std::uint32_t height,

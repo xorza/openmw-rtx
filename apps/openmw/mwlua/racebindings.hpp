@@ -2,13 +2,11 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Race;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initRaceRecordBindings(const Context& context);

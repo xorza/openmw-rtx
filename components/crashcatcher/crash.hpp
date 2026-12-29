@@ -10,8 +10,7 @@
 /// appends a summary of each to the game's log. Once the game is gone, the monitor zips the log and the session's
 /// dumps into one file and a dialog names it. Nothing but Crashpad's own signal-safe step runs in the crashed
 /// process. What starts it is `crashinstall.hpp`'s.
-namespace Crash
-{
+namespace Crash {
 /// Once for each frame the game draws, a loading screen's included: one relaxed store.
 void heartbeat();
 

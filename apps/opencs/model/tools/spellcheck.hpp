@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Spell;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that spell records are internally consistent
-class SpellCheckStage : public CSMDoc::Stage
-{
+class SpellCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Spell>& mSpells;
     bool mIgnoreBaseRecords;
 

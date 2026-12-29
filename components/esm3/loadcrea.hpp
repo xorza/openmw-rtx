@@ -14,8 +14,7 @@
 #include "spelllist.hpp"
 #include "transport.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -25,16 +24,14 @@ class ESMWriter;
  *
  */
 
-struct Creature
-{
+struct Creature {
     constexpr static RecNameInts sRecordId = REC_CREA;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Creature"; }
 
     // Default is 0x48?
-    enum Flags
-    {
+    enum Flags {
         Bipedal = 0x01,
         Respawn = 0x02,
         Weapon = 0x04, // Has weapon and shield
@@ -45,16 +42,9 @@ struct Creature
         Essential = 0x80
     };
 
-    enum Type
-    {
-        Creatures = 0,
-        Daedra = 1,
-        Undead = 2,
-        Humanoid = 3
-    };
+    enum Type { Creatures = 0, Daedra = 1, Undead = 2, Humanoid = 3 };
 
-    struct NPDTstruct
-    {
+    struct NPDTstruct {
         std::map<ESM::RefId, std::int32_t> mAttributes;
         std::int32_t mType{};
         // For creatures we obviously have to use ints, not shorts and

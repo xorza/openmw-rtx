@@ -1,9 +1,7 @@
 #pragma once
 
-namespace Settings
-{
-enum class NavMeshRenderMode
-{
+namespace Settings {
+enum class NavMeshRenderMode {
     AreaType,
     UpdateFrequency,
 };

@@ -1,10 +1,8 @@
 #pragma once
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 
-enum CollisionType
-{
+enum CollisionType {
     CollisionType_World = 1 << 0,
     CollisionType_Door = 1 << 1,
     CollisionType_Actor = 1 << 2,

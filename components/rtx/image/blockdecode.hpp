@@ -7,8 +7,7 @@
 
 #include "textureformat.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **One BC7 block as its sixteen texels**, RGBA8 along rows from the top left: the one BC7 decoder, which every
 /// reader of a BC7 file's texels goes through. Exact, as BC7's integer decoding is by its spec, and a block of the
 /// reserved mode transparent black, as the spec and DirectXTex (`D3DX_BC7::Decode`) state.

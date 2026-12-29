@@ -9,10 +9,8 @@
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/walk/frozenroots.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A held face keeps what it names, so a new object never reads as an old one.** A root frozen with one
 /// child shows the face it was frozen at, and none that moved it, changed its identity, its count of children,
 /// its state set or its first child. Once the game takes the child away the face still holds it, so no new

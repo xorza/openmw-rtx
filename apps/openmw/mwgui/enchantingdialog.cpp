@@ -21,8 +21,7 @@
 #include "itemwidget.hpp"
 #include "sortfilteritemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 EnchantingDialog::EnchantingDialog()
     : WindowBase("openmw_enchanting_dialog.layout")

@@ -3,17 +3,14 @@
 #include <MyGUI_OverlappedLayer.h>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 /// @brief A Layer rendering with additive blend mode.
-class AdditiveLayer final : public MyGUI::OverlappedLayer
-{
+class AdditiveLayer final : public MyGUI::OverlappedLayer {
 public:
     MYGUI_RTTI_DERIVED(AdditiveLayer)
 

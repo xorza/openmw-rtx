@@ -9,8 +9,7 @@
 #include <components/rtx/common/align.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 NullDevice::NullDevice(const std::uint64_t capBytes, const std::size_t arenas)
     : mCapBytes(capBytes)
     , mArenas(arenas) {

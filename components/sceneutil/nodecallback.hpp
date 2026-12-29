@@ -4,12 +4,10 @@
 #include <osg/Node>
 #include <osg/NodeVisitor>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 template <class Derived, typename NodeType = osg::Node*, typename VisitorType = osg::NodeVisitor*>
-class NodeCallback : public osg::Callback
-{
+class NodeCallback : public osg::Callback {
     friend Derived;
 
     NodeCallback() = default;

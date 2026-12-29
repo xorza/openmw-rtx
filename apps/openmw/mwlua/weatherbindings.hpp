@@ -4,17 +4,14 @@
 
 #include "contentbindings.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Weather;
 class WeatherStore;
 } // namespace MWWorld
 
-namespace MWLua
-{
+namespace MWLua {
 template <>
-struct MutableRecord<MWWorld::Weather>
-{
+struct MutableRecord<MWWorld::Weather> {
     MWWorld::WeatherStore& mStore;
     ESM::RefId mId;
 

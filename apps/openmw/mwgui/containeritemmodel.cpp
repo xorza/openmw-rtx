@@ -14,8 +14,7 @@
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 
-namespace
-{
+namespace {
 
 bool stacks(const MWWorld::Ptr& left, const MWWorld::Ptr& right) {
     if (left == right) {
@@ -40,8 +39,7 @@ bool stacks(const MWWorld::Ptr& left, const MWWorld::Ptr& right) {
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 ContainerItemModel::ContainerItemModel(
     const std::vector<MWWorld::Ptr>& itemSources,
     const std::vector<MWWorld::Ptr>& worldItems

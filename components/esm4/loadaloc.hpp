@@ -36,15 +36,13 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
 #pragma pack(push, 1)
 
-struct MLC_Flags
-{
+struct MLC_Flags {
     // use day/night transition:  0 = loop, 1 = random, 2 = retrigger, 3 = none
     // use defaults (6:00/23:54): 4 = loop, 5 = random, 6 = retrigger, 7 = none
     std::uint8_t loopingOptions;
@@ -55,8 +53,7 @@ struct MLC_Flags
 
 #pragma pack(pop)
 
-struct MediaLocationController
-{
+struct MediaLocationController {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

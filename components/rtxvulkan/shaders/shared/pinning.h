@@ -19,8 +19,7 @@
 // every step the pinning fixed, and nothing the device was left.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -54,15 +53,13 @@ const uint PINNING_RESULTS = PINNING_FLOOR + 1;
 
 /// Three vectors, whose `xyz` are the operands and whose `w` are a fourth component, a blend and
 /// a vector the matrix is applied to.
-struct PinningCase
-{
+struct PinningCase {
     vec4 mA;
     vec4 mB;
     vec4 mC;
 };
 
-struct PinningConstants
-{
+struct PinningConstants {
     uint mCount;
 };
 

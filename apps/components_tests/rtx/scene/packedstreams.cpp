@@ -15,10 +15,8 @@
 #include <components/rtx/scene/packedstreams.hpp>
 #include <components/rtx/scene/uvdensity.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A mesh is packed as the device reads it, bounded and keyed where it is read.** Straight up packs to
 /// `0x9FFFBFFF` (`RtxSceneDescTest`), a quarter to the half `0x3400` and white to `0x3C00`; the box is the
 /// positions'. Two meshes laid end to end each read back their own runs.

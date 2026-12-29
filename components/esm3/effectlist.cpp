@@ -12,21 +12,17 @@
 #include "loadmgef.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 // ENAM format defined by Morrowind.esm
-struct EsmENAMstruct
-{
+struct EsmENAMstruct {
     std::int16_t mEffectID;
     std::int8_t mSkill, mAttribute;
     std::int32_t mRange, mArea, mDuration, mMagnMin, mMagnMax;
 };
 
 // Struct with residual binary fields from ENAM
-struct EffectParams
-{
+struct EffectParams {
     std::int32_t mRange, mArea, mDuration, mMagnMin, mMagnMax;
 };
 

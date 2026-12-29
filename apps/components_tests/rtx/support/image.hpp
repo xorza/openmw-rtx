@@ -14,8 +14,7 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// An image of `width` by `height` texels in `format` and `type`, one deep, every byte nought, under the name
 /// `file` a loader would give it: what a test of a reader hands it where a file would arrive.
 inline osg::ref_ptr<osg::Image> makeImage(

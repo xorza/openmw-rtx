@@ -19,12 +19,10 @@
 #include "rowvector.hpp"
 #include "slots.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a slot holds: an image binds into a range, a structure stands in a buffer. The two never share a slab,
 /// which keeps a device's buffer and image granularity out of the arithmetic.
-enum class SlotKind : std::uint8_t
-{
+enum class SlotKind : std::uint8_t {
     Image,
     Buffer,
 };
@@ -39,13 +37,10 @@ using SlabIndex = RowIndex<SlabRows>;
 using BlockIndex = RowIndex<BlockRows>;
 
 /// One memory of the device that content stands in, as the backend numbers them (`SceneHolder::arenaOf`).
-enum class ArenaIndex : std::uint8_t
-{
-};
+enum class ArenaIndex : std::uint8_t {};
 
 /// Device bytes by name: `stride * mAt` into slab `mSlab`. None where `mSlab` is no row.
-struct Slot
-{
+struct Slot {
     SlabIndex mSlab = sNoRow;
     std::uint16_t mAt = 0;
 
@@ -53,9 +48,7 @@ struct Slot
 };
 
 /// Whose a slot is, as its owner packs it: what a drain hands back for the owner to move.
-enum class SlotOwner : std::uint32_t
-{
-};
+enum class SlotOwner : std::uint32_t {};
 
 /// How content's memory is cut: chunks of pieces, how many slots a slab holds at the least, the ladder a stride is
 /// rounded up, and which arena each kind stands in.
@@ -71,8 +64,7 @@ enum class SlotOwner : std::uint32_t
 /// from 128 KiB slots up, as mimalloc's 64 KiB slices do under its 32 MiB segment. At 4 MiB, seventy-two classes
 /// of a handful of slots each held a piece and used next to none of it
 /// (`docs/research/2026-12-02-what-the-arena-holds-in-no-slot.md`).
-struct SlotLayout
-{
+struct SlotLayout {
     std::uint64_t mChunkBytes = std::uint64_t{ 64 } << 20;
     std::uint64_t mPieceBytes = std::uint64_t{ 1 } << 20;
     std::uint32_t mSlotsLeast = 8;
@@ -105,8 +97,7 @@ struct SlotLayout
 };
 
 /// What `SlotLedger::drainFor` came to.
-enum class DrainAnswer : std::uint8_t
-{
+enum class DrainAnswer : std::uint8_t {
     /// One slab or several were marked draining.
     Started,
 
@@ -121,8 +112,7 @@ enum class DrainAnswer : std::uint8_t
 /// Some of the owners of slots: those whose bits under `mMask` are one of `mValues`, none for an empty list. What
 /// a drain is told no hand-over moves (`SlotLedger::drainFor`), and whose slots a hand-over asks to move
 /// (`SlotLedger::nextToMove`).
-struct OwnerSet
-{
+struct OwnerSet {
     std::uint32_t mMask = 0;
     std::span<const std::uint32_t> mValues{};
 
@@ -132,8 +122,7 @@ struct OwnerSet
 };
 
 /// What the ledger holds, by state: what a report says and a test reads. Kept as each transition moves it.
-struct SlotCounts
-{
+struct SlotCounts {
     std::uint32_t mBlocksAsked = 0;
     std::uint32_t mBlocksHeld = 0;
     std::uint64_t mBytesHeld = 0;
@@ -168,8 +157,7 @@ struct SlotCounts
 /// **A slot is reserved from `reserve` until the hand-over that issued its operation returned**, and only then
 /// committed: a slab holding a reserved slot is no drain's candidate and `nextToMove` names live slots alone, so
 /// no operation of a hand-over reads what an earlier one of the same hand-over writes.
-class SlotLedger
-{
+class SlotLedger {
 public:
     /// Asserts the layout: a chunk a whole number of pieces, both powers of two, a slab of two slots at the least.
     explicit SlotLedger(const SlotLayout& layout);
@@ -287,8 +275,7 @@ public:
     bool isConsistent() const;
 
 private:
-    enum class SlotState : std::uint8_t
-    {
+    enum class SlotState : std::uint8_t {
         Free,
         Reserved,
         Live,
@@ -296,30 +283,26 @@ private:
         Retiring,
     };
 
-    enum class SlabState : std::uint8_t
-    {
+    enum class SlabState : std::uint8_t {
         Unused,
         InClass,
         Draining,
     };
 
-    enum class BlockState : std::uint8_t
-    {
+    enum class BlockState : std::uint8_t {
         Gone,
         Asked,
         Held,
     };
 
-    enum class BlockUse : std::uint8_t
-    {
+    enum class BlockUse : std::uint8_t {
         Chunk,
         Large,
     };
 
     static constexpr std::uint8_t sWhole = 0xFF;
 
-    struct SizeClass
-    {
+    struct SizeClass {
         SlotKind mKind = SlotKind::Image;
         ArenaIndex mArena{};
         std::uint64_t mStride = 0;
@@ -335,8 +318,7 @@ private:
         std::vector<BlockIndex> mArrived;
     };
 
-    struct Slab
-    {
+    struct Slab {
         SlabState mState = SlabState::Unused;
         BlockIndex mBlock = sNoRow;
 
@@ -355,8 +337,7 @@ private:
         std::uint32_t mReserved = 0;
     };
 
-    struct Block
-    {
+    struct Block {
         BlockState mState = BlockState::Gone;
         BlockUse mUse = BlockUse::Chunk;
         ArenaIndex mArena{};
@@ -382,8 +363,7 @@ private:
     bool isChunkOf(const Block& block, ArenaIndex arena) const;
 
     /// An aligned run of a chunk's pieces: `mPieces` of them, a power of two, from a multiple of it.
-    struct Run
-    {
+    struct Run {
         BlockIndex mBlock = sNoRow;
         std::uint32_t mPiece = 0;
         std::uint32_t mPieces = 0;
@@ -397,8 +377,7 @@ private:
 
     /// What a free piece is asked as: one a new slab may open in now, which no slab stands in and no drain
     /// empties; or one free once what drains has gone, a draining slab's among them.
-    enum class FreeAs : std::uint8_t
-    {
+    enum class FreeAs : std::uint8_t {
         Now,
         OnceDrained,
     };

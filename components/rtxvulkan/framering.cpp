@@ -26,8 +26,7 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
-namespace Rtx
-{
+namespace Rtx {
 FrameRecord::FrameRecord(const Device& device, const Reporting reporting)
     : mPlaceCommands(device.getPool().lend(1))
     , mTraceCommands(device.getPool().lend(1))
@@ -53,8 +52,7 @@ FrameRecord::FrameRecord(const Device& device, const Reporting reporting)
     }
 }
 
-namespace
-{
+namespace {
 /// A frame's picture read back, sized by the picture.
 GrowableBuffer makePicture(const Device& device) {
     return GrowableBuffer(

@@ -7,13 +7,11 @@
 
 class btCollisionWorld;
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 /// Vector projection
 static inline osg::Vec3f project(const osg::Vec3f& u, const osg::Vec3f& v) {
     return v * (u * v);
@@ -35,8 +33,7 @@ struct ActorFrameData;
 struct ProjectileFrameData;
 struct WorldFrameData;
 
-class MovementSolver
-{
+class MovementSolver {
 public:
     static Misc::WorldPosition traceDown(
         const MWWorld::Ptr& ptr,

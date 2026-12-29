@@ -4,8 +4,7 @@
 
 #include "data.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 void NiParticleModifier::read(NIFStream* nif) {
     mNext.read(nif);

@@ -27,10 +27,8 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Bytes of `VkPipelineCacheHeaderVersionOne`, which every blob starts with.
 constexpr std::size_t sHeaderBytes = 32;
 
@@ -48,8 +46,7 @@ constexpr std::string_view sTooLong = "is larger than a cache is kept";
 /// would reach the driver; this header (length, digest, device, as DXVK and Fossilize write
 /// theirs) lets a run refuse it first. The driver's version is in it as well as the UUID,
 /// because some drivers keep their UUID across an update.
-struct FileHeader
-{
+struct FileHeader {
     std::array<char, 8> mMagic;
     std::uint32_t mFormat;
     std::uint32_t mVendor;

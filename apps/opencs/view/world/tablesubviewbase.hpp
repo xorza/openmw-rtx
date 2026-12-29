@@ -16,27 +16,22 @@ class QEvent;
 class QObject;
 class QVBoxLayout;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class SizeHintWidget;
 }
 
-namespace CSVFilter
-{
+namespace CSVFilter {
 class FilterBox;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class Table;
 
-class WholeRowTableContainer final : public QWidget
-{
+class WholeRowTableContainer final : public QWidget {
     Table* mTable;
 
 protected:
@@ -48,8 +43,7 @@ public:
 class TableBottomBox;
 
 /// \brief Subview with a shared record filter and table options
-class TableSubViewBase : public CSVDoc::SubView
-{
+class TableSubViewBase : public CSVDoc::SubView {
     Q_OBJECT
 
     CSVFilter::FilterBox* mFilterBox;

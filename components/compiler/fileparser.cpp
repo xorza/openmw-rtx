@@ -7,8 +7,7 @@
 #include "scanner.hpp"
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 FileParser::FileParser(ErrorHandler& errorHandler, Context& context)
     : Parser(errorHandler, context)
     , mScriptParser(errorHandler, context, mLocals, true) {}

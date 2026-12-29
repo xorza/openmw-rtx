@@ -8,8 +8,7 @@
 // downsampler (`extern/fidelityfx/gpu/spd`): `mipchain.comp`, which `MipChainPass` records.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The most levels a chain is built down by: the downsampler's twelve, under a first level of 4096 texels a side.
@@ -36,8 +35,7 @@ const uint MIPCHAIN_CHAINS_MOST = 4u;
 const uint MIPCHAIN_COUNTER_STRIDE = 256u;
 
 /// What one chain is told.
-struct MipChainConstants
-{
+struct MipChainConstants {
     /// The first level's side, square and a power of two: each level is exactly half the one above it.
     uint mSide;
 

@@ -34,10 +34,8 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// Two parts of one run answer the worse of their two statuses, whichever is asked first: a refusal over a
 /// failure over a difference over a pass.
 TEST(RtxExitStatusTest, twoPartsOfARunAnswerTheWorse) {

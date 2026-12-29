@@ -7,10 +7,8 @@
 #include <components/rtxvulkan/present/hdrdisplay.hpp>
 #include <components/rtxvulkan/present/swapchain.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 bool operator==(const VkSurfaceFormatKHR& left, const VkSurfaceFormatKHR& right) {
     return left.format == right.format && left.colorSpace == right.colorSpace;
 }
@@ -65,8 +63,7 @@ TEST(RtxSwapchainTest, theMetadataSaysTheDisplaysOwnPeak) {
 /// **Each setting asks for its mode and falls back to FIFO**, which every surface has: off is
 /// mailbox, then immediate; adaptive is FIFO relaxed; on is FIFO whatever else is offered.
 TEST(RtxSwapchainTest, eachVerticalSyncAsksForItsModeAndFallsBackToFifo) {
-    const struct
-    {
+    const struct {
         std::vector<VkPresentModeKHR> mOffered;
         VerticalSync mAsked;
         VkPresentModeKHR mChosen;

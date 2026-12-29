@@ -46,19 +46,16 @@
 #include "rtxrun.hpp"
 #include "rtxwindow.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 class SceneManager;
 } // namespace Resource
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class FrameStamp;
 class Image;
@@ -66,23 +63,19 @@ class Stats;
 class Texture2D;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class UpdateVisitor;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class PoseUpdate;
 }
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 class RenderManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class TracedView;
 enum class ViewKind;
 
@@ -96,8 +89,7 @@ enum class ViewKind;
 /// whose failures a player is told in words. The engine calls the rest inside `Engine::frame`'s update,
 /// which logs what it catches and goes on: a cell change stopped halfway, over a renderer stopped
 /// mid-frame, is no game to go on with, so a throw there ends the process where it was thrown.
-class RtxRenderer final : public Renderer
-{
+class RtxRenderer final : public Renderer {
 public:
     /// Throws naming what stopped it — no loader, no device that qualifies, an upscale mode this
     /// build cannot provide — and never falls back to the other renderer. `run` is the
@@ -298,8 +290,7 @@ private:
     /// Where a frame stands, asserted at every entry point: `renderFrame`'s order is the one the mirror,
     /// the pictures, the backend and the run's hook agree on, and a call out of turn is a nested frame the
     /// backend cannot tell from a frame.
-    enum class Phase
-    {
+    enum class Phase {
         /// Between two frames, which is where the engine's own calls land.
         Between,
 
@@ -343,8 +334,7 @@ private:
     void coverFrame(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
 
     /// Whether a frame takes what the feed and the device have ready, or waits for every texel and block asked.
-    enum class Arrivals : std::uint8_t
-    {
+    enum class Arrivals : std::uint8_t {
         AsTheyCome,
         Awaited,
     };
@@ -383,15 +373,13 @@ private:
 
     /// Whose frame a present ends: the world's, which leaves the renderer and starts the game's update, or
     /// one the interface draws of its own inside that update, a stretch of `Rtx::Timing::Interface`.
-    enum class PresentOf
-    {
+    enum class PresentOf {
         World,
         Interface,
     };
 
     /// When a present ended and how long it took, the interface's drawing included.
-    struct Presented
-    {
+    struct Presented {
         std::chrono::steady_clock::time_point mEnded;
         std::chrono::steady_clock::duration mTook{};
     };

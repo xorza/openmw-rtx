@@ -10,8 +10,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-namespace Testing
-{
+namespace Testing {
 /// Fails the test unless `call` throws an exception whose message holds `part`, the failure placed where it was
 /// asked for. `ADD_FAILURE` and not `FAIL`, which only a test's own body may return through.
 inline void expectError(

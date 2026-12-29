@@ -1,7 +1,6 @@
 #pragma once
 
-namespace ESM4
-{
+namespace ESM4 {
 template <class T>
 concept HasParent = requires { T::mParent; };
 

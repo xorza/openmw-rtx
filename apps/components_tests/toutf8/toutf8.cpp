@@ -7,13 +7,11 @@
 #include <components/misc/strings/conversion.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace ToUTF8;
 
-struct Params
-{
+struct Params {
     FromType mLegacyEncoding;
     std::string mLegacyEncodingFileName;
     std::string mUtf8FileName;
@@ -31,9 +29,7 @@ std::string readContent(const std::string& fileName) {
     return buffer.str();
 }
 
-struct Utf8EncoderTest : TestWithParam<Params>
-{
-};
+struct Utf8EncoderTest : TestWithParam<Params> {};
 
 TEST(Utf8EncoderTest, getUtf8ShouldReturnEmptyAsIs) {
     Utf8Encoder encoder(FromType::CP437);

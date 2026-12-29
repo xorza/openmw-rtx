@@ -9,8 +9,7 @@
 
 #include <components/platform/thread.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 ChunkSupply::ChunkSupply(MemoryAllocator& allocator)
     : mAllocator(allocator) {
     mRequests.reserve(sInFlightMost);

@@ -9,10 +9,8 @@
 
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 VkDebugUtilsObjectNameInfoEXT named(const VkObjectType type, const char* name) {
     return VkDebugUtilsObjectNameInfoEXT{ .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
         .pNext = nullptr,

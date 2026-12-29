@@ -4,16 +4,13 @@
 
 #include "typedaipackage.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// AiPackage which makes an actor to cast given spell.
-class AiCast final : public TypedAiPackage<AiCast>
-{
+class AiCast final : public TypedAiPackage<AiCast> {
 public:
     AiCast(const ESM::RefId& targetId, const ESM::RefId& spellId, bool scriptedSpell = false);
 

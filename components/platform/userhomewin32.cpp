@@ -6,8 +6,7 @@
 #include <knownfolders.h>
 #include <shlobj.h>
 
-namespace Platform
-{
+namespace Platform {
 std::optional<std::filesystem::path> userHome() {
     PWSTR profile = nullptr;
     const HRESULT result = SHGetKnownFolderPath(FOLDERID_Profile, 0, nullptr, &profile);

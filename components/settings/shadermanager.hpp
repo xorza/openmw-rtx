@@ -18,8 +18,7 @@
 #include <components/files/conversion.hpp>
 #include <components/serialization/osgyaml.hpp>
 
-namespace Settings
-{
+namespace Settings {
 /*
  * Manages the shader.yaml file which is auto-generated and lives next to settings.cfg.
  * This YAML file is simply a mapping of technique name to a list of uniforms and their values.
@@ -32,14 +31,9 @@ namespace Settings
  *   TECHNIQUE2:
  *    MY_VEC3: [0.22, 0.33, 0.20]
  */
-class ShaderManager
-{
+class ShaderManager {
 public:
-    enum class Mode
-    {
-        Normal,
-        Debug
-    };
+    enum class Mode { Normal, Debug };
 
     ShaderManager() = default;
     ~ShaderManager() = default;

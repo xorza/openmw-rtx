@@ -14,8 +14,7 @@
 
 #include "pathhelpers.hpp"
 
-namespace
-{
+namespace {
 constexpr VFS::Path::NormalizedView textures("textures");
 constexpr VFS::Path::NormalizedView bookart("bookart");
 constexpr VFS::Path::NormalizedView icons("icons");
@@ -254,8 +253,7 @@ bool Misc::ResourceHelpers::isHiddenMarker(const ESM::RefId& id) {
     return id == "prisonmarker" || id == "divinemarker" || id == "templemarker" || id == "northmarker";
 }
 
-namespace
-{
+namespace {
 VFS::Path::Normalized getLODMeshNameImpl(VFS::Path::NormalizedView resPath, std::string_view pattern) {
     const std::string_view::size_type position = Misc::findExtension(resPath.value());
     if (position == std::string::npos) {

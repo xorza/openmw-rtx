@@ -43,8 +43,7 @@
 #include "tradeitemmodel.hpp"
 #include "tradewindow.hpp"
 
-namespace
-{
+namespace {
 
 bool isRightHandWeapon(const MWWorld::Ptr& item) {
     if (item.getClass().getType() != ESM::Weapon::sRecordId) {
@@ -56,10 +55,8 @@ bool isRightHandWeapon(const MWWorld::Ptr& item) {
 
 } // namespace
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 WindowSettingValues getModeSettings(GuiMode mode) {
     switch (mode) {
         case GM_Container:

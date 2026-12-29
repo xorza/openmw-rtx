@@ -16,14 +16,11 @@
 #include "framespend.hpp"
 #include "sceneholder.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a composite's queue asks of residency of a layer: whether its texture stands at all, or failed and
 /// never will.
-class ResidentLayers final : public LayerStanding
-{
+class ResidentLayers final : public LayerStanding {
 public:
     ResidentLayers(const Residency& residency, const SceneSlot slot)
         : mResidency(residency)

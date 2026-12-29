@@ -20,18 +20,15 @@
 #include "toolline.hpp"
 #include "verbs.hpp"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What every command is handed: the line it was given, read once (`ToolOptions::read`), the
 /// configuration that line was read against, and which of the resources' shader sets a renderer
 /// reads — the one the driver's cache was pointed at.
-struct Command
-{
+struct Command {
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;
 
@@ -47,8 +44,7 @@ struct Command
 };
 
 /// A run as a verb hands it to the game: the window it is presented in, and everything else the session reads.
-struct HostedRun
-{
+struct HostedRun {
     WindowRequest mWindow;
     SessionRequest mRequest;
 
@@ -77,8 +73,7 @@ std::filesystem::path outOf(const Command& command);
 std::vector<Stop> stopsFrom(const std::vector<View>& views, const ToolLine& line, const Framed& framed);
 
 /// The places a run of a suite visits, in the order it visits them.
-struct SuiteRun
-{
+struct SuiteRun {
     std::vector<View> mViews;
 
     /// Which suite, for the record's own header; empty where `--views` named the places.
@@ -110,11 +105,9 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
 HostedRun planScene(const Command& command, Framed framed);
 
 /// What `shot` runs, and what it writes: every picture it asks for under `mOut`, each held to its rule.
-struct ShotPlan
-{
+struct ShotPlan {
     /// A picture and the stop that writes it, by name.
-    struct Asked
-    {
+    struct Asked {
         std::string mStop;
         WrittenPicture mPicture;
     };
@@ -155,8 +148,7 @@ HostedRun planCheck(const Command& command, Framed framed);
 HostedRun planTourRun(const Command& command, Framed framed, std::function<WorldMap()> readMap);
 
 /// What `noise` runs, and what it is judged by afterwards.
-struct NoiseRun
-{
+struct NoiseRun {
     HostedRun mRun;
 
     /// The stops as planned, which the run flies under its verb's row (`mRun`'s own copy, frozen there), and
@@ -172,8 +164,7 @@ struct NoiseRun
 NoiseRun planNoiseRun(const Command& command, Framed framed);
 
 /// What `film` runs, and what it encodes afterwards.
-struct FilmRun
-{
+struct FilmRun {
     HostedRun mRun;
     FilmPlan mPlan;
 

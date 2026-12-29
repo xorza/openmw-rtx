@@ -22,8 +22,7 @@
 #include "refidcollection.hpp"
 #include "universalid.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 const ESM::RefId& ActorAdapter::RaceData::getId() const {
     return mId;
 }

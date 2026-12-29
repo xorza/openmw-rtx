@@ -29,10 +29,8 @@
 #include "cruise.hpp"
 #include "hourdescription.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr double sCellSize = Constants::CellSizeInUnits;
 
 /// The facing of an eye flying along `direction`, looking `pitch` below the level: `(pitch, 0, yaw)`, yaw
@@ -42,8 +40,7 @@ osg::Vec3f facingAlong(const osg::Vec3d& direction, const float pitch) {
 }
 
 /// The land by cell, with the extent it spans.
-struct LandGrid
-{
+struct LandGrid {
     std::map<std::pair<std::int32_t, std::int32_t>, float> mHighest;
     osg::Vec2i mLow;
     osg::Vec2i mHigh;
@@ -80,8 +77,7 @@ struct LandGrid
 };
 
 /// A row of the sweep: its centre and the runs of land along it, each a span of columns.
-struct RowRun
-{
+struct RowRun {
     std::int32_t mFirst = 0;
     std::int32_t mLast = 0;
 };
@@ -143,8 +139,7 @@ void timeFlight(std::vector<KeyTiming>& keys, const CameraPath& path, const Crui
 }
 
 /// A leg's keys as its planner lays them: where each stands, and its timing beside it, one a point.
-struct LegKeys
-{
+struct LegKeys {
     std::vector<PathPoint> mPoints;
     std::vector<KeyTiming> mTimings;
 };
@@ -208,8 +203,7 @@ std::string_view settlementOf(const std::string_view name) {
 }
 
 /// A room a tour visits: its index in the map's rooms, and where the eye stands in it.
-struct VisitedRoom
-{
+struct VisitedRoom {
     std::uint32_t mRoom = 0;
     Misc::WorldPosition mEye;
 };

@@ -9,8 +9,7 @@
 /**
  * \namespace Files
  */
-namespace Files
-{
+namespace Files {
 
 /**
  * \struct Path
@@ -19,8 +18,7 @@ namespace Files
  *
  */
 template <class P = TargetPath>
-struct FixedPath
-{
+struct FixedPath {
     using PathType = P;
 
     /**

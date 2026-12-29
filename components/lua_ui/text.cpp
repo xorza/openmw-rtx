@@ -2,8 +2,7 @@
 
 #include "alignment.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 LuaText::LuaText() = default;
 
 void LuaText::initialize() {

@@ -11,8 +11,7 @@
 
 #include <components/sceneutil/optimizer.hpp>
 
-namespace
-{
+namespace {
 osg::ref_ptr<osg::Geometry> triangleWearing(const osg::ref_ptr<osg::StateSet>& state, float x) {
     osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
     vertices->push_back(osg::Vec3f(x, 0.0f, 0.0f));
@@ -74,8 +73,7 @@ TEST(SceneUtilOptimizerTest, drawablesMergeByWhatTheirStatesHold) {
 
 /// What a node may have done to it as the game's `Resource::SceneManager` permits it, which lets a group that
 /// wears a state be merged, where the optimizer's own rule leaves every such group alone.
-struct AsTheGamePermits final : SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
-{
+struct AsTheGamePermits final : SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback {
     bool isOperationPermissibleForObjectImplementation(
         const SceneUtil::Optimizer*,
         const osg::Node*,

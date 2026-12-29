@@ -13,16 +13,14 @@
 #include "cardsample.hpp"
 #include "gpuclock.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// AMD's kernel driver as it describes a card in sysfs: the current level of each clock and the
 /// temperature, which is what `CardWatch` asks NVML for on an NVIDIA card. Read from the files
 /// `amdgpu` keeps in the card's folder under `/sys/bus/pci/devices/`.
 ///
 /// No process samples: amdgpu counts a client's use per open file of the device, under
 /// `/proc/<pid>/fdinfo`, and keeps no list per card, so who held the card is NVML's answer alone.
-class AmdGpu
-{
+class AmdGpu {
 public:
     /// Where the kernel lists the PCI devices.
     static constexpr std::string_view sDevices = "/sys/bus/pci/devices";

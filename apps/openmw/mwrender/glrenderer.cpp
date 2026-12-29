@@ -98,8 +98,7 @@
 #include "util.hpp"
 #include "vismask.hpp"
 
-namespace
-{
+namespace {
 /// What the cull and the update masks are left at while a screen covers the world.
 constexpr std::uint32_t sCoveredCullMask = MWRender::Mask_GUI | MWRender::Mask_PreCompile;
 
@@ -125,14 +124,12 @@ void initStatsHandler(Resource::Profiler& profiler) {
 }
 
 // Upstream's, from loadingscreen.cpp.
-class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
-{
+class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback {
 public:
     osg::BoundingSphere computeBound(const osg::Node&) const override { return osg::BoundingSphere(); }
 };
 
-class IdentifyOpenGLOperation : public osg::GraphicsOperation
-{
+class IdentifyOpenGLOperation : public osg::GraphicsOperation {
 public:
     IdentifyOpenGLOperation()
         : GraphicsOperation("IdentifyOpenGLOperation", false) {}
@@ -156,8 +153,7 @@ private:
 };
 } // namespace
 
-namespace MWRender
-{
+namespace MWRender {
 GlRenderer::GlRenderer(const RendererSpec& spec)
     : Renderer(spec)
     , mSelectDepthFormatOperation(new SceneUtil::SelectDepthFormatOperation())
@@ -478,8 +474,7 @@ void GlRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     mViewer->renderingTraversals();
 }
 
-namespace
-{
+namespace {
 /// Binds `source` to be read from, or the window where null.
 void readFrom(osg::State& state, const osg::FrameBufferObject* source) {
     if (source != nullptr) {
@@ -494,8 +489,7 @@ void readFrom(osg::State& state, const osg::FrameBufferObject* source) {
 
 /// Upstream's loading screen copy, which copies on the one frame asked for: the draw thread may still be
 /// drawing an older frame when the copy is asked, so the request is a frame number.
-class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
-{
+class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback {
 public:
     explicit CopyFramebufferToTextureCallback(osg::Texture2D* texture)
         : mTexture(texture) {}
@@ -529,8 +523,7 @@ private:
 /// The screenshot key's reader: the finished frame, once, handed to the writer. On the main
 /// camera's final draw, which runs after every camera the frame is drawn by, the present pass's
 /// included.
-class FrameCapture : public osg::Camera::DrawCallback
-{
+class FrameCapture : public osg::Camera::DrawCallback {
 public:
     explicit FrameCapture(SceneUtil::AsyncScreenCaptureOperation& writer)
         : mWriter(&writer) {}

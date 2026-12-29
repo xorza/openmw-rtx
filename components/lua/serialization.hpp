@@ -7,14 +7,12 @@
 
 #include <components/esm3/cellref.hpp>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 
 // Note: it can contain \0
 using BinaryData = std::string;
 
-class UserdataSerializer
-{
+class UserdataSerializer {
 public:
     virtual ~UserdataSerializer() = default;
 
@@ -36,8 +34,7 @@ protected:
 
 // Serializer that can load Lua data from content files and saved games, but doesn't depend on apps/openmw.
 // Instead of LObject/GObject (that are defined in apps/openmw) it loads refnums directly as ESM::RefNum.
-class BasicSerializer final : public UserdataSerializer
-{
+class BasicSerializer final : public UserdataSerializer {
 public:
     BasicSerializer() = default;
 

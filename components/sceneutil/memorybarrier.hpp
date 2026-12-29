@@ -2,10 +2,8 @@
 
 #include <osg/Drawable>
 
-namespace SceneUtil
-{
-struct MemoryBarrier : public osg::Drawable::DrawCallback
-{
+namespace SceneUtil {
+struct MemoryBarrier : public osg::Drawable::DrawCallback {
     explicit MemoryBarrier(GLbitfield barriers)
         : mBarriers(barriers) {}
 

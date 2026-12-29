@@ -9,8 +9,7 @@
 #include "residencydevice.hpp"
 #include "residencyplan.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 std::uint64_t ArenaBlocks::capUnder(const std::uint64_t deviceCapBytes) const {
     return mRefusal.has_value() && mRefusal->mFramesLeft > 0 ? std::min(deviceCapBytes, mRefusal->mHeldBytes)
                                                              : deviceCapBytes;

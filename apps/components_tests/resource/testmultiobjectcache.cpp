@@ -5,10 +5,8 @@
 
 #include <components/resource/multiobjectcache.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 using namespace ::testing;
 
 // A value type that derives from nothing, which is the point of the value

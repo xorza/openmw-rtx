@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Faction;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that faction records are internally consistent
-class FactionCheckStage : public CSMDoc::Stage
-{
+class FactionCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Faction>& mFactions;
     bool mIgnoreBaseRecords;
 

@@ -9,8 +9,7 @@
 
 #include <components/sceneutil/userdata.hpp>
 
-namespace
-{
+namespace {
 using namespace SceneUtil;
 
 TEST(SceneUtilUserData, find_should_return_nullptr_without_a_container) {

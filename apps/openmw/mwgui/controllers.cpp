@@ -3,10 +3,8 @@
 #include <MyGUI_InputManager.h>
 #include <MyGUI_Widget.h>
 
-namespace MWGui
-{
-namespace Controllers
-{
+namespace MWGui {
+namespace Controllers {
 void ControllerFollowMouse::prepareItem(MyGUI::Widget* widget) {}
 
 bool ControllerFollowMouse::addTime(MyGUI::Widget* widget, float time) {

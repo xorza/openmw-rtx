@@ -10,36 +10,30 @@
 
 #include "actor.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class CellStore;
 } // namespace MWWorld
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class Actor;
 class CharacterController;
 class SidingCache;
 
-class Actors
-{
+class Actors {
 public:
     std::list<Actor>::const_iterator begin() const { return mActors.begin(); }
 
@@ -225,8 +219,7 @@ private:
     ) const;
 };
 
-class SidingCache
-{
+class SidingCache {
     const Actors& mActors;
     const bool mExcludeInfighting;
     std::map<MWWorld::Ptr, std::set<MWWorld::Ptr>> mCache;

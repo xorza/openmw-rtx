@@ -9,12 +9,10 @@
 
 #include "imageregion.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// What a reader has not yet uploaded: the rectangle, and the paint count it stands at, so the
 /// reader remembers the count the rectangle was read against and never a later one.
-struct Painted
-{
+struct Painted {
     ImageRegion mRegion;
     std::uint32_t mPaints = 0;
 };
@@ -35,8 +33,7 @@ struct Painted
 /// **The rasterizer uploads it as upstream uploads the fog**: `paint` dirties the image and the
 /// texture sends the whole of it on its next apply; the rectangles are for the mirrors. A frame that
 /// reads a rectangle half painted draws it again next frame, since the count moves after the bytes.
-class PaintedTexture : public osg::Texture2D
-{
+class PaintedTexture : public osg::Texture2D {
 public:
     explicit PaintedTexture(osg::Image* image);
 

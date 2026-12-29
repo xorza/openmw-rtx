@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void CustomMarker::save(ESMWriter& esm) const {
     esm.writeHNT("POSX", mWorldX);

@@ -2,18 +2,15 @@
 
 #include <components/files/collections.hpp>
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 
 /// @brief Register BSA and file system archives based on the given OpenMW configuration.

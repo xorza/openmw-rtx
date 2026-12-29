@@ -16,8 +16,7 @@
 
 #include "file.hpp"
 
-namespace Platform::Fifo
-{
+namespace Platform::Fifo {
 File::Handle openForWriting(const std::filesystem::path& path) {
     // `O_NONBLOCK` on a write-only fifo is what turns "no reader" from a hang into `ENXIO`.
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX's open

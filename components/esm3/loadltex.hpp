@@ -6,8 +6,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -19,8 +18,7 @@ class ESMWriter;
  * TODO: currently OpenMW-CS does not allow to override LTEX records at all.
  */
 
-struct LandTexture
-{
+struct LandTexture {
     constexpr static RecNameInts sRecordId = REC_LTEX;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

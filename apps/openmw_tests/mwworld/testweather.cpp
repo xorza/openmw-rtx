@@ -8,10 +8,8 @@
 #include <components/misc/rng.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 TEST(MWWorldWeatherTest, moonPhasesHaveMwscriptCompatibleValues) {
     using Phase = MWRender::MoonState::Phase;
 

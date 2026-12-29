@@ -1,7 +1,6 @@
 #include "referenceinterface.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 ReferenceInterface::ReferenceInterface() = default;
 
 ReferenceInterface::~ReferenceInterface() = default;

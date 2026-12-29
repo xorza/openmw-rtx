@@ -2,12 +2,9 @@
 
 #include "workqueue.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
-struct ClearVector final : SceneUtil::WorkItem
-{
+namespace SceneUtil {
+namespace {
+struct ClearVector final : SceneUtil::WorkItem {
     std::vector<std::shared_ptr<void>> mObjects;
 
     explicit ClearVector(std::vector<std::shared_ptr<void>>&& objects)

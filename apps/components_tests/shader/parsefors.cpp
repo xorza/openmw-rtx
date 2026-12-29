@@ -4,15 +4,13 @@
 
 #include <components/shader/shadermanager.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Shader;
 
 using DefineMap = ShaderManager::DefineMap;
 
-struct ShaderParseForsTest : Test
-{
+struct ShaderParseForsTest : Test {
     std::string mSource;
     const std::string mName = "shader";
 };

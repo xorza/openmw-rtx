@@ -5,8 +5,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 void CustomLogListener::open() {
     mStream.open(mFileName, std::ios_base::out);
     if (!mStream.is_open()) {

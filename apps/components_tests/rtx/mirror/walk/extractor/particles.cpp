@@ -60,10 +60,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// A particle system is not geometry, and what comes out of it is a run of discs.
 ///
 /// Every number here is the file's own carried through one transform: the placement moves each sprite and
@@ -563,8 +561,7 @@ TEST_F(RtxSceneExtractorTest, anEmittersSpriteIsReadOnceUnlessItsChainAnimates) 
         << "a chain whose state set was swapped kept the sprite of the one it replaced";
 
     /// A controller on the root, which is what makes the chain one the walk reads again.
-    class Rebind : public SceneUtil::StateSetUpdater
-    {
+    class Rebind : public SceneUtil::StateSetUpdater {
     public:
         osg::ref_ptr<osg::Image> mSheet;
         osg::Texture::WrapMode mWrap = osg::Texture::REPEAT;

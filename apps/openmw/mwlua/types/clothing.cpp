@@ -10,16 +10,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Clothing> : std::false_type
-{
-};
+struct is_automagical<ESM::Clothing> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 // Populates a clothing struct from a Lua table.
 ESM::Clothing tableToClothing(const sol::table& rec) {
     ESM::Clothing clothing;
@@ -70,8 +66,7 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 void addClothingBindings(sol::table clothing, const Context& context) {
     clothing["createRecordDraft"] = tableToClothing;
 

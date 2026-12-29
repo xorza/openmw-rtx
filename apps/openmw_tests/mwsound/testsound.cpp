@@ -2,10 +2,8 @@
 
 #include <apps/openmw/mwsound/sound.hpp>
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 TEST(MWSoundSoundTest, positionsAndVelocityShouldStartAtOrigin) {
     const Sound sound;
     EXPECT_EQ(sound.getPosition(), glm::vec3(0.0f));

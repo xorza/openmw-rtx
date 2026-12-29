@@ -8,16 +8,14 @@
 
 #include "objectstate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
 /// \brief State for inventories and containers
-struct InventoryState
-{
+struct InventoryState {
     std::vector<ObjectState> mItems;
 
     // <Index in mItems, equipment slot>

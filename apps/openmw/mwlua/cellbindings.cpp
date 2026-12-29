@@ -49,29 +49,20 @@
 #include <components/misc/convert.hpp>
 #include <components/translation/translation.hpp>
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::LCell> : std::false_type
-{
-};
+struct is_automagical<MWLua::LCell> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::GCell> : std::false_type
-{
-};
+struct is_automagical<MWLua::GCell> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Pathgrid> : std::false_type
-{
-};
+struct is_automagical<ESM::Pathgrid> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 template <class CellT, class ObjectT>
 void initCellBindings(const std::string& prefix, const Context& context) {
     auto view = context.sol();

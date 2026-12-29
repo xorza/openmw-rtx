@@ -15,19 +15,16 @@
 #include <osg/Shader>
 #include <osg/ref_ptr>
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace Shader
-{
+namespace Shader {
 struct HotReloadManager;
 
 /// @brief Reads shader template files and turns them into a concrete shader, based on a list of define's.
 /// @par Shader templates can get the value of a define with the syntax @define.
-class ShaderManager
-{
+class ShaderManager {
 public:
     friend HotReloadManager;
     ShaderManager();
@@ -98,14 +95,7 @@ public:
 
     std::int32_t getAvailableTextureUnits() const { return mMaxTextureUnits - mReservedTextureUnits; }
 
-    enum class Slot
-    {
-        OpaqueDepthTexture,
-        OpaqueColorTexture,
-        SkyTexture,
-        ShadowMaps,
-        SLOT_COUNT
-    };
+    enum class Slot { OpaqueDepthTexture, OpaqueColorTexture, SkyTexture, ShadowMaps, SLOT_COUNT };
 
     std::int32_t reserveGlobalTextureUnits(Slot slot, std::int32_t count = 1);
 
@@ -154,8 +144,7 @@ private:
     std::int32_t mReservedTextureUnits = 0;
     std::unique_ptr<HotReloadManager> mHotReloadManager;
 
-    struct ReservedTextureUnits
-    {
+    struct ReservedTextureUnits {
         std::int32_t index = -1;
         std::int32_t count = 0;
     };

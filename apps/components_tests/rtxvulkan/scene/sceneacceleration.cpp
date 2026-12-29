@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/scene/sceneacceleration.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Where an instance stands is no shape, and every other field of its row is.** A row
 /// moved by a whole transform keeps the shape, so the top level updates; each of the five
 /// fields an update cannot follow changes it alone, and a row that came or went changes it.

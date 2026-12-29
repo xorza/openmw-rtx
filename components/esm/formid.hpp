@@ -7,12 +7,10 @@
 #include <string>
 #include <tuple>
 
-namespace ESM
-{
+namespace ESM {
 using FormId32 = std::uint32_t;
 
-struct FormId
-{
+struct FormId {
     std::uint32_t mIndex = 0;
     std::int32_t mContentFile = -1;
 
@@ -42,13 +40,11 @@ inline std::ostream& operator<<(std::ostream& stream, const FormId& formId) {
 }
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 
 // Needed to use ESM::FormId as a key in std::unordered_map
 template <>
-struct hash<ESM::FormId>
-{
+struct hash<ESM::FormId> {
     std::size_t operator()(const ESM::FormId& formId) const {
         static_assert(sizeof(ESM::FormId) == sizeof(std::uint64_t));
         std::uint64_t s = 0;

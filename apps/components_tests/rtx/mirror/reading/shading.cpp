@@ -14,10 +14,8 @@
 #include <components/rtx/mirror/reading/released.hpp>
 #include <components/rtx/mirror/reading/shading.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A state set carrying no uniform at all inherits what the chain already had.
 ///
 /// **Nearly every state set in the world is this one**, which is why the empty answer is

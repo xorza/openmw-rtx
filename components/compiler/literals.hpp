@@ -6,12 +6,10 @@
 
 #include <components/interpreter/types.hpp>
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Literal values.
 
-class Literals
-{
+class Literals {
     std::vector<Interpreter::Type_Integer> mIntegers;
     std::vector<Interpreter::Type_Float> mFloats;
     std::vector<std::string> mStrings;

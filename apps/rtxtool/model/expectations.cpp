@@ -8,8 +8,7 @@
 #include "blockfile.hpp"
 #include "findingkind.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 Expectations::Expectations(const BlockFile& file) {
     const std::span<const Block> blocks = file.getBlocks();
     mEntries.reserve(blocks.size());

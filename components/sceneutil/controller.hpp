@@ -4,19 +4,16 @@
 
 #include <osg/NodeVisitor>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class CopyOp;
 
-class ControllerSource
-{
+class ControllerSource {
 public:
     virtual ~ControllerSource() = default;
     virtual float getValue(osg::NodeVisitor* nv) = 0;
 };
 
-class FrameTimeSource : public ControllerSource
-{
+class FrameTimeSource : public ControllerSource {
 public:
     FrameTimeSource();
     float getValue(osg::NodeVisitor* nv) override;
@@ -24,8 +21,7 @@ public:
 
 /// @note ControllerFunctions may be shared - you should not hold any state in it. That is why all its methods are
 /// declared const.
-class ControllerFunction
-{
+class ControllerFunction {
 public:
     virtual ~ControllerFunction() = default;
 
@@ -36,8 +32,7 @@ public:
     virtual float getMaximum() const = 0;
 };
 
-class Controller
-{
+class Controller {
 public:
     Controller();
     virtual ~Controller() = default;
@@ -62,8 +57,7 @@ private:
 };
 
 /// Pure virtual base class - visit() all controllers that are attached as UpdateCallbacks in a scene graph.
-class ControllerVisitor : public osg::NodeVisitor
-{
+class ControllerVisitor : public osg::NodeVisitor {
 public:
     ControllerVisitor();
 
@@ -79,8 +73,7 @@ public:
     virtual void visit(osg::Node& node, Controller& ctrl) = 0;
 };
 
-class AssignControllerSourcesVisitor : public ControllerVisitor
-{
+class AssignControllerSourcesVisitor : public ControllerVisitor {
 public:
     AssignControllerSourcesVisitor();
     explicit AssignControllerSourcesVisitor(std::shared_ptr<ControllerSource> toAssign);
@@ -94,8 +87,7 @@ protected:
     std::shared_ptr<ControllerSource> mToAssign;
 };
 
-class ForceControllerSourcesVisitor : public AssignControllerSourcesVisitor
-{
+class ForceControllerSourcesVisitor : public AssignControllerSourcesVisitor {
 public:
     ForceControllerSourcesVisitor();
     explicit ForceControllerSourcesVisitor(std::shared_ptr<ControllerSource> toAssign);
@@ -105,8 +97,7 @@ public:
 };
 
 /// Finds the maximum of all controller functions in the given scene graph
-class FindMaxControllerLengthVisitor : public ControllerVisitor
-{
+class FindMaxControllerLengthVisitor : public ControllerVisitor {
 public:
     FindMaxControllerLengthVisitor();
 

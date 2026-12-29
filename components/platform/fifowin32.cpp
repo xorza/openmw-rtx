@@ -5,8 +5,7 @@
 
 #include <components/files/conversion.hpp>
 
-namespace Platform::Fifo
-{
+namespace Platform::Fifo {
 File::Handle openForWriting(const std::filesystem::path& path) {
     throw std::system_error(
         std::make_error_code(std::errc::not_supported),

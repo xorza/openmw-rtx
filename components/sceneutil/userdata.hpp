@@ -7,13 +7,11 @@
 #include <osg/Object>
 #include <osg/UserDataContainer>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// Carries a plain value in an osg::UserDataContainer, which only accepts osg::Object.
 /// Lets the payload type stay unaware that OSG exists.
 template <class T>
-class UserData final : public osg::Object
-{
+class UserData final : public osg::Object {
 public:
     UserData() = default;
 

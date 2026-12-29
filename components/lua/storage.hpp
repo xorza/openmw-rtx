@@ -8,12 +8,10 @@
 #include "asyncpackage.hpp"
 #include "serialization.hpp"
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class LuaView;
 
-class LuaStorage
-{
+class LuaStorage {
 public:
     static void initLuaBindings(LuaUtil::LuaView& view);
     static sol::table initGlobalPackage(LuaUtil::LuaView& view, LuaStorage* globalStorage);
@@ -48,8 +46,7 @@ public:
         getSection(section)->setAll(values);
     }
 
-    class Listener
-    {
+    class Listener {
     public:
         virtual ~Listener() = default;
         virtual void valueChanged(std::string_view section, std::string_view key, const sol::object& value) const = 0;
@@ -61,8 +58,7 @@ public:
     void setActive(bool active) { mActive = active; }
 
 private:
-    class Value
-    {
+    class Value {
     public:
         Value() = default;
 
@@ -77,14 +73,8 @@ private:
         mutable sol::main_object mReadOnlyValue = sol::nil;
     };
 
-    struct Section
-    {
-        enum LifeTime
-        {
-            Persistent,
-            GameSession,
-            Temporary
-        };
+    struct Section {
+        enum LifeTime { Persistent, GameSession, Temporary };
 
         explicit Section(LuaStorage* storage, std::string name)
             : mStorage(storage)
@@ -109,8 +99,7 @@ private:
         void checkIfActive() const { mStorage->checkIfActive(); }
     };
 
-    struct SectionView
-    {
+    struct SectionView {
         std::shared_ptr<Section> mSection;
         bool mReadOnly{};
         bool mForMenuScripts = false;

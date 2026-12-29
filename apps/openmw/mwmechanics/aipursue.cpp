@@ -12,8 +12,7 @@
 #include "creaturestats.hpp"
 #include "npcstats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 AiPursue::AiPursue(const MWWorld::Ptr& actor) {
     mTargetActor = actor.getCellRef().getRefNum();

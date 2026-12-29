@@ -9,14 +9,12 @@
 #include <osg/Vec4f>
 #include <osg/Vec4ub>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A colour as a content file states one: three channels from nought to one, display-encoded.
 /// A type, because the space is the whole of what a reader gets wrong: an `osg::Vec3f` says
 /// nothing about which side of `Rtx::decodeColour` a value is on. No arithmetic, on purpose —
 /// a gain belongs past the decode, where the numbers are light.
-struct EncodedColour
-{
+struct EncodedColour {
     float mRed = 0.0f;
     float mGreen = 0.0f;
     float mBlue = 0.0f;
@@ -33,8 +31,7 @@ float toEncoded(float linear);
 /// The display curve read off tables, both ways: the light a stored byte decodes to, and the byte a light is
 /// stored as. Read inline, since a painted chain's texel asks six times
 /// (`docs/research/2026-11-13-preparation-cpu-by-codec.md`), and a loop takes `get` once ahead of its texels.
-class DisplayCurve
-{
+class DisplayCurve {
 public:
     /// The one there is, made on the first ask, so that no order between translation units can put a
     /// reader before it.

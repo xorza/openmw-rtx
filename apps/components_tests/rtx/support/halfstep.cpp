@@ -2,10 +2,8 @@
 
 #include <gtest/gtest.h>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The step the tolerance below is derived from, at the magnitudes a half float has: ten
 /// mantissa bits under the value's own power of two, and 2^-24 flat under 2^-14, where the
 /// exponent stops falling. One is 2^-10; 0.19 sits in [2^-3, 2^-2), so 2^-13; 0.001 in

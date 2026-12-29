@@ -6,12 +6,10 @@
 #include <osg/Vec2d>
 #include <osg/Vec2f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The straight map from a plane to the sheet laid over it: what a mesh's vertices and its texture
 /// coordinates say about how its texture lies.
-struct SheetFit
-{
+struct SheetFit {
     /// How far `u` and `v` run for a unit along each axis of the plane.
     osg::Vec2d mAlongU;
     osg::Vec2d mAlongV;

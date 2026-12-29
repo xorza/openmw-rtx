@@ -5,10 +5,8 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **The weather's names stand on the sky's own copies, made only where a name changed.**
 /// Each of the two views is first set on a weather record's name that then goes, as a
 /// global script's write frees it: after `keepNames` each still reads its name, from

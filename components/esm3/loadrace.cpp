@@ -10,8 +10,7 @@
 #include "esmwriter.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
+namespace ESM {
 std::int32_t Race::RADTstruct::getAttribute(ESM::RefId attribute, bool male) const {
     const auto it = mAttributeValues.find(attribute);
     if (it == mAttributeValues.end()) {

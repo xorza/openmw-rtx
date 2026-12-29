@@ -5,8 +5,7 @@
 #include "errorhandler.hpp"
 #include "scanner.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 SkipParser::SkipParser(ErrorHandler& errorHandler, const Context& context, bool reportStrayArguments)
     : Parser(errorHandler, context)
     , mReportStrayArguments(reportStrayArguments) {}

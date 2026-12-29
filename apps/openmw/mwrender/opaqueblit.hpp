@@ -6,15 +6,12 @@
 #include <osg/FrameBufferObject>
 #include <osgUtil/RenderBin>
 
-namespace Stereo
-{
+namespace Stereo {
 class MultiviewFramebufferResolve;
 }
 
-namespace MWRender
-{
-class OpaqueColorBinCallback : public osgUtil::RenderBin::DrawCallback
-{
+namespace MWRender {
+class OpaqueColorBinCallback : public osgUtil::RenderBin::DrawCallback {
 public:
     void drawImplementation(osgUtil::RenderBin*, osg::RenderInfo&, osgUtil::RenderLeaf*&) override;
     void resolve(osgUtil::RenderBin*, osg::RenderInfo&);

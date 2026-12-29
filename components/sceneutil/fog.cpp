@@ -2,8 +2,7 @@
 
 #include <osg/StateSet>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void setFogEnd(osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value) {
     stateset.removeUniform("fog.end");

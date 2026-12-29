@@ -14,8 +14,7 @@
 
 #include "mtphysics.hpp"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 Object::Object(
     const MWWorld::Ptr& ptr,
     std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,

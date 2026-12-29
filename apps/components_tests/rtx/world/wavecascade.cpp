@@ -17,10 +17,8 @@
 #include <components/rtx/world/wavecascade.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The wavelength the entry at `at` stands for, or zero for the wavevector of no length at
 /// the middle.
 float wavelengthAt(const WaveCascade& cascade, std::size_t at) {

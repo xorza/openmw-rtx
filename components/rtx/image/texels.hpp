@@ -15,8 +15,7 @@
 #include "texturedata.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct TexelScratch;
 
 /// The colour half of the block that begins at `block`: its last eight bytes whichever format it
@@ -202,8 +201,7 @@ void readLightBand(
 );
 
 /// What one texel of an image is worth on average.
-struct MeanTexel
-{
+struct MeanTexel {
     /// The mean colour, linear and premultiplied by its own alpha — what a sheet is worth as a
     /// light, since it is drawn as `rgb * a` over a known piece of sky.
     osg::Vec3f mColour;

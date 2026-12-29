@@ -5,8 +5,7 @@
 
 #include "testplatform.hpp"
 
-namespace
-{
+namespace {
 // Constant-initialised, so the thread's slot exists before any code on the thread runs and
 // reaching it from inside `operator new` initialises nothing.
 constinit thread_local std::size_t tAllocations = 0;
@@ -25,8 +24,7 @@ void* allocate(std::size_t size) {
 }
 } // namespace
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 std::size_t getAllocationCount() {
     return tAllocations;
 }

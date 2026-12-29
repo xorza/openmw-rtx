@@ -5,20 +5,17 @@
 
 #include "windowbase.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemSelectionDialog;
 class ItemWidget;
 class ItemChargeView;
 
-class Recharge : public WindowBase
-{
+class Recharge : public WindowBase {
 public:
     Recharge();
 

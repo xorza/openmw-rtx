@@ -6,8 +6,7 @@
 
 #include <components/platform/file.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// perf's control fifo, so a recording holds the frames that were measured and nothing else.
 ///
 /// `perf record --delay=-1 --control=fifo:<path>` starts with its counters off and turns them on when
@@ -16,8 +15,7 @@ namespace RtxTool
 /// boundary instead reports a quarter of its samples against code the benchmark never claimed to measure.
 ///
 /// An empty path does nothing at all, which is every run that is not being profiled.
-class PerfControl
-{
+class PerfControl {
 public:
     /// How long `open` waits for perf to open its end: perf attaches to a running process and
     /// loads a BPF program for `--offcpu` before it reads, which takes seconds and not minutes.

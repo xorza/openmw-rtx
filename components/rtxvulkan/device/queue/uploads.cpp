@@ -10,8 +10,7 @@
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 void appendRun(std::vector<CopyRun>& into, const CopyRun& run) {
     if (run.mSize == 0) {
         return;

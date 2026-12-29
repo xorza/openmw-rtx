@@ -14,8 +14,7 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Name of a `VkResult` as it is spelled in the header, for messages.
 std::string_view resultName(VkResult result);
 

@@ -16,8 +16,7 @@
 
 #include "rowspan.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The slots of a table that nothing stands in. The lowest is what a take answers with, never
 /// the last one freed: `Rtx::Identity` hashes by address, so a sweep retires in whatever order
 /// the allocator left its map in, and a list taken from the back would hand the same live set
@@ -28,8 +27,7 @@ namespace Rtx
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-class SlotPool
-{
+class SlotPool {
 public:
     /// A free slot, or none where there is none and the caller has to append.
     I take() {
@@ -90,13 +88,11 @@ private:
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-class SlotSet
-{
+class SlotSet {
     /// Where a slot stands. A slot taken out stays on the list as `Removed` until
     /// `compact`, so an `add` before then puts it back where it stood rather than listing it a
     /// second time, and a table may take a slot out and name it again inside one sweep.
-    enum class State : std::uint8_t
-    {
+    enum class State : std::uint8_t {
         Absent,
         Listed,
         Removed,
@@ -208,8 +204,7 @@ private:
 };
 
 /// What has happened to one slot of a table since the last `clearArrivals`.
-enum class SlotNews : std::uint8_t
-{
+enum class SlotNews : std::uint8_t {
     Arrived,
     Freed,
 };
@@ -222,8 +217,7 @@ enum class SlotNews : std::uint8_t
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class I>
-class SlotChanges
-{
+class SlotChanges {
 public:
     /// Makes room for at least `count` slots, which a table does as it takes one.
     void grow(std::size_t count) {
@@ -279,8 +273,7 @@ private:
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class Row, class I>
-class SlotRows
-{
+class SlotRows {
 public:
     std::size_t size() const { return mRows.size(); }
 
@@ -357,8 +350,7 @@ private:
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class Row, class I>
-class CountedRows
-{
+class CountedRows {
 public:
     std::size_t size() const { return mRows.size(); }
 
@@ -432,8 +424,7 @@ private:
 ///
 /// @tparam I the table's row (`RowIndex`).
 template <class Row, class I>
-class HeldRows
-{
+class HeldRows {
 public:
     std::size_t size() const { return mRows.size(); }
 
@@ -525,8 +516,7 @@ private:
 /// @tparam Key what a row is ordered by, a type distinct from the row's.
 /// @tparam KeyOf what a row's key is, as a stateless callable taking the row.
 template <class Key, class KeyOf>
-struct KeyedLess
-{
+struct KeyedLess {
     using is_transparent = void;
 
     template <class Left, class Right>

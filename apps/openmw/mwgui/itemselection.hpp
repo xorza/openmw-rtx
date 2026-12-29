@@ -6,18 +6,15 @@
 
 #include "windowbase.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class ItemView;
 class SortFilterItemModel;
 
-class ItemSelectionDialog : public WindowModal
-{
+class ItemSelectionDialog : public WindowModal {
 public:
     explicit ItemSelectionDialog(const std::string& label);
 

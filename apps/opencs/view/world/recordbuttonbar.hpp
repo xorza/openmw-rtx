@@ -9,19 +9,16 @@
 class QToolButton;
 class QModelIndex;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 class CommandDispatcher;
 } // namespace CSMWorld
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class TableBottomBox;
 
 /// \brief Button bar for use in dialogue-type subviews
@@ -34,8 +31,7 @@ class TableBottomBox;
 /// - revert
 /// - preview (optional)
 /// - view (optional)
-class RecordButtonBar : public QWidget
-{
+class RecordButtonBar : public QWidget {
     Q_OBJECT
 
     CSMWorld::UniversalId mId;

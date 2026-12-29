@@ -6,13 +6,11 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct Filter
-{
+struct Filter {
     constexpr static RecNameInts sRecordId = REC_FILT;
 
     static constexpr std::string_view getRecordType() { return "Filter"; }

@@ -16,8 +16,7 @@
 #include "itemview.hpp"
 #include "sortfilteritemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 DragAndDrop::DragAndDrop() = default;
 

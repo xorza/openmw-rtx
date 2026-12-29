@@ -12,16 +12,13 @@ class QLabel;
 class QObject;
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-class ReferenceableCreator : public GenericCreator
-{
+namespace CSVWorld {
+class ReferenceableCreator : public GenericCreator {
     Q_OBJECT
 
     QLabel* mTypeLabel;

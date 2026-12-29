@@ -13,13 +13,10 @@
 #include "preparednavmeshdata.hpp"
 #include "settings.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 /// Tells the consumer a tile is done with as the work ends, by whichever way it ends but a cancel.
-struct Provide
-{
+struct Provide {
     ESM::RefId mWorldspace;
     std::shared_ptr<NavMeshTileConsumer> mConsumer;
 

@@ -18,17 +18,14 @@
 
 class QObject;
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 
-class IdTableProxyModel : public QSortFilterProxyModel
-{
+class IdTableProxyModel : public QSortFilterProxyModel {
     Q_OBJECT
 
     std::shared_ptr<CSMFilter::Node> mFilter;

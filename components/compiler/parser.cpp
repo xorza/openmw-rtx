@@ -8,8 +8,7 @@
 #include "exception.hpp"
 #include "scanner.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 // Report the error and throw an exception.
 
 [[noreturn]] void Parser::reportSeriousError(const std::string& message, const TokenLoc& loc) {

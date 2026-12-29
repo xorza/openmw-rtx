@@ -24,8 +24,7 @@
 #include "savegamedialog.hpp"
 #include "videowidget.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 void MenuVideo::run() {
     Misc::FrameRateLimiter frameRateLimiter
         = Misc::makeFrameRateLimiter(MWBase::Environment::get().getFrameRateLimit());

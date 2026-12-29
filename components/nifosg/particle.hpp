@@ -16,17 +16,14 @@
 
 #include "controller.hpp" // ValueInterpolator
 
-namespace Nif
-{
+namespace Nif {
 struct NiColorData;
 }
 
-namespace NifOsg
-{
+namespace NifOsg {
 
 // Subclass ParticleSystem to support a limit on the number of active particles.
-class ParticleSystem : public osgParticle::ParticleSystem
-{
+class ParticleSystem : public osgParticle::ParticleSystem {
 public:
     ParticleSystem();
     ParticleSystem(const ParticleSystem& copy, const osg::CopyOp& copyop);
@@ -45,8 +42,7 @@ private:
 };
 
 // HACK: Particle doesn't allow setting the initial age, but we need this for loading the particle system state
-class ParticleAgeSetter : public osgParticle::Particle
-{
+class ParticleAgeSetter : public osgParticle::Particle {
 public:
     explicit ParticleAgeSetter(float age)
         : Particle() {
@@ -57,8 +53,7 @@ public:
 // Node callback used to set the inverse of the parent's world matrix on the MatrixTransform
 // that the callback is attached to. Used for certain particle systems,
 // so that the particles do not move with the node they are attached to.
-class InverseWorldMatrix : public SceneUtil::NodeCallback<InverseWorldMatrix, osg::MatrixTransform*>
-{
+class InverseWorldMatrix : public SceneUtil::NodeCallback<InverseWorldMatrix, osg::MatrixTransform*> {
 public:
     InverseWorldMatrix() = default;
 
@@ -71,8 +66,7 @@ public:
     void operator()(osg::MatrixTransform* node, osg::NodeVisitor* nv);
 };
 
-class ParticleShooter : public osgParticle::Shooter
-{
+class ParticleShooter : public osgParticle::Shooter {
 public:
     ParticleShooter(
         float minSpeed,
@@ -108,8 +102,7 @@ private:
 /// `osgParticle::BoxPlacer` drawing from `Misc::Rng`, as `ParticleShooter` does, and not from the C library's
 /// `rand`, which a graphics driver draws from too, on the frame's thread and as often as it likes: a seeded run
 /// would place every particle elsewhere from one run to the next.
-class BoxPlacer : public osgParticle::BoxPlacer
-{
+class BoxPlacer : public osgParticle::BoxPlacer {
 public:
     BoxPlacer() = default;
     BoxPlacer(const BoxPlacer& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
@@ -122,8 +115,7 @@ public:
     void place(osgParticle::Particle* particle) const override;
 };
 
-class PlanarCollider : public osgParticle::Operator
-{
+class PlanarCollider : public osgParticle::Operator {
 public:
     explicit PlanarCollider(const Nif::NiPlanarCollider* collider);
     PlanarCollider() = default;
@@ -143,8 +135,7 @@ private:
     osg::Plane mPlane, mPlaneInParticleSpace;
 };
 
-class SphericalCollider : public osgParticle::Operator
-{
+class SphericalCollider : public osgParticle::Operator {
 public:
     explicit SphericalCollider(const Nif::NiSphericalCollider* collider);
     SphericalCollider();
@@ -161,8 +152,7 @@ private:
     osg::BoundingSphere mSphereInParticleSpace;
 };
 
-class GrowFadeAffector : public osgParticle::Operator
-{
+class GrowFadeAffector : public osgParticle::Operator {
 public:
     GrowFadeAffector(float growTime, float fadeTime);
     GrowFadeAffector();
@@ -183,8 +173,7 @@ private:
     float mCachedDefaultSize;
 };
 
-class ParticleColorAffector : public osgParticle::Operator, public Resource::HeldBytes
-{
+class ParticleColorAffector : public osgParticle::Operator, public Resource::HeldBytes {
 public:
     explicit ParticleColorAffector(const Nif::NiColorData* clrdata);
     ParticleColorAffector();
@@ -203,8 +192,7 @@ private:
     Vec4Interpolator mData;
 };
 
-class GravityAffector : public osgParticle::Operator
-{
+class GravityAffector : public osgParticle::Operator {
 public:
     explicit GravityAffector(const Nif::NiGravity* gravity);
     GravityAffector() = default;
@@ -228,8 +216,7 @@ private:
     osg::Vec3f mCachedWorldDirection;
 };
 
-class ParticleBomb : public osgParticle::Operator
-{
+class ParticleBomb : public osgParticle::Operator {
 public:
     explicit ParticleBomb(const Nif::NiParticleBomb* bomb);
     ParticleBomb() = default;
@@ -256,8 +243,7 @@ private:
 
 // NodeVisitor to find a Group node with the given record index, stored in the node's user data container.
 // Alternatively, returns the node's parent Group if that node is not a Group (i.e. a leaf node).
-class FindGroupByRecordIndex : public osg::NodeVisitor
-{
+class FindGroupByRecordIndex : public osg::NodeVisitor {
 public:
     explicit FindGroupByRecordIndex(std::uint32_t recordIndex);
 
@@ -279,8 +265,7 @@ private:
 
 // Subclass emitter to support randomly choosing one of the child node's transforms for the emit position of new
 // particles.
-class Emitter : public osgParticle::Emitter, public Resource::HeldBytes
-{
+class Emitter : public osgParticle::Emitter, public Resource::HeldBytes {
 public:
     explicit Emitter(const std::vector<std::int32_t>& targets);
     Emitter();

@@ -16,10 +16,8 @@
 #include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A 2 by 2 file of four bytes a texel, every byte `value` but the last texel's alpha, 0.
 osg::ref_ptr<osg::Image> texelsOf(const std::uint8_t value) {
     osg::ref_ptr<osg::Image> image = Testing::makeFlatImage("", 2, 2, value);

@@ -5,15 +5,13 @@
 
 #include <osg/CopyOp>
 
-namespace osgParticle
-{
+namespace osgParticle {
 class ParticleProcessor;
 class ParticleSystem;
 class ParticleSystemUpdater;
 } // namespace osgParticle
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Controller;
 
 /// @par Defines the cloning behaviour we need:
@@ -22,8 +20,7 @@ class Controller;
 /// @warning Avoid using this class directly. The safety of cloning operations depends on the copy flags and the
 /// objects involved. Consider using SceneManager::cloneNode for additional safety.
 /// @warning Do not use an object of this class for more than one copy operation.
-class CopyOp : public osg::CopyOp
-{
+class CopyOp : public osg::CopyOp {
 public:
     CopyOp();
 

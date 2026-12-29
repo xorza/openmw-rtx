@@ -25,10 +25,8 @@
 
 #include "vismask.hpp"
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
     const osg::ref_ptr<osg::LineWidth> lineWidth = new osg::LineWidth();
 
@@ -48,8 +46,7 @@ osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
 }
 } // namespace
 
-struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
-{
+struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
     std::size_t mId;
     DetourNavigator::Version mVersion;
     const std::weak_ptr<DetourNavigator::GuardedNavMeshCacheItem> mNavMesh;
@@ -176,8 +173,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
     void abort() final { mAborted.store(true, std::memory_order_release); }
 };
 
-struct NavMesh::DeallocateCreateNavMeshTileGroups final : SceneUtil::WorkItem
-{
+struct NavMesh::DeallocateCreateNavMeshTileGroups final : SceneUtil::WorkItem {
     std::shared_ptr<NavMesh::CreateNavMeshTileGroups> mWorkItem;
 
     explicit DeallocateCreateNavMeshTileGroups(std::shared_ptr<NavMesh::CreateNavMeshTileGroups>&& workItem)

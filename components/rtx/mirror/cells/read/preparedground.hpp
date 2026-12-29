@@ -21,11 +21,9 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One ground texture a cell's land names, and the weights that place it.
-struct PreparedLayer
-{
+struct PreparedLayer {
     /// The tiling ground texture: the path the land names it by, and its image, opened on the reader's thread
     /// or null where the file does not read — a layer the texture table stands in for. **Held by the layer
     /// and no longer than the cell is lent**: the texture table's row holds the image from the adoption on, and
@@ -63,8 +61,7 @@ struct PreparedLayer
 /// One cell's ground, read off the land records on a thread that is not the frame's. A cell
 /// and not a chunk: the content's own 65 × 65 grid shares its edge rows with its neighbours, so
 /// two cells meet vertex for vertex whatever the eye does.
-struct PreparedGround
-{
+struct PreparedGround {
     /// False where the land names no ground at all, which stands nothing.
     bool mStands = false;
 

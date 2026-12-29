@@ -4,15 +4,13 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 class ItemModel;
 
 /// @brief An item model that allows 'borrowing' items from another item model. Used for previewing barter offers.
 /// Also filters items that the merchant does not sell.
-class TradeItemModel : public ProxyItemModel
-{
+class TradeItemModel : public ProxyItemModel {
 public:
     TradeItemModel(std::unique_ptr<ItemModel> sourceModel, const MWWorld::Ptr& merchant);
 

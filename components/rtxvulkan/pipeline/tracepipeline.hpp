@@ -13,15 +13,13 @@
 
 #include "pipeline.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class ShaderCode;
 
 /// What a launch's pipeline is made of. Nothing outlives the call but the layout, which the pipeline
 /// borrows for its own length.
-struct TracePipelineSpec
-{
+struct TracePipelineSpec {
     /// Whose own set declares every binding in the ray generation stage.
     const PipelineLayout& mLayout;
 
@@ -58,8 +56,7 @@ PipelineLayout traceLayout(
 /// The one record a launch reads its shader out of: the ray generation group's handle, in video
 /// memory the first launch uploads it into, and the regions a launch is handed, the three beside
 /// it empty.
-class ShaderBindingTable
-{
+class ShaderBindingTable {
 public:
     ShaderBindingTable(const Device& device, VkPipeline pipeline, std::string_view name);
 
@@ -91,8 +88,7 @@ private:
 /// No hit, miss or any-hit stage: AMD's Windows driver answers no ray query in a pipeline that also calls
 /// `traceRayEXT` (`docs/research/2026-10-19-amd-windows-driver-faults.md`).
 template <class Constants>
-class TracePipeline : public TypedPipeline<Constants>
-{
+class TracePipeline : public TypedPipeline<Constants> {
 public:
     /// @param code where the stage's file was read, shared by the pipelines a pass makes of one
     ///        set of modules.

@@ -6,21 +6,18 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct BodyPart
-{
+struct BodyPart {
     constexpr static RecNameInts sRecordId = REC_BODY;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "BodyPart"; }
 
-    enum MeshPart
-    {
+    enum MeshPart {
         MP_Head = 0,
         MP_Hair = 1,
         MP_Neck = 2,
@@ -40,21 +37,11 @@ struct BodyPart
         MP_Count = 15
     };
 
-    enum Flags
-    {
-        BPF_Female = 1,
-        BPF_NotPlayable = 2
-    };
+    enum Flags { BPF_Female = 1, BPF_NotPlayable = 2 };
 
-    enum MeshType
-    {
-        MT_Skin = 0,
-        MT_Clothing = 1,
-        MT_Armor = 2
-    };
+    enum MeshType { MT_Skin = 0, MT_Clothing = 1, MT_Armor = 2 };
 
-    struct BYDTstruct
-    {
+    struct BYDTstruct {
         std::uint8_t mPart; // mesh part
         std::uint8_t mVampire; // boolean
         std::uint8_t mFlags;

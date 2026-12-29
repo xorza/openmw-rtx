@@ -5,10 +5,8 @@
 #include <apps/openmw/mwlua/object.hpp>
 #include <components/lua/luastate.hpp>
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 // Cache keys never dereference cells.
 MWWorld::CellStore* asCell(std::max_align_t& storage) {
     return reinterpret_cast<MWWorld::CellStore*>(&storage);

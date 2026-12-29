@@ -1,11 +1,9 @@
 #pragma once
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class SubViewFactoryManager;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 void addSubViewFactories(CSVDoc::SubViewFactoryManager& manager);
 }

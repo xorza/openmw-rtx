@@ -36,17 +36,14 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Hair
-{
+struct Hair {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
     };
 

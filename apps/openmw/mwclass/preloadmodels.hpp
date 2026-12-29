@@ -4,22 +4,19 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct CreatureLevList;
 struct NPC;
 struct PartReference;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
 /// The models a cell's preloader is asked for out of a reference's record, for what the game builds
 /// once it meets the reference and its record alone names.
-namespace MWClass
-{
+namespace MWClass {
 /// The models of `parts` as a body of `female` or not wears them: the part for its sex, and the
 /// other where the reference names none for it.
 void appendPartModels(

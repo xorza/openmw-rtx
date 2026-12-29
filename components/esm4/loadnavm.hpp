@@ -39,17 +39,14 @@
 #include "cellgrid.hpp"
 #include "vertex.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct NavMesh
-{
+struct NavMesh {
 #pragma pack(push, 1)
 
-    struct Triangle
-    {
+    struct Triangle {
         std::uint16_t vertexIndex0;
         std::uint16_t vertexIndex1;
         std::uint16_t vertexIndex2;
@@ -60,15 +57,13 @@ struct NavMesh
         std::uint16_t coverFlags;
     };
 
-    struct ExtConnection
-    {
+    struct ExtConnection {
         std::uint32_t unknown;
         ESM::FormId32 navMesh;
         std::uint16_t triangleIndex;
     };
 
-    struct DoorTriangle
-    {
+    struct DoorTriangle {
         std::uint16_t triangleIndex;
         std::uint32_t unknown;
         ESM::FormId32 doorRef;
@@ -76,8 +71,7 @@ struct NavMesh
 
 #pragma pack(pop)
 
-    struct NVNMstruct
-    {
+    struct NVNMstruct {
         std::uint32_t version{};
         std::uint32_t crc{}; // CRC hash of "PathingCell"
         ESM::FormId worldSpaceId;

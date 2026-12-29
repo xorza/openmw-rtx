@@ -19,8 +19,7 @@
 #include "batch.hpp"
 #include "stagingring.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class LentCommands;
 class ReadStamp;
 class Recording;
@@ -37,8 +36,7 @@ class Timeline;
 /// **The device's thread's alone**, asserted where a command buffer is taken, begun, deferred or
 /// submitted: reached through the `const Device&` the compile hands hold too, and a Vulkan pool is
 /// externally synchronized.
-class CommandPool
-{
+class CommandPool {
 public:
     /// One a device, since its submits are what the clock counts.
     ///
@@ -243,8 +241,7 @@ private:
 
 /// Command buffers the pool lent out, owned: given back when this ends, under the next
 /// submit's value, so none is taken again while a submit that carries it may still run.
-class LentCommands
-{
+class LentCommands {
 public:
     LentCommands() = default;
     LentCommands(LentCommands&& other) noexcept;
@@ -276,8 +273,7 @@ private:
 /// exception that leaves the scope gives the buffer back reset and no longer open, where a
 /// recording begun and closed by hand stayed open, and the next submit's assert named that in
 /// place of the error.
-class [[nodiscard]] Recording
-{
+class [[nodiscard]] Recording {
 public:
     Recording(Recording&& other) noexcept;
     Recording& operator=(Recording&&) = delete;

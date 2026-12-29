@@ -15,8 +15,7 @@
 #include "class.hpp"
 #include "containerstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionHarvest::ActionHarvest(const MWWorld::Ptr& container)
     : Action(true, container) {
     setSound(ESM::RefId::stringRefId("Item Ingredient Up"));

@@ -4,10 +4,8 @@
 
 #include <osg/Vec4f>
 
-namespace Sky
-{
-namespace
-{
+namespace Sky {
+namespace {
 float lerp(float x, float y, float factor) {
     return x * (1 - factor) + y * factor;
 }

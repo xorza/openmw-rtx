@@ -6,8 +6,7 @@
 
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many words the blue-noise tile holds: two streams' odd ranks each, exact in sixteen bits and as a float.
 inline constexpr std::size_t sBlueNoiseWords
     = std::size_t{ Shaders::BLUE_NOISE_PIXELS } * (Shaders::RANDOM_STREAMS / 2);

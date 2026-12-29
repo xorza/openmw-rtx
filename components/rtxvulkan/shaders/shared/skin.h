@@ -14,8 +14,7 @@
 // a rig is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What one skinned mesh's dispatch is handed: where its bind pose, its rig and its rows are,
@@ -23,8 +22,7 @@ namespace Rtx::Shaders
 ///
 /// **Addresses of the runs themselves and not of the tables**, so the kernel indexes from
 /// nought. `Rtx::SceneDesc` never lets a run straddle a block, so one address covers it.
-struct SkinConstants
-{
+struct SkinConstants {
     uint64 mBindPositions;
 
     /// `Rtx::Shaders::packNormal`'s words, posed and packed again as the tangents are.
@@ -44,8 +42,7 @@ struct SkinConstants
 
 /// The same for a morphed mesh: its base, every target's offsets laid end to end, this frame's
 /// weights, and where the positions go. A morph moves no normal.
-struct MorphConstants
-{
+struct MorphConstants {
     uint64 mBase;
     uint64 mOffsets;
     uint64 mWeights;

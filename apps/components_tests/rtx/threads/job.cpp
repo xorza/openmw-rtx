@@ -11,16 +11,13 @@
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/threads/job.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Held short of the count until finished**, whatever the work counted: five of four
 /// counted reads three of four, two reads two, and a finished job reads its whole count
 /// whatever it counted, a job of no steps among them.
 TEST(RtxJobTest, progressIsHeldShortOfTheCountUntilFinished) {
-    struct Row
-    {
+    struct Row {
         std::uint32_t mMade;
         std::uint32_t mCount;
         bool mFinished;

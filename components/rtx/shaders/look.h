@@ -23,8 +23,7 @@
 // samples that settle the result.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// How many times brighter the day is than the scale the lamps, the rooms and the night are set

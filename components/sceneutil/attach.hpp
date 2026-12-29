@@ -4,20 +4,17 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Node;
 class Group;
 class Quat;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// Clone and attach parts of the \a toAttach scenegraph to the \a master scenegraph, using the specified filter and
 /// attachment node. If the \a toAttach scene graph contains skinned objects, we will attach only those (filtered by

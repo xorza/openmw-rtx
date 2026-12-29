@@ -12,10 +12,8 @@
 #include <components/platform/process.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A set's digest, and the same set after a shader changed.
 constexpr Misc::DigestWords sShaders{ 0x0123456789abcdef, 0xfedcba9876543210 };
 constexpr Misc::DigestWords sChanged{ 0x0123456789abcdef, 0xfedcba9876543211 };

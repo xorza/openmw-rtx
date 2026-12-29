@@ -11,34 +11,28 @@
 #include <components/settings/categories.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Group;
 } // namespace osg
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace Debug
-{
+namespace Debug {
 struct DebugDrawer;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class World;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightManager;
 class PerViewUniformStateUpdater;
 class ShadowManager;
@@ -46,14 +40,12 @@ class SharedUniformStateUpdater;
 class StateUpdater;
 } // namespace SceneUtil
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Ptr;
 } // namespace MWWorld
 
-namespace MWRender
-{
+namespace MWRender {
 class PostProcessor;
 class PrecipitationOccluder;
 class RenderingManager;
@@ -70,8 +62,7 @@ class Water;
 /// in the order `RenderingManager` made them, and fed each frame from `SceneFrame` where
 /// `RenderingManager` used to write into them directly. What the game keeps is what both
 /// renderers read.
-class GlWorld
-{
+class GlWorld {
 public:
     GlWorld(
         osgViewer::Viewer& viewer,
@@ -110,8 +101,7 @@ private:
 
     /// The last description applied where applying has a side effect, so that it is applied on
     /// change: the shadow technique's mode is a rebuild.
-    struct Applied
-    {
+    struct Applied {
         bool mSkyShown = false;
         bool mExterior = false;
         float mWaterHeight = 0.f;

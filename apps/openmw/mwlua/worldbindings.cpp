@@ -43,30 +43,21 @@
 #include "luamanagerimp.hpp"
 #include "mwscriptbindings.hpp"
 
-namespace MWLua
-{
-namespace
-{
-struct CellsStore
-{
-};
+namespace MWLua {
+namespace {
+struct CellsStore {};
 } // namespace
 
 } // namespace MWLua
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWLua::CellsStore> : std::false_type
-{
-};
+struct is_automagical<MWLua::CellsStore> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
+namespace {
 void checkGameInitialized(LuaUtil::LuaState* lua) {
     if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
         throw std::runtime_error(

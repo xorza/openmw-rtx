@@ -9,33 +9,27 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class UnrefQueue;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class Animation;
 
-class Objects
-{
+class Objects {
     using PtrAnimationMap = std::map<const MWWorld::LiveCellRefBase*, std::unique_ptr<Animation>>;
 
     using CellMap = std::map<const MWWorld::CellStore*, osg::ref_ptr<osg::Group>>;

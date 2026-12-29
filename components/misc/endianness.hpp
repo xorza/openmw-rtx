@@ -5,8 +5,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace Misc
-{
+namespace Misc {
 
 // Two-way conversion little-endian <-> big-endian
 template <typename T>

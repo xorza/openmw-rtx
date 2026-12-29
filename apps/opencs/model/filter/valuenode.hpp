@@ -9,17 +9,10 @@
 
 #include "leafnode.hpp"
 
-namespace CSMFilter
-{
-class ValueNode : public LeafNode
-{
+namespace CSMFilter {
+class ValueNode : public LeafNode {
 public:
-    enum Type
-    {
-        Type_Closed,
-        Type_Open,
-        Type_Infinite
-    };
+    enum Type { Type_Closed, Type_Open, Type_Infinite };
 
 private:
     std::int32_t mColumnId;

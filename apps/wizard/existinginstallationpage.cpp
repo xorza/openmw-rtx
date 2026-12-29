@@ -11,8 +11,7 @@
 
 #include "mainwizard.hpp"
 
-namespace
-{
+namespace {
 bool versionIsOK(QWidget* parent, const QString& directoryName) {
     const QFileInfoList infoList = QDir(directoryName).entryInfoList({ "Morrowind.bsa" });
     if (infoList.size() != 1) {

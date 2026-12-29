@@ -10,14 +10,11 @@
 
 #include "batch.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What a buffer holding `held` is made at for `needed`, which it does not hold.
 VkDeviceSize grownBy(const GrowableBuffer::Growth& growth, const VkDeviceSize held, const VkDeviceSize needed) {
-    struct Rule
-    {
+    struct Rule {
         VkDeviceSize mHeld;
         VkDeviceSize mNeeded;
 

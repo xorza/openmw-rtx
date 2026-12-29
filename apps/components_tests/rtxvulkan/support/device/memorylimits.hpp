@@ -5,12 +5,10 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// What `MemoryBudget::limit` is set to for as long as one stands, and taken off
 /// after: the device is the binary's, and a limit left behind is every later test's.
-class BudgetLimit
-{
+class BudgetLimit {
 public:
     BudgetLimit(MemoryBudget& budget, VkDeviceSize bytes);
     ~BudgetLimit();

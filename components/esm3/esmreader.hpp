@@ -17,28 +17,23 @@
 
 #include "loadtes3.hpp"
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class ScriptsConfiguration;
 }
 
-namespace ESM
-{
+namespace ESM {
 template <class T>
-struct GetArray
-{
+struct GetArray {
     using type = void;
 };
 
 template <class T, std::size_t N>
-struct GetArray<std::array<T, N>>
-{
+struct GetArray<std::array<T, N>> {
     using type = T;
 };
 
 template <class T, std::size_t N>
-struct GetArray<T[N]>
-{
+struct GetArray<T[N]> {
     using type = T;
 };
 
@@ -51,8 +46,7 @@ inline constexpr bool IsReadable<void> = false;
 class ReadersCache;
 class ActorIdConverter; // For old save games
 
-class ESMReader
-{
+class ESMReader {
 public:
     ESMReader();
 

@@ -10,8 +10,7 @@
 
 #include "character.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 void Objects::addObject(const MWWorld::Ptr& ptr) {
     removeObject(ptr);

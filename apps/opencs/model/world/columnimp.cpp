@@ -13,12 +13,9 @@
 #include "land.hpp"
 #include "record.hpp"
 
-namespace CSMWorld
-{
-namespace
-{
-struct GetStringId
-{
+namespace CSMWorld {
+namespace {
+struct GetStringId {
     std::string operator()(ESM::EmptyRefId /*value*/) const { return std::string(); }
 
     std::string operator()(ESM::StringRefId value) const { return value.getValue(); }

@@ -3,12 +3,10 @@
 #include <filesystem>
 #include <variant>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// The files a flown run writes, each empty where the line asked for none. What `RunRecord::begin` removes of an
 /// earlier run is exactly these and each stop's own.
-struct RecordFiles
-{
+struct RecordFiles {
     /// The run as a record.
     std::filesystem::path mJson;
 
@@ -17,8 +15,7 @@ struct RecordFiles
 };
 
 /// A run that flies its stops and answers for them.
-struct Flies
-{
+struct Flies {
     RecordFiles mFiles;
 
     /// Whether the run ends the session when its last stop does. False is a window somebody keeps flying after
@@ -28,9 +25,7 @@ struct Flies
 
 /// A run that stands the world only to say what it would fly (`tour --plan`). It owns no file, so it removes
 /// none and owes none, and nothing measured is what it was asked and no failure.
-struct PlansOnly
-{
-};
+struct PlansOnly {};
 
 using RunPurpose = std::variant<Flies, PlansOnly>;
 

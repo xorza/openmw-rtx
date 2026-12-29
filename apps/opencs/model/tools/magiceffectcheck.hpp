@@ -8,28 +8,23 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/esm3/loadsoun.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdCollection;
 class Resources;
 } // namespace CSMWorld
 
-namespace ESM
-{
+namespace ESM {
 struct MagicEffect;
 struct Sound;
 } // namespace ESM
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that magic effect records are internally consistent
-class MagicEffectCheckStage : public CSMDoc::Stage
-{
+class MagicEffectCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::MagicEffect>& mMagicEffects;
     const CSMWorld::IdCollection<ESM::Sound>& mSounds;
     const CSMWorld::RefIdCollection& mObjects;

@@ -2,16 +2,14 @@
 
 #include <components/rtxvulkan/device/lifetime/graveyard.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 class MemoryAllocator;
 class Timeline;
 
 /// **What a resource is made with**: where its handles wait, and where its memory comes from. Two pointers, handed
 /// by value, so what keeps one can be moved.
-class DeviceMakers
-{
+class DeviceMakers {
 public:
     DeviceMakers(Graveyard& graveyard, MemoryAllocator& memory)
         : mGraveyard(&graveyard)

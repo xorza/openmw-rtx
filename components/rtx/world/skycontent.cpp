@@ -12,8 +12,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
 
-namespace Rtx
-{
+namespace Rtx {
 Shaders::CloudDeck noDeck() {
     Shaders::CloudDeck deck{};
     deck.mTexture = Shaders::NO_TEXTURE;
@@ -36,8 +35,7 @@ Shaders::SkyPatch noPatch() {
     return none;
 }
 
-namespace
-{
+namespace {
 /// Where a storm drives, as the pair a rotation about the zenith is written with: for a unit
 /// `(x, y)` measured from north the cosine and the sine are `y` and `x`. A direction nobody
 /// set is zero rather than north, so the shader is given north instead.

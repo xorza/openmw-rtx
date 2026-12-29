@@ -23,10 +23,8 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 void append(std::vector<std::uint32_t>& words, spv::Op op, std::initializer_list<std::uint32_t> operands) {
     words.push_back(
         static_cast<std::uint32_t>(operands.size() + 1) << spv::WordCountShift | static_cast<std::uint32_t>(op)
@@ -44,8 +42,7 @@ std::vector<std::uint32_t> spell(std::string_view text) {
 
 /// One compute entry point of straight-line arithmetic on named inputs, laid out in the
 /// sections SPIR-V orders a module by — all the pinning is ever handed that matters here.
-class Writer
-{
+class Writer {
     // First, because every id below is counted off it as it is initialised.
     std::uint32_t mNext = 1;
     std::uint32_t mLabel = mNext++;
@@ -174,10 +171,8 @@ public:
     std::vector<std::uint32_t> mBody;
 };
 
-struct Decoded
-{
-    struct Made
-    {
+struct Decoded {
+    struct Made {
         spv::Op mOp{};
         std::vector<std::uint32_t> mOperands;
     };
@@ -311,8 +306,7 @@ std::string describe(const Decoded& module, const std::map<std::uint32_t, std::s
 /// One module per operation, on inputs named `a`, `b` and `c` for vectors, `s`, `t` and `u` for
 /// scalars and `m` for a matrix, described back from what the pinning wrote.
 TEST(RtxSpirvPinTest, everyOrderFreeOperationBecomesItsStatedSteps) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::uint32_t (*mBuild)(Writer& writer);
         std::string_view mExpected;
@@ -440,8 +434,7 @@ TEST(RtxSpirvPinTest, everyOrderFreeOperationBecomesItsStatedSteps) {
 /// **A multiply stays apart from the add or subtract that reads it**, on either side and for a
 /// vector it scales: a fusion is one rounding where the stated order has two.
 TEST(RtxSpirvPinTest, aMultiplyStaysApartFromTheAddThatReadsIt) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::uint32_t (*mBuild)(Writer& writer);
         std::string_view mExpected;
@@ -779,8 +772,7 @@ TEST(RtxSpirvPinTest, aModuleThatUsesASubgroupOperationReconvergesMaximally) {
 /// **What cannot be pinned stops the build, and says what it is.** One module per refusal,
 /// and a module that is not one.
 TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         void (*mBuild)(Writer& writer);
         std::string_view mSaid;
@@ -900,8 +892,7 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
     Writer nameless;
     nameless.raw(nameless.mCapabilities, spv::OpCapability, {});
 
-    struct Pass
-    {
+    struct Pass {
         std::string_view mName;
         std::vector<std::uint32_t> (*mRun)(std::span<const std::uint32_t> module);
         std::vector<std::uint32_t> mModule;

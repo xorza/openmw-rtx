@@ -8,13 +8,9 @@
 
 #include <components/misc/result.hpp>
 
-namespace Platform::File
-{
+namespace Platform::File {
 
-enum class Handle : std::intptr_t
-{
-    Invalid = -1
-};
+enum class Handle : std::intptr_t { Invalid = -1 };
 
 /// Throws `std::system_error`, the system's own error on either system, where the file does not open.
 Handle open(const std::filesystem::path& filename);
@@ -45,8 +41,7 @@ void makeStandardErrorBinary();
 /// Whether the system's file names compare without case: Windows', and not Linux's.
 bool namesIgnoreCase();
 
-class ScopedHandle
-{
+class ScopedHandle {
     Handle mHandle{ Handle::Invalid };
 
 public:

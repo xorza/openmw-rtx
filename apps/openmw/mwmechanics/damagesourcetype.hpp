@@ -1,9 +1,7 @@
 #pragma once
 
-namespace MWMechanics
-{
-enum class DamageSourceType
-{
+namespace MWMechanics {
+enum class DamageSourceType {
     Unspecified,
     Melee,
     Ranged,

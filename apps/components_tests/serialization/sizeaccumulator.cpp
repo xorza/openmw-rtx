@@ -8,8 +8,7 @@
 
 #include "format.hpp"
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Serialization;
 using namespace SerializationTesting;

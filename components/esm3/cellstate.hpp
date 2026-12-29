@@ -7,16 +7,14 @@
 
 #include "timestamp.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
 /// \note Does not include references
-struct CellState
-{
+struct CellState {
     RefId mId;
     bool mIsInterior = false;
     float mWaterLevel = 0;

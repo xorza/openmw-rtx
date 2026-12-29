@@ -6,11 +6,9 @@
 
 #include "sounddecoder.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 
-class Sound_Loudness
-{
+class Sound_Loudness {
     float mSamplesPerSec;
     std::int32_t mSampleRate;
     ChannelConfig mChannelConfig;

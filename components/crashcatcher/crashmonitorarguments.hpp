@@ -10,8 +10,7 @@
 
 #include "crashanswering.hpp"
 
-namespace Crash
-{
+namespace Crash {
 /// What starts this executable as a monitor rather than as the game.
 inline constexpr std::string_view sMonitorSwitch = "--crash-monitor";
 
@@ -20,8 +19,7 @@ std::optional<std::string_view> optionValue(std::string_view argument, std::stri
 
 /// **What the game tells its monitor**, on the command line it starts it with: both halves in
 /// one place, so what the game writes is what the monitor reads.
-struct MonitorArguments
-{
+struct MonitorArguments {
     /// The game's process id, which names the page they share: nought where the command line
     /// named none.
     std::uint32_t mClient = 0;

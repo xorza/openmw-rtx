@@ -11,29 +11,19 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Callback;
 class Node;
 } // namespace osg
 
-namespace MWRender
-{
+namespace MWRender {
 class NpcAnimation;
 
 /// \brief Camera control
-class Camera
-{
+class Camera {
 public:
-    enum class Mode : std::int32_t
-    {
-        Static = 0,
-        FirstPerson = 1,
-        ThirdPerson = 2,
-        Vanity = 3,
-        Preview = 4
-    };
+    enum class Mode : std::int32_t { Static = 0, FirstPerson = 1, ThirdPerson = 2, Vanity = 3, Preview = 4 };
 
     explicit Camera(osg::Camera* camera);
     ~Camera();

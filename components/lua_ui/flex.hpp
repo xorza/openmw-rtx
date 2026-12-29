@@ -6,10 +6,8 @@
 #include "alignment.hpp"
 #include "widget.hpp"
 
-namespace LuaUi
-{
-class LuaFlex : public MyGUI::Widget, public WidgetExtension
-{
+namespace LuaUi {
+class LuaFlex : public MyGUI::Widget, public WidgetExtension {
     MYGUI_RTTI_DERIVED(LuaFlex)
 
 protected:

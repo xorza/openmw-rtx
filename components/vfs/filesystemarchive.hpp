@@ -7,16 +7,13 @@
 #include "archive.hpp"
 #include "file.hpp"
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace VFS
-{
+namespace VFS {
 
-class FileSystemArchiveFile : public File
-{
+class FileSystemArchiveFile : public File {
 public:
     explicit FileSystemArchiveFile(std::filesystem::path path);
 
@@ -32,8 +29,7 @@ private:
     std::filesystem::path mPath;
 };
 
-class FileSystemArchive : public Archive
-{
+class FileSystemArchive : public Archive {
 public:
     /// @param listener Gets the progress for every file found.
     /// @param ignoredNames File names skipped while indexing, compared case-insensitively; a name ending in '/'

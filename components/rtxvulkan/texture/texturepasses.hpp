@@ -3,14 +3,12 @@
 #include "normalspreadpass.hpp"
 #include "spritelightpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// The dispatches a texture is made with as it arrives, which the renderer owns once and every
 /// array is handed together: a normal map's spread and a sprite's own light bake.
-struct TexturePasses
-{
+struct TexturePasses {
     explicit TexturePasses(const Device& device)
         : mSpread(device)
         , mBake(device) {}

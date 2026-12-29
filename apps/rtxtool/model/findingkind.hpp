@@ -7,12 +7,10 @@
 
 #include <components/rtx/renderer/framereport.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a tour met. A fault fails the run; a cost is reported and ranked, and fails it only where the line asks
 /// (`--fail-on`); a mark is the watcher's own.
-enum class FindingKind : std::uint8_t
-{
+enum class FindingKind : std::uint8_t {
     /// A shader stored a value that was not finite (`Rtx::NotFinite`), by the module that wrote it.
     NotFinite,
 
@@ -80,8 +78,7 @@ std::string_view findingName(FindingKind kind);
 std::optional<FindingKind> findingNamed(std::string_view name);
 
 /// What a finding of a kind does to the run it is met in.
-enum class FindingVerdict : std::uint8_t
-{
+enum class FindingVerdict : std::uint8_t {
     /// Fails it on its own.
     Fault,
 
@@ -98,8 +95,7 @@ FindingVerdict verdictOf(FindingKind kind);
 std::string listFindingKinds(FindingVerdict verdict);
 
 /// Which of its meetings a finding of a kind is placed at.
-enum class FindingPlaced : std::uint8_t
-{
+enum class FindingPlaced : std::uint8_t {
     /// The first: a fault or a line of the log, met where it began.
     First,
 

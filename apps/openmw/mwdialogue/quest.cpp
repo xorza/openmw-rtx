@@ -8,8 +8,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/queststate.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 Quest::Quest()
     : Topic()
     , mIndex(0)

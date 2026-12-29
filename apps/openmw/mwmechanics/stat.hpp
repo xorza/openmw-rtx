@@ -1,16 +1,13 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 template <typename T>
 struct StatState;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 template <typename T>
-class Stat
-{
+class Stat {
     T mBase;
     T mModifier;
 
@@ -45,8 +42,7 @@ inline bool operator!=(const Stat<T>& left, const Stat<T>& right) {
 }
 
 template <typename T>
-class DynamicStat
-{
+class DynamicStat {
     Stat<T> mStatic;
     T mCurrent;
 
@@ -92,8 +88,7 @@ inline bool operator!=(const DynamicStat<T>& left, const DynamicStat<T>& right) 
     return !(left == right);
 }
 
-class AttributeValue
-{
+class AttributeValue {
     float mBase = 0.f;
     float mModifier = 0.f;
     float mDamage = 0.f; // needs to be float to allow continuous damage
@@ -122,8 +117,7 @@ public:
     void readState(const ESM::StatState<float>& state);
 };
 
-class SkillValue : public AttributeValue
-{
+class SkillValue : public AttributeValue {
     float mProgress = 0;
 
 public:

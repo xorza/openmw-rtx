@@ -7,8 +7,7 @@
 #include <osg/StateSet>
 #include <osg/Uniform>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 osg::ref_ptr<osg::Uniform> createTexMatUniform(std::uint32_t texUnit, const osg::Matrixf& mat) {
     return new osg::Uniform(std::format("texMat{}", texUnit).c_str(), mat);

@@ -231,8 +231,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_PosY, Display_Float);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_PosZ, Display_Float);
 
-    static const struct
-    {
+    static const struct {
         std::int32_t mName;
         std::uint32_t mFlag;
     } sServiceTable[] = { { ColumnId_BuysWeapons, ESM::NPC::Weapon }, { ColumnId_BuysArmor, ESM::NPC::Armor },
@@ -283,8 +282,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     creatureColumns.mScale = addColumn(ColumnId_Scale, Display_Float);
     creatureColumns.mOriginal = addColumn(ColumnId_ParentCreature, Display_Creature);
 
-    static const struct
-    {
+    static const struct {
         std::int32_t mName;
         std::uint32_t mFlag;
     } sCreatureFlagTable[]
@@ -366,8 +364,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
 
     lightColumns.mEmitterType = addColumn(ColumnId_EmitterType, Display_EmitterType);
 
-    static const struct
-    {
+    static const struct {
         std::int32_t mName;
         std::uint32_t mFlag;
     } sLightFlagTable[] = { { ColumnId_Dynamic, ESM::Light::Dynamic }, { ColumnId_Portable, ESM::Light::Carry },
@@ -460,8 +457,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
         }
     }
 
-    static const struct
-    {
+    static const struct {
         std::int32_t mName;
         std::uint32_t mFlag;
     } sWeaponFlagTable[]

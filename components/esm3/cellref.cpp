@@ -9,15 +9,12 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace
-{
+namespace {
 constexpr std::int32_t ZeroLock = std::numeric_limits<std::int32_t>::max();
 }
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 template <bool load>
 void loadIdImpl(ESMReader& esm, bool wideRefNum, CellRef& cellRef) {
     // According to Hrnchamd, this does not belong to the actual ref. Instead, it is a marker indicating that

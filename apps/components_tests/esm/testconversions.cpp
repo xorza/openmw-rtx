@@ -8,10 +8,8 @@
 #include <components/esm/vector3.hpp>
 #include <components/esm3/loadcell.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 using Vec2 = glm::vec2;
 using Vec3 = glm::vec3;
 using Quat = glm::quat;

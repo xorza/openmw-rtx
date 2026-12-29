@@ -8,10 +8,8 @@
 
 #include <components/misc/notnullptr.hpp>
 
-namespace ESM
-{
-class StringRefId
-{
+namespace ESM {
+class StringRefId {
 public:
     StringRefId();
 
@@ -55,11 +53,9 @@ private:
 };
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::StringRefId>
-{
+struct hash<ESM::StringRefId> {
     std::size_t operator()(ESM::StringRefId value) const noexcept {
         return std::hash<const std::string*>{}(value.mValue);
     }

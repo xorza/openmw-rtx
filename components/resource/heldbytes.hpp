@@ -12,15 +12,13 @@
 
 #include <components/platform/heap.hpp>
 
-namespace Resource
-{
+namespace Resource {
 /// The shared blocks one entry's count has met. A block several objects of the entry hold by a reference count is
 /// counted where the first of them states it and nowhere after, as Servo's `MallocConditionalSizeOf` measures an
 /// `Rc` "only if it hasn't been seen before"
 /// ([malloc_size_of](https://github.com/servo/servo/blob/main/components/malloc_size_of/lib.rs)). It lives for
 /// one count and holds no more than the entry has shared blocks.
-class SeenBlocks
-{
+class SeenBlocks {
 public:
     /// Whether `block` is one this count had not met, which it has from now on. Null is no block and never met.
     bool meets(const void* const block) {
@@ -47,8 +45,7 @@ private:
 /// `SizeOfExcludingThis`
 /// ([memory reporting](https://firefox-source-docs.mozilla.org/performance/memory/memory_reporting.html)) and
 /// Unreal each object a `GetResourceSizeEx`. An object that holds nothing more does not implement it.
-class HeldBytes
-{
+class HeldBytes {
 public:
     /// The bytes this holds past its own block. What it shares by a reference count it states where `seen` meets
     /// the block for the first time.

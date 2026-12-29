@@ -17,10 +17,8 @@
 #include "pipelinecode.hpp"
 #include "pipelinetally.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 void logSummaryOf(const std::string_view what, const PipelineSummary& summary) {
     Log(Debug::Info) << what << ": " << describePipelines(summary);
 

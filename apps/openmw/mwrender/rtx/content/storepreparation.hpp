@@ -11,27 +11,22 @@
 
 #include "vfsstamps.hpp"
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// **The content's import step, for as long as the loading screen holds it**: every model, ground layer and
 /// run-time texture of the content read on its hands' threads into the store, as play reads them
 /// (`Rtx::ContentPreparation`), with the game's sources it reads through. Once, before the world. Pinned: the
 /// run holds its sources by reference.
-class StorePreparation
-{
+class StorePreparation {
 public:
-    struct Setup
-    {
+    struct Setup {
         /// The game's resources, whose managers the hands load through and which outlive this.
         Resource::ResourceSystem& mResources;
 

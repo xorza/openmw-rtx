@@ -58,16 +58,13 @@
 // **The label is the corpus and a digest of every byte the pass made of it, and the counters what the encoding
 // lost of it**, so a change to an encoder that moves a byte shows beside the time it bought and the error it cost.
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The most files read to fill a corpus from a folder.
 constexpr std::size_t sMostFiles = 512;
 
 /// What a corpus's files are read as, which is the encoder their chains go through.
-enum class ChainKind : std::uint8_t
-{
+enum class ChainKind : std::uint8_t {
     /// A data map in BC1, a `_spec` among them: its chain built again and the levels under its finest made
     /// in BC1, by rgbcx.
     DataBc1,
@@ -81,8 +78,7 @@ enum class ChainKind : std::uint8_t
 };
 
 /// What tells a kind from the others.
-struct KindTraits
-{
+struct KindTraits {
     TextureEncoding mEncoding;
 
     /// The form the pass makes its chains in.
@@ -175,8 +171,7 @@ bool isColourBuiltInBc7(const TextureData& file) {
 
 /// A file read as its kind, with the chain the pass made of it and the build that stands behind that
 /// chain. Pinned: its description spans the image and the levels it holds.
-class CorpusChain
-{
+class CorpusChain {
 public:
     /// Describes `image` and runs the chain pass over it: the pass decides how a file's chain is made,
     /// so a corpus holds what a preparation would encode its kind's way and nothing it would not. A
@@ -322,8 +317,7 @@ private:
 };
 
 /// The files of one kind a run encodes, and what names them in its label.
-struct Corpus
-{
+struct Corpus {
     ChainKind mKind;
     std::vector<std::unique_ptr<CorpusChain>> mChains{};
 
@@ -465,8 +459,7 @@ float cloudAt(float x, float y, std::uint32_t seed) {
 }
 
 /// What a made picture is painted of: two colours it mottles between, display-encoded.
-struct Palette
-{
+struct Palette {
     std::array<float, 3> mFirst;
     std::array<float, 3> mSecond;
 };

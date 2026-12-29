@@ -8,8 +8,7 @@
 #include <components/stereo/multiview.hpp>
 #include <components/stereo/stereomanager.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 void OpaqueColorBinCallback::drawImplementation(
     osgUtil::RenderBin* bin,
     osg::RenderInfo& renderInfo,

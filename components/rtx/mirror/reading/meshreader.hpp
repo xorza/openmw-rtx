@@ -27,20 +27,17 @@
 #include "released.hpp"
 #include "shading.hpp"
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class Geometry;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class MorphGeometry;
 class RigGeometry;
 } // namespace SceneUtil
 
-namespace Rtx
-{
+namespace Rtx {
 class ContentPreprocessor;
 
 /// Why a drawable of lines or points stands nothing: an `NiLines`, or faces a wireframe draws as lines
@@ -51,8 +48,7 @@ inline constexpr std::string_view sNoWidth = "its lines and points have no width
 /// from, and what poses it. A skinned body's geometry is its source — the bind pose, which a
 /// pose is computed from on the device — and so is a morphed face's, with the base target for
 /// its positions. Neither is the double-buffered copy a cull writes, which nothing runs here.
-struct DrawableRead
-{
+struct DrawableRead {
     const osg::Geometry* mGeometry = nullptr;
     Deform mDeform = Deform::None;
     const SceneUtil::RigGeometry* mRig = nullptr;
@@ -84,8 +80,7 @@ std::string_view modelNameOf(const osg::Node& model);
 
 /// What one drawable's triangles come to once read and shaped — `ShapePass`: spans into the
 /// geometry's own arrays and into the reader's scratch, valid until the reader reads again.
-struct MeshReading
-{
+struct MeshReading {
     /// The vertices with any the split added, and the triangles the fold kept. An attribute the
     /// geometry carries none of — or one of another length — comes back empty.
     MeshArrays mArrays;
@@ -103,8 +98,7 @@ struct MeshReading
 
 /// What a drawable read came to where it was not refused: triangles to place, or none — vertices and no
 /// triangle, which places nothing and is no fault of the file.
-enum class MeshRead
-{
+enum class MeshRead {
     Triangles,
     Empty,
 };
@@ -112,8 +106,7 @@ enum class MeshRead
 /// Turns a drawable into a `MeshReading`: the half of a mesh's arrival that reads and shapes,
 /// apart from the half that inserts, because the ring does the first on a thread of its own
 /// and what a shape is has to be one answer. Not thread-safe, and one instance a thread.
-class MeshReader
-{
+class MeshReader {
 public:
     MeshReader();
     ~MeshReader();
@@ -149,8 +142,7 @@ private:
 
     /// Where one geometry of a model stands in it, and whether a controller or a callback
     /// moves it there.
-    struct ModelShape
-    {
+    struct ModelShape {
         const osg::Geometry* mGeometry = nullptr;
         osg::Matrix mPlace;
         bool mMoved = false;
@@ -175,8 +167,7 @@ private:
     /// numbering, and the box of its vertices.
     /// Not usable where it cannot be read, names no normal, holds a vertex that is not a finite
     /// number, or no triangle: a shape that cuts nothing is only beside.
-    struct ShapeFaces
-    {
+    struct ShapeFaces {
         osg::ref_ptr<const osg::Geometry> mGeometry;
         Run mVertices;
         Run mTriangles;

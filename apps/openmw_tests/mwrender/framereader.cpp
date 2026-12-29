@@ -9,10 +9,8 @@
 #include <apps/openmw/mwrender/rtx/frame/framereader.hpp>
 #include <components/rtx/options/frameextents.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **A frozen frame is written whole through one texture's lock, bottom row first, and nothing is kept of
 /// it.** Before a frame was traced the texture is one black texel. A frame 2 by 2 whose rows are 1..8 and
 /// 9..16 is lent 2 by 2 and filled 9..16 then 1..8; frozen again at that size it is written into the slot it

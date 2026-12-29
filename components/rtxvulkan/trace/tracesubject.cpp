@@ -7,8 +7,7 @@
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 TraceSubject subjectOf(const SubjectParts& parts) {
     const DeviceScene& held = parts.mScene;
     return TraceSubject{

@@ -9,10 +9,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct NavigatorCategory : WithIndex
-{
+namespace Settings {
+struct NavigatorCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mEnable{ mIndex, "Navigator", "enable" };

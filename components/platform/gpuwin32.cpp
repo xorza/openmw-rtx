@@ -8,8 +8,7 @@
 #include <combaseapi.h>
 #include <dxgi.h>
 
-namespace Platform::Gpu
-{
+namespace Platform::Gpu {
 std::vector<Vendor> vendors() {
     std::vector<Vendor> found;
 

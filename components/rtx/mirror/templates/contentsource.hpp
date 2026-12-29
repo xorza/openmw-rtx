@@ -10,13 +10,11 @@
 #include <components/misc/result.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a cell's content is read from, by path: a model's template, and an image. An interface, so that a ring can
 /// be handed a model by a test that has no loader. The game answers out of `Resource::SceneManager`, whose template
 /// is the one node every clone is copied from.
-class ContentSource
-{
+class ContentSource {
 public:
     virtual ~ContentSource() = default;
 

@@ -8,8 +8,7 @@
 #pragma warning(disable : 4244)
 #endif
 
-extern "C"
-{
+extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
@@ -32,42 +31,36 @@ extern "C"
 
 #include "sounddecoder.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 bool hasAudioExtension(VFS::Path::NormalizedView fname);
 
 class HeadCache;
 
-struct AVIOContextDeleter
-{
+struct AVIOContextDeleter {
     void operator()(AVIOContext* ptr) const;
 };
 
 using AVIOContextPtr = std::unique_ptr<AVIOContext, AVIOContextDeleter>;
 
-struct AVFormatContextDeleter
-{
+struct AVFormatContextDeleter {
     void operator()(AVFormatContext* ptr) const;
 };
 
 using AVFormatContextPtr = std::unique_ptr<AVFormatContext, AVFormatContextDeleter>;
 
-struct AVCodecContextDeleter
-{
+struct AVCodecContextDeleter {
     void operator()(AVCodecContext* ptr) const;
 };
 
 using AVCodecContextPtr = std::unique_ptr<AVCodecContext, AVCodecContextDeleter>;
 
-struct AVFrameDeleter
-{
+struct AVFrameDeleter {
     void operator()(AVFrame* ptr) const;
 };
 
 using AVFramePtr = std::unique_ptr<AVFrame, AVFrameDeleter>;
 
-class FFmpegDecoder final : public SoundDecoder
-{
+class FFmpegDecoder final : public SoundDecoder {
     AVIOContextPtr mIoCtx;
     AVFormatContextPtr mFormatCtx;
     AVCodecContextPtr mCodecCtx;

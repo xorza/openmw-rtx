@@ -3,8 +3,7 @@
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 Topic::Topic() = default;
 
 Topic::Topic(const ESM::RefId& topic)

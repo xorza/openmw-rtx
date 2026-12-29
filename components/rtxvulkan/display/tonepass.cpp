@@ -17,10 +17,8 @@
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The frame in, the picture out, what the star field is drawn through, the one float the
 /// curve scales by, the bloom pyramid the lens is spread from, the one float the glare
 /// fader is laid on by, and the surface the puffs' test reads. All pushed.

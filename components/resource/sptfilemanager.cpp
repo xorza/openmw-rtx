@@ -8,8 +8,7 @@
 
 #include "objectcache.hpp"
 
-namespace Resource
-{
+namespace Resource {
 SptFileManager::SptFileManager(const VFS::Manager* vfs, double expiryDelay)
     : ResourceManager(vfs, expiryDelay) {}
 

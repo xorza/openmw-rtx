@@ -4,8 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 osg::Vec2f CellGrid::gapsTo(const osg::Vec2i& cell, const osg::Vec3f& eye) const {
     const float low = static_cast<float>(cell.x()) * mCellSize;
     const float lowY = static_cast<float>(cell.y()) * mCellSize;

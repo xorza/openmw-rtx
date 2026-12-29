@@ -34,10 +34,8 @@
 #include "placefigures.hpp"
 #include "residencymost.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 double secondsOf(const std::chrono::nanoseconds span) {
     return std::chrono::duration<double>(span).count();
 }

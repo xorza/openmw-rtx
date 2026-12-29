@@ -5,15 +5,12 @@
 
 #include <osgUtil/RenderBin>
 
-namespace osg
-{
+namespace osg {
 class FrameBufferObject;
 }
 
-namespace MWRender
-{
-class DistortionCallback : public osgUtil::RenderBin::DrawCallback
-{
+namespace MWRender {
+class DistortionCallback : public osgUtil::RenderBin::DrawCallback {
 public:
     void drawImplementation(
         osgUtil::RenderBin* bin,

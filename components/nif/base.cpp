@@ -1,7 +1,6 @@
 #include "base.hpp"
 
-namespace Nif
-{
+namespace Nif {
 void Extra::read(NIFStream* nif) {
     if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0)) {
         nif->read(mName);

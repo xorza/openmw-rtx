@@ -4,8 +4,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionRepair::ActionRepair(const Ptr& item, bool force)
     : Action(false, item)
     , mForce(force) {}

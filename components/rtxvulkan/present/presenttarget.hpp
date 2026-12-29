@@ -12,15 +12,13 @@
 
 #include "sdrreadpass.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class CommandPool;
 class Device;
 
 /// What a picture can hold.
-enum class PictureRange : std::uint8_t
-{
+enum class PictureRange : std::uint8_t {
     /// Bytes, up to white.
     Sdr,
 
@@ -37,8 +35,7 @@ enum class PictureRange : std::uint8_t
 /// A present's blit reads what is shown long after the call returned, and the next draw writes
 /// it: every command buffer opens with a full barrier on the one queue (`CommandPool::begin`)
 /// whose first scope includes the blit, so the host waits for nothing.
-class PresentTarget
-{
+class PresentTarget {
 public:
     /// What a picture of `range` is made in, and so what the curve writes and every pass drawn over
     /// it — the lines, the interface — is compiled against. Not display-encoded by the hardware,

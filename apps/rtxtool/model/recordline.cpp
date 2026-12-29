@@ -32,10 +32,8 @@
 #include "placefigures.hpp"
 #include "residencymost.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 std::string asJson(std::string_view text) {
     return jsonString(text);
 }

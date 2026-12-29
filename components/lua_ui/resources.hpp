@@ -12,15 +12,12 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace LuaUi
-{
-struct TextureData
-{
+namespace LuaUi {
+struct TextureData {
     VFS::Path::Normalized mPath;
     glm::vec2 mOffset;
     glm::vec2 mSize;
@@ -29,8 +26,7 @@ struct TextureData
 // will have more/different data when automated atlasing is supported
 using TextureResource = TextureData;
 
-struct CursorData
-{
+struct CursorData {
     VFS::Path::Normalized mPath;
     glm::vec2 mSize;
     glm::vec2 mHotspot;
@@ -50,8 +46,7 @@ struct CursorData
 
 using CursorResource = CursorData;
 
-class ResourceManager
-{
+class ResourceManager {
 public:
     std::shared_ptr<TextureResource> registerTexture(TextureData data) {
         TextureResources& list = mTextures[data.mPath];

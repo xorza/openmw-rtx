@@ -28,28 +28,24 @@
 #include "residencyplan.hpp"
 #include "texturefeed.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class SceneDesc;
 class TextureTable;
 
 /// Nothing stands, and nothing is on its way.
-struct NotStanding
-{
+struct NotStanding {
     friend bool operator==(const NotStanding&, const NotStanding&) = default;
 };
 
 /// Content the renderer cannot use: terminal until the row's tenant goes.
-struct StandingFailed
-{
+struct StandingFailed {
     Refused mCause = Refused::Texture;
 
     friend bool operator==(const StandingFailed&, const StandingFailed&) = default;
 };
 
 /// A texture's image standing in a slot, from `mLevel` down.
-struct TextureStands
-{
+struct TextureStands {
     std::uint8_t mLevel = 0;
     Slot mSlot;
 
@@ -58,8 +54,7 @@ struct TextureStands
 
 /// Texels asked of the feed for `mToLevel` and the levels under it to what stands, which keeps standing meanwhile
 /// (`mNow`, none for an arrival); `mMade` once they are in hand, held until the operation that uploads them rides.
-struct TextureArriving
-{
+struct TextureArriving {
     std::uint8_t mToLevel = 0;
     FeedTicket mTicket{};
     std::optional<TextureStands> mNow{};
@@ -71,8 +66,7 @@ using TextureStanding = std::variant<NotStanding, TextureStands, TextureArriving
 /// A row the feed deferred (`FeedDeferred`), as `ArenaBlocks::Refusal` is a block the device refused: a wait of
 /// one tick of residency's, or of twice the last, `ArenaBlocks::sAskAgainMost` at the most, and the tick it ends
 /// at.
-struct Deferral
-{
+struct Deferral {
     std::uint32_t mPeriod = 1;
     std::uint32_t mAskAt = 0;
 
@@ -94,8 +88,7 @@ struct Deferral
 
 /// **One texture row's residency, beside the scene's own row, indexed by it**: what stands and what is on its way.
 /// What a plan reads of it is its `TexturePlanRow`, beside it, and nothing here.
-struct TextureResident
-{
+struct TextureResident {
     TextureStanding mStanding;
 
     /// What it stands as: a file's texels as the feed makes them, a sprite's light bake shaped as its source, a
@@ -129,8 +122,7 @@ struct TextureResident
 };
 
 /// A structure built loose, its tight size once the device answered it.
-struct StructureLoose
-{
+struct StructureLoose {
     Slot mSlot;
     std::optional<std::uint64_t> mTightBytes{};
 
@@ -138,16 +130,14 @@ struct StructureLoose
 };
 
 /// A structure copied tight.
-struct StructureTight
-{
+struct StructureTight {
     Slot mSlot;
 
     friend bool operator==(const StructureTight&, const StructureTight&) = default;
 };
 
 /// A structure that refits, which stays as it was built.
-struct StructureKept
-{
+struct StructureKept {
     Slot mSlot;
 
     friend bool operator==(const StructureKept&, const StructureKept&) = default;
@@ -156,8 +146,7 @@ struct StructureKept
 using StructureStanding = std::variant<NotStanding, StructureLoose, StructureTight, StructureKept, StandingFailed>;
 
 /// One mesh row's structure, beside the scene's own row; what a plan reads of it is its `StructurePlanRow`.
-struct StructureResident
-{
+struct StructureResident {
     StructureStanding mStanding;
     StructureShape mShape;
 
@@ -172,8 +161,7 @@ struct StructureResident
 };
 
 /// What residency came to, for a report and a tour's findings.
-struct ResidencyReport
-{
+struct ResidencyReport {
     /// The cap the plan runs under: the device's, or what the arena held where the device refused a block.
     std::uint64_t mCapBytes = 0;
 
@@ -221,8 +209,7 @@ struct ResidencyReport
 /// game stood covered for among them (`RtxRenderer::standWhole`), which no measured frame is: the traffic content
 /// asks of the bus to the device and of the device's own memory. Counts that only grow, so two readings' difference
 /// (`since`) is what the frames between them issued.
-struct ResidencyTotals
-{
+struct ResidencyTotals {
     std::uint64_t mFrames = 0;
     std::uint64_t mOpsIssued = 0;
     std::uint64_t mBytesUploaded = 0;
@@ -270,13 +257,11 @@ struct ResidencyTotals
 /// time, and only then issues operations, each with its destination reserved, under a fixed share a frame. Nothing
 /// waits for memory and nothing is refused for room. The shape of Unreal's texture streamer: the plan a pure
 /// function of its inputs, so two processes plan alike. The device and the feed are handed it at each call.
-class Residency
-{
+class Residency {
 public:
     /// What one frame issues at most while the game runs: bytes, not milliseconds, so a frame's work is the
     /// content's and not the machine's mood. An operation is issued while any of its share is left.
-    struct Shares
-    {
+    struct Shares {
         std::uint64_t mUploadBytes = std::uint64_t{ 16 } << 20;
         std::uint64_t mCopyBytes = std::uint64_t{ 8 } << 20;
         std::uint32_t mBuildTriangles = std::uint32_t{ 1 } << 20;
@@ -292,8 +277,7 @@ public:
     };
 
     /// What one scene's hand-over is of.
-    struct HandOver
-    {
+    struct HandOver {
         ResidencyDevice& mDevice;
         SceneSlot mSlot;
         const SceneDesc& mScene;
@@ -339,24 +323,21 @@ public:
 
     /// A texture that began or stopped standing in a hand-over, which the scene's owner tells its table
     /// (`SceneDesc::standTexture`): what lets a file rest.
-    struct StandingChange
-    {
+    struct StandingChange {
         TextureIndex mTexture = sNoRow;
         bool mStands = false;
     };
 
     /// A mesh's structure that began or stopped standing in a hand-over (`SceneDesc::standMesh`): what lets a
     /// static mesh rest.
-    struct StructureStandingChange
-    {
+    struct StructureStandingChange {
         MeshIndex mMesh = sNoRow;
         bool mStands = false;
     };
 
     /// **What one hand-over yielded**, the scene's owner's to act on at once: each span stands until the next
     /// hand-over of any scene.
-    struct HandedOver
-    {
+    struct HandedOver {
         /// The epoch the scene's operations ride.
         DeviceEpoch mEpoch;
 
@@ -419,16 +400,14 @@ public:
 
 private:
     /// What stood of a texture whose texels failed, given back by its scene's next hand-over.
-    struct OwedDrop
-    {
+    struct OwedDrop {
         TextureIndex mTexture = sNoRow;
         Slot mSlot;
     };
 
     /// A texture that failed, by its row and the tenant that failed: the walk between a frame's opening and its
     /// hand-over may free the row and hand it to another file, which the failure is not of.
-    struct FailedRow
-    {
+    struct FailedRow {
         TextureIndex mTexture = sNoRow;
         std::uint32_t mGeneration = 0;
         std::string mWhy;
@@ -436,8 +415,7 @@ private:
 
     /// One scene's rows: each texture's resident, the row the plan reads of it and its classes, one beside the
     /// other at the scene's own index, and each mesh's likewise.
-    struct Scene
-    {
+    struct Scene {
         SceneSlot mSlot;
         RowVector<TextureResident, TextureIndex> mTextures{};
         RowVector<TexturePlanRow, TextureIndex> mTexturePlans{};
@@ -589,8 +567,7 @@ private:
 
     /// What this hand-over's operations upload or bake from, which each `StandImage` points into once every
     /// operation is issued (`TexelsAt`): the feed's texels, and the bakes' descriptions and the composites' layers.
-    struct TexelsAt
-    {
+    struct TexelsAt {
         std::size_t mOp = 0;
         bool mBake = false;
         std::size_t mAt = 0;
@@ -602,8 +579,7 @@ private:
     std::vector<FeedMade> mDoneWith;
     std::vector<TextureData> mBakes;
 
-    struct ReadsAt
-    {
+    struct ReadsAt {
         std::size_t mBake = 0;
         std::size_t mAt = 0;
         std::size_t mCount = 0;

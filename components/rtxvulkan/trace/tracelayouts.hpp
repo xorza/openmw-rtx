@@ -2,13 +2,11 @@
 
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 class PipelineLayout;
 
 /// Which of the trace's layouts a push is made against, and so which bind point it stands at.
-enum class TraceBind : std::uint8_t
-{
+enum class TraceBind : std::uint8_t {
     /// The stages', compute.
     Stages,
 
@@ -17,8 +15,7 @@ enum class TraceBind : std::uint8_t
 };
 
 /// The layouts every kernel of the trace is made against, one a push block.
-struct TraceLayouts
-{
+struct TraceLayouts {
     /// Compute: the stages', pushed `Shaders::StageConstants`.
     const PipelineLayout& mStages;
 

@@ -7,17 +7,14 @@
 
 class QVariant;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class NestableColumn;
 struct NestedTableWrapperBase;
 
-class NestedCollection
-{
+class NestedCollection {
 
 public:
-    struct NestedCell
-    {
+    struct NestedCell {
         std::int32_t mParentColumn;
         std::int32_t mRow;
         std::int32_t mColumn;

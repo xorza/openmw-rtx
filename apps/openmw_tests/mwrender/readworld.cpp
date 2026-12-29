@@ -34,15 +34,12 @@
 #include <components/sky/sunglarefader.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 constexpr float sReach = 4.0f * static_cast<float>(Constants::CellSizeInUnits);
 
 /// The two records a reading is made of.
-struct Standing
-{
+struct Standing {
     SkyState mSky;
     WorldState mWorld;
 };
@@ -86,8 +83,7 @@ Standing standingIn(const Location where) {
 
 /// What the weather drops, over an empty archive: nothing, until a test hands it a
 /// weather that rains.
-struct Falling
-{
+struct Falling {
     Rtx::Testing::EmptyScenes mScenes;
     osg::ref_ptr<osg::Group> mRoot = new osg::Group;
     osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;

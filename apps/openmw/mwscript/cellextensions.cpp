@@ -18,22 +18,17 @@
 #include <components/interpreter/runtime.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace MWScript
-{
-namespace Cell
-{
-namespace
-{
-class OpCellChanged : public Interpreter::Opcode0
-{
+namespace MWScript {
+namespace Cell {
+namespace {
+class OpCellChanged : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.push(MWBase::Environment::get().getWorldScene()->hasCellChanged() ? 1 : 0);
     }
 };
 
-class OpTestCells : public Interpreter::Opcode0
-{
+class OpTestCells : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_NoGame) {
@@ -54,8 +49,7 @@ public:
     }
 };
 
-class OpTestInteriorCells : public Interpreter::Opcode0
-{
+class OpTestInteriorCells : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_NoGame) {
@@ -78,8 +72,7 @@ public:
     }
 };
 
-class OpCOC : public Interpreter::Opcode0
-{
+class OpCOC : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         std::string_view cell = runtime.getStringLiteral(runtime[0].mInteger);
@@ -103,8 +96,7 @@ public:
     }
 };
 
-class OpCOE : public Interpreter::Opcode0
-{
+class OpCOE : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Integer x = runtime[0].mInteger;
@@ -131,8 +123,7 @@ public:
     }
 };
 
-class OpGetInterior : public Interpreter::Opcode0
-{
+class OpGetInterior : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (!MWMechanics::getPlayer().isInCell()) {
@@ -146,8 +137,7 @@ public:
     }
 };
 
-class OpGetPCCell : public Interpreter::Opcode0
-{
+class OpGetPCCell : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         std::string_view name = runtime.getStringLiteral(runtime[0].mInteger);
@@ -166,8 +156,7 @@ public:
     }
 };
 
-class OpGetWaterLevel : public Interpreter::Opcode0
-{
+class OpGetWaterLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         if (!MWMechanics::getPlayer().isInCell()) {
@@ -185,8 +174,7 @@ public:
     }
 };
 
-class OpSetWaterLevel : public Interpreter::Opcode0
-{
+class OpSetWaterLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Float level = runtime[0].mFloat;
@@ -207,8 +195,7 @@ public:
     }
 };
 
-class OpModWaterLevel : public Interpreter::Opcode0
-{
+class OpModWaterLevel : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         Interpreter::Type_Float level = runtime[0].mFloat;

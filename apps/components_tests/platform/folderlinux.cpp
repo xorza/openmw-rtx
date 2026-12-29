@@ -6,8 +6,7 @@
 #include <components/platform/folder.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **A link is removed and never followed**: a folder holding a link to a folder outside it and a link to a
 /// file outside it goes in three removals, the two links and itself, and what they pointed at stands whole.
 TEST(PlatformFolderLinuxTest, aLinkIsRemovedAndNeverFollowed) {

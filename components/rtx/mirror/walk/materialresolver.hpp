@@ -34,15 +34,13 @@
 #include "mirroridentity.hpp"
 #include "statesetanimator.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 class NodeVisitor;
 class StateSet;
 } // namespace osg
 
-namespace Rtx
-{
+namespace Rtx {
 struct ThreadContent;
 class SceneDesc;
 struct Shading;
@@ -50,12 +48,10 @@ struct Shading;
 /// Turns what the content says a surface is into the scene's materials, and keeps the textures
 /// they name. Keyed on the chain of state sets that state anything (`ChainKeys`); a controller
 /// rewriting one (`StateSetAnimator`) is the exception, and `resolve` reads that one again on every frame.
-class MaterialResolver
-{
+class MaterialResolver {
 public:
     /// A material slot and the key it is held under (`Shading::materialKey`).
-    struct Resolved
-    {
+    struct Resolved {
         MaterialIndex mIndex = sNoRow;
         const osg::StateSet* mKey = nullptr;
     };
@@ -129,8 +125,7 @@ private:
     /// unset until something asks, because the walk over its texels is only worth doing for a
     /// material the answer changes. No one index: the slots are twelve, and the sweep reads the
     /// reach alone.
-    struct HeldTexture
-    {
+    struct HeldTexture {
         Reach mReach;
 
         /// The entry's hold on each slot it took, one per wrap and encoding, and empty where it
@@ -150,8 +145,7 @@ private:
         /// A converted slot this image stands in beside another partner than the one its slot in
         /// `mSlots` was taken beside (`FileTexture::mPartner`): a diffuse paired with two classic
         /// `_spec` maps, each pair its own base colour. Empty but in that case.
-        struct OtherPair
-        {
+        struct OtherPair {
             const osg::Image* mPartner;
             TextureEncoding mEncoding;
             TextureWrap mWrap;
@@ -170,8 +164,7 @@ private:
     /// makes, and a place for each of the material's other maps beside it: a ring of the cycle alone holds the
     /// diffuse map too, so every change would drop the texture due next and take it up again. One past what fits
     /// drops the oldest and counts it. What a flipbook lists is held ahead and never worn (`FramesAhead`).
-    struct Worn
-    {
+    struct Worn {
         static constexpr std::size_t sCycle = 32;
         static constexpr std::size_t sMost = sCycle + sSurfaceMapCount - 1;
 
@@ -182,8 +175,7 @@ private:
 
     /// One flipbook whose frames a material holds ahead, and how the map it turns is bound, which each frame is
     /// taken as.
-    struct BoundFlipbook
-    {
+    struct BoundFlipbook {
         Flipbook mFlipbook;
         TextureEncoding mEncoding = TextureEncoding::Colour;
         const osg::Image* mPartner = nullptr;
@@ -192,8 +184,7 @@ private:
         bool operator==(const BoundFlipbook& other) const = default;
     };
 
-    struct BoundFlipbooks
-    {
+    struct BoundFlipbooks {
         std::array<BoundFlipbook, sFlipbooksMost> mBound{};
         std::uint8_t mCount = 0;
 
@@ -209,8 +200,7 @@ private:
     /// for a lap of 37 frames and longer (GitHub issue 93), and an enchanted weapon drawn without its glow on one
     /// frame for each sheet of its first lap; one the flipbook left before it stood was asked by nothing until its
     /// next turn. Held ahead, a change of cells waits for every frame, as for any texture a placement reads.
-    struct FramesAhead
-    {
+    struct FramesAhead {
         /// What the frames are taken again on a change of. A list is told by where it stands, which no other can
         /// come to while this is compared: the entry of `StateSetAnimator` whose state set keys the material holds
         /// the controller for as long as a walk reads the material, and a material adopted from a reading is read
@@ -228,14 +218,12 @@ private:
     /// What a material keeps beside its row: what it has worn, where a controller rewrites it, and the frames it
     /// holds ahead, where a flipbook turns a map of it. A row of a pool each, since tens of materials keep
     /// either and a slot of every entry holding a `Worn` inline was ten megabytes of the world's map.
-    struct Keeps
-    {
+    struct Keeps {
         WornIndex mWorn = sNoRow;
         AheadIndex mAhead = sNoRow;
     };
 
-    struct HeldMaterial
-    {
+    struct HeldMaterial {
         MaterialHold mRow;
         Reach mReach{};
         Keeps mKeeps;
@@ -243,8 +231,7 @@ private:
 
     /// A material as `describe` read it, and whether the frames it holds ahead changed with the reading: those
     /// are then in `mAheadFrames`, owed to the scene's material.
-    struct Described
-    {
+    struct Described {
         Material mMaterial;
         bool mFramesMoved = false;
     };

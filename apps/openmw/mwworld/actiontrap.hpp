@@ -4,10 +4,8 @@
 
 #include "action.hpp"
 
-namespace MWWorld
-{
-class ActionTrap : public Action
-{
+namespace MWWorld {
+class ActionTrap : public Action {
     ESM::RefId mSpellId;
     MWWorld::Ptr mTrapSource;
 

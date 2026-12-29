@@ -10,8 +10,7 @@
 #include "pathutil.hpp"
 #include "recursivedirectoryiterator.hpp"
 
-namespace VFS
-{
+namespace VFS {
 Manager::Manager() = default;
 
 Manager::~Manager() = default;

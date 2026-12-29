@@ -6,11 +6,9 @@
 
 #include <BulletCollision/CollisionShapes/btTriangleCallback.h>
 
-namespace BulletHelpers
-{
+namespace BulletHelpers {
 template <class Impl>
-class ProcessTriangleCallback : public btTriangleCallback
-{
+class ProcessTriangleCallback : public btTriangleCallback {
 public:
     explicit ProcessTriangleCallback(Impl impl)
         : mImpl(std::move(impl)) {}

@@ -8,28 +8,23 @@
 #include <string_view>
 #include <vector>
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 class RefId;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for dialogue manager (implemented in MWDialogue)
-class DialogueManager
-{
+class DialogueManager {
     ///< not implemented
 
     ///< not implemented
@@ -38,8 +33,7 @@ public:
     DialogueManager(const DialogueManager&) = delete;
     DialogueManager& operator=(const DialogueManager&) = delete;
 
-    class ResponseCallback
-    {
+    class ResponseCallback {
     public:
         virtual ~ResponseCallback() = default;
         virtual void addResponse(std::string_view title, std::string_view text) = 0;
@@ -74,14 +68,9 @@ public:
     virtual void goodbyeSelected() = 0;
     virtual void questionAnswered(std::int32_t answer, ResponseCallback* callback) = 0;
 
-    enum TopicType
-    {
-        Specific = 1,
-        Exhausted = 2
-    };
+    enum TopicType { Specific = 1, Exhausted = 2 };
 
-    enum ServiceType
-    {
+    enum ServiceType {
         Any = -1,
         Barter = 1,
         Repair = 2,

@@ -10,13 +10,11 @@
 
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct AgentBounds;
 struct Version;
 
-class RecastContext final : public rcContext
-{
+class RecastContext final : public rcContext {
 public:
     explicit RecastContext(
         ESM::RefId worldspace,

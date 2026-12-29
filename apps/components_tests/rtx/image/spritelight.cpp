@@ -10,10 +10,8 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One level of `width` by `height`, with `alphas` in row order.
 Testing::TestTexture alphaSheet(
     const std::uint32_t width,

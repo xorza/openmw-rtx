@@ -4,8 +4,7 @@
 
 // NOLINTBEGIN(readability-identifier-naming)
 
-namespace Files
-{
+namespace Files {
 
 namespace bpo = boost::program_options;
 

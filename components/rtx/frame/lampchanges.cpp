@@ -11,10 +11,8 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Shaders::GpuLampChange;
 using Shaders::GpuLampSphere;
 

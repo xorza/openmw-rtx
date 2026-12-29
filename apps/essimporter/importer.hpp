@@ -2,11 +2,9 @@
 
 #include <filesystem>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-class Importer
-{
+class Importer {
 public:
     Importer(std::filesystem::path essfile, std::filesystem::path outfile, std::string encoding);
 

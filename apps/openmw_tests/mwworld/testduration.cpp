@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/duration.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 TEST(MWWorldDurationTest, fromHoursShouldProduceZeroDaysAndHoursFor0) {
     const Duration duration = Duration::fromHours(0);
     EXPECT_EQ(duration.getDays(), 0);

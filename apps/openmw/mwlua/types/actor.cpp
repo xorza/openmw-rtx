@@ -26,14 +26,12 @@
 
 #include "types.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 using EquipmentItem = std::variant<std::string, ObjectId>;
 using Equipment = std::map<std::int32_t, EquipmentItem>;
 static constexpr std::int32_t sAnySlot = -1;
 
-namespace
-{
+namespace {
 std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
     MWWorld::ContainerStore& store,
     const EquipmentItem& item,

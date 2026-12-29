@@ -43,31 +43,26 @@
 #include "pastroom.hpp"
 #include "sceneadopter.hpp"
 
-namespace osg
-{
+namespace osg {
 class Drawable;
 class Geometry;
 class Image;
 class StateSet;
 } // namespace osg
 
-namespace osgParticle
-{
+namespace osgParticle {
 class ParticleSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightSource;
 class MorphGeometry;
 class StateSetUpdater;
 } // namespace SceneUtil
 
-namespace Rtx
-{
+namespace Rtx {
 /// What an extractor's identity maps are made with room for (`SceneExtractor`'s constructor).
-struct ExtractorRoom
-{
+struct ExtractorRoom {
     std::size_t mPlacements = 0;
     std::size_t mMeshes = 0;
     std::size_t mDeformers = 0;
@@ -113,8 +108,7 @@ inline constexpr ExtractorRoom sSubjectExtractorRoom{ .mPlacements = 1024,
 
 /// **What a walk is told of its frame, at its call**: read while the walk runs and kept past it by nothing, so no
 /// span outlives the call that lent it and nothing told for one walk stands for the next.
-struct WalkTold
-{
+struct WalkTold {
     /// The game's own frame, which is what tells a semi-active `SceneUtil::Skeleton` it was reached. A caller with
     /// no actors in its graph can leave it.
     std::size_t mFrame = 0;
@@ -137,8 +131,7 @@ struct WalkTold
 /// Mirrors an OpenSceneGraph subtree into a `SceneDesc`. The identity maps live across calls,
 /// so the same geometry met again resolves to the mesh already uploaded rather than to a copy,
 /// and the mirror is incremental instead of a rebuild per frame.
-class SceneExtractor : public SceneAdopter
-{
+class SceneExtractor : public SceneAdopter {
 public:
     /// @param context what every walk on this thread shares — `WalkContext`. The game hands the
     ///        frame thread's to the world's walk and to every traced view's.
@@ -277,16 +270,14 @@ private:
     /// Where the extractor stands: between walks, inside one, or inside a detach. A walk inside a walk would
     /// point the pass at a second set of counts and lose the first's, and a retire inside one
     /// would sweep what the walk is about to stamp; both are asserted where they happen.
-    enum class Phase
-    {
+    enum class Phase {
         Between,
         Walking,
         Detaching,
     };
 
     /// Whether what a walk places stands or falls, as the precipitation's does (`MirrorPass::mFalls`).
-    enum class Placed : std::uint8_t
-    {
+    enum class Placed : std::uint8_t {
         Standing,
         Falling,
     };
@@ -294,8 +285,7 @@ private:
     /// The pass opened for one walk and closed however the walk ends: the counts pointer back to null, the falls
     /// flag cleared, no reference's record left open and the phase back to `Between`, on the ordinary return and on
     /// a throw alike. A resolver reached after a walk that threw would otherwise count into an unwound local.
-    class WalkGuard
-    {
+    class WalkGuard {
     public:
         WalkGuard(SceneExtractor& extractor, ExtractionStats& stats, Placed placed);
         ~WalkGuard();
@@ -335,8 +325,7 @@ private:
     class Traversal;
 
     /// The glows a walk is inside, as indices into the extractor's.
-    struct WalkGlows
-    {
+    struct WalkGlows {
         /// The effect's. Opened where the class first turns `Effect` and carried down as the class
         /// is: an effect stated anywhere under an effect is the outer one's.
         std::optional<std::size_t> mEffect;
@@ -418,8 +407,7 @@ private:
 
     /// Which walk opens: a picture's or a subtree's, or the world's, whose reference roots may be frozen and
     /// passed, as the one walked again every frame over the same graph.
-    enum class Walks : std::uint8_t
-    {
+    enum class Walks : std::uint8_t {
         Subtree,
         World,
     };
@@ -478,8 +466,7 @@ private:
 
     /// The root mask of each class but `Static`, which is what a node states none of. Zero
     /// means the class is never stated, which is every caller that has not said otherwise.
-    struct ClassMask
-    {
+    struct ClassMask {
         InstanceClass mClass{};
         osg::Node::NodeMask mMask = 0;
     };
@@ -553,8 +540,7 @@ private:
 ///
 /// **At the world's own frame and no transform above it**, because what it freezes is keyed on each root's face
 /// (`FrozenRoots`), and a root that moved would leave every frozen run where it stood.
-class SceneExtractor::WorldWalk
-{
+class SceneExtractor::WorldWalk {
 public:
     /// Descends the graph. A descent that throws leaves the extractor between walks, as `WalkGuard` closes it.
     WorldWalk(SceneExtractor& extractor, const osg::Node& root, std::size_t anchor, const WalkTold& told);

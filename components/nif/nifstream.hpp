@@ -27,13 +27,11 @@
 
 #include "niftypes.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Nif
-{
+namespace Nif {
 
 class Reader;
 
@@ -91,8 +89,7 @@ class NIFStream;
 template <class T>
 void readRecord(NIFStream& stream, T& value);
 
-class NIFStream
-{
+class NIFStream {
     const Reader& mReader;
     Files::IStreamPtr mStream;
     const ToUTF8::StatelessUtf8Encoder* mEncoder;

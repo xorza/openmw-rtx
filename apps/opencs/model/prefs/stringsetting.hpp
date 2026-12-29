@@ -10,12 +10,10 @@ class QMutex;
 class QObject;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class StringSetting final : public TypedSetting<std::string>
-{
+class StringSetting final : public TypedSetting<std::string> {
     Q_OBJECT
 
     std::string mTooltip;

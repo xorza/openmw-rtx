@@ -12,8 +12,7 @@
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 osg::ref_ptr<const osg::Node> SceneContent::getTemplate(const VFS::Path::NormalizedView path) {
     // Uncompiled, because nothing here has a context to compile for: `compile` queues
     // the model's OpenGL objects, and this renderer initialises no OpenGL.

@@ -7,14 +7,12 @@
 
 #include <components/misc/result.hpp>
 
-namespace Platform
-{
+namespace Platform {
 /// **What tells a file from the one that stood at its path before, with no read of it**: its size and both its
 /// times, what Git's index trusts a file by ("`st_mtime` and `st_ctime` timestamps … and `st_size`",
 /// [racy-git](https://git-scm.com/docs/racy-git)). A copy or an extraction restores the time a file was written
 /// and cannot restore the time its record changed.
-struct FileStat
-{
+struct FileStat {
     std::uint64_t mSize = 0;
     std::filesystem::file_time_type mModified{};
 

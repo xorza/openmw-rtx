@@ -8,8 +8,7 @@
 // alignment is claimed here, for the shader that declares it and the host that checks the claim.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What a reference to each table may claim about its address, and so what the host checks.

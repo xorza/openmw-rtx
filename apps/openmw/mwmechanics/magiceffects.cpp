@@ -12,16 +12,14 @@
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/magiceffects.hpp>
 
-namespace
-{
+namespace {
 // Round value to prevent precision issues
 void truncate(float& value) {
     value = static_cast<float>(static_cast<std::int32_t>(value * 1024.f)) / 1024.f;
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 EffectKey::EffectKey()
     : mId(ESM::MagicEffect::WaterWalking) {}
 

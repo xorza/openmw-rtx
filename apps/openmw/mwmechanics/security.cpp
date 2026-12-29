@@ -16,8 +16,7 @@
 #include "creaturestats.hpp"
 #include "spellutil.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 Security::Security(const MWWorld::Ptr& actor)
     : mActor(actor) {

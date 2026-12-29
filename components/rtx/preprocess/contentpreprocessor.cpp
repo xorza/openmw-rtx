@@ -15,10 +15,8 @@
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Whether an entry's segments are a chain's levels as `layout` lays them and then its form's byte, or the
 /// byte alone where nothing is laid: an entry is untrusted, its total can hold where its table does not, and
 /// what is read by the table is handed on as the layout's levels.

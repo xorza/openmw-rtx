@@ -4,20 +4,16 @@
 
 #include <apps/opencs/model/world/columnbase.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSVWidget
-{
-class DropLineEdit : public QLineEdit
-{
+namespace CSVWidget {
+class DropLineEdit : public QLineEdit {
     Q_OBJECT
 
     CSMWorld::ColumnBase::Display mDropType;

@@ -5,13 +5,11 @@
 
 #include <osg/Math>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 // Max rotating speed, radian/sec
 inline float getAngularVelocity(const float actorSpeed) {

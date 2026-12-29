@@ -6,10 +6,8 @@
 #include <apps/rtxtool/model/longestframes.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 Rtx::FrameSpend spendOf(const double frameMs, const double updateMs) {
     Rtx::FrameSpend spend;
     spend.at(Rtx::Timing::Frame) = frameMs;

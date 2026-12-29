@@ -7,11 +7,9 @@
 
 #include "structuretightness.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a backend reports about the scene it took. The harness's summary line, as a struct.
-struct SceneStats
-{
+struct SceneStats {
     InstanceCounts mInstances;
 
     /// How many instance slots the scene holds, placed or not: every one it ever handed out,

@@ -5,10 +5,8 @@
 
 #include "defs.hpp"
 
-namespace ESM
-{
-class IndexRefId
-{
+namespace ESM {
+class IndexRefId {
 public:
     constexpr explicit IndexRefId(RecNameInts recordType, std::uint32_t value) noexcept
         : mRecordType(recordType)
@@ -42,11 +40,9 @@ private:
 static_assert(sizeof(IndexRefId) <= sizeof(std::uint64_t));
 } // namespace ESM
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<ESM::IndexRefId>
-{
+struct hash<ESM::IndexRefId> {
     std::size_t operator()(ESM::IndexRefId value) const noexcept {
         return std::hash<std::uint64_t>{}((static_cast<std::uint64_t>(value.mRecordType) << 32) | value.mValue);
     }

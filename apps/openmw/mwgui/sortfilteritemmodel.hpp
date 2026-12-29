@@ -5,11 +5,9 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class SortFilterItemModel : public ProxyItemModel
-{
+class SortFilterItemModel : public ProxyItemModel {
 public:
     explicit SortFilterItemModel(std::unique_ptr<ItemModel> sourceModel);
 

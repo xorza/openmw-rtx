@@ -16,8 +16,7 @@
 // hundred and twenty-eight bits a single changed bit anywhere in the image moves.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Words a digest holds per image: the sum and the exclusive-or of the first mix, then of the

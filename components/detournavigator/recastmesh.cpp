@@ -5,8 +5,7 @@
 
 #include "exceptions.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 Mesh::Mesh(std::vector<std::int32_t>&& indices, std::vector<float>&& vertices, std::vector<AreaType>&& areaTypes) {
     if (indices.size() / 3 != areaTypes.size()) {
         throw InvalidArgument(

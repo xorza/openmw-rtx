@@ -13,17 +13,14 @@
 
 #include "loader.hpp"
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 
-class DocumentManager : public QObject
-{
+class DocumentManager : public QObject {
     Q_OBJECT
 
     std::vector<Document*> mDocuments;

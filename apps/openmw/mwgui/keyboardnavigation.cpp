@@ -13,11 +13,9 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/debug/debuglog.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
-namespace
-{
+namespace {
 bool shouldAcceptKeyFocus(MyGUI::Widget* w) {
     return w && !w->castType<MyGUI::Window>(false) && w->getInheritedEnabled() && w->getInheritedVisible()
         && w->getVisible() && w->getEnabled();
@@ -88,8 +86,7 @@ void KeyboardNavigation::_unlinkWidget(MyGUI::Widget* widget) {
     }
 }
 
-namespace
-{
+namespace {
 bool isRootParent(MyGUI::Widget* widget, MyGUI::Widget* root) {
     while (widget && widget->getParent()) {
         widget = widget->getParent();
@@ -134,17 +131,8 @@ void KeyboardNavigation::setEnabled(bool enabled) {
     mEnabled = enabled;
 }
 
-namespace
-{
-enum Direction
-{
-    D_Left,
-    D_Up,
-    D_Right,
-    D_Down,
-    D_Next,
-    D_Prev
-};
+namespace {
+enum Direction { D_Left, D_Up, D_Right, D_Down, D_Next, D_Prev };
 } // namespace
 
 bool KeyboardNavigation::injectKeyPress(MyGUI::KeyCode key, std::uint32_t text, bool repeat) {

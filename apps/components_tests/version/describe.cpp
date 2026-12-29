@@ -2,10 +2,8 @@
 
 #include <components/version/version.hpp>
 
-namespace Version
-{
-namespace
-{
+namespace Version {
+namespace {
 /// **A build names the fork's release and the upstream it is based on**: a release, a commit past one, and a
 /// clone too shallow to reach the upstream merge, whose commit is left out. The commit is cut to ten digits,
 /// and the upstream stands on a line of its own.

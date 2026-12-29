@@ -15,8 +15,7 @@
 
 #include "detourdebugdraw.hpp"
 
-namespace
-{
+namespace {
 // Copied from
 // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L26-L38
 float distancePtLine2d(const float* pt, const float* p, const float* q) {
@@ -283,8 +282,7 @@ void drawMeshTile(
 }
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,

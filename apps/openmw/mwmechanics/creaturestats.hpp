@@ -18,15 +18,12 @@
 #include "spells.hpp"
 #include "stat.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct CreatureStats;
 }
 
-namespace MWMechanics
-{
-struct CorprusStats
-{
+namespace MWMechanics {
+struct CorprusStats {
     static constexpr std::int32_t sWorseningPeriod = 24;
 
     std::int32_t mWorsenings[ESM::Attribute::Length]{};
@@ -36,8 +33,7 @@ struct CorprusStats
 /// \brief Common creature stats
 ///
 ///
-class CreatureStats
-{
+class CreatureStats {
     std::map<ESM::RefId, AttributeValue> mAttributes;
     DynamicStat<float> mDynamic[3]; // health, magicka, fatigue
     DrawState mDrawState = DrawState::Nothing;
@@ -236,8 +232,7 @@ public:
 
     std::multimap<ESM::RefId, ESM::RefNum>& getSummonedCreatureMap(); // <Effect, summoned creature>
 
-    enum Flag
-    {
+    enum Flag {
         Flag_ForceRun = 1,
         Flag_ForceSneak = 2,
         Flag_Run = 4,
@@ -246,11 +241,7 @@ public:
         Flag_ForceMoveJump = 32
     };
 
-    enum Stance
-    {
-        Stance_Run,
-        Stance_Sneak
-    };
+    enum Stance { Stance_Run, Stance_Sneak };
 
     bool getMovementFlag(Flag flag) const;
     void setMovementFlag(Flag flag, bool state);

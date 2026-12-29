@@ -4,18 +4,15 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Fg
-{
+namespace Fg {
 void morphModel(
     osg::Node& model,
     VFS::Path::NormalizedView mesh,

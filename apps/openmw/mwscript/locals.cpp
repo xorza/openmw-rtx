@@ -15,8 +15,7 @@
 
 #include "globalscripts.hpp"
 
-namespace MWScript
-{
+namespace MWScript {
 void Locals::ensure(const ESM::RefId& scriptName) {
     if (!mInitialised) {
         const ESM::Script* script = MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptName);

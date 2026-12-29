@@ -17,19 +17,16 @@
 
 #include "classmodel.hpp"
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Activator;
 struct Light;
 struct MovableStatic;
 struct Terminal;
 } // namespace ESM4
 
-namespace MWClass
-{
+namespace MWClass {
 
-namespace ESM4Impl
-{
+namespace ESM4Impl {
 void insertObjectRendering(
     const MWWorld::Ptr& ptr,
     const std::string& model,
@@ -118,8 +115,7 @@ inline bool isLodModel(std::string_view model) {
 
 // Base for many ESM4 Classes
 template <typename Record>
-class ESM4Base : public MWWorld::Class
-{
+class ESM4Base : public MWWorld::Class {
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override {
         const MWWorld::LiveCellRef<Record>* ref = ptr.get<Record>();
         return MWWorld::Ptr(cell.insert(ref), &cell);
@@ -176,8 +172,7 @@ public:
     }
 };
 
-class ESM4SoundMarker final : public MWWorld::RegisteredClass<ESM4SoundMarker>
-{
+class ESM4SoundMarker final : public MWWorld::RegisteredClass<ESM4SoundMarker> {
     friend MWWorld::RegisteredClass<ESM4SoundMarker>;
 
     ESM4SoundMarker()
@@ -198,16 +193,14 @@ public:
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override { return {}; }
 };
 
-class ESM4Static final : public MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>
-{
+class ESM4Static final : public MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>> {
     friend MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>;
 
     ESM4Static()
         : MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>(ESM4::Static::sRecordId) {}
 };
 
-class ESM4Tree final : public MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>
-{
+class ESM4Tree final : public MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>> {
     friend MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>;
 
     ESM4Tree()
@@ -220,8 +213,7 @@ public:
 // For records with `mFullName` that should be shown as a tooltip.
 // All objects with a tooltip can be activated (activation can be handled in Lua).
 template <typename Record>
-class ESM4Named : public MWWorld::RegisteredClass<ESM4Named<Record>, ESM4Base<Record>>
-{
+class ESM4Named : public MWWorld::RegisteredClass<ESM4Named<Record>, ESM4Base<Record>> {
 public:
     ESM4Named()
         : MWWorld::RegisteredClass<ESM4Named, ESM4Base<Record>>(Record::sRecordId) {}

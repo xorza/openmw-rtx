@@ -13,8 +13,7 @@
 
 #include "labels.hpp"
 
-namespace
-{
+namespace {
 
 void printAIPackage(const ESM::AIPackage& p) {
     std::cout << std::format("  AI Type: {} (0x{:08X})\n", aiTypeLabel(p.mType), static_cast<std::uint32_t>(p.mType));
@@ -178,8 +177,7 @@ void printTransport(const std::vector<ESM::Transport::Dest>& transport) {
 }
 } // namespace
 
-namespace EsmTool
-{
+namespace EsmTool {
 void CellState::load(ESM::ESMReader& reader, bool& deleted) {
     mCellState.mId = reader.getCellId();
     mCellState.load(reader);

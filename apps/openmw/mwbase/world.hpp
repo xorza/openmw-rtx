@@ -22,26 +22,22 @@
 
 #include "rotationflags.hpp"
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 class Vec4f;
 class Matrixf;
 class Quat;
 } // namespace osg
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 struct Position;
@@ -63,19 +59,16 @@ struct ExteriorCellLocation;
 enum class GameFormat;
 } // namespace ESM
 
-namespace Terrain
-{
+namespace Terrain {
 enum class GateState : std::uint8_t;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class RayCastingResult;
 class RayCastingInterface;
 } // namespace MWPhysics
 
-namespace MWRender
-{
+namespace MWRender {
 class Animation;
 class Camera;
 class RenderingManager;
@@ -83,19 +76,16 @@ class PostProcessor;
 struct SkyState;
 } // namespace MWRender
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 struct Movement;
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Navigator;
 struct AgentBounds;
 } // namespace DetourNavigator
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Player;
 class LocalScripts;
@@ -111,11 +101,9 @@ struct Moon;
 using PtrMovementList = std::vector<std::pair<MWWorld::Ptr, MWMechanics::Movement>>;
 } // namespace MWWorld
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for the World (implemented in MWWorld)
-class World
-{
+class World {
     ///< not implemented
 
     ///< not implemented
@@ -124,8 +112,7 @@ public:
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 
-    struct DoorMarker
-    {
+    struct DoorMarker {
         std::string name;
         float x{}, y{}; // world position
         ESM::RefId dest;
@@ -472,8 +459,7 @@ public:
 
     virtual void enableActorCollision(const MWWorld::Ptr& actor, bool enable) = 0;
 
-    enum RestFlags
-    {
+    enum RestFlags {
         Rest_PlayerIsUnderwater = 1,
         Rest_PlayerIsInAir = 2,
         Rest_EnemiesAreNearby = 4,
@@ -568,12 +554,7 @@ public:
     /// @note id must be lower case
     virtual void teleportToClosestMarker(const MWWorld::Ptr& ptr, const ESM::RefId& id) = 0;
 
-    enum DetectionType
-    {
-        Detect_Enchantment,
-        Detect_Key,
-        Detect_Creature
-    };
+    enum DetectionType { Detect_Enchantment, Detect_Key, Detect_Creature };
 
     /// List all references (filtered by \a type) detected by \a ptr. The range
     /// is determined by the current magnitude of the "Detect X" magic effect belonging to \a type.

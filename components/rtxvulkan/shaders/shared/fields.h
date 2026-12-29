@@ -10,8 +10,7 @@
 // Quake II RTX's `flat_to_checker` and `checker_to_flat`, with the swap and an odd width spelt out.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Which checkerboard field a pixel of the frame is in: the parity of its column and row, which

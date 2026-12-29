@@ -10,8 +10,7 @@
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -20,8 +19,7 @@ const uint UNORM_MEAN_WORKGROUP = 64;
 /// The running means, one word a texel along the image's first row.
 const uint UNORM_MEAN_BIND_HISTORY = 0;
 
-struct UnormMeanConstants
-{
+struct UnormMeanConstants {
     /// What each mean is blended toward, and how much of the mean each blend keeps.
     float mTarget;
     float mKept;

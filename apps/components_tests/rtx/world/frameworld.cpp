@@ -26,10 +26,8 @@
 #include <components/rtx/world/skylight.hpp>
 #include <components/rtx/world/sunglare.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A sky to describe a world under, with every sheet the assembly can reach for.
 SkyContent skyWithSheets() {
     SkyContent textures;

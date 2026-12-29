@@ -6,28 +6,23 @@
 #include <apps/opencs/model/world/idcollection.hpp>
 #include <apps/opencs/model/world/refcollection.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct BodyPart;
 struct Faction;
 } // namespace ESM
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class RefIdCollection;
 class RefIdData;
 struct Cell;
 } // namespace CSMWorld
 
-namespace CSMTools
-{
-class ReferenceCheckStage : public CSMDoc::Stage
-{
+namespace CSMTools {
+class ReferenceCheckStage : public CSMDoc::Stage {
 public:
     ReferenceCheckStage(
         const CSMWorld::RefCollection& references,

@@ -4,14 +4,12 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 osg::ref_ptr<osg::Geometry> createWaterGeometry(float size, std::int32_t segments, float textureRepeats);
 
 osg::ref_ptr<osg::StateSet> createSimpleWaterStateSet(float alpha, std::int32_t renderBin);

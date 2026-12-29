@@ -9,8 +9,7 @@
 
 #include "util.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CommandDispatcher;
 }
 

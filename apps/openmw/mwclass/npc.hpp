@@ -6,15 +6,12 @@
 
 #include "actor.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct GameSetting;
 }
 
-namespace MWClass
-{
-class Npc : public MWWorld::RegisteredClass<Npc, Actor>
-{
+namespace MWClass {
+class Npc : public MWWorld::RegisteredClass<Npc, Actor> {
     friend MWWorld::RegisteredClass<Npc, Actor>;
 
     Npc();
@@ -23,8 +20,7 @@ class Npc : public MWWorld::RegisteredClass<Npc, Actor>
 
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
-    struct GMST
-    {
+    struct GMST {
         const ESM::GameSetting* fMinWalkSpeed;
         const ESM::GameSetting* fMaxWalkSpeed;
         const ESM::GameSetting* fEncumberedMoveEffect;

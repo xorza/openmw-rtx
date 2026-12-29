@@ -21,12 +21,10 @@
 #include <components/platform/processhold.hpp>
 #include <components/platform/processholdlinux.hpp>
 
-namespace
-{
+namespace {
 /// How a test holds a process: the way the kernel gives, a pidfd here, or by its start time, the way a kernel
 /// older than 5.3 is held.
-enum class Way : std::int32_t
-{
+enum class Way : std::int32_t {
     Given,
     StartTime,
 };
@@ -56,8 +54,7 @@ char stateOf(pid_t id) {
 
 /// A child that waits on a pipe this process holds, so it ends with this process wherever a check stops a test
 /// early, and ends of itself once the pipe's other end, `mWriteEnd`, is written to or closed.
-struct Waiting
-{
+struct Waiting {
     pid_t mChild = -1;
     std::int32_t mWriteEnd = -1;
 };

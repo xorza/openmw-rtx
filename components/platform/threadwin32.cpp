@@ -9,8 +9,7 @@
 
 #include <components/misc/windows.hpp>
 
-namespace Platform
-{
+namespace Platform {
 void nameThisThread(std::string_view name) {
     name = name.substr(0, sThreadNameLength);
     const std::int32_t length

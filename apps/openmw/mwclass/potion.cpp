@@ -23,8 +23,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Potion::Potion()
     : MWWorld::RegisteredClass<Potion>(ESM::Potion::sRecordId) {}
 

@@ -19,14 +19,12 @@
 
 #include "preparedground.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Reads one cell's ground off the land records into a `PreparedGround`, on whichever thread
 /// owns this: what `Terrain::ChunkManager::createChunk` reads from `Terrain::Storage` and
 /// `Terrain::BufferCache` for a chunk one cell wide at full detail, and none of the passes
 /// and cameras it builds around it. Not thread-safe, and one instance a thread.
-class GroundReader
-{
+class GroundReader {
 public:
     GroundReader(Terrain::Storage& storage, ESM::RefId worldspace);
 

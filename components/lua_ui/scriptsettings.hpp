@@ -4,13 +4,11 @@
 #include <memory>
 #include <string>
 
-namespace LuaUi
-{
+namespace LuaUi {
 class LuaAdapter;
 struct Element;
 
-struct ScriptSettingsPage
-{
+struct ScriptSettingsPage {
     std::string mName;
     std::string mSearchHints;
     std::shared_ptr<Element> mElement;

@@ -22,16 +22,13 @@
 #include "pathinterpolator.hpp"
 #include "valueinterpolator.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class CopyOp;
 class Material;
 } // namespace SceneUtil
 
-namespace NifOsg
-{
-class ControllerFunction : public SceneUtil::ControllerFunction
-{
+namespace NifOsg {
+class ControllerFunction : public SceneUtil::ControllerFunction {
 private:
     float mFrequency;
     float mPhase;
@@ -49,8 +46,7 @@ public:
 
 class GeomMorpherController : public SceneUtil::Controller,
                               public SceneUtil::NodeCallback<GeomMorpherController, SceneUtil::MorphGeometry*>,
-                              public Resource::HeldBytes
-{
+                              public Resource::HeldBytes {
 public:
     explicit GeomMorpherController(const Nif::NiGeomMorpherController* ctrl);
     GeomMorpherController();
@@ -77,8 +73,7 @@ private:
 #endif
 class KeyframeController : public SceneUtil::KeyframeController,
                            public SceneUtil::NodeCallback<KeyframeController, NifOsg::MatrixTransform*>,
-                           public Resource::HeldBytes
-{
+                           public Resource::HeldBytes {
 public:
     KeyframeController();
     KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop);
@@ -116,8 +111,7 @@ private:
 #pragma warning(pop)
 #endif
 
-class UVController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
-{
+class UVController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes {
 public:
     UVController() = default;
     UVController(const UVController&, const osg::CopyOp&);
@@ -140,8 +134,7 @@ private:
 
 class VisController : public SceneUtil::NodeCallback<VisController>,
                       public SceneUtil::Controller,
-                      public Resource::HeldBytes
-{
+                      public Resource::HeldBytes {
 private:
     std::shared_ptr<std::vector<std::pair<float, bool>>> mData;
     BoolInterpolator mInterpolator;
@@ -163,8 +156,7 @@ public:
 
 class RollController : public SceneUtil::NodeCallback<RollController, osg::MatrixTransform*>,
                        public SceneUtil::Controller,
-                       public Resource::HeldBytes
-{
+                       public Resource::HeldBytes {
 private:
     FloatInterpolator mData;
     double mStartingTime{ 0 };
@@ -181,8 +173,7 @@ public:
     META_Object(NifOsg, RollController)
 };
 
-class AlphaController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
-{
+class AlphaController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes {
 private:
     FloatInterpolator mData;
 
@@ -202,8 +193,7 @@ public:
 
 class MaterialColorController : public SceneUtil::StateSetUpdater,
                                 public SceneUtil::Controller,
-                                public Resource::HeldBytes
-{
+                                public Resource::HeldBytes {
 public:
     MaterialColorController(const Nif::NiMaterialColorController* ctrl, const SceneUtil::Material* baseMaterial);
     MaterialColorController();
@@ -223,8 +213,7 @@ private:
     osg::ref_ptr<const SceneUtil::Material> mBaseMaterial;
 };
 
-class FlipController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
-{
+class FlipController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes {
 private:
     std::int32_t mTexSlot{ 0 };
     float mDelta{ 0.f };
@@ -250,8 +239,7 @@ public:
 
 class ParticleSystemController
     : public SceneUtil::NodeCallback<ParticleSystemController, osgParticle::ParticleProcessor*>,
-      public SceneUtil::Controller
-{
+      public SceneUtil::Controller {
 public:
     explicit ParticleSystemController(const Nif::NiParticleSystemController* ctrl);
     ParticleSystemController() = default;
@@ -268,8 +256,7 @@ private:
 
 class PathController : public SceneUtil::NodeCallback<PathController, NifOsg::MatrixTransform*>,
                        public SceneUtil::Controller,
-                       public Resource::HeldBytes
-{
+                       public Resource::HeldBytes {
 public:
     explicit PathController(const Nif::NiPathController* ctrl);
     PathController() = default;
@@ -286,8 +273,7 @@ private:
 };
 
 class LookAtController : public SceneUtil::NodeCallback<LookAtController, NifOsg::MatrixTransform*>,
-                         public SceneUtil::Controller
-{
+                         public SceneUtil::Controller {
 public:
     explicit LookAtController(const Nif::NiLookAtController& ctrl);
     LookAtController() = default;

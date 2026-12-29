@@ -8,8 +8,7 @@
 #include "listbox.hpp"
 #include "trackedtext.hpp"
 
-namespace Gui
-{
+namespace Gui {
 FontUsers::Entry::Entry(FontUsers& users)
     : mUsers(users)
     , mIndex(users.mEntries.size()) {

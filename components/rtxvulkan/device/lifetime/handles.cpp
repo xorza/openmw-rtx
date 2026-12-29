@@ -6,8 +6,7 @@
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 Semaphore makeSemaphore(Graveyard& graveyard) {
     const VkSemaphoreCreateInfo create{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, .pNext = nullptr, .flags = 0
@@ -36,8 +35,7 @@ SetLayout makeSetLayout(
     );
 }
 
-namespace
-{
+namespace {
 Sampler createSampler(Graveyard& graveyard, const VkSamplerCreateInfo& describe, std::string_view name) {
     Sampler handle = Sampler::make(graveyard, vkCreateSampler, describe, "vkCreateSampler");
     graveyard.getDevice().setName(handle.get(), name);

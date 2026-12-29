@@ -16,10 +16,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 void write(const std::filesystem::path& path, const std::string_view text) {
     std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
 }

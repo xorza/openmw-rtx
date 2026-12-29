@@ -5,10 +5,8 @@
 
 #include <components/rtxvulkan/present/hdrdisplay.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **White is where the system keeps it.** Windows says 2.5 for its SDR white of 200 nits, 2.5 × 80, and a
 /// picture is written there; Wayland scales the picture itself, against 203 whatever it says. The headroom
 /// is the display's over either: 1000 nits over 200 is five.

@@ -4,8 +4,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace Sky
-{
+namespace Sky {
 /// The `timescale` global as Morrowind ships it: thirty game seconds to each real one.
 constexpr float sVanillaTimeScale = 30.0f;
 
@@ -67,8 +66,7 @@ inline float scrollClouds(float scroll, const float delta) {
 /// The clocks a renderer that draws no dome runs its sky on: how far the cloud deck has scrolled, in
 /// texture units, and how many of the sky's own seconds have passed. Neither is a function of the
 /// hour. The rasterizer's `SkyManager` keeps its own deck at upstream's pace.
-struct SkyClock
-{
+struct SkyClock {
     /// A double, because the fog's drift is the difference of two readings, and ten hours in a float
     /// resolves 0.0039 s, a quarter of a frame at sixty.
     double mSeconds = 0.0;

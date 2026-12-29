@@ -7,23 +7,19 @@
 
 #include <components/sceneutil/imageregion.hpp>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class OffscreenView;
 
 /// What the world map's overlay is built from.
-struct MapOverlaySpec
-{
+struct MapOverlaySpec {
     std::int32_t mWidth = 0;
     std::int32_t mHeight = 0;
 
@@ -37,8 +33,7 @@ struct MapOverlaySpec
 /// is, because how a tile gets into it is the renderer's — the rasterizer blits it with a camera
 /// and the ray tracer composites it in main memory — and `GlobalMap` asks the same of both.
 /// Every rectangle counts rows from the bottom, as `osg::Image` does.
-class MapOverlay
-{
+class MapOverlay {
 public:
     virtual ~MapOverlay() = default;
 

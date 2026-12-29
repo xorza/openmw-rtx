@@ -11,13 +11,10 @@
 #include "cellid.hpp"
 #include "formatversion.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 template <bool sizedString>
-struct WriteRefId
-{
+struct WriteRefId {
     ESMWriter& mWriter;
 
     explicit WriteRefId(ESMWriter& writer)

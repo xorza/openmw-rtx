@@ -4,14 +4,12 @@
 
 #include <MyGUI_EditBox.h>
 
-namespace Gui
-{
+namespace Gui {
 
 /**
  * @brief A variant of the EditBox that only allows integer inputs
  */
-class NumericEditBox final : public MyGUI::EditBox
-{
+class NumericEditBox final : public MyGUI::EditBox {
     MYGUI_RTTI_DERIVED(NumericEditBox)
 
 public:

@@ -9,8 +9,7 @@
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/scene/slot.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A rectangle of a texture, four bytes a pixel, tightly packed, row zero first: `lend` and
 /// `send` with a copy in front of them, for a test that already holds the pixels.
 inline void writeTexture(

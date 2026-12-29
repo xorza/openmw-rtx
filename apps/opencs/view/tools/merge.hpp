@@ -7,22 +7,18 @@
 class QPushButton;
 class QListWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 class DocumentManager;
 } // namespace CSMDoc
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class FileWidget;
 class AdjusterWidget;
 } // namespace CSVDoc
 
-namespace CSVTools
-{
-class Merge : public QWidget
-{
+namespace CSVTools {
+class Merge : public QWidget {
     Q_OBJECT
 
     CSMDoc::Document* mDocument = nullptr;

@@ -43,8 +43,7 @@
 #include "record.hpp"
 #include "tes4.hpp"
 
-namespace
-{
+namespace {
 
 using namespace EsmTool;
 
@@ -54,8 +53,7 @@ constexpr std::uint32_t minorVersion = 3;
 // Create a local alias for brevity
 namespace bpo = boost::program_options;
 
-struct ESMData
-{
+struct ESMData {
     ESM::Header mHeader;
     std::deque<std::unique_ptr<EsmTool::RecordBase>> mRecords;
     // Value: (Reference, Deleted flag)
@@ -247,8 +245,7 @@ int main(std::int32_t argc, char** argv) {
     }
 }
 
-namespace
-{
+namespace {
 
 void loadCell(const Arguments& info, ESM::Cell& cell, ESM::ESMReader& esm, ESMData* data) {
     bool quiet = (info.quiet_given || info.mode == "clone");

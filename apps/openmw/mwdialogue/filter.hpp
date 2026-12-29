@@ -6,19 +6,16 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct DialInfo;
 struct Dialogue;
 class RefId;
 } // namespace ESM
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 class SelectWrapper;
 
-class Filter
-{
+class Filter {
     MWWorld::Ptr mActor;
     std::int32_t mChoice;
     bool mTalkedToPlayer;

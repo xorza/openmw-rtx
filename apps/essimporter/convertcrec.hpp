@@ -4,8 +4,7 @@
 
 #include "importcrec.hpp"
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertCREC(const CREC& crec, ESM::CreatureState& state);
 

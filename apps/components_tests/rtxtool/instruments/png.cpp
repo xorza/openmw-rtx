@@ -15,10 +15,8 @@
 #include <components/misc/result.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A picture's samples as a value two of them compare by.
 std::vector<std::uint16_t> samplesOf(const PngImage& image) {
     return { image.getSamples().begin(), image.getSamples().end() };

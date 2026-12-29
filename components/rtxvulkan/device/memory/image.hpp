@@ -20,8 +20,7 @@
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Barriers;
 class Buffer;
 class LogicalDevice;
@@ -29,8 +28,7 @@ class LogicalDevice;
 /// What an image is, apart from its memory and its name, as the constructors take it: what
 /// making one and asking what one takes (`Image::bytesFor`) both read, so an owner that
 /// measures its images from the descriptions it makes them of measures what it makes.
-struct ImageDescription
-{
+struct ImageDescription {
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
     VkFormat mFormat = VK_FORMAT_UNDEFINED;
@@ -55,8 +53,7 @@ struct ImageDescription
 };
 
 /// An image, its allocation and its view.
-class Image final
-{
+class Image final {
 public:
     /// A slot with nothing in it yet: what a holder that has no extent until later keeps, and
     /// what a moved-from image is left as.
@@ -194,9 +191,7 @@ public:
 
 private:
     /// The handle alone, with no memory bound and no view: what the constructor begins with.
-    struct Unbound
-    {
-    };
+    struct Unbound {};
 
     Image(Unbound, Graveyard& graveyard, const ImageDescription& description, std::string_view name);
 
@@ -237,8 +232,7 @@ private:
 /// An image handed from the pass that wrote it to the pass that reads it next, with the use the
 /// writer left it at, which the reader transitions from. The writer says where it left the
 /// image, so the reader does not have to know who wrote it.
-struct HandedImage
-{
+struct HandedImage {
     const Image& mImage;
     ImageUse mLeftAs;
 };

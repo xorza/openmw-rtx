@@ -17,10 +17,8 @@
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The two stages every pipeline of the pass runs.
 constexpr std::array<std::string_view, 2> sModules{ "gui.vert.spv", "gui.frag.spv" };
 

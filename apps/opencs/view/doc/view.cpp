@@ -46,14 +46,12 @@
 #include "subviewfactoryimp.hpp"
 #include "viewmanager.hpp"
 
-namespace
-{
+namespace {
 constexpr std::string_view ScrollbarOnly = "Scrollbar Only";
 constexpr std::string_view GrowOnly = "Grow Only";
 constexpr std::string_view GrowThenScroll = "Grow then Scroll";
 
-enum class WidthUpdate
-{
+enum class WidthUpdate {
     Recalculate,
     Grow,
 };
@@ -295,8 +293,7 @@ void CSVDoc::View::setupFileMenu() {
     connect(this, &View::exitApplicationRequest, &mViewManager, &ViewManager::exitApplication);
 }
 
-namespace
-{
+namespace {
 void updateUndoRedoAction(QAction* action, const std::string& settingsKey) {
     QKeySequence seq;
     CSMPrefs::State::get().getShortcutManager().getSequence(settingsKey, seq);

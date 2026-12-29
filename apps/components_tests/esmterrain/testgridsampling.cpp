@@ -6,14 +6,11 @@
 
 #include <components/esmterrain/gridsampling.hpp>
 
-namespace ESMTerrain
-{
-namespace
-{
+namespace ESMTerrain {
+namespace {
 using namespace testing;
 
-struct Sample
-{
+struct Sample {
     std::size_t mCellX = 0;
     std::size_t mCellY = 0;
     std::size_t mLocalX = 0;
@@ -36,8 +33,7 @@ std::ostream& operator<<(std::ostream& stream, const Sample& v) {
                   << "}";
 }
 
-struct Collect
-{
+struct Collect {
     std::vector<Sample>& mSamples;
 
     void operator()(
@@ -370,10 +366,8 @@ static std::ostream& operator<<(std::ostream& stream, const CellSample& v) {
 
 // NOLINTEND(misc-use-anonymous-namespace)
 
-namespace
-{
-struct CollectCellSamples
-{
+namespace {
+struct CollectCellSamples {
     std::vector<CellSample>& mSamples;
 
     void operator()(const CellSample& value) { mSamples.push_back(value); }

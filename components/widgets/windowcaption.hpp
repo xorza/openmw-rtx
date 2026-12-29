@@ -2,13 +2,11 @@
 
 #include <MyGUI_EditBox.h>
 
-namespace Gui
-{
+namespace Gui {
 
 /// Window caption that automatically adjusts "Left" and "Right" widgets in its skin
 /// based on the text size of the caption in the middle
-class WindowCaption final : public MyGUI::EditBox
-{
+class WindowCaption final : public MyGUI::EditBox {
     MYGUI_RTTI_DERIVED(WindowCaption)
 public:
     WindowCaption();

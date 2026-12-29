@@ -7,10 +7,8 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// The eight-point Gauss–Legendre rule on [-1, 1]: its nodes' positive half, and their
 /// weights. Exact for a polynomial up to degree fifteen, which a cubic's speed is not: it is
 /// the square root of a quartic, so the rule is taken over halves until the two halves and

@@ -4,11 +4,9 @@
 
 #include "subviewfactory.hpp"
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 template <class SubViewT>
-class SubViewFactory : public SubViewFactoryBase
-{
+class SubViewFactory : public SubViewFactoryBase {
 public:
     CSVDoc::SubView* makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) override;
 };
@@ -19,8 +17,7 @@ CSVDoc::SubView* SubViewFactory<SubViewT>::makeSubView(const CSMWorld::Universal
 }
 
 template <class SubViewT, class CreatorFactoryT>
-class SubViewFactoryWithCreator : public SubViewFactoryBase
-{
+class SubViewFactoryWithCreator : public SubViewFactoryBase {
     bool mSorting;
 
 public:

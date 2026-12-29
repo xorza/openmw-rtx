@@ -12,10 +12,8 @@
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxGraveyardTest = Testing::DeviceTest;
 
 /// **A burial off the frame's thread is held until the submit it is stamped for has run**, a handle in the

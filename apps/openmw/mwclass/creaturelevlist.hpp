@@ -2,10 +2,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class CreatureLevList : public MWWorld::RegisteredClass<CreatureLevList>
-{
+namespace MWClass {
+class CreatureLevList : public MWWorld::RegisteredClass<CreatureLevList> {
     friend MWWorld::RegisteredClass<CreatureLevList>;
 
     CreatureLevList();

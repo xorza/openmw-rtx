@@ -5,8 +5,7 @@
 
 #include <components/misc/result.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 struct SessionRequest;
 struct Stop;
 
@@ -16,16 +15,14 @@ struct Stop;
 /// the stop runs is `CameraDriver`'s. The rest are what the session asks of the world between frames, because
 /// the game undoes a stop there: the history the first uncounted frames leave, a menu a script
 /// opens, and what holds the world paused where a frame says it stood so.
-namespace Staging
-{
+namespace Staging {
 /// What `stage` holds a stop's world under until it stands whole, for `releaseHold` to let go of: its clock
 /// stopped, the game's own pause, as a loading screen's, and its scripts, which run under a pause, as a menu's
 /// script must. **A held clock alone is no hold**: the engine still updates the world every frame by a step
 /// of nought, and the wind's walk, an armed player's weapon, an actor's idle line and a script's `Random`
 /// each draw from the world's generator on such a frame, so a wait a frame longer left the stop's world and
 /// its random stream elsewhere. Held, the frames of the wait run nothing.
-struct Hold
-{
+struct Hold {
     /// The world's scripts ran when the hold began, and run again when it ends.
     bool mScripts = false;
 };

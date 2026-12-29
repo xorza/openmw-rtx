@@ -3,13 +3,11 @@
 
 #include <components/detournavigator/settingsutils.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 
-struct DetourNavigatorGetTilePositionTest : Test
-{
+struct DetourNavigatorGetTilePositionTest : Test {
     RecastSettings mSettings;
 
     DetourNavigatorGetTilePositionTest() {
@@ -38,8 +36,7 @@ TEST_F(DetourNavigatorGetTilePositionTest, tile_position_works_for_negative_coor
     EXPECT_EQ(getTilePosition(mSettings, osg::Vec3f(-31, 0, -32)), TilePosition(-1, -1));
 }
 
-struct DetourNavigatorMakeTileBoundsTest : Test
-{
+struct DetourNavigatorMakeTileBoundsTest : Test {
     RecastSettings mSettings;
 
     DetourNavigatorMakeTileBoundsTest() {

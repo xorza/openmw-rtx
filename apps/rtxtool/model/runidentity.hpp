@@ -4,12 +4,10 @@
 #include <string>
 #include <vector>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// What a run was of: the build, the card, the shaders and the content, which no two records of an A/B may differ
 /// in but for the shaders a line names.
-struct RunIdentity
-{
+struct RunIdentity {
     /// The version's description, on one line.
     std::string mBuild;
 

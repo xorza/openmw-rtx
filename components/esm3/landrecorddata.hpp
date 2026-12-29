@@ -4,10 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace ESM
-{
-struct LandRecordData
-{
+namespace ESM {
+struct LandRecordData {
     // number of vertices per side
     static constexpr std::uint32_t sLandSize = 65;
 

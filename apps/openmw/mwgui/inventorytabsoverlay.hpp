@@ -5,15 +5,12 @@
 
 #include "windowbase.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Button;
 }
 
-namespace MWGui
-{
-class InventoryTabsOverlay : public WindowBase
-{
+namespace MWGui {
+class InventoryTabsOverlay : public WindowBase {
 public:
     InventoryTabsOverlay();
 

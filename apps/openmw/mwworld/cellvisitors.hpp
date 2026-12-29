@@ -5,10 +5,8 @@
 
 #include "ptr.hpp"
 
-namespace MWWorld
-{
-struct ListAndResetObjectsVisitor
-{
+namespace MWWorld {
+struct ListAndResetObjectsVisitor {
     std::vector<MWWorld::Ptr> mObjects;
 
     bool operator()(const MWWorld::Ptr& ptr) {

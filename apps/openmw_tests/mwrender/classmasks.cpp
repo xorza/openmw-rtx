@@ -5,10 +5,8 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// **What a view's mask says to the trace.** The local map's inclusion mask is the ground,
 /// the buildings and the still water: its rays meet the statics and the water and nothing
 /// else, and no lamp lights it, because it leaves out `Mask_Lighting`. The game's own eye,

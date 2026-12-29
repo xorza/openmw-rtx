@@ -8,8 +8,7 @@
 #include <components/misc/strings/lower.hpp>
 #include <components/translation/translation.hpp>
 
-namespace
-{
+namespace {
 std::string_view removePseudoAsterisks(std::string_view phrase) {
     std::size_t lastNonAsteriskPos = phrase.find_last_not_of('\x7F');
     if (lastNonAsteriskPos == std::string_view::npos) {
@@ -19,8 +18,7 @@ std::string_view removePseudoAsterisks(std::string_view phrase) {
 }
 } // namespace
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 void KeywordSearch::seed(std::string_view keyword, std::string_view value) {
     if (keyword.empty()) {
         return;

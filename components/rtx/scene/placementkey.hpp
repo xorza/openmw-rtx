@@ -3,11 +3,9 @@
 #include <cstdint>
 #include <initializer_list>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whose words a placement's key is made of, so the walk's and the ring's words never make one key.
-enum class PlacementKeyKind : std::uint32_t
-{
+enum class PlacementKeyKind : std::uint32_t {
     /// A placement the frame's walk stands, named by its identity under the nearest stamped node.
     Walked,
 

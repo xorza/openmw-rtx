@@ -20,10 +20,8 @@
 #include "denoisehistory.hpp"
 #include "temporalturns.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Orders every dispatch of one stage against every dispatch of the next, over every image
 /// either reads or writes: one dependency for every family of the stage, since every image a
 /// denoiser touches stands in `GENERAL` and no family reads what another writes.

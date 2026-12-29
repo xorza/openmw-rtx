@@ -7,12 +7,10 @@
 
 #include <components/misc/worldposition.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One place a camera's path passes through. Where the eye goes, and nothing of when: that is a track's
 /// (`KeyTiming`).
-struct PathPoint
-{
+struct PathPoint {
     Misc::WorldPosition mEye;
 
     /// Whether the camera stands still here, as on either side of a hold. A path's first and
@@ -35,8 +33,7 @@ struct PathPoint
 /// covers equal lengths in equal times. A length is the integral of the speed, Gauss–Legendre over halves until
 /// two estimates agree to `sLengthTolerance`; a point at a length is found by Newton's method on that integral,
 /// kept inside the bracket its own steps narrow.
-class CameraPath
-{
+class CameraPath {
 public:
     /// How closely two estimates of a length agree before one is taken, in world units: a
     /// hundred-millionth of one against segments thousands long.
@@ -65,8 +62,7 @@ public:
 
 private:
     /// `from + c₁u + c₂u² + c₃u³`, for `u` from nought at the segment's first eye to one at its last.
-    struct Segment
-    {
+    struct Segment {
         Misc::WorldPosition mFrom;
         std::array<osg::Vec3d, 3> mPowers;
         double mLength = 0.0;

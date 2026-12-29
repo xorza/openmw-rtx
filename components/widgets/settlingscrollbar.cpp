@@ -5,8 +5,7 @@
 
 #include <MyGUI_Button.h>
 
-namespace Gui
-{
+namespace Gui {
 void SettlingScrollBar::initialiseOverride() {
     ScrollBar::initialiseOverride();
 

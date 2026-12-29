@@ -4,18 +4,11 @@
 
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 
-class DeclarationParser : public Parser
-{
-    enum State
-    {
-        State_Begin,
-        State_Name,
-        State_End
-    };
+class DeclarationParser : public Parser {
+    enum State { State_Begin, State_Name, State_End };
 
     Locals& mLocals;
     State mState = State_Begin;

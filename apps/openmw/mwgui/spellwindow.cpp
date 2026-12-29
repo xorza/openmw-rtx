@@ -30,8 +30,7 @@
 #include "spellview.hpp"
 #include "statswindow.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 SpellWindow::SpellWindow(DragAndDrop* drag)
     : WindowPinnableBase("openmw_spell_window.layout")

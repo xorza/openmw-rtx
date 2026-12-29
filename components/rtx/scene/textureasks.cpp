@@ -4,8 +4,7 @@
 #include <cassert>
 #include <cmath>
 
-namespace Rtx
-{
+namespace Rtx {
 std::size_t footprintStep(const float footprint) {
     const float step = std::floor(footprint) - static_cast<float>(sFootprintFinest);
     if (!(step > 0.0f)) {

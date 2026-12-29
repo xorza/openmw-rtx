@@ -6,10 +6,8 @@
 #include "file.hpp"
 #include "stream.hpp"
 
-namespace Spt
-{
-namespace
-{
+namespace Spt {
+namespace {
 std::vector<SPTCompositeMapData::Quad> readQuads(SPTStream& stream) {
     std::uint32_t n = 0;
     stream.read(n);

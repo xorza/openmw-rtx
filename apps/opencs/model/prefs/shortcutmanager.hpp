@@ -9,14 +9,12 @@
 #include <QObject>
 #include <QString>
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Shortcut;
 class ShortcutEventHandler;
 
 /// Class used to track and update shortcuts/sequences
-class ShortcutManager : public QObject
-{
+class ShortcutManager : public QObject {
     Q_OBJECT
 
 public:

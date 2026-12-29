@@ -3,13 +3,11 @@
 #include <cstdint>
 #include <variant>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// How much of a run a number asks for: a count of frames, seconds of the world, or until a window is closed.
 /// **One of the three and never two**, so no reader decides which wins; made by the three named ways below, and
 /// asking for nothing where none was used.
-class BenchSpan
-{
+class BenchSpan {
 public:
     /// The count a span until closed comes to (`getFrames`). **A count and not a special case to the
     /// schedule**, so one serves eight frames and a session flown for an hour; what makes room for a run's
@@ -39,20 +37,17 @@ public:
     bool operator==(const BenchSpan&) const = default;
 
 private:
-    struct Frames
-    {
+    struct Frames {
         std::uint32_t mCount;
         bool operator==(const Frames&) const = default;
     };
 
-    struct Seconds
-    {
+    struct Seconds {
         float mSeconds;
         bool operator==(const Seconds&) const = default;
     };
 
-    struct UntilClosed
-    {
+    struct UntilClosed {
         bool operator==(const UntilClosed&) const = default;
     };
 
@@ -66,8 +61,7 @@ private:
 
 /// How long a stop runs and how much of it is thrown away first. Filled from the command line
 /// by the harness; a route's speed is the route's own (`Route::mSpeed`).
-struct BenchSpec
-{
+struct BenchSpec {
     BenchSpan mRun;
     BenchSpan mWarm;
 

@@ -11,8 +11,7 @@
 
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct AgentBounds;
 struct PreparedNavMeshData;
 struct RecastSettings;
@@ -26,8 +25,7 @@ inline constexpr std::string_view sNavMeshTileStoreFolder = "navmesh";
 /// each, so every profile shares the tiles its content shares (`docs/architecture.md`, "The navigator's
 /// tiles in the content store"). Nothing is held in memory: every ask is the store reader's, which reaches
 /// the disk, and 95 to 98 % of tiles are small enough that a store holding them would load them all.
-class NavMeshTileStore
-{
+class NavMeshTileStore {
 public:
     /// What a key and the tile it names are made by: the key's layout, the recast mesh builder, and Recast
     /// and Detour. `DetourNavigatorTileVersionTest` holds it.

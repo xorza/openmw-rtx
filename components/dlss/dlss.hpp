@@ -7,8 +7,7 @@
 /// The DLSS feature library a player supplies: what the launcher downloads, and how a folder is
 /// known to hold one. The driver itself supplies the NGX core; only the feature library is per
 /// application.
-namespace DlssLibrary
-{
+namespace DlssLibrary {
 /// The NVIDIA release the download and its checksum are pinned to. It is the release the fork
 /// was tested with, not whatever is newest; each system's download names it in its address.
 inline constexpr std::string_view sVersion = "310.9.16";
@@ -19,8 +18,7 @@ inline constexpr std::string_view sVersion = "310.9.16";
 inline constexpr std::string_view sLicenseUrl = "https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt";
 static_assert(sLicenseUrl.find(sVersion) != std::string_view::npos, "the licence of another release");
 
-struct Download
-{
+struct Download {
     std::string_view mUrl;
     std::string_view mFileName;
     std::string_view mSha256;
@@ -36,8 +34,7 @@ Download download();
 
 /// The folders DLSS's files are found in, as the host's configuration names them
 /// (`Files::ConfigurationManager`): nothing here picks a folder of its own.
-struct Folders
-{
+struct Folders {
     /// Where the launcher downloads the feature library, in the user's local data
     /// (`foldersIn`): the folder NGX is handed to search, and the one it keeps its files in.
     std::filesystem::path mRuntime;

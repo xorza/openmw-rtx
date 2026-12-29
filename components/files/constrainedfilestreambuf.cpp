@@ -11,12 +11,10 @@
 
 #include <components/misc/result.hpp>
 
-namespace Files
-{
+namespace Files {
 namespace File = Platform::File;
 
-namespace
-{
+namespace {
 /// `File::readAt`, its failure thrown: a stream's reader is a parser layers away, which hears of a read that
 /// failed as it hears of any other, by the exception the stream turns into its bad bit.
 std::size_t readOrThrow(const File::Handle file, const std::size_t offset, char* const into, const std::size_t size) {

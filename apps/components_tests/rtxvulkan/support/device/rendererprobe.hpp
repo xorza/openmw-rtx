@@ -20,8 +20,7 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class Image;
@@ -32,13 +31,11 @@ class Upscaler;
 class VulkanRenderer;
 } // namespace Rtx
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// What a test asks of `VulkanRenderer` and a game never does, through the friendship the
 /// renderer grants it, so none of it ships. None is on a frame path: each that reads submits a
 /// copy and waits for it.
-class RendererProbe
-{
+class RendererProbe {
 public:
     explicit RendererProbe(VulkanRenderer& renderer)
         : mRenderer(renderer) {}

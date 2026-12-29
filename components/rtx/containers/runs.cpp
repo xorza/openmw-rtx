@@ -3,8 +3,7 @@
 #include <algorithm>
 #include <cassert>
 
-namespace Rtx
-{
+namespace Rtx {
 Run RunAllocator::place(const Run& hole, std::uint32_t count) const {
     std::uint32_t at = hole.mOffset;
 

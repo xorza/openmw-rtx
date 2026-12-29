@@ -4,14 +4,12 @@
 
 #include "worldlack.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What one crossing's hold came to**: a change of cells holds the game until what it waits for stands
 /// (`MWRender::RtxRenderer::standWhole`), and this is how long, for what, and how much of it the game's own rule
 /// asks. A tour holds the whole drawn reach where the game holds what is near, so its figure is not the player's
 /// until the near share is read beside it.
-struct CrossingHold
-{
+struct CrossingHold {
     /// How long the game was held.
     double mMs = 0.0;
 

@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Enchantment;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief Make sure that enchantment records are correct
-class EnchantmentCheckStage : public CSMDoc::Stage
-{
+class EnchantmentCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Enchantment>& mEnchantments;
     bool mIgnoreBaseRecords;
 

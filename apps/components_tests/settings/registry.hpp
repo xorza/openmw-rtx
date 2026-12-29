@@ -7,8 +7,7 @@
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 
-namespace Settings
-{
+namespace Settings {
 /// **The registry every test of the binary reads**: the shipped defaults, as the user's values too, and the
 /// static values over them. Made by `main` before any test, and again by a test that loads a registry of its own.
 inline void standShippedSettings() {

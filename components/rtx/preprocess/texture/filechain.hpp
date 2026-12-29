@@ -3,13 +3,11 @@
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether `file` read as `encoding` has its chain made: none in a format the scene refuses (`describeImage`) or
 /// at a side no build lays (`ChainBuild::buildsAt`); a
 /// normal or data map's, whose replacers' chains use wrong filters; any file's that carries none and is more than a

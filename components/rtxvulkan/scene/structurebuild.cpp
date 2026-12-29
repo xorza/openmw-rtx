@@ -11,8 +11,7 @@
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 VkAccelerationStructureGeometryKHR describeTriangles(
     const MeshRange& mesh,
     const VkDeviceAddress positions,

@@ -12,10 +12,8 @@
 #include "packedstreams.hpp"
 #include "uvdensity.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A run of `runs` as long as `brought`.
 template <class T>
 Run put(RunAllocator& runs, std::span<const T> brought) {

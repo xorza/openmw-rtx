@@ -34,8 +34,7 @@
 #include "rest.hpp"
 #include "settings.hpp"
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace DetourNavigator;
 using namespace DetourNavigator::Tests;
@@ -65,8 +64,7 @@ void addObject(
 }
 
 /// A clock a test moves itself, read by the updater's workers as well as by the test.
-class ManualClock final : public Clock
-{
+class ManualClock final : public Clock {
 public:
     std::chrono::steady_clock::time_point now() const override { return mNow.load(); }
 
@@ -81,15 +79,13 @@ private:
 
 /// Lets the workers at the recast meshes once a wait has begun: a wait that stood drops the guard, and one
 /// that passed leaves it held.
-struct UnlockOnLoad : Loading::Listener
-{
+struct UnlockOnLoad : Loading::Listener {
     ScopedUpdateGuard mGuard;
 
     void loadingOn() override { mGuard.reset(); }
 };
 
-struct DetourNavigatorAsyncNavMeshUpdaterTest : Test
-{
+struct DetourNavigatorAsyncNavMeshUpdaterTest : Test {
     Settings mSettings = makeSettings();
     TileCachedRecastMeshManager mRecastMeshManager{ mSettings.mRecast };
     OffMeshConnectionsManager mOffMeshConnectionsManager{ mSettings.mRecast };
@@ -312,8 +308,7 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, job_of_a_locked_tile_should_run_w
 }
 
 TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, shouldSetProgressRangeToAbsentTilesCloserThanWaitDistance) {
-    struct RecordProgressRange : UnlockOnLoad
-    {
+    struct RecordProgressRange : UnlockOnLoad {
         std::size_t mProgressRange = 0;
 
         void setProgressRange(std::size_t range) override { mProgressRange = range; }
@@ -772,8 +767,7 @@ TEST(DetourNavigatorMeshTileTest, should_be_told_by_its_mesh_and_its_position) {
     EXPECT_FALSE(isSame(ofGone, ofAfter));
 }
 
-struct DetourNavigatorSpatialJobQueueTest : Test
-{
+struct DetourNavigatorSpatialJobQueueTest : Test {
     const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(1, 1, 1) };
     const std::shared_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItemPtr;
     const std::weak_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItem = mNavMeshCacheItemPtr;
@@ -811,8 +805,7 @@ TEST_F(DetourNavigatorSpatialJobQueueTest, should_store_multiple_jobs_per_tile) 
     EXPECT_EQ(queue.size(), 0);
 }
 
-struct DetourNavigatorJobQueueTest : DetourNavigatorSpatialJobQueueTest
-{
+struct DetourNavigatorJobQueueTest : DetourNavigatorSpatialJobQueueTest {
     /// The time a test asks the queue at where it states none of its own: every job's `mProcessTime`, so no
     /// job is delayed.
     const std::chrono::steady_clock::time_point mNow = mProcessTime;
@@ -905,8 +898,7 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_nearest_to_player_tile) {
 /// straight line as before. From the player at the origin (1, 0) is 1 away either way, (2, 2) 2.83 by the
 /// straight line and 4 by the sum, (3, 2) 3.61 and 5, (4, 0) 4 and 4.
 TEST_F(DetourNavigatorJobQueueTest, pop_should_return_absent_tiles_within_the_distance_before_nearer_ones) {
-    struct Case
-    {
+    struct Case {
         std::string_view mName;
         std::int32_t mDistance;
         std::vector<TilePosition> mPresent;

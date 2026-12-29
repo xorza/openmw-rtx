@@ -6,13 +6,11 @@
 
 #include <components/platform/uniquehold.hpp>
 
-namespace
-{
+namespace {
 /// What the traits below closed, in order.
 std::vector<std::int32_t> sClosed;
 
-struct Recorded
-{
+struct Recorded {
     using Handle = std::int32_t;
     static constexpr Handle sNone = -1;
 

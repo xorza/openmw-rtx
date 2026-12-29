@@ -10,12 +10,10 @@
 
 #include "texturefeed.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Where a slot stands**: the slot, and the block and offset its bytes are at, which the ledger says as the slot
 /// is reserved, so a device maps an operation to memory with no ledger of its own.
-struct SlotPlace
-{
+struct SlotPlace {
     Slot mSlot;
     BlockIndex mBlock = sNoRow;
     std::uint64_t mOffset = 0;
@@ -26,8 +24,7 @@ struct SlotPlace
 /// **An image stood in a slot**: an arrival, a raise, a lowering, a move out of a draining slab or a bake, one
 /// operation. Its levels from `mLevel` down, every one out of `mTexels` where they are given, for a raise as for
 /// an arrival; with none, a lowering or a move, copied on the device from what stands at `mFrom`.
-struct StandImage
-{
+struct StandImage {
     TextureIndex mTexture = sNoRow;
     std::uint32_t mGeneration = 0;
     SlotPlace mTo;
@@ -50,8 +47,7 @@ struct StandImage
 };
 
 /// An image's slot given back: what reads it in a frame in flight still may, until the epoch the hand-over rides.
-struct DropImage
-{
+struct DropImage {
     TextureIndex mTexture = sNoRow;
     Slot mFrom;
 
@@ -59,8 +55,7 @@ struct DropImage
 };
 
 /// A mesh's structure built into a slot, loose: what a tight size is asked of.
-struct BuildStructure
-{
+struct BuildStructure {
     MeshIndex mMesh = sNoRow;
     std::uint32_t mGeneration = 0;
     SlotPlace mLoose;
@@ -72,14 +67,12 @@ struct BuildStructure
 };
 
 /// How a structure is copied: made tight, or moved whole out of a draining slab.
-enum class StructureCopy : std::uint8_t
-{
+enum class StructureCopy : std::uint8_t {
     Compact,
     Clone,
 };
 
-struct CopyStructure
-{
+struct CopyStructure {
     MeshIndex mMesh = sNoRow;
     std::uint32_t mGeneration = 0;
     Slot mFrom;
@@ -92,8 +85,7 @@ struct CopyStructure
     friend bool operator==(const CopyStructure&, const CopyStructure&) = default;
 };
 
-struct DropStructure
-{
+struct DropStructure {
     MeshIndex mMesh = sNoRow;
     Slot mFrom;
 

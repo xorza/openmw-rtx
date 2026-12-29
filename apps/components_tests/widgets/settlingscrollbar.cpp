@@ -11,14 +11,11 @@
 #include <apps/components_tests/rtx/support/guiinstance.hpp>
 #include <components/widgets/settlingscrollbar.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 /// A bar of 51 positions, 200 units wide, in the skin the settings window's sliders use, and
 /// what it said of itself.
-struct Bar
-{
+struct Bar {
     Rtx::Testing::GuiInstance mGui;
     SettlingScrollBar* mBar = nullptr;
     std::vector<std::size_t> mMoved;

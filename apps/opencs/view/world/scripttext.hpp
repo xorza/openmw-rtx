@@ -2,8 +2,7 @@
 
 #include <QString>
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 inline void toEditorText(QString& text) {
     if (!text.contains(QLatin1Char('\r'))) {
         return;

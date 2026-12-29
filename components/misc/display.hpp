@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <string>
 
-namespace Misc
-{
+namespace Misc {
 std::string getResolutionText(std::int32_t x, std::int32_t y);
 }

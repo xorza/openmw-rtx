@@ -2,11 +2,9 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
-class DebugWindow : public WindowBase
-{
+class DebugWindow : public WindowBase {
 public:
     DebugWindow();
 

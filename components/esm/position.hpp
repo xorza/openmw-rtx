@@ -6,11 +6,9 @@
 
 #include <components/misc/concepts.hpp>
 
-namespace ESM
-{
+namespace ESM {
 // Position and rotation
-struct Position
-{
+struct Position {
     float pos[3]{};
 
     // In radians

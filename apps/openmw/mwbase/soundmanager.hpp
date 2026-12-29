@@ -12,31 +12,23 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 }
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace MWSound
-{
+namespace MWSound {
 // Each entry excepts of MaxCount should be used only in one place
-enum BlockerType
-{
+enum BlockerType {
     VideoPlayback,
 
     MaxCount
 };
 
-enum class MusicType
-{
-    Normal,
-    MWScript
-};
+enum class MusicType { Normal, MWScript };
 
 class Sound;
 class Stream;
@@ -44,8 +36,7 @@ struct SoundDecoder;
 using DecoderPtr = std::shared_ptr<SoundDecoder>;
 
 /* These must all fit together */
-enum class PlayMode
-{
+enum class PlayMode {
     Normal = 0, /* non-looping, affected by environment */
     Loop = 1 << 0, /* Sound will continually loop until explicitly stopped */
     NoEnv = 1 << 1, /* Do not apply environment effects (eg, underwater filters) */
@@ -83,14 +74,12 @@ inline std::int32_t operator|(Type a, Type b) {
 }
 } // namespace MWSound
 
-namespace MWBase
-{
+namespace MWBase {
 using Sound = MWSound::Sound;
 using SoundStream = MWSound::Stream;
 
 /// \brief Interface for sound manager (implemented in MWSound)
-class SoundManager
-{
+class SoundManager {
     ///< not implemented
 
     ///< not implemented

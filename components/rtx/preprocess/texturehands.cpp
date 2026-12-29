@@ -22,12 +22,10 @@
 
 #include "contentpreprocessor.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One thread that reads and makes texels: its own preprocessor, whose asks reach the store's files, the chain it
 /// makes, and the thread, last.
-struct TextureHands::Hand
-{
+struct TextureHands::Hand {
     Hand(ContentStore::Store* store, ChainAdmission& admission)
         : mContent(store, &admission) {}
 
@@ -39,15 +37,13 @@ struct TextureHands::Hand
     std::jthread mWorker;
 };
 
-namespace
-{
+namespace {
 /// What a hand answers a request whose texels are more than the pool's largest class holds.
 constexpr std::string_view sPastTheLargestBuffer = "its texels are more than a buffer of the pool holds";
 
 /// **Lets go of a file's texels as a hand's turn on it ends, whatever it came to**: a turn that failed left
 /// them in their manager's cache, where the system is short of memory for as long as they stood there.
-class TexelsTurn
-{
+class TexelsTurn {
 public:
     explicit TexelsTurn(const osg::Image& file)
         : mFile(file) {}
@@ -62,8 +58,7 @@ private:
 };
 
 /// What a file's own texels are handed over as, from its header alone.
-struct FilePlan
-{
+struct FilePlan {
     TextureFormat mFormat{};
     std::uint32_t mLevels = 0;
 

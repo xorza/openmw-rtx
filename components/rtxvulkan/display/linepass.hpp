@@ -7,8 +7,7 @@
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/line.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Buffer;
 class Device;
 class GpuTimer;
@@ -18,8 +17,7 @@ class ShaderCode;
 /// What one draw of the debug lines is over. A record and not an argument list, because two
 /// of the fields are an `Image` and two more a count, and either pair takes the other's value
 /// without a word.
-struct Lines
-{
+struct Lines {
     /// What to draw over, in `VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL`. Loaded rather than
     /// cleared: the frame is already in it.
     const Image& mTarget;
@@ -41,8 +39,7 @@ struct Lines
 /// `shaders/line.h` says what they are and why they are rasterized. Beside `GuiPass` in shape
 /// — the same dynamic rendering over the same target — and unlike it in every fragment
 /// asking the trace whether it stands in front of what was drawn there.
-class LinePass
-{
+class LinePass {
 public:
     /// @param target what the picture drawn over is made in, `PresentTarget::formatOf` its range.
     LinePass(const Device& device, VkFormat target);

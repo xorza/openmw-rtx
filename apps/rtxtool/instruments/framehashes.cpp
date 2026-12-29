@@ -24,10 +24,8 @@
 #include "numberof.hpp"
 #include "reportfile.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How many differing frames a report names before it stops counting them out.
 constexpr std::size_t sNamed = 6;
 
@@ -415,8 +413,7 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
     // rows as it draws them and `read` refuses a file laid out otherwise), so a frame is found by its
     // view's stretches and not by a walk over every row. A view drawn twice has two, and the first that
     // holds the frame's number answers.
-    struct Stretch
-    {
+    struct Stretch {
         std::string_view mView;
         std::size_t mFrom = 0;
         std::size_t mTo = 0;

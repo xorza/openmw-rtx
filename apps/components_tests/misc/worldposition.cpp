@@ -9,10 +9,8 @@
 
 #include <components/misc/worldposition.hpp>
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 /// **Nothing narrows a position unasked, and nothing makes one of a vector unasked**: `osg::Vec3d` goes to
 /// an `osg::Vec3f` wherever one is taken, and a position goes to neither. Two positions are not added,
 /// nor one scaled.

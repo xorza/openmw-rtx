@@ -12,10 +12,8 @@
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Shaders::StorageFormat;
 
 /// **A layout a shader declares is created as the format the specification pairs it with.** A view in any
@@ -92,8 +90,7 @@ TEST(RtxFormatsTest, anUploadedFormatIsItsFilesBlockWithTheCurveOnlyForAColour) 
 /// Each row by hand: the channels times the bytes of one channel — one for 8 bits, two for a half or a 16-bit
 /// channel, four for a float.
 TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
-    struct Row
-    {
+    struct Row {
         VkFormat mFormat;
         std::uint32_t mBytes;
         TexelDecode mDecode;

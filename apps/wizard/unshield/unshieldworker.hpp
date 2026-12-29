@@ -11,17 +11,10 @@
 
 #include "inisettings.hpp"
 
-namespace Wizard
-{
-enum Component
-{
-    Component_Morrowind,
-    Component_Tribunal,
-    Component_Bloodmoon
-};
+namespace Wizard {
+enum Component { Component_Morrowind, Component_Tribunal, Component_Bloodmoon };
 
-class UnshieldWorker : public QObject
-{
+class UnshieldWorker : public QObject {
     Q_OBJECT
 
 public:

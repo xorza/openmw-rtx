@@ -1,7 +1,6 @@
 #include "stream.hpp"
 
-namespace Bgsm
-{
+namespace Bgsm {
 void BGSMStream::read(std::string& str) {
     // Strings this long are not expected in BGSM
     str = readSizedString(1024);

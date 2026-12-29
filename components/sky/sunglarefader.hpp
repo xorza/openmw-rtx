@@ -2,13 +2,11 @@
 
 #include <osg/Vec3f>
 
-namespace Sky
-{
+namespace Sky {
 /// The full-screen wash the sun lays over the picture as the eye turns toward it, as the content
 /// sets it (`Weather_Sun_Glare_Fader_*`), read as the rasterizer's `SunGlareCallback` reads it,
 /// for the ray tracer's sky.
-struct SunGlareFader
-{
+struct SunGlareFader {
     /// `_Color` doubled and clamped to one, replicating Morrowind setting the colour on both the
     /// ambient and the emissive terms and letting the fixed function pipeline clamp it: at the shipped
     /// values only the red clamps, so the wash is orange.

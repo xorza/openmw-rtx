@@ -60,10 +60,8 @@
 #include <components/shader/automaps.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// The walk reaches what the frame's walk reaches of a model that stands still, and hands
 /// each drawable the chain and the transform the frame would have composed for it.
 TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStill) {
@@ -226,8 +224,7 @@ TEST(RtxTemplateWalkTest, everyBranchOfADayNightSwitchIsReadUnderTheModesThatSho
         return branches;
     };
 
-    struct Read
-    {
+    struct Read {
         const osg::Drawable* mDrawable = nullptr;
         NightDayModes mModes;
     };

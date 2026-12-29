@@ -3,10 +3,8 @@
 #include <components/files/collections.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace Translation
-{
-class Storage
-{
+namespace Translation {
+class Storage {
 public:
     Storage();
 

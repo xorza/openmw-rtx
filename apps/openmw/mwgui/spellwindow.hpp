@@ -6,12 +6,10 @@
 #include "spellmodel.hpp"
 #include "windowpinnablebase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 class SpellView;
 
-class SpellWindow : public WindowPinnableBase, public NoDrop
-{
+class SpellWindow : public WindowPinnableBase, public NoDrop {
 public:
     explicit SpellWindow(DragAndDrop* drag);
 

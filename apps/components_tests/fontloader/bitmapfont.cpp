@@ -14,10 +14,8 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 template <class T>
 void append(std::string& bytes, const T& value) {
     bytes.append(reinterpret_cast<const char*>(&value), sizeof(value));

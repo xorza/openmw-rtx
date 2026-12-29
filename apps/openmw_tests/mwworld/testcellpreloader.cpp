@@ -32,13 +32,10 @@
 #include <components/terrain/world.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 /// A terrain that preloads nothing, and hands out the view the preloader resets on its worker.
-class EmptyTerrain final : public Terrain::World
-{
+class EmptyTerrain final : public Terrain::World {
 public:
     /// `land` outlives the terrain, whose base owns none.
     EmptyTerrain(osg::Group* parent, Rtx::Testing::FakeLand& land)
@@ -47,8 +44,7 @@ public:
     std::unique_ptr<Terrain::View> createView() override { return std::make_unique<View>(); }
 
 private:
-    struct View final : Terrain::View
-    {
+    struct View final : Terrain::View {
         void reset() override {}
     };
 };

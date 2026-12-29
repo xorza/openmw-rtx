@@ -4,14 +4,12 @@
 
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 // \brief Skip parser for skipping a line
 //
 // This parser is mainly intended for skipping the rest of a faulty line.
 
-class SkipParser : public Parser
-{
+class SkipParser : public Parser {
     bool mReportStrayArguments;
 
     void reportStrayArgument(const TokenLoc& loc);

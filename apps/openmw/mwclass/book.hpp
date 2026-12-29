@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Book : public MWWorld::RegisteredClass<Book>
-{
+namespace MWClass {
+class Book : public MWWorld::RegisteredClass<Book> {
     friend MWWorld::RegisteredClass<Book>;
 
     Book();

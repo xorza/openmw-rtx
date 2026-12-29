@@ -17,10 +17,8 @@
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sMagic = 0x07230203;
 
 void writeModule(const std::filesystem::path& file, const std::vector<std::uint32_t>& words) {

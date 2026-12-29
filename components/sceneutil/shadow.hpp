@@ -4,29 +4,24 @@
 
 #include <components/shader/shadermanager.hpp>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 class Group;
 } // namespace osg
 
-namespace osgShadow
-{
+namespace osgShadow {
 class ShadowSettings;
 class ShadowedScene;
 } // namespace osgShadow
 
-namespace Settings
-{
+namespace Settings {
 struct ShadowsCategory;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class MWShadowTechnique;
 
-class ShadowManager
-{
+class ShadowManager {
 public:
     static Shader::ShaderManager::DefineMap getShadowsDisabledDefines();
 

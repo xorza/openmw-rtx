@@ -22,8 +22,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Ingredient::Ingredient()
     : MWWorld::RegisteredClass<Ingredient>(ESM::Ingredient::sRecordId) {}
 

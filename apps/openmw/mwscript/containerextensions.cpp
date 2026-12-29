@@ -31,8 +31,7 @@
 
 #include "ref.hpp"
 
-namespace
-{
+namespace {
 void addToStore(const MWWorld::Ptr& itemPtr, std::int32_t count, MWWorld::ContainerStore& store, bool resolve = true) {
     if (itemPtr.getClass().getScript(itemPtr).empty()) {
         store.add(itemPtr, count, true, resolve);
@@ -73,15 +72,11 @@ void addRandomToStore(
 }
 } // namespace
 
-namespace MWScript
-{
-namespace Container
-{
-namespace
-{
+namespace MWScript {
+namespace Container {
+namespace {
 template <class R>
-class OpAddItem : public Interpreter::Opcode0
-{
+class OpAddItem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -175,8 +170,7 @@ public:
 };
 
 template <class R>
-class OpGetItemCount : public Interpreter::Opcode0
-{
+class OpGetItemCount : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false);
@@ -200,8 +194,7 @@ public:
 };
 
 template <class R>
-class OpRemoveItem : public Interpreter::Opcode0
-{
+class OpRemoveItem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -286,8 +279,7 @@ public:
 };
 
 template <class R>
-class OpEquip : public Interpreter::Opcode0
-{
+class OpEquip : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -327,8 +319,7 @@ public:
 };
 
 template <class R>
-class OpGetArmorType : public Interpreter::Opcode0
-{
+class OpGetArmorType : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -397,8 +388,7 @@ public:
 };
 
 template <class R>
-class OpHasItemEquipped : public Interpreter::Opcode0
-{
+class OpHasItemEquipped : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -419,8 +409,7 @@ public:
 };
 
 template <class R>
-class OpHasSoulGem : public Interpreter::Opcode0
-{
+class OpHasSoulGem : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -441,8 +430,7 @@ public:
 };
 
 template <class R>
-class OpGetWeaponType : public Interpreter::Opcode0
-{
+class OpGetWeaponType : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);

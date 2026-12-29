@@ -12,17 +12,14 @@ class QMutex;
 class QObject;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class ColorEditor;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class ColourSetting final : public TypedSetting<std::string>
-{
+class ColourSetting final : public TypedSetting<std::string> {
     Q_OBJECT
 
     std::string mTooltip;

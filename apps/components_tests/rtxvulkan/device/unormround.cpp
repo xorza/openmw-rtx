@@ -31,10 +31,8 @@
 #include <components/rtxvulkan/shaders/shared/unormmean.h>
 #include <components/rtxvulkan/shaders/shared/unormround.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The word a shader rounds to the nearest step with, `UNORM16_NEAREST`.
 constexpr std::uint32_t sNearest = 0x7fffffu;
 
@@ -59,8 +57,7 @@ std::uint32_t shareOf(float value) {
 
 /// One lane's moments after a run of bits, by `updatedShadowMoments`' rule worked in doubles
 /// with the count capped at `cap`, and the variance the last frame made.
-struct Moments
-{
+struct Moments {
     double mMean = 0.0;
     double mDeviations = 0.0;
     double mCount = 0.0;
@@ -89,16 +86,14 @@ Moments momentsAfter(
 }
 
 /// What the rounding probe made of each float and word.
-struct Rounded
-{
+struct Rounded {
     std::vector<std::uint32_t> mRounded;
     std::vector<float> mMeans;
     std::vector<float> mVariances;
     std::vector<float> mNearest;
 };
 
-struct RtxShadowWordTest : Testing::DeviceTest
-{
+struct RtxShadowWordTest : Testing::DeviceTest {
     Rounded round(const std::vector<float>& values, const std::vector<std::uint32_t>& words) {
         const Device& device = getDevice();
         const auto count = static_cast<std::uint32_t>(values.size());

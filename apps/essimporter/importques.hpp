@@ -3,19 +3,16 @@
 #include <string>
 #include <vector>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// State for a quest
 /// Presumably this record only exists when Tribunal is installed,
 /// since pre-Tribunal there weren't any quest names in the data files.
-struct QUES
-{
+struct QUES {
     std::string mName; // NAME, should be assigned from outside as usual
     std::vector<std::string> mInfo; // list of journal entries for the quest
 

@@ -2,13 +2,11 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Class;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initClassRecordBindings(const Context& context);

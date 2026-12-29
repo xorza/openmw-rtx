@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Potion : public MWWorld::RegisteredClass<Potion>
-{
+namespace MWClass {
+class Potion : public MWWorld::RegisteredClass<Potion> {
     friend MWWorld::RegisteredClass<Potion>;
 
     Potion();

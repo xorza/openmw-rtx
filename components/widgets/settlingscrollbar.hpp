@@ -5,14 +5,12 @@
 
 #include <MyGUI_ScrollBar.h>
 
-namespace Gui
-{
+namespace Gui {
 /// A scroll bar that also says where the player left it: on the release of a drag of its thumb,
 /// of a click on a button or on the track, and on each step of the wheel. For a setting whose
 /// change moves the window the bar stands in — the interface's scale — which applied at every
 /// position of a drag would move the bar under the pointer and feed the drag its own movement.
-class SettlingScrollBar final : public MyGUI::ScrollBar
-{
+class SettlingScrollBar final : public MyGUI::ScrollBar {
     MYGUI_RTTI_DERIVED(SettlingScrollBar)
 
 public:

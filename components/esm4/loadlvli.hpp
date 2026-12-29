@@ -38,13 +38,11 @@
 
 #include "inventory.hpp" // LVLO
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct LevelledItem
-{
+struct LevelledItem {
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 

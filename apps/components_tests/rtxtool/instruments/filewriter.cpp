@@ -10,10 +10,8 @@
 #include <apps/rtxtool/instruments/filewriter.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 std::string textOf(const std::filesystem::path& path) {
     std::ostringstream read;
     read << std::ifstream(path, std::ios::binary).rdbuf();

@@ -4,27 +4,19 @@
 #include <list>
 #include <string>
 
-namespace MWState
-{
+namespace MWState {
 struct Slot;
 class Character;
 } // namespace MWState
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for game state manager (implemented in MWState)
-class StateManager
-{
+class StateManager {
 public:
     StateManager(const StateManager&) = delete;
     StateManager& operator=(const StateManager&) = delete;
 
-    enum State
-    {
-        State_NoGame,
-        State_Ended,
-        State_Running
-    };
+    enum State { State_NoGame, State_Ended, State_Running };
 
     using CharacterIterator = std::list<MWState::Character>::const_iterator;
 

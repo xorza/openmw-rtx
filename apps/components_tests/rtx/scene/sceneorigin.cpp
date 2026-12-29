@@ -11,10 +11,8 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The corner nearest a place is within half a tile of it along both axes, 4,096 units, and a place
 /// midway takes the corner after it.** 4,095.5 is 0.49994 of a tile, the world's own corner; 4,096 is
 /// half, the corner a tile out; -4,096 is half the other way and the world's own again, and -4,096.5 the

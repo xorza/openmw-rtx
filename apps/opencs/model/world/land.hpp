@@ -5,18 +5,15 @@
 
 #include <components/esm3/loadland.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 /// \brief Wrapper for Land record. Encodes X and Y cell index in the ID.
 ///
 /// \todo Add worldspace support to the Land record.
-struct Land : public ESM::Land
-{
+struct Land : public ESM::Land {
     /// Loads the metadata and ID
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)

@@ -10,8 +10,7 @@
 
 #include "npcstats.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 Pickpocket::Pickpocket(const MWWorld::Ptr& thief, const MWWorld::Ptr& victim)
     : mThief(thief)

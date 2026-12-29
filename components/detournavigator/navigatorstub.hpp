@@ -8,15 +8,12 @@
 #include "stats.hpp"
 #include "updateguard.hpp"
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace DetourNavigator
-{
-class NavigatorStub final : public Navigator
-{
+namespace DetourNavigator {
+class NavigatorStub final : public Navigator {
 public:
     NavigatorStub() = default;
 

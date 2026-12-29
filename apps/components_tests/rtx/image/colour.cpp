@@ -16,10 +16,8 @@
 #include <components/rtx/shaders/look.h>
 #include <components/sceneutil/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The byte overload is the float curve at that byte, and not an approximation of it: every one of the
 /// 256, bit for bit. A decoder only ever gives the curve `k / 255`, which is what makes a table over `k`
 /// the same answer rather than a faster one, so a `NEAR` here would let the pictures differ by a rounding.
@@ -128,8 +126,7 @@ TEST(RtxSrgbTest, anEncodedByteIsTheCurvesByte) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// The packing is `0xAABBGGRR`: red in the low byte.
 ///
 /// Reading it the other way round turns every candle in the game blue, which is the kind of

@@ -8,8 +8,7 @@
 
 #include <components/rtx/containers/slotledger.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class PlanCounts;
 class ResidencyDevice;
 
@@ -17,15 +16,13 @@ class ResidencyDevice;
 /// (`docs/architecture.md`, "Content's memory"). A block the device refuses is the device stating its room: the
 /// plan is held to what the arena held then, and the device is asked again after a wait that doubles, one block a
 /// wait, where a refused block was asked again at every close beside a plan that lowered nothing.
-class ArenaBlocks
-{
+class ArenaBlocks {
 public:
     /// The longest a refusal waits before the device is asked again, in frames closed.
     static constexpr std::uint32_t sAskAgainMost = 256;
 
     /// What a frame's close is of.
-    struct Closing
-    {
+    struct Closing {
         ResidencyDevice& mDevice;
         SlotLedger& mLedger;
         const PlanCounts& mCounts;
@@ -43,8 +40,7 @@ public:
     /// What an operation that found no room is to the arena's memory: one that takes more, an arrival, a raise
     /// or a build, or one that gives some back once it ran, a lowering or a structure's tight copy. In the order
     /// one outweighs the other where both want the transit chunk.
-    enum class RoomUse : std::uint8_t
-    {
+    enum class RoomUse : std::uint8_t {
         Takes,
         Gives,
     };
@@ -71,8 +67,7 @@ public:
 private:
     /// A refusal that stands: what the arena held, how long this wait is and what is left of it, and whether the
     /// one block asked after it is yet to be answered.
-    struct Refusal
-    {
+    struct Refusal {
         std::uint64_t mHeldBytes = 0;
         std::uint32_t mPeriod = 1;
         std::uint32_t mFramesLeft = 1;

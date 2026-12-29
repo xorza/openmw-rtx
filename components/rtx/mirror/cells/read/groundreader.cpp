@@ -20,10 +20,8 @@
 #include <components/rtx/scene/uvdensity.hpp>
 #include <components/rtx/shaders/tangent.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The weights of one blend map, as floats in row order, appended to `weights`.
 /// `ESMTerrain` builds these as one byte per texel in `GL_ALPHA`, which is read along the
 /// row; any other format is a mod's or a test's and asks `getColor` per texel, which is

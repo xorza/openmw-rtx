@@ -6,11 +6,9 @@
 #include <cstdint>
 #include <iterator>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 template <typename T>
-struct Ref
-{
+struct Ref {
     T& mRef;
 
     constexpr explicit Ref(T& ref) noexcept
@@ -20,8 +18,7 @@ struct Ref
 };
 
 template <typename T, std::size_t size>
-struct ArrayRef
-{
+struct ArrayRef {
     T (&mRef)[size];
 
     constexpr explicit ArrayRef(T (&ref)[size]) noexcept
@@ -33,8 +30,7 @@ struct ArrayRef
 };
 
 template <typename T>
-struct Span
-{
+struct Span {
     T* mBegin;
     T* mEnd;
 

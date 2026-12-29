@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void QuestState::load(ESMReader& esm) {
     mTopic = esm.getHNRefId("YETO");

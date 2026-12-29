@@ -44,8 +44,7 @@
 #include "filter.hpp"
 #include "keywordsearch.hpp"
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 DialogueManager::DialogueManager(const Compiler::Extensions& extensions, Translation::Storage& translationDataStorage)
     : mTranslationDataStorage(translationDataStorage)
     , mCompilerContext(MWScript::CompilerContext::Type_Dialogue)

@@ -2,10 +2,8 @@
 
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A buffer that grows with its batch doubles within its room.** Holding 10 bytes, a batch needing 8 makes
 /// nothing; one needing 12 makes 20, twice what was held; with a room of 15, 15; one needing 40, past twice and
 /// past the room, makes 40. From nothing, a batch makes what it needs, 12.

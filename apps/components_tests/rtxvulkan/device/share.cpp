@@ -14,10 +14,8 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/share.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxShareTest = Testing::DeviceTest;
 
 /// A share's term is its value in twenty fractional bits, and a value past what a term can name is clamped to

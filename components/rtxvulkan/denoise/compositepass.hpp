@@ -9,8 +9,7 @@
 
 #include "denoised.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 class GpuTimer;
@@ -22,8 +21,7 @@ class GpuTimer;
 ///
 /// Run on every frame the cascade does not compose (`atrouscompose.comp`): the trace's stages
 /// hold no pixel's whole light in one place.
-class CompositePass
-{
+class CompositePass {
 public:
     /// @param masks whether the composite writes the masks the upscaler reads.
     CompositePass(const Device& device, UpscaleMasks masks);

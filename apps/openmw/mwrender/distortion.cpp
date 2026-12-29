@@ -6,8 +6,7 @@
 
 #include "postprocessor.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 void DistortionCallback::drawImplementation(
     osgUtil::RenderBin* bin,
     osg::RenderInfo& renderInfo,

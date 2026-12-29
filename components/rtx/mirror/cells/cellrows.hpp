@@ -10,8 +10,7 @@
 
 #include <osg/Vec2i>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The cells a placer holds: rows that never move, found by cell and walked in the cells' order**, the same
 /// walk on every machine. A row is a dozen vectors, and held by value in a sorted set every cell adopted or let
 /// go moved each row past it: at a reach of thirty cells a crossing's row of sixty-one let go was ninety thousand
@@ -20,11 +19,9 @@ namespace Rtx
 ///
 /// @tparam Held a row: its `mCell`, and a `reuse()` that empties it and keeps its room.
 template <class Held>
-class CellRows
-{
+class CellRows {
     template <class Row>
-    class Walk
-    {
+    class Walk {
     public:
         using iterator_category = std::forward_iterator_tag;
         using value_type = Row;

@@ -2,18 +2,15 @@
 
 #include <osgUtil/RenderBin>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class OpaqueColorBinCallback;
 class Water;
 
-class WaterAwareTransparentBin : public osgUtil::RenderBin
-{
+class WaterAwareTransparentBin : public osgUtil::RenderBin {
 public:
     WaterAwareTransparentBin(OpaqueColorBinCallback* opaqueColorResolve, const Water* water);
     WaterAwareTransparentBin(const WaterAwareTransparentBin& rhs, const osg::CopyOp& copyop);

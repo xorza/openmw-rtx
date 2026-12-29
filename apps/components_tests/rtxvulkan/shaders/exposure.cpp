@@ -6,10 +6,8 @@
 
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The two halves of the bin mapping are inverses of each other, and a luminance lands in the bin that stands
 /// for it.
 ///

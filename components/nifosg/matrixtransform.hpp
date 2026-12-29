@@ -4,11 +4,9 @@
 
 #include <components/nif/niftypes.hpp>
 
-namespace NifOsg
-{
+namespace NifOsg {
 
-class MatrixTransform : public osg::MatrixTransform
-{
+class MatrixTransform : public osg::MatrixTransform {
 public:
     MatrixTransform() = default;
     explicit MatrixTransform(const Nif::NiTransform& transform);

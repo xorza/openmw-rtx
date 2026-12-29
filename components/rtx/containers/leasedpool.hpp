@@ -12,8 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A few of `T`, made as first asked for and lent one a caller**: a caller past them waits for one to come back.
 /// What several threads derive with at once where each needs a worker of its own, a preprocessor or a reader,
 /// and the threads are not this pool's to count.
@@ -23,12 +22,10 @@ namespace Rtx
 /// holds every caller waited for ever. What a lease held as an exception unwound is destroyed and not lent
 /// again: the work that threw left it half way.
 template <class T>
-class LeasedPool
-{
+class LeasedPool {
 public:
     /// One of the pool's, the holder's alone until this goes.
-    class Lease
-    {
+    class Lease {
     public:
         Lease(Lease&& other) noexcept
             : mPool(std::exchange(other.mPool, nullptr))

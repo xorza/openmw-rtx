@@ -33,16 +33,14 @@
 
 #include "cachestats.hpp"
 
-namespace osg
-{
+namespace osg {
 class Object;
 class State;
 class NodeVisitor;
 class Stats;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 // How the cache asks "is anything outside the cache still holding this?".
 //
 // Free overloads rather than a member, so the cache never has to name a base
@@ -76,15 +74,13 @@ template <class T>
 concept HoldsOsgObject = std::is_convertible_v<decltype(std::declval<T>().get()), osg::Object*>;
 
 template <class ValueType>
-struct GenericObjectCacheItem
-{
+struct GenericObjectCacheItem {
     ValueType mValue;
     double mLastUsage;
 };
 
 template <typename KeyType, typename ValueType>
-class GenericObjectCache
-{
+class GenericObjectCache {
 public:
     /*
      * @brief Updates usage timestamps and removes expired items

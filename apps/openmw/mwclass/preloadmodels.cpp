@@ -10,8 +10,7 @@
 #include <components/esm3/loadlevlist.hpp>
 #include <components/esm3/loadnpc.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 void appendPartModels(
     const MWWorld::ESMStore& store,
     const std::vector<ESM::PartReference>& parts,

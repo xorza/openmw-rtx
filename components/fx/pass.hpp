@@ -12,30 +12,18 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace Fx
-{
+namespace Fx {
 class Technique;
 
-class Pass
-{
+class Pass {
 public:
-    enum class Order
-    {
-        Forward,
-        Post
-    };
+    enum class Order { Forward, Post };
 
-    enum class Type
-    {
-        None,
-        Pixel,
-        Compute
-    };
+    enum class Type { None, Pixel, Compute };
 
     friend class Technique;
 

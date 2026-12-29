@@ -26,23 +26,16 @@
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<MWBase::LuaManager::ActorControls> : std::false_type
-{
-};
+struct is_automagical<MWBase::LuaManager::ActorControls> : std::false_type {};
 
 template <>
-struct is_automagical<MWLua::SelfObject> : std::false_type
-{
-};
+struct is_automagical<MWLua::SelfObject> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 using ActorControls = MWBase::LuaManager::ActorControls;
 
 /// A control's property: the field `member` read, and written with the controls marked changed.

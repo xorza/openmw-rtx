@@ -7,22 +7,18 @@ class QMenu;
 class QObject;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Shortcut;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 
-class OrbitCameraMode : public CSVWidget::ModeButton
-{
+class OrbitCameraMode : public CSVWidget::ModeButton {
     Q_OBJECT
 
 public:

@@ -5,14 +5,12 @@
 #include <osg/UserDataContainer>
 #include <osg/ref_ptr>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 /// Holds a reference to the object a shallow copy was made from, so the template outlives everything copied from
 /// it and a cache holding the template still sees it as in use. The wrapper is what makes that reference nameable:
 /// serialize.cpp ignores "SceneUtil::TemplateRef" so scene dumps skip the template, which a bare osg::Object
 /// parked in a user data container could not be singled out for. Nothing ever reads the reference back out.
-class TemplateRef : public osg::Object
-{
+class TemplateRef : public osg::Object {
 public:
     TemplateRef() = default;
 

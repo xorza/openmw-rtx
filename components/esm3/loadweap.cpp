@@ -13,8 +13,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 const WeaponType::TypeId WeaponType::PickProbe("PickProbe");
 const WeaponType::TypeId WeaponType::HandToHand("HandToHand");
 const WeaponType::TypeId WeaponType::Spell("Spell");
@@ -41,10 +40,8 @@ void WeaponType::save(ESMWriter& esm, bool isDeleted) const {
     throw std::runtime_error("Weapon type saving not yet implemented");
 }
 
-namespace
-{
-struct EsmWPDTstruct
-{
+namespace {
+struct EsmWPDTstruct {
     float mWeight;
     std::int32_t mValue;
     std::int16_t mType;

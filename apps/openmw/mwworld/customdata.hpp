@@ -2,8 +2,7 @@
 
 #include <memory>
 
-namespace MWClass
-{
+namespace MWClass {
 class CreatureCustomData;
 class ESM4NpcCustomData;
 class NpcCustomData;
@@ -12,11 +11,9 @@ class DoorCustomData;
 class CreatureLevListCustomData;
 } // namespace MWClass
 
-namespace MWWorld
-{
+namespace MWWorld {
 /// \brief Base class for the MW-class-specific part of RefData
-class CustomData
-{
+class CustomData {
 public:
     virtual ~CustomData() = default;
 
@@ -44,8 +41,7 @@ public:
 };
 
 template <class T>
-struct TypedCustomData : CustomData
-{
+struct TypedCustomData : CustomData {
     std::unique_ptr<CustomData> clone() const final { return std::make_unique<T>(*static_cast<const T*>(this)); }
 
 private:

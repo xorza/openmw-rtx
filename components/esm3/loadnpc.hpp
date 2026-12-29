@@ -16,8 +16,7 @@
 #include "spelllist.hpp"
 #include "transport.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -26,16 +25,14 @@ class ESMWriter;
  * NPC definition
  */
 
-struct NPC
-{
+struct NPC {
     constexpr static RecNameInts sRecordId = REC_NPC_;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "NPC"; }
 
     // Services
-    enum Services
-    {
+    enum Services {
         // This merchant buys:
         Weapon = 0x00001,
         Armor = 0x00002,
@@ -62,23 +59,11 @@ struct NPC
         Repair = 0x20000
     };
 
-    enum Flags
-    {
-        Female = 0x01,
-        Essential = 0x02,
-        Respawn = 0x04,
-        Base = 0x08,
-        Autocalc = 0x10
-    };
+    enum Flags { Female = 0x01, Essential = 0x02, Respawn = 0x04, Base = 0x08, Autocalc = 0x10 };
 
-    enum NpcType
-    {
-        NPC_WITH_AUTOCALCULATED_STATS = 12,
-        NPC_DEFAULT = 52
-    };
+    enum NpcType { NPC_WITH_AUTOCALCULATED_STATS = 12, NPC_DEFAULT = 52 };
 
-    struct NPDTstruct52
-    {
+    struct NPDTstruct52 {
         std::map<ESM::RefId, std::uint8_t> mAttributes;
         // mSkill can grow up to 200, it must be unsigned
         std::map<ESM::RefId, std::uint8_t> mSkills;

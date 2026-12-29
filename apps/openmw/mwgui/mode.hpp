@@ -1,9 +1,7 @@
 #pragma once
 
-namespace MWGui
-{
-enum GuiMode
-{
+namespace MWGui {
+enum GuiMode {
     GM_None,
     GM_Inventory, // Inventory mode
     GM_Container,
@@ -48,8 +46,7 @@ enum GuiMode
 };
 
 // Windows shown in inventory mode
-enum GuiWindow
-{
+enum GuiWindow {
     GW_None = 0,
 
     GW_Map = 0x01,

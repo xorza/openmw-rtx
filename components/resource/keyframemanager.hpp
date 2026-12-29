@@ -11,16 +11,13 @@
 
 #include "resourcemanager.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class StatelessUtf8Encoder;
 }
 
-namespace Resource
-{
+namespace Resource {
 /// @brief extract animations from OSG formats to OpenMW's animation system
-class RetrieveAnimationsVisitor : public osg::NodeVisitor
-{
+class RetrieveAnimationsVisitor : public osg::NodeVisitor {
 public:
     explicit RetrieveAnimationsVisitor(
         SceneUtil::KeyframeHolder& target,
@@ -44,15 +41,13 @@ private:
 };
 } // namespace Resource
 
-namespace Resource
-{
+namespace Resource {
 
 class SceneManager;
 
 /// @brief Managing of keyframe resources
 /// @note May be used from any thread.
-class KeyframeManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::KeyframeHolder>>
-{
+class KeyframeManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::KeyframeHolder>> {
 public:
     explicit KeyframeManager(
         const VFS::Manager* vfs,

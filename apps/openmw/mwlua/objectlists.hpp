@@ -4,12 +4,10 @@
 
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
 // ObjectLists is used to track lists of game objects like nearby.items, nearby.actors, etc.
-class ObjectLists
-{
+class ObjectLists {
 public:
     void update(); // Should be called every frame.
     void clear(); // Should be called every time before starting or loading a new game.
@@ -32,8 +30,7 @@ public:
     void setPlayer(const MWWorld::Ptr& player) { *mPlayers = { getId(player) }; }
 
 private:
-    struct ObjectGroup
-    {
+    struct ObjectGroup {
         void updateList();
         void clear();
 

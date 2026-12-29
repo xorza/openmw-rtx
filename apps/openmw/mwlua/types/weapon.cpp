@@ -10,16 +10,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Weapon> : std::false_type
-{
-};
+struct is_automagical<ESM::Weapon> : std::false_type {};
 } // namespace sol
 
-namespace
-{
+namespace {
 // Populates a weapon struct from a Lua table.
 ESM::Weapon tableToWeapon(const sol::table& rec) {
     ESM::Weapon weapon;
@@ -110,8 +106,7 @@ ESM::Weapon tableToWeapon(const sol::table& rec) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 void addWeaponBindings(sol::table weapon, const Context& context) {
     sol::state_view lua = context.sol();
     const auto typeIndex = [](ESM::RefId id) { return ESM::Weapon::refIdToIndex(id); };

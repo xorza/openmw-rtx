@@ -4,10 +4,8 @@
 
 #include <components/rtxvulkan/shaders/shared/glare.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The backend's own literals that a transcendental derives, held as
 /// `RtxSharedConstantTest.eachLiteralIsItsDerivationCorrectlyRounded` holds the core's.
 TEST(RtxSharedConstantTest, eachBackendLiteralIsItsDerivationCorrectlyRounded) {

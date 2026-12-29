@@ -11,37 +11,32 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class CommandPool;
 
 /// Where a batch put an upload's bytes: the buffer holding them, and how far into it they
 /// start. See `Batch::stage`.
-struct StagingRun
-{
+struct StagingRun {
     VkBuffer mBuffer = VK_NULL_HANDLE;
     VkDeviceSize mOffset = 0;
 };
 
 /// What staged bytes are copied into: one of the device's buffers, or one of its images.
-enum class StagedFor : std::uint8_t
-{
+enum class StagedFor : std::uint8_t {
     Buffer,
     Image,
 };
 
 /// Room a batch lent out of its staging: where it is, and the bytes to write there. See
 /// `Batch::reserve`.
-struct StagingLend
-{
+struct StagingLend {
     StagingRun mRun;
     std::span<std::byte> mBytes;
 };
 
 /// One run of a write that lands in pieces: where its bytes start in what they are written from,
 /// where they go in the buffer written, and how many. See `Batch::stageRuns`.
-struct CopyRun
-{
+struct CopyRun {
     VkDeviceSize mFrom = 0;
     VkDeviceSize mTo = 0;
     VkDeviceSize mSize = 0;
@@ -51,8 +46,7 @@ struct CopyRun
 
 /// What one batch holds until it ends: what callers handed over with `Batch::keep`, and the
 /// staging blocks it took. The pool's, and lent to each batch in turn (`CommandPool`).
-struct BatchHold
-{
+struct BatchHold {
     std::vector<Buffer> mBuffers;
     std::vector<Image> mImages;
     std::vector<std::size_t> mBlocks;
@@ -68,8 +62,7 @@ struct BatchHold
 /// when it ends — `keep` says what else it holds until then. What is recorded is readable by what
 /// is recorded after it (`uploadBuffer` ends in a barrier, a `Texture` leaves its image in
 /// `SHADER_READ_ONLY_OPTIMAL`) and nothing else here orders anything.
-class Batch
-{
+class Batch {
 public:
     explicit Batch(CommandPool& pool);
 

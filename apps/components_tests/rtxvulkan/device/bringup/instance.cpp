@@ -19,10 +19,8 @@
 #include <components/rtxvulkan/device/bringup/loaderlayers.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A profile's labels and a capture's object names are most wanted on a run that carries no layers, so the
 /// extension both come by is enabled apart from them, in every build. Needs its own instance: the shared
 /// harness always asks for validation.
@@ -53,8 +51,7 @@ TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers) {
 /// nothing. The shader checks go off where a caller leaves them to another run and nowhere else, at every
 /// level: under the core checks alone they are all that is asked.
 TEST(RtxInstanceTest, aLevelAsksItsOneCheckAndTheShaderChecksGoOnlyWhereACallerLeavesThemOut) {
-    struct Row
-    {
+    struct Row {
         ValidationLevel mLevel;
         std::optional<VkValidationFeatureEnableEXT> mEnabled;
         std::string_view mSetting;

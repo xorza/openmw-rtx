@@ -23,13 +23,11 @@
 #include "lightcontroller.hpp"
 #include "nodecallback.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 template <class T>
 using DoubleBuffer = std::array<T, 2>;
 
-class Light
-{
+class Light {
 public:
     const osg::Vec4f& getSpecular() const { return mSpecular; }
 
@@ -69,8 +67,7 @@ private:
     float mQuadraticAttenuation = 0.f;
 };
 
-class PPLightBuffer
-{
+class PPLightBuffer {
 public:
     inline static constexpr auto sMaxPPLights = 40;
     inline static constexpr auto sMaxPPLightsArraySize = sMaxPPLights * 3;
@@ -143,8 +140,7 @@ private:
 ///     See the documentation of LightListCallback for more information.
 /// @note The position of the contained Light is automatically updated based on the LightSource's world
 /// position.
-class LightSource : public osg::Node
-{
+class LightSource : public osg::Node {
     // double buffered, since one of them may be in use by the draw thread at any given time
     DoubleBuffer<Light> mLight;
 
@@ -218,8 +214,7 @@ public:
     std::size_t getLastAppliedFrame() const { return mLastAppliedFrame; }
 };
 
-struct LightSettings
-{
+struct LightSettings {
     bool mClusteredLighting = false;
     std::int32_t mMaxLights = 8;
     float mMaximumLightDistance = Constants::CellSizeInUnits;
@@ -233,17 +228,14 @@ class LightManagerCullCallback;
 
 /// @brief Decorator node implementing the rendering of any number of LightSources that can be anywhere in the
 /// subgraph.
-class LightManager : public osg::Group
-{
+class LightManager : public osg::Group {
 public:
-    struct LightSourceTransform
-    {
+    struct LightSourceTransform {
         LightSource* mLightSource{};
         osg::Matrixf mWorldMatrix;
     };
 
-    struct LightSourceViewBound
-    {
+    struct LightSourceViewBound {
         LightSource* mLightSource{};
         osg::BoundingSphere mViewBound;
         bool mCulled = false;
@@ -355,8 +347,7 @@ private:
 };
 
 class LightManagerCullCallback
-    : public SceneUtil::NodeCallback<LightManagerCullCallback, LightManager*, osgUtil::CullVisitor*>
-{
+    : public SceneUtil::NodeCallback<LightManagerCullCallback, LightManager*, osgUtil::CullVisitor*> {
 public:
     explicit LightManagerCullCallback(const LightSettings& settings = LightSettings{});
 
@@ -364,8 +355,7 @@ public:
 
     void reset() { mCache.clear(); }
 
-    struct ViewData
-    {
+    struct ViewData {
         DoubleBuffer<osg::Matrixd> mProjection;
         DoubleBuffer<osg::ref_ptr<osg::BufferTemplate<std::vector<PointLight>>>> mGPULights;
         DoubleBuffer<osg::ref_ptr<osg::StateSet>> mStateSet;
@@ -401,8 +391,7 @@ public:
 /// starting point is to attach a LightListCallback to each game object's base node.
 /// @note Not thread safe for CullThreadPerCamera threading mode.
 /// @note Due to lack of OSG support, the callback does not work on Drawables.
-class LightListCallback : public SceneUtil::NodeCallback<LightListCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+class LightListCallback : public SceneUtil::NodeCallback<LightListCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     LightListCallback()
         : mLightManager(nullptr)

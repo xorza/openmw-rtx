@@ -2,18 +2,15 @@
 
 #include <components/settings/settingvalue.hpp>
 
-namespace MWGui
-{
-struct WindowRectSettingValues
-{
+namespace MWGui {
+struct WindowRectSettingValues {
     Settings::SettingValue<float>& mX;
     Settings::SettingValue<float>& mY;
     Settings::SettingValue<float>& mW;
     Settings::SettingValue<float>& mH;
 };
 
-struct WindowSettingValues
-{
+struct WindowSettingValues {
     WindowRectSettingValues mRegular;
     WindowRectSettingValues mMaximized;
     Settings::SettingValue<bool>& mIsMaximized;

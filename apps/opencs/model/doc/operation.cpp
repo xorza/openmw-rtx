@@ -12,10 +12,8 @@
 #include "messages.hpp"
 #include "stage.hpp"
 
-namespace CSMDoc
-{
-namespace
-{
+namespace CSMDoc {
+namespace {
 std::string_view operationToString(State value) {
     switch (value) {
         case State_Saving:

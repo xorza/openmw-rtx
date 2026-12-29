@@ -16,10 +16,8 @@
 #include <components/esm4/loadrefr.hpp>
 #include <components/esm4/loadstat.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 using namespace testing;
 
 TEST(MWWorldPtrTest, toStringShouldReturnHumanReadableTextRepresentationOfPtrWithNullRef) {

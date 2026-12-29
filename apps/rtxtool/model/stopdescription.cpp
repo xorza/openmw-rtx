@@ -19,10 +19,8 @@
 
 #include "hourdescription.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// A view id derived from a cell's name, for a window that was opened without one.
 ///
 /// Something to paste rather than something to keep: the ids in the file are chosen to say

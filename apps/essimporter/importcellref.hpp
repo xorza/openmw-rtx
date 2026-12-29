@@ -6,16 +6,13 @@
 
 #include "importacdt.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct CellRef : public ESM::CellRef
-{
+struct CellRef : public ESM::CellRef {
     std::string mIndexedRefId;
 
     std::string mScript;

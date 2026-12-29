@@ -15,31 +15,26 @@
 #include "ptr.hpp"
 #include "ptrregistry.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 class ReadersCache;
 struct Cell;
 } // namespace ESM
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Cell;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 
 /// \brief Cell container
-class WorldModel
-{
+class WorldModel {
 public:
     explicit WorldModel(ESMStore& store, ESM::ReadersCache& reader);
 

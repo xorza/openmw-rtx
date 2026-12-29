@@ -7,10 +7,8 @@
 #include <apps/rtxtool/model/measurewindow.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 WindowFrame standing(std::uint32_t cellsToStand, double frameMs = 10.0) {
     WindowFrame frame;
     frame.mLack.mCellsToStand = cellsToStand;

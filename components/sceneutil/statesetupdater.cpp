@@ -9,8 +9,7 @@
 
 #include <components/stereo/stereomanager.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 void StateSetUpdater::operator()(osg::Node* node, osg::NodeVisitor* nv) {
     bool isCullVisitor = nv->getVisitorType() == osg::NodeVisitor::CULL_VISITOR;

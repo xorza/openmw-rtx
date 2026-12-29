@@ -17,8 +17,7 @@
 
 #include "servicesoffered.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
 template <class T>
 void addActorServicesBindings(sol::usertype<T>& record, const Context& context) {

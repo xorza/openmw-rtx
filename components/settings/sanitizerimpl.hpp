@@ -11,8 +11,7 @@
 
 #include "sanitizer.hpp"
 
-namespace Settings
-{
+namespace Settings {
 std::unique_ptr<Sanitizer<float>> makeMaxSanitizerFloat(float max);
 
 std::unique_ptr<Sanitizer<std::int32_t>> makeMaxSanitizerInt(std::int32_t max);

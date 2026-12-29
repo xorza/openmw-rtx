@@ -16,8 +16,7 @@
 #include "animation.hpp"
 #include "rotatecontroller.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 float WeaponAnimationTime::getValue(osg::NodeVisitor*) {
     if (mWeaponGroup.empty()) {

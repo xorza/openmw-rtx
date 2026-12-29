@@ -16,11 +16,9 @@
 
 #include "pagedcellref.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 /// Which references one walk of a cell's records collects, as a set of the two kinds.
-enum class RefKinds : std::uint32_t
-{
+enum class RefKinds : std::uint32_t {
     /// What a chunk stands: the record types the paging draws, which is what makes a distant
     /// hillside look the same under both renderers.
     Paged = 1 << 0,
@@ -41,8 +39,7 @@ constexpr bool holds(RefKinds set, RefKinds one) {
 /// the way they stack: a reference's last word wins, and a last word that deletes it leaves it out.
 /// Flat and sorted once, where a map makes a node per reference; kept by a collector and emptied per
 /// call, so a walk allocates nothing once it has held the most any cell said.
-class RefStack
-{
+class RefStack {
 public:
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) {
         mSaid.push_back(
@@ -78,8 +75,7 @@ public:
     }
 
 private:
-    struct Said
-    {
+    struct Said {
         ESM::RefNum mRefNum;
 
         /// Which word this was, so the last on a reference is the one kept.
@@ -95,8 +91,7 @@ private:
 /// What one caller of `ObjectStorage::collect` keeps from one call to the next: the readers and
 /// buffers an implementation uses. Made by `makeCollector` and handed back to every call that caller
 /// makes, so a thread reuses them and two threads never share them.
-class RefCollector
-{
+class RefCollector {
 public:
     virtual ~RefCollector() = default;
 };
@@ -106,8 +101,7 @@ public:
 /// **The seam `Terrain::Storage` already is, for the same reason.** Reading records is what tied the
 /// paging to a running game; behind this a harness that stands a hillside up and the game that draws
 /// it cannot answer differently about what is on it.
-class ObjectStorage
-{
+class ObjectStorage {
 public:
     virtual ~ObjectStorage() = default;
 

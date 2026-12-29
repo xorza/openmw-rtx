@@ -1,15 +1,13 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
 template <typename T>
-struct StatState
-{
+struct StatState {
     T mBase;
     T mMod; // Note: can either be the modifier, or the modified value.
             // A bit inconsistent, but we can't fix this without breaking compatibility.

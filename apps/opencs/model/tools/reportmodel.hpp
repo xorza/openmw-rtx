@@ -10,26 +10,18 @@
 
 #include <apps/opencs/model/doc/messages.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 }
 
-namespace CSMTools
-{
-class ReportModel : public QAbstractTableModel
-{
+namespace CSMTools {
+class ReportModel : public QAbstractTableModel {
     Q_OBJECT
 
     std::vector<CSMDoc::Message> mRows;
 
     // Fixed columns
-    enum Columns
-    {
-        Column_Type = 0,
-        Column_Id = 1,
-        Column_Hint = 2
-    };
+    enum Columns { Column_Type = 0, Column_Id = 1, Column_Hint = 2 };
 
     // Configurable columns
     std::int32_t mColumnDescription;

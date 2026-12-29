@@ -33,13 +33,11 @@
 
 #include "confirmationdialog.hpp"
 
-namespace
-{
+namespace {
 constexpr std::int32_t cellSize = Constants::CellSizeInUnits;
 constexpr float speed = 1.08f; // the zoom speed, it should be greater than 1
 
-enum LocalMapWidgetDepth
-{
+enum LocalMapWidgetDepth {
     Local_MarkerAboveFogLayer = 0,
     Local_CompassLayer = 1,
     Local_FogLayer = 2,
@@ -47,8 +45,7 @@ enum LocalMapWidgetDepth
     Local_MapLayer = 4
 };
 
-enum GlobalMapWidgetDepth
-{
+enum GlobalMapWidgetDepth {
     Global_CompassLayer = 0,
     Global_MarkerLayer = 1,
     Global_ExploreOverlayLayer = 2,
@@ -56,11 +53,9 @@ enum GlobalMapWidgetDepth
 };
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 /// @brief A widget that changes its color when hovered.
-class MarkerWidget final : public MyGUI::Widget
-{
+class MarkerWidget final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MarkerWidget)
 
 public:
@@ -80,8 +75,7 @@ private:
     void onMouseSetFocus(MyGUI::Widget* /*oldWidget*/) override { setColour(mHoverColour); }
 };
 
-namespace
-{
+namespace {
 MyGUI::IntRect createRect(const MyGUI::IntPoint& center, std::int32_t radius) {
     return { center.left - radius, center.top - radius, center.left + radius, center.top + radius };
 }
@@ -575,8 +569,7 @@ void LocalMapBase::onFrame(float dt) {
     updateRequiredMaps();
 }
 
-namespace
-{
+namespace {
 bool widgetCropped(MyGUI::Widget* widget, MyGUI::Widget* cropTo) {
     MyGUI::IntRect coord = widget->getAbsoluteRect();
     MyGUI::IntRect croppedCoord = cropTo->getAbsoluteRect();

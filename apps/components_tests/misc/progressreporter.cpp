@@ -5,18 +5,15 @@
 
 #include <components/misc/progressreporter.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Misc;
 
-struct ReportMock
-{
+struct ReportMock {
     MOCK_METHOD(void, call, (std::size_t, std::size_t), ());
 };
 
-struct Report
-{
+struct Report {
     StrictMock<ReportMock>* mImpl;
 
     void operator()(std::size_t provided, std::size_t expected) { mImpl->call(provided, expected); }

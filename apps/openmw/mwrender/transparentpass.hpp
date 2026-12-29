@@ -7,22 +7,18 @@
 #include <osg/StateSet>
 #include <osgUtil/RenderBin>
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace Stereo
-{
+namespace Stereo {
 class MultiviewFramebufferResolve;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Water;
 
-class TransparentDepthBinCallback : public osgUtil::RenderBin::DrawCallback
-{
+class TransparentDepthBinCallback : public osgUtil::RenderBin::DrawCallback {
 public:
     TransparentDepthBinCallback(Shader::ShaderManager& shaderManager, bool postPass);
 

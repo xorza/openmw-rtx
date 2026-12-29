@@ -12,8 +12,7 @@
 // read: GLSL's swizzles and OpenSceneGraph's accessors have none in common.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// A direction as a point of the square: Cigolle et al.'s octahedral map, which folds the lower

@@ -7,17 +7,14 @@
 #include "layout.hpp"
 #include "widgets.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Class;
 struct Race;
 } // namespace ESM
 
-namespace MWGui
-{
+namespace MWGui {
 // Info about tooltip that is supplied by the MWWorld::Class object
-struct ToolTipInfo
-{
+struct ToolTipInfo {
 public:
     ToolTipInfo() = default;
 
@@ -42,8 +39,7 @@ public:
     bool wordWrap = true;
 };
 
-class ToolTips : public Layout
-{
+class ToolTips : public Layout {
 public:
     ToolTips();
 

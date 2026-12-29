@@ -33,14 +33,11 @@
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// Content whose one template is a morph the reader refuses: three vertices over a base
 /// target of two, which `MeshReader::read` throws on.
-class ShortMorph final : public ContentSource
-{
+class ShortMorph final : public ContentSource {
 public:
     osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView) override { return mFace; }
 

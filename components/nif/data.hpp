@@ -7,15 +7,12 @@
 #include "node.hpp"
 #include "recordptr.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
 // Common ancestor for several data classes
-struct NiGeometryData : public Record
-{
+struct NiGeometryData : public Record {
     // Interpretation of Flags field differs depending on the version
-    enum DataFlags
-    {
+    enum DataFlags {
         DataFlag_HasUV = 0x0001,
         DataFlag_NumUVsMask = 0x003F,
         DataFlag_HasTangents = 0x1000,
@@ -38,15 +35,13 @@ struct NiGeometryData : public Record
 };
 
 // Abstract
-struct NiTriBasedGeomData : public NiGeometryData
-{
+struct NiTriBasedGeomData : public NiGeometryData {
     std::uint16_t mNumTriangles{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiTriShapeData : public NiTriBasedGeomData
-{
+struct NiTriShapeData : public NiTriBasedGeomData {
     // Triangles, three vertex indices per triangle
     std::vector<std::uint16_t> mTriangles;
     std::vector<std::vector<std::uint16_t>> mMatchGroups;
@@ -54,16 +49,14 @@ struct NiTriShapeData : public NiTriBasedGeomData
     void read(NIFStream* nif) override;
 };
 
-struct NiTriStripsData : public NiTriBasedGeomData
-{
+struct NiTriStripsData : public NiTriBasedGeomData {
     // Triangle strips, series of vertex indices.
     std::vector<std::vector<std::uint16_t>> mStrips;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiLinesData : public NiGeometryData
-{
+struct NiLinesData : public NiGeometryData {
     // Lines, series of indices that correspond to connected vertices.
     // NB: assumes <=65536 number of vertices
     std::vector<std::uint16_t> mLines;
@@ -71,31 +64,26 @@ struct NiLinesData : public NiGeometryData
     void read(NIFStream* nif) override;
 };
 
-struct NiPosData : public Record
-{
+struct NiPosData : public Record {
     Vector3KeyMapPtr mKeyList;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiUVData : public Record
-{
+struct NiUVData : public Record {
     std::array<FloatKeyMapPtr, 4> mKeyList;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiFloatData : public Record
-{
+struct NiFloatData : public Record {
     FloatKeyMapPtr mKeyList;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiPixelFormat
-{
-    enum class Format : std::uint32_t
-    {
+struct NiPixelFormat {
+    enum class Format : std::uint32_t {
         RGB = 0,
         RGBA = 1,
         Palette = 2,
@@ -107,10 +95,8 @@ struct NiPixelFormat
         DXT5 = 8,
     };
 
-    struct ChannelData
-    {
-        enum class Type : std::uint32_t
-        {
+    struct ChannelData {
+        enum class Type : std::uint32_t {
             Red = 0,
             Green = 1,
             Blue = 2,
@@ -133,8 +119,7 @@ struct NiPixelFormat
             Empty = 19,
         };
 
-        enum class Convention : std::uint32_t
-        {
+        enum class Convention : std::uint32_t {
             NormInt = 0,
             Half = 1,
             Float = 2,
@@ -166,10 +151,8 @@ struct NiPixelFormat
     void read(NIFStream* nif);
 };
 
-struct NiPixelData : public Record
-{
-    struct Mipmap
-    {
+struct NiPixelData : public Record {
+    struct Mipmap {
         std::uint32_t mWidth;
         std::uint32_t mHeight;
         std::uint32_t mOffset;
@@ -188,23 +171,20 @@ struct NiPixelData : public Record
     void post(Reader& nif) override;
 };
 
-struct NiColorData : public Record
-{
+struct NiColorData : public Record {
     Vector4KeyMapPtr mKeyMap;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiVisData : public Record
-{
+struct NiVisData : public Record {
     // This is theoretically a "flat map" sorted by time
     std::shared_ptr<std::vector<std::pair<float, bool>>> mKeys;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiSkinInstance : public Record
-{
+struct NiSkinInstance : public Record {
     NiSkinDataPtr mData;
     NiSkinPartitionPtr mPartitions;
     NiAVObjectPtr mRoot;
@@ -216,10 +196,8 @@ struct NiSkinInstance : public Record
     const Nif::NiSkinPartition* getPartitions() const;
 };
 
-struct BSDismemberSkinInstance : public NiSkinInstance
-{
-    struct BodyPart
-    {
+struct BSDismemberSkinInstance : public NiSkinInstance {
+    struct BodyPart {
         std::uint16_t mFlags;
         std::uint16_t mType;
 
@@ -231,8 +209,7 @@ struct BSDismemberSkinInstance : public NiSkinInstance
     void read(NIFStream* nif) override;
 };
 
-struct BSSkinInstance : Record
-{
+struct BSSkinInstance : Record {
     NiAVObjectPtr mRoot;
     BSSkinBoneDataPtr mData;
     NiAVObjectList mBones;
@@ -242,12 +219,10 @@ struct BSSkinInstance : Record
     void post(Reader& nif) override;
 };
 
-struct NiSkinData : public Record
-{
+struct NiSkinData : public Record {
     using VertWeight = std::pair<std::uint16_t, float>;
 
-    struct BoneInfo
-    {
+    struct BoneInfo {
         NiTransform mTransform;
         osg::BoundingSpheref mBoundSphere;
         std::vector<VertWeight> mWeights;
@@ -261,10 +236,8 @@ struct NiSkinData : public Record
     void post(Reader& nif) override;
 };
 
-struct BSSkinBoneData : Record
-{
-    struct BoneInfo
-    {
+struct BSSkinBoneData : Record {
+    struct BoneInfo {
         osg::BoundingSpheref mBoundSphere;
         NiTransform mTransform;
 
@@ -276,10 +249,8 @@ struct BSSkinBoneData : Record
     void read(NIFStream* nif) override;
 };
 
-struct NiSkinPartition : public Record
-{
-    struct Partition
-    {
+struct NiSkinPartition : public Record {
+    struct Partition {
         std::vector<std::uint16_t> mBones;
         std::vector<std::uint16_t> mVertexMap;
         std::vector<float> mWeights;
@@ -305,10 +276,8 @@ struct NiSkinPartition : public Record
     void read(NIFStream* nif) override;
 };
 
-struct NiMorphData : public Record
-{
-    struct MorphData
-    {
+struct NiMorphData : public Record {
+    struct MorphData {
         FloatKeyMapPtr mKeyFrames;
         std::vector<osg::Vec3f> mVertices;
     };
@@ -319,8 +288,7 @@ struct NiMorphData : public Record
     void read(NIFStream* nif) override;
 };
 
-struct NiKeyframeData : public Record
-{
+struct NiKeyframeData : public Record {
     QuaternionKeyMapPtr mRotations;
 
     // may be NULL
@@ -331,8 +299,7 @@ struct NiKeyframeData : public Record
     Vector3KeyMapPtr mTranslations;
     FloatKeyMapPtr mScales;
 
-    enum class AxisOrder : std::uint32_t
-    {
+    enum class AxisOrder : std::uint32_t {
         Order_XYZ = 0,
         Order_XZY = 1,
         Order_YZX = 2,
@@ -349,47 +316,40 @@ struct NiKeyframeData : public Record
     void read(NIFStream* nif) override;
 };
 
-struct NiPalette : public Record
-{
+struct NiPalette : public Record {
     // 32-bit RGBA colors that correspond to 8-bit indices
     std::array<std::uint32_t, 256> mColors{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiStringPalette : public Record
-{
+struct NiStringPalette : public Record {
     std::string mPalette;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBoolData : public Record
-{
+struct NiBoolData : public Record {
     BoolKeyMapPtr mKeyList;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineData : public Record
-{
+struct NiBSplineData : public Record {
     std::vector<float> mFloatControlPoints;
     std::vector<std::int16_t> mCompactControlPoints;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiBSplineBasisData : public Record
-{
+struct NiBSplineBasisData : public Record {
     std::uint32_t mNumControlPoints{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiAdditionalGeometryData : public Record
-{
-    struct DataStream
-    {
+struct NiAdditionalGeometryData : public Record {
+    struct DataStream {
         std::uint32_t mType;
         std::uint32_t mUnitSize;
         std::uint32_t mTotalSize;
@@ -401,8 +361,7 @@ struct NiAdditionalGeometryData : public Record
         void read(NIFStream* nif);
     };
 
-    struct DataBlock
-    {
+    struct DataBlock {
         bool mValid{};
         std::uint32_t mBlockSize{};
         std::vector<std::uint32_t> mBlockOffsets;
@@ -419,8 +378,7 @@ struct NiAdditionalGeometryData : public Record
     void read(NIFStream* nif) override;
 };
 
-struct BSMultiBound : public Record
-{
+struct BSMultiBound : public Record {
     BSMultiBoundDataPtr mData;
 
     void read(NIFStream* nif) override;
@@ -428,20 +386,16 @@ struct BSMultiBound : public Record
 };
 
 // Abstract
-struct BSMultiBoundData : public Record
-{
-};
+struct BSMultiBoundData : public Record {};
 
-struct BSMultiBoundAABB : public BSMultiBoundData
-{
+struct BSMultiBoundAABB : public BSMultiBoundData {
     osg::Vec3f mPosition;
     osg::Vec3f mExtents;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSMultiBoundOBB : public BSMultiBoundData
-{
+struct BSMultiBoundOBB : public BSMultiBoundData {
     osg::Vec3f mCenter;
     osg::Vec3f mSize;
     Nif::Matrix3 mRotation;
@@ -449,17 +403,14 @@ struct BSMultiBoundOBB : public BSMultiBoundData
     void read(NIFStream* nif) override;
 };
 
-struct BSMultiBoundSphere : public BSMultiBoundData
-{
+struct BSMultiBoundSphere : public BSMultiBoundData {
     osg::BoundingSpheref mSphere;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSAnimNote : public Record
-{
-    enum class Type : std::uint32_t
-    {
+struct BSAnimNote : public Record {
+    enum class Type : std::uint32_t {
         Invalid = 0,
         GrabIK = 1,
         LookIK = 2,
@@ -474,8 +425,7 @@ struct BSAnimNote : public Record
     void read(NIFStream* nif) override;
 };
 
-struct BSAnimNotes : public Record
-{
+struct BSAnimNotes : public Record {
     BSAnimNoteList mList;
 
     void read(NIFStream* nif) override;

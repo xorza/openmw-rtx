@@ -13,14 +13,12 @@
 #include <components/resource/heldbytes.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A geometry's fold and split as its model's derivation made them** (`ModelDerivation`): the triangles the fold
 /// kept, the normals where the split changed any and what each added vertex copies (`ShapePass::Output`), kept
 /// among the geometry's user objects, which a clone shares, so every reader of the drawable reads its shape off it
 /// and asks nothing of the store. Made once, before any reader sees its template, and never changed.
-class ModelFold final : public osg::Object, public Resource::HeldBytes
-{
+class ModelFold final : public osg::Object, public Resource::HeldBytes {
 public:
     ModelFold() = default;
 

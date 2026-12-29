@@ -7,24 +7,20 @@
 
 #include "automaps.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Material;
 }
 
-namespace Shader
-{
+namespace Shader {
 
 class ShaderManager;
 
 /// @brief Adjusts the given subgraph to render using shaders.
-class ShaderVisitor : public osg::NodeVisitor
-{
+class ShaderVisitor : public osg::NodeVisitor {
 public:
     ShaderVisitor(ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix);
 
@@ -71,8 +67,7 @@ private:
     ShaderManager& mShaderManager;
     Resource::ImageManager& mImageManager;
 
-    struct ShaderRequirements
-    {
+    struct ShaderRequirements {
         ShaderRequirements();
         ~ShaderRequirements() = default;
 
@@ -112,8 +107,7 @@ private:
     osg::ref_ptr<const osg::Program> mProgramTemplate;
 };
 
-class ReinstateRemovedStateVisitor : public osg::NodeVisitor
-{
+class ReinstateRemovedStateVisitor : public osg::NodeVisitor {
 public:
     explicit ReinstateRemovedStateVisitor(bool allowedToModifyStateSets);
 

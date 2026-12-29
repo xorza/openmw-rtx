@@ -11,10 +11,8 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slots.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The rows of the tables these tests stand up, a table of their own.
 using Row = RowIndex<struct TestRows>;
 
@@ -29,16 +27,14 @@ std::vector<Row> rowsAt(std::initializer_list<std::uint32_t> at) {
 
 /// A table that hands its rows' protected half to the test, as a table's own `add` and drop
 /// call it.
-struct HeldInts : HeldRows<std::int32_t, Row>
-{
+struct HeldInts : HeldRows<std::int32_t, Row> {
     using HeldRows::dropRow;
     using HeldRows::freeRow;
     using HeldRows::holdRow;
     using HeldRows::takeRow;
 };
 
-struct CountedInts : CountedRows<std::int32_t, Row>
-{
+struct CountedInts : CountedRows<std::int32_t, Row> {
     using CountedRows::dropRow;
     using CountedRows::freeRow;
     using CountedRows::holdRow;
@@ -110,14 +106,12 @@ TEST(RtxSlotRowsTest, aRowIsFreedByTheDropAfterWhichNothingHoldsIt) {
     EXPECT_EQ(counted.getLiveCount(), 0u);
 }
 
-struct Keyed
-{
+struct Keyed {
     std::int32_t mKey = 0;
     std::int32_t mValue = 0;
 };
 
-struct KeyOfKeyed
-{
+struct KeyOfKeyed {
     std::int32_t operator()(const Keyed& row) const { return row.mKey; }
 };
 

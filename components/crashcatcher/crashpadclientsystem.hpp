@@ -7,20 +7,17 @@
 #include <string_view>
 #include <vector>
 
-namespace crashpad
-{
+namespace crashpad {
 class CrashpadClient;
 }
 
 /// **The game's side of the catcher that each system spells its own way**, in
 /// `crashpadclientposix.cpp` and `crashpadclientwin32.cpp`, and the two calls the shared half in
 /// `crashpadclient.cpp` gives them back.
-namespace Crash::Client
-{
+namespace Crash::Client {
 /// **What this system's half keeps**, on the catcher's one owner: a hook the system calls with
 /// no context of its own reaches it through `systemState`.
-struct SystemState
-{
+struct SystemState {
     /// The handlers the catcher's hooks were once `hookEveryEnd` set them, one a hook the
     /// system's half names, as addresses.
     std::array<std::uintptr_t, 8> mHooks{};

@@ -5,10 +5,8 @@
 
 #include <osg/Vec4>
 
-namespace Misc
-{
-class Color
-{
+namespace Misc {
+class Color {
     explicit Color(const osg::Vec4& value)
         : mValue(value) {}
 

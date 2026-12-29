@@ -35,20 +35,16 @@
 #include "util.hpp"
 #include "vismask.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 // --------------------------------------------------------------------------------------------------------------------------------
 
-namespace
-{
+namespace {
 /// @brief Allows to cull and clip meshes that are below a plane. Useful for reflection camera effects.
 /// Also handles flipping of the plane when the eye point goes below it.
 /// To use, simply create the scene as subgraph of this node, then do setPlane(const osg::Plane& plane);
-class ClipCullNode : public osg::Group
-{
-    class PlaneCullCallback : public SceneUtil::NodeCallback<PlaneCullCallback, osg::Node*, osgUtil::CullVisitor*>
-    {
+class ClipCullNode : public osg::Group {
+    class PlaneCullCallback : public SceneUtil::NodeCallback<PlaneCullCallback, osg::Node*, osgUtil::CullVisitor*> {
     public:
         /// @param cullPlane The culling plane (in world space).
         explicit PlaneCullCallback(const osg::Plane* cullPlane)
@@ -77,8 +73,7 @@ class ClipCullNode : public osg::Group
         const osg::Plane* mCullPlane;
     };
 
-    class FlipCallback : public SceneUtil::NodeCallback<FlipCallback, osg::Node*, osgUtil::CullVisitor*>
-    {
+    class FlipCallback : public SceneUtil::NodeCallback<FlipCallback, osg::Node*, osgUtil::CullVisitor*> {
     public:
         explicit FlipCallback(const osg::Plane* cullPlane)
             : mCullPlane(cullPlane) {}
@@ -152,8 +147,7 @@ private:
 /// This callback on the Camera has the effect of a RELATIVE_RF_INHERIT_VIEWPOINT transform mode (which does not
 /// exist in OSG). We want to keep the View Point of the parent camera so we will not have to recreate LODs.
 class InheritViewPointCallback
-    : public SceneUtil::NodeCallback<InheritViewPointCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+    : public SceneUtil::NodeCallback<InheritViewPointCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     InheritViewPointCallback() = default;
 
@@ -168,8 +162,7 @@ public:
 /// Moves water mesh away from the camera slightly if the camera gets too close on the Z axis.
 /// The offset works around graphics artifacts that occurred with the GL_DEPTH_CLAMP when the camera gets
 /// extremely close to the mesh (seen on NVIDIA at least). Must be added as a Cull callback.
-class FudgeCallback : public SceneUtil::NodeCallback<FudgeCallback, osg::Node*, osgUtil::CullVisitor*>
-{
+class FudgeCallback : public SceneUtil::NodeCallback<FudgeCallback, osg::Node*, osgUtil::CullVisitor*> {
 public:
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         const float fudge = 0.2f;
@@ -193,8 +186,7 @@ public:
 };
 } // namespace
 
-class RainSettingsUpdater : public SceneUtil::StateSetUpdater
-{
+class RainSettingsUpdater : public SceneUtil::StateSetUpdater {
 public:
     RainSettingsUpdater() = default;
 
@@ -217,8 +209,7 @@ private:
     float mRainIntensity{ 0.f };
 };
 
-class Reflection : public SceneUtil::RTTNode
-{
+class Reflection : public SceneUtil::RTTNode {
 public:
     Reflection(std::uint32_t rttSize, bool isInterior)
         : RTTNode(rttSize, rttSize, 0, false, 0, StereoAwareness::Aware, shouldAddMSAAIntermediateTarget()) {
@@ -308,11 +299,9 @@ private:
     bool mInterior{};
 };
 
-namespace
-{
+namespace {
 /// DepthClampCallback enables GL_DEPTH_CLAMP for the current draw, if supported.
-class DepthClampCallback : public osg::Drawable::DrawCallback
-{
+class DepthClampCallback : public osg::Drawable::DrawCallback {
 public:
     void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* drawable) const override {
         static bool supported
@@ -486,10 +475,8 @@ void Water::createSimpleWaterStateSet(osg::Node* node, float alpha) {
     sceneManager->recreateShaders(node);
 }
 
-namespace
-{
-class ShaderWaterStateSetUpdater : public SceneUtil::StateSetUpdater
-{
+namespace {
+class ShaderWaterStateSetUpdater : public SceneUtil::StateSetUpdater {
 public:
     ShaderWaterStateSetUpdater(
         Water* water,

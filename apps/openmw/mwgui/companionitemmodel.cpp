@@ -5,8 +5,7 @@
 
 #include <apps/openmw/mwworld/class.hpp>
 
-namespace
-{
+namespace {
 
 void modifyProfit(const MWWorld::Ptr& actor, std::int32_t diff) {
     const ESM::RefId& script = actor.getClass().getScript(actor);
@@ -19,8 +18,7 @@ void modifyProfit(const MWWorld::Ptr& actor, std::int32_t diff) {
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 CompanionItemModel::CompanionItemModel(const MWWorld::Ptr& actor)
     : InventoryItemModel(actor) {}
 

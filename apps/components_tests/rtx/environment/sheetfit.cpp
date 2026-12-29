@@ -8,10 +8,8 @@
 
 #include <components/rtx/environment/sheetfit.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A square's corners, whose middle is a half either way.
 const std::array<osg::Vec2f, 4> sSquare{ osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(0.0f, 1.0f),
     osg::Vec2f(1.0f, 1.0f) };

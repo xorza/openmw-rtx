@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void GAME::load(ESM::ESMReader& esm) {
     esm.getSubNameIs("GMDT");

@@ -21,12 +21,9 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxSpriteLightPassTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxSpriteLightPassTest : Testing::DeviceTest {
     /// Uploads `sprite` as the array does, bakes it on the device into a chain of the
     /// test's own, and hands every level of the bake back as bytes, level by level and row
     /// by row, four a texel. The test's own chain and not `Texture`'s, because a bake the

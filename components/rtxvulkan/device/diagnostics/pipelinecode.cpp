@@ -7,8 +7,7 @@
 #include <components/misc/result.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 std::filesystem::path pipelineCodeFile(
     const std::filesystem::path& folder,
     const std::string_view pipeline,

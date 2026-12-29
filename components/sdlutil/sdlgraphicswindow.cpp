@@ -6,8 +6,7 @@
 
 #include "sdlvideowrapper.hpp"
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 
 GraphicsWindowSDL::~GraphicsWindowSDL() {
     close(true);

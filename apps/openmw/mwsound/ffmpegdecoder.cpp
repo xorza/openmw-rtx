@@ -15,8 +15,7 @@
 
 #include "headcache.hpp"
 
-namespace MWSound
-{
+namespace MWSound {
 void AVIOContextDeleter::operator()(AVIOContext* ptr) const {
     if (ptr->buffer != nullptr) {
         av_freep(static_cast<void*>(&ptr->buffer));
@@ -211,8 +210,7 @@ std::size_t FFmpegDecoder::readAVAudioData(void* data, std::size_t length) {
     return dec;
 }
 
-namespace
-{
+namespace {
 AVStream** findAudioStream(AVFormatContext& ctx) {
     for (std::uint32_t j = 0; j < ctx.nb_streams; j++) {
         if (ctx.streams[j]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {

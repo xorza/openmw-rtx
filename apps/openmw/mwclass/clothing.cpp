@@ -22,8 +22,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 Clothing::Clothing()
     : MWWorld::RegisteredClass<Clothing>(ESM::Clothing::sRecordId) {}
 

@@ -9,15 +9,13 @@
 
 class QModelIndex;
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 class Group;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 class CellCoordinates;
 class Data;
@@ -26,12 +24,10 @@ template <typename ESXRecordT>
 struct Record;
 } // namespace CSMWorld
 
-namespace CSVRender
-{
+namespace CSVRender {
 /// For exterior cells, this adds a patch of water to fit the size of the cell. For interior cells with water, this
 /// adds a large patch of water much larger than the typical size of a cell.
-class CellWater : public QObject
-{
+class CellWater : public QObject {
     Q_OBJECT
 
 public:

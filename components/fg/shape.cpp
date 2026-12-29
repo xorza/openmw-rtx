@@ -31,8 +31,7 @@
 
 #include "egm.hpp"
 
-namespace Fg
-{
+namespace Fg {
 std::vector<float> addCoefficients(const std::vector<float>& race, const std::vector<float>& npc) {
     std::vector<float> sum(std::max(race.size(), npc.size()));
     for (std::size_t j = 0; j < race.size(); ++j) {

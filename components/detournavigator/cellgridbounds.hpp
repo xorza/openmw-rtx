@@ -4,10 +4,8 @@
 
 #include <osg/Vec2i>
 
-namespace DetourNavigator
-{
-struct CellGridBounds
-{
+namespace DetourNavigator {
+struct CellGridBounds {
     osg::Vec2i mCenter;
     std::int32_t mHalfSize{};
 };

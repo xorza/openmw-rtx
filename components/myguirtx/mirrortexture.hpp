@@ -10,14 +10,12 @@
 
 #include "slottexture.hpp"
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 /// A mirror of a picture the game holds in main memory, which a widget draws and nothing
 /// writes through MyGUI: the picture is the game's, so a call to make, load or lock it here is
 /// a caller that misunderstood what it holds, and throws. What each mirror owes is `refresh`:
 /// how it finds what the game wrote since the last draw.
-class MirrorTexture : public SlotTexture
-{
+class MirrorTexture : public SlotTexture {
 public:
     void createManual(
         std::int32_t width,

@@ -21,23 +21,19 @@ class QTreeWidget;
 class QTreeWidgetItem;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class CreatorFactoryBase;
 class ElidedLabel;
 class RefIdTypeProxyModel;
@@ -45,12 +41,10 @@ class Table;
 class TableBottomBox;
 
 /// \brief Object window: a navigation tree of referenceable record types and a table for each type
-class ObjectsWindowSubView : public TableSubViewBase
-{
+class ObjectsWindowSubView : public TableSubViewBase {
     Q_OBJECT
 
-    struct Page
-    {
+    struct Page {
         RefIdTypeProxyModel* mProxy = nullptr;
         QWidget* mWidget = nullptr;
         Table* mTable = nullptr;

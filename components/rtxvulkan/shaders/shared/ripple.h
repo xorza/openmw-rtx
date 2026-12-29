@@ -17,8 +17,7 @@
 // way a swell is, and focuses light on the bed under it as a swell does.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `ripplestep.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -91,8 +90,7 @@ const float RIPPLE_HEIGHT_DAMPING = 0.04f;
 const float RIPPLE_VELOCITY_DAMPING = 0.04f;
 
 /// One impulse, in the field's own texels.
-struct GpuRippleImpulse
-{
+struct GpuRippleImpulse {
     /// Where it lands, in texels from the field's origin.
     vec2 mAt;
 
@@ -109,8 +107,7 @@ struct GpuRippleImpulse
 /// and `mReport` on the frame's last step, which says whether any of the field still moves.
 /// The springs, the step and the texel are the constants above, which both kernels read for
 /// themselves.
-struct RippleStepConstants
-{
+struct RippleStepConstants {
     ivec2 mShift;
     uint mCount;
     uint mReport;

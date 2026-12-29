@@ -10,8 +10,7 @@
 #include <components/files/conversion.hpp>
 #include <components/platform/gpu.hpp>
 
-namespace
-{
+namespace {
 /// **Every card sysfs lists is named, each vendor once**: the vendors match what a plain read of
 /// `/sys/class/drm/card*/device/vendor` finds, connectors left out. A sysfs file states a page as
 /// its size whatever it holds, which a bound on the stated size refused, and the launcher then

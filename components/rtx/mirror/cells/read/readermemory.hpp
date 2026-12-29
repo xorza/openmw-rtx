@@ -2,14 +2,12 @@
 
 #include <cstdint>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a reader keeps of the models it read: the room their buffers grew to, lent to the
 /// frame, waiting as spares, and filed without a holder, and what the lent and the filed fill of
 /// it. A spare keeps the largest room any model it held grew to, so the spare figure is what a
 /// long session pays for the reader's never allocating.
-struct ReaderMemory
-{
+struct ReaderMemory {
     std::uint32_t mLentModels = 0;
     std::uint32_t mSpareModels = 0;
 

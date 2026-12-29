@@ -2,14 +2,12 @@
 
 #include <utility>
 
-namespace Platform
-{
+namespace Platform {
 /// **One system handle, held by its owner alone**: move-only, closed as it goes, and a move
 /// assignment closes what it held before it takes the other's. `Traits` names the handle
 /// (`Handle`), the value that holds nothing (`sNone`) and how a handle is closed (`close`).
 template <class Traits>
-class UniqueHold
-{
+class UniqueHold {
 public:
     using Handle = typename Traits::Handle;
 

@@ -9,27 +9,18 @@
 #include <components/compiler/errorhandler.hpp>
 #include <components/compiler/extensions.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 struct TokenLoc;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that scripts compile
-class ScriptCheckStage : public CSMDoc::Stage, private Compiler::ErrorHandler
-{
-    enum WarningMode
-    {
-        Mode_Ignore,
-        Mode_Normal,
-        Mode_Strict
-    };
+class ScriptCheckStage : public CSMDoc::Stage, private Compiler::ErrorHandler {
+    enum WarningMode { Mode_Ignore, Mode_Normal, Mode_Strict };
 
     const CSMDoc::Document& mDocument;
     Compiler::Extensions mExtensions;

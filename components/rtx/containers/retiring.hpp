@@ -7,8 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a submit may still be reading, each entry with the value of the submit that last
 /// does, in stamp order (the queue takes submits in order), so what a wait lets go of is a
 /// prefix.
@@ -16,8 +15,7 @@ namespace Rtx
 /// A ring, so letting go of the oldest moves nothing that stays. It grows by doubling only when
 /// a frame holds more than the busiest before it, and never shrinks: a frame path does not allocate.
 template <class T>
-class Retiring
-{
+class Retiring {
 public:
     Retiring() = default;
 
@@ -50,8 +48,7 @@ public:
     std::size_t size() const { return mCount; }
 
 private:
-    struct Held
-    {
+    struct Held {
         std::uint64_t mUntil = 0;
         T mObject{};
     };

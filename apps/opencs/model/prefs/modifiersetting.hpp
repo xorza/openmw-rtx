@@ -12,12 +12,10 @@ class QWidget;
 class QEvent;
 class QPushButton;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Category;
 
-class ModifierSetting final : public TypedSetting<std::string>
-{
+class ModifierSetting final : public TypedSetting<std::string> {
     Q_OBJECT
 
 public:

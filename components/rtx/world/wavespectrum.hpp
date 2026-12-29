@@ -3,8 +3,7 @@
 #include <components/misc/constants.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Morrowind's gravity, in world units per second squared: the game's own figure, since the
 /// spectrum is laid out in world units and the water must fall at the rate everything else does.
 inline constexpr float sGravity = Constants::GravityUnits;
@@ -17,8 +16,7 @@ inline constexpr float sShortestWave = 32.0f;
 /// What the sea is doing, in the numbers a spectrum needs: TMA — JONSWAP under Kitaigorodskii's
 /// shallow-water attenuation, the coastal-shelf correction this water needs — spread over
 /// directions by Donelan-Banner, so a sum of plane waves does not draw a lattice.
-struct SeaState
-{
+struct SeaState {
     /// The average height of the highest third of the waves, in world units.
     float mSignificantHeight = 9.4f;
 

@@ -5,8 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The temporal filters a chain keeps a history for, in the order a frame runs them.
 ///
 /// **The accumulator's is the surface's history and its mean of the bounce**, which every frame
@@ -21,8 +20,7 @@ namespace Rtx
 ///
 /// **The lamps' shadow is held by whether a surface can have a lobe** (`packLampedShare`), which is when the glossy
 /// filter runs: a frame on which that one starts or stops reads no history of it.
-enum class Temporal : std::uint8_t
-{
+enum class Temporal : std::uint8_t {
     Accumulate,
     SkyShadow,
     LampShadow,
@@ -34,8 +32,7 @@ enum class Temporal : std::uint8_t
 inline constexpr std::size_t sTemporals = static_cast<std::size_t>(Temporal::Fill) + 1;
 
 /// One flag a temporal filter, indexed by `Temporal`.
-struct TemporalFlags
-{
+struct TemporalFlags {
     std::array<bool, sTemporals> mFlags{};
 
     bool operator[](const Temporal filter) const { return mFlags[static_cast<std::size_t>(filter)]; }
@@ -49,14 +46,12 @@ struct TemporalFlags
 /// the next time it runs, so which half it then reads does not matter: it reads none.
 ///
 /// No device, so a test reads every answer off it.
-class TemporalTurns
-{
+class TemporalTurns {
 public:
     TemporalTurns() { reset(); }
 
     /// What one frame takes of the pairs.
-    struct Step
-    {
+    struct Step {
         /// The half the last frame wrote, which this one reads, and the half this one writes.
         std::size_t mBefore = 0;
         std::size_t mNow = 1;

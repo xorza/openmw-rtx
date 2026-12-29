@@ -30,8 +30,7 @@
 #include "sounddecoder.hpp"
 #include "soundmanagerimp.hpp"
 
-namespace
-{
+namespace {
 // A sound's handle is a pointer wide and holds an OpenAL name, the integer itself and not an address.
 void* makePtrId(const ALuint id) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(id));
@@ -182,21 +181,17 @@ std::basic_string_view<ALCchar> getDeviceName(ALCdevice* device) {
 }
 } // namespace
 
-namespace MWSound
-{
+namespace MWSound {
 
-namespace
-{
+namespace {
 ALenum getALFormat(ChannelConfig chans, SampleType type) {
-    struct FormatEntry
-    {
+    struct FormatEntry {
         ALenum format;
         ChannelConfig chans;
         SampleType type;
     };
 
-    struct FormatEntryExt
-    {
+    struct FormatEntryExt {
         const char name[32];
         ChannelConfig chans;
         SampleType type;
@@ -275,8 +270,7 @@ ALenum getALFormat(ChannelConfig chans, SampleType type) {
 //
 // A streaming OpenAL sound.
 //
-class OpenAL_SoundStream
-{
+class OpenAL_SoundStream {
     static const ALfloat sBufferLength;
 
 private:
@@ -323,8 +317,7 @@ const ALfloat OpenAL_SoundStream::sBufferLength = 0.125f;
 //
 // A background streaming thread (keeps active streams processed)
 //
-struct OpenALOutput::StreamThread
-{
+struct OpenALOutput::StreamThread {
     std::vector<OpenAL_SoundStream*> mStreams;
 
     std::atomic<bool> mQuitNow;
@@ -386,8 +379,7 @@ struct OpenALOutput::StreamThread
     StreamThread& operator=(const StreamThread& rhs) = delete;
 };
 
-class OpenALOutput::DefaultDeviceThread
-{
+class OpenALOutput::DefaultDeviceThread {
 public:
     DefaultDeviceThread(const DefaultDeviceThread&) = delete;
     DefaultDeviceThread& operator=(const DefaultDeviceThread&) = delete;

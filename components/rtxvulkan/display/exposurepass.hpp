@@ -9,8 +9,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 class Image;
@@ -19,19 +18,16 @@ class Image;
 /// because the reduction has to see every pixel's bin before it can divide by the total. It
 /// measures the image the curve is about to map. Two buffers, because a picture inside the
 /// interface has no past (`getPictureExposure`).
-class ExposurePass
-{
+class ExposurePass {
 public:
     /// Whether a measured frame has an exposure to move from.
-    enum class EyePast : std::uint8_t
-    {
+    enum class EyePast : std::uint8_t {
         Kept,
         Lost,
     };
 
     /// What one measurement is over.
-    struct Metering
-    {
+    struct Metering {
         /// The finished frame in linear radiance, in `VK_IMAGE_LAYOUT_GENERAL`.
         const Image& mFrame;
 

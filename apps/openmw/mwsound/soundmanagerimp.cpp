@@ -62,10 +62,8 @@
 #include "warmqueue.hpp"
 #include "watersoundupdater.hpp"
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 constexpr float sMinUpdateInterval = 1.0f / 30.0f;
 constexpr float sSfxFadeInDuration = 1.0f;
 constexpr float sSfxFadeOutDuration = 1.0f;

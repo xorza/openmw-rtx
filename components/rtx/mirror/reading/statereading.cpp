@@ -35,10 +35,8 @@
 
 #include "surfacedescription.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Four of the six modes map one for one: the NIF's emission and ambient-and-diffuse, and the
 /// diffuse and the ambient alone, which an OSG model states. None and specular use the colours
 /// for nothing here: a specular the renderer has not got is nothing.
@@ -113,8 +111,7 @@ bool readsBlend(const osg::BlendFunc& blend) {
 /// What an attribute or a mode is to the reader: carried into the description by the
 /// reader above, of the raster pipeline and not of a surface, which a ray has no use for,
 /// or examined for what the material reports unread.
-enum class StateRole
-{
+enum class StateRole {
     Carried,
     Raster,
     Examined,

@@ -10,15 +10,12 @@
 
 class btCollisionShape;
 
-namespace Nif
-{
+namespace Nif {
 
 struct NiNode;
 
-struct BoundingVolume
-{
-    enum Type : std::uint32_t
-    {
+struct BoundingVolume {
+    enum Type : std::uint32_t {
         BASE_BV = 0xFFFFFFFF,
         SPHERE_BV = 0,
         BOX_BV = 1,
@@ -28,27 +25,23 @@ struct BoundingVolume
         HALFSPACE_BV = 5
     };
 
-    struct NiBoxBV
-    {
+    struct NiBoxBV {
         osg::Vec3f mCenter;
         Matrix3 mAxes;
         osg::Vec3f mExtents;
     };
 
-    struct NiCapsuleBV
-    {
+    struct NiCapsuleBV {
         osg::Vec3f mCenter, mAxis;
         float mExtent{ 0.f }, mRadius{ 0.f };
     };
 
-    struct NiLozengeBV
-    {
+    struct NiLozengeBV {
         float mRadius{ 0.f }, mExtent0{ 0.f }, mExtent1{ 0.f };
         osg::Vec3f mCenter, mAxis0, mAxis1;
     };
 
-    struct NiHalfSpaceBV
-    {
+    struct NiHalfSpaceBV {
         osg::Plane mPlane;
         osg::Vec3f mOrigin;
     };
@@ -64,16 +57,12 @@ struct BoundingVolume
     void read(NIFStream* nif);
 };
 
-struct NiSequenceStreamHelper : NiObjectNET
-{
-};
+struct NiSequenceStreamHelper : NiObjectNET {};
 
 // NiAVObject is an object that is a part of the main NIF tree. It has
 // a parent node (unless it's the root) and transformation relative to its parent.
-struct NiAVObject : NiObjectNET
-{
-    enum Flags
-    {
+struct NiAVObject : NiObjectNET {
+    enum Flags {
         Flag_Hidden = 0x0001,
         Flag_MeshCollision = 0x0002,
         Flag_BBoxCollision = 0x0004,
@@ -105,18 +94,10 @@ struct NiAVObject : NiObjectNET
     bool collisionActive() const { return mFlags & Flag_ActiveCollision; }
 };
 
-struct NiNode : NiAVObject
-{
-    enum BSAnimFlags
-    {
-        AnimFlag_AutoPlay = 0x0020
-    };
+struct NiNode : NiAVObject {
+    enum BSAnimFlags { AnimFlag_AutoPlay = 0x0020 };
 
-    enum BSParticleFlags
-    {
-        ParticleFlag_AutoPlay = 0x0020,
-        ParticleFlag_LocalSpace = 0x0080
-    };
+    enum BSParticleFlags { ParticleFlag_AutoPlay = 0x0020, ParticleFlag_LocalSpace = 0x0080 };
 
     NiAVObjectList mChildren;
     NiAVObjectList mEffects;
@@ -127,8 +108,7 @@ struct NiNode : NiAVObject
     const NiNode* findRootCollisionNode(bool recursive) const;
 };
 
-struct NiGeometry : NiAVObject
-{
+struct NiGeometry : NiAVObject {
     /* Possible flags:
         0x40 - mesh has no vertex normals ?
 
@@ -136,8 +116,7 @@ struct NiGeometry : NiAVObject
         been observed so far.
     */
 
-    struct MaterialData
-    {
+    struct MaterialData {
         std::vector<std::string> mNames;
         std::vector<std::int32_t> mExtra;
         std::int32_t mActive{ -1 };
@@ -161,19 +140,14 @@ struct NiGeometry : NiAVObject
 };
 
 // Abstract triangle-based geometry
-struct NiTriBasedGeom : NiGeometry
-{
-};
+struct NiTriBasedGeom : NiGeometry {};
 
-struct NiTriShape : NiTriBasedGeom
-{
+struct NiTriShape : NiTriBasedGeom {
     std::unique_ptr<btCollisionShape> getCollisionShape() const override;
 };
 
-struct BSSegmentedTriShape : NiTriShape
-{
-    struct SegmentData
-    {
+struct BSSegmentedTriShape : NiTriShape {
+    struct SegmentData {
         std::uint8_t mFlags;
         std::uint32_t mStartIndex;
         std::uint32_t mNumTriangles;
@@ -186,29 +160,24 @@ struct BSSegmentedTriShape : NiTriShape
     void read(NIFStream* nif) override;
 };
 
-struct NiTriStrips : NiTriBasedGeom
-{
+struct NiTriStrips : NiTriBasedGeom {
     std::unique_ptr<btCollisionShape> getCollisionShape() const override;
 };
 
-struct NiLines : NiTriBasedGeom
-{
+struct NiLines : NiTriBasedGeom {
     std::unique_ptr<btCollisionShape> getCollisionShape() const override;
 };
 
-struct NiParticles : NiGeometry
-{
+struct NiParticles : NiGeometry {
     std::unique_ptr<btCollisionShape> getCollisionShape() const override;
 };
 
-struct BSLODTriShape : NiTriShape
-{
+struct BSLODTriShape : NiTriShape {
     std::array<std::uint32_t, 3> mLOD{};
     void read(NIFStream* nif) override;
 };
 
-struct NiCamera : NiAVObject
-{
+struct NiCamera : NiAVObject {
     std::uint16_t mCameraFlags{ 0 };
     // Camera frustum
     float mLeft{}, mRight{}, mTop{}, mBottom{}, mNearDist{}, mFarDist{};
@@ -223,18 +192,15 @@ struct NiCamera : NiAVObject
 };
 
 // A node used as the base to switch between child nodes, such as for LOD levels.
-struct NiSwitchNode : NiNode
-{
+struct NiSwitchNode : NiNode {
     std::uint16_t mSwitchFlags{};
     std::uint32_t mInitialIndex{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiLODNode : NiSwitchNode
-{
-    struct LODRange
-    {
+struct NiLODNode : NiSwitchNode {
+    struct LODRange {
         float mMinRange;
         float mMaxRange;
 
@@ -247,12 +213,8 @@ struct NiLODNode : NiSwitchNode
     void read(NIFStream* nif) override;
 };
 
-struct NiFltAnimationNode : NiSwitchNode
-{
-    enum Flags
-    {
-        Flag_Swing = 0x40
-    };
+struct NiFltAnimationNode : NiSwitchNode {
+    enum Flags { Flag_Swing = 0x40 };
 
     float mDuration{};
 
@@ -262,24 +224,17 @@ struct NiFltAnimationNode : NiSwitchNode
 };
 
 // Abstract
-struct NiAccumulator : Record
-{
+struct NiAccumulator : Record {
     void read(NIFStream* nif) override {}
 };
 
 // Node children sorters
-struct NiClusterAccumulator : NiAccumulator
-{
-};
+struct NiClusterAccumulator : NiAccumulator {};
 
-struct NiAlphaAccumulator : NiClusterAccumulator
-{
-};
+struct NiAlphaAccumulator : NiClusterAccumulator {};
 
-struct NiSortAdjustNode : NiNode
-{
-    enum class SortingMode : std::uint32_t
-    {
+struct NiSortAdjustNode : NiNode {
+    enum class SortingMode : std::uint32_t {
         Inherit,
         Off,
         Subsort,
@@ -292,10 +247,8 @@ struct NiSortAdjustNode : NiNode
     void post(Reader& nif) override;
 };
 
-struct NiBillboardNode : NiNode
-{
-    enum class BillboardMode : std::uint16_t
-    {
+struct NiBillboardNode : NiNode {
+    enum class BillboardMode : std::uint16_t {
         AlwaysFaceCamera = 0,
         RotateAboutUp = 1,
         RigidFaceCamera = 2,
@@ -308,8 +261,7 @@ struct NiBillboardNode : NiNode
     void read(NIFStream* nif) override;
 };
 
-struct NiDefaultAVObjectPalette : Record
-{
+struct NiDefaultAVObjectPalette : Record {
     NiAVObjectPtr mScene;
     std::unordered_map<std::string, NiAVObjectPtr> mObjects;
 
@@ -317,18 +269,15 @@ struct NiDefaultAVObjectPalette : Record
     void post(Reader& nif) override;
 };
 
-struct BSTreeNode : NiNode
-{
+struct BSTreeNode : NiNode {
     NiAVObjectList mBones1, mBones2;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct BSMultiBoundNode : NiNode
-{
-    enum class BSCPCullingType : std::uint32_t
-    {
+struct BSMultiBoundNode : NiNode {
+    enum class BSCPCullingType : std::uint32_t {
         Normal,
         AllPass,
         AllFail,
@@ -343,8 +292,7 @@ struct BSMultiBoundNode : NiNode
     void post(Reader& nif) override;
 };
 
-struct BSVertexDesc
-{
+struct BSVertexDesc {
     std::uint8_t mVertexDataSize;
     std::uint8_t mDynamicVertexSize;
     std::uint8_t mUV1Offset;
@@ -357,8 +305,7 @@ struct BSVertexDesc
     std::uint8_t mEyeDataOffset;
     std::uint16_t mFlags;
 
-    enum VertexAttribute
-    {
+    enum VertexAttribute {
         Vertex = 0x0001,
         UVs = 0x0002,
         UVs_2 = 0x0004,
@@ -375,8 +322,7 @@ struct BSVertexDesc
     void read(NIFStream* nif);
 };
 
-struct BSVertexData
-{
+struct BSVertexData {
     osg::Vec4f mVertex; // Bitangent X is stored in the fourth component
     std::array<Misc::float16_t, 4> mHalfVertex{}; // Ditto
     std::array<Misc::float16_t, 2> mUV{};
@@ -390,8 +336,7 @@ struct BSVertexData
     void read(NIFStream* nif, std::uint16_t flags);
 };
 
-struct BSTriShape : NiAVObject
-{
+struct BSTriShape : NiAVObject {
     osg::BoundingSpheref mBoundingSphere;
     std::array<float, 6> mBoundMinMax{};
     RecordPtrT<Record> mSkin;
@@ -413,25 +358,21 @@ struct BSTriShape : NiAVObject
     std::unique_ptr<btCollisionShape> getCollisionShape() const;
 };
 
-struct BSDynamicTriShape : BSTriShape
-{
+struct BSDynamicTriShape : BSTriShape {
     std::uint32_t mDynamicDataSize{};
     std::vector<osg::Vec4f> mDynamicData;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSMeshLODTriShape : BSTriShape
-{
+struct BSMeshLODTriShape : BSTriShape {
     std::array<std::uint32_t, 3> mLOD{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSSubIndexTriShape : BSTriShape
-{
-    struct SubSegment
-    {
+struct BSSubIndexTriShape : BSTriShape {
+    struct SubSegment {
         std::uint32_t mStartIndex;
         std::uint32_t mNumPrimitives;
         std::uint32_t mArrayIndex;
@@ -439,8 +380,7 @@ struct BSSubIndexTriShape : BSTriShape
         void read(NIFStream* nif);
     };
 
-    struct Segment
-    {
+    struct Segment {
         std::uint32_t mStartIndex{};
         std::uint32_t mNumPrimitives{};
         std::uint32_t mParentArrayIndex{};
@@ -449,8 +389,7 @@ struct BSSubIndexTriShape : BSTriShape
         void read(NIFStream* nif);
     };
 
-    struct SubSegmentDataRecord
-    {
+    struct SubSegmentDataRecord {
         std::uint32_t mUserSlotID{};
         std::uint32_t mMaterial{};
         std::vector<float> mExtraData;
@@ -458,8 +397,7 @@ struct BSSubIndexTriShape : BSTriShape
         void read(NIFStream* nif);
     };
 
-    struct SubSegmentData
-    {
+    struct SubSegmentData {
         std::vector<std::uint32_t> mArrayIndices;
         std::vector<SubSegmentDataRecord> mDataRecords;
         std::string mSSFFile;
@@ -467,8 +405,7 @@ struct BSSubIndexTriShape : BSTriShape
         void read(NIFStream* nif);
     };
 
-    struct Segmentation
-    {
+    struct Segmentation {
         std::uint32_t mNumPrimitives{};
         std::uint32_t mNumTotalSegments{};
         std::vector<Segment> mSegments;
@@ -483,10 +420,8 @@ struct BSSubIndexTriShape : BSTriShape
     void read(NIFStream* nif) override;
 };
 
-struct BSValueNode : NiNode
-{
-    enum Flags
-    {
+struct BSValueNode : NiNode {
+    enum Flags {
         Flag_BillboardWorldZ = 0x1,
         Flag_UsePlayerAdjust = 0x2,
     };
@@ -497,24 +432,21 @@ struct BSValueNode : NiNode
     void read(NIFStream* nif) override;
 };
 
-struct BSOrderedNode : NiNode
-{
+struct BSOrderedNode : NiNode {
     osg::Vec4f mAlphaSortBound;
     bool mStaticBound{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSRangeNode : NiNode
-{
+struct BSRangeNode : NiNode {
     std::uint8_t mMin{}, mMax{};
     std::uint8_t mCurrent{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSResourceID
-{
+struct BSResourceID {
     std::uint32_t mFileHash;
     std::array<char, 4> mExtension;
     std::uint32_t mDirectoryHash;
@@ -522,23 +454,20 @@ struct BSResourceID
     void read(NIFStream* nif);
 };
 
-struct BSDistantObjectInstance
-{
+struct BSDistantObjectInstance {
     BSResourceID mResourceID{};
     std::vector<osg::Matrixf> mTransforms;
 
     void read(NIFStream* nif);
 };
 
-struct BSShaderTextureArray
-{
+struct BSShaderTextureArray {
     std::vector<std::vector<std::string>> mTextureArrays;
 
     void read(NIFStream* nif);
 };
 
-struct BSDistantObjectInstancedNode : BSMultiBoundNode
-{
+struct BSDistantObjectInstancedNode : BSMultiBoundNode {
     std::vector<BSDistantObjectInstance> mInstances;
     std::array<BSShaderTextureArray, 3> mShaderTextureArrays;
 

@@ -17,15 +17,11 @@
 #include "interpretercontext.hpp"
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Sound
-{
-namespace
-{
+namespace MWScript {
+namespace Sound {
+namespace {
 template <class R>
-class OpSay : public Interpreter::Opcode0
-{
+class OpSay : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -47,8 +43,7 @@ public:
 };
 
 template <class R>
-class OpSayDone : public Interpreter::Opcode0
-{
+class OpSayDone : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -57,8 +52,7 @@ public:
     }
 };
 
-class OpStreamMusic : public Interpreter::Opcode0
-{
+class OpStreamMusic : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         const VFS::Path::Normalized music(runtime.getStringLiteral(runtime[0].mInteger));
@@ -70,8 +64,7 @@ public:
     }
 };
 
-class OpPlaySound : public Interpreter::Opcode0
-{
+class OpPlaySound : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId sound = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -83,8 +76,7 @@ public:
     }
 };
 
-class OpPlaySoundVP : public Interpreter::Opcode0
-{
+class OpPlaySoundVP : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         ESM::RefId sound = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
@@ -103,8 +95,7 @@ public:
 };
 
 template <class R, bool TLoop>
-class OpPlaySound3D : public Interpreter::Opcode0
-{
+class OpPlaySound3D : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -120,8 +111,7 @@ public:
 };
 
 template <class R, bool TLoop>
-class OpPlaySoundVP3D : public Interpreter::Opcode0
-{
+class OpPlaySoundVP3D : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -143,8 +133,7 @@ public:
 };
 
 template <class R>
-class OpStopSound : public Interpreter::Opcode0
-{
+class OpStopSound : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -157,8 +146,7 @@ public:
 };
 
 template <class R>
-class OpGetSoundPlaying : public Interpreter::Opcode0
-{
+class OpGetSoundPlaying : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false);

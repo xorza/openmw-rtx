@@ -13,27 +13,19 @@ class QStackedWidget;
 class QStringListModel;
 class QString;
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace Launcher
-{
+namespace Launcher {
 class GraphicsPage;
 class DataFilesPage;
 class ImportPage;
 class SettingsPage;
 
-enum FirstRunDialogResult
-{
-    FirstRunDialogResultFailure,
-    FirstRunDialogResultContinue,
-    FirstRunDialogResultWizard
-};
+enum FirstRunDialogResult { FirstRunDialogResultFailure, FirstRunDialogResultContinue, FirstRunDialogResultWizard };
 
-class MainDialog : public QMainWindow, private Ui::MainWindow
-{
+class MainDialog : public QMainWindow, private Ui::MainWindow {
     Q_OBJECT
 
 public:

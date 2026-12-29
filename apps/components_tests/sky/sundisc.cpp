@@ -5,10 +5,8 @@
 #include <components/sky/sundisc.hpp>
 #include <components/sky/timeofday.hpp>
 
-namespace Sky
-{
-namespace
-{
+namespace Sky {
+namespace {
 /// Morrowind's shipped day: sunrise at six for two hours, sunset at eighteen for two.
 TimeOfDaySettings shippedDay() {
     TimeOfDaySettings times{};

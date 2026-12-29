@@ -10,20 +10,14 @@
 
 #include "loadordererror.hpp"
 
-namespace ContentSelectorModel
-{
+namespace ContentSelectorModel {
 class EsmFile;
 
 using ContentFileList = QList<EsmFile*>;
 
-enum ContentType
-{
-    ContentType_GameFile,
-    ContentType_Addon
-};
+enum ContentType { ContentType_GameFile, ContentType_Addon };
 
-class ContentModel : public QAbstractTableModel
-{
+class ContentModel : public QAbstractTableModel {
     Q_OBJECT
 public:
     explicit ContentModel(QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts);

@@ -8,34 +8,21 @@
 #include <osg/Array>
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Geometry;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace CSVRender
-{
+namespace CSVRender {
 class WorldspaceWidget;
 
-enum class TerrainSelectionType
-{
-    Texture,
-    Shape
-};
+enum class TerrainSelectionType { Texture, Shape };
 
-enum class SelectionMethod
-{
-    OnlySelect,
-    AddSelect,
-    RemoveSelect,
-    ToggleSelect
-};
+enum class SelectionMethod { OnlySelect, AddSelect, RemoveSelect, ToggleSelect };
 
 /// \brief Class handling the terrain selection data and rendering
-class TerrainSelection
-{
+class TerrainSelection {
 public:
     TerrainSelection(osg::Group* parentNode, WorldspaceWidget* worldspaceWidget, TerrainSelectionType type);
     ~TerrainSelection();

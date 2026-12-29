@@ -17,11 +17,9 @@
 #include "textureformat.hpp"
 #include "texturewrap.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where one mip level sits in a texture's bytes, and how big it is.
-struct MipLevel
-{
+struct MipLevel {
     std::uint32_t mOffset = 0;
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
@@ -52,8 +50,7 @@ inline std::uint32_t levelsTo1x1(std::uint32_t width, std::uint32_t height) {
 
 /// The shape of a chain of mip levels: where each one sits and how big it is. The shape and not
 /// the texels, because four payloads build the same chain.
-struct MipPyramid
-{
+struct MipPyramid {
     std::vector<MipLevel> mLevels;
 
     void reuse() { mLevels.clear(); }
@@ -93,8 +90,7 @@ struct MipPyramid
 /// What stands in a texture slot, which decides what a description carries and how a backend builds it. Stated
 /// rather than deduced from sentinels: a reader that works out which of four a value is works it out in its own
 /// order, and two orders are one rule written twice.
-enum class TextureSource : std::uint8_t
-{
+enum class TextureSource : std::uint8_t {
     /// A file the content named, decoded. `TextureData::mBytes` and `mLevels` are the file's
     /// own, or the chain the host made of it (`MadeLayout`).
     File,
@@ -123,8 +119,7 @@ enum class TextureSource : std::uint8_t
 
 /// What the textures a backend stands come to on the device, by what stands in each slot: which
 /// of them a memory budget is spent on. The stand-in costs a slot nothing and is not here.
-struct TextureSourceBytes
-{
+struct TextureSourceBytes {
     /// A file, with the chain it carried or the one the host made of it.
     std::uint64_t mFiles = 0;
 
@@ -138,8 +133,7 @@ struct TextureSourceBytes
 /// A decoded texture, ready to upload and owning none of it. No graphics API in it, because an
 /// upload of a block-compressed file with its chain already built is a copy and never a
 /// conversion.
-struct TextureData
-{
+struct TextureData {
     /// Which row of the backend's texture array this is, which is the slot a material holds.
     /// Carried rather than implied by position, because a slot a departing cell freed is taken
     /// over wherever it sits.

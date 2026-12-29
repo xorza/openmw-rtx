@@ -1,11 +1,9 @@
 #pragma once
 
-namespace Rtx
-{
+namespace Rtx {
 /// How a present meets the monitor's refresh, in the core's own words: a host's setting is its
 /// window layer's, which the host turns into this.
-enum class VerticalSync
-{
+enum class VerticalSync {
     /// Shown once drawn, the newest frame in place of one still waiting where the surface can.
     Off,
 

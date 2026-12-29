@@ -2,14 +2,12 @@
 
 #include <MyGUI_ImageBox.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 /**
  * @brief A variant of MyGUI::ImageBox with aspect ratio correction using black bars
  */
-class BackgroundImage final : public MyGUI::ImageBox
-{
+class BackgroundImage final : public MyGUI::ImageBox {
     MYGUI_RTTI_DERIVED(BackgroundImage)
 
 public:

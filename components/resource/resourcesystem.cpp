@@ -17,8 +17,7 @@
 #include "scenemanager.hpp"
 #include "sptfilemanager.hpp"
 
-namespace Resource
-{
+namespace Resource {
 
 ResourceSystem::ResourceSystem(const VFS::Manager* vfs, double expiryDelay, const ToUTF8::StatelessUtf8Encoder* encoder)
     : mCacheBudget(CacheBudget::sUnbounded)

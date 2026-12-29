@@ -11,12 +11,10 @@
 
 #include <apps/openmw/mwphysics/collisiontype.hpp>
 
-namespace MWPhysics::Testing
-{
+namespace MWPhysics::Testing {
 /// A body of twenty units a side far from the world's origin, half a unit over a floor, and a wall across its
 /// way east whose near face stands 99 units from where the body starts.
-class FarRoom
-{
+class FarRoom {
 public:
     // A 256th short of a float along x and a 256th past one along y, where a float steps by a sixteenth and
     // a 128th.

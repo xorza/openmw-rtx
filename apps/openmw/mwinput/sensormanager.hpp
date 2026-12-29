@@ -10,20 +10,16 @@
 #include <components/sdlutil/events.hpp>
 #include <components/settings/settings.hpp>
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 class InputWrapper;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Player;
 }
 
-namespace MWInput
-{
-class SensorManager : public SDLUtil::SensorListener
-{
+namespace MWInput {
+class SensorManager : public SDLUtil::SensorListener {
 public:
     explicit SensorManager(SDL_Window* window);
 

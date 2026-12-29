@@ -17,8 +17,7 @@
 #include "MyGUI_RenderManager.h"
 #include "MyGUI_TextureUtility.h"
 
-namespace
-{
+namespace {
 /// A glyph's metrics in the layout units of a book typeset at `fontSize`, which its font is set at.
 std::optional<MyGUI::GlyphInfo> getGlyphInfo(MyGUI::IFont* font, MyGUI::Char ch, std::int32_t fontSize) {
     const MyGUI::GlyphInfo* gi = font->getGlyphInfo(ch);
@@ -100,23 +99,19 @@ bool ucsBreakingSpace(std::int32_t codePoint) {
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 struct TypesetBookImpl;
 class PageDisplay;
 class BookPageImpl;
 
-struct BookTypesetter::Style
-{
+struct BookTypesetter::Style {
     virtual ~Style() = default;
 };
 
-struct TypesetBookImpl : TypesetBook
-{
+struct TypesetBookImpl : TypesetBook {
     using Range = std::pair<Utf8Stream::Point, Utf8Stream::Point>;
 
-    struct StyleImpl : BookTypesetter::Style
-    {
+    struct StyleImpl : BookTypesetter::Style {
         MyGUI::IFont* mFont{};
         MyGUI::Colour mHotColour;
         MyGUI::Colour mActiveColour;
@@ -155,22 +150,19 @@ struct TypesetBookImpl : TypesetBook
         }
     };
 
-    struct Run
-    {
+    struct Run {
         StyleImpl* mStyle{};
         Range mRange;
         std::int32_t mLeft{}, mRight{};
         std::int32_t mPrintableChars{};
     };
 
-    struct Line
-    {
+    struct Line {
         std::vector<Run> mRuns;
         MyGUI::IntRect mRect;
     };
 
-    struct Section
-    {
+    struct Section {
         std::vector<Line> mLines;
         MyGUI::IntRect mRect;
     };
@@ -320,10 +312,8 @@ struct TypesetBookImpl : TypesetBook
     struct Typesetter;
 };
 
-struct TypesetBookImpl::Typesetter : BookTypesetter
-{
-    struct PartialText
-    {
+struct TypesetBookImpl::Typesetter : BookTypesetter {
+    struct PartialText {
         StyleImpl* mStyle;
         Utf8Stream::Point mBegin;
         Utf8Stream::Point mEnd;
@@ -744,10 +734,8 @@ std::shared_ptr<BookTypesetter> BookTypesetter::create(
     return std::make_shared<TypesetBookImpl::Typesetter>(pageWidth, pageHeight, fontSize);
 }
 
-namespace
-{
-struct RenderXform
-{
+namespace {
+struct RenderXform {
 public:
     float clipTop;
     float clipLeft;
@@ -820,8 +808,7 @@ public:
     }
 };
 
-struct GlyphStream
-{
+struct GlyphStream {
     float mZ;
     std::uint32_t mC = 0;
     MyGUI::IFont* mFont;
@@ -919,15 +906,13 @@ private:
 };
 } // namespace
 
-class PageDisplay final : public MyGUI::ISubWidgetText, public Gui::FontUsers::Entry
-{
+class PageDisplay final : public MyGUI::ISubWidgetText, public Gui::FontUsers::Entry {
     MYGUI_RTTI_DERIVED(PageDisplay)
 protected:
     bool mIsPageReset{};
     std::size_t mPage{};
 
-    struct TextFormat : ISubWidget
-    {
+    struct TextFormat : ISubWidget {
         MyGUI::IFont* mFont;
         std::int32_t mCountVertex = 0;
         MyGUI::ITexture* mTexture = nullptr;
@@ -1184,8 +1169,7 @@ public:
         }
     }
 
-    struct CreateActiveFormat
-    {
+    struct CreateActiveFormat {
         PageDisplay* mPageDisplay;
 
         explicit CreateActiveFormat(PageDisplay* pageDisplay)
@@ -1251,8 +1235,7 @@ public:
         }
     }
 
-    struct RenderRun
-    {
+    struct RenderRun {
         PageDisplay* mPageDisplay;
         GlyphStream& mGlyphStream;
 
@@ -1355,8 +1338,7 @@ public:
     }
 };
 
-class BookPageImpl final : public BookPage
-{
+class BookPageImpl final : public BookPage {
     MYGUI_RTTI_DERIVED(BookPage)
 public:
     BookPageImpl() = default;

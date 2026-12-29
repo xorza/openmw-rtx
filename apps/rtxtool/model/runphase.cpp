@@ -2,8 +2,7 @@
 
 #include <cassert>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::optional<std::size_t> RunSequence::standing() const {
     if (const auto* running = std::get_if<Running>(&mPhase)) {
         return running->mStop;

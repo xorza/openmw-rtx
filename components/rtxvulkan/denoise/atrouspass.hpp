@@ -12,8 +12,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 class GpuTimer;
@@ -23,15 +22,13 @@ class GpuTimer;
 /// enough bounces per pixel. Legitimate because the trace demodulated: this filters light, and
 /// the texture is multiplied back in afterwards. The sky, water and fog were resolved into
 /// `direct` and pass this by.
-class AtrousPass
-{
+class AtrousPass {
 public:
     /// @param masks whether the composing level writes the masks the upscaler reads.
     AtrousPass(const Device& device, UpscaleMasks masks);
 
     /// Where the last level left the bounce and its fill.
-    struct Filtered
-    {
+    struct Filtered {
         const Image& mIndirect;
         const Image& mFill;
     };
@@ -42,8 +39,7 @@ public:
     /// surface can have a lobe (`CompositeConstants::mLobed`); where the frame goes, in its
     /// own order, writable by compute; and whether its water splits pixels, whose blend reads the
     /// composed light out of the narrow scratch (`AtrousConstants::mSplits`).
-    struct Composing
-    {
+    struct Composing {
         const Image& mComposed;
         const Image& mSpecular;
         const Image& mPane;

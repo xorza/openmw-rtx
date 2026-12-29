@@ -23,8 +23,7 @@
 
 #include "widgets.hpp"
 
-namespace
-{
+namespace {
 
 bool sortBirthSigns(
     const std::pair<ESM::RefId, const ESM::BirthSign*>& left,
@@ -35,8 +34,7 @@ bool sortBirthSigns(
 
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 
 BirthDialog::BirthDialog()
     : WindowModal("openmw_chargen_birth.layout") {
@@ -234,8 +232,7 @@ void BirthDialog::updateSpells() {
 
     std::int32_t i = 0;
 
-    struct
-    {
+    struct {
         const std::vector<ESM::RefId>& spells;
         std::string_view label;
     } categories[3] = { { abilities, "sBirthsignmenu1" }, { powers, "sPowers" }, { spells, "sBirthsignmenu2" } };

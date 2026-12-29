@@ -9,10 +9,8 @@
 #include <components/contentstore/store.hpp>
 #include <components/platform/wholefile.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::size_t sDigestBytes = sizeof(ContentStore::Key);
 
 ContentStore::Key digestOf(const std::span<const std::byte> bytes, const RecordFileKind& kind) {

@@ -14,8 +14,7 @@
 #include <components/esm3/queststate.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 Quest& Journal::getOrStartQuest(const ESM::RefId& id) {
     auto iter = mQuests.find(id);
 

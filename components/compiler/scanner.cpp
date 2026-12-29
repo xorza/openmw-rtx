@@ -12,8 +12,7 @@
 #include "extensions.hpp"
 #include "parser.hpp"
 
-namespace
-{
+namespace {
 bool startsComparisonOperator(const Compiler::MultiChar& c) {
     return c == '=' || c == '<' || c == '>' || c == '!';
 }
@@ -23,8 +22,7 @@ bool validComparisonOperatorCharacter(const Compiler::MultiChar& c) {
 }
 } // namespace
 
-namespace Compiler
-{
+namespace Compiler {
 bool Scanner::get(MultiChar& c) {
     if (!c.getFrom(mStream)) {
         return false;
@@ -232,8 +230,7 @@ bool Scanner::scanFloat(const std::string& intValue, Parser& parser, bool& cont)
     return true;
 }
 
-namespace
-{
+namespace {
 const char* sKeywords[] = {
     "begin",
     "end",

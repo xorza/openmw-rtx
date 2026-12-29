@@ -10,13 +10,11 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 
-namespace ContentStore
-{
+namespace ContentStore {
 /// What an entry is filed under: the name and version of what made it and every byte it was made
 /// from, as one 128-bit `MurmurHash3_x64_128`. A store has to hold some 2^64 keys before two inputs
 /// are likely to share one, and every model and texture a game ships is under 2^20.
-struct Key
-{
+struct Key {
     Misc::DigestWords mHash{};
 
     bool operator==(const Key& other) const = default;
@@ -26,8 +24,7 @@ struct Key
 };
 
 /// A key's hash for a table: its first word, since a key is a hash already.
-struct KeyHash
-{
+struct KeyHash {
     std::size_t operator()(const Key& key) const noexcept { return static_cast<std::size_t>(key.mHash[0]); }
 };
 
@@ -36,8 +33,7 @@ struct KeyHash
 /// **Each run goes in behind its length**, so that where one run ends and the next begins is
 /// part of the key: `[a b][c]` and `[a][b c]` are two inputs, and without the lengths they are
 /// one stream of bytes.
-class Digest
-{
+class Digest {
 public:
     /// Starts a key for what `maker` names at `version`, which a maker whose output changed for the
     /// same input moves up.

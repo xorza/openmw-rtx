@@ -9,8 +9,7 @@
 
 #include <components/sceneutil/util.hpp>
 
-namespace Misc
-{
+namespace Misc {
 Color::Color(float r, float g, float b, float a)
     : mValue(std::clamp(r, 0.f, 1.f), std::clamp(g, 0.f, 1.f), std::clamp(b, 0.f, 1.f), std::clamp(a, 0.f, 1.f)) {}
 

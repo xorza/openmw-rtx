@@ -13,20 +13,17 @@
 #include "pathgrid.hpp"
 #include "record.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 struct LandTexture;
 } // namespace ESM
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Pathgrid;
 
 /// \brief Single type collection of top level records
 template <typename ESXRecordT>
-class BaseIdCollection : public Collection<ESXRecordT>
-{
+class BaseIdCollection : public Collection<ESXRecordT> {
     virtual void loadRecord(ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base);
 
 public:
@@ -47,13 +44,10 @@ public:
 };
 
 template <class ESXRecordT>
-class IdCollection : public BaseIdCollection<ESXRecordT>
-{
-};
+class IdCollection : public BaseIdCollection<ESXRecordT> {};
 
 template <>
-class IdCollection<ESM::LandTexture> : public BaseIdCollection<ESM::LandTexture>
-{
+class IdCollection<ESM::LandTexture> : public BaseIdCollection<ESM::LandTexture> {
     std::map<std::pair<std::int32_t, std::uint16_t>, ESM::RefId> mIndices;
 
     void loadRecord(ESM::LandTexture& record, ESM::ESMReader& reader, bool& isDeleted, bool base) override;

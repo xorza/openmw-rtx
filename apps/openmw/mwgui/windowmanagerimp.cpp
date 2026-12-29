@@ -111,10 +111,8 @@
 #include "videowidget.hpp"
 #include "waitdialog.hpp"
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 Settings::SettingValue<bool>* findHiddenSetting(GuiWindow window) {
     switch (window) {
         case GW_Inventory:

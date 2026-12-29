@@ -13,66 +13,57 @@
 #include <osg/Vec2f>
 #include <osg/Vec4f>
 
-namespace Std140
-{
-struct Mat4
-{
+namespace Std140 {
+struct Mat4 {
     using Value = osg::Matrixf;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "mat4";
 };
 
-struct Vec4
-{
+struct Vec4 {
     using Value = osg::Vec4f;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "vec4";
 };
 
-struct Vec3
-{
+struct Vec3 {
     using Value = osg::Vec3f;
     Value mValue;
     static constexpr std::size_t sAlign = 4 * sizeof(osg::Vec3f::value_type);
     static constexpr std::string_view sTypeName = "vec3";
 };
 
-struct Vec2
-{
+struct Vec2 {
     using Value = osg::Vec2f;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "vec2";
 };
 
-struct Float
-{
+struct Float {
     using Value = float;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "float";
 };
 
-struct Int
-{
+struct Int {
     using Value = std::int32_t;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "int";
 };
 
-struct UInt
-{
+struct UInt {
     using Value = std::uint32_t;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
     static constexpr std::string_view sTypeName = "uint";
 };
 
-struct Bool
-{
+struct Bool {
     using Value = std::int32_t;
     Value mValue;
     static constexpr std::size_t sAlign = sizeof(Value);
@@ -80,13 +71,10 @@ struct Bool
 };
 
 template <class... CArgs>
-class UBO
-{
+class UBO {
 private:
     template <typename T, typename... Args>
-    struct contains : std::bool_constant<(std::is_base_of_v<Args, T> || ...)>
-    {
-    };
+    struct contains : std::bool_constant<(std::is_base_of_v<Args, T> || ...)> {};
 
     static_assert((contains<CArgs, Mat4, Vec4, Vec3, Vec2, Float, Int, UInt, Bool>() && ...));
 

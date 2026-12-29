@@ -3,8 +3,7 @@
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// One live particle, and one particle system: the device's own rows, because the scene
 /// uploads its sprites and its emitters as they lie. `Shaders::GpuSprite` and
 /// `Shaders::GpuEmitter` say what each field is; `SceneDesc::addEmitter` is where both are made.

@@ -7,14 +7,12 @@
 
 #include "framespend.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **The frame times of a played session, in fixed room however long it runs**: binned at a tenth
 /// of a millisecond up to `sRangeMs`, which every frame a player would call smooth or stuttering
 /// falls inside, with the slowest kept exactly and where its time went. What a player's log says of
 /// how the session ran, which the harness measures exactly over its samples instead.
-class FrameTimeHistogram
-{
+class FrameTimeHistogram {
 public:
     /// How many bins a millisecond holds, a tenth of one each, which a quantile is read to: a
     /// whole number, so a frame's bin is its time times it, which no division rounds across an
@@ -30,8 +28,7 @@ public:
     /// What a stretch of frames came to. A quantile is the upper edge of the bin its frame fell
     /// in, by nearest rank, so a frame of 16.66 ms reads as 16.7, and never past the worst; one
     /// past the range reads as the worst.
-    struct Summary
-    {
+    struct Summary {
         std::uint64_t mFrames = 0;
         double mMedianMs = 0.0;
         double mP99Ms = 0.0;

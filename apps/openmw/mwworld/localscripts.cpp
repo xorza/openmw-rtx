@@ -11,11 +11,9 @@
 #include "containerstore.hpp"
 #include "esmstore.hpp"
 
-namespace
-{
+namespace {
 
-struct AddScriptsVisitor
-{
+struct AddScriptsVisitor {
     explicit AddScriptsVisitor(MWWorld::LocalScripts& scripts)
         : mScripts(scripts) {}
 
@@ -36,8 +34,7 @@ struct AddScriptsVisitor
     }
 };
 
-struct AddContainerItemScriptsVisitor
-{
+struct AddContainerItemScriptsVisitor {
     explicit AddContainerItemScriptsVisitor(MWWorld::LocalScripts& scripts)
         : mScripts(scripts) {}
 

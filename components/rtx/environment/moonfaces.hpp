@@ -7,13 +7,11 @@
 #include <components/rtx/world/moon.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct ThreadContent;
 class SceneDesc;
 

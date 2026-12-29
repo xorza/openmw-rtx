@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <functional>
 
-namespace DetourNavigator
-{
-class ObjectId
-{
+namespace DetourNavigator {
+class ObjectId {
 public:
     template <class T>
     explicit ObjectId(T* value) noexcept
@@ -26,11 +24,9 @@ private:
 };
 } // namespace DetourNavigator
 
-namespace std
-{
+namespace std {
 template <>
-struct hash<DetourNavigator::ObjectId>
-{
+struct hash<DetourNavigator::ObjectId> {
     std::size_t operator()(const DetourNavigator::ObjectId value) const noexcept { return value.value(); }
 };
 } // namespace std

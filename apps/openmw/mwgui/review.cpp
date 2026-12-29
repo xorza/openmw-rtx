@@ -23,8 +23,7 @@
 
 #include "tooltips.hpp"
 
-namespace
-{
+namespace {
 void adjustButtonSize(MyGUI::Button* button) {
     // adjust size of button to fit its text
     MyGUI::IntSize size = button->getTextSize();
@@ -32,8 +31,7 @@ void adjustButtonSize(MyGUI::Button* button) {
 }
 } // namespace
 
-namespace MWGui
-{
+namespace MWGui {
 ReviewDialog::ReviewDialog()
     : WindowModal("openmw_chargen_review.layout")
     , mControllerFocus(5) {

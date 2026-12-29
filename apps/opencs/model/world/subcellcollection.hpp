@@ -2,19 +2,16 @@
 
 #include "nestedidcollection.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 struct Cell;
 
 /// \brief Single type collection of top level records that are associated with cells
 template <typename ESXRecordT>
-class SubCellCollection final : public NestedIdCollection<ESXRecordT>
-{
+class SubCellCollection final : public NestedIdCollection<ESXRecordT> {
     const IdCollection<Cell>& mCells;
 
     void loadRecord(ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base) override;

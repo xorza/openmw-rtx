@@ -12,8 +12,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/common/error.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 std::uint32_t Instruction::operand(const std::size_t index) const {
     if (index >= mOperands.size()) {
         throw InputError(

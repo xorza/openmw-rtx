@@ -4,10 +4,8 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 void resizeSkin(MyGUI::xml::ElementPtr node) {
     node->setAttribute("type", "ResourceSkin");
     if (!node->findAttribute("size").empty()) {

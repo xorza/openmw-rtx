@@ -8,10 +8,8 @@
 
 #include <components/crashcatcher/crash.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What the loader names every message of its own with, where a layer names its own.
 constexpr std::string_view sLoaderMessage = "Loader Message";
 

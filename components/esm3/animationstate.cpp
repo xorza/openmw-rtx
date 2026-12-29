@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 bool AnimationState::empty() const {
     return mScriptedAnims.empty();
 }

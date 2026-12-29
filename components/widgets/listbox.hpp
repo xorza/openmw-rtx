@@ -6,8 +6,7 @@
 
 #include "fontusers.hpp"
 
-namespace Gui
-{
+namespace Gui {
 /// MyGUI's list, standing in MyGUI's `ListBox` factory under its name
 /// (`FontUsers::Users::Lists`), so every list a layout, a skin or a combo box makes is
 /// one. **Its lines stand a line of the interface's text high**, its registry's text height and
@@ -18,8 +17,7 @@ namespace Gui
 /// (commit 3c5c50c, after 3.4.3) changes it on a made list; this is that function, ported to the
 /// private members 3.4.3 holds it in. A combo box's open list is not sized again, since the font size
 /// changes from the settings window alone, whose press closes every open list first.
-class ListBox final : public MyGUI::ListBox, public FontUsers::Entry
-{
+class ListBox final : public MyGUI::ListBox, public FontUsers::Entry {
     MYGUI_RTTI_DERIVED(ListBox)
 
 public:

@@ -10,10 +10,8 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <components/rtx/scene/uvdensity.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The sparsest triangle of each set is the mesh's**, where the shader reads finest. The unit quad's two
 /// triangles each span twice an area of 1 in its own units. The first set lays v0..v3 at (0,0), (1,0), (1,1),
 /// (0,3): the first triangle spans |(1,0) × (1,1)| = 1 of it, the second |(1,1) × (0,3)| = 3, so 1. The second

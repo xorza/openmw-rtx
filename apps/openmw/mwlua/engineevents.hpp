@@ -9,64 +9,53 @@
 #include <components/esm3/cellref.hpp> // defines RefNum that is used as a unique id
 #include <components/lua/utilpackage.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 class GlobalScripts;
 
-class EngineEvents
-{
+class EngineEvents {
 public:
     explicit EngineEvents(GlobalScripts& globalScripts)
         : mGlobalScripts(globalScripts) {}
 
-    struct OnActive
-    {
+    struct OnActive {
         ESM::RefNum mObject;
     };
 
-    struct OnInactive
-    {
+    struct OnInactive {
         ESM::RefNum mObject;
     };
 
-    struct OnTeleported
-    {
+    struct OnTeleported {
         ESM::RefNum mObject;
     };
 
-    struct OnActivate
-    {
+    struct OnActivate {
         ESM::RefNum mActor;
         ESM::RefNum mObject;
     };
 
-    struct OnUseItem
-    {
+    struct OnUseItem {
         ESM::RefNum mActor;
         ESM::RefNum mObject;
         bool mForce;
     };
 
-    struct OnConsume
-    {
+    struct OnConsume {
         ESM::RefNum mActor;
         ESM::RefNum mConsumable;
     };
 
-    struct OnNewExterior
-    {
+    struct OnNewExterior {
         MWWorld::CellStore& mCell;
     };
 
-    struct OnAnimationTextKey
-    {
+    struct OnAnimationTextKey {
         ESM::RefNum mActor;
         std::string mGroupname;
         std::string mKey;
     };
 
-    struct OnAnimationEnded
-    {
+    struct OnAnimationEnded {
         ESM::RefNum mActor;
         std::string mGroupname;
         std::string mStartKey;
@@ -75,37 +64,32 @@ public:
         float mCompletion;
     };
 
-    struct OnSkillUse
-    {
+    struct OnSkillUse {
         ESM::RefNum mActor;
         std::string mSkill;
         std::int32_t useType;
         float scale;
     };
 
-    struct OnSkillLevelUp
-    {
+    struct OnSkillLevelUp {
         ESM::RefNum mActor;
         std::string mSkill;
         std::string mSource;
     };
 
-    struct OnJailTimeServed
-    {
+    struct OnJailTimeServed {
         ESM::RefNum mActor;
         std::int32_t mDays;
     };
 
-    struct OnDropped
-    {
+    struct OnDropped {
         ESM::RefNum mObject;
         ESM::RefNum mActor;
         glm::vec3 mPosition;
         LuaUtil::TransformQ mRotation;
     };
 
-    struct OnPlaced
-    {
+    struct OnPlaced {
         ESM::RefNum mObject;
         ESM::RefNum mActor;
         glm::vec3 mPosition;

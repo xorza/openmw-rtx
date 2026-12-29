@@ -9,10 +9,8 @@
 
 #include "multiview.hpp"
 
-namespace Stereo
-{
-struct MultiviewFrustumCallback final : public Stereo::InitialFrustumCallback
-{
+namespace Stereo {
+struct MultiviewFrustumCallback final : public Stereo::InitialFrustumCallback {
     MultiviewFrustumCallback(StereoFrustumManager* sfm, osg::Camera* camera)
         : Stereo::InitialFrustumCallback(camera)
         , mSfm(sfm) {}
@@ -32,8 +30,7 @@ struct MultiviewFrustumCallback final : public Stereo::InitialFrustumCallback
     StereoFrustumManager* mSfm;
 };
 
-struct ShadowFrustumCallback final : public SceneUtil::MWShadowTechnique::CustomFrustumCallback
-{
+struct ShadowFrustumCallback final : public SceneUtil::MWShadowTechnique::CustomFrustumCallback {
     explicit ShadowFrustumCallback(StereoFrustumManager* parent)
         : mParent(parent) {}
 

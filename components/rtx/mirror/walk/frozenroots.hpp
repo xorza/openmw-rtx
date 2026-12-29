@@ -20,8 +20,7 @@
 #include "meshresolver.hpp"
 #include "mirroridentity.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The reference roots whose walk met nothing that changes between frames on its own
 /// (`SceneExtractor::Traversal::enter` says what does), under which nothing asks the update traversal for a visit,
 /// and which the world walk passes rather than descends while their face stands. A frozen root's entries are held,
@@ -31,8 +30,7 @@ namespace Rtx
 /// keys and the face it was last met at. A door the game turns a step a frame would otherwise thaw, freeze again
 /// where it stood and thaw on the next frame: a hold taken and given back on every entry, and a run allocated and
 /// freed, on every frame of the motion.
-class FrozenRoots
-{
+class FrozenRoots {
 public:
     /// What can change a frozen subtree from outside it, as its root stands: where the root is in the world, the
     /// identity the walk gave it, its state set, its children, by their count and the first of them, and the update
@@ -46,8 +44,7 @@ public:
     /// node the walk's mask rejects is one the walk never met (a `VisController` hides its node from the walk and
     /// shows it again). A cull callback has no count, and is met only by a walk: the one the game hangs,
     /// `Animation::setAlpha`'s, goes on an actor, whose skeleton keeps it walked.
-    struct Face
-    {
+    struct Face {
         osg::Matrix mWorld;
         std::size_t mIdentity = 0;
         const osg::StateSet* mStateSet = nullptr;
@@ -65,8 +62,7 @@ public:
     /// let go of through `Released`. Compared by address, which every frame a root passes asks. **Only an object it
     /// stops naming is let go of** (`become`): a root the game moves every frame changes no object, and handing its
     /// three to the sink each frame would count references and hand a buffer over every frame.
-    struct HeldFace
-    {
+    struct HeldFace {
         osg::Matrix mWorld;
         std::size_t mIdentity = 0;
         osg::ref_ptr<const osg::StateSet> mStateSet;
@@ -90,8 +86,7 @@ public:
     /// identity, the drawable its mesh is keyed on and its material's key, each held until the
     /// subtree thaws. A drawable the mesh resolver refused stands nothing, and only its refusal
     /// is held.
-    struct Key
-    {
+    struct Key {
         std::size_t mPlacement = 0;
         const osg::Drawable* mDrawable = nullptr;
         const osg::StateSet* mMaterial = nullptr;
@@ -100,8 +95,7 @@ public:
 
     /// What holds a frozen root's keys: the extractor's maps, handed at each call that takes or
     /// gives a hold, which this holds no reference to.
-    struct Holders
-    {
+    struct Holders {
         Kept<SteadyMap<std::size_t, Known<PlacementIndex>>>& mPlacements;
         MeshResolver& mMeshes;
         MaterialResolver& mMaterials;
@@ -164,8 +158,7 @@ public:
 
 private:
     /// One root's run of keys and what it was frozen as.
-    struct Frozen
-    {
+    struct Frozen {
         HeldFace mFace;
         Run mKeys;
 

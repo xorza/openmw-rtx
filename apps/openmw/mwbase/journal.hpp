@@ -11,22 +11,18 @@
 #include <apps/openmw/mwdialogue/quest.hpp>
 #include <apps/openmw/mwdialogue/topic.hpp>
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for the player's journal (implemented in MWDialogue)
-class Journal
-{
+class Journal {
     ///< not implemented
 
     ///< not implemented

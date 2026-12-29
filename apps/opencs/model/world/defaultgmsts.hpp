@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace CSMWorld
-{
-namespace DefaultGmsts
-{
+namespace CSMWorld {
+namespace DefaultGmsts {
 
 const std::size_t FloatCount = 258;
 const std::size_t IntCount = 89;

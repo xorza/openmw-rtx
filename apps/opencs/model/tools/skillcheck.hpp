@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Skill;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that skill records are internally consistent
-class SkillCheckStage : public CSMDoc::Stage
-{
+class SkillCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Skill>& mSkills;
     bool mIgnoreBaseRecords;
 

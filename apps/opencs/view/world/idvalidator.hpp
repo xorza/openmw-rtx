@@ -5,10 +5,8 @@
 
 #include <QValidator>
 
-namespace CSVWorld
-{
-class IdValidator : public QValidator
-{
+namespace CSVWorld {
+class IdValidator : public QValidator {
     bool mRelaxed;
     std::string mNamespace;
     mutable std::string mError;

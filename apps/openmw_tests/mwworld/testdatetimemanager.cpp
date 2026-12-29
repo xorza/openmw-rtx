@@ -2,10 +2,8 @@
 
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 /// **A jump is a move past the frame's own step, either way round the day.** A frame of a
 /// sixtieth of a second at the game's thirty to one is 1/7200 of an hour. A script holding
 /// the hour writes it back one step, the float's rounding included — at 23.9, a float's

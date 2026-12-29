@@ -4,13 +4,11 @@
 #include <map>
 #include <memory>
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class UserdataSerializer;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 // UserdataSerializer is an extension for components/lua/serialization.hpp
 // Needed to serialize references to objects.
 // If local=true, then during deserialization creates LObject, otherwise creates GObject.

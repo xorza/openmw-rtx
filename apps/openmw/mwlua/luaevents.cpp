@@ -14,8 +14,7 @@
 #include "localscripts.hpp"
 #include "menuscripts.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
 void LuaEvents::clear() {
     mGlobalEventBatch.clear();
@@ -57,8 +56,7 @@ void LuaEvents::callMenuEventHandlers() {
     mMenuEvents.clear();
 }
 
-namespace
-{
+namespace {
 template <typename Event>
 void saveEvent(ESM::ESMWriter& esm, ESM::RefNum dest, const Event& event) {
     esm.writeHNString("LUAE", event.mEventName);

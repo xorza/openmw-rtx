@@ -4,8 +4,7 @@
 
 #include <dlfcn.h>
 
-namespace Platform::Library
-{
+namespace Platform::Library {
 Handle open(const char* name) {
     // `RTLD_LOCAL`, so the library's names stay its own: nothing here resolves against it but
     // the `find` calls that name what they want.

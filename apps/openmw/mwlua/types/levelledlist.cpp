@@ -12,10 +12,8 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace
-{
-struct MutableLevelItemList
-{
+namespace {
+struct MutableLevelItemList {
     std::variant<MWLua::MutableRecord<ESM::CreatureLevList>, MWLua::MutableRecord<ESM::ItemLevList>> mRecord;
 
     std::vector<ESM::LevelledListBase::LevelItem>& find() {
@@ -27,8 +25,7 @@ struct MutableLevelItemList
     }
 };
 
-struct MutableLevelItem
-{
+struct MutableLevelItem {
     MutableLevelItemList mList;
     std::uint32_t mIndex;
 
@@ -38,42 +35,30 @@ struct MutableLevelItem
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::CreatureLevList> : std::false_type
-{
-};
+struct is_automagical<ESM::CreatureLevList> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::LevelledListBase::LevelItem> : std::false_type
-{
-};
+struct is_automagical<ESM::LevelledListBase::LevelItem> : std::false_type {};
 
 template <>
-struct is_automagical<MutableLevelItemList> : std::false_type
-{
-};
+struct is_automagical<MutableLevelItemList> : std::false_type {};
 
 template <>
-struct is_automagical<MutableLevelItem> : std::false_type
-{
-};
+struct is_automagical<MutableLevelItem> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 template <>
-struct Types::RecordType<MutableLevelItem>
-{
+struct Types::RecordType<MutableLevelItem> {
     using Record = ESM::LevelledListBase::LevelItem;
     constexpr static bool isMutable = true;
 
     static const Record& asRecord(const MutableLevelItem& rec) { return rec.find(); }
 };
 
-namespace
-{
+namespace {
 ESM::LevelledListBase::LevelItem tableToLevelItem(const sol::object& value) {
     if (value.is<MutableLevelItem>()) {
         return value.as<MutableLevelItem>().find();

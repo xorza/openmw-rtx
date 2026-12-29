@@ -17,8 +17,7 @@
 #include "itemmodel.hpp"
 #include "itemwidget.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 ItemView::ItemView() = default;
 

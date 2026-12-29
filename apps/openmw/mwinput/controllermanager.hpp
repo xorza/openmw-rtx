@@ -8,13 +8,11 @@
 #include <components/sdlutil/events.hpp>
 #include <components/settings/settings.hpp>
 
-namespace MWInput
-{
+namespace MWInput {
 class BindingsManager;
 class MouseManager;
 
-class ControllerManager : public SDLUtil::ControllerListener
-{
+class ControllerManager : public SDLUtil::ControllerListener {
 public:
     ControllerManager(
         BindingsManager* bindingsManager,

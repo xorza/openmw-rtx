@@ -12,8 +12,7 @@
 
 #include "spirvfile.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool census) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
     if (!listed.has_value()) {

@@ -13,16 +13,13 @@ class QObject;
 class QSpinBox;
 class QUndoStack;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CreateCommand;
 class Data;
 } // namespace CSMWorld
 
-namespace CSVWorld
-{
-class CellCreator : public GenericCreator
-{
+namespace CSVWorld {
+class CellCreator : public GenericCreator {
     Q_OBJECT
 
     QComboBox* mType;

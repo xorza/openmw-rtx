@@ -31,8 +31,7 @@
 
 #include "tracekernels.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 FogTile::FogTile(const Device& device, const FogField noise)
     : mField(
           MemoryUse::Essential,
@@ -69,8 +68,7 @@ void FogTile::describe(const Device& device, const FogField noise) {
     batch.flush();
 }
 
-namespace
-{
+namespace {
 /// Half floats, because nothing here holds a quantity that grows and nothing sums these:
 /// the sun's is a product of transmittances, and the integrated pair is bounded by the
 /// transmittance beside it.
@@ -112,8 +110,7 @@ std::uint32_t columnsFor(std::uint32_t pixels) {
 }
 
 /// The volume's images, in the order `FogVolume` declares them.
-enum class FogImage : std::uint8_t
-{
+enum class FogImage : std::uint8_t {
     Scatter0,
     Scatter1,
     Sunward0,
@@ -132,8 +129,7 @@ enum class FogImage : std::uint8_t
 
 /// What each image is but its grid, which is the volume's: one table for what the
 /// constructor makes and what `FogVolume::bytesAt` measures.
-struct FogImageKind
-{
+struct FogImageKind {
     VkFormat mFormat;
     VkImageUsageFlags mUsage;
     std::uint32_t mSlices;

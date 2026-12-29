@@ -26,10 +26,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/pinning.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
     VkDescriptorSetLayoutBinding{
         Shaders::PINNING_BIND_CASES, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
@@ -44,8 +42,7 @@ using Vec3 = std::array<float, 3>;
 /// **The order `spirvpin.hpp` states, one rounding a step.** A plain operator here is one
 /// rounding: the tree compiles as ISO C++, which leaves `-ffp-contract` off, and targets no
 /// processor with a fused multiply-add for a compiler to contract into.
-struct Pinned
-{
+struct Pinned {
     static float dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
     static float dot4(const osg::Vec4f& a, const osg::Vec4f& b) {
@@ -189,9 +186,7 @@ std::vector<Shaders::PinningCase> makeCases() {
     return cases;
 }
 
-struct RtxPinningTest : Testing::DeviceTest
-{
-};
+struct RtxPinningTest : Testing::DeviceTest {};
 
 /// **What the build pins, the device computes to the bit**: every result of every case the same as the host's,
 /// which keeps the stated order with one rounding a step, around the device's own inverse square root,

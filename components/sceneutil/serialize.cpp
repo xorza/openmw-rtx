@@ -15,8 +15,7 @@
 #include "skeleton.hpp"
 #include "texturetype.hpp"
 
-namespace
-{
+namespace {
 // A material's colour as `osgDB::UserSerializer` reads and writes one: a function each, which the serializer takes
 // as a plain pointer, so the accessors are template arguments and not state.
 bool hasColour(const SceneUtil::Material& /*material*/) {
@@ -38,18 +37,15 @@ bool writeColour(osgDB::OutputStream& os, const SceneUtil::Material& material) {
 }
 } // namespace
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
-namespace
-{
+namespace {
 template <class Cls>
 osg::Object* createInstanceFunc() {
     return new Cls;
 }
 
-class PositionAttitudeTransformSerializer : public osgDB::ObjectWrapper
-{
+class PositionAttitudeTransformSerializer : public osgDB::ObjectWrapper {
 public:
     PositionAttitudeTransformSerializer()
         : osgDB::ObjectWrapper(
@@ -81,8 +77,7 @@ public:
     }
 };
 
-class SkeletonSerializer : public osgDB::ObjectWrapper
-{
+class SkeletonSerializer : public osgDB::ObjectWrapper {
 public:
     SkeletonSerializer()
         : osgDB::ObjectWrapper(
@@ -92,8 +87,7 @@ public:
           ) {}
 };
 
-class RigGeometrySerializer : public osgDB::ObjectWrapper
-{
+class RigGeometrySerializer : public osgDB::ObjectWrapper {
 public:
     RigGeometrySerializer()
         : osgDB::ObjectWrapper(
@@ -103,8 +97,7 @@ public:
           ) {}
 };
 
-class RigGeometryHolderSerializer : public osgDB::ObjectWrapper
-{
+class RigGeometryHolderSerializer : public osgDB::ObjectWrapper {
 public:
     RigGeometryHolderSerializer()
         : osgDB::ObjectWrapper(
@@ -114,8 +107,7 @@ public:
           ) {}
 };
 
-class OsgaRigGeometrySerializer : public osgDB::ObjectWrapper
-{
+class OsgaRigGeometrySerializer : public osgDB::ObjectWrapper {
 public:
     OsgaRigGeometrySerializer()
         : osgDB::ObjectWrapper(
@@ -125,8 +117,7 @@ public:
           ) {}
 };
 
-class MorphGeometrySerializer : public osgDB::ObjectWrapper
-{
+class MorphGeometrySerializer : public osgDB::ObjectWrapper {
 public:
     MorphGeometrySerializer()
         : osgDB::ObjectWrapper(
@@ -136,8 +127,7 @@ public:
           ) {}
 };
 
-class BillboardGeometrySerializer : public osgDB::ObjectWrapper
-{
+class BillboardGeometrySerializer : public osgDB::ObjectWrapper {
 public:
     BillboardGeometrySerializer()
         : osgDB::ObjectWrapper(
@@ -147,8 +137,7 @@ public:
           ) {}
 };
 
-class LightManagerSerializer : public osgDB::ObjectWrapper
-{
+class LightManagerSerializer : public osgDB::ObjectWrapper {
 public:
     LightManagerSerializer()
         : osgDB::ObjectWrapper(
@@ -158,8 +147,7 @@ public:
           ) {}
 };
 
-class CameraRelativeTransformSerializer : public osgDB::ObjectWrapper
-{
+class CameraRelativeTransformSerializer : public osgDB::ObjectWrapper {
 public:
     CameraRelativeTransformSerializer()
         : osgDB::ObjectWrapper(
@@ -169,8 +157,7 @@ public:
           ) {}
 };
 
-class MatrixTransformSerializer : public osgDB::ObjectWrapper
-{
+class MatrixTransformSerializer : public osgDB::ObjectWrapper {
 public:
     MatrixTransformSerializer()
         : osgDB::ObjectWrapper(
@@ -180,8 +167,7 @@ public:
           ) {}
 };
 
-class AutoTransformSerializer : public osgDB::ObjectWrapper
-{
+class AutoTransformSerializer : public osgDB::ObjectWrapper {
 public:
     AutoTransformSerializer()
         : osgDB::ObjectWrapper(
@@ -204,8 +190,7 @@ public:
     }
 };
 
-class TextureTypeSerializer : public osgDB::ObjectWrapper
-{
+class TextureTypeSerializer : public osgDB::ObjectWrapper {
 public:
     TextureTypeSerializer()
         : osgDB::ObjectWrapper(
@@ -215,8 +200,7 @@ public:
           ) {}
 };
 
-class MaterialSerializer : public osgDB::ObjectWrapper
-{
+class MaterialSerializer : public osgDB::ObjectWrapper {
 public:
     MaterialSerializer()
         : osgDB::ObjectWrapper(

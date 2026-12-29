@@ -7,8 +7,7 @@
 
 #include <components/esm/gameformat.hpp>
 
-namespace
-{
+namespace {
 using ESM::GameFormat;
 
 std::vector<ESM::MasterData> masters(std::initializer_list<const char*> names) {

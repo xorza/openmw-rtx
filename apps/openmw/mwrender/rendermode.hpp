@@ -1,10 +1,8 @@
 #pragma once
 
-namespace MWRender
-{
+namespace MWRender {
 
-enum RenderMode
-{
+enum RenderMode {
     Render_CollisionDebug,
     Render_Wireframe,
     Render_Pathgrid,

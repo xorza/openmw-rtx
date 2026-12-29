@@ -5,8 +5,7 @@
 #include <cstdlib>
 #include <string_view>
 
-namespace Crash
-{
+namespace Crash {
 /// What `fatal` does in a process no catcher watches: `reason` to the standard error, and an
 /// abort all the same. One body for the build without Crashpad and the process that did not
 /// install it.

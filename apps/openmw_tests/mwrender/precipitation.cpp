@@ -12,10 +12,8 @@
 #include <apps/openmw/mwworld/weather.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A weather that rains, with the numbers `Precipitation::createRain` sizes the box by and
 /// divides by. Morrowind's own for Rain.
 MWWorld::Weather rainRecord() {

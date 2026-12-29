@@ -29,16 +29,14 @@
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace NifOsg;
 using namespace Nif::Testing;
 
 constexpr VFS::Path::NormalizedView testNif("test.nif");
 
-struct BaseNifOsgLoaderTest
-{
+struct BaseNifOsgLoaderTest {
     VFS::Manager mVfs;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImageManager{ &mVfs, mBudget };
@@ -73,9 +71,7 @@ struct BaseNifOsgLoaderTest
     }
 };
 
-struct NifOsgLoaderTest : Test, BaseNifOsgLoaderTest
-{
-};
+struct NifOsgLoaderTest : Test, BaseNifOsgLoaderTest {};
 
 TEST_F(NifOsgLoaderTest, shouldLoadFileWithDefaultNode) {
     Nif::NiAVObject node;
@@ -232,14 +228,12 @@ osg::Group {
     return oss.str();
 }
 
-struct ShaderPrefixParams
-{
+struct ShaderPrefixParams {
     std::uint32_t mShaderType;
     std::string_view mExpectedShaderPrefix;
 };
 
-struct NifOsgLoaderBSShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
-{
+struct NifOsgLoaderBSShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest {
     static constexpr std::array sParams = {
         ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_Default), "bs/default" },
         ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_NoLighting), "bs/nolighting" },
@@ -265,8 +259,7 @@ TEST_P(NifOsgLoaderBSShaderPrefixTest, shouldAddShaderPrefix) {
 
 INSTANTIATE_TEST_SUITE_P(Params, NifOsgLoaderBSShaderPrefixTest, ValuesIn(NifOsgLoaderBSShaderPrefixTest::sParams));
 
-struct NifOsgLoaderBSLightingShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
-{
+struct NifOsgLoaderBSLightingShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest {
     static constexpr std::array sParams = {
         ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Default), "bs/default" },
         ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Cloud), "bs/default" },
@@ -379,8 +372,7 @@ TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad) {
     }
 }
 
-struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
-{
+struct NifOsgLoaderMaterialTest : NifOsgLoaderTest {
     TestingOpenMW::VFSTestFile mTexture{ "" };
     std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS(
         {

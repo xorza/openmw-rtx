@@ -7,15 +7,12 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
-struct DialogueCondition
-{
-    enum Function : std::int8_t
-    {
+struct DialogueCondition {
+    enum Function : std::int8_t {
         Function_FacReactionLowest = 0,
         Function_FacReactionHighest = 1,
         Function_RankRequirement = 2,
@@ -106,8 +103,7 @@ struct DialogueCondition
         Function_None = 85, // Editor only
     };
 
-    enum Comparison : char
-    {
+    enum Comparison : char {
         Comp_Eq = '0',
         Comp_Ne = '1',
         Comp_Gt = '2',

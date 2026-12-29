@@ -5,8 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace Version
-{
+namespace Version {
 std::string_view getVersion();
 std::int32_t getCopyrightYear();
 std::string_view getCommitHash();
@@ -21,8 +20,7 @@ std::string_view getRtxVersion();
 std::string_view getUpstreamCommit();
 
 /// What a build names itself by.
-struct VersionNames
-{
+struct VersionNames {
     std::string_view mRtx;
     std::string_view mUpstream;
     std::string_view mUpstreamCommit;

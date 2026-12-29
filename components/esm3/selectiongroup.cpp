@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void SelectionGroup::load(ESMReader& esm, bool& isDeleted) {
 
     while (esm.hasMoreSubs()) {

@@ -5,18 +5,15 @@
 
 #include <components/rtx/prepare/contentpreparation.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// Every model the loaded content names, each once, by its corrected path, sorted: what the loading
 /// screen prepares (`Rtx::ContentPreparation`). The models of every record a reference or an actor
 /// stands, the body parts an actor is put together from among them; beside each, the `x` model an

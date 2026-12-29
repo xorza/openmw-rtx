@@ -14,12 +14,9 @@
 #include "egm.hpp"
 #include "shape.hpp"
 
-namespace Fg
-{
-namespace
-{
-class ShapeVisitor : public osg::NodeVisitor
-{
+namespace Fg {
+namespace {
+class ShapeVisitor : public osg::NodeVisitor {
 public:
     explicit ShapeVisitor(std::function<bool(osg::Geometry&)> change)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -48,8 +45,7 @@ public:
     }
 
 private:
-    struct Replacement
-    {
+    struct Replacement {
         osg::Group* mParent;
         osg::Drawable* mOld;
         osg::ref_ptr<osg::Geometry> mNew;

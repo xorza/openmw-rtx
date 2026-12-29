@@ -5,10 +5,8 @@
 
 #include "character.hpp"
 
-namespace MWState
-{
-class CharacterManager
-{
+namespace MWState {
+class CharacterManager {
     std::filesystem::path mPath;
 
     // Uses std::list, so that mCurrent stays valid when characters are deleted

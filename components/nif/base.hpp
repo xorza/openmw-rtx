@@ -5,13 +5,11 @@
 
 #include "recordptr.hpp"
 
-namespace Nif
-{
+namespace Nif {
 struct Record;
 
 // An extra data record. All the extra data connected to an object form a linked list.
-struct Extra : public Record
-{
+struct Extra : public Record {
     std::string mName;
     ExtraPtr mNext; // Next extra data record in the list
     std::uint32_t mRecordSize{ 0u };
@@ -21,10 +19,8 @@ struct Extra : public Record
     void post(Reader& nif) override { mNext.post(nif); }
 };
 
-struct NiTimeController : public Record
-{
-    enum Flags
-    {
+struct NiTimeController : public Record {
+    enum Flags {
         Flag_AnimType = 0x1,
         Flag_Active = 0x8,
 
@@ -35,13 +31,7 @@ struct NiTimeController : public Record
         Flag_ForcedUpdate = 0x80,
     };
 
-    enum ExtrapolationMode
-    {
-        Cycle = 0,
-        Reverse = 2,
-        Constant = 4,
-        Mask = 6
-    };
+    enum ExtrapolationMode { Cycle = 0, Reverse = 2, Constant = 4, Mask = 6 };
 
     NiTimeControllerPtr mNext;
     std::uint16_t mFlags{};
@@ -61,8 +51,7 @@ struct NiTimeController : public Record
 };
 
 /// Abstract object that has a name, extra data and controllers
-struct NiObjectNET : public Record
-{
+struct NiObjectNET : public Record {
     std::string mName;
     ExtraPtr mExtra;
     ExtraList mExtraList;

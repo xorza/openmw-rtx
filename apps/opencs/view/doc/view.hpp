@@ -20,25 +20,21 @@ class QMenu;
 class QObject;
 class QScrollArea;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVDoc
-{
+namespace CSVDoc {
 class ViewManager;
 class SubView;
 class Operations;
 class GlobalDebugProfileMenu;
 
-struct SeparatorResize
-{
+struct SeparatorResize {
     QPointer<SubView> mResizeLeft;
     QPointer<SubView> mResizeRight;
     std::int32_t mResizeOrigin = 0;
@@ -48,8 +44,7 @@ struct SeparatorResize
     std::int32_t mResizeStartExtraWidth = 0;
 };
 
-class View : public QMainWindow
-{
+class View : public QMainWindow {
     Q_OBJECT
 
     ViewManager& mViewManager;

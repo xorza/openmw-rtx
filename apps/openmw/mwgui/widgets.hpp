@@ -13,14 +13,12 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ImageBox;
 class ControllerItem;
 } // namespace MyGUI
 
-namespace MWBase
-{
+namespace MWBase {
 class WindowManager;
 }
 
@@ -28,14 +26,11 @@ class WindowManager;
   This file contains various custom widgets used in OpenMW.
  */
 
-namespace MWGui
-{
-namespace Widgets
-{
+namespace MWGui {
+namespace Widgets {
 class MWEffectList;
 
-struct SpellEffectParams
-{
+struct SpellEffectParams {
     SpellEffectParams() = default;
 
     bool mNoTarget = false; // potion effects for example have no target (target
@@ -58,8 +53,7 @@ struct SpellEffectParams
 
 using SpellEffectList = std::vector<SpellEffectParams>;
 
-class MWSkill final : public MyGUI::Widget
-{
+class MWSkill final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWSkill)
 public:
     MWSkill();
@@ -101,8 +95,7 @@ private:
 
 using MWSkillPtr = MWSkill*;
 
-class MWAttribute final : public MyGUI::Widget
-{
+class MWAttribute final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWAttribute)
 public:
     MWAttribute();
@@ -149,8 +142,7 @@ using MWAttributePtr = MWAttribute*;
  */
 class MWSpellEffect;
 
-class MWSpell final : public MyGUI::Widget
-{
+class MWSpell final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWSpell)
 public:
     MWSpell();
@@ -190,14 +182,12 @@ private:
 
 using MWSpellPtr = MWSpell*;
 
-class MWEffectList final : public MyGUI::Widget
-{
+class MWEffectList final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWEffectList)
 public:
     MWEffectList();
 
-    enum EffectFlags
-    {
+    enum EffectFlags {
         EF_NoTarget = 0x01, // potions have no target (target is always the player)
         EF_Constant = 0x02, // constant effect means that duration will not be displayed
         EF_NoMagnitude = 0x04 // ingredients have no magnitude
@@ -235,8 +225,7 @@ private:
 
 using MWEffectListPtr = MWEffectList*;
 
-class MWSpellEffect final : public MyGUI::Widget
-{
+class MWSpellEffect final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWSpellEffect)
 public:
     MWSpellEffect();
@@ -267,8 +256,7 @@ private:
 
 using MWSpellEffectPtr = MWSpellEffect*;
 
-class MWDynamicStat final : public MyGUI::Widget
-{
+class MWDynamicStat final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(MWDynamicStat)
 public:
     MWDynamicStat();

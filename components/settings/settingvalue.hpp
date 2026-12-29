@@ -23,10 +23,8 @@
 #include "sanitizer.hpp"
 #include "settings.hpp"
 
-namespace Settings
-{
-enum class SettingValueType
-{
+namespace Settings {
+enum class SettingValueType {
     Bool,
     Int,
     UnsignedInt,
@@ -243,8 +241,7 @@ std::string getSettingDescription(std::string_view category, std::string_view na
 
 class Index;
 
-class BaseSettingValue
-{
+class BaseSettingValue {
 public:
     const SettingValueType mType;
     const std::string_view mCategory;
@@ -270,8 +267,7 @@ private:
 template <class T>
 class SettingValue;
 
-class Index
-{
+class Index {
 public:
     template <class T>
     SettingValue<T>* find(std::string_view category, std::string_view name) const;
@@ -318,8 +314,7 @@ inline BaseSettingValue::BaseSettingValue(BaseSettingValue&& other)
 }
 
 template <class T>
-class SettingValue final : public BaseSettingValue
-{
+class SettingValue final : public BaseSettingValue {
 public:
     explicit SettingValue(
         Index& index,
@@ -379,8 +374,7 @@ private:
     T mDefaultValue{};
     T mValue{};
 
-    struct WriteValue
-    {
+    struct WriteValue {
         const T& mValue;
 
         friend std::ostream& operator<<(std::ostream& stream, const WriteValue& value) {
@@ -457,8 +451,7 @@ SettingValue<T>& Index::get(std::string_view category, std::string_view name) co
     return *result;
 }
 
-class WithIndex
-{
+class WithIndex {
 public:
     explicit WithIndex(Index& index)
         : mIndex(index) {}

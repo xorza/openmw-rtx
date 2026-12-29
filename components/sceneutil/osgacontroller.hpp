@@ -13,17 +13,14 @@
 #include "keyframe.hpp"
 #include "nodecallback.hpp"
 
-namespace SceneUtil
-{
-struct EmulatedAnimation
-{
+namespace SceneUtil {
+struct EmulatedAnimation {
     float mStartTime{};
     float mStopTime{};
     std::string mName;
 };
 
-class LinkVisitor : public osg::NodeVisitor
-{
+class LinkVisitor : public osg::NodeVisitor {
 public:
     LinkVisitor();
 
@@ -47,8 +44,7 @@ protected:
 #endif
 class OsgAnimationController : public SceneUtil::KeyframeController,
                                public SceneUtil::NodeCallback<OsgAnimationController>,
-                               public Resource::HeldBytes
-{
+                               public Resource::HeldBytes {
 public:
     /// @brief Handles the animation for osgAnimation formats
     OsgAnimationController() = default;

@@ -8,15 +8,12 @@
 
 #include <components/bullethelpers/heightfield.hpp>
 
-namespace DetourNavigator
-{
-struct HeightfieldPlane
-{
+namespace DetourNavigator {
+struct HeightfieldPlane {
     float mHeight;
 };
 
-struct HeightfieldSurface
-{
+struct HeightfieldSurface {
     const float* mHeights;
     std::size_t mSize;
     float mMinHeight;

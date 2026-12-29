@@ -12,8 +12,7 @@
 
 #include "landrecorddata.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -22,8 +21,7 @@ class ESMWriter;
  * Landscape data.
  */
 
-struct Land
-{
+struct Land {
     constexpr static RecNameInts sRecordId = REC_LAND;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
@@ -59,21 +57,9 @@ struct Land
 
     std::int32_t mDataTypes = 0;
 
-    enum
-    {
-        DATA_VNML = 1,
-        DATA_VHGT = 2,
-        DATA_WNAM = 4,
-        DATA_VCLR = 8,
-        DATA_VTEX = 16
-    };
+    enum { DATA_VNML = 1, DATA_VHGT = 2, DATA_WNAM = 4, DATA_VCLR = 8, DATA_VTEX = 16 };
 
-    enum Flags
-    {
-        Flag_HeightsNormals = 0x1,
-        Flag_Colors = 0x2,
-        Flag_Textures = 0x4
-    };
+    enum Flags { Flag_HeightsNormals = 0x1, Flag_Colors = 0x2, Flag_Textures = 0x4 };
 
     // default texture for tiles without an assigned texture
     static constexpr VFS::Path::NormalizedView sDefaultTexture{ "_land_default.dds" };

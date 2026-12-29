@@ -4,13 +4,11 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWBase
-{
+namespace MWBase {
 class World;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// Whether `actor` presses a ring into the water it stands in: in it and not under it, or
 /// walking on it. The game's rule, which the rasterizer's ripples and the ray tracer's both ask.
 bool isWading(const MWBase::World& world, const MWWorld::ConstPtr& actor);

@@ -24,13 +24,11 @@
 #include "fogvolume.hpp"
 #include "spritebin.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class RendererProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 struct TracePasses;
 struct TraceRecording;
@@ -42,8 +40,7 @@ struct VisibilityInputs;
 /// is what the caller hands in: the extent, and whether a trace fills it or a corner of it.
 /// What becomes of a finished picture — the frame's presented pair, a picture's byte
 /// target — is not here.
-class TraceChain
-{
+class TraceChain {
 public:
     /// Nothing has an extent until `resize` is called. Its images are the frame's targets (`MemoryUse::Frame`),
     /// made again only once the device drained what read the last.

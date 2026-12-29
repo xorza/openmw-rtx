@@ -12,10 +12,8 @@
 #include "navmeshmanager.hpp"
 #include "updateguard.hpp"
 
-namespace DetourNavigator
-{
-class NavigatorImpl final : public Navigator
-{
+namespace DetourNavigator {
+class NavigatorImpl final : public Navigator {
 public:
     /**
      * @brief Navigator constructor initializes all internal data. Constructed object is ready to build a scene.

@@ -16,110 +16,90 @@
 #include <components/settings/settings.hpp>
 #include <components/translation/translation.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 class AsyncScreenCaptureOperation;
 class UnrefQueue;
 } // namespace SceneUtil
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Compiler
-{
+namespace Compiler {
 class Context;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 class LuaManager;
 class Worker;
 } // namespace MWLua
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace MWState
-{
+namespace MWState {
 class StateManager;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class WindowManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 struct RendererSpec;
 } // namespace MWRender
 
-namespace MWInput
-{
+namespace MWInput {
 class InputManager;
 class RendererKeys;
 } // namespace MWInput
 
-namespace MWSound
-{
+namespace MWSound {
 class SoundManager;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class World;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 class ScriptManager;
 }
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class MechanicsManager;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 class DialogueManager;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 class Journal;
 }
 
-namespace L10n
-{
+namespace L10n {
 class Manager;
 }
 
 struct SDL_Window;
 
-namespace OMW
-{
+namespace OMW {
 /// Who runs the engine, one in every run: the played game (`MWRender::PlayedHost`), which makes the
 /// renderer and leaves the rest at the defaults, or a harness with a clock of its own and a schedule
 /// to run against the world. Everything the run decides is the host's, and the renderer only draws.
-class EngineHost
-{
+class EngineHost {
 public:
     virtual ~EngineHost() = default;
 
@@ -156,8 +136,7 @@ public:
 };
 
 /// \brief Main engine class, that brings together all the components of OpenMW
-class Engine
-{
+class Engine {
     std::unique_ptr<VFS::Manager> mVFS;
     std::unique_ptr<Resource::ResourceSystem> mResourceSystem;
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;

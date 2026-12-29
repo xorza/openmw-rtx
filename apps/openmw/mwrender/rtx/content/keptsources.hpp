@@ -8,19 +8,16 @@
 #include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 
-namespace ContentStore
-{
+namespace ContentStore {
 class Store;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// **The source index and its writes, for as long as its store stands** (`Rtx::SourceIndex`, `Rtx::RecordWrites`):
 /// made once, where each image manager handed over brings header sources of its own (`HeaderSources`), so the
 /// index is read once a session and what one manager's loaders filed the next one finds, with no file read back
 /// that the store's thread may not have written yet. Asked from every loader's thread at once.
-class KeptSources
-{
+class KeptSources {
 public:
     /// The index's file's name beside the store's entries.
     static constexpr std::string_view sIndexName = "sources.index";

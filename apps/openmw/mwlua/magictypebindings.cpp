@@ -15,10 +15,8 @@
 #include <components/lua/util.hpp>
 #include <components/misc/color.hpp>
 
-namespace
-{
-struct MutableEffectsList
-{
+namespace {
+struct MutableEffectsList {
     std::variant<
         MWLua::MutableRecord<ESM::Enchantment>,
         MWLua::MutableRecord<ESM::Potion>,
@@ -34,8 +32,7 @@ struct MutableEffectsList
     }
 };
 
-struct MutableENAMstruct
-{
+struct MutableENAMstruct {
     MutableEffectsList mList;
     std::uint32_t mIndex;
 
@@ -45,57 +42,39 @@ struct MutableENAMstruct
 };
 } // namespace
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Enchantment> : std::false_type
-{
-};
+struct is_automagical<ESM::Enchantment> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::IndexedENAMstruct> : std::false_type
-{
-};
+struct is_automagical<ESM::IndexedENAMstruct> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::MagicEffect> : std::false_type
-{
-};
+struct is_automagical<ESM::MagicEffect> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Potion> : std::false_type
-{
-};
+struct is_automagical<ESM::Potion> : std::false_type {};
 
 template <>
-struct is_automagical<ESM::Spell> : std::false_type
-{
-};
+struct is_automagical<ESM::Spell> : std::false_type {};
 
 template <>
-struct is_automagical<MutableEffectsList> : std::false_type
-{
-};
+struct is_automagical<MutableEffectsList> : std::false_type {};
 
 template <>
-struct is_automagical<MutableENAMstruct> : std::false_type
-{
-};
+struct is_automagical<MutableENAMstruct> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 template <>
-struct Types::RecordType<MutableENAMstruct>
-{
+struct Types::RecordType<MutableENAMstruct> {
     using Record = ESM::IndexedENAMstruct;
     constexpr static bool isMutable = true;
 
     static const Record& asRecord(const MutableENAMstruct& rec) { return rec.find(); }
 };
 
-namespace
-{
+namespace {
 template <class T>
 void addEffectsProperty(sol::state_view& lua, sol::usertype<T>& type) {
     if constexpr (Types::RecordType<T>::isMutable) {

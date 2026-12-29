@@ -16,14 +16,12 @@
 #include "imageuse.hpp"
 #include "memory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 
 /// Where in a frame's fixed order an image is in use: its first step to its last, both included.
 /// Two images whose spans do not meet are never in use at once, so they may share memory.
-struct ArenaSpan
-{
+struct ArenaSpan {
     std::uint32_t mFirst = 0;
     std::uint32_t mLast = 0;
 
@@ -33,8 +31,7 @@ struct ArenaSpan
 };
 
 /// One image an arena places: what it is, when it is in use, and what it is called.
-struct ArenaImage
-{
+struct ArenaImage {
     ImageDescription mDescription;
     ArenaSpan mSpan;
     std::string_view mName;
@@ -43,8 +40,7 @@ struct ArenaImage
 };
 
 /// What one image asks of the arena's memory, which is all the layout reads.
-struct ArenaNeed
-{
+struct ArenaNeed {
     VkDeviceSize mSize = 0;
     VkDeviceSize mAlignment = 1;
     ArenaSpan mSpan;
@@ -62,8 +58,7 @@ struct ArenaNeed
 /// one buffer, an image whose memory an earlier span used discards from `Use::sAliased`
 /// (`firstUseOf`); one that holds memory nothing used before it discards from `Use::sUndefined`. A
 /// second queue would need an arena a frame slot.
-class ImageArena final
-{
+class ImageArena final {
 public:
     ImageArena() = default;
 
@@ -120,8 +115,7 @@ private:
 
 /// The images one owner declared into an arena, a run of it from `first`: what an owner holds
 /// instead of images of its own. The arena outlives it.
-class ArenaRun
-{
+class ArenaRun {
 public:
     ArenaRun() = default;
 

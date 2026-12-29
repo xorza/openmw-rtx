@@ -4,10 +4,8 @@
 #include <cstdint>
 #include <system_error>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// Whether `folder`, `depth` under the one asked, went, its removals counted into `removed` up to `most`.
 bool removeUnder(
     const std::filesystem::path& folder,

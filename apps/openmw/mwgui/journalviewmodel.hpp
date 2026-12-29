@@ -8,24 +8,20 @@
 
 #include <components/misc/utf8stream.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 class Topic;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 /// View-Model for the journal GUI
 ///
 /// This interface defines an abstract data model suited
 ///  specifically to the needs of the journal GUI. It isolates
 /// the journal GUI from the implementation details of the
 /// game data store.
-struct JournalViewModel
-{
+struct JournalViewModel {
     /// The base interface for both journal entries and topics.
-    struct Entry
-    {
+    struct Entry {
         /// returns the body text for the journal entry
         ///
         /// This function returns a borrowed reference to the body of the
@@ -43,8 +39,7 @@ struct JournalViewModel
     };
 
     /// An interface to topic data.
-    struct TopicEntry : Entry
-    {
+    struct TopicEntry : Entry {
         /// Returns a pre-formatted span of UTF8 encoded text representing
         /// the name of the NPC this portion of dialog was heard from.
         virtual std::string_view source() const = 0;
@@ -53,8 +48,7 @@ struct JournalViewModel
     };
 
     /// An interface to journal data.
-    struct JournalEntry : Entry
-    {
+    struct JournalEntry : Entry {
         /// Returns a pre-formatted span of UTF8 encoded text representing
         /// the in-game date this entry was added to the journal.
         virtual std::string_view timestamp() const = 0;

@@ -7,12 +7,10 @@
 
 class QAction;
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class Table;
 
-class TableToolbar final : public QWidget
-{
+class TableToolbar final : public QWidget {
     Q_OBJECT
 
 public:

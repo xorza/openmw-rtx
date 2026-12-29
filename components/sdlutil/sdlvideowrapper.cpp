@@ -8,10 +8,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/settings/windowmode.hpp>
 
-namespace SDLUtil
-{
-namespace
-{
+namespace SDLUtil {
+namespace {
 void centerWindow(SDL_Window* window) {
     // Resize breaks the sdl window in some cases; see issue: #5539
     SDL_Rect rect{};

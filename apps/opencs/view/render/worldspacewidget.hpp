@@ -24,50 +24,42 @@ class QObject;
 class QWheelEvent;
 class QWidget;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CellCoordinates;
 class UniversalId;
 } // namespace CSMWorld
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolMode;
 class SceneToolToggle2;
 class SceneToolbar;
 class SceneToolRun;
 } // namespace CSVWidget
 
-namespace CSVRender
-{
+namespace CSVRender {
 class Cell;
 class EditMode;
 
-struct WorldspaceHitResult
-{
+struct WorldspaceHitResult {
     bool hit;
     osg::ref_ptr<TagBase> tag;
     std::uint32_t index0, index1, index2; // indices of mesh vertices
     osg::Vec3d worldPos;
 };
 
-class WorldspaceWidget : public SceneWidget
-{
+class WorldspaceWidget : public SceneWidget {
     Q_OBJECT
 
     CSVWidget::SceneToolToggle2* mSceneElements = nullptr;
@@ -92,24 +84,16 @@ class WorldspaceWidget : public SceneWidget
     std::int32_t mSelectedNavigationMode = 0;
 
 public:
-    enum DropType
-    {
-        Type_CellsInterior,
-        Type_CellsExterior,
-        Type_Other,
-        Type_DebugProfile
-    };
+    enum DropType { Type_CellsInterior, Type_CellsExterior, Type_Other, Type_DebugProfile };
 
-    enum DropRequirements
-    {
+    enum DropRequirements {
         canHandle,
         needPaged,
         needUnpaged,
         ignored // either mixed cells, or not cells
     };
 
-    enum InteractionType
-    {
+    enum InteractionType {
         InteractionType_PrimaryEdit,
         InteractionType_PrimarySelect,
         InteractionType_SecondaryEdit,
@@ -232,20 +216,9 @@ protected:
 
     /// Visual elements in a scene
     /// @note do not change the enumeration values, they are used in pre-existing button file names!
-    enum ButtonId
-    {
-        Button_Reference = 0x1,
-        Button_Pathgrid = 0x2,
-        Button_Water = 0x4,
-        Button_Terrain = 0x8
-    };
+    enum ButtonId { Button_Reference = 0x1, Button_Pathgrid = 0x2, Button_Water = 0x4, Button_Terrain = 0x8 };
 
-    enum CameraMode
-    {
-        FirstPerson,
-        Orbit,
-        Free
-    };
+    enum CameraMode { FirstPerson, Orbit, Free };
 
     virtual void addVisibilitySelectorButtons(CSVWidget::SceneToolToggle2* tool);
 

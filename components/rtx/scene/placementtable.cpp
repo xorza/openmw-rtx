@@ -6,8 +6,7 @@
 
 #include <osg/BoundingBox>
 
-namespace Rtx
-{
+namespace Rtx {
 InstanceCounts PlacementTable::shareOf(const PlacementRow& row) {
     const MeshInstance& placed = row.mInstance;
     const Material::Traversed& worn = row.mWorn;

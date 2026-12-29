@@ -10,10 +10,8 @@ class QCloseEvent;
 class QEvent;
 class QObject;
 
-namespace CSVDoc
-{
-class SubView : public QDockWidget
-{
+namespace CSVDoc {
+class SubView : public QDockWidget {
     Q_OBJECT
 
     CSMWorld::UniversalId mUniversalId;

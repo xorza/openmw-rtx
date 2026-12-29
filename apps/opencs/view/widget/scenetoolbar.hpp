@@ -6,12 +6,10 @@
 
 class QVBoxLayout;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneTool;
 
-class SceneToolbar : public QWidget
-{
+class SceneToolbar : public QWidget {
     Q_OBJECT
 
     QVBoxLayout* mLayout;

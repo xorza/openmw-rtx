@@ -4,15 +4,13 @@
 
 #include <components/shader/shadermanager.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace Shader;
 
 using DefineMap = ShaderManager::DefineMap;
 
-struct ShaderParseLinksTest : Test
-{
+struct ShaderParseLinksTest : Test {
     std::string mSource;
     std::vector<std::string> mLinkTargets;
     ShaderManager::DefineMap mDefines;

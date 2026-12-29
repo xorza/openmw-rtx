@@ -4,11 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Misc
-{
+namespace Misc {
 
-class BudgetMeasurement
-{
+class BudgetMeasurement {
     std::array<float, 4> mBudgetHistory{};
     std::array<std::uint32_t, 4> mBudgetStepCount{};
 

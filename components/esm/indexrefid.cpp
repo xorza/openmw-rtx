@@ -4,8 +4,7 @@
 
 #include "serializerefid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 std::string IndexRefId::toString() const {
     std::string result;
     constexpr std::size_t separator = 1;

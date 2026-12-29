@@ -9,24 +9,20 @@
 
 #include "spellmodel.hpp"
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ScrollView;
 }
 
-namespace Gui
-{
+namespace Gui {
 class SharedStateButton;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 
 class SpellModel;
 
 ///@brief Displays a SpellModel in a list widget
-class SpellView final : public MyGUI::Widget
-{
+class SpellView final : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(SpellView)
 public:
     SpellView() = default;
@@ -67,8 +63,7 @@ private:
     std::unique_ptr<SpellModel> mModel;
 
     /// tracks a row in the spell view
-    struct LineInfo
-    {
+    struct LineInfo {
         /// the widget on the left side of the row
         MyGUI::Widget* mLeftWidget;
 
@@ -82,10 +77,7 @@ private:
     };
 
     /// magic number indicating LineInfo does not correspond to an item in mModel
-    enum
-    {
-        NoSpellIndex = -1
-    };
+    enum { NoSpellIndex = -1 };
 
     std::vector<LineInfo> mLines;
 

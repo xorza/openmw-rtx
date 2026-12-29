@@ -11,8 +11,7 @@
 
 #include "shortcut.hpp"
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 ShortcutEventHandler::ShortcutEventHandler(QObject* parent)
     : QObject(parent) {}
 

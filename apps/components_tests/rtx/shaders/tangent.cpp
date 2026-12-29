@@ -11,10 +11,8 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/tangent.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The six axes come back as they went, either way round, because an odd count of steps puts nought
 /// and one on a step, and the decode's reciprocal of the steps times them is one.
 ///

@@ -5,21 +5,17 @@
 #include <apps/opencs/model/doc/stage.hpp>
 #include <apps/opencs/model/world/idcollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Region;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that region records are internally consistent
-class RegionCheckStage : public CSMDoc::Stage
-{
+class RegionCheckStage : public CSMDoc::Stage {
     const CSMWorld::IdCollection<ESM::Region>& mRegions;
     bool mIgnoreBaseRecords;
 

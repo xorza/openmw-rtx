@@ -35,8 +35,7 @@
 
 #include "image.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A land of a few cells with records and a default plane everywhere else, filled the way
 /// `ESMTerrain::Storage` fills a chunk one cell wide at full detail.
 ///
@@ -45,8 +44,7 @@ namespace Rtx::Testing
 /// on the 34 × 34 blend maps `getBlendmaps` builds for Morrowind. The rock is a mod's: a
 /// `_diffusespec` with an `_nh` beside it, as `getLayerInfo` finds them under `auto use terrain
 /// normal maps` and `auto use terrain specular maps`.
-class FakeLand : public Terrain::Storage
-{
+class FakeLand : public Terrain::Storage {
 public:
     static constexpr std::int32_t sVerts = ESM::Land::LAND_SIZE;
     static constexpr std::int32_t sTiles = ESM::Land::LAND_TEXTURE_SIZE;
@@ -204,8 +202,7 @@ private:
 /// Images by path, one object per path however often it is asked for — which is how a loader's
 /// cache answers, and what lets a reading made against one be found by the other. A path
 /// `lose` named reads nothing, as a file the archives do not hold.
-class ImagesByPath
-{
+class ImagesByPath {
 public:
     Result<osg::ref_ptr<const osg::Image>, std::string> get(const VFS::Path::NormalizedView path) {
         ++mOpened;

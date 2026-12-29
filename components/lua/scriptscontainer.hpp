@@ -13,15 +13,13 @@
 #include "luastate.hpp"
 #include "serialization.hpp"
 
-namespace LuaUtil
-{
+namespace LuaUtil {
 class ScriptTracker;
 class ScriptsContainer;
 using ScriptsContainerLifetime = std::shared_ptr<ScriptsContainer*>;
 
 // Immutable ScriptsContainerLifetime
-class ScriptsContainerWeakPtr
-{
+class ScriptsContainerWeakPtr {
     ScriptsContainerLifetime mWeakPtr;
 
 public:
@@ -81,8 +79,7 @@ public:
 //         }
 //     }
 
-class ScriptsContainer
-{
+class ScriptsContainer {
 public:
     // ScriptId of each script is stored with this key in Script::mHiddenData.
     // Removed from mHiddenData when the script if removed.
@@ -187,8 +184,7 @@ public:
     // decayedInstructionCount applies deferred decay.
     void statsNextFrame() { ++mStatsFrame; }
 
-    struct ScriptStats
-    {
+    struct ScriptStats {
         float mAvgInstructionCount = 0; // averaged number of Lua instructions per frame
         std::int64_t mMemoryUsage = 0; // bytes
     };
@@ -223,14 +219,12 @@ protected:
         return res;
     }
 
-    struct Handler
-    {
+    struct Handler {
         std::int32_t mScriptId{};
         sol::main_function mFn;
     };
 
-    struct EngineHandlerList
-    {
+    struct EngineHandlerList {
         std::string_view mName;
         std::vector<Handler> mList;
 
@@ -261,8 +255,7 @@ protected:
     LuaUtil::LuaState& mLua;
 
 private:
-    struct Script
-    {
+    struct Script {
         std::optional<sol::main_function> mOnSave;
         std::optional<sol::main_function> mOnOverride;
         std::optional<sol::main_table> mInterface;
@@ -280,8 +273,7 @@ private:
         Script& operator=(const Script&) = delete;
     };
 
-    struct Timer
-    {
+    struct Timer {
         double mTime{};
         bool mSerializable{};
         std::int32_t mScriptId{};
@@ -331,8 +323,7 @@ private:
 
     std::map<std::string, sol::main_object> mAPI;
 
-    struct LoadedData
-    {
+    struct LoadedData {
         std::map<std::int32_t, Script> mScripts;
         sol::main_table mPublicInterfaces;
 

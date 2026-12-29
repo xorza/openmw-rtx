@@ -6,24 +6,20 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-namespace Gui
-{
+namespace Gui {
 class NumericEditBox;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ControllerItem;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class ItemView;
 class SortFilterItemModel;
 class TradeItemModel;
 
-class TradeWindow : public WindowBase, public ReferenceInterface
-{
+class TradeWindow : public WindowBase, public ReferenceInterface {
 public:
     TradeWindow();
 

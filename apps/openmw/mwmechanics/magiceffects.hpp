@@ -7,8 +7,7 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Attribute;
 struct ENAMstruct;
 struct EffectList;
@@ -17,10 +16,8 @@ struct MagicEffects;
 struct Skill;
 } // namespace ESM
 
-namespace MWMechanics
-{
-struct EffectKey
-{
+namespace MWMechanics {
+struct EffectKey {
     ESM::RefId mId;
     ESM::RefId mArg; // skill or ability
 
@@ -41,8 +38,7 @@ struct EffectKey
 bool operator<(const EffectKey& left, const EffectKey& right);
 bool operator==(const EffectKey& left, const EffectKey& right);
 
-struct EffectParam
-{
+struct EffectParam {
 private:
     // Note usually this would be int, but applying partial resistance might introduce a decimal point.
     float mModifier;
@@ -85,8 +81,7 @@ inline EffectParam operator-(const EffectParam& left, const EffectParam& right) 
 }
 
 /// \brief Effects currently affecting a NPC or creature
-class MagicEffects
-{
+class MagicEffects {
 public:
     using Collection = std::map<EffectKey, EffectParam>;
 

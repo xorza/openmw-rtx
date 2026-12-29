@@ -4,26 +4,17 @@
 
 #include <components/rtx/containers/classanswers.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct Base
-{
+namespace Rtx {
+namespace {
+struct Base {
     virtual ~Base() = default;
 };
 
-struct First : Base
-{
-};
+struct First : Base {};
 
-struct Second : Base
-{
-};
+struct Second : Base {};
 
-struct Third : Base
-{
-};
+struct Third : Base {};
 
 /// **A class is learned once while the table has room, and at every ask past it**: two kept classes asked
 /// twice each learn twice, and a third past a table of two learns at each of its two asks, answering alike.

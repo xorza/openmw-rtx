@@ -5,8 +5,7 @@
 
 #include <components/contentstore/store.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 KeptSources::KeptSources(
     ContentStore::Store& store,
     const std::uint32_t day,

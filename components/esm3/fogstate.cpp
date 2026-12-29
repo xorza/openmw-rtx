@@ -6,8 +6,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void FogState::load(ESMReader& esm) {
     if (esm.isNextSub("BOUN")) {
         esm.getHT(mBounds.mMinX, mBounds.mMinY, mBounds.mMaxX, mBounds.mMaxY);

@@ -18,18 +18,15 @@
 
 #include "rendererprobe.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class VulkanRenderer;
 }
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// Instance and device for the whole test binary: bring-up costs a good fraction of a second and nothing mutates
 /// it, so paying once is the difference between a suite that gets run and one that does not. Both are held by
 /// pointer so the instance can be built before there is a device to pair it with, and so it is destroyed last.
-struct Harness
-{
+struct Harness {
     std::unique_ptr<Instance> mInstance;
     std::unique_ptr<Device> mDevice;
 
@@ -43,8 +40,7 @@ struct Harness
 /// **Held by whoever declares one rather than in a function-local static**, so that a gtest environment can close
 /// it while the process is still whole (see `DeviceEnvironment` in `harness.cpp`).
 template <class T>
-struct Once
-{
+struct Once {
     std::unique_ptr<T> mValue;
 
     template <class Build>
@@ -61,8 +57,7 @@ struct Once
 
 /// Whether a device or a renderer of the suite loads the validation layers: every one does but those
 /// `getUnvalidatedHarness` names.
-enum class Validation
-{
+enum class Validation {
     Validated,
     Unvalidated,
 };
@@ -188,8 +183,7 @@ VulkanRenderer& getUnvalidatedRenderer();
 /// **The validation errors are drained before the test and reported after it**, the way `RendererTest` does, so
 /// whatever a previous test left behind is not this one's to report. **And the census's stores no frame reported
 /// are reported after it**, as `RendererTest` reports them.
-class DeviceTest : public ::testing::Test
-{
+class DeviceTest : public ::testing::Test {
 protected:
     /// **Validated unless a derived fixture says otherwise**, which only a test that counts
     /// allocations or watches kernels the suite already checked wants: `getUnvalidatedHarness`
@@ -223,8 +217,7 @@ private:
 /// test's child, which ends before `TearDown`, submits nothing for the census. **And the renderer's histories and
 /// what a test told it are reset before it** (`SetUp`), so it draws nothing a previous test's frames or settings
 /// left either.
-class RendererTest : public ::testing::Test
-{
+class RendererTest : public ::testing::Test {
 protected:
     /// On the renderer the binary shares (`getRenderer`), or the one it shares unvalidated
     /// (`getUnvalidatedRenderer`), which only a statistic over many frames asks for (`RtxSettlingTest`).

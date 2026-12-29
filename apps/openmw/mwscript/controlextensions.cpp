@@ -18,14 +18,10 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Control
-{
-namespace
-{
-class OpSetControl : public Interpreter::Opcode0
-{
+namespace MWScript {
+namespace Control {
+namespace {
+class OpSetControl : public Interpreter::Opcode0 {
     std::string_view mControl;
     bool mEnable;
 
@@ -39,8 +35,7 @@ public:
     }
 };
 
-class OpGetDisabled : public Interpreter::Opcode0
-{
+class OpGetDisabled : public Interpreter::Opcode0 {
     std::string_view mControl;
 
 public:
@@ -52,8 +47,7 @@ public:
     }
 };
 
-class OpToggleCollision : public Interpreter::Opcode0
-{
+class OpToggleCollision : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool enabled = MWBase::Environment::get().getWorld()->toggleCollisionMode();
@@ -63,8 +57,7 @@ public:
 };
 
 template <class R>
-class OpClearMovementFlag : public Interpreter::Opcode0
-{
+class OpClearMovementFlag : public Interpreter::Opcode0 {
     MWMechanics::CreatureStats::Flag mFlag;
 
 public:
@@ -79,8 +72,7 @@ public:
 };
 
 template <class R>
-class OpSetMovementFlag : public Interpreter::Opcode0
-{
+class OpSetMovementFlag : public Interpreter::Opcode0 {
     MWMechanics::CreatureStats::Flag mFlag;
 
 public:
@@ -95,8 +87,7 @@ public:
 };
 
 template <class R>
-class OpGetForceRun : public Interpreter::Opcode0
-{
+class OpGetForceRun : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -107,8 +98,7 @@ public:
 };
 
 template <class R>
-class OpGetForceJump : public Interpreter::Opcode0
-{
+class OpGetForceJump : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -119,8 +109,7 @@ public:
 };
 
 template <class R>
-class OpGetForceMoveJump : public Interpreter::Opcode0
-{
+class OpGetForceMoveJump : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -131,8 +120,7 @@ public:
 };
 
 template <class R>
-class OpGetForceSneak : public Interpreter::Opcode0
-{
+class OpGetForceSneak : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -142,8 +130,7 @@ public:
     }
 };
 
-class OpGetPcRunning : public Interpreter::Opcode0
-{
+class OpGetPcRunning : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->getPlayerPtr();
@@ -151,8 +138,7 @@ public:
     }
 };
 
-class OpGetPcSneaking : public Interpreter::Opcode0
-{
+class OpGetPcSneaking : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->getPlayerPtr();

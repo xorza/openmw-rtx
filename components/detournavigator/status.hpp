@@ -1,9 +1,7 @@
 #pragma once
 
-namespace DetourNavigator
-{
-enum class Status
-{
+namespace DetourNavigator {
+enum class Status {
     Success,
     PartialPath,
     NavMeshNotFound,

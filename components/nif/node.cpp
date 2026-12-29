@@ -15,8 +15,7 @@
 #include "physics.hpp"
 #include "property.hpp" // IWYU pragma: keep: the records whole, which the record pointers' templates read
 
-namespace
-{
+namespace {
 
 void triBasedGeomToBtTriangleMesh(btTriangleMesh& mesh, const Nif::NiTriBasedGeomData& data) {
     // FIXME: copying vertices/indices individually is unreasonable
@@ -78,11 +77,9 @@ void stripsToBtTriangleMesh(btTriangleMesh& mesh, const std::vector<std::vector<
 
 } // namespace
 
-namespace Nif
-{
+namespace Nif {
 
-namespace
-{
+namespace {
 void readBSDistantObjectInstanceTransform(NIFStream& stream, osg::Matrixf& value) {
     std::array<float, 16> mat{};
     stream.readArray(mat);

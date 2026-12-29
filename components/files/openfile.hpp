@@ -5,7 +5,6 @@
 #include <memory>
 #include <string>
 
-namespace Files
-{
+namespace Files {
 std::unique_ptr<std::ifstream> openBinaryInputFileStream(const std::filesystem::path& path);
 }

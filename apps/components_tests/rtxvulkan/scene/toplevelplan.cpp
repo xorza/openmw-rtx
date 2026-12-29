@@ -4,10 +4,8 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtxvulkan/scene/toplevelplan.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Mode = TopLevelPlan::Mode;
 
 const SceneOrigin sHere;

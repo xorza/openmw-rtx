@@ -6,8 +6,7 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 // Populates a potion struct from a Lua table.
 ESM::Potion tableToPotion(const sol::table& rec) {
     auto potion = Types::initFromTemplate<ESM::Potion>(rec);

@@ -12,15 +12,12 @@
 
 class QGridLayout;
 
-namespace CSMTools
-{
+namespace CSMTools {
 class Search;
 }
 
-namespace CSVTools
-{
-class SearchBox : public QWidget
-{
+namespace CSVTools {
+class SearchBox : public QWidget {
     Q_OBJECT
 
     QStackedWidget mInput;

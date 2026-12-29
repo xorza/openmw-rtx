@@ -5,10 +5,8 @@
 #include <string_view>
 #include <utility>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Each item of `items` that `has`, joined as a sentence lists them: "a, b and c".
 template <std::size_t N>
 std::string listed(const std::array<std::pair<bool, std::string_view>, N>& items) {

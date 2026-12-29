@@ -13,13 +13,11 @@
 #include "material.hpp"
 #include "scenedesc.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// An affine transform as three rows of four, translation in the last column — the shape an
 /// instance descriptor wants, where OSG's translation is the last *row*. Getting that wrong
 /// mirrors the world about its diagonal, so the conversion happens once, here.
-struct Transform3x4
-{
+struct Transform3x4 {
     std::array<std::array<float, 4>, 3> mRows;
 
     bool operator==(const Transform3x4& other) const = default;
@@ -34,8 +32,7 @@ Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix);
 /// One row of the top-level acceleration structure, with every decision already taken: which
 /// rays may see a surface and whether traversal has to stop are answers about Morrowind's
 /// content and not about an API.
-struct InstanceRecord
-{
+struct InstanceRecord {
     /// The corner the row is laid about: the one nearest where the placement stands (`SceneOrigin::nearest`).
     ///
     /// **Its own and not the scene's** (`docs/architecture.md`, "A row is laid about the corner nearest its

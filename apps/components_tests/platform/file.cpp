@@ -13,8 +13,7 @@
 #include <components/platform/file.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **A positioned read answers the bytes asked, wherever the handle stands, and fewer only at the file's end**:
 /// of a file of ten bytes, all ten from the start; three from the fifth, after a read that left the handle
 /// elsewhere; the last two where five are asked from the ninth; and none at the end and past it.

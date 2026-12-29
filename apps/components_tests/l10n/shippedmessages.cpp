@@ -13,10 +13,8 @@
 #include <components/files/conversion.hpp>
 #include <components/l10n/messagebundles.hpp>
 
-namespace L10n
-{
-namespace
-{
+namespace L10n {
+namespace {
 /// **The interface's scale is a factor, and its label says it in whole percents in every language shipped**: a
 /// scale of 1.1 is 110%, the sign against the figure in all of them.
 TEST(L10nShippedMessagesTest, theInterfaceScaleIsSaidInPercent) {

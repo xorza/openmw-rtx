@@ -6,12 +6,10 @@
 #include <string_view>
 #include <vector>
 
-namespace Compiler
-{
+namespace Compiler {
 /// \brief Local variable declarations
 
-class Locals
-{
+class Locals {
     std::vector<std::string> mShorts;
     std::vector<std::string> mLongs;
     std::vector<std::string> mFloats;

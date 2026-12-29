@@ -8,8 +8,7 @@
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 FogManager::FogManager()
     : mLandFogEnd(std::numeric_limits<float>::max())
     , mUnderwaterFogEnd(std::numeric_limits<float>::max())

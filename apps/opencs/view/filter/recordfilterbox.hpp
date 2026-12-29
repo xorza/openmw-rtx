@@ -11,22 +11,18 @@
 
 #include "filterdata.hpp"
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSVFilter
-{
+namespace CSVFilter {
 class EditWidget;
 
-class RecordFilterBox : public QWidget
-{
+class RecordFilterBox : public QWidget {
     Q_OBJECT
 
     EditWidget* mEdit;

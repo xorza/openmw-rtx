@@ -9,8 +9,7 @@
 
 #include "effectlist.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -19,20 +18,17 @@ class ESMWriter;
  * Alchemy item (potions)
  */
 
-struct Potion
-{
+struct Potion {
     constexpr static RecNameInts sRecordId = REC_ALCH;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Potion"; }
 
-    enum Flags
-    {
+    enum Flags {
         Autocalc = 1 // Determines value
     };
 
-    struct ALDTstruct
-    {
+    struct ALDTstruct {
         float mWeight;
         std::int32_t mValue;
         std::int32_t mFlags;

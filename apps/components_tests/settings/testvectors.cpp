@@ -16,10 +16,8 @@
 #define OPENMW_PROJECT_SOURCE_DIR "."
 #endif
 
-namespace Settings
-{
-namespace
-{
+namespace Settings {
+namespace {
 using namespace testing;
 
 using Vec2 = glm::vec2;
@@ -33,8 +31,7 @@ std::array<float, 3> components(const Vec3& value) {
     return { value.x, value.y, value.z };
 }
 
-struct SettingsVectorsTest : Test
-{
+struct SettingsVectorsTest : Test {
     SettingsVectorsTest() {
         Manager::mDefaultSettings.clear();
         Manager::mUserSettings.clear();
@@ -181,8 +178,7 @@ TEST_F(SettingsVectorsTest, settingValueShouldApplyVectorSanitizer) {
     EXPECT_EQ(components(value.get()), (std::array{ above0, 5.0f, above0 }));
 }
 
-struct SettingsVectorDefaultsTest : SettingsVectorsTest
-{
+struct SettingsVectorDefaultsTest : SettingsVectorsTest {
     SettingsVectorDefaultsTest() {
         SettingsFileParser parser;
         parser.loadSettingsFile(

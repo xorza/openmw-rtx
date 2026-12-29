@@ -28,8 +28,7 @@
 #include "removedalphafunc.hpp"
 #include "shadermanager.hpp"
 
-namespace Shader
-{
+namespace Shader {
 /**
  * Miniature version of osg::StateSet used to track state added by the shader visitor which should be ignored when
  * it's applied a second time, and removed when shaders are removed.
@@ -38,10 +37,8 @@ namespace Shader
  * Not all StateSet features have been added yet - we implement an equivalently-named method to each of the StateSet
  * methods called in createProgram, and implement new ones as they're needed.
  */
-namespace
-{
-class AddedState : public osg::Object
-{
+namespace {
+class AddedState : public osg::Object {
 public:
     AddedState() = default;
 
@@ -111,8 +108,7 @@ public:
     META_Object(Shader, AddedState)
 
 private:
-    class InterrogateModesHelper : public osg::StateAttribute::ModeUsage
-    {
+    class InterrogateModesHelper : public osg::StateAttribute::ModeUsage {
     public:
         explicit InterrogateModesHelper(AddedState* tracker)
             : mTracker(tracker) {}
@@ -162,8 +158,7 @@ void ShaderVisitor::apply(osg::Node& node) {
     }
 }
 
-namespace
-{
+namespace {
 osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object) {
     if (!object.getUserDataContainer()) {
         return object.getOrCreateUserDataContainer();

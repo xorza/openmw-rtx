@@ -13,25 +13,21 @@
 #include "crashpage.hpp"
 #include "crashsummary.hpp"
 
-namespace Crash
-{
+namespace Crash {
 class MonitorLog;
 
 /// What the last report of a session was, which an issue is filled in with: the summary the
 /// public reads (`SummaryReaders::mPublic`).
-struct LastReport
-{
+struct LastReport {
     std::string mTitle;
     std::vector<std::string> mSummary;
 };
 
 /// **The reports of a session**: written on Crashpad's thread, read on the one that ran it once the
 /// game is gone.
-class SessionReports
-{
+class SessionReports {
 public:
-    struct Taken
-    {
+    struct Taken {
         std::vector<crashpad::UUID> mIds;
 
         /// Whether a crash's report is among them.
@@ -53,11 +49,9 @@ private:
 /// **The summary, written where the dump is**: Crashpad calls this with the snapshot a crash's
 /// dump is written from, and the monitor with the one it took of a hang, in this process and not
 /// the game, on every system alike.
-class SummarySource final : public crashpad::UserStreamDataSource
-{
+class SummarySource final : public crashpad::UserStreamDataSource {
 public:
-    struct Parts
-    {
+    struct Parts {
         const MonitorArguments& mArguments;
         const SharedPage& mPage;
         MonitorLog& mLog;

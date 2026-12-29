@@ -7,12 +7,10 @@
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Everything a chain's own images are sized and counted by: one value its owner states, which the chain, its
 /// channels and its histories read, and which says whether a chain that stands is the one asked for.
-struct ChainShape
-{
+struct ChainShape {
     /// The extent a trace fills, in pixels.
     VkExtent2D mExtent{};
 

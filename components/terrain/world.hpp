@@ -13,24 +13,20 @@
 #include "cellborder.hpp"
 #include "view.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 class Stats;
 } // namespace osg
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Reporter;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 
 class TextureManager;
@@ -43,8 +39,7 @@ class HeightCullCallback;
  * @brief The basic interface for a terrain world. How the terrain chunks are paged and displayed
  *  is up to the implementation.
  */
-class World
-{
+class World {
 public:
     /// @note takes ownership of \a storage
     /// @param storage Storage instance to get terrain data from (heights, normals, colors, textures..)

@@ -6,10 +6,8 @@
 
 #include <apps/rtxtool/pictures/picturemean.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **A byte's mean on the sixteen-bit scale, rounded to the nearest and a half up**, a level
 /// being 257. One pixel's four bytes across three pictures, by hand: 0, 1, 1 sum to 2, so
 /// `2 * 257 / 3` = 171.33, 171; 0, 0, 1 to `257 / 3` = 85.67, 86; 255 thrice is 65535; and

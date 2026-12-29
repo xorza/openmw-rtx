@@ -3,30 +3,14 @@
 #include <cstdint>
 #include <string_view>
 
-namespace Misc
-{
-class MessageFormatParser
-{
+namespace Misc {
+class MessageFormatParser {
 protected:
-    enum Placeholder
-    {
-        StringPlaceholder,
-        IntegerPlaceholder,
-        FloatPlaceholder
-    };
+    enum Placeholder { StringPlaceholder, IntegerPlaceholder, FloatPlaceholder };
 
-    enum Flags
-    {
-        None = 0,
-        PositiveSpace = 1,
-        PositiveSign = 2,
-        AlignLeft = 4,
-        PrependZero = 8,
-        AlternateForm = 16
-    };
+    enum Flags { None = 0, PositiveSpace = 1, PositiveSign = 2, AlignLeft = 4, PrependZero = 8, AlternateForm = 16 };
 
-    enum class Notation : char
-    {
+    enum class Notation : char {
         Fixed = 'f',
         ScientificUpper = 'E',
         ScientificLower = 'e',

@@ -1,7 +1,6 @@
 #include "creaturestate.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void CreatureState::load(ESMReader& esm) {
     ObjectState::load(esm);

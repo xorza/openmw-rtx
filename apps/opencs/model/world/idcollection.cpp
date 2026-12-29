@@ -11,13 +11,11 @@
 #include "pathgrid.hpp"
 #include "record.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 template <>
 std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base) {
     Pathgrid record;

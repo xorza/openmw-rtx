@@ -5,16 +5,14 @@
 #include <type_traits>
 #include <utility>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **A value its owner's move leaves as a default-made one**, so an owner of handles and of what describes them
 /// defaults its move where it listed every member, and a member added and not listed left a husk that still
 /// answered for what it had given away. Read as the value it holds.
 template <class T>
     requires std::default_initializable<T> && std::is_nothrow_move_constructible_v<T>
     && std::is_nothrow_move_assignable_v<T>
-class Emptying
-{
+class Emptying {
 public:
     constexpr Emptying() = default;
 

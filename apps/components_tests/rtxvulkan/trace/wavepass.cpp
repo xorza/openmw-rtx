@@ -21,18 +21,14 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/trace/wavepass.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Runs one synthesis at `seconds` and hands back the pass that holds it.
 void synthesise(WavePass& waves, CommandPool& pool, double seconds) {
     pool.submitAndWait([&](VkCommandBuffer commands) { waves.record(commands, splitSeconds(seconds), nullptr); });
 }
 
-struct RtxWavePassTest : Testing::DeviceTest
-{
-};
+struct RtxWavePassTest : Testing::DeviceTest {};
 
 /// The last level of every chain is the sea state itself.
 ///

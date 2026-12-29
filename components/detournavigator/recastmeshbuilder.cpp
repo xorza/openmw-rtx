@@ -25,12 +25,10 @@
 
 #include "exceptions.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 using BulletHelpers::makeProcessTriangleCallback;
 
-namespace
-{
+namespace {
 RecastMeshTriangle makeRecastMeshTriangle(const btVector3* vertices, const AreaType areaType) {
     RecastMeshTriangle result;
     result.mAreaType = areaType;

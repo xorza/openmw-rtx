@@ -29,10 +29,8 @@
 #include "colour.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The byte nearest what a device samples from a `bits`-bit unsigned normalized channel,
 /// `value / (2^bits - 1)`. Not the bits repeated down the byte, which a BC1 endpoint is
 /// decoded by and which lands a step off that for fourteen of the five- and six-bit values.
@@ -217,8 +215,7 @@ Result<void, std::string> checkUploadable(const osg::Image& image, const Texture
     return checkFormat(image, readFormat(image, encoding));
 }
 
-namespace
-{
+namespace {
 /// How `format` lies once laid into the caller's texels: four bytes a texel where it is one this widens, its
 /// own layout otherwise.
 TexelLayout laidLayoutOf(const TextureFormat format) {
@@ -253,8 +250,7 @@ Result<TextureData, std::string> describeImage(
     return describeImage(image, readFormat(image, encoding), encoding, levels, texels);
 }
 
-namespace
-{
+namespace {
 /// `describeImage` of the first `levels.size()` levels, which is no more than the image keeps, each described
 /// into `levels`. What is laid out is laid into `into`, as long as `laidBytesOf` says of them.
 Result<TextureData, std::string> describeLevels(
@@ -375,8 +371,7 @@ Result<TextureData, std::string> describeLevels(
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// `describeLevels` of `count` levels appended to the caller's vectors, which hold nothing more where it
 /// answers an error. Refused before anything is sized by it: the count and the format are the file's.
 Result<TextureData, std::string> appendLevels(

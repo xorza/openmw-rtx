@@ -10,12 +10,9 @@
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxReadStampTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxReadStampTest : Testing::DeviceTest {
     /// An empty submit behind `hold`, and what it signals.
     std::uint64_t submitHeld(Testing::HeldSubmit& hold) {
         const LentCommands commands = getPool().lend(1);

@@ -22,8 +22,7 @@
 #define TEMPORAL_LAYER_MEAN STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where a layer's filter binds what it reads and writes in set 0, and how many there are: what was
@@ -46,8 +45,7 @@ const uint TEMPORAL_LAYER_WORKGROUP = 8;
 /// What a layer's filter is handed: the history's record, and the longest history it keeps, in frames,
 /// `LAYER_HISTORY_SECONDS` at this frame's rate and `ACCUMULATE_FRAMES` at the most (`Rtx::HistoryLength`),
 /// as the accumulator is handed its own (`AccumulateConstants::mHistoryFrames`).
-struct TemporalLayerConstants
-{
+struct TemporalLayerConstants {
     HistoryConstants mHistory;
     float mHistoryFrames;
 };

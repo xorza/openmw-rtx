@@ -6,13 +6,11 @@
 
 #include <boost/program_options/variables_map.hpp>
 
-namespace Files
-{
+namespace Files {
 struct ConfigurationManager;
 }
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Where the engine's own state goes when this tool drives it: the settings it saves on its way out, its log,
 /// its key bindings, its Lua storage. Under the cache path, because every byte of it is regenerable.
 ///

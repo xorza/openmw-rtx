@@ -24,14 +24,11 @@
 #include "settings.hpp"
 #include "settingsutils.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 constexpr std::int32_t walkableRadiusUpperLimit = 255;
 
-struct Rectangle
-{
+struct Rectangle {
     TileBounds mBounds;
     float mHeight;
 };
@@ -113,8 +110,7 @@ std::int32_t getWalkableRadius(const RecastSettings& settings, const AgentBounds
     return static_cast<std::int32_t>(std::ceil(getRadius(settings, agentBounds) / settings.mCellSize));
 }
 
-struct RecastParams
-{
+struct RecastParams {
     float mSampleDist = 0;
     float mSampleMaxError = 0;
     std::int32_t mMaxEdgeLen = 0;

@@ -10,15 +10,12 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/systemsampler.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
 
 /// A system a test states, and how often its heap was asked.
-struct StatedSystem
-{
+struct StatedSystem {
     Result<std::uint64_t, Platform::MemoryUnread> mAvailable{ std::uint64_t{ 0 } };
     std::optional<Platform::HeapHeld> mHeap;
     std::uint32_t mHeapAsked = 0;

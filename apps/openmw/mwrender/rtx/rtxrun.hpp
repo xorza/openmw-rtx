@@ -10,27 +10,23 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class Renderer;
 struct ResidencyTotals;
 } // namespace Rtx
 
-namespace MWRender
-{
+namespace MWRender {
 struct FrameReport;
 class RtxRenderer;
 class WorldMirror;
 
 /// What a measured stop may reach beyond the frame's own report. Borrowed and valid for one stop:
 /// everything here is the renderer's own.
-struct FrameContext
-{
+struct FrameContext {
     /// The seam a picture inside the interface is made through, and what draws those pictures
     /// for a stop that wants one before the next frame: its phase machine is the renderer's.
     RtxRenderer& mRenderer;
@@ -56,8 +52,7 @@ struct FrameContext
 /// host's (`OMW::EngineHost::beforeFrame`). A played session is a run as well, `PlayedRun`, so the
 /// renderer never asks which host it is under. An interface because the run reads the world and writes
 /// pictures and records nothing a player asks for, so it links into the harness alone.
-class RtxRun
-{
+class RtxRun {
 public:
     virtual ~RtxRun() = default;
 
@@ -106,8 +101,7 @@ public:
 
 /// The run a played session is: every answer the played one, and nothing noted from any
 /// frame. The renderer holds one for a session that installed no run of its own.
-class PlayedRun final : public RtxRun
-{
+class PlayedRun final : public RtxRun {
 public:
     std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
 
@@ -134,8 +128,7 @@ public:
 /// everything a run decides once, as data, and the run itself for what it answers per frame.
 /// Handed to `RtxRenderer`'s constructor beside the `RendererSpec`, as a pointer the harness keeps. A
 /// played session installs none, and `RtxRenderer` makes one from `[RTX]` and the played answers.
-struct RtxSetup
-{
+struct RtxSetup {
     /// The knobs the run was made with, every one of them stated — the request's own.
     RunSetup mSetup;
 

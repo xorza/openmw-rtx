@@ -8,13 +8,11 @@
 #include "parser.hpp"
 #include "tokenloc.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 class Literals;
 
-class ExprParser : public Parser
-{
+class ExprParser : public Parser {
     Locals& mLocals;
     Literals& mLiterals;
     std::vector<char> mOperands;

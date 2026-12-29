@@ -4,8 +4,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void CREC::load(ESM::ESMReader& esm) {
     esm.getHNT(mIndex, "INDX");

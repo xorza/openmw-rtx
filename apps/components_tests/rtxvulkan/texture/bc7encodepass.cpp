@@ -21,10 +21,8 @@
 #include <components/rtxvulkan/texture/bc7encodepass.hpp>
 #include <components/rtxvulkan/texture/blockchain.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sWidth = 8;
 constexpr std::uint32_t sHeight = 4;
 
@@ -70,14 +68,12 @@ std::array<Texel, 16> decodeMode6(std::span<const std::byte, Shaders::BC7_BLOCK_
 
 /// What one encode came to: the blocks it wrote, decoded on the host, and the image decoded
 /// by the device's sampler, each level by level, each level's texels row by row.
-struct Encoded
-{
+struct Encoded {
     std::vector<Texel> mHost;
     std::vector<Texel> mDevice;
 };
 
-struct RtxBc7EncodePassTest : Testing::DeviceTest
-{
+struct RtxBc7EncodePassTest : Testing::DeviceTest {
     /// Encodes `texels`, a chain of `levels` from `sWidth` by `sHeight` laid level after level,
     /// and decodes it both ways.
     Encoded encode(std::span<const Texel> texels, std::uint32_t levels, bool weighsAlpha) {
@@ -290,10 +286,8 @@ TEST_F(RtxBc7EncodePassTest, aBlockOfTwoColoursAcrossTheDiagonalComesBackExactly
 } // namespace
 } // namespace Rtx
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Every level of a chain is encoded in its own place, in the one dispatch**: a chain from 8 by 4 to one
 /// texel, each level one colour of its own, comes back each level exactly, the last three each a block that
 /// only part of stands inside its level. Each colour is reached by the single colour (`BC7_SINGLE_INDEX`):

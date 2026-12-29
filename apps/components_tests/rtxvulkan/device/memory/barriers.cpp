@@ -16,13 +16,9 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxBarriersTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxBarriersTest : Testing::DeviceTest {};
 
 /// **An image barrier is kept for a layout that moves, and for nothing else.** Two images ordered from one use
 /// in `GENERAL` to another are one memory barrier holding both dependencies, merged to both writes' stages and

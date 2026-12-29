@@ -13,14 +13,11 @@
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/settings/categories.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// The null backend, counting the calls whose cost on a card is a rebuild, and keeping the sync, which its
 /// profile does not.
-class CountingBackend final : public Rtx::NullRenderer
-{
+class CountingBackend final : public Rtx::NullRenderer {
 public:
     CountingBackend()
         : NullRenderer(Rtx::RendererOptions{}) {}

@@ -51,10 +51,8 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// How wide the square of cells the simulation holds is, in units: what distant ground has to reach past to
 /// be distant. `Constants::CellGridRadius` is the ring the game loads around the player, so a scene no wider
 /// than this is one the residency contributed nothing to.

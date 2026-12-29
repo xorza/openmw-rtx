@@ -5,13 +5,11 @@
 
 #include "extractionstats.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What one walk is: which sweep stamps it, and where its counts go. Borrowed `const` by every
 /// resolver, so a pass is one state rather than four copies free to fall behind each other,
 /// and only the extractor moves a pass on.
-struct MirrorPass
-{
+struct MirrorPass {
     std::uint64_t mEpoch = 0;
 
     /// Null between walks. A walk is not re-entrant — its traversal carries the chain of state
@@ -36,8 +34,7 @@ struct MirrorPass
 /// walk and a traced view's must not be two sequences, because a subtree reached by both would be frozen for
 /// whichever got there second. Not the frame number, which says which of a `SceneUtil::LightSource`'s two buffers
 /// update wrote: a doll redrawn twice in one frame needs two traversal numbers and one light buffer.
-class Traversals
-{
+class Traversals {
 public:
     /// The next number, greater than every number handed out before it.
     std::uint32_t next() { return ++mLast; }

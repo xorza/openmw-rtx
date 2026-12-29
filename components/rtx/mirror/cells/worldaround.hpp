@@ -6,13 +6,11 @@
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What the eye resolves**, which a held cell asks its materials' textures by at its distance (`CellPlacer`):
 /// the angle a pixel's cone opens by at the render size (`Shaders::Camera::mSpreadAngle`) and the frame's level
 /// bias. A spread of nought asks the finest level of everything, which is what a frame with no camera yet is told.
-struct Sight
-{
+struct Sight {
     float mSpreadAngle = 0.0f;
     float mLevelBias = 0.0f;
 
@@ -20,8 +18,7 @@ struct Sight
 };
 
 /// Where the eye stands and how much world there is around it, as one value the ring reads.
-struct WorldAround
-{
+struct WorldAround {
     /// What is read and where from. A world with no storage is a world with none.
     CellWorld mWorld;
 

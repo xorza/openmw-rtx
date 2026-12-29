@@ -12,13 +12,11 @@
 
 #include "sceneholder.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The light a picture inside the interface stands in, which no world describes: a flat sun
 /// and an ambient, as the rasterizer lights its previews, in the renderer's irradiance. Drawn
 /// with no sky source's shadow, the doll's and the map's alike, as the rasterizer draws them.
-struct PictureLight
-{
+struct PictureLight {
     /// Toward the sun, unit, or nought for none.
     osg::Vec3f mDirection;
     osg::Vec3f mIrradiance;
@@ -29,8 +27,7 @@ struct PictureLight
 /// of the texture the picture fills, from its top-left corner, is the camera's own extent; the
 /// rest is left at `mClear`, whose alpha below one is a picture over the interface's own. The
 /// inventory doll's window resizes and the texture behind it does not.
-struct GuiTraceOptions
-{
+struct GuiTraceOptions {
     /// What the rest of the texture holds, red first: transparent black for a picture the GUI
     /// composites over what is behind it.
     std::array<float, 4> mClear{};
@@ -50,8 +47,7 @@ struct GuiTraceOptions
 /// What traces a held scene into a texture of the interface: the part of `Renderer` a picture
 /// inside the interface consumes (`OffscreenTrace`). A scene holder as well, because a picture
 /// is of a scene the picture's owner hands over.
-class PictureRenderer : public SceneHolder
-{
+class PictureRenderer : public SceneHolder {
 public:
     ~PictureRenderer() override = default;
 

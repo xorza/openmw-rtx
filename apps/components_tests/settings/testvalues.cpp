@@ -9,14 +9,11 @@
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
 
-namespace Settings
-{
-namespace
-{
+namespace Settings {
+namespace {
 using namespace testing;
 
-struct SettingsValuesTest : Test
-{
+struct SettingsValuesTest : Test {
     const std::filesystem::path mSettingsDefaultPath = std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
         / Misc::StringUtils::stringToU8String("settings-default.cfg");
 

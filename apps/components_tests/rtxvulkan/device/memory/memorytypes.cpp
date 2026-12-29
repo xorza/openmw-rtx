@@ -10,10 +10,8 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr VkMemoryPropertyFlags sVideo = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 constexpr VkMemoryPropertyFlags sStaging = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 constexpr VkMemoryPropertyFlags sReadBack = sStaging | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
@@ -25,8 +23,7 @@ constexpr VkMemoryPropertyFlags sMarkers
 /// system memory. RADV lists two of each, a second that only buffers take, and four device-coherent types
 /// after them, which only the markers' request, naming them, is placed in.
 TEST(RtxMemoryTypesTest, eachRequestIsPlacedInTheTypesItsPromiseNames) {
-    const struct
-    {
+    const struct {
         const char* mCard;
         VkPhysicalDeviceMemoryProperties mMemory;
         std::uint32_t mVideo;
@@ -76,8 +73,7 @@ TEST(RtxMemoryTypesTest, theOrderTheDriverListsItsTypesInDecidesNothing) {
 /// and a texture stand in two pools and the room is the free space of both. A device with
 /// no such type is one the renderer cannot run on.
 TEST(RtxMemoryTypesTest, contentIsEveryTypeThatIsVideoMemoryAloneOnItsHeap) {
-    const struct
-    {
+    const struct {
         const char* mCard;
         VkPhysicalDeviceMemoryProperties mMemory;
         std::uint32_t mTypes;

@@ -31,10 +31,8 @@
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sExtent = 8;
 
 /// What the target holds before anything is drawn over it, so that a blend has something to
@@ -43,8 +41,7 @@ constexpr std::array<std::uint8_t, 4> sBackground{ 0, 0, 255, 255 };
 
 constexpr std::array<std::uint8_t, 4> sWhiteTexel{ 255, 255, 255, 255 };
 
-class RtxGuiPassTest : public Testing::DeviceTest
-{
+class RtxGuiPassTest : public Testing::DeviceTest {
 protected:
     void SetUp() override {
         Testing::DeviceTest::SetUp();

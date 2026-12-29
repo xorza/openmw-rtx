@@ -5,10 +5,8 @@
 #include "timeadvancer.hpp"
 #include "windowbase.hpp"
 
-namespace MWGui
-{
-class JailScreen : public WindowBase
-{
+namespace MWGui {
+class JailScreen : public WindowBase {
 public:
     JailScreen();
     void goToJail(std::int32_t days);

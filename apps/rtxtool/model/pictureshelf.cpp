@@ -4,8 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void PictureShelf::keep(
     const std::filesystem::path& file,
     const std::uint32_t width,

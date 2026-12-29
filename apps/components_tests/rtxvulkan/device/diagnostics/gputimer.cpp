@@ -41,10 +41,8 @@
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sSize = 64;
 
 /// A square across the view, far enough away to fill the frame.
@@ -88,8 +86,7 @@ double totalOf(std::span<const GpuSpan> spans) {
 }
 
 /// One frame's result and the wall clock around it.
-struct Drawn
-{
+struct Drawn {
     std::uint32_t mHits = 0;
     /// From before the submit to after the wait: the whole of what the device did, and the
     /// CPU sat through, for this frame.
@@ -126,9 +123,7 @@ Drawn draw(
 /// a composite and two tone passes, and the CPU sees one number. Asserted: each is measured
 /// separately, each is a real duration, and together they fit inside the submit that contained
 /// them, which says these are the device's clock and not something invented.
-struct RtxGpuTimerTest : Testing::RendererTest
-{
-};
+struct RtxGpuTimerTest : Testing::RendererTest {};
 
 TEST_F(RtxGpuTimerTest, aFrameAccountsForItsOwnDeviceTimePassByPass) {
     SceneIdentities identities;

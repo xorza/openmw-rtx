@@ -8,12 +8,10 @@ class QEvent;
 class QHeaderView;
 class QPoint;
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class Table;
 
-class TableHeaderMouseEventHandler : public QObject
-{
+class TableHeaderMouseEventHandler : public QObject {
     Table& mTable;
     QHeaderView& mHeader;
 

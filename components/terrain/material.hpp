@@ -4,21 +4,17 @@
 
 #include <osg/StateSet>
 
-namespace osg
-{
+namespace osg {
 class Texture2D;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 
-struct TextureLayer
-{
+struct TextureLayer {
     osg::ref_ptr<osg::Texture2D> mDiffuseMap;
     osg::ref_ptr<osg::Texture2D> mNormalMap; // optional
     bool mParallax = false;

@@ -10,17 +10,14 @@
 #include "columnbase.hpp"
 #include "columns.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class UniversalId;
 
-class IdTableBase : public QAbstractItemModel
-{
+class IdTableBase : public QAbstractItemModel {
     Q_OBJECT
 
 public:
-    enum Features
-    {
+    enum Features {
         Feature_ReorderWithinTopic = 1,
 
         /// Use ID column to generate view request (ID is transformed into

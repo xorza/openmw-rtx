@@ -19,13 +19,11 @@
 #include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// An image's finest level as `FileFactsPass` reads it — `describeFinest` — for one run.
 ///
 /// **The image is held as long as its description**, because the description spans the image's
@@ -34,8 +32,7 @@ namespace Rtx
 /// **The scratch is the preprocessor's**, which a file's key is hashed through as well: a finest level widened
 /// to four bytes a texel is 16 MiB for a 2048-square picture, and a pass at a time runs on a
 /// preprocessor's thread. Not copyable: the description spans the scratch's buffers.
-class FinestTexels
-{
+class FinestTexels {
 public:
     explicit FinestTexels(TexelScratch& scratch);
     ~FinestTexels();
@@ -70,11 +67,9 @@ private:
 /// mean decodes every one, which on the frame cost 11 ms at `seyda-neen-ship-dawn` where an additive sheet
 /// alone asked the mean; read where a file is first read, on a loader's thread, every fact is asked of the file
 /// sooner or later, and four entries a file were four reads of the store.
-class FileFactsPass
-{
+class FileFactsPass {
 public:
-    struct Input
-    {
+    struct Input {
         const osg::Image& mTexels;
         ContentStore::Key mFile;
     };
@@ -117,8 +112,7 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
 /// Every fact of a file's texels: whether it reaches solid and what its channels mean, a byte each, nought or one;
 /// its alpha's span, two bytes; its mean, seven floats; what a cut misstates of it, a float.
 template <>
-struct ContentCodec<ImageFacts>
-{
+struct ContentCodec<ImageFacts> {
     static void encode(const ImageFacts& facts, Misc::ByteBuffer& into) {
         ContentBytes::put(into, static_cast<std::uint8_t>(facts.mReachesSolid));
         ContentBytes::put(into, static_cast<std::uint8_t>(facts.mSpecularLayout));

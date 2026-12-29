@@ -10,8 +10,7 @@
 #include "movement.hpp"
 #include "steering.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 AiActivate::AiActivate(const ESM::RefId& objectId, bool repeat)
     : TypedAiPackage<AiActivate>(repeat)
     , mObjectId(objectId) {}

@@ -15,8 +15,7 @@
 #include "settings.hpp"
 #include "tileposition.hpp"
 
-namespace
-{
+namespace {
 using DetourNavigator::TilePosition;
 
 bool removeTile(dtNavMesh& navMesh, const TilePosition& position) {
@@ -38,8 +37,7 @@ dtStatus addTile(dtNavMesh& navMesh, std::uint8_t* data, std::int32_t size) {
 }
 } // namespace
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 std::ostream& operator<<(std::ostream& stream, UpdateNavMeshStatus value) {
     switch (value) {
         case UpdateNavMeshStatus::ignored:

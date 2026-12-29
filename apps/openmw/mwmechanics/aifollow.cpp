@@ -15,8 +15,7 @@
 #include "creaturestats.hpp"
 #include "steering.hpp"
 
-namespace
-{
+namespace {
 osg::Vec3f::value_type getHalfExtents(const MWWorld::ConstPtr& actor) {
     if (actor.getClass().isNpc()) {
         return 64;
@@ -25,8 +24,7 @@ osg::Vec3f::value_type getHalfExtents(const MWWorld::ConstPtr& actor) {
 }
 } // namespace
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 std::int32_t AiFollow::mFollowIndexCounter = 0;
 
 AiFollow::AiFollow(ESM::RefNum actor, std::string_view cellId, float duration, float x, float y, float z, bool repeat)

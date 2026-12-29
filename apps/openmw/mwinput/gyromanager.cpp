@@ -6,10 +6,8 @@
 #include <apps/openmw/mwworld/player.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWInput
-{
-namespace
-{
+namespace MWInput {
+namespace {
 float getAxisValue(Settings::GyroscopeAxis axis, float threshold, std::array<float, 3> values) {
     const float value = [&] {
         switch (axis) {

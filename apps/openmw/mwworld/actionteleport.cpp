@@ -13,8 +13,7 @@
 #include "player.hpp"
 #include "worldmodel.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionTeleport::ActionTeleport(ESM::RefId cellId, const ESM::Position& position, bool teleportFollowers)
     : Action(true)
     , mCellId(cellId)

@@ -11,18 +11,15 @@
 #include "columnbase.hpp"
 #include "universalid.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class DragRecordTable;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 
 /// \brief Subclass of QmimeData, augmented to contain and transport UniversalIds.
 ///
@@ -31,8 +28,7 @@ namespace CSMWorld
 /// This way universalid grants a way to retrieve record from the concrete table.
 /// Please note, that tablemimedata object can hold multiple universalIds in the vector.
 
-class TableMimeData : public QMimeData
-{
+class TableMimeData : public QMimeData {
     std::vector<UniversalId> mUniversalId;
     QStringList mObjectsFormats;
     const CSMDoc::Document& mDocument;

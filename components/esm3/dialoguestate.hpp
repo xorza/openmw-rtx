@@ -7,15 +7,13 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct DialogueState
-{
+struct DialogueState {
     // must be lower case topic IDs
     std::vector<ESM::RefId> mKnownTopics;
 

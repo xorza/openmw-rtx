@@ -8,8 +8,7 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -18,15 +17,13 @@ class ESMWriter;
  * Container definition
  */
 
-struct ContItem
-{
+struct ContItem {
     std::int32_t mCount{ 0 };
     ESM::RefId mItem;
 };
 
 /// InventoryList, NPCO subrecord
-struct InventoryList
-{
+struct InventoryList {
     std::vector<ContItem> mList;
 
     /// Load one item, assumes subrecord name is already read
@@ -35,15 +32,13 @@ struct InventoryList
     void save(ESMWriter& esm) const;
 };
 
-struct Container
-{
+struct Container {
     constexpr static RecNameInts sRecordId = REC_CONT;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Container"; }
 
-    enum Flags
-    {
+    enum Flags {
         Organic = 1, // Objects cannot be placed in this container
         Respawn = 2, // Respawns after 4 months
         Unknown = 8

@@ -9,8 +9,7 @@
 
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class LogicalDevice;
 
 /// `count` descriptor sets of one layout and the pool they came out of, which is what frees
@@ -18,8 +17,7 @@ class LogicalDevice;
 /// cannot leave the pool short. For the sets nothing pushes — a G-buffer's channels, a fog
 /// volume's two parities, a scene's bindless textures — which are written when what they name
 /// is made and bound as they are.
-class DescriptorSets
-{
+class DescriptorSets {
 public:
     /// @param bindings what `layout` was made from, which is what the pool is sized by.
     /// @param flags what the pool needs beyond a plain one: update-after-bind for a set written

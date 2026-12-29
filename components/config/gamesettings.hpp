@@ -8,16 +8,13 @@
 #include <QStringList>
 #include <QTextStream>
 
-namespace Files
-{
+namespace Files {
 using PathContainer = std::vector<std::filesystem::path>;
 struct ConfigurationManager;
 } // namespace Files
 
-namespace Config
-{
-struct SettingValue
-{
+namespace Config {
+struct SettingValue {
     QString value = "";
     // value as found in openmw.cfg, e.g. relative path with ?slug?
     QString originalRepresentation = value;
@@ -27,8 +24,7 @@ struct SettingValue
     friend std::strong_ordering operator<=>(const SettingValue&, const SettingValue&) = default;
 };
 
-class GameSettings
-{
+class GameSettings {
 public:
     explicit GameSettings(const Files::ConfigurationManager& cfg);
 

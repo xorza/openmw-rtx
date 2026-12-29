@@ -12,10 +12,8 @@
 
 #include "offscreen.hpp"
 
-namespace Graphite
-{
-namespace
-{
+namespace Graphite {
+namespace {
 /// **The look is the style over Fusion, in the palette, its text at 16 px**, whatever the
 /// platform's own. The dark
 /// scheme it asks for is a request a platform's theme answers or ignores, and the offscreen one

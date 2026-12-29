@@ -105,8 +105,7 @@ const char* CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[] = {
     nullptr,
 };
 
-namespace
-{
+namespace {
 std::string_view convertToString(ESM::DialogueCondition::Function name) {
     if (name < ESM::DialogueCondition::Function_None) {
         return CSMWorld::ConstInfoSelectWrapper::FunctionEnumStrings[name];

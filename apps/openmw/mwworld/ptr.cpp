@@ -4,8 +4,7 @@
 
 #include "worldmodel.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 SafePtr::SafePtr(const Ptr& ptr)
     : mId(ptr.getCellRef().getRefNum())
     , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrRegistryRevision()) {

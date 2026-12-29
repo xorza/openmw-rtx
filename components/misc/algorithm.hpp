@@ -6,8 +6,7 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace Misc
-{
+namespace Misc {
 template <typename Iterator, typename BinaryPredicate, typename Function>
 inline Iterator forEachUnique(Iterator begin, const Iterator& end, BinaryPredicate predicate, Function function) {
     static_assert(

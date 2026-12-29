@@ -8,13 +8,10 @@
 
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
-namespace
-{
-class Serializer final : public LuaUtil::UserdataSerializer
-{
+namespace {
+class Serializer final : public LuaUtil::UserdataSerializer {
 public:
     explicit Serializer(bool localSerializer, std::map<std::int32_t, std::int32_t>* contentFileMapping)
         : mLocalSerializer(localSerializer)

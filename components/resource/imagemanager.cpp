@@ -16,8 +16,7 @@
 #include "imageheader.hpp"
 #include "objectcache.hpp"
 
-namespace
-{
+namespace {
 
 osg::ref_ptr<osg::Image> createWarningImage() {
     osg::ref_ptr<osg::Image> warningImage = new osg::Image;
@@ -63,8 +62,7 @@ bool checkSupported(osg::Image* image) {
 
 } // namespace
 
-namespace Resource
-{
+namespace Resource {
 
 ImageManager::ImageManager(const VFS::Manager* vfs, CacheBudget& budget)
     : ResourceManager(vfs, budget)

@@ -9,10 +9,8 @@
 #include "file.hpp"
 #include "stream.hpp"
 
-namespace Spt
-{
-namespace
-{
+namespace Spt {
+namespace {
 Curve parseCurve(SPTStream& stream) {
     std::string raw = stream.readIntString();
     std::istringstream ss(raw);
@@ -109,8 +107,7 @@ float Curve::evaluate(float t) const {
     return remap(cubicBezier(p0y, p1y, p2y, p3y, s));
 }
 
-namespace
-{
+namespace {
 void readBezierSection(SPTLevelData& level, SPTStream& stream, std::int32_t section) {
     switch (section) {
         case 6000:
@@ -183,8 +180,7 @@ void SPTLevelData::read(SPTStream& stream) {
     }
 }
 
-namespace
-{
+namespace {
 void readLeafTextureMap(SPTLeafTextureMap& tex, SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();

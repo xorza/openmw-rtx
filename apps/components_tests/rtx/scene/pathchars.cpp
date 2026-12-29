@@ -7,10 +7,8 @@
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/pathchars.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A path is kept as a copy that stands where it was laid**, whatever is kept after it: two paths lie end
 /// to end in the first block, eleven characters and then ten, and a third of a whole block, which the first
 /// block has no room left for, takes the second block and moves neither. A path given back gives its room to

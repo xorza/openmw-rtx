@@ -48,10 +48,8 @@
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sExtent = 8;
 
 constexpr std::array<std::uint8_t, 4> sWhite{ 255, 255, 255, 255 };
@@ -64,8 +62,7 @@ constexpr std::uint32_t sPictureSide = 16;
 ///
 /// **No scene, and that is the point.** A main menu and a loading screen are drawn over a frame nothing
 /// traced, so everything here has to work before `setScene` has been called.
-class RtxGuiDrawTest : public Testing::RendererTest
-{
+class RtxGuiDrawTest : public Testing::RendererTest {
 protected:
     void SetUp() override {
         Testing::RendererTest::SetUp();
@@ -87,8 +84,7 @@ protected:
     }
 
     /// A texture over the whole frame, tinted by `colour`: one layer of `drawLayers`.
-    struct Layer
-    {
+    struct Layer {
         GuiSlot mTexture;
         std::uint32_t mColour{};
     };
@@ -306,8 +302,7 @@ TEST_F(RtxGuiDrawTest, aTextureIsBlankBeforeItIsWritten) {
 /// the lengths differ. Between them they are more than one buffer's worth, so at least one write must submit
 /// what is pending and start the buffer again, and what was already recorded must still land.
 TEST_F(RtxGuiDrawTest, texturesWrittenBeforeAnyIsReadEachHoldTheirOwn) {
-    struct Written
-    {
+    struct Written {
         std::uint32_t mSide{};
         std::array<std::uint8_t, 4> mColour{};
         GuiSlot mSlot{};
@@ -889,8 +884,7 @@ TEST_F(RtxGuiDrawTest, aPuffOverNothingIsThereAsMuchAsItIsAnywhere) {
 
     const GuiSlot texture = addGuiTexture(extent, extent);
 
-    struct Laid
-    {
+    struct Laid {
         std::array<std::uint8_t, 4> mOverBlack;
         std::array<std::uint8_t, 4> mOverNothing;
     };
@@ -1228,9 +1222,7 @@ TEST_F(RtxGuiDrawTest, aTextureGivenBackOutlivesTheDrawItWasUsedIn) {
     EXPECT_EQ(at(4, 4), (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 }));
 }
 
-struct RtxGuiTexturesTest : Testing::DeviceTest
-{
-};
+struct RtxGuiTexturesTest : Testing::DeviceTest {};
 
 /// **An interface texture's slot still out when the table is taken apart is named there**,
 /// for the reason `RtxSceneSlotsTest` gives. A slot taken, given back and handed over

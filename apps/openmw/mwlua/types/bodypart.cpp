@@ -3,16 +3,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::BodyPart> : std::false_type
-{
-};
+struct is_automagical<ESM::BodyPart> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 void addBodyPartBindings(sol::table bodypart, const Context& context) {
     addRecordFunctionBinding<ESM::BodyPart>(bodypart, context);
 

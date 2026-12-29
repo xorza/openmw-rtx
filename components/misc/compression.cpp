@@ -10,8 +10,7 @@
 
 #include <lz4.h>
 
-namespace Misc
-{
+namespace Misc {
 std::vector<std::byte> compress(const std::vector<std::byte>& data) {
     const std::size_t originalSize = data.size();
     std::vector<std::byte> result(

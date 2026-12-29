@@ -19,10 +19,8 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 TEST(RtxCameraTest, theBasisIsRightHandedAboutTheWorldsUpAxis) {
     // Looking along +Y from the origin, 90 degrees of vertical field of view, square image:
     // the half-extents at unit distance are both tan(45) = 1.

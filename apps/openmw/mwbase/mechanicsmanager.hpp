@@ -11,46 +11,38 @@
 #include <apps/openmw/mwmechanics/damagesourcetype.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace osg
-{
+namespace osg {
 class Vec3f;
 }
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Class;
 class RefId;
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 enum class GreetingState;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 class CellStore;
 class CellRef;
 } // namespace MWWorld
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for game mechanics manager (implemented in MWMechanics)
-class MechanicsManager
-{
+class MechanicsManager {
     ///< not implemented
 
     ///< not implemented
@@ -122,8 +114,7 @@ public:
     /// Removes an actor and its allies from combat with the actor's targets.
     virtual void stopCombat(const MWWorld::Ptr& ptr) = 0;
 
-    enum OffenseType
-    {
+    enum OffenseType {
         OT_Theft, // Taking items owned by an NPC or a faction you are not a member of
         OT_Assault, // Attacking a peaceful NPC
         OT_Murder, // Murdering a peaceful NPC
@@ -177,15 +168,7 @@ public:
     /// @return was it illegal, and someone saw you doing it?
     virtual bool sleepInBed(const MWWorld::Ptr& ptr, const MWWorld::Ptr& bed) = 0;
 
-    enum PersuasionType
-    {
-        PT_Admire,
-        PT_Intimidate,
-        PT_Taunt,
-        PT_Bribe10,
-        PT_Bribe100,
-        PT_Bribe1000
-    };
+    enum PersuasionType { PT_Admire, PT_Intimidate, PT_Taunt, PT_Bribe10, PT_Bribe100, PT_Bribe1000 };
 
     virtual void getPersuasionDispositionChange(
         const MWWorld::Ptr& npc,

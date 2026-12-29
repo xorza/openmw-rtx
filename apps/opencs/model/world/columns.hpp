@@ -5,12 +5,9 @@
 #include <utility>
 #include <vector>
 
-namespace CSMWorld
-{
-namespace Columns
-{
-enum ColumnId
-{
+namespace CSMWorld {
+namespace Columns {
+enum ColumnId {
     ColumnId_Value = 0,
     ColumnId_Id = 1,
     ColumnId_Modification = 2,

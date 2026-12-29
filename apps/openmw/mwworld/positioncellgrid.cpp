@@ -4,8 +4,7 @@
 
 #include <components/esm/util.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 std::vector<PositionCellGrid> terrainPreloadPositions(
     const osg::Vec3f& primary,
     const osg::Vec3f& playerPos,

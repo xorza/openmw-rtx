@@ -6,17 +6,14 @@
 
 #include "ownedtexture.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class AlphaImage;
 }
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// The host's statement of a sprite's light bake, which `SpriteLightTexture` says the meaning of:
 /// what the device's bake, `SpriteLightPass`, is held to, texel for texel.
-class SpriteLightBake
-{
+class SpriteLightBake {
 public:
     /// Bakes every level `alpha` carries. An alpha with none leaves this empty.
     explicit SpriteLightBake(const AlphaImage& alpha);

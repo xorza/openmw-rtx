@@ -15,10 +15,8 @@
 
 #include "crashpage.hpp"
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 /// The letter the game's log marks a line of `level` with.
 constexpr char letterOf(Debug::Level level) {
     switch (level) {

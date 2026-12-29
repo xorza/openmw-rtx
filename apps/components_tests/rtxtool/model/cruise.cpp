@@ -5,10 +5,8 @@
 
 #include <apps/rtxtool/model/cruise.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr CruiseLeg sOpen{ .mLength = 100.0 };
 constexpr CruiseLeg sFromRest{ .mLength = 100.0, .mFromRest = true };
 constexpr CruiseLeg sBetweenRests{ .mLength = 100.0, .mFromRest = true, .mToRest = true };

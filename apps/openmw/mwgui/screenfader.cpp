@@ -7,8 +7,7 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
 FadeOp::FadeOp(ScreenFader* fader, float time, float targetAlpha, float delay)
     : mFader(fader)

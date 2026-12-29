@@ -9,10 +9,8 @@
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/walk/mirroridentity.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The rows the entries name, a table of the test's own.
 using Row = RowIndex<struct KeptRows>;
 using Entry = Known<Row>;
@@ -20,8 +18,7 @@ using Entry = Known<Row>;
 /// The map every identity in the mirror is, so what a reservation holds is the shipped one's.
 using Map = SteadyMap<std::int32_t, Entry>;
 
-struct RtxKeptTest : testing::Test
-{
+struct RtxKeptTest : testing::Test {
     MirrorPass mPass;
     Kept<Map> mKept{ mPass };
 

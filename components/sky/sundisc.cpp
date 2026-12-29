@@ -5,8 +5,7 @@
 
 #include "timeofday.hpp"
 
-namespace Sky
-{
+namespace Sky {
 bool sunUp(const float hour, const TimeOfDaySettings& times) {
     return !(hour >= times.mNightStart || hour <= times.mNightEnd);
 }

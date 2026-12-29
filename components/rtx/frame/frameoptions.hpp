@@ -11,8 +11,7 @@
 #include "reconstruction.hpp"
 #include "surfaceview.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// What a frame is asked for, beyond where the camera stands.
 ///
 /// **Nothing the renderer's profile states is repeated here.** A field that stands over the
@@ -20,8 +19,7 @@ namespace Rtx
 /// is compared against come off one renderer; the renderer reads its own profile for the rest.
 /// A host that read the profile back to hand it in again was a host that could forget to, and
 /// a frame that forgot traced what nobody asked.
-struct FrameOptions
-{
+struct FrameOptions {
     /// How many frames have gone into the running sum, this one included; zero is no averaging.
     /// The sum is kept in floating point, because eight bits would round every sample and clip
     /// the sun's disc.

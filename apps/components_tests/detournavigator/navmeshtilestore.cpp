@@ -39,13 +39,10 @@
 #include "rest.hpp"
 #include "settings.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 /// What a tile is made of, each part one the key must follow.
-struct TileInput
-{
+struct TileInput {
     Settings mSettings = Tests::makeSettings();
     AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
@@ -341,8 +338,7 @@ TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBe
 }
 
 /// What `openmw-navmeshtool` hands its generated tiles to, kept as a store keeps them.
-struct HeldTiles final : NavMeshTileConsumer
-{
+struct HeldTiles final : NavMeshTileConsumer {
     std::unordered_map<ContentStore::Key, std::unique_ptr<PreparedNavMeshData>, ContentStore::KeyHash> mTiles;
     std::size_t mWrites = 0;
     std::size_t mProvided = 0;
@@ -367,8 +363,7 @@ struct HeldTiles final : NavMeshTileConsumer
 };
 
 /// A recast mesh provider over a manager the test holds.
-struct ManagerMeshes final : RecastMeshProvider
-{
+struct ManagerMeshes final : RecastMeshProvider {
     TileCachedRecastMeshManager& mManager;
 
     explicit ManagerMeshes(TileCachedRecastMeshManager& manager)

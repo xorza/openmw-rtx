@@ -32,10 +32,8 @@
 #include <components/rtxvulkan/trace/spritebin.hpp>
 #include <components/rtxvulkan/trace/spritepasses.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint32_t sWidth = 64;
 constexpr std::uint32_t sHeight = 48;
 
@@ -113,8 +111,7 @@ bool marchWouldMeet(
 
 /// A billboard emitter and an oriented one, the sprites they hold, and the spheres of the
 /// medium and additive instances binned beside them.
-struct Layer
-{
+struct Layer {
     std::vector<Shaders::GpuSprite> mSprites;
     std::vector<Shaders::GpuEmitter> mEmitters;
     std::vector<Shaders::GpuPresence> mPresences;
@@ -146,8 +143,7 @@ struct Layer
 
 /// The list the pass made, read back whole, beside what it reported and the rectangles it
 /// made it from.
-struct Binned
-{
+struct Binned {
     std::vector<std::uint32_t> mList;
     std::vector<std::uint64_t> mRects;
     std::vector<std::uint32_t> mPresence;
@@ -225,8 +221,7 @@ Buffer upload(const Device& device, std::span<const T> rows) {
     return Testing::hostWritten(device.getPool(), rows, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
 }
 
-struct RtxSpriteBinPassTest : Testing::DeviceTest
-{
+struct RtxSpriteBinPassTest : Testing::DeviceTest {
     /// Bins `layer` under `constants` into a list with room for `capacity` entries after
     /// its starts, and reads the whole of it back.
     Binned bin(const Layer& layer, const Shaders::VisibilityConstants& constants, std::uint32_t capacity) {
@@ -956,14 +951,12 @@ TEST_F(RtxSpriteBinPassTest, noSpritesIsEveryStartAtTheHeadsEnd) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// The pass, the pool it is recorded into, and what it makes of a world.
 ///
 /// **One pass for the whole fixture**, because building it compiles a pipeline and every test
 /// below hands it a different world rather than a different pass.
-struct Shading
-{
+struct Shading {
     const Device& mDevice;
     SpriteShadePass mPass;
 
@@ -1014,8 +1007,7 @@ struct Shading
 /// One emitter and its run, built so the grid is one unit a cell: a reach of sixteen over thirty-two
 /// cells, as long as no sprite is wider than eight. The centre sits at the origin, so a sprite's world
 /// position is its offset on the grid.
-struct Column
-{
+struct Column {
     std::vector<Shaders::GpuSprite> mSprites;
     Shaders::GpuEmitter mEmitter{};
 
@@ -1040,8 +1032,7 @@ struct Column
 
 /// Several columns laid end to end as one table, the way `Rtx::SceneDesc` lays one out:
 /// every run in one array, and each emitter naming where its own begins.
-struct Table
-{
+struct Table {
     std::vector<Shaders::GpuSprite> mSprites;
     std::vector<Shaders::GpuEmitter> mEmitters;
 
@@ -1061,8 +1052,7 @@ const osg::Vec3f sEast(1.0f, 0.0f, 0.0f);
 /// Everything below drives the one implementation there is, on the device it runs on. There is no host
 /// reference to check against, deliberately: a second implementation is two things to keep in step, so
 /// every figure is worked out by hand from what `spriteshade.h` says a layer count is.
-struct RtxSpriteShadeTest : Testing::DeviceTest
-{
+struct RtxSpriteShadeTest : Testing::DeviceTest {
     Shading mShading{ getDevice() };
 };
 
@@ -1247,8 +1237,7 @@ TEST_F(RtxSpriteShadeTest, flamesStreaksAndLonePuffsAreNotShaded) {
 /// a blend of four (`aTinyDiscCountsItsArea`). A disc of six at a half of alpha is then
 /// `0.5 * clamp(6.5 - distance, 0, 1)` at a point `distance` cells away.
 TEST_F(RtxSpriteShadeTest, everyCellOfADiscHoldsTheCoverageTheAnalysisGivesIt) {
-    struct Probe
-    {
+    struct Probe {
         float mAcross;
         float mUpward;
         float mExpected;
@@ -1372,8 +1361,7 @@ TEST_F(RtxSpriteShadeTest, emittersInOneTableAreShadedApart) {
 /// Counted with no layers behind it, which is what `getUnvalidatedHarness` is for: the
 /// validation layer allocates eleven times per recorded command buffer, and none of those
 /// are this renderer's.
-struct RtxSpriteShadeAllocationTest : Testing::DeviceTest
-{
+struct RtxSpriteShadeAllocationTest : Testing::DeviceTest {
     RtxSpriteShadeAllocationTest()
         : Testing::DeviceTest(Testing::Validation::Unvalidated) {}
 };

@@ -6,8 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void LogTally::hear(const Debug::Level level, std::string_view message) {
     if (level != Debug::Error && level != Debug::Warning) {
         return;

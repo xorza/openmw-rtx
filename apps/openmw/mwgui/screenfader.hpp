@@ -6,12 +6,10 @@
 
 #include "windowbase.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 class ScreenFader;
 
-class FadeOp
-{
+class FadeOp {
 public:
     using Ptr = std::shared_ptr<FadeOp>;
 
@@ -33,8 +31,7 @@ private:
     bool mRunning = false;
 };
 
-class ScreenFader : public WindowBase
-{
+class ScreenFader : public WindowBase {
 public:
     explicit ScreenFader(
         const std::string& texturePath,

@@ -8,13 +8,11 @@
 
 #include <components/rtx/options/upscale.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What an upscaler's runtime was measured to hold for its feature, by the extents the feature was made at**:
 /// memory the driver allocates and the allocator does not, known only once a feature stands. One output's
 /// measurements at a time, a mode each at most.
-class FeatureBytes
-{
+class FeatureBytes {
 public:
     /// Keeps `bytes` for these extents, in place of what was measured at them before and of everything measured
     /// at another output: a window resized measures its modes again, and what was measured at the old output
@@ -46,8 +44,7 @@ public:
     }
 
 private:
-    struct Measured
-    {
+    struct Measured {
         VkExtent2D mRender{};
         VkExtent2D mOutput{};
         VkDeviceSize mBytes = 0;

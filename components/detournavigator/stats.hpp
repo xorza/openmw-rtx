@@ -4,29 +4,24 @@
 #include <cstdint>
 #include <optional>
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace DetourNavigator
-{
-struct JobQueueStats
-{
+namespace DetourNavigator {
+struct JobQueueStats {
     std::size_t mRemoving = 0;
     std::size_t mUpdating = 0;
     std::size_t mDelayed = 0;
 };
 
-struct TileStoreStats
-{
+struct TileStoreStats {
     /// Jobs queued for the store's reader, and reads it made.
     std::size_t mReading = 0;
     std::size_t mReads = 0;
 };
 
-struct NavMeshTilesCacheStats
-{
+struct NavMeshTilesCacheStats {
     std::size_t mNavMeshCacheSize = 0;
     std::size_t mUsedNavMeshTiles = 0;
     std::size_t mCachedNavMeshTiles = 0;
@@ -34,8 +29,7 @@ struct NavMeshTilesCacheStats
     std::size_t mGetCount = 0;
 };
 
-struct AsyncNavMeshUpdaterStats
-{
+struct AsyncNavMeshUpdaterStats {
     std::size_t mJobs = 0;
     JobQueueStats mWaiting;
     std::size_t mPushed = 0;
@@ -49,16 +43,14 @@ struct AsyncNavMeshUpdaterStats
     NavMeshTilesCacheStats mCache;
 };
 
-struct TileCachedRecastMeshManagerStats
-{
+struct TileCachedRecastMeshManagerStats {
     std::size_t mTiles = 0;
     std::size_t mObjects = 0;
     std::size_t mHeightfields = 0;
     std::size_t mWater = 0;
 };
 
-struct Stats
-{
+struct Stats {
     AsyncNavMeshUpdaterStats mUpdater;
     TileCachedRecastMeshManagerStats mRecast;
 };

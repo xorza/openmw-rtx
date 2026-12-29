@@ -21,10 +21,8 @@
 
 #include "parseconstants.hpp"
 
-namespace
-{
-struct ProxyTextureData
-{
+namespace {
+struct ProxyTextureData {
     osg::Texture::WrapMode mWrapS = osg::Texture::CLAMP_TO_EDGE;
     osg::Texture::WrapMode mWrapT = osg::Texture::CLAMP_TO_EDGE;
     osg::Texture::WrapMode mWrapR = osg::Texture::CLAMP_TO_EDGE;
@@ -37,8 +35,7 @@ struct ProxyTextureData
 };
 } // namespace
 
-namespace Fx
-{
+namespace Fx {
 VFS::Path::Normalized Technique::makeFileName(std::string_view name) {
     std::string fileName(name);
     fileName += '.';

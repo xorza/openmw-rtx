@@ -4,21 +4,18 @@
 
 #include <components/rtx/containers/runs.hpp>
 
-namespace osg
-{
+namespace osg {
 class StateSet;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class ChainKeys;
 struct SurfaceDescription;
 
 /// How much of an actor there is at a point of a chain, as the rasterizer's state stack resolves
 /// its two uniforms: each replaced by the nearest state set that states it, and a fragment
 /// multiplied by `alpha * actorFade`.
-struct Fade
-{
+struct Fade {
     /// What a placement here is faded by: the actor's `alpha * actorFade` where the actor's
     /// root is the nearest to state an `alpha`, and its `actorFade` alone under a nearer state
     /// set that states its own — a VFX root, an `NiAlphaController` — whose `alpha` the
@@ -32,11 +29,9 @@ struct Fade
 /// One state set in the chain that shades a drawable, nearest it last. Not simply a node's own,
 /// because OpenMW animates shading with a `SceneUtil::StateSetUpdater`'s state set that belongs
 /// to the traversal.
-struct Shading
-{
+struct Shading {
     /// What controllers make of a link: nothing, of nearly every state set.
-    struct Controlled
-    {
+    struct Controlled {
         /// Whether the state set is the mirror's copy, which a controller rewrites (`mAnimated`): never a
         /// template's, whose clock is nobody's to run.
         bool mRewritten = false;

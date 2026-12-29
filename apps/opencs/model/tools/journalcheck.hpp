@@ -6,26 +6,21 @@
 #include <apps/opencs/model/world/idcollection.hpp>
 #include <apps/opencs/model/world/infocollection.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Messages;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class InfoCollection;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct Dialogue;
 }
 
-namespace CSMTools
-{
+namespace CSMTools {
 /// \brief VerifyStage: make sure that journal infos are good
-class JournalCheckStage : public CSMDoc::Stage
-{
+class JournalCheckStage : public CSMDoc::Stage {
 public:
     JournalCheckStage(
         const CSMWorld::IdCollection<ESM::Dialogue>& journals,

@@ -19,10 +19,8 @@
 
 #include "texturetype.hpp"
 
-namespace SceneUtil
-{
-namespace
-{
+namespace SceneUtil {
+namespace {
 std::array<VFS::Path::Normalized, 32> generateGlowTextureNames() {
     constexpr VFS::Path::NormalizedView prefix("textures/magicitem");
     std::array<VFS::Path::Normalized, 32> result;
@@ -40,8 +38,7 @@ std::array<VFS::Path::Normalized, 32> generateGlowTextureNames() {
 
 const std::array<VFS::Path::Normalized, 32> glowTextureNames = generateGlowTextureNames();
 
-struct FindLowestUnusedTexUnitVisitor : public osg::NodeVisitor
-{
+struct FindLowestUnusedTexUnitVisitor : public osg::NodeVisitor {
     FindLowestUnusedTexUnitVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 

@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void QuickKeys::load(ESMReader& esm) {
     while (esm.isNextSub("TYPE")) {

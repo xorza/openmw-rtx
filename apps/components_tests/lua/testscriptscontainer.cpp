@@ -10,8 +10,7 @@
 #include <components/lua/scripttracker.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace TestingOpenMW;
 
@@ -185,8 +184,7 @@ return {
 }
 )X");
 
-struct LuaScriptsContainerTest : Test
-{
+struct LuaScriptsContainerTest : Test {
     std::unique_ptr<VFS::Manager> mVFS = createTestVFS(
         {
             { invalidPath, &invalidScript },

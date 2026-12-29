@@ -14,13 +14,11 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where the trace's per-pixel draws come from — the shadow ray's place on the source, the
 /// bounce's direction, the fog's and the water's — as against the reservoirs, which step a
 /// hashed counter whichever this says.
-enum class NoiseSource
-{
+enum class NoiseSource {
     /// The blue-noise tile turned by the golden ratio each frame: an arrangement across the
     /// screen, which is what makes one sample per pixel filter well. `Rtx::sBlueNoise` says why
     /// the wavelet wants it.
@@ -35,8 +33,7 @@ enum class NoiseSource
 };
 
 /// Who takes the noise out of the light a frame traced.
-enum class LightFilter
-{
+enum class LightFilter {
     /// Nobody: the raw light, which a converged reference is built from, because a thousand
     /// filtered frames converge on the filter's opinion rather than on the truth.
     None,
@@ -64,8 +61,7 @@ inline constexpr NamedEnum sNoiseSourceNames{ std::array{
 
 /// How the trace draws, which a run names for an A/B and a frame and a picture read alike:
 /// `ReconstructionRequest` asks them and `Reconstruction` carries them as asked.
-struct SamplingSwitches
-{
+struct SamplingSwitches {
     /// The share of a pixel's light under which a source is never drawn for its shadow bit
     /// (`Shaders::SHADOW_DRAW_FLOOR`), which a run names for the A/B.
     float mShadowFloor = Shaders::SHADOW_DRAW_FLOOR;
@@ -100,8 +96,7 @@ struct SamplingSwitches
 
 /// How the bounce is filtered past the wavelet, which a run names for an A/B: each read only
 /// where the bounce is filtered, and each at its default where nothing named it.
-struct FilterSwitches
-{
+struct FilterSwitches {
     /// Whether the accumulator holds its slow mean to its fast one (`accumulateclamp.comp`), so a
     /// change of the light on a surface that did not move is followed and not dragged. On unless
     /// a run names it off, which is the A/B.
@@ -150,8 +145,7 @@ inline const FilterSwitches sNoFilterSwitches{ .mAntilag = false,
     .mLampMotion = false };
 
 /// What a frame asks of the reconstruction, before the upscaler has its say.
-struct ReconstructionRequest
-{
+struct ReconstructionRequest {
     /// Whether the light was wanted filtered, by whichever filter the reconstruction has
     /// (`Reconstruction::mFilter`).
     bool mDenoise = true;
@@ -193,8 +187,7 @@ struct ReconstructionRequest
 /// What actually reconstructs a frame, worked out once from what was asked of it, by a
 /// function of its inputs and nothing else: the renderer drives the frame from what this says
 /// and a report prints the same value.
-struct Reconstruction
-{
+struct Reconstruction {
     /// Who took the noise out of the light, if anyone.
     LightFilter mFilter = LightFilter::None;
 

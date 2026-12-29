@@ -10,12 +10,10 @@
 class QObject;
 class QWidget;
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class LanguageSelectionPage : public QWizardPage, private Ui::LanguageSelectionPage
-{
+class LanguageSelectionPage : public QWizardPage, private Ui::LanguageSelectionPage {
     Q_OBJECT
 public:
     explicit LanguageSelectionPage(QWidget* parent);

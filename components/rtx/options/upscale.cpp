@@ -2,8 +2,7 @@
 
 #include <cassert>
 
-namespace Rtx
-{
+namespace Rtx {
 FrameExtents extentsFor(const std::uint32_t outputWidth, const std::uint32_t outputHeight, const Upscale mode) {
     const float ratio = upscaleRatio(mode);
     const FrameExtents extents{

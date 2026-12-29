@@ -14,8 +14,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 FramePlace placeOf(const MWWorld::Cell& cell) {
     if (cell.isExterior()) {
         return FramePlace{ .mLocation = Location::Exterior, .mRoom = std::nullopt };

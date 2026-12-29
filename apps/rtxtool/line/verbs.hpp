@@ -13,11 +13,9 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One of the harness's commands.
-enum class Verb : std::uint8_t
-{
+enum class Verb : std::uint8_t {
     Info,
     Scene,
     Shot,
@@ -35,8 +33,7 @@ enum class Verb : std::uint8_t
 /// two or by every one, and that fact written only in the prose of its own help line is one nothing can check
 /// (`shot --views=balmora` rendered the default place and said nothing). A type apart from `Verb`, so a
 /// question only one command can answer — its policy, its name — cannot be asked of a set.
-class VerbSet
-{
+class VerbSet {
 public:
     /// The commands listed, braced at an option's declaration as `{ Verb::Bench, Verb::Check }`.
     constexpr VerbSet(std::initializer_list<Verb> verbs) {
@@ -81,8 +78,7 @@ std::optional<Verb> verbNamed(std::string_view name);
 std::string describeVerbs(VerbSet set);
 
 /// Which shaders a command's frames run.
-enum class VerbShaders : std::uint8_t
-{
+enum class VerbShaders : std::uint8_t {
     /// The game's own, so a figure is of the kernels it ships.
     Shipped,
 
@@ -94,8 +90,7 @@ enum class VerbShaders : std::uint8_t
 /// What one command does with the places it runs at: one row a command, which the staging, the
 /// hold and the setup every command shares all read, so what `shot` does with a routed view is
 /// a fact of the table and not of whichever branch staged it.
-struct VerbPolicy
-{
+struct VerbPolicy {
     /// Whether the world's clock stops at every place, so a frame traced again is the same frame:
     /// what a picture, a digest and a claim about a still are each about.
     bool mFreezes = false;

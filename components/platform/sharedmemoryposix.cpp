@@ -12,10 +12,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// A POSIX name begins with a slash.
 std::string systemName(std::string_view name) {
     return "/" + std::string(name);

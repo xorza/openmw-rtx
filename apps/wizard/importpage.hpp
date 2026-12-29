@@ -4,12 +4,10 @@
 
 #include "ui_importpage.h"
 
-namespace Wizard
-{
+namespace Wizard {
 class MainWizard;
 
-class ImportPage : public QWizardPage, private Ui::ImportPage
-{
+class ImportPage : public QWizardPage, private Ui::ImportPage {
     Q_OBJECT
 public:
     explicit ImportPage(QWidget* parent);

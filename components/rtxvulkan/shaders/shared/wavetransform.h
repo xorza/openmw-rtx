@@ -10,8 +10,7 @@
 // a tile is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `waverows.comp` binds what it reads and writes in set 0, and how many there are. The
@@ -42,8 +41,7 @@ const uint WAVE_WORKGROUP = WAVE_GRID / 4u;
 /// **One thread a wavevector, and it forms all three pairs.** Every pair is the same `H(k, t)`
 /// times a different power of `ik`, so forming them together reads the amplitude once where
 /// three would read it three times.
-struct WaveRowsConstants
-{
+struct WaveRowsConstants {
     /// Points along each axis of this tile's grid.
     uint mCount;
 
@@ -60,8 +58,7 @@ struct WaveRowsConstants
 };
 
 /// What the column pass, which transforms the fields along the columns and unpacks them, is told.
-struct WaveColumnsConstants
-{
+struct WaveColumnsConstants {
     /// Points along each axis of this tile's grid.
     uint mCount;
 

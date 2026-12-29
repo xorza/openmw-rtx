@@ -15,13 +15,10 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The half-extents of the image plane at one unit ahead, and the angle one pixel covers.
-struct Spread
-{
+struct Spread {
     float mHalfWidth = 0.0f;
     float mHalfHeight = 0.0f;
 

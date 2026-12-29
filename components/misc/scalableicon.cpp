@@ -14,8 +14,7 @@
 #include <QPalette>
 #include <QtSvg/QSvgRenderer>
 
-namespace Misc
-{
+namespace Misc {
 // Qt's macro declares the holder `static`, which it alone spells.
 // NOLINTNEXTLINE(misc-use-anonymous-namespace)
 Q_GLOBAL_STATIC(QSet<ScalableIcon*>, ScalableIconInstances)

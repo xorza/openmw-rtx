@@ -8,11 +8,9 @@
 #include <components/misc/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 template <class T>
-struct ModelPropertyImpl
-{
+struct ModelPropertyImpl {
     std::string operator()(const T& recordValue) const {
         return Misc::ResourceHelpers::correctMeshPath(recordValue.mModel.getNormalized()).value();
     }

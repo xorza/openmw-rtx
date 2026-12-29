@@ -9,11 +9,9 @@
 
 #include "constants.hpp"
 
-namespace Misc
-{
+namespace Misc {
 /// \brief convert coordinates between world and local cell
-class CoordinateConverter
-{
+class CoordinateConverter {
 public:
     explicit CoordinateConverter(std::int32_t cellX, std::int32_t cellY)
         : mCellX(cellX)

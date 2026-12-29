@@ -10,8 +10,7 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 
-namespace MWInput
-{
+namespace MWInput {
 ControlSwitch::ControlSwitch() {
     clear();
 }

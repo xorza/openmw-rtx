@@ -10,16 +10,14 @@
 
 #include "preparedcell.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 struct PreparedModel;
 
 /// What a thread hands the frame for one cell's groundcover: a reference a plant, and the
 /// models they name, read as groundcover. **Apart from the cell**, because grass stands near the
 /// eye alone while a cell stands across the whole reach: a cell read again for its grass would
 /// take its ground away until it was back. Owned by the reader and lent to the frame, as a cell is.
-struct PreparedGrass : Lent
-{
+struct PreparedGrass : Lent {
     osg::Vec2i mCell;
 
     /// Every model the references name, once each.

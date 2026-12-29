@@ -7,8 +7,7 @@
 #include <components/dlss/dlss.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 /// **The file the launcher downloads is one the game finds**, and a folder counts as installed
 /// where a regular file there names a feature library, whichever of the folders holds it: not a
 /// folder of another name, not a library NGX would not load, not a folder that is missing or

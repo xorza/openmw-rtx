@@ -16,8 +16,7 @@
 
 #include "glibctext.hpp"
 
-namespace Platform
-{
+namespace Platform {
 void trimHeap() {
 #if defined(__GLIBC__)
     malloc_trim(0);

@@ -8,8 +8,7 @@
 #include "path.hpp"
 #include "refid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
@@ -17,8 +16,7 @@ class ESMWriter;
  * Attribute definitions
  */
 
-struct Attribute
-{
+struct Attribute {
     constexpr static RecNameInts sRecordId = REC_ATTR;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.

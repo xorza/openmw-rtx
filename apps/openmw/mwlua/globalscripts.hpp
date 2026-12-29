@@ -8,11 +8,9 @@
 
 #include "object.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 
-class GlobalScripts : public LuaUtil::ScriptsContainer
-{
+class GlobalScripts : public LuaUtil::ScriptsContainer {
 public:
     explicit GlobalScripts(LuaUtil::LuaState* lua)
         : LuaUtil::ScriptsContainer(lua, "Global") {

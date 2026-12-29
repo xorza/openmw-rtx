@@ -6,8 +6,7 @@
 #include "context.hpp"
 #include "recordstore.hpp"
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initCoreMwScriptBindings(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table api(lua, sol::create);

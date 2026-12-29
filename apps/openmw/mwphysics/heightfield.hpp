@@ -6,17 +6,14 @@
 class btCollisionObject;
 class btHeightfieldTerrainShape;
 
-namespace ESMTerrain
-{
+namespace ESMTerrain {
 class LandObject;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class PhysicsTaskScheduler;
 
-class HeightField
-{
+class HeightField {
 public:
     void operator=(const HeightField&) = delete;
     HeightField(const HeightField&) = delete;

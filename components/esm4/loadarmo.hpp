@@ -38,16 +38,13 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Armor
-{
+struct Armor {
     // WARN: TES4 Armorflags still has the general flags' high bits
-    enum ArmorFlagsTES4 : std::uint32_t
-    {
+    enum ArmorFlagsTES4 : std::uint32_t {
         TES4_Head = 0x00000001,
         TES4_Hair = 0x00000002,
         TES4_UpperBody = 0x00000004,
@@ -90,8 +87,7 @@ struct Armor
         FO3_BodyAddOn3 = 0x00080000,
     };
 
-    enum ArmorFlagsTES5 : std::uint32_t
-    {
+    enum ArmorFlagsTES5 : std::uint32_t {
         TES5_Head = 0x00000001,
         TES5_Hair = 0x00000002,
         TES5_Body = 0x00000004,
@@ -126,8 +122,7 @@ struct Armor
         TES5_FX01 = 0x80000000,
     };
 
-    enum ArmorFlagsFO4 : std::uint32_t
-    {
+    enum ArmorFlagsFO4 : std::uint32_t {
         FO4_HairTop = 0x00000001,
         FO4_HairLong = 0x00000002,
         FO4_FaceGenHead = 0x00000004,
@@ -162,8 +157,7 @@ struct Armor
         FO4_FX = 0x80000000
     };
 
-    enum GeneralFlags
-    {
+    enum GeneralFlags {
         TYPE_TES4 = 0x1000,
         TYPE_FO3 = 0x2000,
         TYPE_TES5 = 0x3000,
@@ -187,8 +181,7 @@ struct Armor
 
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint16_t mArmor; // only in TES4?
         std::uint32_t mValue;
         std::uint32_t mHealth; // not in TES5?
@@ -197,8 +190,7 @@ struct Armor
 
 #pragma pack(pop)
 
-    struct AddonRef
-    {
+    struct AddonRef {
         ESM::FormId mId;
         std::uint16_t mIndex = 0; // addon group's index
     };

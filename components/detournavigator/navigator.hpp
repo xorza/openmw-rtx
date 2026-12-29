@@ -20,30 +20,25 @@
 #include "updateguard.hpp"
 #include "waitconditiontype.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 struct Pathgrid;
 class RefId;
 } // namespace ESM
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace Resource
-{
+namespace Resource {
 class CacheBudget;
 }
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 struct Stats;
 
-struct ObjectShapes
-{
+struct ObjectShapes {
     std::shared_ptr<const Resource::BulletShapeInstance> mShapeInstance;
 
     explicit ObjectShapes(const std::shared_ptr<const Resource::BulletShapeInstance>& shapeInstance)
@@ -52,8 +47,7 @@ struct ObjectShapes
     }
 };
 
-struct DoorShapes : ObjectShapes
-{
+struct DoorShapes : ObjectShapes {
     osg::Vec3f mConnectionStart;
     osg::Vec3f mConnectionEnd;
 
@@ -74,8 +68,7 @@ struct DoorShapes : ObjectShapes
  * for each world cell at given level of height. Navmesh builds asynchronously in separate threads. To start build
  * navmesh call update method.
  */
-struct Navigator
-{
+struct Navigator {
     virtual ~Navigator() = default;
 
     virtual ScopedUpdateGuard makeUpdateGuard() = 0;

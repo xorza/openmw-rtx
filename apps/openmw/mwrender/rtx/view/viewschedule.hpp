@@ -5,15 +5,13 @@
 #include <cstdint>
 #include <vector>
 
-namespace MWRender
-{
+namespace MWRender {
 /// The order the pictures inside the interface are drawn in, the rules of `ViewQueue` apart from
 /// what a view is: any `View` that says whether it is a picture of the world (`isOfWorld`),
 /// whether it waits for its ground to stand (`waitsForGround`), and draws (`draw`) or is given
 /// up (`abandon`). The views are borrowed: `forget` keeps that sound.
 template <class View>
-class ViewSchedule
-{
+class ViewSchedule {
 public:
     /// Takes a view off both lists, because it is going away — the one being drawn included.
     void forget(View& view) {
@@ -64,8 +62,7 @@ public:
     }
 
     /// What the frame does after the hand-over of the views that hold room.
-    enum class Follows : std::uint8_t
-    {
+    enum class Follows : std::uint8_t {
         /// A flush, which hands a queued view over itself.
         Flush,
 

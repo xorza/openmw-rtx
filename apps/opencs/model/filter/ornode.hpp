@@ -7,17 +7,14 @@
 
 #include "narynode.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTableBase;
 }
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 
-class OrNode : public NAryNode
-{
+class OrNode : public NAryNode {
 public:
     explicit OrNode(const std::vector<std::shared_ptr<Node>>& nodes);
 

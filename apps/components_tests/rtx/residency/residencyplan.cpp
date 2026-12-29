@@ -14,10 +14,8 @@
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/residency/residencyplan.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t sKiB = 1024;
 constexpr std::uint64_t sMiB = 1024 * sKiB;
 constexpr std::uint64_t sChunk = 64 * sMiB;
@@ -39,8 +37,7 @@ constexpr std::initializer_list<std::uint64_t> sWide{ 5600 * sKiB, 1400 * sKiB, 
 constexpr std::initializer_list<std::uint64_t> sNarrow{ 350 * sKiB, 88 * sKiB, 22 * sKiB, 6 * sKiB };
 
 /// One scene's rows, made by hand, and the plan over them.
-struct Rows
-{
+struct Rows {
     /// A texture of the levels `bytes` prices, nothing for a level the device holds no image of, wanted at its
     /// finest and floored at `floor`.
     TextureIndex texture(
@@ -199,8 +196,7 @@ TEST(RtxResidencyPlanTest, aRaiseAndALoweringAreHeldApartByTwoWatermarks) {
 
     // The row of each case is the cap in mebibytes and the level each of the ten is given; what is given
     // stands before the next.
-    struct Case
-    {
+    struct Case {
         std::uint64_t mCapMiB;
         std::array<std::uint8_t, 10> mLevels;
     };
@@ -358,8 +354,7 @@ TEST(RtxResidencyPlanTest, theCacheKeepsWhatADemandedTextureStandsFinerThanItsPl
         return texture;
     };
 
-    struct Case
-    {
+    struct Case {
         std::uint64_t mCapMiB;
         std::uint8_t mLevel;
         std::uint64_t mPlannedMiB;

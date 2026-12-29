@@ -4,13 +4,11 @@
 
 #include <SDL3/SDL_video.h>
 
-namespace Settings
-{
+namespace Settings {
 enum class WindowMode;
 }
 
-namespace SDLUtil
-{
+namespace SDLUtil {
 /// The size in the display's points that gives `pixels` pixels at `density` pixels a point, in
 /// the exact ratio: a density of one and a half is not a whole number.
 std::int32_t windowPoints(std::int32_t pixels, float density);

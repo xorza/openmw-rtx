@@ -19,11 +19,9 @@
 #include "settingsutils.hpp"
 #include "status.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 template <std::output_iterator<osg::Vec3f> OutputIterator>
-class FromNavMeshCoordinatesIterator
-{
+class FromNavMeshCoordinatesIterator {
 public:
     using iterator_category = std::output_iterator_tag;
     using value_type = osg::Vec3f;
@@ -59,8 +57,7 @@ private:
 };
 
 template <class T>
-class ToNavMeshCoordinatesSpan
-{
+class ToNavMeshCoordinatesSpan {
 public:
     explicit ToNavMeshCoordinatesSpan(std::span<T> span, const RecastSettings& settings)
         : mSpan(span)

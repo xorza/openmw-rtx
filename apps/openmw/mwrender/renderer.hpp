@@ -34,8 +34,7 @@
 #include "rendersupport.hpp"
 #include "worldchange.hpp"
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Drawable;
 class FrameStamp;
@@ -45,55 +44,45 @@ class Node;
 class Stats;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class IncrementalCompileOperation;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 class Platform;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace Misc
-{
+namespace Misc {
 class LoopClock;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class AsyncScreenCaptureOperation;
 class UnrefQueue;
 } // namespace SceneUtil
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Ptr;
 } // namespace MWWorld
 
-namespace MWRender
-{
+namespace MWRender {
 class MapOverlay;
 struct MapOverlaySpec;
 class OffscreenView;
@@ -104,8 +93,7 @@ class RenderingManager;
 struct SceneFrame;
 
 /// What a renderer is given to exist, all of it known before the window is.
-struct RendererSpec
-{
+struct RendererSpec {
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.
     Misc::LoopClock& mClock;
@@ -129,8 +117,7 @@ class Renderer;
 /// A world attached to a renderer for as long as this stands: what `Renderer::attachWorld`
 /// hands back, and whose end is the detach, so a constructor that throws after the attach
 /// leaves nothing of the world wired into the renderer.
-class [[nodiscard]] WorldAttachment
-{
+class [[nodiscard]] WorldAttachment {
 public:
     WorldAttachment() = default;
 
@@ -162,8 +149,7 @@ private:
 /// `MWInput::RendererKeys`, the one `SDLUtil::GraphicsListener` `SDLUtil::InputWrapper` is handed, which
 /// tells the player of a key the renderer declines: a renderer is no listener of its own, so no route
 /// reaches it past that.
-class Renderer
-{
+class Renderer {
 public:
     virtual ~Renderer();
 

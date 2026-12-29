@@ -3,8 +3,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 void GameSetting::load(ESMReader& esm, bool& isDeleted) {
     isDeleted = false; // GameSetting record can't be deleted now (may be changed in the future)
     mRecordFlags = esm.getRecordFlags();

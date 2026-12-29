@@ -13,51 +13,42 @@
 // out anew: MyGUI's own `setItemHeight` replaces it once the build requires a release that has it.
 static_assert(MYGUI_VERSION == MYGUI_DEFINE_VERSION(3, 4, 3), "Gui::ListBox reaches MyGUI 3.4.3's privates");
 
-namespace Gui
-{
-namespace
-{
+namespace Gui {
+namespace {
 // **A private member named where access is not checked**: an explicit instantiation's
 // arguments may name any member (C++20 [temp.explicit]), and the instantiation defines a
 // friend that hands the member's pointer to whoever names the tag.
 template <class Tag, typename Tag::Type member>
-struct Reach
-{
+struct Reach {
     friend constexpr typename Tag::Type reached(Tag) { return member; }
 };
 
-struct HeightLine
-{
+struct HeightLine {
     using Type = std::int32_t MyGUI::ListBox::*;
     friend constexpr Type reached(HeightLine);
 };
 
-struct TopIndex
-{
+struct TopIndex {
     using Type = std::int32_t MyGUI::ListBox::*;
     friend constexpr Type reached(TopIndex);
 };
 
-struct OffsetTop
-{
+struct OffsetTop {
     using Type = std::int32_t MyGUI::ListBox::*;
     friend constexpr Type reached(OffsetTop);
 };
 
-struct RangeIndex
-{
+struct RangeIndex {
     using Type = std::int32_t MyGUI::ListBox::*;
     friend constexpr Type reached(RangeIndex);
 };
 
-struct Scroll
-{
+struct Scroll {
     using Type = MyGUI::ScrollBar* MyGUI::ListBox::*;
     friend constexpr Type reached(Scroll);
 };
 
-struct Lines
-{
+struct Lines {
     using Type = std::vector<MyGUI::Button*> MyGUI::ListBox::*;
     friend constexpr Type reached(Lines);
 };

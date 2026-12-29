@@ -15,8 +15,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 ESM4Door::ESM4Door()
     : MWWorld::RegisteredClass<ESM4Door, ESM4Base<ESM4::Door>>(ESM4::Door::sRecordId) {}
 

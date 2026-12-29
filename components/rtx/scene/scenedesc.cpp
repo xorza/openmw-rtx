@@ -18,8 +18,7 @@
 
 #include "light.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 SceneDesc::SceneDesc(SceneIdentities& identities)
     : mIdentity(identities) {}
 
@@ -376,8 +375,7 @@ void SceneDesc::compact() {
     mPlacements.compact();
 }
 
-namespace
-{
+namespace {
 /// Residency's word on one row of a table that rests: a resting row the device stops standing is released.
 template <class Table, class I, class Release>
 void standRow(Table& table, const I row, const bool stands, Release&& release) {

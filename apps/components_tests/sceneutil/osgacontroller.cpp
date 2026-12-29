@@ -4,8 +4,7 @@
 
 #include <components/sceneutil/osgacontroller.hpp>
 
-namespace
-{
+namespace {
 using namespace SceneUtil;
 
 const std::string ROOT_BONE_NAME = "bip01";

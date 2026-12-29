@@ -6,8 +6,7 @@
 
 #include <components/esm3/loadnpc.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 
 inline constexpr std::array<std::pair<std::int32_t, std::string_view>, 19> ServiceNames
     = { { { ESM::NPC::Spells, "Spells" }, { ESM::NPC::Spellmaking, "Spellmaking" },

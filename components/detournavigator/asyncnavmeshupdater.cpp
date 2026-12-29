@@ -21,10 +21,8 @@
 #include "settings.hpp"
 #include "version.hpp"
 
-namespace DetourNavigator
-{
-namespace
-{
+namespace DetourNavigator {
+namespace {
 std::int32_t getManhattanDistance(const TilePosition& lhs, const TilePosition& rhs) {
     return std::abs(lhs.x() - rhs.x()) + std::abs(lhs.y() - rhs.y());
 }

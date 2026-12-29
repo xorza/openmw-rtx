@@ -45,8 +45,7 @@
 #include "terrainselection.hpp"
 #include "worldspacewidget.hpp"
 
-namespace
-{
+namespace {
 bool isSingleLandTextureDrag(const QMimeData* mimeData) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(mimeData);
 

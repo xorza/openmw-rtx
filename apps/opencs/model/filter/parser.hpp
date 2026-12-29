@@ -4,22 +4,18 @@
 #include <memory>
 #include <string>
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 class Node;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace CSMFilter
-{
+namespace CSMFilter {
 struct Token;
 
-class Parser
-{
+class Parser {
     std::shared_ptr<Node> mFilter;
     std::string mInput;
     std::int32_t mIndex = 0;

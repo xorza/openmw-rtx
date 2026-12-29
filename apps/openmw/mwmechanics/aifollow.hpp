@@ -10,15 +10,12 @@
 #include "aitemporarybase.hpp"
 #include "typedaipackage.hpp"
 
-namespace ESM::AiSequence
-{
+namespace ESM::AiSequence {
 struct AiFollow;
 }
 
-namespace MWMechanics
-{
-struct AiFollowStorage : AiTemporaryBase
-{
+namespace MWMechanics {
+struct AiFollowStorage : AiTemporaryBase {
     float mTimer = 0.f;
     bool mMoving = false;
     float mTargetAngleRadians = 0.f;
@@ -31,8 +28,7 @@ struct AiFollowStorage : AiTemporaryBase
 /** The AI will follow the target until a condition (time, or position) are set. Both can be disabled to cause the
  *actor to follow the other indefinitely
  **/
-class AiFollow final : public TypedAiPackage<AiFollow>
-{
+class AiFollow final : public TypedAiPackage<AiFollow> {
 public:
     AiFollow(ESM::RefNum actor, std::string_view cellId, float duration, float x, float y, float z, bool repeat);
     AiFollow(

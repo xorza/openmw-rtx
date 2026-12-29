@@ -6,8 +6,7 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -16,24 +15,13 @@ class ESMWriter;
  * Sound generator. This describes the sounds a creature make.
  */
 
-struct SoundGenerator
-{
+struct SoundGenerator {
     constexpr static RecNameInts sRecordId = REC_SNDG;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "SoundGenerator"; }
 
-    enum Type
-    {
-        LeftFoot = 0,
-        RightFoot = 1,
-        SwimLeft = 2,
-        SwimRight = 3,
-        Moan = 4,
-        Roar = 5,
-        Scream = 6,
-        Land = 7
-    };
+    enum Type { LeftFoot = 0, RightFoot = 1, SwimLeft = 2, SwimRight = 3, Moan = 4, Roar = 5, Scream = 6, Land = 7 };
 
     // Type
     std::int32_t mType{};

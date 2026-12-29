@@ -8,8 +8,7 @@
 
 #include "effectlist.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -18,28 +17,17 @@ class ESMWriter;
  * Enchantments
  */
 
-struct Enchantment
-{
+struct Enchantment {
     constexpr static RecNameInts sRecordId = REC_ENCH;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Enchantment"; }
 
-    enum Type
-    {
-        CastOnce = 0,
-        WhenStrikes = 1,
-        WhenUsed = 2,
-        ConstantEffect = 3
-    };
+    enum Type { CastOnce = 0, WhenStrikes = 1, WhenUsed = 2, ConstantEffect = 3 };
 
-    enum Flags
-    {
-        Autocalc = 0x01
-    };
+    enum Flags { Autocalc = 0x01 };
 
-    struct ENDTstruct
-    {
+    struct ENDTstruct {
         std::int32_t mType;
         std::int32_t mCost;
         std::int32_t mCharge;

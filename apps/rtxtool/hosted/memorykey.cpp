@@ -12,8 +12,7 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 void MemoryKey::listen() {
     if (mEnd.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_END])) {
         mAsked = true;

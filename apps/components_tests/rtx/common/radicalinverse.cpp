@@ -4,10 +4,8 @@
 
 #include <components/rtx/common/radicalinverse.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **The digits reflected about the point, and the quotient rounded once.** Six is `110` in
 /// base two, so `0.011` is 3/8, exact. Five is `12` in base three, so `0.21` is 7/9; ten is
 /// `101`, its own reflection, 10/27; and the jitter's 1000th term, `1101001` in base three, is

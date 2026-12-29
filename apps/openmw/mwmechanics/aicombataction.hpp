@@ -5,10 +5,8 @@
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWMechanics
-{
-class Action
-{
+namespace MWMechanics {
+class Action {
 public:
     virtual ~Action() = default;
     virtual void prepare(const MWWorld::Ptr& actor) = 0;
@@ -25,8 +23,7 @@ public:
     virtual bool isFleeing() const { return false; }
 };
 
-class ActionFlee : public Action
-{
+class ActionFlee : public Action {
 public:
     ActionFlee() = default;
 
@@ -41,8 +38,7 @@ public:
     bool isFleeing() const override { return true; }
 };
 
-class ActionSpell : public Action
-{
+class ActionSpell : public Action {
 public:
     explicit ActionSpell(const ESM::RefId& spellId)
         : mSpellId(spellId) {}
@@ -56,8 +52,7 @@ public:
     ESM::RefId getSpell() const override { return mSpellId; }
 };
 
-class ActionEnchantedItem : public Action
-{
+class ActionEnchantedItem : public Action {
 public:
     explicit ActionEnchantedItem(const MWWorld::ContainerStoreIterator& item)
         : mItem(item) {}
@@ -71,8 +66,7 @@ public:
     float getActionCooldown() const override { return 0.75f; }
 };
 
-class ActionPotion : public Action
-{
+class ActionPotion : public Action {
 public:
     explicit ActionPotion(const MWWorld::Ptr& potion)
         : mPotion(potion) {}
@@ -88,8 +82,7 @@ public:
     float getActionCooldown() const override { return 0.75f; }
 };
 
-class ActionWeapon : public Action
-{
+class ActionWeapon : public Action {
 private:
     MWWorld::Ptr mAmmunition;
     MWWorld::Ptr mWeapon;

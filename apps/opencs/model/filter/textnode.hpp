@@ -11,10 +11,8 @@
 
 #include "leafnode.hpp"
 
-namespace CSMFilter
-{
-class TextNode : public LeafNode
-{
+namespace CSMFilter {
+class TextNode : public LeafNode {
     std::int32_t mColumnId;
     std::string mText;
     QRegularExpression mRegExp;

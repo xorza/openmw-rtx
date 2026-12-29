@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct WaterCategory : WithIndex
-{
+namespace Settings {
+struct WaterCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mShader{ mIndex, "Water", "shader" };

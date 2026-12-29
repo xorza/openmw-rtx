@@ -4,8 +4,7 @@
 
 extern std::int32_t GuiFontHeight;
 
-namespace Gui
-{
+namespace Gui {
 /// Register all widgets from this component with MyGUI's factory manager.
 void registerAllWidgets();
 

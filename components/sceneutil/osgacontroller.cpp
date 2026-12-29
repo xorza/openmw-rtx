@@ -17,8 +17,7 @@
 
 #include "keyframe.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 LinkVisitor::LinkVisitor()
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {
     mAnimation = nullptr;

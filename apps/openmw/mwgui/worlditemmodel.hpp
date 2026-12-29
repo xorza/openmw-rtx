@@ -13,11 +13,9 @@
 
 #include "itemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 // Makes it possible to use ItemModel::moveItem to move an item from an inventory to the world.
-class WorldItemModel : public ItemModel
-{
+class WorldItemModel : public ItemModel {
     MWWorld::Ptr dropItemImpl(const ItemStack& item, std::int32_t count, bool copy) {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
 

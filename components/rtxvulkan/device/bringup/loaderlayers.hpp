@@ -8,11 +8,9 @@
 #include <volk.h>
 #include <vulkan/vk_platform.h>
 
-namespace Rtx
-{
+namespace Rtx {
 /// A layer the loader put between the instance and the driver, and the library it loaded it from.
-struct InsertedLayer
-{
+struct InsertedLayer {
     std::string mName;
     std::string mLibrary;
 };
@@ -24,8 +22,7 @@ struct InsertedLayer
 /// into the instance's create info, at info severity, one "Insert instance layer" message for each
 /// layer it loads (`loader_create_instance_chain`). Pinned, because the loader calls the messenger
 /// again inside `vkDestroyInstance` with the address it was handed at the create.
-class LoaderLayers
-{
+class LoaderLayers {
 public:
     LoaderLayers() = default;
     LoaderLayers(const LoaderLayers&) = delete;

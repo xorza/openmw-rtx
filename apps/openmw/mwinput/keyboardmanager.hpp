@@ -4,12 +4,10 @@
 
 struct SDL_Window;
 
-namespace MWInput
-{
+namespace MWInput {
 class BindingsManager;
 
-class KeyboardManager : public SDLUtil::KeyListener
-{
+class KeyboardManager : public SDLUtil::KeyListener {
 public:
     KeyboardManager(BindingsManager* bindingsManager, SDL_Window* window);
 

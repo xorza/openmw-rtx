@@ -7,11 +7,9 @@
 #include "data.hpp"
 #include "node.hpp"
 
-namespace Nif
-{
+namespace Nif {
 
-struct NiParticleModifier : Record
-{
+struct NiParticleModifier : Record {
     NiParticleModifierPtr mNext;
     NiTimeControllerPtr mController;
 
@@ -19,44 +17,38 @@ struct NiParticleModifier : Record
     void post(Reader& nif) override;
 };
 
-struct NiParticleGrowFade : NiParticleModifier
-{
+struct NiParticleGrowFade : NiParticleModifier {
     float mGrowTime{};
     float mFadeTime{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiParticleColorModifier : NiParticleModifier
-{
+struct NiParticleColorModifier : NiParticleModifier {
     NiColorDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-enum class ForceType : std::uint32_t
-{
+enum class ForceType : std::uint32_t {
     Wind = 0, // Fixed direction
     Point = 1, // Fixed origin
 };
 
-enum class DecayType : std::uint32_t
-{
+enum class DecayType : std::uint32_t {
     None = 0, // f(Distance) = 1.0
     Linear = 1, // f(Distance) = (Range - Distance) / Range
     Exponential = 2, // f(Distance) = exp(-Distance / Range)
 };
 
-enum class SymmetryType : std::uint32_t
-{
+enum class SymmetryType : std::uint32_t {
     Spherical = 0,
     Cylindrical = 1, // Perpendicular to direction axis
     Planar = 2, // Parallel to direction axis
 };
 
-struct NiGravity : NiParticleModifier
-{
+struct NiGravity : NiParticleModifier {
     float mDecay{ 0.f };
     float mForce{};
     ForceType mType{};
@@ -66,8 +58,7 @@ struct NiGravity : NiParticleModifier
     void read(NIFStream* nif) override;
 };
 
-struct NiParticleBomb : NiParticleModifier
-{
+struct NiParticleBomb : NiParticleModifier {
     float mRange{};
     float mDuration{};
     float mStrength{};
@@ -80,8 +71,7 @@ struct NiParticleBomb : NiParticleModifier
     void read(NIFStream* nif) override;
 };
 
-struct NiParticleCollider : NiParticleModifier
-{
+struct NiParticleCollider : NiParticleModifier {
     float mBounceFactor{};
     bool mSpawnOnCollision{ false };
     bool mDieOnCollision{ false };
@@ -90,8 +80,7 @@ struct NiParticleCollider : NiParticleModifier
 };
 
 // NiPinaColada
-struct NiPlanarCollider : NiParticleCollider
-{
+struct NiPlanarCollider : NiParticleCollider {
     osg::Vec2f mExtents;
     osg::Vec3f mPosition;
     osg::Vec3f mXVector, mYVector;
@@ -101,16 +90,14 @@ struct NiPlanarCollider : NiParticleCollider
     void read(NIFStream* nif) override;
 };
 
-struct NiSphericalCollider : NiParticleCollider
-{
+struct NiSphericalCollider : NiParticleCollider {
     float mRadius{};
     osg::Vec3f mCenter;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiParticleRotation : NiParticleModifier
-{
+struct NiParticleRotation : NiParticleModifier {
     std::uint8_t mRandomInitialAxis{};
     osg::Vec3f mInitialAxis;
     float mRotationSpeed{};
@@ -118,8 +105,7 @@ struct NiParticleRotation : NiParticleModifier
     void read(NIFStream* nif) override;
 };
 
-struct NiParticlesData : NiGeometryData
-{
+struct NiParticlesData : NiGeometryData {
     std::uint16_t mNumParticles{ 0 };
     std::uint16_t mActiveCount{};
 
@@ -139,13 +125,11 @@ struct NiParticlesData : NiGeometryData
     void read(NIFStream* nif) override;
 };
 
-struct NiRotatingParticlesData : NiParticlesData
-{
+struct NiRotatingParticlesData : NiParticlesData {
     void read(NIFStream* nif) override;
 };
 
-struct BSMasterParticleSystem : NiNode
-{
+struct BSMasterParticleSystem : NiNode {
     std::uint16_t mMaxEmitters{};
     NiAVObjectList mParticleSystems;
 
@@ -153,8 +137,7 @@ struct BSMasterParticleSystem : NiNode
     void post(Reader& nif) override;
 };
 
-struct NiParticleSystem : NiParticles
-{
+struct NiParticleSystem : NiParticles {
     osg::BoundingSpheref mBoundingSphere;
     std::array<float, 6> mBoundMinMax{};
     BSVertexDesc mVertDesc{};
@@ -166,8 +149,7 @@ struct NiParticleSystem : NiParticles
     void post(Reader& nif) override;
 };
 
-struct NiPSysData : NiParticlesData
-{
+struct NiPSysData : NiParticlesData {
     std::vector<NiParticleInfo> mParticles;
     std::vector<float> mRotationSpeeds;
     std::uint16_t mNumAddedParticles{};
@@ -176,8 +158,7 @@ struct NiPSysData : NiParticlesData
     void read(NIFStream* nif) override;
 };
 
-struct NiMeshPSysData : NiPSysData
-{
+struct NiMeshPSysData : NiPSysData {
     std::uint32_t mDefaultPoolSize{};
     bool mFillPoolsOnLoad{};
     std::vector<std::uint32_t> mGenerations;
@@ -187,8 +168,7 @@ struct NiMeshPSysData : NiPSysData
     void post(Reader& nif) override;
 };
 
-struct BSStripPSysData : NiPSysData
-{
+struct BSStripPSysData : NiPSysData {
     std::uint16_t mMaxPointCount{};
     float mStartCapSize{};
     float mEndCapSize{};
@@ -198,10 +178,8 @@ struct BSStripPSysData : NiPSysData
 };
 
 // Abstract
-struct NiPSysModifier : Record
-{
-    enum class NiPSysModifierOrder : std::uint32_t
-    {
+struct NiPSysModifier : Record {
+    enum class NiPSysModifierOrder : std::uint32_t {
         KillOldParticles = 0,
         BSLOD = 1,
         Emitter = 1000,
@@ -226,8 +204,7 @@ struct NiPSysModifier : Record
     void post(Reader& nif) override;
 };
 
-struct NiPSysAgeDeathModifier : NiPSysModifier
-{
+struct NiPSysAgeDeathModifier : NiPSysModifier {
     bool mSpawnOnDeath{};
     NiPSysSpawnModifierPtr mSpawnModifier;
 
@@ -235,8 +212,7 @@ struct NiPSysAgeDeathModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct NiPSysBombModifier : NiPSysModifier
-{
+struct NiPSysBombModifier : NiPSysModifier {
     NiAVObjectPtr mBombObject;
     osg::Vec3f mBombAxis;
     float mRange{};
@@ -248,23 +224,20 @@ struct NiPSysBombModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct NiPSysBoundUpdateModifier : NiPSysModifier
-{
+struct NiPSysBoundUpdateModifier : NiPSysModifier {
     std::uint16_t mUpdateSkip{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysColorModifier : NiPSysModifier
-{
+struct NiPSysColorModifier : NiPSysModifier {
     NiColorDataPtr mData;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiPSysDragModifier : NiPSysModifier
-{
+struct NiPSysDragModifier : NiPSysModifier {
     NiAVObjectPtr mDragObject;
     osg::Vec3f mDragAxis;
     float mPercentage{};
@@ -275,8 +248,7 @@ struct NiPSysDragModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct NiPSysGravityModifier : NiPSysModifier
-{
+struct NiPSysGravityModifier : NiPSysModifier {
     NiAVObjectPtr mGravityObject;
     osg::Vec3f mGravityAxis;
     float mDecay{};
@@ -290,8 +262,7 @@ struct NiPSysGravityModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct NiPSysGrowFadeModifier : NiPSysModifier
-{
+struct NiPSysGrowFadeModifier : NiPSysModifier {
     float mGrowTime{};
     std::uint16_t mGrowGeneration{};
     float mFadeTime{};
@@ -301,16 +272,14 @@ struct NiPSysGrowFadeModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysMeshUpdateModifier : NiPSysModifier
-{
+struct NiPSysMeshUpdateModifier : NiPSysModifier {
     NiAVObjectList mMeshes;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiPSysRotationModifier : NiPSysModifier
-{
+struct NiPSysRotationModifier : NiPSysModifier {
     float mRotationSpeed{};
     float mRotationSpeedVariation{};
     float mRotationAngle{};
@@ -322,8 +291,7 @@ struct NiPSysRotationModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysSpawnModifier : NiPSysModifier
-{
+struct NiPSysSpawnModifier : NiPSysModifier {
     std::uint16_t mNumSpawnGenerations{};
     float mPercentageSpawned{};
     std::uint16_t mMinNumToSpawn{};
@@ -336,23 +304,20 @@ struct NiPSysSpawnModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct BSParentVelocityModifier : NiPSysModifier
-{
+struct BSParentVelocityModifier : NiPSysModifier {
     float mDamping{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSPSysHavokUpdateModifier : NiPSysMeshUpdateModifier
-{
+struct BSPSysHavokUpdateModifier : NiPSysMeshUpdateModifier {
     NiPSysModifierPtr mModifier;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct BSPSysInheritVelocityModifier : NiPSysModifier
-{
+struct BSPSysInheritVelocityModifier : NiPSysModifier {
     NiAVObjectPtr mInheritObject;
     float mInheritChance{};
     float mVelocityMult{};
@@ -362,8 +327,7 @@ struct BSPSysInheritVelocityModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct BSPSysLODModifier : NiPSysModifier
-{
+struct BSPSysLODModifier : NiPSysModifier {
     float mLODStartDistance{};
     float mLODEndDistance{};
     float mEndEmitScale{};
@@ -372,8 +336,7 @@ struct BSPSysLODModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct BSPSysRecycleBoundModifier : NiPSysModifier
-{
+struct BSPSysRecycleBoundModifier : NiPSysModifier {
     osg::Vec3f mBoundOffset;
     osg::Vec3f mBoundExtents;
     NiAVObjectPtr mBoundObject;
@@ -382,15 +345,13 @@ struct BSPSysRecycleBoundModifier : NiPSysModifier
     void post(Reader& nif) override;
 };
 
-struct BSPSysScaleModifier : NiPSysModifier
-{
+struct BSPSysScaleModifier : NiPSysModifier {
     std::vector<float> mScales;
 
     void read(NIFStream* nif) override;
 };
 
-struct BSPSysSimpleColorModifier : NiPSysModifier
-{
+struct BSPSysSimpleColorModifier : NiPSysModifier {
     float mFadeInPercent{};
     float mFadeOutPercent{};
     float mColor1EndPercent{};
@@ -402,15 +363,13 @@ struct BSPSysSimpleColorModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct BSPSysStripUpdateModifier : NiPSysModifier
-{
+struct BSPSysStripUpdateModifier : NiPSysModifier {
     float mUpdateDeltaTime{};
 
     void read(NIFStream* nif) override;
 };
 
-struct BSPSysSubTexModifier : NiPSysModifier
-{
+struct BSPSysSubTexModifier : NiPSysModifier {
     float mStartFrame{};
     float mStartFrameFudge{};
     float mEndFrame{};
@@ -422,16 +381,14 @@ struct BSPSysSubTexModifier : NiPSysModifier
     void read(NIFStream* nif) override;
 };
 
-struct BSWindModifier : NiPSysModifier
-{
+struct BSWindModifier : NiPSysModifier {
     float mStrength{};
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract
-struct NiPSysEmitter : NiPSysModifier
-{
+struct NiPSysEmitter : NiPSysModifier {
     float mSpeed{};
     float mSpeedVariation{};
     float mDeclination{};
@@ -448,16 +405,14 @@ struct NiPSysEmitter : NiPSysModifier
 };
 
 // Abstract
-struct NiPSysVolumeEmitter : NiPSysEmitter
-{
+struct NiPSysVolumeEmitter : NiPSysEmitter {
     NiAVObjectPtr mEmitterObject;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiPSysBoxEmitter : NiPSysVolumeEmitter
-{
+struct NiPSysBoxEmitter : NiPSysVolumeEmitter {
     float mWidth{};
     float mHeight{};
     float mDepth{};
@@ -465,16 +420,14 @@ struct NiPSysBoxEmitter : NiPSysVolumeEmitter
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysCylinderEmitter : NiPSysVolumeEmitter
-{
+struct NiPSysCylinderEmitter : NiPSysVolumeEmitter {
     float mRadius{};
     float mHeight{};
 
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysMeshEmitter : NiPSysEmitter
-{
+struct NiPSysMeshEmitter : NiPSysEmitter {
     NiAVObjectList mEmitterMeshes;
     std::uint32_t mInitialVelocityType{};
     std::uint32_t mEmissionType{};
@@ -484,24 +437,21 @@ struct NiPSysMeshEmitter : NiPSysEmitter
     void post(Reader& nif) override;
 };
 
-struct NiPSysSphereEmitter : NiPSysVolumeEmitter
-{
+struct NiPSysSphereEmitter : NiPSysVolumeEmitter {
     float mRadius{};
 
     void read(NIFStream* nif) override;
 };
 
 // Abstract
-struct NiPSysModifierCtlr : NiSingleInterpController
-{
+struct NiPSysModifierCtlr : NiSingleInterpController {
     std::string mModifierName;
 
     void read(NIFStream* nif) override;
 };
 
 template <class DataPtr>
-struct TypedNiPSysModifierCtlr : NiPSysModifierCtlr
-{
+struct TypedNiPSysModifierCtlr : NiPSysModifierCtlr {
     DataPtr mData;
 
     void read(NIFStream* nif) override {
@@ -522,8 +472,7 @@ struct TypedNiPSysModifierCtlr : NiPSysModifierCtlr
 using NiPSysModifierBoolCtlr = TypedNiPSysModifierCtlr<NiVisDataPtr>;
 using NiPSysModifierFloatCtlr = TypedNiPSysModifierCtlr<NiFloatDataPtr>;
 
-struct NiPSysEmitterCtlr : NiPSysModifierCtlr
-{
+struct NiPSysEmitterCtlr : NiPSysModifierCtlr {
     NiPSysEmitterCtlrDataPtr mData;
     NiInterpolatorPtr mVisInterpolator;
 
@@ -531,8 +480,7 @@ struct NiPSysEmitterCtlr : NiPSysModifierCtlr
     void post(Reader& nif) override;
 };
 
-struct BSPSysMultiTargetEmitterCtlr : NiPSysEmitterCtlr
-{
+struct BSPSysMultiTargetEmitterCtlr : NiPSysEmitterCtlr {
     std::uint16_t mMaxEmitters{};
     BSMasterParticleSystemPtr mMasterPSys;
 
@@ -540,16 +488,14 @@ struct BSPSysMultiTargetEmitterCtlr : NiPSysEmitterCtlr
     void post(Reader& nif) override;
 };
 
-struct NiPSysEmitterCtlrData : Record
-{
+struct NiPSysEmitterCtlrData : Record {
     FloatKeyMapPtr mFloatKeyList;
     BoolKeyMapPtr mVisKeyList;
 
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysCollider : Record
-{
+struct NiPSysCollider : Record {
     float mBounce{};
     bool mCollideSpawn{};
     bool mCollideDie{};
@@ -562,16 +508,14 @@ struct NiPSysCollider : Record
     void post(Reader& nif) override;
 };
 
-struct NiPSysColliderManager : NiPSysModifier
-{
+struct NiPSysColliderManager : NiPSysModifier {
     NiPSysColliderPtr mCollider;
 
     void read(NIFStream* nif) override;
     void post(Reader& nif) override;
 };
 
-struct NiPSysPlanarCollider : NiPSysCollider
-{
+struct NiPSysPlanarCollider : NiPSysCollider {
     float mWidth{};
     float mHeight{};
     osg::Vec3f mXAxis;
@@ -580,8 +524,7 @@ struct NiPSysPlanarCollider : NiPSysCollider
     void read(NIFStream* nif) override;
 };
 
-struct NiPSysSphericalCollider : NiPSysCollider
-{
+struct NiPSysSphericalCollider : NiPSysCollider {
     float mRadius{};
 
     void read(NIFStream* nif) override;

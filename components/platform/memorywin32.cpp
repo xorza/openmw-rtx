@@ -9,8 +9,7 @@
 // After the tree's Windows header, whose declarations the SDK's header below assumes.
 #include <psapi.h>
 
-namespace Platform
-{
+namespace Platform {
 Result<std::uint64_t, MemoryUnread> availableMemory() {
     MEMORYSTATUSEX status{};
     status.dwLength = sizeof(status);

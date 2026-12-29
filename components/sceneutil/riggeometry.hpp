@@ -9,8 +9,7 @@
 #include <osg/Geometry>
 #include <osg/Matrixf>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class Skeleton;
 class Bone;
 
@@ -27,8 +26,7 @@ class Bone;
 /// @note The internal Geometry used for rendering is double buffered, this allows updates to be done in a thread
 /// safe way while not compromising rendering performance. This is crucial when using osg's default threading model
 /// of DrawThreadPerContext.
-class RigGeometry : public osg::Drawable
-{
+class RigGeometry : public osg::Drawable {
 public:
     RigGeometry();
     RigGeometry(const RigGeometry& copy, const osg::CopyOp& copyop);
@@ -40,8 +38,7 @@ public:
     // static parts of the model.
     void compileGLObjects(osg::RenderInfo& renderInfo) const override {}
 
-    struct BoneInfo
-    {
+    struct BoneInfo {
         std::string mName;
         osg::BoundingSpheref mBoundSphere;
         osg::Matrixf mInvBindMatrix;
@@ -73,15 +70,13 @@ public:
 
     void accept(osg::PrimitiveFunctor&) const override;
 
-    struct CopyBoundingBoxCallback : osg::Drawable::ComputeBoundingBoxCallback
-    {
+    struct CopyBoundingBoxCallback : osg::Drawable::ComputeBoundingBoxCallback {
         osg::BoundingBox boundingBox;
 
         osg::BoundingBox computeBound(const osg::Drawable&) const override { return boundingBox; }
     };
 
-    struct CopyBoundingSphereCallback : osg::Node::ComputeBoundingSphereCallback
-    {
+    struct CopyBoundingSphereCallback : osg::Node::ComputeBoundingSphereCallback {
         osg::BoundingSphere boundingSphere;
 
         osg::BoundingSphere computeBound(const osg::Node&) const override { return boundingSphere; }
@@ -106,8 +101,7 @@ private:
 public:
     using VertexList = std::vector<std::uint16_t>;
 
-    struct InfluenceData
-    {
+    struct InfluenceData {
         std::vector<BoneInfo> mBones;
         std::vector<std::pair<BoneWeights, VertexList>> mInfluences;
         osg::Matrixf mTransform;

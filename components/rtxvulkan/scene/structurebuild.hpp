@@ -6,8 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 struct MeshRange;
 
@@ -22,8 +21,7 @@ VkAccelerationStructureGeometryKHR describeTriangles(
 );
 
 /// Whether a bottom level is built once or refit as its mesh deforms, which its build flags say.
-enum class StructureMotion : std::uint8_t
-{
+enum class StructureMotion : std::uint8_t {
     Still,
     Refit,
 };
@@ -37,8 +35,7 @@ VkAccelerationStructureBuildGeometryInfoKHR describeBottomLevelBuild(
 );
 
 /// What the driver says a structure takes, in bytes.
-struct StructureSizes
-{
+struct StructureSizes {
     VkDeviceSize mStructure = 0;
     VkDeviceSize mBuildScratch = 0;
     VkDeviceSize mUpdateScratch = 0;
@@ -58,8 +55,7 @@ void barrierAfterBuild(VkCommandBuffer commands);
 /// build info holds `pGeometries` by pointer and a cell arriving must not allocate four vectors.
 /// Every geometry is placed by `sizeTo` before any build info names one, because a vector
 /// grown while a pointer points into it moves its storage.
-struct StructureBuildBatch
-{
+struct StructureBuildBatch {
     std::vector<VkAccelerationStructureGeometryKHR> mGeometries;
 
     std::vector<VkAccelerationStructureBuildGeometryInfoKHR> mBuilds;

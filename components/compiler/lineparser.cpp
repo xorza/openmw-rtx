@@ -14,8 +14,7 @@
 #include "scanner.hpp"
 #include "skipparser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 void LineParser::parseExpression(Scanner& scanner, const TokenLoc& loc) {
     mExprParser.reset();
 

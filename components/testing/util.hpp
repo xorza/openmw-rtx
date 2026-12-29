@@ -17,8 +17,7 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace TestingOpenMW
-{
+namespace TestingOpenMW {
 /// A directory of this run's own. **The process and not only the clock**: no two processes
 /// running at once share an id, where two copies of a binary started together could share a
 /// tick; the clock keeps apart two runs a reused id would join.
@@ -56,8 +55,7 @@ inline std::filesystem::path currentTestDirPath() {
 /// Empties each test's own directory as the test starts, so a test run again in one process —
 /// `--gtest_repeat` — starts from nothing, as its first pass did, and not from what that pass
 /// left. Appended to the listeners by a binary's `main`.
-class FreshTestDirs : public ::testing::EmptyTestEventListener
-{
+class FreshTestDirs : public ::testing::EmptyTestEventListener {
     void OnTestStart(const ::testing::TestInfo& test) override {
         std::filesystem::remove_all(outputDir() / testDirName(test));
     }
@@ -70,8 +68,7 @@ inline std::filesystem::path outputFilePathWithSubDir(const std::filesystem::pat
     return path;
 }
 
-class VFSTestFile : public VFS::File
-{
+class VFSTestFile : public VFS::File {
 public:
     explicit VFSTestFile(std::string content)
         : mContent(std::move(content)) {}
@@ -86,8 +83,7 @@ private:
     const std::string mContent;
 };
 
-struct VFSTestData : public VFS::Archive
-{
+struct VFSTestData : public VFS::Archive {
     VFS::FileMap mFiles;
 
     explicit VFSTestData(VFS::FileMap&& files)

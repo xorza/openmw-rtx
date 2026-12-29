@@ -9,10 +9,8 @@
 #include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/look.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The optical depth `sigma * over` at which a medium's mean transmittance over `over` is
 /// `mean`, below one: the root of `(1 - e^-x) / x = mean`. **Newton's method from `1 / mean`**,
 /// right of the root, where `1 - e^-x - mean * x` is concave and falling, so each step lands nearer

@@ -6,18 +6,15 @@
 
 #include "chainscratch.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace Resource
-{
+namespace Resource {
 class MemoryArbiter;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// **Whether a chain is made, against what the system has left less what every making admitted before it holds**:
 /// each making's most (`ChainScratch::total`) summed over the hands making one at once, where each alone once
 /// passed against the whole of it and together they took the game down. Play's chains are held to it, each asked
@@ -26,12 +23,10 @@ namespace Rtx
 /// (`PreparationDispatcher`, `preparationBudget`), not against this figure as it moves: what the system has left
 /// at a tick has part of what the dispatcher counts in it already, and the two summed on two clocks either admit
 /// past the room or halve it. Asked from every hand's thread at once.
-class ChainAdmission
-{
+class ChainAdmission {
 public:
     /// A making admitted: what it holds against the rest until it goes.
-    class Ticket
-    {
+    class Ticket {
     public:
         Ticket() = default;
         Ticket(Ticket&& other) noexcept;

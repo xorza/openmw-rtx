@@ -11,8 +11,7 @@
 #include <components/sceneutil/imageregion.hpp>
 #include <components/sceneutil/paintedtexture.hpp>
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 PaintedMirror::PaintedMirror(Rtx::GuiRenderer& renderer, SceneUtil::PaintedTexture& source)
     : MirrorTexture(renderer)
     , mSource(&source) {

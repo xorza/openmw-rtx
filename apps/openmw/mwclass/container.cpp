@@ -31,8 +31,7 @@
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
-namespace MWClass
-{
+namespace MWClass {
 ContainerCustomData::ContainerCustomData(const ESM::Container& container, MWWorld::CellStore* cell) {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     auto seed = static_cast<std::uint32_t>(Misc::Rng::rollDice(std::numeric_limits<std::int32_t>::max(), prng));

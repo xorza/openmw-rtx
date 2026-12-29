@@ -3,10 +3,8 @@
 #include <array>
 #include <string_view>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 constexpr std::string_view sNearClip = "The trace starts each ray at the eye, and no near plane cuts the picture.";
 constexpr std::string_view sNoCulling = "The trace culls nothing by its size on the screen.";
 constexpr std::string_view sLoadingBudget

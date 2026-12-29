@@ -6,10 +6,8 @@
 
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A slot holds a centre from its preload to its view's reset, and comes back for the next view**: two views,
 /// one preloaded; the second preloaded, the first reset and then let go; a third view takes the first's slot,
 /// with no centre until it is preloaded.

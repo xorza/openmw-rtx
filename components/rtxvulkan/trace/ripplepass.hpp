@@ -21,8 +21,7 @@
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 class Uploads;
@@ -36,12 +35,10 @@ class Uploads;
 /// The clock is `Shaders::VisibilityConstants::mWaterTime`, the simulation's seconds, which upstream's
 /// `RipplesSurface::updateState` steps by. Not the sky's, which stands still in every interior with water in it and
 /// races under a sped-up `timescale`.
-class RipplePass
-{
+class RipplePass {
 public:
     /// What a frame's step of the field takes beside its commands.
-    struct Frame
-    {
+    struct Frame {
         /// What writes the impulses, ordered ahead of the steps that read them.
         Uploads& mUploads;
 
@@ -129,8 +126,7 @@ private:
     PerSlot<Buffer> mImpulses;
     std::vector<Shaders::GpuRippleImpulse> mImpulseScratch;
 
-    struct Candidate
-    {
+    struct Candidate {
         float mDistance{};
         std::uint32_t mOrder{};
         RippleImpulse mImpulse;

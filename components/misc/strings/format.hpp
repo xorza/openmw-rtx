@@ -13,10 +13,8 @@
 
 #include <MyGUI_UString.h>
 
-namespace Misc::StringUtils
-{
-namespace Details
-{
+namespace Misc::StringUtils {
+namespace Details {
 // Allow to convert complex arguments to C-style strings for format() function
 template <typename T>
 T argument(T value) noexcept {

@@ -11,8 +11,7 @@
 #include "tilebounds.hpp"
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 TilesPositionsRange makeTilesPositionsRange(
     const osg::Vec2f& aabbMin,
     const osg::Vec2f& aabbMax,

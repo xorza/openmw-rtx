@@ -2,8 +2,7 @@
 
 #include <algorithm>
 
-namespace Crash
-{
+namespace Crash {
 void MonitorRequests::post(const MonitorRequest& request) {
     {
         const std::scoped_lock lock(mMutex);

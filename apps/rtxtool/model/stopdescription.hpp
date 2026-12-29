@@ -10,8 +10,7 @@
 
 #include "benchrun.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Degrees clockwise from north, in `[0, 360)`, of the way a stand faces. North is +Y and east
 /// is +X, so the arguments come the other way round from the usual `atan2`.
 float bearingOf(const Stand& stand);
@@ -54,8 +53,7 @@ std::string describeStanding(const Place& place);
 
 /// What the sky is doing, as a window's title says it after the rate: the weather and the
 /// clock, and while one weather crosses into another, which one and how far.
-struct SkyNote
-{
+struct SkyNote {
     std::string_view mWeather;
 
     /// The weather crossing in, or empty while none is. A crossing takes the weather's own

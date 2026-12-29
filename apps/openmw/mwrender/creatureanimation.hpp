@@ -7,15 +7,12 @@
 #include "actoranimation.hpp"
 #include "weaponanimation.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWRender
-{
-class CreatureAnimation : public ActorAnimation
-{
+namespace MWRender {
+class CreatureAnimation : public ActorAnimation {
 public:
     CreatureAnimation(
         const MWWorld::Ptr& ptr,
@@ -30,8 +27,7 @@ public:
 // For creatures with weapons and shields
 // Animation is already virtual anyway, so might as well make a separate class.
 // Most creatures don't need weapons/shields, so this will save some memory.
-class CreatureWeaponAnimation : public ActorAnimation, public WeaponAnimation, public MWWorld::InventoryStoreListener
-{
+class CreatureWeaponAnimation : public ActorAnimation, public WeaponAnimation, public MWWorld::InventoryStoreListener {
 public:
     CreatureWeaponAnimation(
         const MWWorld::Ptr& ptr,

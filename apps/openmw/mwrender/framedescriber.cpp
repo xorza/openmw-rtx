@@ -8,8 +8,7 @@
 #include "fogmanager.hpp"
 #include "simulationfacts.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 WorldState FrameDescriber::describeWorld(const FrameSources& sources, const FramePlace& place) const {
     // **Off the light and the toggles, and nothing recorded twice.** The sun light is the one
     // copy of what the four setters wrote, and what the weather settled is the weather

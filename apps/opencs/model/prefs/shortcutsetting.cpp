@@ -15,8 +15,7 @@
 #include "shortcutmanager.hpp"
 #include "state.hpp"
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 ShortcutSetting::ShortcutSetting(
     Category* parent,
     QMutex* mutex,

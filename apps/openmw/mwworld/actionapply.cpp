@@ -2,8 +2,7 @@
 
 #include "class.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 ActionApply::ActionApply(const Ptr& object, const ESM::RefId& id)
     : Action(false, object)
     , mId(id) {}

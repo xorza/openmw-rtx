@@ -35,16 +35,13 @@
 #include <components/rtx/scene/textureasks.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 using Counts = MaterialsAhead::Counts;
 
 /// A scene, the walk that stands it and the ring that walk collects, with no world to read: what the ring
 /// holds ahead is all that stands.
-class RtxMaterialsAheadTest : public ::testing::Test
-{
+class RtxMaterialsAheadTest : public ::testing::Test {
 protected:
     RtxMaterialsAheadTest() { mRoot->getOrCreateStateSet(); }
 
@@ -318,8 +315,7 @@ TEST_F(RtxMaterialsAheadTest, theModelsHeldAreBoundedAndTheOneToldLongestAgoGoes
 /// the model waits and the next walk adopts it. Held again inside a second while the world moves to another
 /// state above, what it read is keyed under a state that is gone, and none of it waits.
 TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorldMovedOn) {
-    struct HeldModel final : osg::Group
-    {
+    struct HeldModel final : osg::Group {
         void accept(osg::NodeVisitor& visitor) override {
             mEntered.release();
             EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";

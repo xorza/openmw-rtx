@@ -9,10 +9,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/historyclamp.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::TEMPORAL_LAYER_BINDINGS> sBindings
     = computeBindings<Shaders::TEMPORAL_LAYER_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
 

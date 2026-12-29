@@ -19,23 +19,19 @@
 
 class QModelIndex;
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class TerrainGrid;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class CellWater;
 class Pathgrid;
 class TagBase;
@@ -48,8 +44,7 @@ class CellMarker;
 
 class ObjectMarker;
 
-class Cell
-{
+class Cell {
     ObjectMarker* const mSelectionMarker;
     CSMWorld::Data& mData;
     ESM::RefId mId;
@@ -85,12 +80,7 @@ class Cell
     void unloadLand();
 
 public:
-    enum Selection
-    {
-        Selection_Clear,
-        Selection_All,
-        Selection_Invert
-    };
+    enum Selection { Selection_Clear, Selection_All, Selection_Invert };
 
 public:
     /// \note Deleted covers both cells that are deleted and cells that don't exist in

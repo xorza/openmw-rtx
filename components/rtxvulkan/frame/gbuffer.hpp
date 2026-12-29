@@ -22,8 +22,7 @@
 #include "rendererfilter.hpp"
 #include "tracepast.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What the radiance channels, and the frame composed from them, are made of at a width:
@@ -49,8 +48,7 @@ constexpr std::uint32_t channelWidth(const Channel channel, const std::uint32_t 
 /// by every trace: the puffs' layer where a puff can be met (`VisibilityConstants::mPuffsInFrame`),
 /// the fill where a bounce is traced, and the lobe's light and albedo where the scene places a
 /// material that wears a map (`VisibilityConstants::mLobed`), the only way a surface has a lobe.
-struct ChannelWrites
-{
+struct ChannelWrites {
     bool mPuffs = true;
     bool mFill = true;
     bool mLobe = true;
@@ -61,8 +59,7 @@ struct ChannelWrites
 /// Which of the channels only some readers read a G-buffer keeps whole, the rest a texel wide: the
 /// readers a chain has are known where it is made or resized, and a channel nothing will read is
 /// memory nothing needs.
-struct ChannelKeeping
-{
+struct ChannelKeeping {
     /// Whether a trace keeps what it leaves for the next to read.
     TracePast mPast = TracePast::Dropped;
 
@@ -93,8 +90,7 @@ struct ChannelKeeping
 /// The composite writes the frame in its own order into an image of the chain's
 /// (`TraceChain::getColour`), since the channels the denoiser reads are stored in fields
 /// (`storedInFields`).
-class GBuffer
-{
+class GBuffer {
 public:
     /// The first stage image's binding, and how many there are: every binding past the channels' end
     /// but the tile lists (`Shaders::isStageImage`).

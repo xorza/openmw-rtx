@@ -33,18 +33,15 @@
 
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 #pragma pack(push, 1)
 
-union EFI_Label
-{
+union EFI_Label {
     std::uint32_t value;
     char effect[4];
 };
 
-struct ScriptEffect
-{
+struct ScriptEffect {
     ESM::FormId32 formId; // Script effect (Magic effect must be SEFF)
     std::int32_t school; // Magic school. See Magic schools for more information.
     EFI_Label visualEffect; // Visual effect name or 0x00000000 if None

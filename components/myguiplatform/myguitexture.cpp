@@ -24,8 +24,7 @@
 
 #include "guirendermanager.hpp"
 
-namespace MyGUIPlatform
-{
+namespace MyGUIPlatform {
 
 OSGTexture::OSGTexture(std::string name, Resource::ImageManager* imageManager)
     : mName(std::move(name))

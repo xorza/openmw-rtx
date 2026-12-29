@@ -8,8 +8,7 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 
-namespace MWSound
-{
+namespace MWSound {
 WaterSoundUpdater::WaterSoundUpdater(const WaterSoundUpdaterSettings& settings)
     : mSettings(settings) {}
 

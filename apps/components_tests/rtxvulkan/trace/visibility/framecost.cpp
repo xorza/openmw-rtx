@@ -43,16 +43,13 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// Nothing here loads the validation layers, because they allocate and this is what counts allocations.
 /// The frame is measured through `getUnvalidatedRenderer`, which the fixture does not supply; the
 /// fixture supplies the raw device the texture array below is built on. Both are unvalidated for the
 /// reason `getUnvalidatedHarness` states with the number.
-struct RtxFrameCostTest : DeviceTest
-{
+struct RtxFrameCostTest : DeviceTest {
     RtxFrameCostTest()
         : DeviceTest(Validation::Unvalidated) {}
 };
@@ -218,8 +215,7 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
 /// What a frame records of the commands a trace's inputs and channels are stated by, counted by standing in
 /// for the loader's entry points while a `CountingCommands` lives. **The tallies are this file's statics**:
 /// an entry point is a C function that takes no user data, so what it counts into cannot be handed to it.
-struct Recorded
-{
+struct Recorded {
     /// Pushes of set 0 and binds of the shared sets against the trace's two layouts, the stages' and the
     /// launches'.
     std::uint32_t mTracePushes = 0;
@@ -242,8 +238,7 @@ PFN_vkCmdPipelineBarrier2 sBarrier = nullptr;
 PFN_vkCmdResetQueryPool sResetQueries = nullptr;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
-class CountingCommands
-{
+class CountingCommands {
 public:
     /// @param traceLayouts the trace's stages' and launches' layouts.
     /// @param watched the images whose barriers are counted, which outlive this.

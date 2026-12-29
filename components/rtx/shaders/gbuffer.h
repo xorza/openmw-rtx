@@ -107,8 +107,7 @@
 // the C++ layout and writes cannot agree only for as long as nobody reorders a list.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What the trace resolved on its own: direct light, emission, the sky, water and the fog.

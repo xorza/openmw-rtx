@@ -13,8 +13,7 @@
 #include "padding.hpp"
 #include "properties.hpp"
 
-namespace LuaUi
-{
+namespace LuaUi {
 class ResourceManager;
 
 /*
@@ -22,8 +21,7 @@ class ResourceManager;
  * memory ownership is controlled by MyGUI
  * it is important not to call any WidgetExtension methods after destroying the MyGUI::Widget
  */
-class WidgetExtension
-{
+class WidgetExtension {
 public:
     using Warnings = std::vector<std::string>;
     WidgetExtension();
@@ -242,8 +240,7 @@ private:
     }
 };
 
-class LuaWidget : public MyGUI::Widget, public WidgetExtension
-{
+class LuaWidget : public MyGUI::Widget, public WidgetExtension {
     MYGUI_RTTI_DERIVED(LuaWidget)
 };
 } // namespace LuaUi

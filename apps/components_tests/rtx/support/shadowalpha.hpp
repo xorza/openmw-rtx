@@ -6,8 +6,7 @@
 
 #include <components/rtx/shaders/gbuffer.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// Whether the ray whose shadow alpha this is got through: `Shaders::packShadowAlpha`'s sign, read
 /// as the device's `shadowOpen` reads it.
 inline bool shadowOpen(float alpha) {

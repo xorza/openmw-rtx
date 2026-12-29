@@ -12,10 +12,8 @@
 #include "memory.hpp"
 #include "referencealignment.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The memory each kind is made in.
 VkMemoryPropertyFlags propertiesOf(const BufferKind kind) {
     switch (kind) {

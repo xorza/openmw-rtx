@@ -15,8 +15,7 @@
 #include "mtphysics.hpp"
 #include "trace.h"
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 
 Actor::Actor(
     const MWWorld::Ptr& ptr,

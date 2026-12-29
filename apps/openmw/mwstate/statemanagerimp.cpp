@@ -383,10 +383,8 @@ void MWState::StateManager::loadGame(const std::filesystem::path& filepath) {
     loadGame(character, filepath);
 }
 
-namespace
-{
-struct SaveFormatVersionError : public std::exception
-{
+namespace {
+struct SaveFormatVersionError : public std::exception {
     using std::exception::exception;
 
     SaveFormatVersionError(ESM::FormatVersion savegameFormat, std::string message)
@@ -402,14 +400,12 @@ protected:
     std::string mErrorMessage;
 };
 
-struct SaveVersionTooOldError : SaveFormatVersionError
-{
+struct SaveVersionTooOldError : SaveFormatVersionError {
     explicit SaveVersionTooOldError(ESM::FormatVersion savegameFormat)
         : SaveFormatVersionError(savegameFormat, "format version " + std::to_string(savegameFormat) + " is too old") {}
 };
 
-struct SaveVersionTooNewError : SaveFormatVersionError
-{
+struct SaveVersionTooNewError : SaveFormatVersionError {
     explicit SaveVersionTooNewError(ESM::FormatVersion savegameFormat)
         : SaveFormatVersionError(savegameFormat, "format version " + std::to_string(savegameFormat) + " is too new") {}
 };

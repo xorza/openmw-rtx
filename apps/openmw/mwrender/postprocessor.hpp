@@ -25,33 +25,27 @@
 #include "pingpongcanvas.hpp"
 #include "transparentpass.hpp"
 
-namespace osgViewer
-{
+namespace osgViewer {
 class Viewer;
 }
 
-namespace Stereo
-{
+namespace Stereo {
 class MultiviewFramebuffer;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class LightManager;
 }
 
-namespace Shader
-{
+namespace Shader {
 class ShaderManager;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class RenderingManager;
 class SkyManager;
 class Water;
@@ -60,15 +54,13 @@ class PingPongCanvas;
 class TransparentDepthBinCallback;
 class DistortionCallback;
 
-class PostProcessor : public osg::Group
-{
+class PostProcessor : public osg::Group {
 public:
     using FBOArray = std::array<osg::ref_ptr<osg::FrameBufferObject>, 6>;
     using TextureArray = std::array<osg::ref_ptr<osg::Texture>, 7>;
     using TechniqueList = std::vector<std::shared_ptr<Fx::Technique>>;
 
-    enum TextureIndex
-    {
+    enum TextureIndex {
         Tex_Scene,
         Tex_Scene_LDR,
         Tex_Depth,
@@ -78,8 +70,7 @@ public:
         Tex_OpaqueColor,
     };
 
-    enum FBOIndex
-    {
+    enum FBOIndex {
         FBO_Primary,
         FBO_Multisample,
         FBO_FirstPerson,
@@ -88,8 +79,7 @@ public:
         FBO_Distortion,
     };
 
-    enum TextureUnits
-    {
+    enum TextureUnits {
         Unit_LastShader = 0,
         Unit_LastPass,
         Unit_Depth,
@@ -99,12 +89,7 @@ public:
         Unit_NextFree
     };
 
-    enum Status
-    {
-        Status_Error,
-        Status_Toggled,
-        Status_Unchanged
-    };
+    enum Status { Status_Error, Status_Toggled, Status_Unchanged };
 
     PostProcessor(
         RenderingManager& rendering,

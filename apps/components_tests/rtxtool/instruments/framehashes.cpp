@@ -22,10 +22,8 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::uint8_t sPixels[] = { 1, 2, 3, 4 };
 constexpr std::uint8_t sOtherPixels[] = { 1, 2, 3, 5 };
 
@@ -67,8 +65,7 @@ Rtx::FrameDigest digestOf(const std::uint64_t seed) {
 }
 
 /// What comes back for one frame: the picture, the digest, and what reconstructed it.
-struct Finished
-{
+struct Finished {
     std::uint64_t mFrame = 0;
     std::span<const std::uint8_t> mPixels;
     Rtx::FrameDigest mDigest;

@@ -24,18 +24,15 @@
 
 #include "mirroridentity.hpp"
 
-namespace osg
-{
+namespace osg {
 class Image;
 }
 
-namespace osgParticle
-{
+namespace osgParticle {
 class ParticleSystem;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct Glow;
 struct ThreadContent;
 struct ImageFacts;
@@ -45,8 +42,7 @@ struct Shading;
 /// composites against the primary ray, resolved apart from the meshes because a particle
 /// system carries no triangles. The engine's own simulation, read where it stands, because a
 /// second implementation of `NiParticleSystemController` is free to disagree with the game's.
-class EmitterResolver
-{
+class EmitterResolver {
 public:
     /// @param pass the walk in progress: its sweep stamp and its counts, read at every call. Borrowed, so that the
     ///        mirror and everything resolving into it cannot come to hold two answers.
@@ -104,8 +100,7 @@ private:
     /// sprite texture and on the bake of that texture's alpha its sprites are lit by, how they composite, and the
     /// image itself. Read again only where a link of the chain animates, because nothing else can change what a
     /// system draws with.
-    struct HeldSprite
-    {
+    struct HeldSprite {
         ReadingHold mSlot;
         ReadingHold mLighting;
         Reach mReach;
@@ -146,8 +141,7 @@ private:
     };
 
     /// An emitter the walk met, waiting for the walk to finish before its particles are read.
-    struct Pending
-    {
+    struct Pending {
         const osgParticle::ParticleSystem* mParticles;
         osg::Matrixf mPlace;
 

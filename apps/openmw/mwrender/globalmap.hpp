@@ -8,37 +8,31 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Texture2D;
 class Image;
 } // namespace osg
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct GlobalMap;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class CreateMapWorkItem;
 class LocalMap;
 class MapOverlay;
 class Renderer;
 
-class GlobalMap
-{
+class GlobalMap {
 public:
     /// @param renderer which makes the overlay the explored cells are painted into
     GlobalMap(Renderer& renderer, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue);

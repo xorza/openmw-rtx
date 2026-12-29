@@ -9,8 +9,7 @@
 #include <components/esm3/loadland.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Activator;
 struct Cell;
 struct Container;
@@ -22,16 +21,13 @@ class Variant;
 class RefId;
 } // namespace ESM
 
-namespace EsmLoader
-{
-struct RefIdWithType
-{
+namespace EsmLoader {
+struct RefIdWithType {
     ESM::RefId mId;
     ESM::RecNameInts mType{};
 };
 
-struct EsmData
-{
+struct EsmData {
     std::vector<ESM::Activator> mActivators;
     std::vector<ESM::Cell> mCells;
     std::vector<ESM::Container> mContainers;

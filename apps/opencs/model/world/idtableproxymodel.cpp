@@ -20,8 +20,7 @@
 
 class QObject;
 
-namespace
-{
+namespace {
 std::string_view getEnumValue(const std::vector<std::pair<std::int32_t, std::string>>& values, std::int32_t index) {
     if (index < 0 || std::cmp_greater_equal(index, values.size())) {
         return {};

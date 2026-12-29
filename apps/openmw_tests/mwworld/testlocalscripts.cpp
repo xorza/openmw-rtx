@@ -17,14 +17,11 @@
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/objectstate.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 using namespace MWScriptTesting;
 
-class MWWorldLocalScriptsTest : public testing::Test
-{
+class MWWorldLocalScriptsTest : public testing::Test {
 protected:
     MWBase::Environment mEnvironment;
     ESMStore mStore;

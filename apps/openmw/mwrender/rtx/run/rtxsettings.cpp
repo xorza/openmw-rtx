@@ -13,8 +13,7 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/settings/values.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 static_assert(
     Settings::RTXCategory::sMaxDistantLandCells == Rtx::LandReach::sMostCells,
     "the setting's bound and the reach's are one number"

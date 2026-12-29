@@ -3,8 +3,7 @@
 #include <osg/Image>
 #include <osg/Texture2D>
 
-namespace MyGUIRtx
-{
+namespace MyGUIRtx {
 SharedTexture::SharedTexture(Rtx::GuiRenderer& renderer, osg::Texture2D& source)
     : MirrorTexture(renderer)
     , mSource(&source) {

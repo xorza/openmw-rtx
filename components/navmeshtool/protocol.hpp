@@ -5,45 +5,38 @@
 #include <variant>
 #include <vector>
 
-namespace NavMeshTool
-{
+namespace NavMeshTool {
 inline constexpr char messageMagic[] = { 'n', 'v', 't', 'm' };
 
-enum class MessageType : std::uint64_t
-{
+enum class MessageType : std::uint64_t {
     ExpectedCells = 1,
     ProcessedCells = 2,
     ExpectedTiles = 3,
     GeneratedTiles = 4,
 };
 
-struct Message
-{
+struct Message {
     std::uint64_t mType = 0;
     std::uint64_t mSize = 0;
     const std::byte* mData = nullptr;
 };
 
-struct ExpectedCells
-{
+struct ExpectedCells {
     static constexpr MessageType sMessageType = MessageType::ExpectedCells;
     std::uint64_t mCount = 0;
 };
 
-struct ProcessedCells
-{
+struct ProcessedCells {
     static constexpr MessageType sMessageType = MessageType::ProcessedCells;
     std::uint64_t mCount = 0;
 };
 
-struct ExpectedTiles
-{
+struct ExpectedTiles {
     static constexpr MessageType sMessageType = MessageType::ExpectedTiles;
     std::uint64_t mCount = 0;
 };
 
-struct GeneratedTiles
-{
+struct GeneratedTiles {
     static constexpr MessageType sMessageType = MessageType::GeneratedTiles;
     std::uint64_t mCount = 0;
 };

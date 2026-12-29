@@ -12,8 +12,7 @@
 #include "esmwriter.hpp"
 #include "formatversion.hpp"
 
-namespace ESM
-{
+namespace ESM {
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
 // NOLINTBEGIN(misc-use-anonymous-namespace)
 template <Misc::SameAsWithoutCvref<EpochTimeStamp> T>

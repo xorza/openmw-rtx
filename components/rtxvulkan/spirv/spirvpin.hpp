@@ -4,8 +4,7 @@
 #include <span>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 /// The module with every float operation's result fixed by the Vulkan specification rather than by whichever
 /// compile of it the driver runs. The build puts every shader through this between the optimizer and `spirv-val`,
 /// so the modules any renderer reads are already pinned.

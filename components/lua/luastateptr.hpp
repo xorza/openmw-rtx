@@ -4,10 +4,8 @@
 
 #include <sol/state.hpp>
 
-namespace LuaUtil
-{
-struct CloseLuaState
-{
+namespace LuaUtil {
+struct CloseLuaState {
     void operator()(lua_State* state) noexcept { lua_close(state); }
 };
 

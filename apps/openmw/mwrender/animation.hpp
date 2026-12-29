@@ -27,18 +27,15 @@
 #include "blendmask.hpp"
 #include "bonegroup.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct MagicEffect;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 struct KeyframeHolder;
 class KeyframeController;
 class LightSource;
@@ -47,8 +44,7 @@ class Skeleton;
 struct LightCommon;
 } // namespace SceneUtil
 
-namespace MWRender
-{
+namespace MWRender {
 
 class ResetAccumRootCallback;
 class RotateController;
@@ -56,8 +52,7 @@ class TransparencyUpdater;
 
 using ActiveControllersVector = std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<osg::Callback>>>;
 
-class EffectAnimationTime : public SceneUtil::ControllerSource
-{
+class EffectAnimationTime : public SceneUtil::ControllerSource {
 private:
     float mTime = 0;
 
@@ -72,8 +67,7 @@ public:
 };
 
 /// @brief Detaches the node from its parent when the object goes out of scope.
-class PartHolder
-{
+class PartHolder {
 public:
     void operator=(const PartHolder&) = delete;
     PartHolder(const PartHolder&) = delete;
@@ -92,8 +86,7 @@ private:
 
 using PartHolderPtr = std::unique_ptr<PartHolder>;
 
-struct EffectParams
-{
+struct EffectParams {
     std::string mModelName; // Just here so we don't add the same effect twice
     std::shared_ptr<EffectAnimationTime> mAnimTime;
     float mMaxControllerLength{};
@@ -102,8 +95,7 @@ struct EffectParams
     std::string mBoneName;
 };
 
-class Animation
-{
+class Animation {
 public:
     Animation(const Animation&) = delete;
     void operator=(Animation&) = delete;
@@ -111,8 +103,7 @@ public:
     using BoneGroup = MWRender::BoneGroup;
     using AnimPriority = MWRender::AnimPriority;
 
-    class TextKeyListener
-    {
+    class TextKeyListener {
     public:
         virtual void handleTextKey(
             std::string_view groupname,
@@ -134,8 +125,7 @@ public:
         Misc::StringUtils::CiEqual>;
 
 protected:
-    class AnimationTime : public SceneUtil::ControllerSource
-    {
+    class AnimationTime : public SceneUtil::ControllerSource {
     private:
         std::shared_ptr<float> mTimePtr;
 
@@ -147,16 +137,14 @@ protected:
         float getValue(osg::NodeVisitor* nv) override;
     };
 
-    class NullAnimationTime : public SceneUtil::ControllerSource
-    {
+    class NullAnimationTime : public SceneUtil::ControllerSource {
     public:
         float getValue(osg::NodeVisitor* nv) override { return 0.f; }
     };
 
     struct AnimSource;
 
-    struct AnimState
-    {
+    struct AnimState {
         std::shared_ptr<AnimSource> mSource;
         float mStartTime = 0;
         float mLoopStartTime = 0;
@@ -576,8 +564,7 @@ public:
 private:
 };
 
-class ObjectAnimation : public Animation
-{
+class ObjectAnimation : public Animation {
 public:
     ObjectAnimation(
         const MWWorld::Ptr& ptr,
@@ -591,8 +578,7 @@ public:
     void harvest(const MWWorld::Ptr& ptr) override;
 };
 
-class UpdateVfxCallback : public SceneUtil::NodeCallback<UpdateVfxCallback>
-{
+class UpdateVfxCallback : public SceneUtil::NodeCallback<UpdateVfxCallback> {
 public:
     explicit UpdateVfxCallback(EffectParams& params)
         : mParams(params) {}

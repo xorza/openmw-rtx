@@ -16,17 +16,14 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWSound
-{
-namespace
-{
+namespace MWSound {
+namespace {
 constexpr VFS::Path::NormalizedView sFile("sound/a.wav");
 constexpr VFS::Path::NormalizedView sOtherFile("sound/b.wav");
 
 // Counts opens, so a read served from memory can be told from one that
 // reached the file.
-class CountingFile final : public VFS::File
-{
+class CountingFile final : public VFS::File {
 public:
     explicit CountingFile(std::string content)
         : mContent(std::move(content)) {}

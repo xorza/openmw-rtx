@@ -9,15 +9,13 @@
 
 #include "terraingrid.hpp"
 
-namespace osg
-{
+namespace osg {
 class NodeVisitor;
 class Group;
 class Stats;
 } // namespace osg
 
-namespace Terrain
-{
+namespace Terrain {
 class RootNode;
 class ViewDataMap;
 class ViewData;
@@ -75,8 +73,7 @@ public:
 
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) override;
 
-    class ChunkManager
-    {
+    class ChunkManager {
     public:
         virtual ~ChunkManager() = default;
         ChunkManager() = default;

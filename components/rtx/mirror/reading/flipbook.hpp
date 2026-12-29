@@ -11,13 +11,11 @@
 
 #include "surfacedescription.hpp"
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct Shading;
 
 /// The flipbooks one material holds the frames of, and one node's controllers are read for: a flipbook past
@@ -26,8 +24,7 @@ inline constexpr std::size_t sFlipbooksMost = 4;
 
 /// The textures one controller turns a unit of a state set through, a frame at a time, and the unit: the
 /// controller's own list, which stands for as long as the controller does.
-struct Flipbook
-{
+struct Flipbook {
     const osg::ref_ptr<osg::Texture2D>* mFrames = nullptr;
     std::size_t mFrameCount = 0;
 
@@ -40,8 +37,7 @@ struct Flipbook
 };
 
 /// A flipbook and the map of a surface it turns.
-struct FlippedMap
-{
+struct FlippedMap {
     Flipbook mFlipbook;
     SurfaceMap mMap = SurfaceMap::Diffuse;
 
@@ -51,8 +47,7 @@ struct FlippedMap
 /// Finds the flipbooks a node's state-set controllers turn: a `NifOsg::FlipController`'s frames, the sheets of a
 /// `SceneUtil::GlowUpdater`, and those of the controllers a `SceneUtil::CompositeStateSetUpdater` holds, which is
 /// what `NifOsg` hangs on a node of two controllers and more. One per thread (`ClassAnswers`).
-class FlipbookFinder
-{
+class FlipbookFinder {
 public:
     /// The flipbooks of `node`'s update chain and then its cull chain into `into`, none past its room, and how
     /// many.

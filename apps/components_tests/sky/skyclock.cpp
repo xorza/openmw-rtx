@@ -5,10 +5,8 @@
 
 #include <components/sky/skyclock.hpp>
 
-namespace Sky
-{
-namespace
-{
+namespace Sky {
+namespace {
 /// At the shipped `timescale` the sky's clock is the simulation's own, bit for bit, which
 /// is what keeps every run made before it existed the same run; at any other it is the
 /// ratio, and a clock that stands or runs backwards holds the sky.

@@ -9,8 +9,7 @@
 #include "esmwriter.hpp"
 #include "variant.hpp"
 
-namespace ESM
-{
+namespace ESM {
 std::optional<DialogueCondition> DialogueCondition::load(ESMReader& esm, ESM::RefId context) {
     std::string rule = esm.getHString();
     ESM::Variant variant;

@@ -6,12 +6,10 @@
 
 class btCollisionObject;
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Projectile;
 
-class ClosestNotMeRayResultCallback : public btCollisionWorld::ClosestRayResultCallback
-{
+class ClosestNotMeRayResultCallback : public btCollisionWorld::ClosestRayResultCallback {
 public:
     explicit ClosestNotMeRayResultCallback(
         std::span<const btCollisionObject*> ignore,

@@ -51,10 +51,8 @@
 #include "cameracontroller.hpp"
 #include "mask.hpp"
 
-namespace
-{
-class DayNightSwitchVisitor : public osg::NodeVisitor
-{
+namespace {
+class DayNightSwitchVisitor : public osg::NodeVisitor {
 public:
     explicit DayNightSwitchVisitor(std::int32_t index)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -93,8 +91,7 @@ private:
 };
 } // namespace
 
-namespace CSVRender
-{
+namespace CSVRender {
 
 RenderWidget::RenderWidget(
     const std::shared_ptr<Resource::ResourceSystem>& resourceSystem,

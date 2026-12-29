@@ -48,11 +48,9 @@
 #include <components/rtxvulkan/present/swapchain.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A surface that offers no HDR10 while this stands.
-class SurfaceProbe
-{
+class SurfaceProbe {
 public:
     explicit SurfaceProbe(Surface& surface)
         : mSurface(surface) {
@@ -93,14 +91,11 @@ private:
 };
 } // namespace Rtx::Testing
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// SDL's video on the session's display, and a hidden window on it; why SDL started none,
 /// kept as it said it, before a later call says something else.
-struct HiddenWindow
-{
+struct HiddenWindow {
     HiddenWindow() {
         mStarted = SDL_InitSubSystem(SDL_INIT_VIDEO);
         if (mStarted) {
@@ -130,8 +125,7 @@ struct HiddenWindow
 /// A device of its own on `window`, on an instance with the window system's extensions, which the shared
 /// harness's headless instance has none of, and the window's surface for a presenter to take. Pinned: the
 /// surface and the device hold the instance.
-struct PresentingDevice
-{
+struct PresentingDevice {
     explicit PresentingDevice(SDL_Window* window)
         : mInstance(
               std::make_unique<Instance>(
@@ -170,8 +164,7 @@ struct PresentingDevice
 /// display it did start is a failure. The device is the test's own to make: a death test makes it inside its
 /// statement, as a death test's child runs the test again from its start, which Windows cannot fork past, so a
 /// device made ahead of the statement is made twice.
-class RtxPresenterDeathTest : public ::testing::Test
-{
+class RtxPresenterDeathTest : public ::testing::Test {
 protected:
     void SetUp() override {
         if (!mVideo.mStarted) {
@@ -187,8 +180,7 @@ protected:
 };
 
 /// A presenting device on the hidden window, made ahead of the test.
-class RtxPresenterTest : public RtxPresenterDeathTest
-{
+class RtxPresenterTest : public RtxPresenterDeathTest {
 protected:
     void SetUp() override {
         RtxPresenterDeathTest::SetUp();

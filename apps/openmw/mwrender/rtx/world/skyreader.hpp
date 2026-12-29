@@ -13,24 +13,20 @@
 #include <components/sky/sunglarefader.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct ThreadContent;
 class SceneDesc;
 } // namespace Rtx
 
-namespace MWRender
-{
+namespace MWRender {
 class Precipitation;
 struct SkyState;
 struct WorldState;
@@ -41,8 +37,7 @@ struct WorldState;
 /// holds is read off the content once and never off the graph, and `read` is a function of the frame's
 /// records and the one clock this keeps. The air's moment is this clock and the fog's drift beside it,
 /// so a run that holds one holds the other (`holdAir`).
-class SkyReader
-{
+class SkyReader {
 public:
     /// Reads the fallback map's few sky constants once: what a script paints Secunda and the
     /// sun glare fader's three numbers.

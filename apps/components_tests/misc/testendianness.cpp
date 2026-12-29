@@ -5,11 +5,8 @@
 
 #include <components/misc/endianness.hpp>
 
-namespace
-{
-struct EndiannessTest : public ::testing::Test
-{
-};
+namespace {
+struct EndiannessTest : public ::testing::Test {};
 } // namespace
 
 TEST_F(EndiannessTest, test_swap_endianness_inplace1) {

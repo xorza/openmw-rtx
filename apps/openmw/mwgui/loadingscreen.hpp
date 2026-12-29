@@ -15,22 +15,18 @@
 
 #include "windowbase.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 class Renderer;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 class BackgroundImage;
 
-class LoadingScreen : public WindowBase, public Loading::Listener
-{
+class LoadingScreen : public WindowBase, public Loading::Listener {
 public:
     LoadingScreen(Resource::ResourceSystem* resourceSystem, MWRender::Renderer& renderer);
     ~LoadingScreen() override;
@@ -59,16 +55,14 @@ public:
     void copyNextFrame();
 
 private:
-    enum class TextPart
-    {
+    enum class TextPart {
         Stage,
         Label,
         Counter,
         Item,
     };
 
-    struct TextBoxParts
-    {
+    struct TextBoxParts {
         MyGUI::TextBox* mTextBox;
         std::vector<TextPart> mParts;
     };

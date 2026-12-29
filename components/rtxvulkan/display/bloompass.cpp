@@ -19,10 +19,8 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// What is being read, what is being written, and — for a halving — the exposure the Karis
 /// average weighs by. The first is sampled rather than loaded, because both kernels are
 /// counted in bilinear fetches.
@@ -60,8 +58,7 @@ BloomPass::BloomPass(const Device& device)
     , mSpreadPipeline(device, { .mLayout = mSpreadLayout, .mModule = "bloomup.comp.spv", .mName = "bloom spread" })
     , mSampler(makeTargetSampler(device.getGraveyard(), "bloom")) {}
 
-namespace
-{
+namespace {
 /// Level `level` of the pyramid over a frame `width` by `height`, each half the one before
 /// it, or nothing past the narrowest. `TRANSFER_SRC` because the levels are the whole of
 /// what this pass produces and so the only thing a reader can check it by —

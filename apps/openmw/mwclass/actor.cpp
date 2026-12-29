@@ -13,8 +13,7 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/loadmgef.hpp>
 
-namespace MWClass
-{
+namespace MWClass {
 void Actor::adjustPosition(const MWWorld::Ptr& ptr, bool force) const {
     MWBase::Environment::get().getWorld()->adjustPosition(ptr, force);
 }

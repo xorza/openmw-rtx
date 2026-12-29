@@ -22,10 +22,8 @@
 #include <components/rtxvulkan/display/bloompass.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Big enough for every level `BLOOM_LEVELS` asks for: six halvings of 320 by 256 end at
 /// 5 by 4, which is the last one no narrower than `BLOOM_NARROWEST`.
 constexpr std::uint32_t sWidth = 320;
@@ -58,8 +56,7 @@ float redAt(std::span<const float> values, std::uint32_t width, std::uint32_t x,
 /// The pass, a frame the size it was built for, and the pool that drives both, bundled because the three have
 /// to agree about the extent: a pyramid built for one frame and run over another is what `BloomPass::record`
 /// asserts against.
-struct Bloomed
-{
+struct Bloomed {
     BloomPass mBloom;
     Image mFrame;
 
@@ -100,9 +97,7 @@ struct Bloomed
     }
 };
 
-struct RtxBloomPassTest : Testing::DeviceTest
-{
-};
+struct RtxBloomPassTest : Testing::DeviceTest {};
 
 /// A frame with nothing to spread comes out of the pyramid as it went in.
 ///
@@ -270,8 +265,7 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
     const auto halved = [&](std::int32_t px, std::int32_t py, std::int32_t channel, float exposure) {
         const std::int32_t cx = 2 * px + 1;
         const std::int32_t cy = 2 * py + 1;
-        struct Square
-        {
+        struct Square {
             std::array<std::array<std::int32_t, 2>, 4> mTaps;
             float mShare;
         };

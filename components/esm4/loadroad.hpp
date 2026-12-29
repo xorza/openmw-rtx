@@ -36,18 +36,15 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Road
-{
+struct Road {
 #pragma pack(push, 1)
 
     // FIXME: duplicated from PGRD
-    struct PGRP
-    {
+    struct PGRP {
         float x;
         float y;
         float z;
@@ -57,14 +54,12 @@ struct Road
     };
 
     // FIXME: duplicated from PGRD
-    struct PGRR
-    {
+    struct PGRR {
         std::int16_t startNode;
         std::int16_t endNode;
     };
 
-    struct RDRP
-    {
+    struct RDRP {
         float x;
         float y;
         float z;

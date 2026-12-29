@@ -10,18 +10,15 @@
 class QObject;
 class QPoint;
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class IdTable;
 }
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 class SceneToolListPanel;
 
-class SceneToolRun : public SceneTool
-{
+class SceneToolRun : public SceneTool {
     Q_OBJECT
 
     std::set<std::string> mProfiles;

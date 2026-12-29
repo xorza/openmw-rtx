@@ -10,10 +10,8 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/misc/worldposition.hpp>
 
-namespace MWPhysics
-{
-class PtrHolder
-{
+namespace MWPhysics {
+class PtrHolder {
 public:
     explicit PtrHolder(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position)
         : mPtr(ptr)

@@ -8,8 +8,7 @@
 
 class dtNavMeshQuery;
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct DetourSettings;
 
 std::optional<osg::Vec3f> raycast(

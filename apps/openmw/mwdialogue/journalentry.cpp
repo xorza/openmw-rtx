@@ -11,8 +11,7 @@
 #include <components/esm3/journalentry.hpp>
 #include <components/interpreter/defines.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 Entry::Entry(const ESM::RefId& topic, const ESM::RefId& infoId, const MWWorld::Ptr& actor)
     : mInfoId(infoId) {
     const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic);

@@ -10,8 +10,7 @@
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/platform/fifo.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 PerfControl::PerfControl(std::filesystem::path fifo, const std::chrono::milliseconds readerWait)
     : mFifo(std::move(fifo))
     , mReaderWait(readerWait) {}

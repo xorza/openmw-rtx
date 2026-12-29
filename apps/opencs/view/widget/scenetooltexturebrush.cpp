@@ -44,8 +44,7 @@
 #include "scenetool.hpp"
 #include "scenetoollistpanel.hpp"
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolbar;
 }
 

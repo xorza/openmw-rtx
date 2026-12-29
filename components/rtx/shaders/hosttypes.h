@@ -29,8 +29,7 @@
 #include <osg/Vec3ui>
 #include <osg/Vec4f>
 
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 using vec2 = osg::Vec2f;
 using vec3 = osg::Vec3f;
 using vec4 = osg::Vec4f;

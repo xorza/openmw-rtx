@@ -5,16 +5,13 @@
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
-namespace Interpreter
-{
-class OpPushInt : public Opcode1
-{
+namespace Interpreter {
+class OpPushInt : public Opcode1 {
 public:
     void execute(Runtime& runtime, std::uint32_t arg0) override { runtime.push(static_cast<Type_Integer>(arg0)); }
 };
 
-class OpIntToFloat : public Opcode0
-{
+class OpIntToFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -23,8 +20,7 @@ public:
     }
 };
 
-class OpFloatToInt : public Opcode0
-{
+class OpFloatToInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[0].mFloat;
@@ -33,8 +29,7 @@ public:
     }
 };
 
-class OpNegateInt : public Opcode0
-{
+class OpNegateInt : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -43,8 +38,7 @@ public:
     }
 };
 
-class OpNegateFloat : public Opcode0
-{
+class OpNegateFloat : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[0].mFloat;
@@ -53,8 +47,7 @@ public:
     }
 };
 
-class OpIntToFloat1 : public Opcode0
-{
+class OpIntToFloat1 : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[1].mInteger;
@@ -63,8 +56,7 @@ public:
     }
 };
 
-class OpFloatToInt1 : public Opcode0
-{
+class OpFloatToInt1 : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Float data = runtime[1].mFloat;

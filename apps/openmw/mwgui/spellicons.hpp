@@ -4,17 +4,14 @@
 
 #include <components/esm/refid.hpp>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Widget;
 class ImageBox;
 } // namespace MyGUI
 
-namespace MWGui
-{
+namespace MWGui {
 
-class SpellIcons
-{
+class SpellIcons {
 public:
     void updateWidgets(MyGUI::Widget* parent, bool adjustSize);
 

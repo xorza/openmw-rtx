@@ -12,8 +12,7 @@
 
 #include "mwshadowtechnique.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 using namespace osgShadow;
 
 ShadowManager* ShadowManager::sInstance = nullptr;

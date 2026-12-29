@@ -6,12 +6,10 @@
 #include <memory>
 #include <utility>
 
-namespace Resource
-{
+namespace Resource {
 /// An allocator that adds the bytes each request asks for to a count its maker owns.
 template <class Value>
-class RequestCountingAllocator
-{
+class RequestCountingAllocator {
 public:
     using value_type = Value;
 
@@ -51,14 +49,12 @@ template <class Tree>
 struct RequestCounted;
 
 template <template <class...> class Set, class Key, class Compare>
-struct RequestCounted<Set<Key, Compare, std::allocator<Key>>>
-{
+struct RequestCounted<Set<Key, Compare, std::allocator<Key>>> {
     using Type = Set<Key, Compare, RequestCountingAllocator<Key>>;
 };
 
 template <template <class...> class Map, class Key, class Mapped, class Compare>
-struct RequestCounted<Map<Key, Mapped, Compare, std::allocator<std::pair<const Key, Mapped>>>>
-{
+struct RequestCounted<Map<Key, Mapped, Compare, std::allocator<std::pair<const Key, Mapped>>>> {
     using Type = Map<Key, Mapped, Compare, RequestCountingAllocator<std::pair<const Key, Mapped>>>;
 };
 

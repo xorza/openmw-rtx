@@ -9,8 +9,7 @@
 #include <components/resource/fgfilemanager.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 using namespace Resource;
 
 std::string makeCtl() {
@@ -32,8 +31,7 @@ std::string makeCtl() {
     return w.mData;
 }
 
-struct ResourceFgFileManagerTest : public ::testing::Test
-{
+struct ResourceFgFileManagerTest : public ::testing::Test {
     TestingOpenMW::VFSTestFile mCtl{ makeCtl() };
     TestingOpenMW::VFSTestFile mBroken{ "FRCTL002" };
     std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS(

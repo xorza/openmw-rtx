@@ -10,41 +10,34 @@
 
 #include "positioncellgrid.hpp"
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 class BulletShapeManager;
 } // namespace Resource
 
-namespace Terrain
-{
+namespace Terrain {
 class World;
 class View;
 } // namespace Terrain
 
-namespace MWRender
-{
+namespace MWRender {
 class LandManager;
 class Renderer;
 } // namespace MWRender
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class TerrainPreloadItem;
 
-class CellPreloader
-{
+class CellPreloader {
 public:
     /// @param renderer told each model a cell's preload loaded, on the preload worker
     ///        (`MWRender::Renderer::notePreloaded`).
@@ -120,8 +113,7 @@ private:
 
     double mLastResourceCacheUpdate = 0.0;
 
-    struct PreloadEntry
-    {
+    struct PreloadEntry {
         PreloadEntry(double timestamp, std::shared_ptr<SceneUtil::WorkItem> workItem)
             : mTimeStamp(timestamp)
             , mWorkItem(std::move(workItem)) {}

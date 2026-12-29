@@ -23,22 +23,19 @@ class QObject;
 class QPoint;
 class QWidget;
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class SceneToolMode;
 class SceneToolbar;
 } // namespace CSVWidget
 
-namespace CSVRender
-{
+namespace CSVRender {
 class TagBase;
 class InstanceSelectionMode;
 class Object;
 class WorldspaceWidget;
 struct WorldspaceHitResult;
 
-class InstanceMode : public EditMode
-{
+class InstanceMode : public EditMode {
     Q_OBJECT
 
     CSVWidget::SceneToolMode* mSubMode = nullptr;
@@ -137,8 +134,7 @@ private slots:
 };
 
 /// \brief Helper class to handle object mask data in safe way
-class DropObjectHeightHandler
-{
+class DropObjectHeightHandler {
 public:
     explicit DropObjectHeightHandler(WorldspaceWidget* worldspacewidget);
     ~DropObjectHeightHandler();

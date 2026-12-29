@@ -15,13 +15,11 @@
 #include "textureencoding.hpp"
 #include "textureformat.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class ImageManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Why a file has nothing to upload: no image reads from it. What `openImage` answers, and what
 /// a table slot whose adder found no image is refused with.
 inline constexpr std::string_view sNoImage = "no image reads from the file";

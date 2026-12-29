@@ -8,15 +8,12 @@
 
 #include "universalid.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace CSMWorld
-{
-class Resources
-{
+namespace CSMWorld {
+class Resources {
     std::map<std::string, std::int32_t> mIndex;
     std::vector<std::string> mFiles;
     std::string mBaseDirectory;

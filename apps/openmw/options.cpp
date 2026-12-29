@@ -6,14 +6,12 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/misc/rng.hpp>
 
-namespace
-{
+namespace {
 namespace bpo = boost::program_options;
 using StringsVector = std::vector<std::string>;
 } // namespace
 
-namespace OpenMW
-{
+namespace OpenMW {
 bpo::options_description makeOptionsDescription() {
     bpo::options_description desc("Syntax: openmw <options>\nAllowed options");
     Files::ConfigurationManager::addCommonOptions(desc);

@@ -18,12 +18,9 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/trace/stresspass.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxStressPassTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxStressPassTest : Testing::DeviceTest {
     /// One frame of `hold`: recorded, waited out and read, as the zone measured it, in
     /// milliseconds. The loop's own reading lands in `counts`.
     double frameOf(StressPass& hold, GpuTimer& timer, Buffer& counts, const std::uint64_t frame) {

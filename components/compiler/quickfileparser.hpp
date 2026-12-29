@@ -5,13 +5,11 @@
 #include "declarationparser.hpp"
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 
 /// \brief File parser variant that ignores everything but variable declarations
-class QuickFileParser : public Parser
-{
+class QuickFileParser : public Parser {
     DeclarationParser mDeclarationParser;
 
 public:

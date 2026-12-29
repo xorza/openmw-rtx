@@ -3,8 +3,7 @@
 #include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// Runs `run` against a real game, presented as its window asks, and gives back what it came to.
 /// A real game and not a world of this tool's own, which would never pay for the whole-graph walk, the
 /// sweep or a cell arriving. The engine is built as `apps/openmw/main.cpp` builds one, after the window

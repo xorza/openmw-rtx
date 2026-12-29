@@ -24,16 +24,13 @@
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using Lanes = std::array<std::uint32_t, Shaders::DIGEST_LANES>;
 
 /// One texel as the shader sees it after the load: four words of bits, with the channels
 /// the format lacks filled the way an image load fills them — nought, and one for alpha.
-struct Texel
-{
+struct Texel {
     std::uint32_t mR = 0;
     std::uint32_t mG = 0;
     std::uint32_t mB = 0;
@@ -81,15 +78,13 @@ float valueAt(const std::uint32_t x, const std::uint32_t y, const std::uint32_t 
 
 /// What one record digested: every channel's lanes, the denoiser's words as
 /// `DigestPass::unpack` reads them, and how many lanes past the channels' hold anything.
-struct Digested
-{
+struct Digested {
     std::vector<Lanes> mChannels;
     FrameDigest mFrame;
     std::size_t mDenoiserLanesHeld = 0;
 };
 
-struct RtxDigestPassTest : Testing::DeviceTest
-{
+struct RtxDigestPassTest : Testing::DeviceTest {
     /// Digests `images` and the bound of `denoiser` in one record, from where `from` left
     /// them, over the first image's extent. The pass takes the frame's count of channels, so
     /// the last one given stands in for the rest; they are in the frame's order, and the

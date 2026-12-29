@@ -9,10 +9,8 @@
 #include <components/esm/position.hpp>
 #include <components/esm3/cellref.hpp>
 
-namespace MWWorld
-{
-namespace
-{
+namespace MWWorld {
+namespace {
 using DetourNavigator::ObjectPlacement;
 
 ESM::CellRef makeRef(const ESM::RefNum refNum) {

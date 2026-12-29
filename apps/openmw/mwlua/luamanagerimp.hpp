@@ -23,20 +23,17 @@
 #include "object.hpp"
 #include "objectlists.hpp"
 
-namespace Misc
-{
+namespace Misc {
 class FrameStats;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 // \brief LuaManager is the central interface through which the engine invokes lua scripts.
 //
 // This class implements the interface defined in MWBase::LuaManager.
 // In addition to the interface, this class exposes lower level interaction between the engine
 // and the lua world.
-class LuaManager : public MWBase::LuaManager
-{
+class LuaManager : public MWBase::LuaManager {
 public:
     LuaManager(const VFS::Manager* vfs, const std::filesystem::path& libsDir);
     LuaManager(const LuaManager&) = delete;
@@ -305,8 +302,7 @@ private:
     std::unique_ptr<LuaUtil::UserdataSerializer> mGlobalLoader;
     std::unique_ptr<LuaUtil::UserdataSerializer> mLocalLoader;
 
-    struct CallbackWithData
-    {
+    struct CallbackWithData {
         LuaUtil::Callback mCallback;
         sol::main_object mArg;
     };
@@ -314,8 +310,7 @@ private:
     std::vector<CallbackWithData> mQueuedCallbacks;
 
     // Queued actions that should be done in main thread. Processed by applyQueuedChanges().
-    class DelayedAction
-    {
+    class DelayedAction {
     public:
         DelayedAction(LuaUtil::LuaState* state, std::function<void()> fn, std::string_view name);
         void apply() const;

@@ -19,11 +19,9 @@
 #include "textureasks.hpp"
 #include "texturetable.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A mask placed since the last `clearArrivals`: its run, and where its weights start in `ArrivedRuns::mWeights`.
-struct ArrivedMask
-{
+struct ArrivedMask {
     Run mRun;
     std::uint32_t mStart = 0;
 };
@@ -31,8 +29,7 @@ struct ArrivedMask
 /// The runs a material table has placed since the last `clearArrivals`, and the masks' weights: the host's one
 /// copy of them, kept for one hand-over (`docs/architecture.md`, "The geometry has one host copy, for one
 /// hand-over"). Lists and not a `SlotSet`, because a run is an offset and a count rather than a slot.
-struct ArrivedRuns
-{
+struct ArrivedRuns {
     /// What the weights keep of their capacity past `clear`, so a crossing's masks allocate nothing: a world's
     /// first hand-over, its every land cell's, is cut back to this.
     static constexpr std::size_t sKeptBytes = std::size_t{ 1 } << 20;
@@ -54,8 +51,7 @@ struct ArrivedRuns
 
 /// A texture a material holds past the maps it reads now: a frame of a flipbook that turns one of them
 /// (`MaterialTable::setFrames`).
-struct MaterialFrame
-{
+struct MaterialFrame {
     TextureIndex mTexture = sNoRow;
 
     /// The unit whose transform the frame is read through once its turn comes, or nothing for a map read by
@@ -70,8 +66,7 @@ struct MaterialFrame
 /// which they were is handed to the next chunk. The textures are the scene's, handed in per
 /// call rather than held: a table that held a reference to the texture table would be left
 /// pointing at the scene a defaulted move came from.
-class MaterialTable : public HeldRows<Material, MaterialIndex>
-{
+class MaterialTable : public HeldRows<Material, MaterialIndex> {
 public:
     /// Room for `room`'s materials, in the rows and the set of those written, and for its layers
     /// and masks, so no arrival up to it moves a row or a run.
@@ -218,8 +213,7 @@ private:
 
     /// One read of a texture: its slot, the half log of what its texels and its transform lay on a unit of the
     /// mesh's coordinates, and the coarsest level the read takes (`forEachRead`).
-    struct TextureRead
-    {
+    struct TextureRead {
         TextureIndex mSlot = sNoRow;
         float mOffset = 0.0f;
         std::size_t mCeiling = 0;

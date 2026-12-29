@@ -10,17 +10,14 @@
 #include "exprparser.hpp"
 #include "parser.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 class Locals;
 class Literals;
 
 /// \brief Line parser, to be used in console scripts and as part of ScriptParser
 
-class LineParser : public Parser
-{
-    enum State
-    {
+class LineParser : public Parser {
+    enum State {
         BeginState,
         SetState,
         SetLocalVarState,
@@ -88,8 +85,7 @@ public:
     ///< Reset parser to clean state.
 };
 
-class GetArgumentsFromMessageFormat : public ::Misc::MessageFormatParser
-{
+class GetArgumentsFromMessageFormat : public ::Misc::MessageFormatParser {
 private:
     std::string mArguments;
 

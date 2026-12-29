@@ -4,8 +4,7 @@
 
 #include "serializerefid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 std::string ESM3ExteriorCellRefId::toString() const {
     constexpr std::size_t separator = 1;
     std::string result;

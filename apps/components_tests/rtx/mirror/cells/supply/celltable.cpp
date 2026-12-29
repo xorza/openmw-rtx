@@ -19,10 +19,8 @@
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 #include <components/rtx/mirror/cells/supply/celltable.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr float sCell = 8192.0f;
 
 /// The eye at the middle of `cell`, its band one cell wide and its groundcover's under half a cell: the eye's
@@ -48,8 +46,7 @@ CellTarget targetAt(const osg::Vec2i& cell) {
 const std::array<osg::Vec2i, 9> sNearestFirst{ osg::Vec2i(0, 0), osg::Vec2i(-1, 0), osg::Vec2i(0, -1), osg::Vec2i(0, 1),
     osg::Vec2i(1, 0), osg::Vec2i(-1, -1), osg::Vec2i(-1, 1), osg::Vec2i(1, -1), osg::Vec2i(1, 1) };
 
-struct RtxCellTableTest : ::testing::Test
-{
+struct RtxCellTableTest : ::testing::Test {
     CellTable mTable;
     CellReturns mBack;
     CellsDropped mDropped;
@@ -262,8 +259,7 @@ TEST_F(RtxCellTableTest, aTargetKeepsTheTwoPredictedCentresNearestItsEye) {
 /// When a reader's thread runs beside a settled walk, which is the system's to say: every read it may take
 /// as soon as it may, none but the one the frame waits for, or a read picked on one frame and filed on the
 /// next, in hand across whatever the frame did between.
-enum class ReaderRuns
-{
+enum class ReaderRuns {
     Ahead,
     WhenWaitedFor,
     HeldInHand,

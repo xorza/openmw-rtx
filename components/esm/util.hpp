@@ -11,8 +11,7 @@
 #include "exteriorcelllocation.hpp"
 #include "refid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 inline bool isEsm4Ext(ESM::RefId worldspaceId) {
     return worldspaceId != ESM::Cell::sDefaultWorldspaceId;
 }

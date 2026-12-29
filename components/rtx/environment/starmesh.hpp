@@ -8,18 +8,15 @@
 #include <components/rtx/world/nightsky.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Node;
 }
 
-namespace Resource
-{
+namespace Resource {
 class SceneManager;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 struct ThreadContent;
 class SceneDesc;
 

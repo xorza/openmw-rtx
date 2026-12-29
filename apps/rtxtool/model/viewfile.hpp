@@ -11,12 +11,10 @@
 #include "benchrun.hpp"
 #include "blockfile.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// A list of places to profile, by view id and not by coordinates, so the frame a screenshot
 /// shows and the frame a number was measured on are the same frame.
-struct BenchSuite
-{
+struct BenchSuite {
     std::string mName;
     std::string mNote{};
 
@@ -46,8 +44,7 @@ const BenchSuite* findSuite(const std::vector<BenchSuite>& suites, std::string_v
 
 /// **One entry of a view file: a place, and the route it flies where it states one.** What a run does there, for
 /// how long and what it writes, is a stop's (`stopFor`), so a view carries none of it.
-struct View
-{
+struct View {
     Place mPlace{};
 
     /// Where the view flies to and how fast, where it names a `to` and a `speed`.

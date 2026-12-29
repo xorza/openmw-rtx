@@ -9,16 +9,14 @@
 
 #include <components/rtx/common/index.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What a table holds, read by its rows** (`RowIndex`): a span a row of the table indexes and no other's, as a
 /// table's own rows are what its readers walk. `items` is the span as it lies, for a copy of the whole.
 ///
 /// @tparam T what stands at each row, `const` for a reader.
 /// @tparam I the table's row.
 template <class T, class I>
-class RowSpan
-{
+class RowSpan {
 public:
     constexpr RowSpan() = default;
 

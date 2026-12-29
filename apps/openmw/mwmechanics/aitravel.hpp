@@ -2,21 +2,17 @@
 
 #include "typedaipackage.hpp"
 
-namespace ESM
-{
-namespace AiSequence
-{
+namespace ESM {
+namespace AiSequence {
 struct AiTravel;
 }
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 struct AiInternalTravel;
 
 /// \brief Causes the AI to travel to the specified point
-class AiTravel : public TypedAiPackage<AiTravel>
-{
+class AiTravel : public TypedAiPackage<AiTravel> {
 public:
     AiTravel(float x, float y, float z, bool repeat, AiTravel* derived);
 
@@ -59,8 +55,7 @@ private:
     float mDestinationTimer;
 };
 
-struct AiInternalTravel final : public AiTravel
-{
+struct AiInternalTravel final : public AiTravel {
     AiInternalTravel(float x, float y, float z);
 
     explicit AiInternalTravel(const ESM::AiSequence::AiTravel* travel);

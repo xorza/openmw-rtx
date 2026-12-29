@@ -17,8 +17,7 @@
 
 #include "mask.hpp"
 
-namespace
-{
+namespace {
 constexpr std::int32_t CellSize = ESM::Land::REAL_SIZE;
 
 /*

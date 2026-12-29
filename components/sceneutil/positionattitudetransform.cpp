@@ -1,7 +1,6 @@
 #include "positionattitudetransform.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 PositionAttitudeTransform::PositionAttitudeTransform()
     : _scale(1.0, 1.0, 1.0) {}

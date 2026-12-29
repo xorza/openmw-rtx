@@ -43,8 +43,7 @@
 
 #include <components/debug/debuglog.hpp>
 
-namespace
-{
+namespace {
 decltype(auto) at(auto& values, std::uint32_t index, std::string_view name, ESM4::Reader& reader) {
     if (index >= values.size()) {
         reader.fail(std::format("{} index is out of range: {} >= {}", name, index, values.size()));

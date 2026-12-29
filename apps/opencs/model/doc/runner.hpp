@@ -13,12 +13,10 @@
 
 class QTemporaryFile;
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class OperationHolder;
 
-class Runner : public QObject
-{
+class Runner : public QObject {
     Q_OBJECT
 
     QProcess mProcess;
@@ -65,8 +63,7 @@ private slots:
 };
 
 /// \brief Watch for end of save operation and restart or stop runner
-class SaveWatcher : public QObject
-{
+class SaveWatcher : public QObject {
     Q_OBJECT
 
     Runner* mRunner;

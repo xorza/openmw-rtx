@@ -43,11 +43,9 @@ either expressed or implied, of the FreeBSD Project.
 // OpenGL constants not provided by OSG:
 #include <SDL3/SDL_opengl_glext.h>
 
-namespace Debug
-{
+namespace Debug {
 
-namespace
-{
+namespace {
 void GL_APIENTRY debugCallback(
     GLenum source,
     GLenum type,
@@ -118,8 +116,7 @@ void GL_APIENTRY debugCallback(
     Log(logSeverity) << "OpenGL " << typeStr << " [" << srcStr << "]: " << message;
 }
 
-class PushDebugGroup
-{
+class PushDebugGroup {
 public:
     static std::unique_ptr<PushDebugGroup> sInstance;
 

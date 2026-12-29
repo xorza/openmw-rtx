@@ -10,13 +10,11 @@
 // sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The taps along one axis: the first of three in a row, and their weights, which sum to one.
-struct AxisTaps
-{
+struct AxisTaps {
     uint mFirst;
     vec3 mWeights;
 };

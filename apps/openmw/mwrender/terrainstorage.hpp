@@ -6,14 +6,12 @@
 #include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcesystem.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 
 class LandManager;
 
 /// @brief Connects the ESM Store used in OpenMW with the ESMTerrain storage.
-class TerrainStorage : public ESMTerrain::Storage
-{
+class TerrainStorage : public ESMTerrain::Storage {
 public:
     explicit TerrainStorage(
         Resource::ResourceSystem* resourceSystem,

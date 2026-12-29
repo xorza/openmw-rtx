@@ -1,18 +1,15 @@
 #pragma once
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 
 // format 0, saved games only
 
-struct ControlsState
-{
+struct ControlsState {
     ControlsState();
 
-    enum Flags
-    {
+    enum Flags {
         ViewSwitchDisabled = 0x1,
         ControlsDisabled = 0x4,
         JumpingDisabled = 0x1000,

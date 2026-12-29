@@ -6,21 +6,17 @@
 
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct JournalEntry;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class Ptr;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 /// \brief Basic quest/dialogue/topic entry
-struct Entry
-{
+struct Entry {
     ESM::RefId mInfoId;
     std::string mText;
     std::string mActorName; // optional
@@ -42,8 +38,7 @@ struct Entry
 /// \brief A dialogue entry
 ///
 /// Same as entry, but store TopicID
-struct JournalEntry : public Entry
-{
+struct JournalEntry : public Entry {
     ESM::RefId mTopic;
 
     JournalEntry() = default;
@@ -63,8 +58,7 @@ struct JournalEntry : public Entry
 };
 
 /// \brief A quest entry with a timestamp.
-struct StampedJournalEntry : public JournalEntry
-{
+struct StampedJournalEntry : public JournalEntry {
     std::int32_t mDay;
     std::int32_t mMonth;
     std::int32_t mDayOfMonth;

@@ -5,15 +5,12 @@
 #include "resources.hpp"
 #include "universalid.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace CSMWorld
-{
-class ResourcesManager
-{
+namespace CSMWorld {
+class ResourcesManager {
     std::map<UniversalId::Type, Resources> mResources;
     const VFS::Manager* mVFS = nullptr;
 

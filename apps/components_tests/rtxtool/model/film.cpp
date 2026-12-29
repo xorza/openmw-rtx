@@ -28,10 +28,8 @@
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 std::vector<FilmKey> read(const std::string& text) {
     std::istringstream in(text);
     return readKeys(in, "tour.keys");

@@ -9,8 +9,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 std::string_view resultName(VkResult result) {
     switch (result) {
         case VK_SUCCESS:

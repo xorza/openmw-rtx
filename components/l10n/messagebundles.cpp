@@ -14,10 +14,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/messageformatparser.hpp>
 
-namespace L10n
-{
-namespace
-{
+namespace L10n {
+namespace {
 std::string getErrorText(const UParseError& parseError) {
     icu::UnicodeString preContext(parseError.preContext), postContext(parseError.postContext);
     std::string parseErrorString;
@@ -93,8 +91,7 @@ void loadGmstYaml(const YAML::Node& data, StringMap<GmstMessageFormat>& gmsts) {
     }
 }
 
-class GmstFormatParser : public Misc::MessageFormatParser
-{
+class GmstFormatParser : public Misc::MessageFormatParser {
     std::array<char, 20> mBuffer{};
     std::string& mOut;
     std::span<const std::string> mVariableNames;

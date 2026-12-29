@@ -4,8 +4,7 @@
 #include <stdexcept>
 #include <typeinfo>
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 MWClass::CreatureCustomData& CustomData::asCreatureCustomData() {
     std::stringstream error;

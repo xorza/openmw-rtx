@@ -9,23 +9,19 @@
 #include <components/esm3/loadltex.hpp>
 #include <components/esmterrain/storage.hpp>
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 }
 
-namespace osg
-{
+namespace osg {
 class Vec4ub;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 /**
  * @brief A bridge between the terrain component and OpenCS's terrain data storage.
  */
-class TerrainStorage : public ESMTerrain::Storage
-{
+class TerrainStorage : public ESMTerrain::Storage {
 public:
     explicit TerrainStorage(const CSMWorld::Data& data);
     void setAlteredHeight(std::int32_t inCellX, std::int32_t inCellY, float heightMap);

@@ -10,10 +10,8 @@
 #include "barriers.hpp"
 #include "buffer.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The create info of an image of a description, and the list of formats it may point to: pinned,
 /// since the one points into the other. **A second format is a second view of the same bits**, which
 /// the image has to be created able to give: the list lets the driver keep the image's own layout
@@ -21,8 +19,7 @@ namespace
 /// has no storage feature, so an image of it asking for storage is refused outright; the
 /// extended-usage flag has the usage checked against every format of the list instead, and the view
 /// in the image's own format then has to say it carries no storage.
-class ImageCreate
-{
+class ImageCreate {
 public:
     explicit ImageCreate(const ImageDescription& description)
         : mFormats{ description.mFormat, description.mStorageFormat }

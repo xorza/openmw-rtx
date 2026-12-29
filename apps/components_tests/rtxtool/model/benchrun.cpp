@@ -26,10 +26,8 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **A pair of integers is an exterior, spelt again as the world reads it, and anything else
 /// an interior's name**: `Balmora` is read indoors, as the film plans it, and not found out
 /// of doors as `coc` would. A cell the game stands in is spelt as `--cell` takes it.

@@ -6,13 +6,11 @@
 
 #include <osg/Group>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// @brief Defines a Bone hierarchy, used for updating of skeleton-space bone matrices.
 /// @note To prevent unnecessary updates, only bones that are used for skinning will be added to this hierarchy.
-class Bone
-{
+class Bone {
 public:
     Bone();
 
@@ -29,8 +27,7 @@ public:
 /// @brief Handles the bone matrices for any number of child RigGeometries.
 /// @par Bones should be created as osg::MatrixTransform children of the skeleton.
 /// To be a referenced by a RigGeometry, a bone needs to have a unique name.
-class Skeleton : public osg::Group
-{
+class Skeleton : public osg::Group {
 public:
     Skeleton();
     Skeleton(const Skeleton& copy, const osg::CopyOp& copyop);
@@ -43,8 +40,7 @@ public:
     /// Request an update of bone matrices. May be a no-op if already updated in this frame.
     void updateBoneMatrices(std::uint32_t traversalNumber);
 
-    enum ActiveType
-    {
+    enum ActiveType {
         Inactive = 0,
         SemiActive, /// Like Active, but don't bother with Update (including new bounding box) if we're off-screen
         Active

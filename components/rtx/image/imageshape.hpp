@@ -7,13 +7,11 @@
 #include "textureencoding.hpp"
 #include "textureformat.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// **What a texture's image is, as a device makes and prices it**: what makes it, its format, its sides, its
 /// levels, and what stands beside it. The one statement of a chain's shape the core plans by and a backend makes,
 /// so the two cannot disagree.
-struct ImageShape
-{
+struct ImageShape {
     /// What makes it: a file's levels uploaded, or a bake the device writes.
     TextureSource mSource = TextureSource::File;
     TextureFormat mFormat = TextureFormat::Unnamed;

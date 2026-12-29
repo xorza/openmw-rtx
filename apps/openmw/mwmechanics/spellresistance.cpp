@@ -10,8 +10,7 @@
 #include "creaturestats.hpp"
 #include "spellutil.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 
 float getEffectMultiplier(
     ESM::RefId effectId,

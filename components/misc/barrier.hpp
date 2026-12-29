@@ -4,11 +4,9 @@
 #include <cstdint>
 #include <mutex>
 
-namespace Misc
-{
+namespace Misc {
 /// @brief Synchronize several threads
-class Barrier
-{
+class Barrier {
 public:
     /// @param count number of threads to wait on
     explicit Barrier(std::uint32_t count)

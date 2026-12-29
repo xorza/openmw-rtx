@@ -2,8 +2,7 @@
 
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 BlockedBuffer::BlockedBuffer(
     const DeviceMakers makers,
     const std::uint32_t blockSize,

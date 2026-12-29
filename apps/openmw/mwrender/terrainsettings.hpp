@@ -2,13 +2,11 @@
 
 #include <memory>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class TerrainStorage;
 
 /// The game's terrain storage, as `[Shaders]` names its maps: the one place the five settings are read for it,

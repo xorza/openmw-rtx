@@ -5,8 +5,7 @@
 #include <osg/GL>
 #include <osg/Texture>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 PaintedTexture::PaintedTexture(osg::Image* image) {
     assert(
         image != nullptr && image->getPixelFormat() == GL_RGBA && image->getDataType() == GL_UNSIGNED_BYTE

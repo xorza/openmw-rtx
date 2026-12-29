@@ -15,8 +15,7 @@
 #include "shading.hpp"
 #include "surfacedescription.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 MaterialReading readShading(std::span<const Shading> shading, ThreadContent& thread) {
     if (shading.empty()) {
         return MaterialReading{};

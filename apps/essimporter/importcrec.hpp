@@ -6,17 +6,14 @@
 
 #include "importinventory.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 /// Creature changes
-struct CREC
-{
+struct CREC {
     std::int32_t mIndex{};
 
     Inventory mInventory;

@@ -4,11 +4,9 @@
 
 #include <components/compiler/extensions.hpp>
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 
-namespace ScriptTest
-{
+namespace ScriptTest {
 
 /// Attempt to compile all dialogue scripts, use for verification purposes
 /// @return A pair containing <total number of scripts, number of successfully compiled scripts>

@@ -10,10 +10,8 @@
 #include <tuple>
 #include <vector>
 
-namespace
-{
-struct TypeData
-{
+namespace {
+struct TypeData {
     CSMWorld::UniversalId::Class mClass;
     CSMWorld::UniversalId::Type mType;
     std::string_view mName;
@@ -149,8 +147,7 @@ constexpr TypeData sIndexArg[] = {
     { CSMWorld::UniversalId::Class_Transient, CSMWorld::UniversalId::Type_Search, "Global Search", ":menu-search" },
 };
 
-struct WriteToStream
-{
+struct WriteToStream {
     std::ostream& mStream;
 
     void operator()(std::monostate /*value*/) const {}
@@ -163,8 +160,7 @@ struct WriteToStream
     void operator()(const ESM::RefId& value) const { mStream << ": " << value.toString(); }
 };
 
-struct GetTypeData
-{
+struct GetTypeData {
     std::span<const TypeData> operator()(std::monostate /*value*/) const { return sNoArg; }
 
     std::span<const TypeData> operator()(std::int32_t /*value*/) const { return sIndexArg; }

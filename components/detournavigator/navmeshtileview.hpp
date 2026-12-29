@@ -9,10 +9,8 @@ struct dtBVNode;
 struct dtOffMeshConnection;
 struct dtMeshTile;
 
-namespace DetourNavigator
-{
-struct NavMeshTileConstView
-{
+namespace DetourNavigator {
+struct NavMeshTileConstView {
     const dtMeshHeader* mHeader;
     const dtPoly* mPolys;
     const float* mVerts;

@@ -4,15 +4,13 @@
 
 #include <osg/Geometry>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// @brief Vertex morphing implementation.
 /// @note The internal Geometry used for rendering is double buffered, this allows updates to be done in a thread
 /// safe way while not compromising rendering performance. This is crucial when using osg's default threading model
 /// of DrawThreadPerContext.
-class MorphGeometry : public osg::Drawable
-{
+class MorphGeometry : public osg::Drawable {
 public:
     MorphGeometry();
     MorphGeometry(const MorphGeometry& copy, const osg::CopyOp& copyop);
@@ -28,8 +26,7 @@ public:
     // static parts of the model.
     void compileGLObjects(osg::RenderInfo& renderInfo) const override {}
 
-    class MorphTarget
-    {
+    class MorphTarget {
     protected:
         osg::ref_ptr<osg::Vec3Array> mOffsets;
         float mWeight;

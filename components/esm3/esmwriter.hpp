@@ -12,18 +12,14 @@
 
 #include "loadtes3.hpp"
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class Utf8Encoder;
 }
 
-namespace ESM
-{
+namespace ESM {
 
-class ESMWriter
-{
-    struct RecordData
-    {
+class ESMWriter {
+    struct RecordData {
         NAME mName;
         std::size_t mSizeOffset;
         std::size_t mDataOffset;

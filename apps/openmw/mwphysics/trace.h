@@ -6,12 +6,10 @@
 class btCollisionObject;
 class btCollisionWorld;
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Actor;
 
-struct ActorTracer
-{
+struct ActorTracer {
     osg::Vec3d mEndPos;
     osg::Vec3f mPlaneNormal;
     osg::Vec3d mHitPoint;

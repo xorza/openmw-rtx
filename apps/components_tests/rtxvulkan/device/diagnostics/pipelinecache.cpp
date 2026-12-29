@@ -29,12 +29,9 @@
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 #include <components/testing/util.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxPipelineCacheTest : Testing::DeviceTest
-{
+namespace Rtx {
+namespace {
+struct RtxPipelineCacheTest : Testing::DeviceTest {
     /// The blob the driver would save, which every leg below is built from.
     ///
     /// **From a cache with nothing compiled into it, rather than the suite's device's.** Every leg reads the

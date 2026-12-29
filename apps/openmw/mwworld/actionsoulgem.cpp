@@ -8,8 +8,7 @@
 
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 ActionSoulgem::ActionSoulgem(const Ptr& object)
     : Action(false, object) {}

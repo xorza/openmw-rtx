@@ -2,8 +2,7 @@
 
 #include <cstddef>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// How many times the calling thread has been to the heap for a C++ object.
 ///
 /// Counted by replacing the global `operator new` in the one translation unit that defines this, so

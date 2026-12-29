@@ -36,10 +36,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One image of four texels, in the plain spelling the sky's own decks are stored in.
 osg::ref_ptr<osg::Image> makeSheetImage(const std::array<std::uint8_t, 16>& bytes) {
     return Testing::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);

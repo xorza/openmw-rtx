@@ -14,8 +14,7 @@
 #include "filemap.hpp"
 #include "pathutil.hpp"
 
-namespace VFS
-{
+namespace VFS {
 class Archive;
 class RecursiveDirectoryRange;
 
@@ -24,8 +23,7 @@ class RecursiveDirectoryRange;
 /// can be registered, and will be merged into a single file tree. If the same filename is
 /// contained in multiple archives, the last added archive will have priority.
 /// @par Most of the methods in this class are considered thread-safe, see each method documentation for details.
-class Manager
-{
+class Manager {
 public:
     Manager();
 

@@ -5,11 +5,9 @@
 #include <MyGUI_IUnlinkWidget.h>
 #include <MyGUI_KeyCode.h>
 
-namespace MWGui
-{
+namespace MWGui {
 
-class KeyboardNavigation : public MyGUI::IUnlinkWidget
-{
+class KeyboardNavigation : public MyGUI::IUnlinkWidget {
 public:
     KeyboardNavigation();
     ~KeyboardNavigation() override;

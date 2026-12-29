@@ -33,15 +33,13 @@
 #define FSR_OUTPUT_FORMAT STORAGE_RGBA16F
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The SDK's main constant block, `cbFSR3UPSCALER_t`, field for field and in its order: the
 /// order is what the SDK's host writes and its shaders read, and it packs to the same bytes under
 /// the scalar layout the port declares it with as under the SDK's std140.
-struct FsrConstants
-{
+struct FsrConstants {
     ivec2 mRenderSize;
     ivec2 mPreviousRenderSize;
     ivec2 mUpscaleSize;
@@ -75,8 +73,7 @@ struct FsrConstants
 };
 
 /// The SDK's `cbSPD_t`, for the luma pyramid.
-struct FsrPyramidConstants
-{
+struct FsrPyramidConstants {
     uint mMips;
     uint mWorkGroups;
     uvec2 mWorkGroupOffset;

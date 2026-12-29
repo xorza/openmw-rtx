@@ -11,8 +11,7 @@
 #include <components/settings/settings.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace osg
-{
+namespace osg {
 class Group;
 class PositionAttitudeTransform;
 class Drawable;
@@ -21,29 +20,24 @@ class Node;
 class Callback;
 } // namespace osg
 
-namespace osgUtil
-{
+namespace osgUtil {
 class IncrementalCompileOperation;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Ptr;
 } // namespace MWWorld
 
-namespace Fallback
-{
+namespace Fallback {
 class Map;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 
 class Reflection;
 class RippleSimulation;
@@ -51,8 +45,7 @@ class RainSettingsUpdater;
 class Ripples;
 
 /// Water rendering
-class Water
-{
+class Water {
     osg::ref_ptr<RainSettingsUpdater> mRainSettingsUpdater;
 
     osg::ref_ptr<osg::Group> mParent;

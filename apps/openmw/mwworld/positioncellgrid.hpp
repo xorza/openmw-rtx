@@ -7,10 +7,8 @@
 
 #include <components/esm/refid.hpp>
 
-namespace MWWorld
-{
-struct PositionCellGrid
-{
+namespace MWWorld {
+struct PositionCellGrid {
     osg::Vec3f mPosition;
     osg::Vec4i mCellBounds;
 };

@@ -3,10 +3,8 @@
 #include "grouptype.hpp"
 #include "reader.hpp"
 
-namespace ESM4
-{
-struct ReaderUtils
-{
+namespace ESM4 {
+struct ReaderUtils {
 
     /* RecordInvocable must be an invocable, takes an ESM4::Reader& as input, and outputs a boolean that indicates
     if the record was read or ignored. Will be invoked for every record

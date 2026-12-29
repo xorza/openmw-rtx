@@ -4,10 +4,8 @@
 
 #include "tileposition.hpp"
 
-namespace DetourNavigator
-{
-struct TilesPositionsRange
-{
+namespace DetourNavigator {
+struct TilesPositionsRange {
     TilePosition mBegin;
     TilePosition mEnd;
 };

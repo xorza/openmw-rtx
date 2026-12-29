@@ -22,13 +22,11 @@
 #include "chainpass.hpp"
 #include "chainscratch.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// One texel of a classic pair as metal-roughness: Khronos' converter of the specular-glossiness
 /// workflow (`KHR_materials_pbrSpecularGlossiness`, "convert-between-workflows"), its colours in
 /// linear light.
-struct ConvertedTexel
-{
+struct ConvertedTexel {
     /// The base colour, linear.
     osg::Vec3f mBase;
 
@@ -50,11 +48,9 @@ ConvertedTexel convertTexel(const osg::Vec3f& diffuse, const osg::Vec3f& specula
 ///
 /// **The key is everything the run reads**: the encoding and both files' keys (`FileKeys`), which read
 /// nothing of a header.
-class ConversionPass
-{
+class ConversionPass {
 public:
-    struct Input
-    {
+    struct Input {
         /// The slot's own file: the diffuse for a base colour, the `_spec` for a metal-roughness map.
         const osg::Image& mImage;
 

@@ -12,8 +12,7 @@
 #include "formatversion.hpp"
 #include "locals.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ActorIdConverter;
 class ESMReader;
 class ESMWriter;
@@ -26,8 +25,7 @@ struct NpcState;
 // format 0, saved games only
 
 ///< \brief Save state for objects, that do not use custom data
-struct ObjectState
-{
+struct ObjectState {
     CellRef mRef;
 
     Locals mLocals;

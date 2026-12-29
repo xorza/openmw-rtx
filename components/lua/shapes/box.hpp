@@ -6,10 +6,8 @@
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
-namespace LuaUtil
-{
-class Box
-{
+namespace LuaUtil {
+class Box {
 public:
     Box(const glm::vec3& center, const glm::vec3& halfSize, const glm::quat& rotation = glm::quat(1, 0, 0, 0));
     explicit Box(const glm::mat4& transform);

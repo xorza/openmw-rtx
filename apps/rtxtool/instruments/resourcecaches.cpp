@@ -14,10 +14,8 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 constexpr std::string_view sLoaded = " Loaded";
 
 std::size_t attribute(const osg::Stats& stats, std::uint32_t frame, const std::string& name) {

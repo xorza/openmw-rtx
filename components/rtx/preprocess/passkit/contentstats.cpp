@@ -1,7 +1,6 @@
 #include "contentstats.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 PassStats& PassStats::operator+=(const PassStats& other) {
     mAsked += other.mAsked;
     mHits += other.mHits;

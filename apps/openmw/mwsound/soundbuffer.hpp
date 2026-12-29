@@ -11,30 +11,25 @@
 
 #include "soundoutput.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Sound;
 }
 
-namespace ESM4
-{
+namespace ESM4 {
 struct Sound;
 struct SoundReference;
 } // namespace ESM4
 
-namespace VFS
-{
+namespace VFS {
 class Manager;
 }
 
-namespace MWSound
-{
+namespace MWSound {
 class SoundBufferPool;
 
 const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& soundRef, std::int32_t depth = 0);
 
-class SoundBuffer
-{
+class SoundBuffer {
 public:
     template <class T>
     SoundBuffer(T&& resname, float volume, float mindist, float maxdist)
@@ -64,8 +59,7 @@ private:
     friend class SoundBufferPool;
 };
 
-class SoundBufferPool
-{
+class SoundBufferPool {
 public:
     explicit SoundBufferPool(SoundOutput& output);
 

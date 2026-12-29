@@ -5,15 +5,12 @@
 
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A menu offers DLSS where every fact for it holds, before it was made or once it runs, and
 /// nowhere else.
 TEST(RtxUpscalerTest, aMenuOffersDlssWhereEveryFactForItHolds) {
-    struct Row
-    {
+    struct Row {
         DlssAvailability mAvailability;
         bool mOffered;
     };

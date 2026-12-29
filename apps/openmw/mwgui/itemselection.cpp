@@ -11,8 +11,7 @@
 #include "itemview.hpp"
 #include "sortfilteritemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 ItemSelectionDialog::ItemSelectionDialog(const std::string& label)
     : WindowModal("openmw_itemselection_dialog.layout") {

@@ -64,10 +64,8 @@
 #include <components/settings/values.hpp>
 #include <components/version/version.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 namespace bpo = boost::program_options;
 
 constexpr std::string_view applicationName = "RtxTool";
@@ -403,8 +401,7 @@ ExitStatus commandTour(const Command& command) {
 /// One command: the line `--help` prints for it, and what it does. Identified by enum and not by name, because
 /// `verbs.hpp` holds the names and an option says which commands read it in the same terms, so a command whose
 /// options nothing reaches cannot drift in.
-struct CommandRow
-{
+struct CommandRow {
     Verb mVerb;
     std::string_view mSummary;
     ExitStatus (*mRun)(const Command&);

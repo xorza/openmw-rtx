@@ -2,12 +2,10 @@
 
 #include <cstddef>
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 static_assert(sizeof(std::size_t) == sizeof(void*), "");
 
-enum BufferType : std::size_t
-{
+enum BufferType : std::size_t {
     BufferType_perm,
     BufferType_temp,
     BufferType_unused,

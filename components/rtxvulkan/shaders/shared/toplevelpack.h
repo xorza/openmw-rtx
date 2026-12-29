@@ -14,8 +14,7 @@
 // the scene ever handed out, packed into the rows a build reads, which hold the placed ones alone.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// The rows a workgroup packs, and so how many rows each of the starts the host hands over
@@ -33,8 +32,7 @@ const uint TOP_LEVEL_REFERENCE_WORD = 3u;
 const uint TOP_LEVEL_SLOT_WORDS = 5u;
 const uint TOP_LEVEL_ABOUT_WORD = 4u;
 
-struct TopLevelPackConstants
-{
+struct TopLevelPackConstants {
     /// The rows by slot, and where they go: one a row placed, in slot order.
     uint64 mRows;
     uint64 mPacked;

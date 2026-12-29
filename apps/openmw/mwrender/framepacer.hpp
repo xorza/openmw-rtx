@@ -4,19 +4,16 @@
 
 #include "framesaside.hpp"
 
-namespace Misc
-{
+namespace Misc {
 class LoopClock;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// **How the game's frames are paced**: the frame-rate limit they are held to, the host's clock each one moves on,
 /// and what stood aside between two frames of the world. Every frame the game opens, the loop's and the
 /// interface's own, opens through this, so the two kinds cannot move the clock by two rules. `Renderer` holds it
 /// and opens a frame through it once the frame's heartbeat and its wait for the screen are done.
-class FramePacer
-{
+class FramePacer {
 public:
     using Duration = std::chrono::steady_clock::duration;
     using TimePoint = std::chrono::steady_clock::time_point;
@@ -34,8 +31,7 @@ public:
     float getFrameRateLimit() const { return mFrameRateLimit; }
 
     /// What a hold at a moment waits, and what the frame before it stood for.
-    struct HoldPlan
-    {
+    struct HoldPlan {
         Duration mWait{};
         Duration mStood{};
     };

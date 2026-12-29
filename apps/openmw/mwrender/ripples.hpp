@@ -9,13 +9,11 @@
 #include <components/sceneutil/rtt.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace osg
-{
+namespace osg {
 class Camera;
 class Geometry;
 class Program;
@@ -27,10 +25,8 @@ class Texture2D;
 class FrameBufferObject;
 } // namespace osg
 
-namespace MWRender
-{
-class RipplesSurface : public osg::Geometry
-{
+namespace MWRender {
+class RipplesSurface : public osg::Geometry {
 public:
     explicit RipplesSurface(Resource::ResourceSystem* resourceSystem);
 
@@ -51,8 +47,7 @@ public:
     static constexpr float sWorldScaleFactor = 2.5;
 
 private:
-    struct State
-    {
+    struct State {
         bool mPaused = true;
         osg::ref_ptr<osg::StateSet> mStateset;
     };
@@ -86,8 +81,7 @@ private:
     double mRemainingWaveTime = 0;
 };
 
-class Ripples : public osg::Camera
-{
+class Ripples : public osg::Camera {
 public:
     explicit Ripples(Resource::ResourceSystem* resourceSystem);
 

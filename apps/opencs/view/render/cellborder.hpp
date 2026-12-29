@@ -5,28 +5,23 @@
 
 #include <osg/ref_ptr>
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 class Group;
 class PositionAttitudeTransform;
 } // namespace osg
 
-namespace ESM
-{
+namespace ESM {
 struct Land;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class CellCoordinates;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 
-class CellBorder
-{
+class CellBorder {
 public:
     CellBorder(const CellBorder&) = delete;
     CellBorder& operator=(const CellBorder&) = delete;

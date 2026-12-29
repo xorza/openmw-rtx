@@ -5,10 +5,8 @@
 class QContextMenuEvent;
 class QMouseEvent;
 
-namespace CSVPrefs
-{
-class ContextMenuList : public QListWidget
-{
+namespace CSVPrefs {
+class ContextMenuList : public QListWidget {
     Q_OBJECT
 
 public:

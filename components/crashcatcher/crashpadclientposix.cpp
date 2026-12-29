@@ -22,10 +22,8 @@
 #include "crashnote.hpp"
 #include "crashpadclientsystem.hpp"
 
-namespace Crash::Client
-{
-namespace
-{
+namespace Crash::Client {
+namespace {
 /// The fatal signals whose handler `lostHooks` checks is still Crashpad's, which installs one
 /// for each, by name.
 constexpr std::array<std::pair<std::int32_t, std::string_view>, 7> sHooked{ {
@@ -90,8 +88,7 @@ void lostHooks(std::vector<std::string_view>& into) {
     }
 }
 
-namespace
-{
+namespace {
 /// Yama's `ptrace_scope`, or nothing where the system has no Yama: then a process reads
 /// what its user's others are.
 std::optional<std::int32_t> yamaScope() {

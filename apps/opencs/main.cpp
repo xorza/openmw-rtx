@@ -19,8 +19,7 @@ Q_DECLARE_METATYPE(std::string)
 class QEvent;
 class QObject;
 
-namespace
-{
+namespace {
 void setQSurfaceFormat() {
     osg::DisplaySettings* ds = osg::DisplaySettings::instance().get();
     QSurfaceFormat format = QSurfaceFormat::defaultFormat();

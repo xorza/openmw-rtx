@@ -7,10 +7,8 @@
 
 #include <apps/openmw/mwgui/weightedsearch.hpp>
 
-namespace MWGui
-{
-namespace
-{
+namespace MWGui {
+namespace {
 TEST(MWGuiWeightedSearchTests, weightedSearchShouldNotCrashWithLargeCorpus) {
     EXPECT_NO_THROW(weightedSearch(std::string(100000, 'x'), std::vector<std::string>{ "x" }));
 }

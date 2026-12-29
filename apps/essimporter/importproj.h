@@ -6,16 +6,13 @@
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/vector3.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct PROJ
-{
+struct PROJ {
 
     struct PNAM // 184 bytes
     {

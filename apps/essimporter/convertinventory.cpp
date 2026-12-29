@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void convertInventory(const Inventory& inventory, ESM::InventoryState& state) {
     std::uint32_t index = 0;

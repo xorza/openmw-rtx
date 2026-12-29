@@ -28,16 +28,14 @@
 
 #include "firsttexel.hpp"
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// A renderer that records what it was given, over `NullRenderer`, which keeps every promise it does
 /// not record.
 ///
 /// **The decision is what is under test, so nothing here draws.** What a backend stands of residency's
 /// operations has its own tests against a real device (`apps/components_tests/rtxvulkan/`); what nothing else
 /// covers is what a frame hands over, and that answer is the same one on every machine.
-class CountingRenderer final : public Rtx::NullRenderer
-{
+class CountingRenderer final : public Rtx::NullRenderer {
 public:
     CountingRenderer()
         : NullRenderer(Rtx::RendererOptions{}) {}
@@ -152,8 +150,7 @@ public:
     }
 
     /// What a slot was built from, which is what says whether an uploader may append.
-    struct Built
-    {
+    struct Built {
         Rtx::SceneIdentity mIdentity{};
         Rtx::StructureRevision mRevision;
     };
@@ -281,8 +278,7 @@ public:
     std::uint32_t mGuiAsked = 0;
 
     /// What the last picture inside the interface was traced with, or nothing before the first.
-    struct TracedPicture
-    {
+    struct TracedPicture {
         Rtx::SceneSlot mScene;
         Rtx::Viewpoint mView;
         Rtx::GuiTraceOptions mOptions;

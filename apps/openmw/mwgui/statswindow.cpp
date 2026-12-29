@@ -33,8 +33,7 @@
 
 #include "tooltips.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 StatsWindow::StatsWindow(DragAndDrop* drag)
     : WindowPinnableBase("openmw_stats_window.layout")
     , NoDrop(drag, mMainWidget)
@@ -221,8 +220,7 @@ void StatsWindow::setValue(std::string_view id, std::int32_t value) {
     }
 }
 
-namespace
-{
+namespace {
 void setSkillProgress(MyGUI::Widget* w, float progress, ESM::RefId skillId) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();

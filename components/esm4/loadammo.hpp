@@ -37,15 +37,12 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Ammunition
-{
-    struct Data
-    {
+struct Ammunition {
+    struct Data {
         float mSpeed{ 0.f };
         std::uint32_t mFlags{ 0u };
         std::uint32_t mValue{ 0u };

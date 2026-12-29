@@ -13,8 +13,7 @@
 #include <components/debug/debugging.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 
 DebugWindow::DebugWindow()
     : WindowBase("openmw_debug_window.layout") {
@@ -39,8 +38,7 @@ DebugWindow::DebugWindow()
     mLuaProfiler->setEditReadOnly(true);
 }
 
-namespace
-{
+namespace {
 std::vector<char> sLogCircularBuffer;
 std::mutex sBufferMutex;
 std::int64_t sLogStartIndex;

@@ -6,8 +6,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void Inventory::load(ESM::ESMReader& esm) {
     while (esm.isNextSub("NPCO")) {

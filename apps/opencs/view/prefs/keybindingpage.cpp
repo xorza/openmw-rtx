@@ -17,8 +17,7 @@
 
 #include "pagebase.hpp"
 
-namespace CSVPrefs
-{
+namespace CSVPrefs {
 KeyBindingPage::KeyBindingPage(CSMPrefs::Category& category, QWidget* parent)
     : PageBase(category, parent) {
     // Need one widget for scroll area

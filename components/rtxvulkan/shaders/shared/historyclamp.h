@@ -20,8 +20,7 @@
 #define HISTORY_CLAMP_FAST STORAGE_R32UI
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `historyclamp.comp` binds what it reads and writes in set 0, and how many there are.
@@ -47,8 +46,7 @@ const uint HISTORY_CLAMP_PANE = 1u;
 /// What the clamp is handed: the frame's extent, whether it clamps at all
 /// (`FilterSwitches::mAntilag`), nought or one, and the frame's number and the filter's layer,
 /// which its store's rounding draws are seeded with.
-struct HistoryClampConstants
-{
+struct HistoryClampConstants {
     uint mWidth;
     uint mHeight;
     uint mAntilag;

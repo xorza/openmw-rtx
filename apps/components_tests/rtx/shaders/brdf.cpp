@@ -14,10 +14,8 @@
 #include <components/rtx/frame/specularalbedo.hpp>
 #include <components/rtx/shaders/brdf.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **An open surface is exactly as it was, and a closed one sends nothing back.** The fit at a
 /// visibility and albedo of 0.5: `((0.5a + b) 0.5 + c) 0.5` with `a = 0.6878`, `b = -1.75585`,
 /// `c = 2.0679` is `0.6809625`. At an albedo of 0.068 it is `0.49353`, under the visibility, which it

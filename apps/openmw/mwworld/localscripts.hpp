@@ -5,15 +5,13 @@
 
 #include "ptr.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 class ESMStore;
 class CellStore;
 class RefData;
 
 /// \brief List of active local scripts
-class LocalScripts
-{
+class LocalScripts {
     std::list<std::pair<ESM::RefId, Ptr>> mScripts;
     std::list<std::pair<ESM::RefId, Ptr>>::iterator mIter;
     const MWWorld::ESMStore& mStore;

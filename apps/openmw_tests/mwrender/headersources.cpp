@@ -26,13 +26,10 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWRender
-{
-namespace
-{
+namespace MWRender {
+namespace {
 /// A file last written when a test says.
-class TimedFile final : public TestingOpenMW::VFSTestFile
-{
+class TimedFile final : public TestingOpenMW::VFSTestFile {
 public:
     explicit TimedFile(const std::filesystem::file_time_type modified)
         : VFSTestFile("")

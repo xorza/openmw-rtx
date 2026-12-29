@@ -5,10 +5,8 @@
 
 #include <osg/Matrixf>
 
-namespace NifOsg
-{
-namespace
-{
+namespace NifOsg {
+namespace {
 constexpr std::size_t SamplesPerKey = 32;
 
 std::shared_ptr<const std::vector<float>> measureTravelledLengths(const Vec3Interpolator& path, std::size_t keyCount) {

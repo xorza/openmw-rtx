@@ -36,10 +36,8 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// One image of four texels, in the plain spelling the sky's own decks are stored in.
 osg::ref_ptr<osg::Image> makeSheetImage(const std::array<std::uint8_t, 16>& bytes) {
     return Testing::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
@@ -285,8 +283,7 @@ TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads) {
 }
 } // namespace
 
-namespace
-{
+namespace {
 /// One block's worth of image in `spelling` and `type`, stated as `internal` where that is
 /// not nought, which is all the format reader looks at.
 osg::ref_ptr<osg::Image> makeImage(GLenum spelling, GLenum type = GL_UNSIGNED_BYTE, GLint internal = 0) {
@@ -297,8 +294,7 @@ osg::ref_ptr<osg::Image> makeImage(GLenum spelling, GLenum type = GL_UNSIGNED_BY
     return image;
 }
 
-struct FormatCase
-{
+struct FormatCase {
     GLenum mSpelling;
     TextureEncoding mEncoding;
     TextureFormat mFormat;

@@ -7,29 +7,23 @@
 
 #include <components/vfs/pathutil.hpp>
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace Fg
-{
-struct PartBlueprint
-{
+namespace Fg {
+struct PartBlueprint {
     VFS::Path::Normalized mMesh;
 };
 
-struct FaceBlueprint
-{
+struct FaceBlueprint {
     std::vector<float> mSymShape;
     std::vector<float> mAsymShape;
     std::vector<PartBlueprint> mParts;
 };
 
-struct Face
-{
-    struct Part
-    {
+struct Face {
+    struct Part {
         osg::ref_ptr<osg::Node> mNode;
         bool mSkinned;
     };

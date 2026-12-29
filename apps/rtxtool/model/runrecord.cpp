@@ -24,18 +24,15 @@
 #include "premises.hpp"
 #include "recordline.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// What the device's video heap held by use, the frame's own memory among it.
 std::uint64_t heldByUse(const Rtx::MemoryUses& uses) {
     return uses.mFrame + uses.mEssential + uses.mContent;
 }
 
 /// The meshes the ring holds that stand in no placement, and their vertices, at every distance together.
-struct Unstood
-{
+struct Unstood {
     std::uint64_t mMeshes = 0;
     std::uint64_t mVertices = 0;
 };

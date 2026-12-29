@@ -9,8 +9,7 @@
 
 #include <components/misc/strings/lower.hpp>
 
-namespace VFS::Path
-{
+namespace VFS::Path {
 inline constexpr char separator = '/';
 inline constexpr char extensionSeparator = '.';
 
@@ -85,8 +84,7 @@ inline constexpr bool isExtension(std::string_view value) {
 
 class NormalizedView;
 
-class ExtensionView
-{
+class ExtensionView {
 public:
     constexpr ExtensionView() noexcept = default;
 
@@ -125,8 +123,7 @@ private:
 
 class Normalized;
 
-class NormalizedView
-{
+class NormalizedView {
 public:
     constexpr NormalizedView() noexcept = default;
 
@@ -204,8 +201,7 @@ private:
     std::string_view mValue;
 };
 
-class Normalized
-{
+class Normalized {
 public:
     Normalized() = default;
 
@@ -353,8 +349,7 @@ inline Normalized operator/(NormalizedView lhs, NormalizedView rhs) {
     return result;
 }
 
-struct Hash
-{
+struct Hash {
     using is_transparent = void;
 
     [[nodiscard]] std::size_t operator()(std::string_view sv) const { return std::hash<std::string_view>{}(sv); }

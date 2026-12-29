@@ -8,12 +8,9 @@
 #include <components/misc/constants.hpp>
 #include <components/settings/values.hpp>
 
-namespace DetourNavigator
-{
-namespace
-{
-struct NavMeshLimits
-{
+namespace DetourNavigator {
+namespace {
+struct NavMeshLimits {
     std::int32_t mMaxTiles;
     std::int32_t mMaxPolys;
 };

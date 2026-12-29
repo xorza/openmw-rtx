@@ -8,16 +8,14 @@
 /**
  * \namespace Files
  */
-namespace Files
-{
+namespace Files {
 
 /// The application's name as its system names its folders: `openmw` on Linux, `OpenMW` on Windows.
 std::string_view applicationName();
 
 /// Where the system keeps a user's files and the game's install: one struct over `targetpathlinux.cpp` and
 /// `targetpathwin32.cpp`, which CMake chooses.
-struct TargetPath
-{
+struct TargetPath {
     explicit TargetPath(std::string applicationName);
 
     /**

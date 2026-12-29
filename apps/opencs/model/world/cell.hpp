@@ -2,19 +2,16 @@
 
 #include <components/esm3/loadcell.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 /// \brief Wrapper for Cell record
 ///
 /// \attention The mData.mX and mData.mY fields of the ESM::Cell struct are not used.
 /// Exterior cell coordinates are encoded in the cell ID.
-struct Cell : public ESM::Cell
-{
+struct Cell : public ESM::Cell {
     ESM::RefId mId;
 
     void load(ESM::ESMReader& esm, bool& isDeleted) {

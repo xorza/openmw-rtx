@@ -23,8 +23,7 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/settings/values.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 SpellBuyingWindow::SpellBuyingWindow()
     : WindowBase("openmw_spell_buying_window.layout") {
     getWidget(mCancelButton, "CancelButton");

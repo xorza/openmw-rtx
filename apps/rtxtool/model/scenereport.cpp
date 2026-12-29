@@ -28,8 +28,7 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
 
-namespace RtxTool
-{
+namespace RtxTool {
 std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkReport& walked) {
     const Rtx::ExtractionStats& stats = walked.mFound;
     const ScenePartDigests parts = digestParts(scene);

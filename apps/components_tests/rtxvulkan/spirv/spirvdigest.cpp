@@ -7,10 +7,8 @@
 
 #include <components/rtxvulkan/spirv/spirvdigest.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A compute kernel that reads one storage buffer's float, takes a half off it and writes it
 /// to another: bindings, a block, two variables of one type told apart by their decorations,
 /// and a subtraction whose operand order is the program.
@@ -138,8 +136,7 @@ OpFunctionEnd
 TEST(RtxSpirvDigestTest, aProgramThatDoesSomethingElseIsAnotherDigest) {
     const auto digest = digestProgram(sKernel);
 
-    const struct
-    {
+    const struct {
         std::string_view mFrom;
         std::string_view mTo;
     } changes[] = {

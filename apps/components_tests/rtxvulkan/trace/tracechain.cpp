@@ -27,10 +27,8 @@
 #include <components/rtxvulkan/trace/tracepasses.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 using RtxTraceChainTest = Testing::RendererTest;
 
 /// What the shared passes were built with, which every chain keeps the masks by: FSR's, the

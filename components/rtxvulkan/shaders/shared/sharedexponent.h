@@ -9,8 +9,7 @@
 // by both sides, for the reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Threads in the probe's workgroup.
@@ -22,8 +21,7 @@ const uint SHARED_EXPONENT_BIND_COLOURS = 0;
 const uint SHARED_EXPONENT_BIND_PACKED = 1;
 const uint SHARED_EXPONENT_BIND_UNPACKED = 2;
 
-struct SharedExponentConstants
-{
+struct SharedExponentConstants {
     /// How many colours there are.
     uint mCount;
 };

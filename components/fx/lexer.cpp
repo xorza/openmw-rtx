@@ -10,10 +10,8 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace Fx
-{
-namespace Lexer
-{
+namespace Fx {
+namespace Lexer {
 Lexer::Lexer(std::string_view buffer)
     : mHead(buffer.data())
     , mTail(mHead + buffer.length())

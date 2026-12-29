@@ -11,8 +11,7 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 class Image;
@@ -24,8 +23,7 @@ class Image;
 /// filter over the rest — `shadowtiles.comp` and `shadowfilter.comp` say what the port keeps and what it changes.
 /// It runs where the wavelet does, once for the sky where it has a source that lights and once for the lamps where
 /// the scene has one: a field a source, for the reason `CHANNEL_SHADOWED` gives.
-class ShadowPass
-{
+class ShadowPass {
 public:
     explicit ShadowPass(const Device& device);
 

@@ -20,15 +20,12 @@
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/hdr.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Two hundred nits of white under a peak of eight hundred.
 constexpr HdrDisplay sDisplay{ .mWhiteNits = 200.0f, .mHeadroom = 4.0f };
 
-struct RtxHdrEncodePassTest : Testing::DeviceTest
-{
+struct RtxHdrEncodePassTest : Testing::DeviceTest {
     /// What `pixels` of display values, four floats each in a frame of `extent`, are encoded to.
     std::vector<float> encoded(
         const VkExtent2D extent,
@@ -52,8 +49,7 @@ struct RtxHdrEncodePassTest : Testing::DeviceTest
 /// for whatever passes it, black for what fell under it, and a red in Rec. 2020's primaries. Within the dither,
 /// a ten-bit step either way, and the step of the halves the frame is held in, a 2048th.
 TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
-    struct Row
-    {
+    struct Row {
         std::array<float, 3> mShown;
         std::array<float, 3> mNits;
     };

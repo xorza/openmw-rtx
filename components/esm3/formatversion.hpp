@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace ESM
-{
+namespace ESM {
 using FormatVersion = std::uint32_t;
 
 inline constexpr FormatVersion DefaultFormatVersion = 0;

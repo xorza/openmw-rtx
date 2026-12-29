@@ -7,28 +7,23 @@
 #include <variant>
 #include <vector>
 
-namespace Crash
-{
+namespace Crash {
 /// The game stood still for `mSeconds`, at the frame count `mStalledAt`, and the watch took a dump of it, or
 /// `mDumped` says it could not.
-struct AskToEnd
-{
+struct AskToEnd {
     std::uint32_t mSeconds;
     std::uint64_t mStalledAt;
     bool mDumped;
 };
 
 /// Crashpad's handler returned `mResult`: the game is gone.
-struct HandlerReturned
-{
+struct HandlerReturned {
     std::int32_t mResult;
 };
 
 /// The game has been gone for the monitor's last resort and Crashpad's handler has not returned: stuck, as one
 /// reading a game that never let it attach is.
-struct HandlerOverdue
-{
-};
+struct HandlerOverdue {};
 
 /// **What the monitor's main thread is asked to do, in order.** It is the one thread that shows a dialog, which
 /// stands for as long as the player takes over it, so neither Crashpad's handler nor the watch waits on a click.
@@ -36,8 +31,7 @@ struct HandlerOverdue
 using MonitorRequest = std::variant<AskToEnd, HandlerReturned, HandlerOverdue>;
 
 /// The requests posted to the main thread, from any thread.
-class MonitorRequests
-{
+class MonitorRequests {
 public:
     void post(const MonitorRequest& request);
 

@@ -23,10 +23,8 @@
 #include <components/files/conversion.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// `path` with forward slashes and as UTF-8, as a tree path is written in a list.
 std::string genericName(const std::filesystem::path& path) {
     const std::u8string spelled = path.generic_u8string();
@@ -65,8 +63,7 @@ std::string_view codeOf(const std::string_view line) {
 }
 
 /// What an `#include` line names, and whether between quotes or angle brackets.
-struct Included
-{
+struct Included {
     std::string mPath;
     bool mQuoted = false;
 };
@@ -106,8 +103,7 @@ const std::array<std::filesystem::path, 2> sShaderRoots{ sBackend / "shaders", s
 /// **The tree as the rules read it, each file read once for the suite** and each file's own includes found
 /// once: the rules walk the same folders, and a walk a rule read the tree with cost some ten thousand opens
 /// a run.
-class SourceTree
-{
+class SourceTree {
 public:
     /// Every line of `file`, read the first time it is asked for.
     const std::vector<std::string>& linesOf(const std::filesystem::path& file) {
@@ -274,8 +270,7 @@ std::optional<std::string> vendorOn(const std::string_view code) {
 /// it, and where it stands broken on purpose. **Every allowance is met**, or it is a dead entry that
 /// would let a later break through unseen, and **the match is shown to match** a line written for it,
 /// so a rule that finds nothing has shown it could have.
-struct LineRule
-{
+struct LineRule {
     std::string_view mName;
     std::vector<std::filesystem::path> mPlaces;
 
@@ -385,8 +380,7 @@ const std::array sLineRules{
         .mFix = "ask a capability of the driver's profile, chosen once at device creation" },
 };
 
-struct RtxSourceTreeTest : ::testing::Test
-{
+struct RtxSourceTreeTest : ::testing::Test {
     static void SetUpTestSuite() { sTree = std::make_unique<SourceTree>(); }
 
     static void TearDownTestSuite() { sTree.reset(); }
@@ -394,9 +388,7 @@ struct RtxSourceTreeTest : ::testing::Test
     static inline std::unique_ptr<SourceTree> sTree;
 };
 
-struct RtxLineRuleTest : RtxSourceTreeTest, ::testing::WithParamInterface<LineRule>
-{
-};
+struct RtxLineRuleTest : RtxSourceTreeTest, ::testing::WithParamInterface<LineRule> {};
 
 TEST_P(RtxLineRuleTest, holdsAndEveryAllowanceIsMet) {
     const LineRule& rule = GetParam();
@@ -629,8 +621,7 @@ TEST_F(RtxSourceTreeTest, theCensusHasAWordForEveryModule) {
 }
 
 /// A library of the ray tracer: its target, its folder from the tree's root, and the targets it depends on.
-struct Library
-{
+struct Library {
     std::string mTarget;
     std::string mFolder;
     std::vector<std::string> mDepends;

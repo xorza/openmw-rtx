@@ -11,8 +11,7 @@
 #include <type_traits>
 #include <version>
 
-namespace Misc::StringUtils
-{
+namespace Misc::StringUtils {
 inline const char* u8StringToString(const char8_t* str) {
     return reinterpret_cast<const char*>(str);
 }

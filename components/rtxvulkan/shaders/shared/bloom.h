@@ -10,8 +10,7 @@
 // reason `visibility.h` is.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// Where `bloomdown.comp` and `bloomup.comp` bind what they read and write in set 0, and how
@@ -47,8 +46,7 @@ const uint BLOOM_LEVELS = 6;
 const uint BLOOM_NARROWEST = 4;
 
 /// What one dispatch of the pyramid is told.
-struct BloomConstants
-{
+struct BloomConstants {
     /// The extent being written, which is the level this dispatch fills and not the one it
     /// reads.
     uint mWidth;

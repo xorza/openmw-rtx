@@ -11,13 +11,11 @@
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 class CensusProbe;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 class NotFinite;
 
 /// **The device's census of stores that were not finite** — `Shaders::Census`, which every
@@ -32,8 +30,7 @@ class NotFinite;
 ///
 /// Made only where the device's shaders count (`ShaderSet::mCensus`), whose modules hold the
 /// census's code; the game's hold none of it.
-class NotFiniteCensus
-{
+class NotFiniteCensus {
 public:
     static constexpr VkDeviceSize sBytes = sizeof(Shaders::Census);
 

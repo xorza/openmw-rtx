@@ -7,10 +7,8 @@
 
 #include "writer.hpp"
 
-namespace Fg
-{
-namespace
-{
+namespace Fg {
+namespace {
 Writer makeEgm() {
     Writer w;
     w.mData.append("FREGM002");

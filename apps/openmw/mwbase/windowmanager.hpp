@@ -14,50 +14,42 @@
 #include <apps/openmw/mwgui/mode.hpp>
 #include <components/sdlutil/events.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class RefId;
 }
 
-namespace Loading
-{
+namespace Loading {
 class Listener;
 }
 
-namespace Translation
-{
+namespace Translation {
 class Storage;
 }
 
-namespace MyGUI
-{
+namespace MyGUI {
 class Gui;
 class Widget;
 class UString;
 } // namespace MyGUI
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 class ESMWriter;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 class AttributeValue;
 template <typename T>
 class DynamicStat;
 class SkillValue;
 } // namespace MWMechanics
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 class Ptr;
 } // namespace MWWorld
 
-namespace MWGui
-{
+namespace MWGui {
 class Layout;
 
 class Console;
@@ -80,26 +72,18 @@ class SettingsWindow;
 class HUD;
 class WindowBase;
 
-enum ShowInDialogueMode
-{
-    ShowInDialogueMode_IfPossible,
-    ShowInDialogueMode_Only,
-    ShowInDialogueMode_Never
-};
+enum ShowInDialogueMode { ShowInDialogueMode_IfPossible, ShowInDialogueMode_Only, ShowInDialogueMode_Never };
 
 struct TextColours;
 } // namespace MWGui
 
-namespace SFO
-{
+namespace SFO {
 class CursorManager;
 }
 
-namespace MWBase
-{
+namespace MWBase {
 /// \brief Interface for widnow manager (implemented in MWGui)
-class WindowManager : public SDLUtil::WindowListener
-{
+class WindowManager : public SDLUtil::WindowListener {
     ///< not implemented
 
     ///< not implemented

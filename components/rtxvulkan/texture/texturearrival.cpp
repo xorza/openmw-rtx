@@ -21,8 +21,7 @@
 #include "normalspreadpass.hpp"
 #include "texturepasses.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 TextureArrival::TextureArrival(const Device& device, const VkDeviceSize meansRoom)
     : mMeansRoom(meansRoom)
     , mMeans(

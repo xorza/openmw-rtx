@@ -4,13 +4,11 @@
 #include <cstdint>
 #include <variant>
 
-namespace Crash
-{
+namespace Crash {
 /// **The limit the game set, and the pauses that stand, apart**: a pause that saved the limit and put it back
 /// would turn the watch on under another thread's pause that still stood, off for good where that one ended
 /// last, and undo a limit set while it stood. One owner's, whose lock it stands under.
-class HangLimit
-{
+class HangLimit {
 public:
     void set(std::uint32_t seconds) { mSeconds = seconds; }
 
@@ -28,8 +26,7 @@ private:
 };
 
 /// What the monitor read of the game on one wake.
-struct HangWake
-{
+struct HangWake {
     std::chrono::steady_clock::time_point mNow;
 
     /// Frames the game has drawn.
@@ -43,14 +40,12 @@ struct HangWake
 };
 
 /// Nothing to say on this wake.
-struct HangQuiet
-{
+struct HangQuiet {
     bool operator==(const HangQuiet&) const = default;
 };
 
 /// The frame counter stood for the limit, said once until it moves again.
-struct HangFound
-{
+struct HangFound {
     std::uint32_t mSeconds;
 
     /// The frame counter it stopped at.
@@ -60,8 +55,7 @@ struct HangFound
 };
 
 /// A stall that was found is over.
-struct HangEnded
-{
+struct HangEnded {
     std::uint32_t mSeconds;
 
     bool operator==(const HangEnded&) const = default;
@@ -81,8 +75,7 @@ using HangAnswer = std::variant<HangQuiet, HangFound, HangEnded>;
 /// or was not scheduled, wakes once late, and that once is a tick and not the hours it missed. A
 /// held game's stall stops growing and goes on once it runs: the stall the log reports when frames
 /// come again is the game's own.
-class HangWatch
-{
+class HangWatch {
 public:
     explicit HangWatch(std::chrono::steady_clock::time_point start);
 

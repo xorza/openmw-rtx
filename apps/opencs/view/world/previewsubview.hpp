@@ -5,20 +5,16 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <apps/opencs/view/doc/subview.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVRender
-{
+namespace CSVRender {
 class PreviewWidget;
 }
 
-namespace CSVWorld
-{
-class PreviewSubView : public CSVDoc::SubView
-{
+namespace CSVWorld {
+class PreviewSubView : public CSVDoc::SubView {
     Q_OBJECT
 
     CSVRender::PreviewWidget* mScene;

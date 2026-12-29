@@ -2,13 +2,11 @@
 
 #include <components/settings/settingvalue.hpp>
 
-namespace TestingOpenMW
-{
+namespace TestingOpenMW {
 /// Sets a process-wide setting for a test's scope and puts back the value it found, a failed assertion
 /// included, where a literal written back at a test's end was skipped by one and left for the tests after it.
 template <class T>
-class SettingScope
-{
+class SettingScope {
 public:
     SettingScope(Settings::SettingValue<T>& setting, const T& value)
         : mSetting(setting)

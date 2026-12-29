@@ -12,18 +12,15 @@
 
 #include "creaturestats.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct Class;
 struct NpcStats;
 } // namespace ESM
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 /// \brief Additional stats for NPCs
 
-class NpcStats : public CreatureStats
-{
+class NpcStats : public CreatureStats {
     std::int32_t mDisposition = 0;
     std::int32_t mCrimeDispositionModifier = 0;
     std::map<ESM::RefId, SkillValue> mSkills; // SkillValue.mProgress used by the player only

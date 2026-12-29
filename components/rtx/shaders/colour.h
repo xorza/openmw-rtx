@@ -6,8 +6,7 @@
 #include "portable.h"
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// How this renderer weighs a colour into a brightness: Rec. 709, which is what these primaries

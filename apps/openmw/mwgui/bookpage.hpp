@@ -13,17 +13,14 @@
 #include "MyGUI_IFont.h"
 #include "MyGUI_Widget.h"
 
-namespace Gui
-{
+namespace Gui {
 class FontUsers;
 }
 
-namespace MWGui
-{
+namespace MWGui {
 /// A formatted and paginated document to be used with
 /// the book page widget.
-struct TypesetBook
-{
+struct TypesetBook {
     using Content = std::vector<std::uint8_t>;
     using InteractiveId = std::intptr_t;
 
@@ -46,16 +43,10 @@ struct TypesetBook
 };
 
 /// A factory class for creating a typeset book instance.
-struct BookTypesetter
-{
+struct BookTypesetter {
     virtual ~BookTypesetter() = default;
 
-    enum Alignment
-    {
-        AlignLeft = -1,
-        AlignCenter = 0,
-        AlignRight = +1
-    };
+    enum Alignment { AlignLeft = -1, AlignCenter = 0, AlignRight = +1 };
 
     /// Styles are used to control the character level formatting
     /// of text added to a typeset book. Their lifetime is equal
@@ -124,8 +115,7 @@ struct BookTypesetter
 /// rasterized again: the journal's five pages, or the dialogue's history. **Shared by those pages
 /// and run once**: each page that held a book when the refit dropped it marks this, and the
 /// first page's refit typesets them all, so a refit that dropped five pages typesets once.
-class Retypesetter
-{
+class Retypesetter {
 public:
     explicit Retypesetter(std::function<void()> retypeset)
         : mRetypeset(std::move(retypeset)) {}
@@ -146,8 +136,7 @@ private:
 };
 
 /// An interface to the BookPage widget.
-class BookPage : public MyGUI::Widget
-{
+class BookPage : public MyGUI::Widget {
     MYGUI_RTTI_DERIVED(BookPage)
 public:
     using ClickCallback = std::function<void(TypesetBook::InteractiveId)>;

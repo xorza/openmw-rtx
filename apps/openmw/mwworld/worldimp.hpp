@@ -27,35 +27,29 @@
 #include "timestamp.hpp"
 #include "worldmodel.hpp"
 
-namespace osg
-{
+namespace osg {
 class Group;
 }
 
-namespace Resource
-{
+namespace Resource {
 class ResourceSystem;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class WorkQueue;
 class UnrefQueue;
 } // namespace SceneUtil
 
-namespace ESM
-{
+namespace ESM {
 struct Position;
 class RefId;
 } // namespace ESM
 
-namespace Files
-{
+namespace Files {
 class Collections;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class SkyManager;
 class Animation;
 class Camera;
@@ -63,18 +57,15 @@ class PostProcessor;
 class Renderer;
 } // namespace MWRender
 
-namespace ToUTF8
-{
+namespace ToUTF8 {
 class Utf8Encoder;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class Object;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class DateTimeManager;
 class WeatherManager;
 class Player;
@@ -82,8 +73,7 @@ class ProjectileManager;
 
 /// \brief The game world and its visual representation
 
-class World final : public MWBase::World
-{
+class World final : public MWBase::World {
 private:
     Resource::ResourceSystem* mResourceSystem;
 
@@ -164,8 +154,7 @@ private:
 
     /// How a reference reached where `moveObject` puts it, which is what
     /// `RenderingManager::notifyJumped` is told.
-    enum class MoveKind
-    {
+    enum class MoveKind {
         /// Stepped there, as physics walks it.
         Walked,
 

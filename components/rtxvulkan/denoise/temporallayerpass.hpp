@@ -12,15 +12,13 @@
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GBuffer;
 
 /// The layers a temporal filter of its own averages beside the accumulator, each over the frames
 /// its own surface held still.
-enum class TemporalLayer
-{
+enum class TemporalLayer {
     /// `CHANNEL_SPECULAR`, by ReLAX's rule for how far a view may turn against a lobe
     /// (`specular.comp`). It runs where the scene wears a map, the only place a surface has a lobe.
     Glossy,
@@ -31,8 +29,7 @@ enum class TemporalLayer
 };
 
 /// What a layer's filter is: its kernel, the channels it reads, and the layer its clamp holds.
-struct TemporalLayerRow
-{
+struct TemporalLayerRow {
     std::string_view mModule;
     std::string_view mName;
     Channel mSampled;
@@ -43,8 +40,7 @@ struct TemporalLayerRow
 
 /// **One pass for both layers**, from a row a layer: the two kernels bind the same eight images
 /// in one order, and their host side was one body written twice.
-class TemporalLayerPass
-{
+class TemporalLayerPass {
 public:
     TemporalLayerPass(const Device& device, TemporalLayer layer);
 

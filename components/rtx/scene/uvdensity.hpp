@@ -7,8 +7,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-namespace Rtx
-{
+namespace Rtx {
 /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
 /// after set (`MeshArrays::mExtraTexCoords`): nought for a mesh that carries none.
 constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t vertices) {
@@ -24,8 +23,7 @@ constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t v
 /// every triangle of a set the mesh does not bring, since its coordinates then read nought everywhere. Infinite
 /// for a mesh of no triangles, which reads nothing, and nought until measured, so a mesh whose maker states none
 /// asks the finest level.
-struct UvDensity
-{
+struct UvDensity {
     float mFirst = 0.0f;
 
     /// The least of the sets past the first, which a unit reading any of them reads no finer than.

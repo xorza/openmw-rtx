@@ -2,10 +2,8 @@
 
 #include <components/esm/refid.hpp>
 
-namespace MWSound
-{
-class RegionSoundSelector
-{
+namespace MWSound {
+class RegionSoundSelector {
 public:
     ESM::RefId getNextRandom(float duration, const ESM::RefId& regionName);
 

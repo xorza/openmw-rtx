@@ -12,12 +12,9 @@
 #include "util.hpp"
 #include "widget.hpp"
 
-namespace LuaUi
-{
-namespace
-{
-namespace LayoutKeys
-{
+namespace LuaUi {
+namespace {
+namespace LayoutKeys {
 constexpr std::string_view type = "type";
 constexpr std::string_view name = "name";
 constexpr std::string_view layer = "layer";

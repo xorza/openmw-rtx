@@ -8,16 +8,13 @@
 
 #include "importscri.hpp"
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 }
 
-namespace ESSImport
-{
+namespace ESSImport {
 
-struct SCHD
-{
+struct SCHD {
     ESM::NAME32 mName;
     std::uint32_t mNumShorts;
     std::uint32_t mNumLongs;
@@ -27,8 +24,7 @@ struct SCHD
 };
 
 // A running global script
-struct SCPT
-{
+struct SCPT {
     SCHD mSCHD{};
 
     // values of local variables

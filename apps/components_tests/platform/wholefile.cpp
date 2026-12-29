@@ -15,8 +15,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 std::vector<std::filesystem::path> filesIn(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> files;
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder)) {

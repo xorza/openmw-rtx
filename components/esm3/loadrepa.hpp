@@ -7,21 +7,18 @@
 #include <components/esm/path.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
 
-struct Repair
-{
+struct Repair {
     constexpr static RecNameInts sRecordId = REC_REPA;
 
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Repair"; }
 
-    struct Data
-    {
+    struct Data {
         float mWeight;
         std::int32_t mValue;
 

@@ -17,12 +17,10 @@
 #include "gpuclock.hpp"
 #include "nvml.hpp"
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// One process other than this one that held the card, and in how many of the driver's
 /// samples it did.
-struct CardHolder
-{
+struct CardHolder {
     std::uint32_t mPid = 0;
     std::string mName;
     std::uint32_t mSamples = 0;
@@ -36,8 +34,7 @@ struct CardHolder
 /// twenty at a four per cent share, so a short place under a light load may see none). A context switch
 /// is not in them: under `nsys`, KWin took the card 789 times for 1.48 s in a run whose 28 samples were
 /// all this process's, because a compositor's slice is the switch and little work.
-struct CardShare
-{
+struct CardShare {
     /// How long the window was.
     double mSeconds = 0.0;
 
@@ -56,8 +53,7 @@ struct CardShare
 
 /// The tally the samples go into. Apart from the watch that feeds it, so what it counts can
 /// be proved without a driver.
-class CardTally
-{
+class CardTally {
 public:
     /// `self` is this process as the driver numbers it: its own samples are counted and are
     /// nobody else's.
@@ -86,22 +82,19 @@ private:
 };
 
 /// What a place's window came to: the clock through it and who held the card.
-struct CardReading
-{
+struct CardReading {
     GpuClock mClock;
     CardShare mShare;
 };
 
 /// A place's window, and the window between places that ended where it began.
-struct CardWindows
-{
+struct CardWindows {
     CardShare mBefore;
     CardReading mPlace;
 };
 
 /// A card no instrument reads, and why: no clock, no samples, as `Nvml` and `AmdGpu` answer the same calls.
-struct UnreadCard
-{
+struct UnreadCard {
     std::string_view mWhy;
 
     GpuClock readClock() const { return GpuClock{}; }
@@ -122,8 +115,7 @@ struct UnreadCard
 /// per cent while the card moves a fifth of its clock between them. The holders are taken from the
 /// process's start and not the frames, because the load before the first place, at the card's idle clock,
 /// is where an animating desktop shows plainest.
-class CardWatch
-{
+class CardWatch {
 public:
     /// **Ten a second.** The driver samples five times a second and hands back one sample a
     /// process, the latest, so a poll slower than that loses the samples between; and a

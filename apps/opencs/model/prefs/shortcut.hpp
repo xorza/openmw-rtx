@@ -10,23 +10,15 @@
 class QAction;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 /// A class similar in purpose to QShortcut, but with the ability to use mouse buttons
-class Shortcut : public QObject
-{
+class Shortcut : public QObject {
     Q_OBJECT
 
 public:
-    enum ActivationStatus
-    {
-        AS_Regular,
-        AS_Secondary,
-        AS_Inactive
-    };
+    enum ActivationStatus { AS_Regular, AS_Secondary, AS_Inactive };
 
-    enum SecondaryMode
-    {
+    enum SecondaryMode {
         SM_Replace, ///< The secondary signal replaces the regular signal when the modifier is active
         SM_Detach, ///< The secondary signal is emitted independent of the regular signal, even if not active
         SM_Ignore ///< The secondary signal will not ever be emitted

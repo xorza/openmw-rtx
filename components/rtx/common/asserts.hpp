@@ -1,7 +1,6 @@
 #pragma once
 
-namespace Rtx
-{
+namespace Rtx {
 /// Whether this build keeps `assert`: what says a figure is a debug build's. The standard's
 /// own switch, which is defined or not rather than nought or one, read here once.
 #ifdef NDEBUG

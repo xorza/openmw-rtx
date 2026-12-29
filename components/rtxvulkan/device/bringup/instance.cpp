@@ -22,10 +22,8 @@
 #define VOLK_IMPLEMENTATION
 #include <volk.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr const char* sValidationLayer = "VK_LAYER_KHRONOS_validation";
 
 /// Loads the loader into the process, once, and says whether there was one to load.

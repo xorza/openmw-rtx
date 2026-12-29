@@ -37,13 +37,10 @@
 #include "skymesh.hpp"
 #include "skysheet.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// How a sheet lies in one of the two planes `Shaders::SkyPatch` can lay it in.
-struct Lay
-{
+struct Lay {
     SheetFit mFit;
 
     /// Whether that is the plane about the zenith.
@@ -51,8 +48,7 @@ struct Lay
 };
 
 /// What one drawable of the night mesh came to, before it is sorted into a field or a patch.
-struct Layer
-{
+struct Layer {
     const osg::Image* mImage = nullptr;
 
     /// The mean of the directions its vertices point, and the angle to the furthest of them.
@@ -83,8 +79,7 @@ struct Layer
 constexpr float sPoleCosine = 0.9995f;
 
 /// Where a direction points, as the two angles an unwrap is written in.
-struct Bearing
-{
+struct Bearing {
     float mAzimuth = 0.0f;
     float mElevation = 0.0f;
 
@@ -108,8 +103,7 @@ float solidAngle(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) 
 /// the two angles the unwrap is written in and not the arc between them, which shrinks as
 /// `cos(elevation)` and reads a fifth too large. Along a triangle's edges, because the rate
 /// is local and two vertices across a dome are a wrap apart. And the sky they cover between them.
-struct TriangleReadings
-{
+struct TriangleReadings {
     const std::vector<osg::Vec3f>* mDirections = nullptr;
     const osg::Vec2Array* mCoords = nullptr;
     const std::vector<Bearing>* mBearings = nullptr;
@@ -150,8 +144,7 @@ struct TriangleReadings
 };
 
 /// Reads every drawable of a loaded sky mesh.
-class LayerReader : public osg::NodeVisitor
-{
+class LayerReader : public osg::NodeVisitor {
 public:
     LayerReader()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}

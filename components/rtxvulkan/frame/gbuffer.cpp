@@ -26,10 +26,8 @@
 #include "framestep.hpp"
 #include "rendererfilter.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Half floats, because an albedo is a fraction. The diffuse albedos take it too, which
 /// needed measuring: quantising a per-pixel constant is a systematic error on the indirect
 /// term, but on a converged reference of a room the mean moves by a fiftieth of the
@@ -66,8 +64,7 @@ constexpr VkImageUsageFlags sUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE
 /// gives the one a display would show.
 constexpr VkImageUsageFlags sReadable = sUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
-struct ChannelFormat
-{
+struct ChannelFormat {
     VkFormat mFormat;
     VkImageUsageFlags mUsage;
 };
@@ -173,16 +170,14 @@ ImageDescription descriptionOf(
 
 /// Whether a frame of one bounce ray reads a stage image: the landing's own do not, as that ray
 /// stores its landing in the solid's place (`landingApart`).
-enum class StageRead
-{
+enum class StageRead {
     EveryFrame,
     SeveralRays,
 };
 
 /// One stage image: its binding, its format, its name, the last step of the frame that reads
 /// it, and which frames read it at all.
-struct StageDeclared
-{
+struct StageDeclared {
     std::uint32_t mBinding;
     Shaders::StorageFormat mFormat;
     std::string_view mName;

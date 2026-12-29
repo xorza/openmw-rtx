@@ -17,10 +17,8 @@
 #include "mesh.hpp"
 #include "placementtable.hpp"
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The motion of something that has not moved, written out rather than built from a matrix.
 constexpr Transform3x4 sStillTransform{
     { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } } }
@@ -61,8 +59,7 @@ Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix) {
     return bone;
 }
 
-namespace
-{
+namespace {
 /// Whether `placement` turns space inside out: a negative determinant of its linear part.
 bool mirrors(const osg::Matrixf& placement) {
     const auto at = [&](std::int32_t row, std::int32_t column) { return double{ placement(row, column) }; };

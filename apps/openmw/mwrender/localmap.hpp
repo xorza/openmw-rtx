@@ -13,46 +13,38 @@
 #include <osg/Quat>
 #include <osg/ref_ptr>
 
-namespace MyGUI
-{
+namespace MyGUI {
 class ITexture;
 }
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 }
 
-namespace ESM
-{
+namespace ESM {
 struct FogTexture;
 }
 
-namespace osg
-{
+namespace osg {
 class Texture2D;
 class Image;
 class Node;
 } // namespace osg
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class PaintedTexture;
 }
 
-namespace Terrain
-{
+namespace Terrain {
 class Storage;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 class OffscreenView;
 class Renderer;
 
 /// The heights a picture taken straight down has to reach between.
-struct DepthRange
-{
+struct DepthRange {
     float mMin = 0.f;
     float mMax = 0.f;
 
@@ -73,8 +65,7 @@ DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<D
 ///
 /// \brief Local map rendering
 ///
-class LocalMap
-{
+class LocalMap {
 public:
     /// @param sceneRoot what a tile is a picture of, and what its interior bounds are read off
     /// @param storage where an exterior tile reads its land's heights
@@ -152,8 +143,7 @@ private:
     osg::ref_ptr<osg::Node> mSceneRoot;
     Terrain::Storage& mStorage;
 
-    enum NeighbourCellFlag : std::uint8_t
-    {
+    enum NeighbourCellFlag : std::uint8_t {
         NeighbourCellTopLeft = 1,
         NeighbourCellTopCenter = 1 << 1,
         NeighbourCellTopRight = 1 << 2,
@@ -164,8 +154,7 @@ private:
         NeighbourCellBottomRight = 1 << 7,
     };
 
-    struct MapSegment
-    {
+    struct MapSegment {
         void initFogOfWar();
         void loadFogOfWar(const ESM::FogTexture& esm);
         void saveFogOfWar(ESM::FogTexture& fog) const;

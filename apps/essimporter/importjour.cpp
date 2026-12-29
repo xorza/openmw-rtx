@@ -2,8 +2,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void JOUR::load(ESM::ESMReader& esm) {
     mText = esm.getHNString("NAME");

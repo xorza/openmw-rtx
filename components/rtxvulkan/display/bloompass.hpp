@@ -12,8 +12,7 @@
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 class GpuTimer;
 
@@ -24,8 +23,7 @@ class GpuTimer;
 /// which the veil switches on. This builds the pyramid and `TonePass` spreads it, so
 /// the composed frame a test reads back (`RendererProbe::readComposite`) stays the trace's own answer that a
 /// measurement can hand-compute.
-class BloomPass
-{
+class BloomPass {
 public:
     explicit BloomPass(const Device& device);
 

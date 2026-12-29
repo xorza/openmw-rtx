@@ -37,20 +37,12 @@
 #include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Door
-{
-    enum Flags
-    {
-        Flag_OblivionGate = 0x01,
-        Flag_AutomaticDoor = 0x02,
-        Flag_Hidden = 0x04,
-        Flag_MinimalUse = 0x08
-    };
+struct Door {
+    enum Flags { Flag_OblivionGate = 0x01, Flag_AutomaticDoor = 0x02, Flag_Hidden = 0x04, Flag_MinimalUse = 0x08 };
 
     ESM::FormId mId; // from the header
     std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details

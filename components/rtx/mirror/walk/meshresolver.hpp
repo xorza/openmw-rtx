@@ -25,25 +25,21 @@
 
 #include "mirroridentity.hpp"
 
-namespace osg
-{
+namespace osg {
 class Geometry;
 }
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 class MorphGeometry;
 }
 
-namespace Rtx
-{
+namespace Rtx {
 /// Turns the drawables a walk met into the scene's meshes, and poses the ones that deform.
 /// Keyed on the drawable: a crate met again is the crate already uploaded, and a body met
 /// again is the same mesh posed again. The deformers are here because a mesh is what names
 /// one, and a skin is one `InfluenceData` however many drawables share it, as a morph's
 /// targets are one base array however many faces wear them.
-class MeshResolver
-{
+class MeshResolver {
 public:
     /// @param pass the walk in progress: its sweep stamp and its counts, read at every call.
     ///        Borrowed, so that the mirror and everything resolving into it cannot come to hold
@@ -101,8 +97,7 @@ public:
 private:
     /// What the map knows a drawable as: the hold on its mesh, empty where the drawable was
     /// refused.
-    struct KnownMesh
-    {
+    struct KnownMesh {
         MeshHold mRow;
         Reach mReach{};
     };
@@ -113,8 +108,7 @@ private:
 
     /// What poses one drawable, as the mirror already holds it — the entry and not only the
     /// index, so the stamp does not `find` again for every posed part of a crowded cell.
-    struct Held
-    {
+    struct Held {
         DeformerIndex mIndex = sNoRow;
         DeformerEntry mEntry{};
     };

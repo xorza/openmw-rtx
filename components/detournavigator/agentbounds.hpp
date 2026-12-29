@@ -6,10 +6,8 @@
 
 #include "collisionshapetype.hpp"
 
-namespace DetourNavigator
-{
-struct AgentBounds
-{
+namespace DetourNavigator {
+struct AgentBounds {
     CollisionShapeType mShapeType;
     osg::Vec3f mHalfExtents;
 };

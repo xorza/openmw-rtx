@@ -12,10 +12,8 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace L10n
-{
-struct GmstMessageFormat
-{
+namespace L10n {
+struct GmstMessageFormat {
     std::string mPattern;
     std::vector<std::vector<std::string>> mVariableNames;
     bool mReplaceFormat = false;
@@ -32,8 +30,7 @@ using GmstLoader = std::function<const std::string*(std::string_view)>;
  * or returned verbatim if formatting fails.
  *
  */
-class MessageBundles
-{
+class MessageBundles {
 public:
     /* @brief Constructs an empty MessageBundles
      *

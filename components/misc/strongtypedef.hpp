@@ -3,11 +3,9 @@
 #include <cstdint>
 #include <utility>
 
-namespace Misc
-{
+namespace Misc {
 template <class T, class>
-struct StrongTypedef
-{
+struct StrongTypedef {
     T mValue;
 
     StrongTypedef() = default;

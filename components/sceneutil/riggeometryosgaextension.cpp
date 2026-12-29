@@ -11,8 +11,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 OsgaRigGeometry::OsgaRigGeometry()
     : osgAnimation::RigGeometry() {

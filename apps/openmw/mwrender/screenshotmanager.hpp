@@ -5,12 +5,10 @@
 #include <osg/ref_ptr>
 #include <osgViewer/Viewer>
 
-namespace MWRender
-{
+namespace MWRender {
 class NotifyDrawCompletedCallback;
 
-class ScreenshotManager
-{
+class ScreenshotManager {
 public:
     explicit ScreenshotManager(osgViewer::Viewer* viewer);
     ~ScreenshotManager();

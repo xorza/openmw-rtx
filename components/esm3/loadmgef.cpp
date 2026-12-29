@@ -9,10 +9,8 @@
 #include "esmwriter.hpp"
 #include "loadskil.hpp"
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 const std::int32_t NumberOfHardcodedFlags = 143;
 const std::int32_t HardcodedFlags[NumberOfHardcodedFlags] = { 0x11c8, 0x11c0, 0x11c8, 0x11e0, 0x11e0, 0x11e0, 0x11e0,
     0x11d0, 0x11c0, 0x11c0, 0x11e0, 0x11c0, 0x11184, 0x11184, 0x1f0, 0x1f0, 0x1f0, 0x11d2, 0x11f0, 0x11d0, 0x11d0,
@@ -283,8 +281,7 @@ void MagicEffect::save(ESMWriter& esm, bool /*isDeleted*/) const {
     esm.writeHNOString("DESC", mDescription);
 }
 
-namespace
-{
+namespace {
 std::unordered_map<RefId, RefId> makeResistancesMap() {
     std::unordered_map<RefId, RefId> effects{
         { MagicEffect::DisintegrateArmor, MagicEffect::Sanctuary },
@@ -359,8 +356,7 @@ RefId MagicEffect::getResistanceEffect(RefId effectId) {
     return {};
 }
 
-namespace
-{
+namespace {
 std::unordered_map<RefId, RefId> makeWeaknessesMap() {
     std::unordered_map<RefId, RefId> effects{
         { MagicEffect::DrainAttribute, MagicEffect::WeaknessToMagicka },
@@ -729,8 +725,7 @@ static const std::array<RefId, MagicEffect::Length> sMagicEffectIds{
     MagicEffect::SummonCreature05,
 };
 
-namespace
-{
+namespace {
 template <typename Collection, typename Comparator = std::less<typename Collection::value_type>>
 std::map<typename Collection::value_type, std::int32_t, Comparator> initToIndexMap(
     const Collection& data,

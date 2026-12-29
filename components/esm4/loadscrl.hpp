@@ -36,15 +36,12 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/path.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Scroll
-{
-    struct Data
-    {
+struct Scroll {
+    struct Data {
         std::uint32_t value;
         float weight;
     };

@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Ingredient : public MWWorld::RegisteredClass<Ingredient>
-{
+namespace MWClass {
+class Ingredient : public MWWorld::RegisteredClass<Ingredient> {
     friend MWWorld::RegisteredClass<Ingredient>;
 
     Ingredient();

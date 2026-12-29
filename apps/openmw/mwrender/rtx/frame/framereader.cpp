@@ -18,8 +18,7 @@
 #include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 osg::ref_ptr<osg::Image> FrameReader::read(
     Rtx::Renderer& renderer,
     const std::int32_t width,
@@ -46,8 +45,7 @@ osg::ref_ptr<osg::Image> FrameReader::read(
     );
 }
 
-namespace
-{
+namespace {
 /// What the interface files the frozen frame under.
 constexpr std::string_view sFrozenName = "rtx frozen frame";
 

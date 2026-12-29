@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-namespace Compiler
-{
+namespace Compiler {
 std::int32_t Literals::addInteger(Interpreter::Type_Integer value) {
     auto index = static_cast<std::int32_t>(mIntegers.size());
 

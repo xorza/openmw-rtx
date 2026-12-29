@@ -16,8 +16,7 @@
 #include "itemwidget.hpp"
 #include "sortfilteritemmodel.hpp"
 
-namespace MWGui
-{
+namespace MWGui {
 
 Repair::Repair()
     : WindowBase("openmw_repair.layout") {

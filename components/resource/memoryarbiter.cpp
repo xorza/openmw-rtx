@@ -7,8 +7,7 @@
 
 #include "cachebudget.hpp"
 
-namespace Resource
-{
+namespace Resource {
 MemoryArbiter::MemoryArbiter(CacheBudget& budget, SystemSampler::Sources sources)
     : mBudget(budget)
     , mSampler(std::move(sources)) {}

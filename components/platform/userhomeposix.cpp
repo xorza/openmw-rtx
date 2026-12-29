@@ -7,8 +7,7 @@
 #include <pwd.h>
 #include <unistd.h>
 
-namespace Platform
-{
+namespace Platform {
 std::optional<std::filesystem::path> userHome() {
     if (const char* const home = std::getenv("HOME"); home != nullptr && *home != '\0') {
         return std::filesystem::path(home);

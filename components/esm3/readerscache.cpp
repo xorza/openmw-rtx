@@ -2,8 +2,7 @@
 
 #include <stdexcept>
 
-namespace ESM
-{
+namespace ESM {
 ReadersCache::BusyItem::BusyItem(ReadersCache& owner, std::list<Item>::iterator item) noexcept
     : mOwner(owner)
     , mItem(item) {}

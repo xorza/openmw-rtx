@@ -4,12 +4,10 @@
 
 #include <components/esm/esmcommon.hpp>
 
-namespace ESM
-{
+namespace ESM {
 class ESMReader;
 
-struct TimeStamp
-{
+struct TimeStamp {
     float mHour;
     std::int32_t mDay;
 

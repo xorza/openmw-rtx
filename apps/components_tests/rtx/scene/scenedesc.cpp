@@ -57,10 +57,8 @@
 #include <components/rtx/shaders/tangent.h>
 #include <components/vfs/pathutil.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// The runs a list names, as a vector a matcher can compare.
 std::vector<Rtx::Run> runs(std::span<const Rtx::Run> spans) {
     return std::vector<Rtx::Run>(spans.begin(), spans.end());
@@ -784,8 +782,7 @@ TEST(RtxSceneDescTest, aMediumIsBlendedEverywhereAndPaintedSolidNowhere) {
 /// One rig with a still mesh beside two skinned ones, the shape all three tests below are about:
 /// rows written at the wrong offset would land in a neighbour's, and a static neighbour must not
 /// be in the deforming mesh's bind run.
-class RtxSkinnedMeshTest : public ::testing::Test
-{
+class RtxSkinnedMeshTest : public ::testing::Test {
 protected:
     /// An upward normal per corner, so a pose that rewrote one would be read. Outliving every
     /// mesh made of it, because `MeshArrays` holds spans and `addMesh` copies from them.
@@ -2130,8 +2127,7 @@ TEST(RtxSceneDescTest, aReusedSlotDoesNotInheritTheAttributesOfWhatStoodInIt) {
 /// each about one part of.
 ///
 /// **A struct rather than a fixture**, because `RtxSceneDescTest` is a suite of plain tests.
-struct ReleasedTerrain
-{
+struct ReleasedTerrain {
     static constexpr std::array sGroundWeights{ 0.25f, 0.25f, 0.25f, 0.25f };
     static constexpr std::array sSandWeights{ 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };
 

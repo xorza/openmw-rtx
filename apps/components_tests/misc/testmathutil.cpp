@@ -12,16 +12,14 @@
 #include <components/misc/math.hpp>
 #include <components/misc/mathutil.hpp>
 
-namespace
-{
+namespace {
 MATCHER_P2(GlmVec3Eq, other, precision, "") {
     return std::abs(arg.x - other.x) < precision && std::abs(arg.y - other.y) < precision
         && std::abs(arg.z - other.z) < precision;
 }
 } // namespace
 
-namespace testing
-{
+namespace testing {
 template <>
 inline testing::Message& Message::operator<<(const osg::Vec3f& value) {
     return (*this) << std::setprecision(std::numeric_limits<float>::max_exponent10) << "osg::Vec3f(" << value.x()
@@ -35,10 +33,8 @@ inline testing::Message& Message::operator<<(const osg::Quat& value) {
 }
 } // namespace testing
 
-namespace Misc
-{
-namespace
-{
+namespace Misc {
+namespace {
 using namespace testing;
 
 using EulerCase = std::pair<osg::Quat, osg::Vec3f>;
@@ -151,9 +147,7 @@ const EulerCase eulerAnglesXZQuatNearGimbal[] = {
     },
 };
 
-struct MiscToEulerAnglesXZQuatTest : TestWithParam<EulerCase>
-{
-};
+struct MiscToEulerAnglesXZQuatTest : TestWithParam<EulerCase> {};
 
 TEST_P(MiscToEulerAnglesXZQuatTest, shouldReturnValueCloseTo) {
     const glm::vec3 result = toEulerAnglesXZ(toDoubleQuat(GetParam().first));
@@ -179,9 +173,7 @@ TEST_P(MiscToEulerAnglesXZQuatTest, shouldReproduceForwardDirection) {
 INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesXZQuatTest, ValuesIn(eulerAnglesXZQuat));
 INSTANTIATE_TEST_SUITE_P(FromQuatNearGimbal, MiscToEulerAnglesXZQuatTest, ValuesIn(eulerAnglesXZQuatNearGimbal));
 
-struct MiscToEulerAnglesXZMatrixTest : TestWithParam<EulerCase>
-{
-};
+struct MiscToEulerAnglesXZMatrixTest : TestWithParam<EulerCase> {};
 
 // Matrices are float, and far from gimbal lock float precision is enough to agree with the
 // quaternion overload.
@@ -274,9 +266,7 @@ const EulerCase eulerAnglesZYXQuatNearGimbal[] = {
     },
 };
 
-struct MiscToEulerAnglesZYXQuatTest : TestWithParam<EulerCase>
-{
-};
+struct MiscToEulerAnglesZYXQuatTest : TestWithParam<EulerCase> {};
 
 TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReturnValueCloseTo) {
     const glm::vec3 result = toEulerAnglesZYX(toDoubleQuat(GetParam().first));
@@ -309,9 +299,7 @@ TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReproduceForwardAndUpDirections) {
 INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesZYXQuatTest, ValuesIn(eulerAnglesZYXQuat));
 INSTANTIATE_TEST_SUITE_P(FromQuatNearGimbal, MiscToEulerAnglesZYXQuatTest, ValuesIn(eulerAnglesZYXQuatNearGimbal));
 
-struct MiscToEulerAnglesZYXMatrixTest : TestWithParam<EulerCase>
-{
-};
+struct MiscToEulerAnglesZYXMatrixTest : TestWithParam<EulerCase> {};
 
 TEST_P(MiscToEulerAnglesZYXMatrixTest, shouldMatchQuatOverload) {
     const glm::quat quat = toFloatQuat(GetParam().first);

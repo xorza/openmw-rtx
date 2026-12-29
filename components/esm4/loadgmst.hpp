@@ -7,12 +7,10 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 
-struct GameSetting
-{
+struct GameSetting {
     using Data = std::variant<std::monostate, bool, float, std::int32_t, std::string, std::uint32_t>;
 
     ESM::FormId mId; // from the header

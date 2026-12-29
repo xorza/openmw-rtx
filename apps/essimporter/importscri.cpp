@@ -5,8 +5,7 @@
 
 #include <components/esm3/esmreader.hpp>
 
-namespace ESSImport
-{
+namespace ESSImport {
 
 void SCRI::load(ESM::ESMReader& esm) {
     mScript = esm.getHNOString("SCRI");

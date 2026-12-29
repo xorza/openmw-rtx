@@ -30,10 +30,8 @@
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
 #include <vk_mem_alloc.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// A request for memory of `properties` in the types `memoryTypesFor` names on `memory`,
 /// for `use`. The priority is read only for an allocation of its own; one in a block has
 /// the block's, which `memoryPriorityOf` keeps equal to the use's.

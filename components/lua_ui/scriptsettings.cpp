@@ -6,10 +6,8 @@
 #include "element.hpp"
 #include "registerscriptsettings.hpp"
 
-namespace LuaUi
-{
-namespace
-{
+namespace LuaUi {
+namespace {
 std::vector<sol::table> allPages;
 
 ScriptSettingsPage parse(const sol::table& options) {

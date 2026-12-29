@@ -5,10 +5,8 @@
 
 #include "ngxlibrary.hpp"
 
-namespace Rtx::Dlss::Ngx
-{
-namespace
-{
+namespace Rtx::Dlss::Ngx {
+namespace {
 template <class Function>
 bool bind(const Platform::Library::ScopedHandle& library, Function& into, const char* name) {
     // A library answers a name with an address and no type: the entry's type is the header's word for it,
@@ -66,8 +64,7 @@ const Api* api() {
     return sApi.mLibrary.isOpen() ? &sApi : nullptr;
 }
 
-namespace
-{
+namespace {
 /// The callback NGX publishes on a capability map for a query that is not an entry point of
 /// the core: the optimal settings and the stats, each `PFN(Parameter*)`, as the SDK's helpers
 /// call them.

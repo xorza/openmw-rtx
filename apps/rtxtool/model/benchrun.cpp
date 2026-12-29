@@ -19,13 +19,10 @@
 
 #include "placereport.hpp"
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// One check: the word it is asked for by, and whether a stop is shaped to answer it.
-struct CheckRow
-{
+struct CheckRow {
     Check mCheck;
     std::string_view mName;
 
@@ -145,8 +142,7 @@ std::optional<std::string> SessionRequest::stopAt(const Rtx::FrameResult& finish
     return std::format("frame {}: {}", finished.mFrame, describeNotFinite(finished.mNotFinite));
 }
 
-namespace
-{
+namespace {
 /// Why `who` cannot be traced at `upscale` with `asked` under an upscaler that takes `input`, or nothing.
 std::optional<std::string> refusalAt(
     const std::string_view who,

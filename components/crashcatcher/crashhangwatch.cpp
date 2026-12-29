@@ -2,10 +2,8 @@
 
 #include <algorithm>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 constexpr std::chrono::seconds sLongestWake{ 2 };
 
 std::uint32_t wholeSeconds(std::chrono::steady_clock::duration duration) {

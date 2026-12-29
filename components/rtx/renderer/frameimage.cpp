@@ -15,10 +15,8 @@
 
 #include <components/misc/presentation.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Hands `visit` every source pixel of `source` that pixel `at` of `target` covers, with the
 /// share of `at` it covers: the pixel's span of the source, `[at, at + 1) * source / target`,
 /// cut at the source's pixel edges. The shares of one pixel sum to one.

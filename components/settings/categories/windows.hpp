@@ -6,10 +6,8 @@
 
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct WindowsCategory : WithIndex
-{
+namespace Settings {
+struct WindowsCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<float> mStatsX{ mIndex, "Windows", "stats x" };

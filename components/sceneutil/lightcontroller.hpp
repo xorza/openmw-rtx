@@ -5,22 +5,13 @@
 
 #include "nodecallback.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 /// @brief Controller class to handle a pulsing and/or flickering light
 // A node and not the light source it drives, which this header cannot see whole: the light manager includes it.
-class LightController : public SceneUtil::NodeCallback<LightController, osg::Node*>
-{
+class LightController : public SceneUtil::NodeCallback<LightController, osg::Node*> {
 public:
-    enum LightType
-    {
-        LT_Normal,
-        LT_Flicker,
-        LT_FlickerSlow,
-        LT_Pulse,
-        LT_PulseSlow
-    };
+    enum LightType { LT_Normal, LT_Flicker, LT_FlickerSlow, LT_Pulse, LT_PulseSlow };
 
     LightController();
 

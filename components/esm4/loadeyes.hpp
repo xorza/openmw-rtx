@@ -35,17 +35,14 @@
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
-namespace ESM4
-{
+namespace ESM4 {
 class Reader;
 class Writer;
 
-struct Eyes
-{
+struct Eyes {
 #pragma pack(push, 1)
 
-    struct Data
-    {
+    struct Data {
         std::uint8_t flags; // 0x01 = playable?
     };
 

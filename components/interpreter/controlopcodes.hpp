@@ -6,16 +6,13 @@
 #include "opcodes.hpp"
 #include "runtime.hpp"
 
-namespace Interpreter
-{
-class OpReturn : public Opcode0
-{
+namespace Interpreter {
+class OpReturn : public Opcode0 {
 public:
     void execute(Runtime& runtime) override { runtime.setPC(-1); }
 };
 
-class OpSkipZero : public Opcode0
-{
+class OpSkipZero : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -27,8 +24,7 @@ public:
     }
 };
 
-class OpSkipNonZero : public Opcode0
-{
+class OpSkipNonZero : public Opcode0 {
 public:
     void execute(Runtime& runtime) override {
         Type_Integer data = runtime[0].mInteger;
@@ -40,8 +36,7 @@ public:
     }
 };
 
-class OpJumpForward : public Opcode1
-{
+class OpJumpForward : public Opcode1 {
 public:
     void execute(Runtime& runtime, std::uint32_t arg0) override {
         if (arg0 == 0) {
@@ -52,8 +47,7 @@ public:
     }
 };
 
-class OpJumpBackward : public Opcode1
-{
+class OpJumpBackward : public Opcode1 {
 public:
     void execute(Runtime& runtime, std::uint32_t arg0) override {
         if (arg0 == 0) {

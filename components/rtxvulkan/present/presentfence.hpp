@@ -7,8 +7,7 @@
 #include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Device;
 
 /// What the presentation engine signals once it let go of a swapchain image, where the device
@@ -18,8 +17,7 @@ class Device;
 ///
 /// Waited only where a present owes it: a present the presentation engine never took signals
 /// nothing, and waiting on its fence timed out after ten seconds.
-class PresentFence
-{
+class PresentFence {
 public:
     explicit PresentFence(const Device& device);
 

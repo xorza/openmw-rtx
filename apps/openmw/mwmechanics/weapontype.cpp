@@ -11,8 +11,7 @@
 #include "creaturestats.hpp"
 #include "drawstate.hpp"
 
-namespace MWMechanics
-{
+namespace MWMechanics {
 MWWorld::ContainerStoreIterator getActiveWeapon(const MWWorld::Ptr& actor, ESM::RefId* weaponTypeId) {
     MWWorld::InventoryStore& inv = actor.getClass().getInventoryStore(actor);
     CreatureStats& stats = actor.getClass().getCreatureStats(actor);

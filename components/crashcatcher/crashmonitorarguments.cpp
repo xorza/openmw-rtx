@@ -9,10 +9,8 @@
 
 #include <components/files/conversion.hpp>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 constexpr std::string_view sClient = "--openmw-client";
 constexpr std::string_view sIssues = "--openmw-issues";
 

@@ -8,10 +8,8 @@
 #include <span>
 #include <tuple>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 constexpr std::uint64_t ceilDiv(const std::uint64_t value, const std::uint64_t by) {
     return (value + by - 1) / by;
 }

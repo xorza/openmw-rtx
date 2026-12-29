@@ -5,12 +5,10 @@
 #include <span>
 #include <string_view>
 
-namespace Rtx
-{
+namespace Rtx {
 /// Where a table the build makes is declared: the header that names it, spelled from the source root, and
 /// its name in `Rtx`.
-struct TableName
-{
+struct TableName {
     std::string_view mHeader;
     std::string_view mName;
 };

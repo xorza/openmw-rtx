@@ -15,8 +15,7 @@
 #include <components/detournavigator/stats.hpp>
 #include <components/resource/cachebudget.hpp>
 
-namespace
-{
+namespace {
 using namespace DetourNavigator;
 
 using ContentStore::Key;

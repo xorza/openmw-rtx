@@ -13,8 +13,7 @@
 
 #include <components/shader/shadermanager.hpp>
 
-namespace
-{
+namespace {
 osg::Vec3 sphereCoordToCartesian(float theta, float phi, float r) {
     osg::Vec3 returnVec = osg::Vec3(0.0, 0.0, 0.0);
     float phiToHorizontal = osg::PI_2f - phi;
@@ -264,10 +263,8 @@ std::int32_t getIndexBufferWriteFromFrame(const std::uint32_t& nFrame) {
 }
 } // namespace
 
-namespace Debug
-{
-namespace
-{
+namespace Debug {
+namespace {
 void makeLineInstance(osg::Geometry& lines) {
     auto vertices = new osg::Vec3Array;
     auto color = new osg::Vec3Array;

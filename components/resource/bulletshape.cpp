@@ -9,10 +9,8 @@
 #include <BulletCollision/CollisionShapes/btHeightfieldTerrainShape.h>
 #include <BulletCollision/CollisionShapes/btScaledBvhTriangleMeshShape.h>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 CollisionShapePtr duplicateCollisionShape(const btCollisionShape* shape) {
     if (shape == nullptr) {
         return nullptr;

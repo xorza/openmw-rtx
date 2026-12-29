@@ -7,8 +7,7 @@
 
 #include "compositemaprenderer.hpp"
 
-namespace Terrain
-{
+namespace Terrain {
 
 TerrainDrawable::TerrainDrawable() = default;
 
@@ -29,8 +28,7 @@ void TerrainDrawable::accept(osg::NodeVisitor& nv) {
     }
 }
 
-namespace
-{
+namespace {
 inline float distance(const osg::Vec3& coord, const osg::Matrix& matrix) {
     return -(
         coord[0] * static_cast<float>(matrix(0, 2)) + coord[1] * static_cast<float>(matrix(1, 2))

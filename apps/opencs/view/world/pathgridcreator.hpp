@@ -7,28 +7,23 @@
 #include "creator.hpp"
 #include "genericcreator.hpp"
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 class Data;
 class IdCompletionManager;
 class IdTable;
 } // namespace CSMWorld
 
-namespace CSVWidget
-{
+namespace CSVWidget {
 class DropLineEdit;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 /// \brief Record creator for pathgrids.
-class PathgridCreator : public GenericCreator
-{
+class PathgridCreator : public GenericCreator {
     Q_OBJECT
 
     CSVWidget::DropLineEdit* mCell;
@@ -69,8 +64,7 @@ private slots:
 };
 
 /// \brief Creator factory for pathgrid record creator.
-class PathgridCreatorFactory : public CreatorFactoryBase
-{
+class PathgridCreatorFactory : public CreatorFactoryBase {
 public:
     Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
 };

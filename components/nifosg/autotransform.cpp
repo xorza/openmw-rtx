@@ -5,8 +5,7 @@
 
 #include <osg/CullStack>
 
-namespace NifOsg
-{
+namespace NifOsg {
 AutoTransform::AutoTransform(Mode mode)
     : MatrixTransform()
     , mMode(mode) {}

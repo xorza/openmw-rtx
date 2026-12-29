@@ -11,12 +11,10 @@
 
 #include "fogbuilder.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// The sun: a direction and no position. Only `makeSkylight` fills it, and a room's light
 /// leaves it at nothing.
-struct Sun
-{
+struct Sun {
     /// Where the sun stands, unit, so `-mPosition` is where its light travels.
     osg::Vec3f mPosition{ 0.0f, 0.0f, 1.0f };
 
@@ -29,8 +27,7 @@ struct Sun
 };
 
 /// What a weather says about the sky at one hour, in the renderer's own units, for `makeSkylight`.
-struct SkyReading
-{
+struct SkyReading {
     /// Where the disc stands, unit: `MWRender::sunDiscOf`.
     osg::Vec3f mSunPosition = osg::Vec3f(0.0f, 0.0f, 1.0f);
 
@@ -52,8 +49,7 @@ struct SkyReading
 
 /// The sky's light in the two forms a tracer can use it: one that comes from somewhere, and
 /// one that does not.
-struct Skylight
-{
+struct Skylight {
     Sun mSun{};
 
     /// The same sun as a layer above the ground sees it, out of `SkyReading::mSunShareAloft`.
@@ -127,8 +123,7 @@ float sunShareAloft(float hour, const Sky::TimeOfDaySettings& times);
 osg::Vec3f nightCloudGlow(const osg::Vec4f& fog, float sunShareAloft);
 
 /// What the sky delivers to a surface facing it, and how much of that it is never drawn with.
-struct SkyBudget
-{
+struct SkyBudget {
     /// The whole of it, as a radiance: the gradient, the night's sheets and `mFill` together.
     osg::Vec3f mMean;
 
@@ -153,8 +148,7 @@ SkyBudget skyBudget(
 
 /// The sun, the sky and the air of one cell, in the renderer's own units, so nothing downstream
 /// reads a content file again.
-struct Daylight
-{
+struct Daylight {
     Skylight mLight;
 
     /// Sky radiance, linear, at the horizon and overhead. The horizon is the weather's fog

@@ -4,20 +4,17 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Misc
-{
+namespace Misc {
 /// \class WeakCache
 /// Provides a container to weakly store pointers to shared data.
 template <typename Key, typename T>
-class WeakCache
-{
+class WeakCache {
 public:
     using WeakPtr = std::weak_ptr<T>;
     using StrongPtr = std::shared_ptr<T>;
     using Map = std::unordered_map<Key, WeakPtr>;
 
-    class iterator
-    {
+    class iterator {
     public:
         iterator(WeakCache* cache, typename Map::iterator current, typename Map::iterator end);
         iterator& operator++();

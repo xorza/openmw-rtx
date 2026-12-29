@@ -4,8 +4,7 @@
 #include <array>
 #include <cstdint>
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 
 bool isColorFormat(GLenum format) {
     static constexpr std::array<GLenum, 42> formats = {
@@ -112,10 +111,8 @@ void getColorFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceForm
     }
 }
 
-namespace Color
-{
-namespace
-{
+namespace Color {
+namespace {
 GLenum sColorInternalFormat;
 GLenum sColorSourceFormat;
 GLenum sColorSourceType;

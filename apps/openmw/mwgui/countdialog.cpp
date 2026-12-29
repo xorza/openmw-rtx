@@ -11,8 +11,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <components/widgets/numericeditbox.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 CountDialog::CountDialog()
     : WindowModal("openmw_count_window.layout") {
     getWidget(mSlider, "CountSlider");

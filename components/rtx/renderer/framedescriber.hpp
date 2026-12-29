@@ -11,12 +11,10 @@
 
 #include "renderer.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A frame as `FrameDescriber::describe` describes it: the block it is traced with, and what rides beside the
 /// block for the display chain and the sea.
-struct FrameDescribed
-{
+struct FrameDescribed {
     FrameTraced mTraced;
     WorldOptions mOptions;
 };
@@ -26,8 +24,7 @@ struct FrameDescribed
 /// the camera the next frame reprojects against. A picture inside the interface is described
 /// here too, from its viewpoint and its options alone. **API-neutral**, so a backend records
 /// what this composed and composes nothing of its own.
-class FrameDescriber
-{
+class FrameDescriber {
 public:
     /// The block `request` asks to be traced with, before its sampling: the viewpoint's half
     /// (`constantsFor`) about `origin`, what the eye draws, the sampler's frame, and the world laid over it
@@ -91,8 +88,7 @@ private:
     bool mShowsTaken = true;
 
     /// What `previousOf` kept of the frame last traced, and the origin that block is about.
-    struct Traced
-    {
+    struct Traced {
         Shaders::VisibilityConstants mBlock{};
         SceneOrigin mAbout;
     };

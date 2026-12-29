@@ -26,8 +26,7 @@
 #include "toplevelpackpass.hpp"
 #include "toplevelplan.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class CommandPool;
 class Batch;
 class GpuTimer;
@@ -43,8 +42,7 @@ VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform);
 /// Every acceleration structure a scene needs: the top level over the instances, the refit that
 /// keeps a deforming mesh's structure over its pose, and the rows both are built from. The
 /// bottom levels themselves are `BottomLevelStore`'s.
-class SceneAcceleration
-{
+class SceneAcceleration {
 public:
     /// Writes every mesh's geometry and every row, and builds nothing yet, because a pose comes
     /// between: `SkinPass` writes it into the first copy of the positions, and `build` then

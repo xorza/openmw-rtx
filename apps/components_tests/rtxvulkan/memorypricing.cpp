@@ -12,13 +12,9 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/memorypricing.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct RtxMemoryPricingTest : Testing::DeviceTest
-{
-};
+namespace Rtx {
+namespace {
+struct RtxMemoryPricingTest : Testing::DeviceTest {};
 
 /// **The device prices every format at every side up to its own, and every mesh size**, each texture at no
 /// less than its texels, at an alignment that is a power of two and that its size need be no multiple of, in a

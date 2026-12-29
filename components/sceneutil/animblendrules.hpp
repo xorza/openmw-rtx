@@ -7,13 +7,10 @@
 
 #include <components/vfs/manager.hpp>
 
-namespace SceneUtil
-{
-class AnimBlendRules
-{
+namespace SceneUtil {
+class AnimBlendRules {
 public:
-    struct BlendRule
-    {
+    struct BlendRule {
         std::string mFromGroup;
         std::string mFromKey;
         std::string mToGroup;

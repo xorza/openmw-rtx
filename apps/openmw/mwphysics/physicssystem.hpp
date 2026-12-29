@@ -24,8 +24,7 @@
 #include "object.hpp"
 #include "raycasting.hpp"
 
-namespace Resource
-{
+namespace Resource {
 class BulletShapeManager;
 class ResourceSystem;
 } // namespace Resource
@@ -39,13 +38,11 @@ class btCollisionObject;
 class btCollisionShape;
 class btVector3;
 
-namespace ESMTerrain
-{
+namespace ESMTerrain {
 class LandObject;
 }
 
-namespace MWPhysics
-{
+namespace MWPhysics {
 class HeightField;
 class Actor;
 class PhysicsTaskScheduler;
@@ -53,15 +50,13 @@ class Projectile;
 
 using ActorMap = std::unordered_map<const MWWorld::LiveCellRefBase*, std::shared_ptr<Actor>>;
 
-struct ContactPoint
-{
+struct ContactPoint {
     MWWorld::Ptr mObject;
     osg::Vec3f mPoint;
     osg::Vec3f mNormal;
 };
 
-struct LOSRequest
-{
+struct LOSRequest {
     std::array<std::weak_ptr<Actor>, 2> mActors;
     std::array<const Actor*, 2> mRawActors{};
     bool mResult = false;
@@ -69,8 +64,7 @@ struct LOSRequest
     std::int32_t mAge = 0;
 };
 
-struct ActorFrameData
-{
+struct ActorFrameData {
     ActorFrameData(Actor& actor, bool inert, bool waterCollision, float slowFall, float waterlevel, bool isPlayer);
     osg::Vec3d mPosition;
     osg::Vec3f mInertia;
@@ -97,8 +91,7 @@ struct ActorFrameData
     const bool mIsPlayer;
 };
 
-struct ProjectileFrameData
-{
+struct ProjectileFrameData {
     explicit ProjectileFrameData(Projectile& projectile);
     osg::Vec3d mPosition;
     osg::Vec3f mMovement;
@@ -107,16 +100,14 @@ struct ProjectileFrameData
     Projectile* mProjectile;
 };
 
-struct WorldFrameData
-{
+struct WorldFrameData {
     WorldFrameData();
     bool mIsInStorm;
     osg::Vec3f mStormDirection;
 };
 
 template <class Ptr, class FrameData>
-class SimulationImpl
-{
+class SimulationImpl {
 public:
     explicit SimulationImpl(const std::weak_ptr<Ptr>& ptr, FrameData&& data)
         : mPtr(ptr)
@@ -138,8 +129,7 @@ using ActorSimulation = SimulationImpl<Actor, ActorFrameData>;
 using ProjectileSimulation = SimulationImpl<Projectile, ProjectileFrameData>;
 using Simulation = std::variant<ActorSimulation, ProjectileSimulation>;
 
-class PhysicsSystem : public RayCastingInterface
-{
+class PhysicsSystem : public RayCastingInterface {
 public:
     PhysicsSystem(const PhysicsSystem&) = delete;
     PhysicsSystem& operator=(const PhysicsSystem&) = delete;

@@ -5,8 +5,7 @@
 #include <mutex>
 #include <vector>
 
-namespace Rtx
-{
+namespace Rtx {
 std::optional<osg::Vec3f>& PredictedBands::centreOf(const Slot slot) {
     assert(slot.at() < mCentres.size() && "a slot no view opened");
     assert(!mFree.isFree(slot) && "a slot no view holds");

@@ -37,8 +37,7 @@
 
 #include "reader.hpp"
 
-namespace
-{
+namespace {
 void assignDefaultTextures(ESM4::Land& land) {
     // Note: in games after TES4 it can be configured in ini file (sDefaultLandDiffuseTexture)
     switch (land.mGameFormat) {

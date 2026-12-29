@@ -5,8 +5,7 @@
 
 #include <components/rtx/common/clock.hpp>
 
-namespace MWRender
-{
+namespace MWRender {
 StandWait::StandWait(const std::chrono::steady_clock::duration patience)
     : mPatience(patience) {}
 

@@ -40,10 +40,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// How far a field varies, as a fraction of its own mean: the measure every water pattern here is judged
 /// by, because what a caustic or a shaft is asked to have is structure and not brightness, which a
 /// ratio against a flat sea has already divided out.
@@ -464,8 +462,7 @@ TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThat
     constexpr std::uint32_t size = 64;
     constexpr float irradiance = 4.0e-5f;
 
-    struct Disc
-    {
+    struct Disc {
         float mPeak;
         float mTotal;
         float mSpreadAngle;
@@ -540,8 +537,7 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
     constexpr std::uint32_t size = 64;
     constexpr float irradiance = 1.0e-3f;
 
-    struct Road
-    {
+    struct Road {
         std::int32_t mPeak;
         std::size_t mLit;
     };

@@ -9,8 +9,7 @@
 #include <apps/openmw/mwbase/inputmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 
-namespace MWGui
-{
+namespace MWGui {
 static constexpr ControllerButtonsOverlay::ButtonDefinition sButtonDefs[] = {
     { ControllerButtonsOverlay::Button::Button_A, "A", ControllerButtonsOverlay::InputType_Button,
         { .mButton = SDL_GAMEPAD_BUTTON_SOUTH }, &ControllerButtons::mA },

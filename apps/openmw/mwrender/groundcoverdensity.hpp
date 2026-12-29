@@ -1,12 +1,10 @@
 #pragma once
 
-namespace MWRender
-{
+namespace MWRender {
 /// Which of a cell's groundcover references `[Groundcover] density` keeps: every one at one, and
 /// otherwise each whose turn takes the running sum to a whole. Shared by the rasterizer's chunks
 /// and the ray tracer's reader, so a density stands the same plants under either renderer.
-class DensityCalculator
-{
+class DensityCalculator {
 public:
     explicit DensityCalculator(float density)
         : mDensity(density) {}

@@ -12,13 +12,11 @@
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/residency/texturefeed.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 /// **A feed with no files**: every request made on the frame after it was asked, in the order asked, at most
 /// `sInFlightMost` in flight, a texture a test names failed or deferred, and one a test names taking room, which
 /// it has where the test says so and `FeedRoom` is open.
-class NullFeed final : public TextureFeed
-{
+class NullFeed final : public TextureFeed {
 public:
     static constexpr std::size_t sInFlightMost = 64;
 
@@ -55,15 +53,13 @@ public:
     std::span<const FeedRequest> getAsked() const { return mAllAsked; }
 
 private:
-    struct InFlight
-    {
+    struct InFlight {
         FeedRequest mRequest;
         bool mReady = false;
         bool mForgotten = false;
     };
 
-    struct Deferring
-    {
+    struct Deferring {
         TextureIndex mTexture;
         std::uint32_t mTimesLeft = 0;
     };

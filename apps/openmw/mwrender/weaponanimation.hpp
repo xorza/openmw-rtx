@@ -5,13 +5,11 @@
 
 #include "animation.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 
 class RotateController;
 
-class WeaponAnimationTime : public SceneUtil::ControllerSource
-{
+class WeaponAnimationTime : public SceneUtil::ControllerSource {
 private:
     Animation* mAnimation;
     std::string mWeaponGroup;
@@ -29,8 +27,7 @@ public:
 };
 
 /// Handles attach & release of projectiles for ranged weapons
-class WeaponAnimation
-{
+class WeaponAnimation {
 public:
     WeaponAnimation();
     virtual ~WeaponAnimation();

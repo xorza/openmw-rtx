@@ -32,10 +32,8 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/wavetransform.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Small enough to compare every texel against a hand-written wave, and large enough that
 /// the transform runs its five stages in each of its three ways: one on the way in, two in a pass, two on
 /// the way out.
@@ -77,8 +75,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::WAVE_COLUMNS_BINDING
 };
 
 /// What one texel of the surface and the curvature came out as.
-struct Sampled
-{
+struct Sampled {
     osg::Vec2f mSlope;
     float mSlopeSquared{};
     float mHeightSquared{};
@@ -87,8 +84,7 @@ struct Sampled
 };
 
 /// The two the chain runs through, built once for a whole test.
-struct Passes
-{
+struct Passes {
     PipelineLayout mRowsLayout;
     PipelineLayout mColumnsLayout;
     ComputePipeline<Shaders::WaveRowsConstants> mRows;
@@ -199,9 +195,7 @@ std::vector<Sampled> run(
     return read;
 }
 
-struct RtxWaveFieldTest : Testing::DeviceTest
-{
-};
+struct RtxWaveFieldTest : Testing::DeviceTest {};
 
 /// One amplitude becomes the cosine it stands for, and its own two derivatives beside it.
 ///

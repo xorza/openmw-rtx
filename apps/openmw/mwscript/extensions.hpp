@@ -1,17 +1,14 @@
 #pragma once
 
-namespace Compiler
-{
+namespace Compiler {
 class Extensions;
 }
 
-namespace Interpreter
-{
+namespace Interpreter {
 class Interpreter;
 }
 
-namespace MWScript
-{
+namespace MWScript {
 void installOpcodes(Interpreter::Interpreter& interpreter, bool consoleOnly = false);
 ///< \param consoleOnly include console only opcodes
 } // namespace MWScript

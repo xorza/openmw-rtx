@@ -20,12 +20,9 @@
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
-namespace Rtx
-{
-namespace
-{
-struct Named
-{
+namespace Rtx {
+namespace {
+struct Named {
     osg::ref_ptr<osg::Object> mObject;
     NodeKind mKind;
     const char* mName;

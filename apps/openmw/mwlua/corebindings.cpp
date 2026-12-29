@@ -31,10 +31,8 @@
 #include "stats.hpp"
 #include "weatherbindings.hpp"
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 sol::table initContentFilesBindings(sol::state_view& lua) {
     const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
     sol::table list(lua, sol::create);

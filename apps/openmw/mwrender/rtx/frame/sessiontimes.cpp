@@ -7,8 +7,7 @@
 
 #include "frameledger.hpp"
 
-namespace MWRender
-{
+namespace MWRender {
 FrameLedger::Arrival SessionTimes::arrive(
     const FrameLedger::Clock::time_point now,
     const AsideSpan& aside,

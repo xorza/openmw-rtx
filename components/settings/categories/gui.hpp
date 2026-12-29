@@ -8,10 +8,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct GUICategory : WithIndex
-{
+namespace Settings {
+struct GUICategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<float> mScalingFactor{ mIndex, "GUI", "scaling factor", makeClampSanitizerFloat(0.5f, 8) };

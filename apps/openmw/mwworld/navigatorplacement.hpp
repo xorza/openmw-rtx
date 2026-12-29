@@ -2,8 +2,7 @@
 
 #include <components/detournavigator/objectplacement.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellRef;
 class RefData;
 

@@ -7,18 +7,13 @@
 #include "types.hpp"
 #include "usertypeutil.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM::Book> : std::false_type
-{
-};
+struct is_automagical<ESM::Book> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
-namespace
-{
+namespace MWLua {
+namespace {
 template <class T>
 void addUserType(sol::state_view& lua, std::string_view name) {
     sol::usertype<T> record = lua.new_usertype<T>(name);

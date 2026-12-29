@@ -5,8 +5,7 @@
 
 #include <volk.h>
 
-namespace Rtx
-{
+namespace Rtx {
 void Barriers::add(const VkImageMemoryBarrier2& barrier) {
     assert(!mImages.empty() && "image barriers into no room");
     if (mImageCount == mImages.size()) {

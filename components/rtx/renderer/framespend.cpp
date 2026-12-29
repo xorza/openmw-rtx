@@ -6,10 +6,8 @@
 #include <cstddef>
 #include <format>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// At namespace scope, one object: MSVC captures no `constexpr` local a lambda names, and each use of one
 /// there is a copy of its own, so a `find` in one copy never met the other copy's end and every timing
 /// read as no stretch.

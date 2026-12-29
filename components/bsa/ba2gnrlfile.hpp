@@ -8,13 +8,10 @@
 
 #include "bsafile.hpp"
 
-namespace Bsa
-{
-class BA2GNRLFile : private BSAFile
-{
+namespace Bsa {
+class BA2GNRLFile : private BSAFile {
 private:
-    struct FileRecord
-    {
+    struct FileRecord {
         FileRecord();
         std::uint32_t mSize = 0;
         std::uint64_t mOffset;

@@ -10,8 +10,7 @@
 #include "infoorder.hpp"
 #include "loadinfo.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 class ESMReader;
 class ESMWriter;
@@ -21,8 +20,7 @@ class ESMWriter;
  * the INFO records following the DIAL.
  */
 
-struct Dialogue
-{
+struct Dialogue {
     using InfoContainer = std::list<DialInfo>;
 
     constexpr static RecNameInts sRecordId = REC_DIAL;
@@ -30,8 +28,7 @@ struct Dialogue
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Dialogue"; }
 
-    enum Type : std::int8_t
-    {
+    enum Type : std::int8_t {
         Topic = 0,
         Voice = 1,
         Greeting = 2,

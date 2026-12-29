@@ -16,13 +16,11 @@
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
-namespace MWWorld
-{
+namespace MWWorld {
 class GroundcoverStore;
 }
 
-namespace MWRender
-{
+namespace MWRender {
 /// The world's groundcover as the ray tracer's ring reads it: the references the groundcover
 /// files place in an exterior cell, kept by the rasterizer's density rule (`DensityCalculator`)
 /// and reduced over the files as its chunk reduces them, and the model `GroundcoverStore` names
@@ -30,8 +28,7 @@ namespace MWRender
 ///
 /// Read per cell where the rasterizer reads per chunk: its chunk resets the density at every cell, so a
 /// cell keeps the same plants under any chunk that covers it.
-class TracedGroundcover final : public Rtx::GroundcoverSource
-{
+class TracedGroundcover final : public Rtx::GroundcoverSource {
 public:
     /// @param density `[Groundcover] density`.
     /// @param lampLit `[Groundcover] point lighting`.
@@ -51,8 +48,7 @@ public:
 
 private:
     /// What one reader reads the cells with.
-    struct Collector final : Terrain::RefCollector
-    {
+    struct Collector final : Terrain::RefCollector {
         /// The files stay open from one cell to the next.
         ESM::ReadersCache mReaders;
 

@@ -15,10 +15,8 @@
 #include <components/resource/systemsampler.hpp>
 #include <components/resource/systemshare.hpp>
 
-namespace Resource
-{
-namespace
-{
+namespace Resource {
+namespace {
 constexpr std::uint64_t sGiB = std::uint64_t{ 1 } << 30;
 
 SystemReading readingAt(const std::optional<std::uint64_t> available, const std::chrono::seconds at) {

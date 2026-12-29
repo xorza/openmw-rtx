@@ -5,10 +5,8 @@
 
 #include <components/esm3/loadmgef.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 using Colour = glm::vec4;
 
 std::array<float, 4> components(const Colour& value) {

@@ -16,8 +16,7 @@
 
 #include <cstddef>
 
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What a pixel is painted with: the light, or one input of the surface written straight out —
@@ -48,8 +47,7 @@ const uint AIR_HISTORY = 0x4u;
 /// What the frame is: where the eye stands, how it turns a pixel into a ray, and everything about
 /// the world that a ray needs to be answered. **The ray generator is `Camera` and is separate**,
 /// because the wavelet builds the same rays and needs none of the rest.
-struct VisibilityConstants
-{
+struct VisibilityConstants {
     vec3 mOrigin;
 
     /// The corner `mOrigin` and every place in the frame is laid about, in tiles from the world's own
@@ -462,8 +460,7 @@ struct VisibilityConstants
 /// the launch runs over the traced grid and says only that extent (`spritecomposite.rgen`).
 /// **Made on the host by `cameraOnGrid`**, as the display pass's camera is, so the two draw one
 /// ray through a shown pixel.
-struct PuffConstants
-{
+struct PuffConstants {
     Eyes mShown;
 };
 

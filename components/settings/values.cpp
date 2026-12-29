@@ -2,8 +2,7 @@
 
 #include <stdexcept>
 
-namespace Settings
-{
+namespace Settings {
 std::unique_ptr<Index> StaticValues::sIndex;
 std::unique_ptr<Values> StaticValues::sDefaultValues;
 std::unique_ptr<Values> StaticValues::sValues;

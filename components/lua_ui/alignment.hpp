@@ -2,14 +2,8 @@
 
 #include <MyGUI_Align.h>
 
-namespace LuaUi
-{
-enum class Alignment
-{
-    Start = 0,
-    Center = 1,
-    End = 2
-};
+namespace LuaUi {
+enum class Alignment { Start = 0, Center = 1, End = 2 };
 
 inline MyGUI::Align alignmentToMyGui(Alignment horizontal, Alignment vertical) {
     MyGUI::Align align(MyGUI::Align::Center);

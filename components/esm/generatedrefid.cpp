@@ -4,8 +4,7 @@
 
 #include "serializerefid.hpp"
 
-namespace ESM
-{
+namespace ESM {
 std::string GeneratedRefId::toString() const {
     std::string result;
     result.resize(getHexIntegralSizeWith0x(mValue), '\0');

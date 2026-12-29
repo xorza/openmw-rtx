@@ -9,8 +9,7 @@
 
 #include "glextensions.hpp"
 
-namespace SceneUtil
-{
+namespace SceneUtil {
 void setCameraClearDepth(osg::Camera* camera) {
     camera->setClearDepth(AutoDepth::isReversed() ? 0.0 : 1.0);
 }

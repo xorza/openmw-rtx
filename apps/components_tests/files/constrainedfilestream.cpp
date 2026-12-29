@@ -13,8 +13,7 @@
 #include <components/files/constrainedfilestreambuf.hpp>
 #include <components/testing/util.hpp>
 
-namespace
-{
+namespace {
 // Long enough that an entry spans more than one of the stream's 8 KiB buffers.
 constexpr std::size_t sFileSize = 20000;
 constexpr std::size_t sStart = 5000;

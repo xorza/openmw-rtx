@@ -10,8 +10,7 @@
 #include "reconstruction.hpp"
 #include "surfaceview.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// How wide the radiance the trace writes is stored: `direct`, `indirect`, `sunlit`, `specular` and the
 /// composite's own frame.
 ///
@@ -21,8 +20,7 @@ namespace Rtx
 /// test's tolerance. A shown frame is never summed, and a half carries the peak linear radiance of this
 /// game (under nine) at a step finer than the display's, where the full width costs sixteen bytes a
 /// pixel written three times and read six a frame.
-enum class RadianceWidth
-{
+enum class RadianceWidth {
     Shown,
     Summed,
 };
@@ -31,8 +29,7 @@ enum class RadianceWidth
 /// handed to the backend inside `RendererOptions` and read there. A frame reads what the run
 /// was handed rather than asking the registry per knob per frame, and only a menu moves it
 /// afterwards: `Renderer::setUpscale` changes `mUpscale`, which `getProfile` then answers.
-struct RenderProfile
-{
+struct RenderProfile {
     /// What the upscaler is built with, decided once per set of targets: whether one runs, and
     /// at what quality. `Off` wherever `mUpscaler` is, and a menu moves it under an upscaler alone.
     Upscale mUpscale = Upscale::Off;

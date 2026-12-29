@@ -46,14 +46,11 @@
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/shaders/shared/upscaleinputs.h>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// Everything a pass binds, by what it is rather than by where it is: `Targets::pick` says
 /// where, which for the paired histories is the frame's parity.
-enum class Bound : std::uint8_t
-{
+enum class Bound : std::uint8_t {
     Motion,
     Surface,
     Colour,
@@ -86,16 +83,14 @@ enum class Bound : std::uint8_t
 
 /// How a pass reads a resource: through the texture unit, as storage (`mLevel` names the
 /// level), as a constant block, or as the sampler.
-enum class Access : std::uint8_t
-{
+enum class Access : std::uint8_t {
     Sampled,
     Storage,
     Block,
     Sampler,
 };
 
-struct Bind
-{
+struct Bind {
     std::uint32_t mBinding{};
     Access mAccess{};
     Bound mBound{};
@@ -233,8 +228,7 @@ constexpr std::size_t sMostBindings = std::max(
         sInstability.size(), sAccumulate.size() }
 );
 
-struct PassSpec
-{
+struct PassSpec {
     std::span<const Bind> mBinds;
     std::string_view mModule;
     std::string_view mName;
@@ -325,15 +319,13 @@ constexpr BufferUse sPassWork{ .mStage = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT 
 constexpr VkClearColorValue sFreshFrameInfo{ .float32 = { -1.0f, 1e8f, 0.0f, 0.0f } };
 } // namespace
 
-namespace
-{
+namespace {
 /// The images a frame writes whole before it reads them and no frame after reads, which the frame's arena
 /// places (`ImageArena`): those the SDK flags aliasable (`FFX_RESOURCE_FLAGS_ALIASABLE`), and the three it has
 /// an application make, which the first pass writes whole or a frame clears. Not the new locks, which the SDK
 /// flags aliasable too: the accumulation pass clears them for the next frame's reactivity pass, which sets only
 /// the locks it finds (`ffx_fsr3upscaler_accumulate.h`). In the order `declareShared` declares them.
-enum class Shared : std::uint8_t
-{
+enum class Shared : std::uint8_t {
     Intermediate,
     ShadingChange,
     SpdMips,
@@ -348,15 +340,13 @@ enum class Shared : std::uint8_t
 constexpr std::size_t sSharedCount = static_cast<std::size_t>(Shared::Output) + 1;
 
 /// Which extent an image is made at: the trace's, half of it, or the output's.
-enum class Grid : std::uint8_t
-{
+enum class Grid : std::uint8_t {
     Render,
     Half,
     Output,
 };
 
-struct SharedDeclared
-{
+struct SharedDeclared {
     Shared mImage;
     Grid mGrid;
     VkFormat mFormat;
@@ -412,8 +402,7 @@ constexpr ImageUse sPassImage{ .mLayout = VK_IMAGE_LAYOUT_GENERAL,
 /// Every image the SDK's context creates, at the extents one resize names, in the SDK's formats,
 /// and the three `ffxFsr3UpscalerGetSharedResourceDescriptions` has an application make: its own
 /// for what a frame carries to the next, and the frame arena's for the rest (`Shared`).
-struct FsrUpscaler::Targets
-{
+struct FsrUpscaler::Targets {
     /// Each image of its own as `image` makes it from its description and name: the frame's own
     /// memory, or nothing where `FsrUpscaler::bytesAt` only adds up what each would take, which so
     /// measures the one list this makes.

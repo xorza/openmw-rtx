@@ -5,10 +5,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/frametimehistogram.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 FrameSpend frameOf(const double ms) {
     FrameSpend spend;
     spend.at(Timing::Frame) = ms;

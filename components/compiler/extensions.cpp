@@ -7,8 +7,7 @@
 #include "generator.hpp"
 #include "literals.hpp"
 
-namespace Compiler
-{
+namespace Compiler {
 Extensions::Extensions() = default;
 
 std::int32_t Extensions::searchKeyword(const std::string& keyword) const {

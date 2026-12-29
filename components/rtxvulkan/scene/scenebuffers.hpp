@@ -29,8 +29,7 @@
 
 #include "spritesource.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A row of the device's table of the units' transforms (`Shaders::GpuUnitTransforms`).
 using UnitTransformIndex = RowIndex<struct UnitTransformRows>;
 
@@ -42,8 +41,7 @@ class SceneDesc;
 /// The tables a shader reads at a hit: the attributes, and the mesh, instance and material
 /// tables to find them through, and the static positions a hit reads its corners from, which the
 /// static structures are built over.
-class SceneBuffers
-{
+class SceneBuffers {
 public:
     /// @param everyMesh every mesh slot the scene holds, `DeviceScene::mEveryMesh`.
     /// @param slots how many frames may be tracing this scene at once.
@@ -125,8 +123,7 @@ private:
     /// What a frame writes, once per frame in flight: whole, but for the light list. What is
     /// written by the row keeps its own account: `mInstanceTable`, `mMaterialTable`,
     /// and a body's normals and tangents.
-    struct Tables
-    {
+    struct Tables {
         explicit Tables(const Device& device);
 
         GrowableBuffer mLights;
@@ -168,8 +165,7 @@ private:
 
     /// Which runs `writeMaterialRuns` stages: every one, for a table a scene is made with, or what
     /// arrived since the last clear.
-    enum class Runs : std::uint8_t
-    {
+    enum class Runs : std::uint8_t {
         Whole,
         Arrived,
     };

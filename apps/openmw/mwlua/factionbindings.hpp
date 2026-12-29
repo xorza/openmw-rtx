@@ -2,13 +2,11 @@
 
 #include <sol/forward.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Faction;
 }
 
-namespace MWLua
-{
+namespace MWLua {
 struct Context;
 
 sol::table initCoreFactionBindings(const Context& context);

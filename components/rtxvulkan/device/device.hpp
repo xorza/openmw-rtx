@@ -21,8 +21,7 @@
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
-namespace Rtx
-{
+namespace Rtx {
 class Instance;
 
 /// **What the renderer has of a device: the logical one, its queue's clock and pool, its memory, and what it says
@@ -31,8 +30,7 @@ class Instance;
 ///
 /// Its getters are const and hand out parts that are not, because every pass holds the device by const reference
 /// and asks it to submit, to bury and to allocate.
-class Device final : private LossReporter
-{
+class Device final : private LossReporter {
 public:
     /// @param instance,physicalDevice,report as `LogicalDevice` takes them.
     /// @param shaders the compiled shaders every pipeline on this device is built from, which must

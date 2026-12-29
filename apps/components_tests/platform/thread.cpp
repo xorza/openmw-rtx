@@ -13,10 +13,8 @@
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/platform/thread.hpp>
 
-namespace Platform
-{
-namespace
-{
+namespace Platform {
+namespace {
 /// A thread starts under the name it was made with, cut to the fifteen characters Linux
 /// keeps, and under the terminate handler of the thread that made it: MSVC would otherwise
 /// start it on the default, which aborts and says nothing.

@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace Gui
-{
+namespace Gui {
 
 WindowCaption::WindowCaption() = default;
 

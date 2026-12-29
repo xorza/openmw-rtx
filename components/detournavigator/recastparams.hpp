@@ -9,8 +9,7 @@
 
 #include "agentbounds.hpp"
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 inline float getAgentHeight(const AgentBounds& agentBounds) {
     return 2.0f * agentBounds.mHalfExtents.z();
 }

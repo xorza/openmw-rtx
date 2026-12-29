@@ -10,14 +10,12 @@
 
 #include "imageuse.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 /// A run of dependencies emitted as one `vkCmdPipelineBarrier2`: the G-buffer's channels
 /// change state together twice a frame, and a pass that clears a buffer and takes an
 /// image has one barrier to record and not two. No allocation, because this is a frame path; a
 /// batch that fills up emits what it holds and carries on.
-class Barriers
-{
+class Barriers {
 public:
     explicit Barriers(VkCommandBuffer commands)
         : mCommands(commands)

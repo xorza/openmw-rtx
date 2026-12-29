@@ -25,28 +25,23 @@ class QPaintEvent;
 class QRect;
 class QResizeEvent;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Document;
 }
 
-namespace CSVWorld
-{
+namespace CSVWorld {
 class LineNumberArea;
 
 /// \brief Editor for scripts.
-class ScriptEdit : public QPlainTextEdit
-{
+class ScriptEdit : public QPlainTextEdit {
     Q_OBJECT
 
 public:
-    class ChangeLock
-    {
+    class ChangeLock {
         ScriptEdit& mEdit;
 
     public:
@@ -133,8 +128,7 @@ private slots:
     void uncommentSelection();
 };
 
-class LineNumberArea : public QWidget
-{
+class LineNumberArea : public QWidget {
     ScriptEdit* mScriptEdit;
 
 public:

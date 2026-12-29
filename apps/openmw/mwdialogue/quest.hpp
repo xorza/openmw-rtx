@@ -4,16 +4,13 @@
 
 #include "topic.hpp"
 
-namespace ESM
-{
+namespace ESM {
 struct QuestState;
 }
 
-namespace MWDialogue
-{
+namespace MWDialogue {
 /// \brief A quest in progress or a completed quest
-class Quest : public Topic
-{
+class Quest : public Topic {
     std::int32_t mIndex;
     bool mFinished;
 

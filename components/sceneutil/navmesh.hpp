@@ -7,21 +7,17 @@
 class dtNavMesh;
 struct dtMeshTile;
 
-namespace osg
-{
+namespace osg {
 class Group;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator
-{
+namespace DetourNavigator {
 struct Settings;
 }
 
-namespace SceneUtil
-{
-enum NavMeshTileDrawFlags : std::uint8_t
-{
+namespace SceneUtil {
+enum NavMeshTileDrawFlags : std::uint8_t {
     NavMeshTileDrawFlagsOffMeshConnections = 1,
     NavMeshTileDrawFlagsClosedList = 1 << 1,
     NavMeshTileDrawFlagsColorTiles = 1 << 2,

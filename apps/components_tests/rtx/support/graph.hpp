@@ -21,8 +21,7 @@
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/texturetype.hpp>
 
-namespace Rtx::Testing
-{
+namespace Rtx::Testing {
 inline osg::ref_ptr<osg::Vec3Array> makePositions(std::initializer_list<osg::Vec3f> values) {
     osg::ref_ptr<osg::Vec3Array> positions = new osg::Vec3Array;
     for (const osg::Vec3f& value : values) {

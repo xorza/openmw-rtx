@@ -3,8 +3,7 @@
 #include <osg/MatrixTransform>
 #include <osgAnimation/Bone>
 
-namespace MWRender
-{
+namespace MWRender {
 
 RotateController::RotateController(osg::Node* relativeTo)
     : mRelativeTo(relativeTo) {}

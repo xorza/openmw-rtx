@@ -29,17 +29,14 @@
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **Each test starts with nothing buried and the driver's figures fresh**: a range an earlier test let
 /// go stays counted until a collection gives it back, and the library's usage is its own tally since the
 /// driver last said, which the driver's next word corrects by what an earlier test left it. A test that reads
 /// the heap's held memory before and after a take counted that correction when the take fetched the
 /// driver's figures (the GPU suite in seed 44490's order).
-struct RtxMemoryTest : Testing::DeviceTest
-{
+struct RtxMemoryTest : Testing::DeviceTest {
     void SetUp() override {
         DeviceTest::SetUp();
         getDevice().getPool().waitIdle();
@@ -52,8 +49,7 @@ struct RtxMemoryTest : Testing::DeviceTest
 /// outlives what is bound to it. The allocator is asked for a real buffer's room, because
 /// that is the one way it is asked and what it is told about the buffer — a linear resource
 /// of this size — is what decides where the range lands.
-struct Bound
-{
+struct Bound {
     Owned<VkBuffer, vkDestroyBuffer> mBuffer;
     DeviceMemory mMemory;
 };

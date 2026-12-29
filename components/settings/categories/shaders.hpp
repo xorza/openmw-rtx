@@ -7,10 +7,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-namespace Settings
-{
-struct ShadersCategory : WithIndex
-{
+namespace Settings {
+struct ShadersCategory : WithIndex {
     using WithIndex::WithIndex;
 
     SettingValue<bool> mForcePerPixelLighting{ mIndex, "Shaders", "force per pixel lighting" };

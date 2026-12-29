@@ -7,11 +7,9 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/misc/algorithm.hpp>
 
-namespace EsmLoader
-{
+namespace EsmLoader {
 template <class T>
-struct Record
-{
+struct Record {
     bool mDeleted;
     T mValue;
 

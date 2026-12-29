@@ -7,20 +7,16 @@ class QMouseEvent;
 class QObject;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 }
 
-namespace CSVWidget
-{
-class PushButton : public QPushButton
-{
+namespace CSVWidget {
+class PushButton : public QPushButton {
     Q_OBJECT
 
 public:
-    enum Type
-    {
+    enum Type {
         Type_TopMode, // top level button for mode selector panel
         Type_TopAction, // top level button that triggers an action
         Type_Mode, // mode button

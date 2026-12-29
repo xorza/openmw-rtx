@@ -33,15 +33,13 @@
 #include "preparedgrass.hpp"
 #include "readermemory.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 class ContentSource;
 class GroundcoverSource;
 
 /// What a reader has out: the cells and the groundcover it lent, and the holds on its models, one a cell or a
 /// groundcover that names one.
-struct ReaderLent
-{
+struct ReaderLent {
     std::size_t mCells = 0;
     std::size_t mGrass = 0;
     std::size_t mModelHolds = 0;
@@ -52,8 +50,7 @@ struct ReaderLent
 /// is read once and lent to every cell that names it, and so is an image; a lend is a cell's and not the frame's,
 /// because the frame cannot know what this has lent since it last looked, and `CellHolds` counts what the frame
 /// holds beside it. One instance a thread.
-class CellReader
-{
+class CellReader {
 public:
     /// Reads what `world` names, which is readable (`CellWorld::isReadable`): the walk of a
     /// template descends into what its mask lets the frame walk reach, so the two reach the
@@ -98,16 +95,14 @@ private:
     /// What a lamp's model says of its light: where the light stands in its reference's own space, the origin
     /// for a lamp with no model; whether the model holds nothing drawn (`PreparedLight::mBodiless`), as none
     /// does; and how wide what glows in it is (`SceneUtil::glowRadiusOf`), in the reference's own space.
-    struct LampModel
-    {
+    struct LampModel {
         osg::Vec3f mAnchor;
         bool mBodiless = true;
         std::optional<float> mGlowRadius;
     };
 
     /// What `readLamp` carried of a reference.
-    struct CarriedLamp
-    {
+    struct CarriedLamp {
         /// Its record is a lamp's that casts, so its light is carried: a lamp is its own light's
         /// brightest surface, and a point of light long after it is a pixel.
         bool mCarried = false;
@@ -186,8 +181,7 @@ private:
     using ModelKey = std::pair<std::string_view, ModelUse>;
 
     /// What the table is ordered by: the path each model is filed under.
-    struct PathOf
-    {
+    struct PathOf {
         ModelKey operator()(const PreparedModel* held) const { return { held->mPath, held->mUse }; }
     };
 

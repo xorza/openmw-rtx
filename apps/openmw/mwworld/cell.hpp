@@ -10,25 +10,20 @@
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/refid.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Cell;
 }
 
-namespace ESM4
-{
+namespace ESM4 {
 struct AcousticSpace;
 struct Cell;
 } // namespace ESM4
 
-namespace MWWorld
-{
+namespace MWWorld {
 class CellStore;
 
-class Cell : public ESM::CellVariant
-{
-    struct MoodData
-    {
+class Cell : public ESM::CellVariant {
+    struct MoodData {
         std::uint32_t mAmbiantColor;
         std::uint32_t mDirectionalColor;
         std::uint32_t mFogColor;

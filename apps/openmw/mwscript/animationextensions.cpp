@@ -13,15 +13,11 @@
 
 #include "ref.hpp"
 
-namespace MWScript
-{
-namespace Animation
-{
-namespace
-{
+namespace MWScript {
+namespace Animation {
+namespace {
 template <class R>
-class OpSkipAnim : public Interpreter::Opcode0
-{
+class OpSkipAnim : public Interpreter::Opcode0 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -31,8 +27,7 @@ public:
 };
 
 template <class R>
-class OpPlayAnim : public Interpreter::Opcode1
-{
+class OpPlayAnim : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
@@ -62,8 +57,7 @@ public:
 };
 
 template <class R>
-class OpLoopAnim : public Interpreter::Opcode1
-{
+class OpLoopAnim : public Interpreter::Opcode1 {
 public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);

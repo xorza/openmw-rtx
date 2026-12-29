@@ -11,13 +11,11 @@
 #include <components/misc/algorithm.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-namespace CSMDoc
-{
+namespace CSMDoc {
 class Operation;
 class Document;
 
-class SavingState
-{
+class SavingState {
     Operation& mOperation;
     std::filesystem::path mPath;
     std::filesystem::path mTmpPath;

@@ -10,10 +10,8 @@
 #include <string>
 #include <string_view>
 
-namespace Crash
-{
-namespace
-{
+namespace Crash {
+namespace {
 // Short, because a system may limit a shared memory name to 31 characters.
 std::string nameOf(std::uint32_t process) {
     return "openmw-crash-" + std::to_string(process);
@@ -76,8 +74,7 @@ SharedPage SharedPage::open(std::uint32_t process) {
     return page;
 }
 
-namespace
-{
+namespace {
 bool writePath(std::uint32_t& length, char (&bytes)[sPathCapacity], const std::string_view path) {
     // **Once**: a second write would change the bytes under a length the monitor may be
     // reading them by.

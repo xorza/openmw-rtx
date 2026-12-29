@@ -5,8 +5,7 @@
 #include <components/esm/refid.hpp>
 #include <components/lua/luastate.hpp>
 
-namespace MWLua
-{
+namespace MWLua {
 template <class C, class P = std::identity>
 sol::table createReadOnlyRefIdTable(lua_State* lua, const C& container, P projection = {}) {
     sol::table res(lua, sol::create);

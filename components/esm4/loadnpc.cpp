@@ -37,8 +37,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-namespace
-{
+namespace {
 float getFloatOrDefault(ESM4::Reader& reader, float defaultValue) {
     float value = defaultValue;
     reader.get(value);

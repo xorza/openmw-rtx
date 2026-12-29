@@ -8,10 +8,8 @@
 
 #include <components/misc/strings/algorithm.hpp>
 
-namespace Files::Wine
-{
-namespace Impl
-{
+namespace Files::Wine {
+namespace Impl {
 inline std::filesystem::path searchRegistryPath(
     std::ifstream& stream,
     const std::filesystem::path& dosdevicesPath,

@@ -12,8 +12,7 @@
 // each closed form against the integral it stands for.
 
 #ifdef RTX_HOST
-namespace Rtx::Shaders
-{
+namespace Rtx::Shaders {
 #endif
 
 /// What a stretch of optical depth `x` keeps of a source spread evenly along it, per unit of its
@@ -49,8 +48,7 @@ RTX_SHADER float mediumKept(float x) {
 /// slice with a corner at every edge (or, reconstructed with a cubic to hide the corners, a bump in the
 /// middle), a pattern with the slices' own period laid on the ground as shells around the eye wherever
 /// neighbouring slices hold different air, which banked air does everywhere.
-struct FogSlice
-{
+struct FogSlice {
     vec3 mSource;
     float mDensity;
     float mSunSource;
@@ -59,8 +57,7 @@ struct FogSlice
 /// The accumulation up to a slice's far edge, as `fogintegrate.comp` packs it and
 /// `fogVolumeAlong` reads it: what scattered in, what is left of the ray, and the sun's transport
 /// alone.
-struct FogColumn
-{
+struct FogColumn {
     vec3 mScattered;
     float mTransmittance;
     float mSunward;
@@ -117,8 +114,7 @@ RTX_SHADER vec3 gatheredAlong(vec3 direction, float slant, float path) {
 /// light: `1 - F` at the angle it arrives at, which a surface under the water is lit through, and
 /// that times `cos(i) / cos(t)`, what the beam's irradiance across its own line becomes once the
 /// surface has bent it toward the vertical, which the water's column scatters.
-struct WaterCrossing
-{
+struct WaterCrossing {
     float mInto;
     float mBeam;
 };

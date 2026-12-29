@@ -21,8 +21,7 @@
 #include "record.hpp"
 #include "variantconversion.hpp"
 
-namespace CSMWorld
-{
+namespace CSMWorld {
 void PathgridPointListAdapter::addRow(Record<Pathgrid>& record, std::int32_t position) const {
     Pathgrid pathgrid = record.get();
 

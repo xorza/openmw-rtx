@@ -7,18 +7,15 @@
 #include <components/esm3/cellref.hpp>
 #include <components/esm4/loadrefr.hpp>
 
-namespace ESM
-{
+namespace ESM {
 struct Enchantment;
 struct ObjectState;
 } // namespace ESM
 
-namespace MWWorld
-{
+namespace MWWorld {
 
 /// \brief Encapsulated variant of ESM::CellRef with change tracking
-class CellRef
-{
+class CellRef {
 protected:
 public:
     explicit CellRef(const ESM::CellRef& ref);
@@ -53,8 +50,7 @@ public:
 
     // Id of object being referenced
     ESM::RefId getRefId() const {
-        struct Visitor
-        {
+        struct Visitor {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mRefID; }
 
             ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mBaseObj; }
@@ -68,8 +64,7 @@ public:
     // For doors - true if this door teleports to somewhere else, false
     // if it should open through animation.
     bool getTeleport() const {
-        struct Visitor
-        {
+        struct Visitor {
             bool operator()(const ESM::CellRef& ref) { return ref.mTeleport; }
 
             bool operator()(const ESM4::Reference& ref) { return !ref.mDoor.destDoor.isZeroOrUnset(); }
@@ -113,8 +108,7 @@ public:
     // For tools (lockpicks, probes, repair hammer) it is the remaining uses.
     // If this returns int(-1) it means full health.
     std::int32_t getCharge() const {
-        struct Visitor
-        {
+        struct Visitor {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mChargeInt; }
 
             std::int32_t operator()(const ESM4::Reference& /*ref*/) { return 0; }
@@ -126,8 +120,7 @@ public:
     }
 
     float getChargeFloat() const {
-        struct Visitor
-        {
+        struct Visitor {
             float operator()(const ESM::CellRef& ref) { return ref.mChargeFloat; }
 
             float operator()(const ESM4::Reference& /*ref*/) { return 0; }
@@ -139,8 +132,7 @@ public:
     } // Implemented as union with int charge
 
     float getChargeIntRemainder() const {
-        struct Visitor
-        {
+        struct Visitor {
             float operator()(const ESM::CellRef& ref) { return ref.mChargeIntRemainder; }
 
             float operator()(const ESM4::Reference& /*ref*/) { return 0; }
@@ -173,8 +165,7 @@ public:
 
     // ID of creature trapped in this soul gem
     ESM::RefId getSoul() const {
-        struct Visitor
-        {
+        struct Visitor {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mSoul; }
 
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
@@ -190,8 +181,7 @@ public:
     // The faction that owns this object (and will get angry if
     // you take it and are not a faction member)
     ESM::RefId getFaction() const {
-        struct Visitor
-        {
+        struct Visitor {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mFaction; }
 
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
@@ -208,8 +198,7 @@ public:
     void setFactionRank(std::int32_t factionRank);
 
     std::int32_t getFactionRank() const {
-        struct Visitor
-        {
+        struct Visitor {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mFactionRank; }
 
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mFactionRank; }
@@ -224,8 +213,7 @@ public:
     // Positive for a locked door. 0 for a door that was never locked.
     // For an unlocked door, it is set to -(previous locklevel)
     std::int32_t getLockLevel() const {
-        struct Visitor
-        {
+        struct Visitor {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mLockLevel; }
 
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mLockLevel; }
@@ -242,8 +230,7 @@ public:
 
     // Key and trap ID names, if any
     ESM::RefId getKey() const {
-        struct Visitor
-        {
+        struct Visitor {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mKey; }
 
             ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mKey; }
@@ -257,8 +244,7 @@ public:
     void setKey(const ESM::RefId& key);
 
     ESM::RefId getTrap() const {
-        struct Visitor
-        {
+        struct Visitor {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mTrap; }
 
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
@@ -272,8 +258,7 @@ public:
     void setTrap(const ESM::RefId& trap);
 
     std::int32_t getCount(bool absolute = true) const {
-        struct Visitor
-        {
+        struct Visitor {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mCount; }
 
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mCount; }
@@ -289,8 +274,7 @@ public:
     }
 
     std::uint32_t getAbsCount() const {
-        struct Visitor
-        {
+        struct Visitor {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mCount; }
 
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mCount; }

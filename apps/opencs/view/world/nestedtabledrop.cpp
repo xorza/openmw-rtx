@@ -21,8 +21,7 @@
 #include <components/esm3/loadskil.hpp>
 #include <components/misc/strings/lower.hpp>
 
-namespace
-{
+namespace {
 bool isInventoryItem(CSMWorld::UniversalId::Type type) {
     using Type = CSMWorld::UniversalId::Type;
     switch (type) {

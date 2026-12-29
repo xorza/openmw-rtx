@@ -45,10 +45,8 @@
 
 #include "store.hpp"
 
-namespace
-{
-struct Ref
-{
+namespace {
+struct Ref {
     ESM::RefNum mRefNum;
     std::size_t mRefID;
     std::size_t mCellIndex;
@@ -245,12 +243,10 @@ void removeMissingScripts(const MWWorld::Store<ESM::Script>& scripts, MapT& item
 }
 } // namespace
 
-namespace MWWorld
-{
+namespace MWWorld {
 using IDMap = std::unordered_map<ESM::RefId, std::int32_t>;
 
-struct ESMStoreImp
-{
+struct ESMStoreImp {
     ESMStore::StoreTuple mStores;
 
     std::map<ESM::RecNameInts, DynamicStore*> mRecNameToStore;
@@ -350,8 +346,7 @@ void ESMStore::clearDynamic() {
     movePlayerRecord();
 }
 
-namespace
-{
+namespace {
 bool isCacheableRecord(std::int32_t id) {
     switch (id) {
         case ESM::REC_ACTI:

@@ -8,12 +8,10 @@
 #include <osg/PrimitiveSet>
 #include <osg/ref_ptr>
 
-namespace Terrain
-{
+namespace Terrain {
 
 /// @brief Implements creation and caching of vertex buffers for terrain chunks.
-class BufferCache
-{
+class BufferCache {
 public:
     /// @param flags first 4*4 bits are LOD deltas on each edge, respectively (4 bits each)
     ///              next 4 bits are LOD level of the index buffer (LOD 0 = don't omit any vertices)

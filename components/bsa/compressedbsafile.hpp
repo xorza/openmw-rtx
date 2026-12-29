@@ -31,13 +31,10 @@
 
 #include "bsafile.hpp"
 
-namespace Bsa
-{
-class CompressedBSAFile : private BSAFile
-{
+namespace Bsa {
+class CompressedBSAFile : private BSAFile {
 public:
-    enum ArchiveFlags
-    {
+    enum ArchiveFlags {
         ArchiveFlag_FolderNames = 0x0001,
         ArchiveFlag_FileNames = 0x0002,
         ArchiveFlag_Compress = 0x0004,
@@ -50,15 +47,13 @@ public:
         ArchiveFlag_XMem = 0x0200,
     };
 
-    enum Version
-    {
+    enum Version {
         Version_TES4 = 0x67,
         Version_FO3 = 0x68,
         Version_SSE = 0x69,
     };
 
-    enum FileFlags
-    {
+    enum FileFlags {
         FileFlag_NIF = 0x001,
         FileFlag_DDS = 0x002,
         FileFlag_XML = 0x004,
@@ -70,13 +65,11 @@ public:
         FileFlag_MISC = 0x100, // CTL and others
     };
 
-    enum FileSizeFlags
-    {
+    enum FileSizeFlags {
         FileSizeFlag_Compression = 0x40000000,
     };
 
-    struct Header
-    {
+    struct Header {
         std::uint32_t mFormat;
         std::uint32_t mVersion;
         std::uint32_t mFoldersOffset;
@@ -88,16 +81,14 @@ public:
         std::uint32_t mFileFlags;
     };
 
-    struct FileRecord
-    {
+    struct FileRecord {
         std::uint64_t mHash{};
         std::vector<char> mName;
         std::uint32_t mSize{ 0u };
         std::uint32_t mOffset{ std::numeric_limits<std::uint32_t>::max() };
     };
 
-    struct FolderRecord
-    {
+    struct FolderRecord {
         std::uint32_t mCount{};
         std::int64_t mOffset{};
         std::string mName;

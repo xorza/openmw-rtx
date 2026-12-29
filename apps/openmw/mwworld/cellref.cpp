@@ -15,8 +15,7 @@
 
 #include "esmstore.hpp"
 
-namespace MWWorld
-{
+namespace MWWorld {
 CellRef::CellRef(const ESM::CellRef& ref)
     : mCellRef(ESM::ReferenceVariant(ref)) {}
 
@@ -335,8 +334,7 @@ void CellRef::unlock() {
 }
 
 bool CellRef::isLocked() const {
-    struct Visitor
-    {
+    struct Visitor {
         bool operator()(const ESM::CellRef& ref) { return ref.mIsLocked; }
 
         bool operator()(const ESM4::Reference& ref) { return ref.mIsLocked; }

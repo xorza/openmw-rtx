@@ -7,16 +7,13 @@
 
 #include <components/esm3/esmwriter.hpp>
 
-namespace ESM
-{
-namespace
-{
+namespace ESM {
+namespace {
 using namespace ::testing;
 
 // The same sequence each run, on purpose.
 // NOLINTNEXTLINE(bugprone-random-generator-seed)
-struct Esm3EsmWriterTest : public Test
-{
+struct Esm3EsmWriterTest : public Test {
     std::minstd_rand mRandom;
     std::uniform_int_distribution<std::int16_t> mRefIdDistribution{ 'a', 'z' };
 
@@ -51,9 +48,7 @@ TEST_F(Esm3EsmWriterTest, writeFixedStringShouldThrowExceptionOnTruncate) {
     EXPECT_THROW(writer.writeMaybeFixedSizeString(generateRandomString(33), 32), std::runtime_error);
 }
 
-struct Esm3EsmWriterRefIdSizeTest : TestWithParam<std::pair<RefId, std::size_t>>
-{
-};
+struct Esm3EsmWriterRefIdSizeTest : TestWithParam<std::pair<RefId, std::size_t>> {};
 
 // If this test failed probably there is a change in RefId format and CurrentSaveGameFormatVersion should be
 // incremented, current version should be handled.

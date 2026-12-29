@@ -23,8 +23,7 @@
 #include "context.hpp"
 #include "object.hpp"
 
-namespace
-{
+namespace {
 // Takes in a corrected world pos to match the visuals.
 ESMTerrain::UniqueTextureId getTextureAt(
     const std::span<const std::uint16_t> landData,
@@ -77,8 +76,7 @@ ESM::RefId worldspaceAt(const sol::object& cellOrId) {
 }
 } // namespace
 
-namespace MWLua
-{
+namespace MWLua {
 sol::table initCoreLandBindings(const Context& context) {
     sol::state_view lua = context.sol();
     sol::table landApi(lua, sol::create);

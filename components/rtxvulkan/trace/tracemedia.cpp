@@ -18,8 +18,7 @@
 
 #include "tracesubject.hpp"
 
-namespace Rtx
-{
+namespace Rtx {
 TraceMedia::TraceMedia(const Device& device, const FogField fog)
     : mWaves(device)
     , mRipples(device)

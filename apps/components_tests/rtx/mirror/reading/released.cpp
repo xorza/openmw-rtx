@@ -10,10 +10,8 @@
 
 #include <components/rtx/mirror/reading/released.hpp>
 
-namespace Rtx
-{
-namespace
-{
+namespace Rtx {
+namespace {
 /// **A take hands over what was kept in a buffer of its own size**, and the sink keeps the
 /// room of the busiest frame: a frame that lets go of one object after one that let go of a
 /// hundred hands over one slot, and the sink grows no further. Every object reaches the

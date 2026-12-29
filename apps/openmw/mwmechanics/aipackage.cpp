@@ -24,8 +24,7 @@
 #include "pathgrid.hpp"
 #include "steering.hpp"
 
-namespace
-{
+namespace {
 float divOrMax(float dividend, float divisor) {
     return divisor == 0 ? std::numeric_limits<float>::max() * std::numeric_limits<float>::epsilon()
                         : dividend / divisor;
@@ -264,8 +263,7 @@ void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor) {
     }
 }
 
-namespace
-{
+namespace {
 bool isDoorOnTheWay(const MWWorld::Ptr& actor, const MWWorld::Ptr& door, const osg::Vec3f& nextPathPoint) {
     const auto world = MWBase::Environment::get().getWorld();
     const auto halfExtents = world->getHalfExtents(actor);

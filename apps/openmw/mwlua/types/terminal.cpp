@@ -4,16 +4,12 @@
 #include "modelproperty.hpp"
 #include "types.hpp"
 
-namespace sol
-{
+namespace sol {
 template <>
-struct is_automagical<ESM4::Terminal> : std::false_type
-{
-};
+struct is_automagical<ESM4::Terminal> : std::false_type {};
 } // namespace sol
 
-namespace MWLua
-{
+namespace MWLua {
 
 void addESM4TerminalBindings(sol::table term, const Context& context) {
     addRecordFunctionBinding<ESM4::Terminal>(term, context, "ESM4Terminal");

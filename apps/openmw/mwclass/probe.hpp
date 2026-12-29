@@ -4,10 +4,8 @@
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
-namespace MWClass
-{
-class Probe : public MWWorld::RegisteredClass<Probe>
-{
+namespace MWClass {
+class Probe : public MWWorld::RegisteredClass<Probe> {
     friend MWWorld::RegisteredClass<Probe>;
 
     Probe();

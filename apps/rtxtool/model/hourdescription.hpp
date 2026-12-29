@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace RtxTool
-{
+namespace RtxTool {
 /// An hour of Morrowind's day as a person reads it, on a twenty-four hour clock.
 ///
 /// **One spelling, because four places print one.** A bench row, a view listing, the block a

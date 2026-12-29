@@ -38,10 +38,8 @@
 
 #include "fixture.hpp"
 
-namespace Rtx::Testing
-{
-namespace
-{
+namespace Rtx::Testing {
+namespace {
 /// What the walk stopped finding leaves the scene, and what stayed keeps working.
 ///
 /// **The whole reason this exists is not memory but identity.** The mesh cache is keyed on the
@@ -268,8 +266,7 @@ TEST_F(RtxSceneExtractorTest, anUnstampedNodeIsKnownByItsPlaceAmongItsSiblings) 
 /// A mesh and a material of the scene's own, which no drawable names: what the cell ring does for a cell's
 /// ground. The rows are added straight to the scene, held on it, and let go by giving the holds back,
 /// outside any walk, as a detached world lets go of everything.
-class OwnedRows
-{
+class OwnedRows {
 public:
     explicit OwnedRows(SceneDesc& scene)
         : mScene(scene)

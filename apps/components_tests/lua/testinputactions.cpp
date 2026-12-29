@@ -3,8 +3,7 @@
 #include <components/lua/inputactions.hpp>
 #include <components/testing/util.hpp> // IWYU pragma: keep: the namespace this source uses whole
 
-namespace
-{
+namespace {
 using namespace testing;
 using namespace TestingOpenMW;
 

@@ -7,8 +7,7 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-namespace ESM
-{
+namespace ESM {
 
 void Dialogue::load(ESMReader& esm, bool& isDeleted) {
     loadId(esm);

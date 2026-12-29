@@ -7,16 +7,13 @@ class QGridLayout;
 class QStackedLayout;
 class QWidget;
 
-namespace CSMPrefs
-{
+namespace CSMPrefs {
 class Setting;
 class Category;
 } // namespace CSMPrefs
 
-namespace CSVPrefs
-{
-class KeyBindingPage : public PageBase
-{
+namespace CSVPrefs {
+class KeyBindingPage : public PageBase {
     Q_OBJECT
 
 public:

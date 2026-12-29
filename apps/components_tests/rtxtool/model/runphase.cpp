@@ -7,10 +7,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 
-namespace RtxTool
-{
-namespace
-{
+namespace RtxTool {
+namespace {
 /// **A run of three stops, each ending another way, stands where each step leaves it.** The first measures
 /// and is held a frame for its probe, traced with sample 7; the second is passed over before it begins,
 /// which no stop stands through; the third fails after it began, and the run is over. The stop the run
