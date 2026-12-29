@@ -675,6 +675,9 @@ core's are, with `VulkanRenderer` and the owners beside it over all of them.
   tests' second devices would call through.
 - **The pipeline cache is a file named for the driver and the shaders**, checked by a header of its own before the
   driver sees it.
+- **The GPU tests keep the driver's cache in the build**, as the harness does, since a wrong compile stands in it until
+  it is emptied (`research/2026-12-25-nvidia-one-wrong-compile.md`). Refused: the driver's shared cache, which emptying
+  takes from every other program; a failed shard run again from empty caches, a cold compile on every red run.
 - **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`).
 - **An owner of device objects buries them in one order, its destructor's**, and its move assignment is the destructor
   and then the move constructor (`takeOver`). Refused: a defaulted assignment, which ends members in the reverse order.

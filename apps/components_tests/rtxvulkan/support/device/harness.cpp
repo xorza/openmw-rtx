@@ -19,6 +19,7 @@
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
+#include <apps/rtxtool/instruments/drivercache.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
@@ -151,6 +152,18 @@ namespace Rtx::Testing
             return rendererCache(validation).get([validation] { return buildRenderer(validation); });
         }
 
+        /// Points the driver at a cache in the build, beside the pipeline cache's folder, before any device is made.
+        /// **Of the tests' own**, because the driver's shared one hands a wrong compile back for as long as it
+        /// stands (`docs/research/2026-12-25-nvidia-one-wrong-compile.md`), and emptying it takes every other
+        /// program's shaders along.
+        void keepDriverCache()
+        {
+            const RtxTool::DriverCache cache(std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR).parent_path(),
+                "rtx-test", getCensusShaders().mDigest);
+            cache.applyToDriver();
+            cache.sweep();
+        }
+
         /// What holding a device for the run costs the rest of the binary: every device closed after the last test and
         /// before `main` returns.
         ///
@@ -175,6 +188,8 @@ namespace Rtx::Testing
         {
             void SetUp() override
             {
+                keepDriverCache();
+
                 try
                 {
                     getHarness();

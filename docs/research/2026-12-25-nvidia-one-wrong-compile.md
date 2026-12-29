@@ -46,3 +46,6 @@ compiled `fogdepth.comp` wrongly once, again in a gate, and the air's columns ra
 - **A test run alone proves nothing here**: it opens the first slot, and the wrong compile was in the second. Nor does
   a copy of a cache file: the driver compiles afresh beside it. The slots of the live cache are read by running as many
   processes at once, each opening one (`strace -f -e trace=openat`).
+
+**Since then the GPU tests keep a driver cache of their own**, `rtx-test-driver-cache` beside `rtx-test-pipeline-cache`
+in the build. A wrong compile still stays there: removing the two folders is what tells one from a fault of the code.
