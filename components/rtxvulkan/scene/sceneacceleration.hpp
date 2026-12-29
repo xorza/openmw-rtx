@@ -200,6 +200,9 @@ namespace Rtx
         /// Writes one row from its record, and counts it in its block where it places an instance.
         void placeRow(PlacementIndex slot, const InstanceRecord& record);
 
+        /// Whether the top level is built to be updated (`DriverProfile::mUpdatesTopLevel`).
+        bool updatesTopLevel() const;
+
         /// Makes the top level for `slots` rows, over storage grown to hold it.
         void sizeTopLevel(std::uint32_t slots);
 

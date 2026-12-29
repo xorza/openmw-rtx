@@ -69,6 +69,12 @@ namespace Rtx
         /// pipelines with the mode on that driver and no crash, which bounds this by that driver's version.
         bool mReconvergesRayQueries = true;
 
+        /// Whether a top level is built to be updated, and updated where only its instances' places moved. RADV
+        /// updates none: it builds one whole whatever is asked, and a structure that allows an update holds none
+        /// of the half-size nodes its builder otherwise makes (`RADV_BUILD_FLAG_USE_BOX16`), which every ray then
+        /// reads (`docs/research/2026-12-29-gpu-pipeline.md`).
+        bool mUpdatesTopLevel = true;
+
         /// What a device of `vendorId` running `driver` comes to.
         static DriverProfile of(std::uint32_t vendorId, VkDriverId driver);
     };

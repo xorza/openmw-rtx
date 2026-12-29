@@ -463,6 +463,11 @@ namespace Rtx
             || was.flags != row.flags;
     }
 
+    bool SceneAcceleration::updatesTopLevel() const
+    {
+        return mDevice.getLogical().getPhysicalDevice().getDriver().mUpdatesTopLevel;
+    }
+
     void SceneAcceleration::sizeTopLevel(const std::uint32_t slots)
     {
         // The address is the caller's to fill in, because it is a frame's and not the structure's.
@@ -484,7 +489,8 @@ namespace Rtx
             .pNext = nullptr,
             .type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR,
             .flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
-                | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR,
+                | (updatesTopLevel() ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR
+                                     : VkBuildAccelerationStructureFlagsKHR{ 0 }),
             .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
             .srcAccelerationStructure = VK_NULL_HANDLE,
             .dstAccelerationStructure = VK_NULL_HANDLE,
@@ -536,8 +542,9 @@ namespace Rtx
         // in the Mages Guild with its people walking, the frame's wait on the device rose 0.23 ms from
         // the run's first fifth to its last as the boxes widened, and still stood under a build's every
         // frame, whose `tlas` was 0.20 ms against 0.03
-        // (`docs/research/2026-11-14-top-level-update-against-build.md`).
-        const bool updated = mPlan.modeFor(mShapes, mPlacedRows) == TopLevelPlan::Mode::Update;
+        // (`docs/research/2026-11-14-top-level-update-against-build.md`). Never on a driver that updates none
+        // (`DriverProfile::mUpdatesTopLevel`).
+        const bool updated = updatesTopLevel() && mPlan.modeFor(mShapes, mPlacedRows) == TopLevelPlan::Mode::Update;
         mTopLevelBuild.mode = updated ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR
                                       : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
         mTopLevelBuild.srcAccelerationStructure = updated ? mTopLevel.getHandle() : VK_NULL_HANDLE;

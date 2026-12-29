@@ -35,6 +35,7 @@ namespace Rtx
     {
         return DriverProfile{ .mNgx = Platform::Gpu::vendorOf(vendorId) == Platform::Gpu::Vendor::Nvidia,
             .mStatistics = statisticNamesOf(driver),
-            .mReconvergesRayQueries = driver != VK_DRIVER_ID_AMD_PROPRIETARY };
+            .mReconvergesRayQueries = driver != VK_DRIVER_ID_AMD_PROPRIETARY,
+            .mUpdatesTopLevel = driver != VK_DRIVER_ID_MESA_RADV };
     }
 }

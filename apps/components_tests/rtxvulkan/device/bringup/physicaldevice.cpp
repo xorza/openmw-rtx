@@ -164,7 +164,7 @@ namespace Rtx
         /// at no cost, 112 bytes a lane. **A scratch figure is read as a lane's bytes**: RADV's counts a
         /// subgroup's, so a launch's 10240 over 32 lanes is its stack of 320, and NVIDIA's flag above its
         /// bytes is no byte. AMD's own alone is handed its ray-query modules without their reconvergence,
-        /// which its compiler fails on.
+        /// which its compiler fails on, and RADV alone updates no top level, which it builds whole whatever is asked.
         TEST(RtxPhysicalDeviceTest, aDriversProfileIsItsCapabilitiesAndItsStatisticsNames)
         {
             const DriverProfile nvidia = DriverProfile::of(0x10DE, VK_DRIVER_ID_NVIDIA_PROPRIETARY);
@@ -177,6 +177,7 @@ namespace Rtx
             // 2^36 + 96, whatever the lanes.
             EXPECT_EQ(nvidia.mStatistics.laneScratchBytes((std::uint64_t{ 1 } << 36) + 96, 32), 96u);
             EXPECT_TRUE(nvidia.mReconvergesRayQueries);
+            EXPECT_TRUE(nvidia.mUpdatesTopLevel);
 
             const DriverProfile radv = DriverProfile::of(0x1002, VK_DRIVER_ID_MESA_RADV);
             EXPECT_FALSE(radv.mNgx);
@@ -189,11 +190,13 @@ namespace Rtx
             EXPECT_EQ(radv.mStatistics.laneScratchBytes(20480, 64), 320u);
             EXPECT_EQ(radv.mStatistics.laneScratchBytes(10240, 0), 10240u);
             EXPECT_TRUE(radv.mReconvergesRayQueries);
+            EXPECT_FALSE(radv.mUpdatesTopLevel);
             const DriverProfile amd = DriverProfile::of(0x1002, VK_DRIVER_ID_AMD_PROPRIETARY);
             EXPECT_EQ(amd.mStatistics.mScratch, "scratchMemUsageInBytes");
             EXPECT_EQ(amd.mStatistics.mScratchFreeBytes, 0u);
             EXPECT_EQ(amd.mStatistics.laneScratchBytes(272, 32), 272u);
             EXPECT_FALSE(amd.mReconvergesRayQueries);
+            EXPECT_TRUE(amd.mUpdatesTopLevel);
 
             const DriverProfile other = DriverProfile::of(0x5143, VK_DRIVER_ID_QUALCOMM_PROPRIETARY);
             EXPECT_FALSE(other.mNgx);
