@@ -94,7 +94,7 @@ void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
     };
 
     // **A zone is opened once around the steps in a run that share it**, the hand-overs between them inside it as
-    // those between a row's classes are (`docs/architecture.md`, "Stages that share a zone open it once"). It
+    // those between a row's classes are (`docs/light.md`, "Stages that share a zone open it once"). It
     // ends before the hand-over to the next zone's steps, so that wait is no zone's time.
     const StageSteps recorded = stepsOf(frame);
     const std::span<const StageStep> steps = recorded.get();

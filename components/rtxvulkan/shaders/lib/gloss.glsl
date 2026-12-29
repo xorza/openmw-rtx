@@ -103,7 +103,7 @@ Gloss glossOf(Surface surface)
 /// (`EnvBRDFApproxFullyRough`), but at the hit's own roughness and cosine, off the lobe's own table.
 ///
 /// **The diffuse half keeps what the lobe did not reflect**, `albedo * (1 - E) + E`, so no surface sends back
-/// more than it met (`docs/architecture.md`, "A landing's diffuse half keeps what its lobe did not reflect"). The
+/// more than it met (`docs/light.md`, "A landing's diffuse half keeps what its lobe did not reflect"). The
 /// ambient albedo is left as it is, since no lobe takes the fill.
 Surface lobeAsDiffuse(Surface surface)
 {

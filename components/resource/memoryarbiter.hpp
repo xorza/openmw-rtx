@@ -11,13 +11,12 @@
 namespace Resource {
 class CacheBudget;
 
-/// **One sampler of the system's memory for everything that budgets by it** (`docs/architecture.md`, "One
-/// sampler"): each tick destroys what the caches evicted, takes one reading (`SystemSampler`), derives from it
-/// both the device's
-/// bound on a device whose memory is the system's (`SystemShare`) and the caches' budget less what the device
-/// claims, and evicts to it. The device's figure reaches it as one its renderer posts once a frame, and its bound
-/// goes back the same way. A tick is its owner's thread's (`ResourceSystem`); the posts and the reads are any
-/// thread's.
+/// **One sampler of the system's memory for everything that budgets by it** (`docs/memory.md`, "The
+/// budget is derived every second"): each tick destroys what the caches evicted, takes one reading
+/// (`SystemSampler`), derives from it both the device's bound on a device whose memory is the system's
+/// (`SystemShare`) and the caches' budget less what the device claims, and evicts to it. The device's figure reaches it
+/// as one its renderer posts once a frame, and its bound goes back the same way. A tick is its owner's thread's
+/// (`ResourceSystem`); the posts and the reads are any thread's.
 class MemoryArbiter {
 public:
     /// How often its owner ticks it.

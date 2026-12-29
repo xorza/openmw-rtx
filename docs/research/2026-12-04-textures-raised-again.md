@@ -1,10 +1,10 @@
 # Textures raised again — 2026-12-04
 
-Why 84% of a PBR tour's uploads were for a level the texture had already stood at
-(`2026-12-04-three-machines-again.md`), and what two changes to `Rtx::Residency` and `Rtx::ResidencyPlan` made of
-it. Everything here is the desk's unless a row names another machine, at `a7dd0f5659` and with the change on top of
-it; MiB throughout. `uploaded` and `again` are `ResidencyReport::mBytesUploaded` and `mBytesUploadedAgain` summed
-over a run's places, and the file reads are the feed's, the last value of a run's count.
+Why 84% of a PBR tour's uploads were for a level the texture had already stood at, on the desk, the handheld and the AMD
+iGPU alike, and what two changes to `Rtx::Residency` and `Rtx::ResidencyPlan` made of it. Everything here is the desk's
+unless a row names another machine, at `a7dd0f5659` and with the change on top of it; MiB throughout. `uploaded` and
+`again` are `ResidencyReport::mBytesUploaded` and `mBytesUploadedAgain` summed over a run's places, and the file reads
+are the feed's, the last value of a run's count.
 
 ## Two causes
 
@@ -108,7 +108,7 @@ second worst one on leg 11. The two legs alone, `tour --legs=11-12 --every=1`, t
 
 ## The handheld
 
-Its three tours again under the change, against the morning's (`2026-12-04-three-machines-again.md`). Its arena
+Its three tours again under the change, against that morning's at `a7dd0f5659`. Its arena
 stands at its cap on PBR, so there the kept levels are what the cap takes first.
 
 | content | | uploaded | again | copied | read from storage, GiB | textures at most | arena at most, cap at the least | land: median, p99, ms | land's upload: median, p99 | worst frame |

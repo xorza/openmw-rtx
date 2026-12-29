@@ -1,7 +1,7 @@
 # What moves under the navigator — 2026-12-05
 
 What the navigator is told moved, what it does with each telling, and what that costs, measured to choose a design
-for moving objects rather than one more fix (`docs/architecture.md`, "The navigator's mesh holds an object where it
+for moving objects rather than one more fix (`docs/navigator.md`, "The navigator's mesh holds an object where it
 last rested"), and the same runs under that design at the end. Vanilla's three masters on the desk, the
 release build at `e8e2b79fd0` with the placement said at the add, under a trace that was not committed: every telling
 of a changed object by its cause, the mesh manager's answer, every tile job and every tile build by stage. Two runs: a

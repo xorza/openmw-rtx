@@ -160,7 +160,7 @@ struct PathEndSeen
 ///
 /// **Linear in what each ray lets through**, the gather being unsplit, so every term is worked out before
 /// anything is traced (`pathEndSeenOf`) and only the terms and the rays stay live through the traversals
-/// (`docs/architecture.md`, "A stage whose rays wait on no other's answer works out its light before the
+/// (`docs/light.md`, "A stage whose rays wait on no other's answer works out its light before the
 /// first one").
 ///
 /// **A pane is drawn at `AMBIENT_EXTERIOR_RATE`**, because the pane filter takes what it draws, as the glossy

@@ -15,7 +15,7 @@ class Image;
 /// Fills every level below the first of an image a dispatch wrote by halving the one above it: a box, which is
 /// what a moment wants, a channel carrying a square averaging to a mean square; in light, through a display-encoded
 /// image's curve. One dispatch a chain by AMD's single-pass downsampler (`mipchain.comp`), where a blit a level
-/// drained the queue between levels (`docs/architecture.md`, "A chain under a written image is one dispatch").
+/// drained the queue between levels (`docs/light.md`, "A chain under a written image is one dispatch").
 ///
 /// Each pass that writes a chain holds one, as it holds its other pipelines; the driver's cache makes the
 /// pipelines after the first a lookup.

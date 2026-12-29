@@ -236,7 +236,7 @@ struct BenchPlace {
     /// measuring a shorter journey than it reads as.
     double mTravelled = 1.0;
 
-    /// **Three kinds of figure, each apart** (`docs/architecture.md`, "A place's figures are what stood, the most
+    /// **Three kinds of figure, each apart** (`docs/harness.md`, "A place's figures are what stood, the most
     /// and what was spent"): what stood at its end, the most it came to on the way, and every count that only
     /// grows as it stood at its end. What the place spent is the counts' difference from the place before's, its
     /// loading with its frames, and the first place's from the program's start, which the run that holds both

@@ -462,7 +462,7 @@ void considerLamp(inout Reservoir kept, inout uint state, LightCandidate candida
 ///
 /// **A lamp has two scales**: it lights a room at what the room needs, and its flame is shown at the original's one. Its
 /// model stands in both, and all at the flame's a candle's dish is dark on the table it lights
-/// (`docs/architecture.md`, "A lamp's own model is lit at the flame's scale near the flame").
+/// (`docs/light.md`, "A lamp's own model is lit at the flame's scale near the flame").
 ///
 /// By the brightest channel, so the light keeps its hue.
 ///
@@ -606,7 +606,7 @@ bool listedIn(LampList list, uint row)
 }
 
 /// Weighs every lamp reaching `from`, into `listed` where it is on `list` and into `rest` where it is not: **the
-/// lamps a pixel draws its two rays between, a stratum each** (`docs/architecture.md`, "The lamps' draw is two
+/// lamps a pixel draws its two rays between, a stratum each** (`docs/light.md`, "The lamps' draw is two
 /// strata"). Every lamp is weighed once and offered to the one reservoir it belongs to, so each reservoir's sum is
 /// its stratum's exact unshadowed light, and what one draws is independent of the other's.
 ///

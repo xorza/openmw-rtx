@@ -59,7 +59,7 @@ public:
 
     /// **What the heap owes beyond what it holds, outside the content arena**: what the frame's reserve has beyond
     /// what its targets and what the upscaler's runtime holds, and the largest growth one essential table owes —
-    /// the `gap` and the `owed` of the arena's cap (`docs/architecture.md`, "The arena's cap").
+    /// the `gap` and the `owed` of the arena's cap (`docs/memory.md`, "The arena's cap").
     VkDeviceSize getOwedOutside() const;
 
     /// **The content arena's cap** (`contentCapOf`), over this allocator's own figures: the arena's blocks are

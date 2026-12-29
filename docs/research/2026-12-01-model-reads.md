@@ -2,7 +2,7 @@
 
 2026-12-01. A model is parsed through a stream whose buffer is 8 KiB (`Files::ConstrainedFileStreamBuf`), a `pread`
 a refill, and a larger buffer was refused once ("A stream reads a request past its buffer straight into the caller's
-memory", `docs/architecture.md`). Asked again here: do the reads show in a load?
+memory", `docs/memory.md`). Asked again here: do the reads show in a load?
 
 **Measured**: the release harness's `shot` of `seyda-neen-ship`, vanilla Morrowind, the page cache warm, under
 `strace -f -T -e trace=pread64,read`, at `8f32903db3`, which no longer reads a model whole for a hash before it

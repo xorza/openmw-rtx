@@ -153,7 +153,7 @@ public:
     /// **A chain as the device is handed it, from level `first` down, into a buffer `credit` is spent on**: read
     /// from the store's entry a segment a level, from the first asked, where it holds one that fits `input`, every
     /// level's digest checked, and made and copied in otherwise, so a hand-over allocates nothing once the pool is
-    /// warm and reads none of a level finer than its plan (`docs/architecture.md`, "A made chain is handed over in
+    /// warm and reads none of a level finer than its plan (`docs/memory.md`, "A made chain is handed over in
     /// a buffer of a bounded pool, read a segment at a time"). Its run is admitted by the admission it was made
     /// with. `credit` holds room for what any form of `input` makes from `first` (`pooledBytesOf`), so nothing
     /// here waits for a buffer: spent where a chain's bytes are handed back, and left whole with the caller where

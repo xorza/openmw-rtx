@@ -181,7 +181,7 @@ PlacementIndex SceneDesc::addInstance(const MeshInstance& instance) {
         mMaterials.hold(mTextures, instance.mMaterial, instance.mTier);
 
         // **The walk's placements ask the finest footprint**: they are the active grid's, which stand whole
-        // (`docs/architecture.md`, "A texture stands from the level its nearest user asks"). The ring asks by
+        // (`docs/memory.md`, "A texture stands from the level its nearest user asks"). The ring asks by
         // its cells' distance (`askMaterial`).
         if (instance.mStander == Stander::Walk) {
             mMaterials.ask(mTextures, instance.mMaterial, 0);

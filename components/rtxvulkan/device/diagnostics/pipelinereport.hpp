@@ -74,7 +74,7 @@ public:
     PipelineReport(const PipelineReport&) = delete;
     PipelineReport& operator=(const PipelineReport&) = delete;
 
-    /// The flags every create info starts from: their statistics always (`docs/architecture.md`, "Every
+    /// The flags every create info starts from: their statistics always (`docs/light.md`, "Every
     /// pipeline captures its statistics"), their code where the run asks.
     VkPipelineCreateFlags getFlags() const;
 

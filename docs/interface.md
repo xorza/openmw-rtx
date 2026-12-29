@@ -1,0 +1,46 @@
+# The interface
+
+MyGUI draws the whole interface, as upstream; only its backend changes. `MyGUIPlatform::GuiRenderManager` is the seam,
+implemented by upstream's OSG manager and by `MyGUIRtx::RenderManager` over `Rtx::GuiRenderer`. A picture inside the
+interface is traced from a scene of its own, with no history.
+
+*(user)* marks a decision the user made.
+
+- **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
+  (`GuiDrawer::present`), as a minimised window's does (GitHub #94). Refused: no interface on an unshown frame, which
+  leaves a screenshot without it.
+- **The frame a loading screen holds up is written through its texture's own lock, and the interface owns the texture**
+  (`FrameReader::freeze`).
+
+## HDR
+
+- **A picture over white is held in SDR's own display values, carried on past one** (`PictureRange::Hdr`), and is
+  written as PQ once, after the interface, so a menu blends as it does in SDR. Refused: the frame made in PQ, where the
+  interface's edges and glass blend wrong and every pass would know of nits; scRGB, which NVIDIA's Linux driver does not
+  offer.
+- **SDR is HDR at a headroom of one**: one curve whose end is the display's peak over white (`toneMap`), so what stands
+  under the compression is one picture on both, and SDR's is what it was to the bit. Refused: a curve of HDR's own.
+- **White is the system's**: its SDR white in nits on Windows, and 203 on Wayland, whose compositor scales the picture
+  to where the player's slider puts it ([KWin's scaling](https://bugs.kde.org/show_bug.cgi?id=494134)). Refused: a paper
+  white and a peak of the game's own, which repeat the system's settings and disagree with them.
+- **The display is the one the window stands on, asked each settled frame** (`Presenter::followDisplay`). Refused: the
+  first display that has HDR, read at the start; a patch of SDL 3.4, which on Windows reports neither a move to another
+  display nor the brightness slider until
+  [c0044f8b19](https://github.com/libsdl-org/SDL/commit/c0044f8b1987edfab54eb7ae97f27e8168a5732d), so the game is
+  started again there.
+- **What leaves the device as a picture is SDR**, and a measured run is SDR unless `--hdr` asks, whatever the shipped
+  setting says.
+
+## A live scale and font size
+
+`[GUI] scaling factor` and `[GUI] font size` apply while the game runs (`research/2026-10-31-mygui-font-lifetimes.md`,
+`research/2026-10-31-mygui-list-line-height.md`).
+
+- **Derived, not cached**: the fit is computed at every layout and compared with the last. Refused: one raster for the
+  largest scale, always paid; a restart.
+- **One owner, one call** (`Gui::InterfaceFonts::fit`), and **a font is rebuilt in place**. Refused: loading the fonts
+  again by name, which leaves every text holding a deleted font.
+- **Every font user is known by construction**: texts and lists stand in MyGUI's factories and enter a registry.
+  Refused: a walk of the widget tree, which misses skin children and popups.
+- **A window that keeps sized rows lays them out again** (`WindowBase::refitText`). Refused: rebuilding the whole
+  interface, which loses every window's and Lua element's state.

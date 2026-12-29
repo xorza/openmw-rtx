@@ -1,6 +1,6 @@
 # The air's readers and the split blend, measured
 
-2026-12-01. Two changes of `docs/architecture.md` ("A frame's air is traced for its readers", "A frame with a
+2026-12-01. Two changes of `docs/light.md` ("A frame's air is traced for its readers", "A frame with a
 sea composes in the cascade, and its split pixels are blended after it") on the two AMD hosts: the handheld at
 1280x800, 300 frames a place, and a low-end AMD integrated GPU under AMD's Windows driver at 1280x720, 200 frames
 a place, a leg at the ship, the guild and the crystal each, the frame's median in milliseconds.

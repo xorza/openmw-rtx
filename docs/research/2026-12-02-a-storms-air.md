@@ -1,7 +1,7 @@
 # A storm's air — 2026-12-02
 
 Why an ash storm showed the land cells away (GitHub #89), and what a weather's air is measured over since
-(`docs/architecture.md`, "A weather's air is measured over its record's share of the reach"). Vanilla content, debug
+(`docs/scene.md`, "A weather's air is measured over its record's share of the reach"). Vanilla content, debug
 builds for the pictures and release builds for the timings, around master `260110017a`.
 
 ## The record's depth, over the reach whole

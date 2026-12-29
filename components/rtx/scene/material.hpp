@@ -361,7 +361,7 @@ struct Material {
     /// never reaches solid is no mask: the lantern's glass peaks at 119, and a cut drops all of
     /// it; nor is one a cut misstates much of (`DiffuseAlpha::Translucent`), GitHub #80's crystal,
     /// solid at 1.3% of its texels. So a material alpha below one, or such a texture, is a pane
-    /// (`docs/architecture.md`, "A blend is a pane where a cut misstates much of its texture"). An
+    /// (`docs/light.md`, "A blend is a pane where a cut misstates much of its texture"). An
     /// additive surface is neither: it covers nothing.
     ///
     /// **A test of the content's own only takes texels away**: `objects.frag` discards what fails

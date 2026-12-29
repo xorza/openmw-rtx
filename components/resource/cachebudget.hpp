@@ -37,7 +37,7 @@ protected:
 };
 
 /// When a cache's entries nothing holds go, of all the caches past the budget together
-/// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first").
+/// (`docs/memory.md`, "The navigator's tiles stand under the one budget and yield first").
 enum class EvictionTurn : std::uint8_t {
     /// Before every `ByUse` cache's, the least recently used of such caches first: entries cheap to bring back
     /// from where they are kept, as a navigator's tile is from its store.
@@ -54,7 +54,7 @@ struct CacheFlows {
 };
 
 /// **The bytes the caches of what is read from files may keep between them**, and one least-recently-used
-/// order over all of them (`docs/architecture.md`, "Loading"): an entry anything outside its cache holds
+/// order over all of them (`docs/memory.md`): an entry anything outside its cache holds
 /// stays, and one nothing holds stays until the caches' bytes pass the budget, when whatever was used longest
 /// ago goes first, whichever cache it is in, after the caches that yield first (`EvictionTurn`) have nothing
 /// left to let go. The thread whose insertion passed the budget evicts as many bytes
@@ -151,7 +151,7 @@ public:
     void limit(std::optional<std::uint64_t> bytes);
 
     /// **What a device whose memory is the system's claims of the budget**: memory it gave back lately and is
-    /// likely to take again, which the caches leave it (`docs/architecture.md`, "On a unified device the device
+    /// likely to take again, which the caches leave it (`docs/memory.md`, "On a unified device the device
     /// and the caches split the system's memory"). Without it every block the device gave back was the caches'
     /// the next second, and the device's room fell after it. Told by the arbiter's tick (`MemoryArbiter`); the room
     /// it makes is made by the next look (`makeRoom`, `makeRoomForInsertion`), never on a frame.

@@ -52,7 +52,7 @@ struct TemplateBytes {
     /// templates share (`SharedStateManager`), nor their images, which the image cache counts once however
     /// many templates share one, nor the lists a drawable, a buffer object and a texture keep a graphics context
     /// each, which OpenSceneGraph sizes, nor the lists a node keeps of its parents, a group of its children and
-    /// a geometry of its primitive sets, under a hundredth of a template (`docs/architecture.md`).
+    /// a geometry of its primitive sets, under a hundredth of a template (`docs/memory.md`).
     std::uint64_t mObjects = 0;
 
     std::uint64_t total() const { return mGeometry + mHeld + mObjects; }

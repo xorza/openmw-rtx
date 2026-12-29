@@ -23,7 +23,7 @@ namespace Rtx {
 /// **What the renderer derives of a file where its texels are first read** (`Resource::HeaderDeriver`): its key and
 /// every fact the materials ask (`ContentPreprocessor::derive`), made then by one of a few preprocessors and filed
 /// on the header (`HeaderDerived`), so no thread reads the file again to key it or learn a fact
-/// (`docs/architecture.md`, "A file is keyed once, where its texels are first read"). Each fact is asked through
+/// (`docs/content.md`, "A file is keyed once, where its texels are first read"). Each fact is asked through
 /// the store, which may hold it from a session before. Asked from every loader's thread at once.
 class ImageDerivation {
 public:

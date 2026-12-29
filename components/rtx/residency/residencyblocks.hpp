@@ -13,7 +13,7 @@ class PlanCounts;
 class ResidencyDevice;
 
 /// **Which blocks the arena asks and gives back at a frame's close, and what a refusal holds the plan to**
-/// (`docs/architecture.md`, "Content's memory"). A block the device refuses is the device stating its room: the
+/// (`docs/memory.md`, "Content's memory"). A block the device refuses is the device stating its room: the
 /// plan is held to what the arena held then, and the device is asked again after a wait that doubles, one block a
 /// wait, where a refused block was asked again at every close beside a plan that lowered nothing.
 class ArenaBlocks {

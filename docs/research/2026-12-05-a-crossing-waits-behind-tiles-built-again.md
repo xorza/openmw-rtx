@@ -36,7 +36,7 @@ frame thread with the tiles it waited for, and every telling that marked a tile 
 
 ## With a changed tile asked of the store and written
 
-A tile kept unless it holds what moved, however the job came by it, which is the rule `docs/architecture.md` has
+A tile kept unless it holds what moved, however the job came by it, which is the rule `docs/navigator.md` has
 since ("Every other tile is kept, one that changed after it was first made too"), flown here before it was written
 in. Over a copy of the full store, the same two legs three times, then vanilla's whole tour three times.
 

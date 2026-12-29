@@ -17,7 +17,7 @@
 #include "memory.hpp"
 
 namespace Rtx {
-/// **The device memory content stands in** (`docs/architecture.md`, "Device memory"): blocks of the memory types
+/// **The device memory content stands in** (`docs/memory.md`, "Device memory"): blocks of the memory types
 /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
 /// stands where. The arena maps a block to its memory and decides nothing; what its blocks come to is the
 /// allocator's count of content (`MemoryBudget::contentCap`).

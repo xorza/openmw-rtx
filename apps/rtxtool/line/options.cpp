@@ -1147,7 +1147,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "verdict and never as "
         "one. Under the filter the composed frame is the wavelet's, whose "
         "last bit is the "
-        "card's and not the tree's (`docs/architecture.md`): a difference "
+        "card's and not the tree's (`docs/light.md`): a difference "
         "there alone is "
         "reported beside the verdict, and `shot` holds that picture to within "
         "one level of "

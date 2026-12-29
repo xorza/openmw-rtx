@@ -48,7 +48,7 @@ public:
     /// submit, ahead of its blit, which saves a second head barrier and queue trip every frame. **Into a submit of
     /// its own where the presenter takes no image**, a window minimised, a surface stale through a resize, an
     /// acquire that gave nothing or a surface lost: `prepare` deferred the draw's vertices for this submit, and
-    /// a frame with no world makes no other (`docs/architecture.md`, "The interface is drawn in the present's
+    /// a frame with no world makes no other (`docs/interface.md`, "The interface is drawn in the present's
     /// submit, and in one of its own where the present takes no image").
     void present(Presenter& presenter, const Image& picture, const Image& shown);
 

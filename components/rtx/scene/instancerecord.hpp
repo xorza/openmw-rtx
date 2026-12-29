@@ -35,7 +35,7 @@ Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix);
 struct InstanceRecord {
     /// The corner the row is laid about: the one nearest where the placement stands (`SceneOrigin::nearest`).
     ///
-    /// **Its own and not the scene's** (`docs/architecture.md`, "A row is laid about the corner nearest its
+    /// **Its own and not the scene's** (`docs/scene.md`, "A row is laid about the corner nearest its
     /// own place"): a row is then what its placement is, whatever corner the eye stands by, and a frame that
     /// takes another origin writes no row. The device takes the scene's corner off this one where it reads
     /// the row (`GpuInstance::mTile`).

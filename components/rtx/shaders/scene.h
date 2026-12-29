@@ -313,7 +313,7 @@ const uint PANE_RAY_LAYERS = 2u;
 /// so a deep stack costs a traversal only every few layers.
 ///
 /// **The layers past `PEEL_LAYERS` are peeled all the same, each resolved and stacked in its order, and
-/// lit out of the froxels** (`seenInAirOf`): `docs/architecture.md`, "The eye peels `PEEL_DEPTH` layers".
+/// lit out of the froxels** (`seenInAirOf`): `docs/light.md`, "The eye peels `PEEL_DEPTH` layers".
 const uint PEEL_DEPTH = 32u;
 
 /// A surface that is nowhere opaque, gathered as a depth along the ray rather than met.
@@ -686,7 +686,7 @@ RTX_SHADER float lightFill(uint traits) {
 /// Nought for a lamp with no body and one for every other light: a factor on what the air turns of a lamp's
 /// light toward the eye.
 ///
-/// `docs/architecture.md`, "A lamp with no body is not seen in the air".
+/// `docs/scene.md`, "A lamp with no body is not seen in the air".
 RTX_SHADER float lightSeenInAir(uint traits) {
     return 1.0f - float((traits & LIGHT_BODILESS) / LIGHT_BODILESS);
 }

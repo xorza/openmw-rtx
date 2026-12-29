@@ -187,7 +187,7 @@ struct TextureData {
 
     /// **Where the texture stands whole from**: the level its readers want (`mWant`), its last where they want
     /// past it, and never a level wider or taller than `side`; nothing where every level is larger than the side.
-    /// The levels halve, so every level after it is within the side too (`docs/architecture.md`, "A texture stands
+    /// The levels halve, so every level after it is within the side too (`docs/memory.md`, "A texture stands
     /// from the level its nearest user asks").
     std::optional<std::uint32_t> topLevel(std::uint32_t side) const {
         for (std::uint32_t level = 0; level < mLevels.size(); ++level) {

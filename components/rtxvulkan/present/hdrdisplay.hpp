@@ -45,6 +45,6 @@ enum class NitScale {
 std::optional<HdrDisplay> hdrDisplayOf(const HdrReport& report, NitScale scale);
 
 /// The display `window` stands on now, or nothing where it takes no HDR. Cheap enough for every frame: the
-/// answers are properties SDL keeps, on Windows not over a move to another display (`docs/architecture.md`, HDR).
+/// answers are properties SDL keeps, on Windows not over a move to another display (`docs/interface.md`, HDR).
 std::optional<HdrDisplay> readHdrDisplay(SDL_Window* window);
 } // namespace Rtx

@@ -3,7 +3,7 @@
 2026-12-01. What the shading's kernels came to on a low-end AMD integrated GPU's Mesa driver, compiled under
 drm-shim, once a solid's gloss, its terminator's half and its relief's start are made once, a gather has one shape
 of its sky, a path end's turn draws its own pair, the falloff is taken of the square, the tangent is a permutation,
-and a draw's azimuth goes through `phasorAt` (`docs/architecture.md`, "A draw's azimuth goes through `phasorAt`").
+and a draw's azimuth goes through `phasorAt` (`docs/light.md`, "A draw's azimuth goes through `phasorAt`").
 Instructions, and the registers before scheduling; no kernel changed its wave's registers.
 
 | kernel | instructions before | after | | registers before | after |
@@ -36,7 +36,7 @@ the tangent and the phasor round otherwise, and a rounding flips a draw's outcom
 the 84 moved, by a mean under 0.01 of 255 in every one and a mean difference of 0.12 at the most, so the level
 of no picture shifted.
 
-**A landing that keeps what its lobe did not reflect** (`docs/architecture.md`, "A landing's diffuse half keeps what
+**A landing that keeps what its lobe did not reflect** (`docs/light.md`, "A landing's diffuse half keeps what
 its lobe did not reflect") moves mapped content alone. Under a profile of PBR replacers, the 41 places' pictures with
 the upscaler off: the rooms darker by 0.05 to 0.16% of their mean, the most a wall at arm's length at 0.36%, and no
 picture out of doors by more than 0.01%.

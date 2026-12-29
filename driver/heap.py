@@ -3,7 +3,7 @@ first leg unless the line names its legs, in the release build, whose line table
 **In a scope with a memory cap and no swap**: heaptrack's interpreter outgrew a desk's memory over a Repack tour
 and took the desktop down; at the cap the scope ends whole (`OOMPolicy=kill`), since a harness left running after
 its interpreter was killed would end well over half a recording. **The hang watch off** (`--hang-seconds=0`):
-heaptrack holds every thread that allocates at its pipe (`docs/architecture.md`). **`--record-only`**, so
+heaptrack holds every thread that allocates at its pipe (`docs/harness.md`). **`--record-only`**, so
 heaptrack opens no window when the run ends. The run's status is the tour's: a content's known findings fail it
 unless the line names them (`--expected=<content>`)."""
 

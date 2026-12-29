@@ -29,8 +29,8 @@ answers does not belong here.
   - opacity micromaps (`VK_EXT_opacity_micromap`) for the cutouts: no faster, and longer loading;
   - async compute (the next trace on a second queue beside this frame's reconstruction): 0.1–0.2 ms gained;
   - hashed alpha (Wyman and McGuire 2017) for the soft edges, a cut fixed to the surface in place of one drawn each
-    frame: a moving frame stayed noisier than under the upscaler's
-    jitter, and the edges converged harder, with more fireflies;
+    frame: a moving frame stayed noisier than under the upscaler's jitter, and the edges converged harder, with more
+    fireflies;
   - Shader Execution Reordering (`VK_EXT_ray_tracing_invocation_reorder`): its sorting cost 17–23% of the trace, and it
     shuts out Mesa's drivers;
   - fixes to the rasterizer alone where the ray tracer already does right, such as its object paging's copy of a
@@ -39,8 +39,9 @@ answers does not belong here.
 ## Where things live
 
 **Vulkan behind an API-neutral core**, not a portability layer. A fact about Vulkan that leaks into the core is a bug
-whether or not a second backend ever arrives. `docs/architecture.md` is the shape as a reader meets it — the seam, the
-layers, who owns whom, the order a frame is computed in — and the headers hold the detail.
+whether or not a second backend ever arrives. `docs/architecture.md` is the shape as a reader meets it: the seam, the
+layers, who owns whom, the order a frame is computed in. It lists the documents that hold each system's decisions, and
+the headers hold the detail.
 
 - `components/rtx/` — the core: what the scene _is_, the light transport. No graphics API, no game headers.
 - `components/rtxvulkan/` — the backend. What is true of an API lives here and nowhere else; the two places that stand
@@ -54,8 +55,8 @@ layers, who owns whom, the order a frame is computed in — and the headers hold
 - The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
   names the libraries it includes from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
   so a dependency that would close a cycle is a file in the wrong folder or a file to split.
-- `docs/` — the fork's design documents (`architecture.md`, `build.md`, `settings.md`, `look.md`), and dated
-  measurements in `docs/research/`.
+- `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
+  bullet in its system's document, and the code cites it by document and title.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its
   work is open.
 
@@ -108,15 +109,14 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - `./omw kernels > before.txt` before a shader change and `--against=before.txt` after it names the kernels it moved.
 - `./omw repeat --pairs=10` after touching anything a frame reads: two processes walk one place with the upscaler and
   the denoiser off, and must agree frame for frame. A pair that finds nothing has found nothing. Read a difference with
-  `--exposure=1` and `--pictures`. The denoised frame is not bit-exact on every card (`docs/architecture.md`), so a
+  `--exposure=1` and `--pictures`. The denoised frame is not bit-exact on every card (`docs/light.md`), so a
   difference in the composed frame alone is the card's.
 - `./omw release tour --every=1` before a release, once a content: it flies every land cell and the largest rooms and
   fails on a fault met anywhere. A tour flies every fourth land leg and every fourth room unless `--every` says
-  otherwise, a sample whose legs' p99 median stands within a few milliseconds of the whole tour's in a quarter of the
-  time. What builds up over a flight shows only in the whole tour: the handheld's Repack rooms ran at 21 ms flown
-  alone and at 51 ms after the land legs. `--plan` says what it will fly and for how long. To verify a fix or A/B a
-  change, fly only the legs its question needs: `--legs=` takes `rooms`, `land`, legs by number, `a-b` and `a-` (the
-  rest after a crash, with `--every=1`), each leg held against the same leg of a whole tour by its name.
+  otherwise, a fair sample of a leg's frame times. What builds up over a flight shows only in the whole tour
+  (`docs/research/2026-11-20-handheld-rooms-resting.md`). `--plan` says what it will fly and for how long. To verify a
+  fix or A/B a change, fly only the legs its question needs: `--legs=` takes `rooms`, `land`, legs by number, `a-b` and
+  `a-` (the rest after a crash, with `--every=1`), each leg held against the same leg of a whole tour by its name.
 
 **Measuring**
 
@@ -129,23 +129,23 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   each zone's share of the mean.
 - Profiling: `./omw profile` for the CPU, into `out/release/perf/` (`--offcpu` says where it waits); read the full
   reports beside the summary. `./omw heap` for the heap, a tour's first leg under heaptrack into
-  `out/release/heap/`, never heaptrack by hand: its interpreter outgrew the desk's memory over a Repack tour and
-  took the desktop down, and the verb holds the run to a memory cap. For the GPU,
+  `out/release/heap/`, never heaptrack by hand: its interpreter can outgrow the machine's memory, and the verb holds
+  the run to a cap. For the GPU,
   `./omw release exec nsys profile ./openmw-rtxtool bench ...`.
 
 ## Conventions
 
-**C++20, `.clang-format` at 120 columns.** The user's C++ rules (`~/.claude/rules/cpp.md`) hold for the code the fork
+**C++20, `.clang-format` at 120 columns.** The user's C++ rules (`~/.agents/rules/cpp.md`) hold for the code the fork
 writes, with the additions below, which win where the two differ; upstream's code is brought in line only where
 `.clang-tidy` checks one.
 
 - **Includes in five blocks** a blank line apart: the file's own header, the C++ standard library, `<gtest/...>`,
   other libraries, `<components/...>` and `<apps/...>`, then quoted local headers — of the file's own folder only, any
   other folder spelled from the root. A block out of order carries a comment saying why.
-- **Fixed-width integers, `std::`-qualified, and never a change of signedness**: `std::int32_t`, `std::uint8_t` and their
-  kin, `std::size_t` and `std::ptrdiff_t` for sizes, counts, indices and differences; `char` for text, `int main`, and
-  a library's own typedef where the value is its. `long` is chosen by its width, each by hand. `omw format` writes it,
-  and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
+- **Fixed-width integers, `std::`-qualified, and never a change of signedness**: `std::int32_t`, `std::uint8_t` and
+  their kin, `std::size_t` and `std::ptrdiff_t` for sizes, counts, indices and differences; `char` for text, `int main`,
+  and a library's own typedef where the value is its. `long` is chosen by its width, each by hand. `omw format` writes
+  it, and a keyword kept on purpose carries `NOLINT(google-runtime-int)` with its reason.
 - **The headers GLSL reads as well** are the one exception to `#pragma once` and the place the preprocessor still
   switches, and `shaders/portable.h` says why.
 - **A general system fact lives in `components/platform`.** A test of an `assert` calls `Testing::expectAssertDies`.

@@ -4,7 +4,7 @@ Base `88de75eb3b`. Each change built as a shader set of its own and read by one 
 so no side was built twice: one stack of layers for both eyes (`PaneStack`), the trace storing no channel `direct`
 stores again, `direct` taking the solid's glow ahead of its gather, one texture point a ground stack, the cone's
 four dot products made once (`SurfaceCone`), and the surface normal's code in twelve-bit fields
-(`docs/architecture.md`, "The shaders").
+(`docs/light.md`, "The shaders").
 
 ## What each moved
 

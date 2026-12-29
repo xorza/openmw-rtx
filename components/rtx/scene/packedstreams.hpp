@@ -83,7 +83,7 @@ struct PackedRuns {
 };
 
 /// **Meshes packed into the device's form, laid end to end**, one buffer a stream: a reader's, which packs, keys
-/// and bounds a mesh on its own thread (`docs/architecture.md`, "The geometry has one host copy, for one
+/// and bounds a mesh on its own thread (`docs/memory.md`, "The geometry has one host copy, for one
 /// hand-over").
 class PackedStreams {
 public:

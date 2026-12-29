@@ -37,27 +37,25 @@ sky, water and fog are ray traced on the GPU.
 The ray tracer is the one renderer the game starts. No setting, launcher page or fallback reaches upstream's OpenGL
 renderer, which stays in the build only so that upstream's code merges as it stands.
 
-Vanilla content and the PBR replacers made for OpenMW are read as they are. Morrowind's textures are pre-lit, so the
-renderer estimates the painted light and divides it out to recover materials the new light transport can use. What a
-replacer's companion maps add reaches the trace.
+Vanilla content and the PBR replacers made for OpenMW are read as they are. Morrowind's textures are lit as they were
+painted, and what a replacer's companion maps add reaches the trace.
 
 ## Requirements
 
-- **An NVIDIA RTX card**, Turing (RTX 20 series) or later, which is what the renderer is written and tested for. An
-  AMD card, RDNA 2 (RX 6000 series) or later, starts too and draws right on a low-end AMD integrated GPU, but far too
-  slowly there to play yet.
+- **An NVIDIA RTX card**, Turing (RTX 20 series) or later, or an AMD card, RDNA 2 (RX 6000 series) or later. The
+  renderer is measured on a high-end NVIDIA laptop GPU and on two integrated AMD GPUs, a handheld's under
+  RADV and a low-end one under AMD's Windows driver. Both of those draw right and are still slow.
 - **Vulkan 1.4** with ray tracing pipelines, ray queries and position fetch. On a machine without them the game does
   not start, and its error box says what is missing and where the log is. No other renderer takes its place.
 
-As of November 2026 it is measured on a high-end NVIDIA laptop GPU, an AMD handheld under RADV, and a low-end AMD
-integrated GPU under AMD's Windows driver. On a slow GPU, `[RTX] indirect lighting` off saves the most.
+On a slow GPU, `[RTX] indirect lighting` off saves the most.
 
 ## Getting it
 
 Each [release](https://github.com/xorza/openmw-rtx/releases) holds the game, with the launcher and the installation
-wizard, as an AppImage for Linux and a zipped portable folder for Windows. Releases after v0.4.5 also carry the tools
-(`bsatool`, `esmtool`, `niftest`, the save importer and the collision object tool), as a `.tar.gz` for Linux and a zip
-for Windows. The editor, OpenMW-CS, is upstream's to download.
+wizard, as an AppImage for Linux and a zipped portable folder for Windows. The tools (`bsatool`, `esmtool`, `niftest`,
+the save importer and the collision object tool) come in an archive of their own. The editor, OpenMW-CS, is upstream's
+to download.
 
 An NVIDIA RTX card may use **DLSS Ray Reconstruction** instead of FSR, which denoises and upscales in one pass in place
 of the renderer's own denoisers. No NVIDIA code is built into or shipped with the game: the driver's NGX core is
@@ -111,7 +109,8 @@ What differs from upstream's build:
 ### Documentation
 
 - [The build](docs/build.md): the details above and the reasons behind them
-- [Architecture](docs/architecture.md): the seam, the layers, who owns whom, the order a frame is computed in
+- [Architecture](docs/architecture.md): the seam, the layers, who owns whom, the order a frame is computed in, and a
+  list of the documents that hold each system's decisions
 - [Settings](docs/settings.md): every `[RTX]` setting, the upstream settings the fork changes, and what the ray tracer
   declines of upstream's
 - [The launcher's look](docs/look.md): the palette and the style the launcher and the wizard wear
@@ -125,8 +124,7 @@ What differs from upstream's build:
 - The interface scale and the font size apply while the game runs.
 - A Light bolt that strikes no actor lights the surface it struck.
 - A crash reporter of its own, built on Crashpad.
-- Three fixes to upstream's picture that the ray tracer needed: the optimizer's merge order, the land of a map tile,
-  and a groundcover plant's transforms.
+- Two fixes to upstream's picture that the ray tracer needed: the optimizer's merge order and the land of a map tile.
 
 [`.notes/UPSTREAM.md`](.notes/UPSTREAM.md) lists every change and the reason for it.
 

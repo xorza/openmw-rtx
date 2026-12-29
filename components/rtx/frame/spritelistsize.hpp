@@ -33,7 +33,7 @@ public:
     /// its report has been waited for.
     ///
     /// **Twice the last report to land, and the share of the tiles for every sprite that report did not
-    /// count** (`docs/architecture.md`, "The sprite list has room for the sprites no report has counted"):
+    /// count** (`docs/light.md`, "The sprite list has room for the sprites no report has counted"):
     /// a report lags the frames in flight, and a cell arrives with its emitters in one frame.
     void sizeFor(std::uint32_t tiles, std::uint32_t sprites, std::optional<Report> reported);
 

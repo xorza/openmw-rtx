@@ -6,7 +6,7 @@ kernel loads and stores, read off the modules with their names (`shaders-source`
 by variable). The counters' run stands at the kernel's profiling clock, so its times are not the frame's; its bytes
 are. The pass read fifteen of the driver's seventeen counters: what a zone wrote and its second-level cache's hits
 were left out. `direct`'s row and the sums are a second run's the same day, after its zone became one query a frame
-(`docs/architecture.md`, "Stages that share a zone open it once"); no other zone's reads moved by more than 2 MB.
+(`docs/light.md`, "Stages that share a zone open it once"); no other zone's reads moved by more than 2 MB.
 
 ## What a frame reads
 
@@ -101,4 +101,4 @@ a load a pixel taken out of a stage is worth its bytes at about that rate.
   kind above and a register tier's risk to take out.
 - **The air's rays**: the one zone of the three whose rays a frame could share with the next, a look's decision.
 - **Narrower formats** (the path's throughput and the two ray images in halves): pictures move, and
-  `docs/architecture.md` holds exact numbers over smaller ones.
+  `docs/light.md` holds exact numbers over smaller ones.

@@ -154,9 +154,8 @@ private:
 
     /// **What the frames of one column lacked of the whole world**, while the player stood in it: how many lacked
     /// nothing, and of the rest how many lacked each thing and the most they lacked. **A column is covered by a
-    /// frame that lacks nothing, whether or not content arrived on it** (`docs/architecture.md`, "Harness and
-    /// tests"), and a cell the flight outran says what its column's frames lacked, where the bare fault said
-    /// nothing of which wait it was.
+    /// frame that lacks nothing, whether or not content arrived on it** (`docs/harness.md`), and a cell the flight
+    /// outran says what its column's frames lacked, where the bare fault said nothing of which wait it was.
     struct ColumnSeen {
         std::int32_t mColumn = 0;
         std::uint32_t mFrames = 0;

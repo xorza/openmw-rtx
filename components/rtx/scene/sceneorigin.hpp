@@ -19,7 +19,7 @@ namespace Rtx {
 /// Where a space the scene is laid in begins in the world's: a corner of a grid of tiles, in x and y. The frame's
 /// is the corner nearest the eye, and a row's the corner nearest its own place. What the device is handed is a
 /// place less this, the difference taken in doubles and narrowed once, so an eye is never a tile from nought and
-/// a step beside it is a two-thousandth of a unit on any land (`docs/architecture.md`, "The scene's space
+/// a step beside it is a two-thousandth of a unit on any land (`docs/scene.md`, "The scene's space
 /// begins at the corner of the cell grid nearest the eye").
 ///
 /// **Heights are the world's**: no content stands a place high enough for a float to step coarsely there, and

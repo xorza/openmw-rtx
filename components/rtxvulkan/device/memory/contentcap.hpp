@@ -36,7 +36,7 @@ constexpr VkDeviceSize owedOutsideOf(const CapTerms& terms) {
     return gap + terms.mLargestOwedBytes;
 }
 
-/// **The content arena's cap** (`docs/architecture.md`, "The arena's cap"): what the budget leaves of everything
+/// **The content arena's cap** (`docs/memory.md`, "The arena's cap"): what the budget leaves of everything
 /// the process holds outside the arena, as it stands, less what that owes and the chunk kept for what moves.
 /// Nought where they come to more than the budget. The formula alone, numbers in and a number out, so it is
 /// held on any machine.

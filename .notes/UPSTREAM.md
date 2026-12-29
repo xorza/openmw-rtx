@@ -68,7 +68,7 @@ conflict here resolves by keeping the seam:
   `SceneUtil::EmbeddedImage` on an image a NIF carries inside it, which has no file to key by.
 - `SceneUtil::StateSetUpdater::getGeneration`, which `reset` bumps, so the mirror's copy of a glow follows a reset.
 - `SceneUtil::GlowUpdater::getTextures` and `getTexUnit`, and `NifOsg::FlipController::getTexSlot`: the mirror holds
-  every frame of a flipbook ahead of its turn (`docs/architecture.md`, "A flipbook's every frame stands with its
+  every frame of a flipbook ahead of its turn (`docs/scene.md`, "A flipbook's every frame stands with its
   material").
 - The pose hook in `RenderingManager`'s intersection visitor (`Renderer::poseForIntersection`): the ray tracer culls no
   world, so the crosshair met every actor in its bind pose.
@@ -104,8 +104,8 @@ conflict here resolves by keeping the seam:
   `Scene::changeToInteriorCell` before it fades in. The ray tracer stands its world apart from the graph, and nothing
   pops in only where it waits there. Asked before `changePlayerCell`, it described the cell left.
 
-**How content is loaded** (`docs/architecture.md`, "Loading"), kept in the fork rather than offered upstream; a merge
-that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves against it:
+**How content is loaded** (`docs/content.md` and `docs/memory.md`), kept in the fork rather than offered upstream; a
+merge that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves against it:
 
 - The caches of what is read from files are a class of the fork's own (`Resource::BudgetedObjectCache`), beside
   upstream's `GenericObjectCache`; `GenericResourceManager` and `ResourceManager` take the cache's type.
@@ -132,7 +132,7 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `Scene::preloadTeleportDoorDestinations` asks the same (`CellPreloader::admitsPreload`) before it loads a door's
   destination: a preload is a guess.
 - `CellPreloader` takes the renderer, and its work item tells it each model it loaded (`Renderer::notePreloaded`), so a
-  crossing's textures are known ahead (`docs/architecture.md`, "What the game preloads is asked ahead").
+  crossing's textures are known ahead (`docs/scene.md`, "What the game preloads is asked ahead").
 - `CellPreloader::isTerrainLoaded` reads the resource system's expiry delay, where it read the scene manager's: a
   budgeted manager has none, so every exterior crossing preloaded the terrain again.
 - A model's texture holds the file's header and not its texels where the renderer reads texels itself
@@ -160,7 +160,7 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   answered the record of the one before.
 - `GenericResourceManager::mExpiryDelay` an atomic: the main thread sets it while the preloader's worker reads it.
 
-**The navigator** (`docs/architecture.md`, "The navigator"), whose decisions and refusals stand there:
+**The navigator** (`docs/navigator.md`), whose decisions and refusals stand there:
 
 - Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
   `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
@@ -223,12 +223,12 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
 - The hang watch's limit is a setting, `crash hang seconds` (`settings-default.cfg`, `Settings::GeneralCategory`,
   `apps/openmw/main.cpp`), for a machine whose loads outlast the default.
 
-**What the harness holds of the game** (`OMW::EngineHost`): a sky between two
-weathers for one update (`WeatherManager::holdWeather`), a stated game hour (`holdsGameClock`), a script's message box
-logged rather than shown (`showsScriptMessageBoxes`), and a saves folder of the run's own (`getSavesFolder`). And the
-test support (`components/testing/util.hpp`, `apps/components_tests/main.cpp`): death tests in the `threadsafe` style
-for ThreadSanitizer, a run's folder keyed on the process too, and each test's folder emptied at its start, upstream's
-two Lua storage tests writing there.
+**What the harness holds of the game** (`OMW::EngineHost`): a sky between two weathers for one update
+(`WeatherManager::holdWeather`), a stated game hour (`holdsGameClock`), a script's message box logged rather than shown
+(`showsScriptMessageBoxes`), and a saves folder of the run's own (`getSavesFolder`). And the test support
+(`components/testing/util.hpp`, `apps/components_tests/main.cpp`): death tests in the `threadsafe` style for
+ThreadSanitizer, a run's folder keyed on the process too, and each test's folder emptied at its start, upstream's two
+Lua storage tests writing there.
 
 **The interface**:
 
@@ -252,13 +252,13 @@ two Lua storage tests writing there.
     (`SDLUtil::isWindowShown`), as KWin reports a minimized window occluded (KDE bug 492924);
   - `[Video] window width/height` hold the desktop's unit, and only a restored window's size is stored
     (`SDLUtil::isRestoredSize`), where a size in pixels shrank at every start.
-- The fonts rasterized again while the game runs (`docs/architecture.md`, "A live scale and font size"):
+- The fonts rasterized again while the game runs (`docs/interface.md`, "A live scale and font size"):
   `Gui::FontLoader` refits its TrueType fonts in place; every text sub-widget and list is the fork's (`Gui::FontUsers`,
   `Gui::TrackedText`, `Gui::ListBox`) in MyGUI's factories; a book page drops its book on a refit and its owner typesets
   it again; `Gui::InterfaceFonts` owns them all and refits at every layout. The cursor, the windows, the local map and
   the inventory follow the scale, and `[GUI] scaling factor` applies live from a slider (`Gui::SettlingScrollBar`).
-- A no-break space is drawn as a space in the game's bitmap fonts (`Gui::FontLoader::loadBitmapFont`): the Russian game's
-  font holds a letter in its slot, so a number with its percent sign read "120á".
+- A no-break space is drawn as a space in the game's bitmap fonts (`Gui::FontLoader::loadBitmapFont`): the Russian
+  game's font holds a letter in its slot, so a number with its percent sign read "120á".
 - `[GUI] font size` read from the fonts' owner alone, held by a source scan: `FontWrapper` goes, a book is typeset at a
   stated size, a window with rows sized by it lays them out again (`WindowBase::refitText`), and `omw/mwui` follows.
 - The launcher's look (`docs/look.md`): `Platform::Application` takes a `Platform::Look`, and `Graphite` dresses the
@@ -313,7 +313,7 @@ two Lua storage tests writing there.
   might not move** (the same note): `RefData` owns the place in doubles (`getWorldPosition`, `setWorldPosition`) and
   narrows its record's position from it in that one setter; `World::moveObject`, `moveObjectBy`, `rotateObject`,
   `SetPos` and the physics' `Object` and `Actor` go by it.
-- **A world position has a type of its own on its way from the physics to the scene node** (`docs/architecture.md`, "A
+- **A world position has a type of its own on its way from the physics to the scene node** (`docs/scene.md`, "A
   world position is `Misc::WorldPosition`"), as an `osg::Vec3d` becomes a `Vec3f` with no line saying so: `PtrHolder`,
   `interpolateMovements`, `PhysicsSystem::mActorsPositions`, `RefData` and both `moveObject`s take and return it. Cost:
   an upstream call of `moveObject` that arrives in a merge takes the wrapping, `Misc::WorldPosition(pos.asVec3())`.
@@ -378,9 +378,7 @@ rewrites both sides of a merge first, so a conflict stays where the edits overla
 - One set of warnings on every compiler (`cmake/Checks.cmake`), with the hunks that keep upstream's code clean, the
   `extern/sol3` patches included: each implicit conversion is a `static_cast`, and each case that fell into `default`
   ends in a `break`.
-- clang-format with upstream's `.clang-format`, but for the include blocks, no indent inside a namespace, its name at
-  its end, every opening brace on the line it opens, one line's body braced as well, a wrapped signature's parameters
-  a line each, a blank line between definitions, C++ LF on every clone; every CMake file laid out by gersemi.
+- The layout of every C++ and CMake file, and LF on every clone (`docs/build.md`, "Formatting").
 - `.clang-tidy` (`omw tidy`) over upstream's code as over the fork's, each check whole or refused with its reason in the
   file; upstream's `.clang-tidy` is replaced, its naming kept. Past the mechanical: members and enums given a zero
   (`ESM::AI_None`, `ESM::ActiveSpells::Flag_None`), flag enums typed `std::uint32_t`, `pthread_sigmask` for

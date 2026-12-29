@@ -22,7 +22,7 @@ struct BlockMade {
     std::optional<DeviceMemory> mMemory;
 };
 
-/// **Where the content arena's blocks are made and given back, on a thread of its own** (`docs/architecture.md`,
+/// **Where the content arena's blocks are made and given back, on a thread of its own** (`docs/memory.md`,
 /// "Device memory"): an allocation of 64 MiB is milliseconds of a driver's time on some machines, so the frame asks
 /// by name and is told by an event, and a block given back is freed off the frame as well. The one channel between
 /// the frame and the thread is the two queues here, each bounded by the blocks the ledger names.

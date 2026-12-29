@@ -60,7 +60,7 @@ public:
     /// until `settle` finds it at rest. False when it is told where it rests, or where it was told last.
     bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
 
-    /// **The mesh holds an object where it last rested** (`docs/architecture.md`): an object told elsewhere
+    /// **The mesh holds an object where it last rested** (`docs/navigator.md`): an object told elsewhere
     /// that has gone `restTime` of the world's time over the calls to this without another telling rests where
     /// it was told, and its tiles change once. Called once a step of the world, after the step's tellings, with
     /// the time the world has run, which stands still while it is paused.

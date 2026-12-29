@@ -27,7 +27,7 @@ struct ArrivedMask {
 };
 
 /// The runs a material table has placed since the last `clearArrivals`, and the masks' weights: the host's one
-/// copy of them, kept for one hand-over (`docs/architecture.md`, "The geometry has one host copy, for one
+/// copy of them, kept for one hand-over (`docs/memory.md`, "The geometry has one host copy, for one
 /// hand-over"). Lists and not a `SlotSet`, because a run is an offset and a count rather than a slot.
 struct ArrivedRuns {
     /// What the weights keep of their capacity past `clear`, so a crossing's masks allocate nothing: a world's
@@ -119,7 +119,7 @@ public:
     std::span<const MaterialIndex> getWritten() const { return mWritten.getSlots(); }
 
     /// The footprints `material` is asked at (`FootprintAsks`): what its textures are asked at, each by its own
-    /// size and transform (`docs/architecture.md`, "A texture stands from the level its nearest user asks").
+    /// size and transform (`docs/memory.md`, "A texture stands from the level its nearest user asks").
     const FootprintAsks& getAsks(const MaterialIndex material) const { return mAsks[material]; }
 
     const ArrivedRuns& getArrivedRuns() const { return mArrived; }

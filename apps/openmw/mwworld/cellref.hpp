@@ -29,7 +29,7 @@ public:
 
     /// Whether its position and scale are the ones it was made with. The game writes over both (`setPosition`,
     /// `setScale`), so by themselves they do not say that a content file's reference stands as the file placed
-    /// it (`docs/architecture.md`, "The game says at the add whether an object stands where the content placed
+    /// it (`docs/navigator.md`, "The game says at the add whether an object stands where the content placed
     /// it").
     bool isPlacedAsMade() const { return !mPlacementWritten; }
 

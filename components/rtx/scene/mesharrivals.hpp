@@ -42,7 +42,7 @@ struct SharedIndices {
 };
 
 /// **The geometry of the meshes that arrived since the last hand-over**, the host's one copy of it: one flat
-/// buffer a stream, a record a mesh, emptied by `clear` once the device has it (`docs/architecture.md`, "The
+/// buffer a stream, a record a mesh, emptied by `clear` once the device has it (`docs/memory.md`, "The
 /// geometry has one host copy, for one hand-over"). Bounded by the arrivals of one hand-over, at most every
 /// standing mesh at a world's first; what it keeps between hand-overs is bounded by `sKeptBytes`.
 class MeshArrivals {

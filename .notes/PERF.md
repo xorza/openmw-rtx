@@ -1,7 +1,8 @@
 # Performance
 
 How the ray tracer's frame is measured, what the drivers do with it, what is still open, and what was tried and refused.
-The figures are in the dated notes of `docs/research/`, and a kept change's own numbers are in its commit.
+The figures are in the dated notes of `docs/research/`, a kept change's own numbers in its commit, and what was decided
+of the shaders in `docs/light.md`.
 
 ## Hosts and method
 
@@ -39,9 +40,6 @@ The figures are in the dated notes of `docs/research/`, and a kept change's own 
   the PBR stack; a vanilla tour names both expansions (`--content=Tribunal.esm --content=Bloodmoon.esm`), as the profile
   names Morrowind alone.
 - **One build at a time**: a harness built from nothing peaks at about 17 GiB of memory.
-- **Stage traffic round.** [Timing protocol, controls, peak RAM and per-view results](../docs/research/2026-12-29-stage-traffic.md).
-  Suite FPS varied by 0.93% on the desk, 0.04% on the handheld and 0.14% on the integrated card.
-  In that order the widest landing spreads were 0.44%, 0.17% and 0.38%.
 
 ## What the drivers do
 
@@ -93,7 +91,8 @@ The figures are in the dated notes of `docs/research/`, and a kept change's own 
 
 ## Refused
 
-Each measured unless it says otherwise; not to be tried again without a new reason.
+Each measured unless it says otherwise; not to be tried again without a new reason. What a batch does once an item and
+costs next to nothing is in `docs/research/2026-12-06-work-a-batch-does-once.md`.
 
 - **Distant statics merged into one bottom level a cell**: faster on the handheld and slower on the AMD iGPU, and the
   pictures move, since a merged hit rounds otherwise.
@@ -153,55 +152,10 @@ Each measured unless it says otherwise; not to be tried again without a new reas
   `SceneDesc::orderLights` (the order is the one the frame needs, `docs/research/2026-10-22-light-ordering-share.md`);
   `[[dont_unroll]]` on the clamp's square (the shared memory sets its waves).
 
-## Decisions
+## For Mesa
 
 - **RADV's ray query records are Mesa's to say dead, and the handheld runs its stock driver**: sixteen lines in
   `lower_rq_initialize` free the registers, a proposal for Mesa's tracker
   (`docs/research/2026-12-03-radv-ray-query-fields.md`, which holds the diff). Refused: a patched driver on the
   handheld, a build nobody plays under; a second query or `rayQueryTerminateEXT` in the modules, neither of which writes
   the records.
-- **Carry the draw with the landing.** Use two high row bits as in
-  [FidelityFX SSSR's ray lists](https://github.com/GPUOpen-Effects/FidelityFX-SSSR/blob/master/sample/src/Shaders/Common.hlsl).
-  `spike-gpu-kind` measured 195.11 → 196.05 FPS on the desk, 13.50 → 13.59 on the handheld
-  and 20.55 → 20.73 on the integrated card. PBR went from 20.43 to 20.94 there. A per-tile
-  weight would still write the plain samples of a mixed tile. A no-map specialization cost up to
-  14.6% of bounce plus landing on the desk. The class lists for solids and layers were already
-  in place when these trials began. [Measurements](../docs/research/2026-12-29-stage-traffic.md#one-word-per-landing).
-- **Keep the gather draw local.** Taking it from the list saved at most 0.3% of the two
-  stages. Bounding the loop to the single ambient ray cost the integrated card up to 5.1%
-  (`spike-gpu-gather`). The variants of `spike-gpu-landing`, `spike-gpu-weight` and `spike-gpu-tags`
-  are in the [landing list trials](../docs/research/2026-12-29-stage-traffic.md#landing-list-trials).
-- **Store the ranks of consecutive draws together.** One word per pixel and pair
-  [keeps neighbouring accesses together](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory) and halves the table.
-  The desk measured 197.73 → 200.19 FPS, the handheld 13.62 → 13.65 and the integrated card 20.74 → 20.81.
-  Keeping floats in separate planes left the table twice as large. A single load covers the disc, fog and bounce pairs, with
-  independent turns. [Layout and load trials](../docs/research/2026-12-29-blue-noise.md) cover
-  `spike-gpu-noise`, `spike-gpu-draw-pair` and `spike-gpu-rank-pairs`.
-- **Carry the triangle and one ray texel.** The [triangle and barycentrics](https://github.com/NVIDIAGameWorks/Falcor/blob/master/Source/Falcor/Scene/HitInfo.slang)
-  preserve position. The eye supplies its own origin and the surface already holds
-  the distance. Putting the width first and reading it after traversal gave 198.33 → 201.87 FPS
-  on the desk, 13.64 → 13.72 on the handheld and 20.81 → 21.02 on the integrated card. Keeping a third
-  image just for the solid cost another 16 bytes per stored pixel.
-  [Hit and lifetime trials](../docs/research/2026-12-29-two-image-hit.md) cover `spike-gpu-hits`,
-  `spike-gpu-compact` and `spike-gpu-hit-stack`.
-- **Keep the intermediate lift in its own integer words.** With Night-Eye on,
-  reusing the final channel changed up to 34 pixels per frame. Reserving a
-  wider slot through the layer pass gained at most 0.10% FPS.
-  [Slot trials](../docs/research/2026-12-29-two-image-hit.md#other-stage-slots) cover `spike-gpu-lift`
-  and `spike-gpu-share`.
-- **Keep the end-of-path query order.** A per-lane list of pending turns
-  sped up direct light on the desk but cost the integrated card up to 14.1%
-  at a landing. A [subgroup union](https://docs.vulkan.org/guide/latest/subgroups.html)
-  cost 0.85% FPS on the handheld. [Loop trials](../docs/research/2026-12-29-two-image-hit.md#which-turns-of-a-query-loop-to-execute)
-  cover `spike-gpu-turns`.
-- **Cover 16×8 output pixels in FSR accumulation.** One group now computes each of the
-  128 Lanczos weights once across as many pixels. Read colour directly at the
-  [SDK's clamped taps](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/v1.1.4/sdk/include/FidelityFX/gpu/fsr3upscaler/ffx_fsr3upscaler_upsample.h). Accumulation time changed by −6.2% to −5.6%
-  on the desk, −4.2% on the handheld and −12.3% to −7.0%
-  on the integrated card. Caching the colours in shared memory cost more than it
-  saved on the handheld. [Trials](../docs/research/2026-12-29-fsr-accumulation.md) cover `spike-gpu-fsr`
-  and `spike-gpu-table-lanes`.
-- **Keep the two FSR outputs separate.** Sharing the lock history with the
-  display saves 8.192 MB of shader writes per handheld frame but feeds the
-  next frame the sprite pass's edits. The upscaler wrote 52.15 / 52.16 / 52.09 MB
-  per frame including the intermediate passes. [Output lifetimes](../docs/research/2026-12-29-fsr-accumulation.md#history-and-display).

@@ -148,13 +148,13 @@ struct Asked;
 
 /// What is derived from the content, kept on disk across sessions: one file per entry under its key, in a folder
 /// of its kind, a folder of the kind's version under it, and 256 folders under that named by the key's first
-/// byte, as ccache and Bazel's disk cache keep theirs (`docs/architecture.md`, "One file an entry, and every
+/// byte, as ccache and Bazel's disk cache keep theirs (`docs/content.md`, "One file an entry, and every
 /// entry untrusted"). **What a build makes no more is a folder by its name**, a version's or an older layout's,
 /// which a start finds by listing a few names, opening no entry, and retires by a rename; the store's thread
-/// deletes it a few files a turn whenever nothing waits to be written (`docs/architecture.md`, "An entry's file
+/// deletes it a few files a turn whenever nothing waits to be written (`docs/content.md`, "An entry's file
 /// stands in its kind's version's folder"). **What a build still makes is taken over and not made again**: an
 /// entry asked for and not found is looked for where another kept build's version of its kind left it, and the
-/// layout before this one is moved into this one's by the first store made in it (`docs/architecture.md`, "A change
+/// layout before this one is moved into this one's by the first store made in it (`docs/content.md`, "A change
 /// of layout or of a kind's version takes over what it left as it was"). Every file is untrusted data: its own
 /// trailer states its kind, its version, its key, its payload's length and its segments' table, each segment
 /// with its digest, and a file that does not match is a miss and is deleted. No cap, by the user's decision: an

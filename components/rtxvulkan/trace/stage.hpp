@@ -73,7 +73,7 @@ struct StageRow {
 };
 
 /// The trace's stages in the order a frame records them, a row a `Stage`: the one statement of the order
-/// (`docs/architecture.md`, "A stage a kernel, in one fixed order"), which the record, the compile and the
+/// (`docs/light.md`, "A stage a kernel, in one fixed order"), which the record, the compile and the
 /// kernels' listing all walk. Every one a dispatch and not a launch, since every ray it casts is a ray query.
 /// The trace over every pixel, which lists the tiles the later stages run over; the water's walk over those
 /// where the eye met the sea; the paint of the solids a layer lies on, timed with the direct light it is lit

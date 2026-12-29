@@ -2,7 +2,7 @@
 
 Every content's whole tour on the desk and the handheld, flown twice: a first flight at `f133828537`, over the stores
 that commit left after it retired the layout before, and a second at `86a81ded5a`, over the stores the first flight
-left. Against `2026-12-04-three-machines-again.md` at `a7dd0f5659`. The AMD iGPU's flights came in after and stand in
+left. Held against the day before's tours at `a7dd0f5659`. The AMD iGPU's flights came in after and stand in
 a section of their own at the end, flown in a Remote Desktop session and held against nothing. No tour met a fault,
 and the Repack's four refusals are the expected ones.
 

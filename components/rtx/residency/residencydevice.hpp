@@ -65,7 +65,7 @@ struct DeviceEvents {
     }
 };
 
-/// What content may take of the device this frame (`docs/architecture.md`, "The arena's cap").
+/// What content may take of the device this frame (`docs/memory.md`, "The arena's cap").
 struct ContentBudget {
     std::uint64_t mCapBytes = 0;
 };

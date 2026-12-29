@@ -61,7 +61,7 @@ struct Job {
     /// Whether the job's mesh lacked its tile when the job was queued, which holds until the job ends: a tile
     /// comes into a mesh and leaves it only in a job of its own, and a job posted while one is at work is held
     /// until that one ends (`JobQueue::hold`). **The mesh is asked, and nothing beside it keeps count of its
-    /// tiles** (`docs/architecture.md`).
+    /// tiles** (`docs/navigator.md`).
     bool mAbsentTile = false;
 
     /// The key the cache keeps the tile under and the store files it under, once the job read its recast mesh
@@ -81,7 +81,7 @@ struct Job {
 using JobIt = std::list<Job>::iterator;
 
 /// A tile of a mesh, which is what a job is of: one job at the most is queued for it and one at work on it.
-/// **Told by the mesh, and not by the agent the mesh is of** (`docs/architecture.md`, "A navigator job is of a
+/// **Told by the mesh, and not by the agent the mesh is of** (`docs/navigator.md`, "A navigator job is of a
 /// mesh's tile"): an agent is given a new mesh at a change of worldspace and when its last actor left and
 /// another came, and a job of the mesh before is no job of the new one's. The pointer is compared by owner
 /// and held, so a mesh that is gone is told from every mesh made after it.
@@ -178,7 +178,7 @@ private:
     std::int32_t mRequiredDistance = 0;
     std::vector<JobIt> mRemoving;
     SpatialJobQueue mUpdating;
-    /// A heap by `Job::mProcessTime` with the job due the soonest first (`docs/architecture.md`, "The
+    /// A heap by `Job::mProcessTime` with the job due the soonest first (`docs/navigator.md`, "The
     /// navigator's delayed jobs are a heap by the time each is due"): a job's time is its tile's last update's
     /// and not the post's, so in the order they were posted a job due sooner waited behind one due later.
     std::vector<JobIt> mDelayed;

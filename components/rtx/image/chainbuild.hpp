@@ -18,7 +18,7 @@ namespace Rtx {
 /// A texture's chain made again from its finest level, the one way the host makes one: **a box of the level above**
 /// (`Shaders::axisTaps`), in light where the format is display-encoded, with a colour weighed by its alpha where
 /// the alpha is coverage (`TextureEncoding::Colour`) and divided back. **A normal map in one encoding**
-/// (`docs/architecture.md`, "A normal map is whole in BC7, in one encoding"): each level the direction of the
+/// (`docs/content.md`, "A normal map is whole in BC7, in one encoding"): each level the direction of the
 /// mean of the finest unit normals it covers, its height beside it.
 ///
 /// One a thread: it keeps the decoded levels and its scratch between builds.

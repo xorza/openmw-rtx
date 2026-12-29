@@ -50,7 +50,7 @@ enum class TexelsUnread : std::uint8_t {
 
 /// **A file's image without its texels**: its name, its size, its format and its levels' layout, for a model whose
 /// renderer reads a texture's texels itself and keeps them only until the device has its copy (`ModelImages`,
-/// `docs/architecture.md`, "A model holds a texture's header, not its texels"). The texels are its manager's to
+/// `docs/content.md`, "A model holds a texture's header, not its texels"). The texels are its manager's to
 /// read again (`texelsOf`), the handle's server as an asset handle names it. Asked of only while its manager
 /// lives, which the resource system that owns both sees to.
 class ImageHeader final : public osg::Image {

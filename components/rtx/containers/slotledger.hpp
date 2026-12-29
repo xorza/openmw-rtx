@@ -142,7 +142,7 @@ struct SlotCounts {
 };
 
 /// **Which slot of which slab of which block of device memory content stands in, and in what state**: the one
-/// record of it, in the core, with no device and no scene (`docs/architecture.md`, "Content's memory"). The slab
+/// record of it, in the core, with no device and no scene (`docs/memory.md`, "Content's memory"). The slab
 /// allocator (Bonwick 1994) over chunks, as the kernel, jemalloc and memcached run it: every slot of a class is the
 /// same size, so a free slot serves any request of its class and "does it fit" is a comparison of counts. The
 /// backend maps a slot to bytes and counts nothing.

@@ -239,7 +239,7 @@ std::optional<std::span<const std::byte>> read(
 );
 } // namespace RecordFile
 
-/// **A file of records is written as its session goes** (`docs/architecture.md`, "The source index and the manifest
+/// **A file of records is written as its session goes** (`docs/content.md`, "The source index and the manifest
 /// are one mechanism, and written as the session goes"): whole, on the store's thread
 /// (`ContentStore::Store::writeBeside`), by whichever thread filed into it once an interval passed since the last,
 /// so a crash, a kill or a quit under the loading screen loses what the last interval learned and not the

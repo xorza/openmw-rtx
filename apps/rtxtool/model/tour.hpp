@@ -46,7 +46,7 @@ struct WorldMap {
 
     /// Where the eye stands in the room of a name, which is where `coc` puts a player, or nothing where the game
     /// finds no place in it. **Asked of the rooms a plan visits and of no other**, since the game answers by
-    /// loading the room and never lets a cell store go (`docs/architecture.md`, "A tour asks the game a place to
+    /// loading the room and never lets a cell store go (`docs/harness.md`, "A tour asks the game a place to
     /// stand in the rooms it visits and in no other").
     std::function<std::optional<Misc::WorldPosition>(std::string_view room)> mEyeIn;
 

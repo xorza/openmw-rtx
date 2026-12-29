@@ -135,7 +135,7 @@ std::string nameOf(const TextureRow& row);
 /// follows. Two ways in and one table: a slot is a file the content named or a key this renderer
 /// made for something it baked, never both. A slot that is freed keeps its index.
 ///
-/// **A file residency stands rests when nothing names it** (`docs/architecture.md`, "One residency policy for the
+/// **A file residency stands rests when nothing names it** (`docs/memory.md`, "One residency policy for the
 /// content"): it keeps its slot, its path and the device's image, and lets go of the host's, so the next take of it
 /// is the slot it had, with nothing described and nothing uploaded. It is freed once residency stops standing it
 /// (`SceneDesc::standTexture`), and the oldest first where the array is full or more rest than are held
@@ -203,7 +203,7 @@ public:
 
     /// **The first level `slot` is wanted from**, the finest its readers ask (`TextureRow::mAsks`), and nothing
     /// where nothing asks: no distance is known for it, which is not a want of level 0, though a texture demanded
-    /// so stands whole (`ResidencyPlan`; `docs/architecture.md`, "A texture stands from the level its nearest user
+    /// so stands whole (`ResidencyPlan`; `docs/memory.md`, "A texture stands from the level its nearest user
     /// asks").
     std::optional<std::uint8_t> getWant(const TextureIndex slot) const { return rowAt(slot).mAsks.finest(); }
 

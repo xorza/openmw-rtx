@@ -73,7 +73,7 @@ constexpr StageSteps stepsOf(const StageFrame& frame) {
 }
 
 /// Where the run of `steps` that begins at `at` ends: the steps after it timed in its zone, which one opening
-/// of the zone holds (`docs/architecture.md`, "Stages that share a zone open it once").
+/// of the zone holds (`docs/light.md`, "Stages that share a zone open it once").
 constexpr std::size_t zoneRunEnd(const std::span<const StageStep> steps, const std::size_t at) {
     assert(at < steps.size());
 

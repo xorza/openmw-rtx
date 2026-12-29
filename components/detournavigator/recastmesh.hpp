@@ -130,7 +130,7 @@ public:
     const std::vector<FlatHeightfield>& getFlatHeightfields() const noexcept { return mFlatHeightfields; }
 
     /// Whether an object in it was told to the navigator again, elsewhere, after it was added: a mesh of one
-    /// moment (`docs/architecture.md`, "A tile that holds what moved is never kept").
+    /// moment (`docs/navigator.md`, "A tile that holds what moved is never kept").
     bool holdsMoved() const noexcept { return mHoldsMoved; }
 
 private:

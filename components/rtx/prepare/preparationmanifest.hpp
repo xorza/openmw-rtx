@@ -22,7 +22,7 @@ class FileStamps;
 
 /// What the preparations read, model by model: the files each model's walk read and a digest of
 /// their stamps, so a start where a model's files stand as they were walks it no more, as ccache's
-/// direct mode trusts a file's stat for its manifest (`docs/architecture.md`, "The preparation
+/// direct mode trusts a file's stat for its manifest (`docs/content.md`, "The preparation
 /// is incremental by each file's stamp; the lookup is by content"). Kept in one file beside the
 /// store, read whole at the start and laid whole as the run goes (`serialise`, `RecordWrites`); a file of
 /// another format or signature, or one that does not read whole, is an empty manifest.

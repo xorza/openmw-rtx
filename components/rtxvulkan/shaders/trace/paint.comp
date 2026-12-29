@@ -7,7 +7,7 @@
 // named it and resolved nothing: the layer met again and resolved here, and stored as the paint every stage after this one lays over the solid it resolves (`storedSolidOf`).
 //
 // A stage because a resolve of the layer beside the solid's put the stages that resolve one past their registers,
-// and one in the trace past its shared memory (`docs/architecture.md`, "A stage a kernel, in one fixed order").
+// and one in the trace past its shared memory (`docs/light.md`, "A stage a kernel, in one fixed order").
 
 #include "shared/traceconstants.h"
 #include "camera.h"

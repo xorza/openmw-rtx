@@ -143,7 +143,7 @@ ChainForm ChainPass::formOf(
         return ChainForm::Bc7;
     }
 
-    // `docs/architecture.md`, "A BC7 file's chain keeps its finest as the file holds it". It holds no cut, BC1's
+    // `docs/content.md`, "A BC7 file's chain keeps its finest as the file holds it". It holds no cut, BC1's
     // alone.
     if (isBc7(format)) {
         return built ? ChainForm::Own : ChainForm::Stands;

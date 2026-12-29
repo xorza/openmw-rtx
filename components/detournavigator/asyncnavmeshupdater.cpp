@@ -267,7 +267,7 @@ std::optional<JobIt> JobQueue::pop(TilePosition playerTile, std::chrono::steady_
         mUpdating.push(*due);
     }
 
-    // **What a wait would stand on goes before every other update, however near** (`docs/architecture.md`,
+    // **What a wait would stand on goes before every other update, however near** (`docs/navigator.md`,
     // "The navigator's worker serves what a wait stands on first"): a frame waited behind tiles no wait asked
     // for, taken by the straight line where the wait measures by the sum of the axes.
     if (const std::optional<JobIt> job = mUpdating.popAbsentCloserThan(playerTile, mRequiredDistance)) {
@@ -470,7 +470,7 @@ void AsyncNavMeshUpdater::waitUntilJobsDoneForNotPresentTiles(Loading::Listener*
         return;
     }
     const TilePosition playerPosition = *mPlayerTile.lockConst();
-    // **A wait takes what it stands on out of its delay** (`docs/architecture.md`, "A wait takes the navigator
+    // **A wait takes what it stands on out of its delay** (`docs/navigator.md`, "A wait takes the navigator
     // jobs it stands on out of their delay"): the update interval bounds how often a worker builds a tile
     // again, and held a waiting frame for as long with the worker idle. The progress counts the jobs the wait
     // stands on, each of a tile the mesh lacks.
@@ -645,7 +645,7 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
     job.mKey = NavMeshTileStore::keyOf(
         mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh
     );
-    // **A tile that holds what moved is never kept** (`docs/architecture.md`): its mesh is one moment's, so it
+    // **A tile that holds what moved is never kept** (`docs/navigator.md`): its mesh is one moment's, so it
     // is neither asked of the store, kept in the cache nor written. Any other is, a tile that changed after it
     // was first made among them: its key is what stands in it, however the job came by it.
     const bool kept = !recastMesh->holdsMoved();
@@ -725,7 +725,7 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
         = cachedNavMeshData ? &cachedNavMeshData.get() : preparedNavMeshData.get();
     assert(preparedNavMeshDataPtr != nullptr);
 
-    // **A tile with no mesh is a tile** (`docs/architecture.md`, "A navigator tile with no mesh is kept as
+    // **A tile with no mesh is a tile** (`docs/navigator.md`, "A navigator tile with no mesh is kept as
     // one"): cached and written as any other, so the next ask reads that there is none where it built to find
     // out.
     const JobStatus result = [&] {

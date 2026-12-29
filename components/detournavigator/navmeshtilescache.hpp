@@ -19,9 +19,9 @@ struct NavMeshTilesCacheStats;
 /// The navigation mesh tiles prepared for recast meshes, kept by the caches' byte budget
 /// (`Resource::CacheBudget`): a tile anything uses stays, and one nothing uses stays until the caches pass their
 /// budget, when the least recently used of the unused tiles goes before any other cache's entry
-/// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first"). Each under the
+/// (`docs/memory.md`, "The navigator's tiles stand under the one budget and yield first"). Each under the
 /// key the tile store files it by (`NavMeshTileStore::keyOf`), with no copy of the recast mesh it was made from
-/// (`docs/architecture.md`, "A kept tile is filed under the tile store's key").
+/// (`docs/memory.md`, "A kept tile is filed under the tile store's key").
 class NavMeshTilesCache final : private Resource::BudgetedCache {
 public:
     struct Item {

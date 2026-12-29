@@ -39,7 +39,7 @@ constexpr std::array sGlFormats{
     GlFormat{ GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, sAnyType, TextureFormat::Bc2Srgb, TextureFormat::Bc2Unorm },
     GlFormat{ GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, sAnyType, TextureFormat::Bc3Srgb, TextureFormat::Bc3Unorm },
     // BC7 as OpenSceneGraph names a DX10 file of `DXGI_FORMAT_BC7_UNORM` and of its `_SRGB` twin, one format
-    // for both spellings again (`docs/architecture.md`, "A BC7 file is read as it is").
+    // for both spellings again (`docs/content.md`, "A BC7 file is read as it is").
     GlFormat{ GL_COMPRESSED_RGBA_BPTC_UNORM, sAnyType, TextureFormat::Bc7Srgb, TextureFormat::Bc7Unorm },
     GlFormat{ GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, sAnyType, TextureFormat::Bc7Srgb, TextureFormat::Bc7Unorm },
     // One and two channels are no colour: MVR PBR ships three neck diffuse maps as BC5, with

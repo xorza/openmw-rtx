@@ -123,7 +123,7 @@ struct PreparationTimes {
     std::uint64_t mHeldMost = 0;
 };
 
-/// The game's import step, run on its loading screen (`docs/architecture.md`, "The store is
+/// The game's import step, run on its loading screen (`docs/content.md`, "The store is
 /// filled on the loading screen, in the game's own process"): every model the content names walked
 /// as the cell reader walks it, every ground layer's maps read as the ground reader reads them, and every
 /// texture the game hangs on a model at run time read as a colour, on threads of their own, so the store
@@ -133,7 +133,7 @@ struct PreparationTimes {
 /// (`RecordWrites`), so a run that was killed, or stopped by a quit under its screen, is taken up where it
 /// stood and not from its start.
 /// **A walk queues a chain job for each map it claims**; a dispatcher hands out walks and chains
-/// within a memory budget (`docs/architecture.md`, "The preparation's memory is dispatched"),
+/// within a memory budget (`docs/content.md`, "The preparation's memory is dispatched"),
 /// and the loader's caches let go of each file as the last job reading it ends.
 class ContentPreparation {
 public:

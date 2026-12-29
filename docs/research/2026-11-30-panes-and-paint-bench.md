@@ -1,7 +1,7 @@
 # Blends as panes by what a cut misstates, and decals as paint: what they cost — 2026-11-30
 
 Base `af9ae52922` against the working tree that makes a blend a pane where a cut misstates much of its texture and
-folds a layer lying on a solid into it as paint (`docs/architecture.md`, "A blend is a pane where a cut misstates much
+folds a layer lying on a solid into it as paint (`docs/light.md`, "A blend is a pane where a cut misstates much
 of its texture" and "A layer that lies on the solid behind it is that solid's paint"). Each host a warm-up leg a side,
 then legs a side in turn; medians of the legs' medians, in ms.
 

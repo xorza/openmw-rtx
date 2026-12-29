@@ -505,7 +505,7 @@ void setPolyMeshFlags(rcPolyMesh& polyMesh) {
 
     // **Nothing to walk on is an answer, and no failure**: the build came this far and found no region,
     // which the same input comes to every time, so the mesh is left with no polygon and kept as that
-    // (`docs/architecture.md`, "A navigator tile with no mesh is kept as one"). Every other way out is a
+    // (`docs/navigator.md`, "A navigator tile with no mesh is kept as one"). Every other way out is a
     // build that did not end, which may be the machine's and is never kept.
     if (contourSet.nconts == 0) {
         return true;

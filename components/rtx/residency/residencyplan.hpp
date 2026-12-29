@@ -144,7 +144,7 @@ private:
 };
 
 /// **The plan**: which level of each texture and which structures stand, a function of its rows, the cap and the
-/// ledger's classes, with no device, feed or scene (`docs/architecture.md`, "Residency"). An object, so its counts
+/// ledger's classes, with no device, feed or scene (`docs/memory.md`, "Residency"). An object, so its counts
 /// and its scratch are kept between plans and a plan allocates nothing once warm.
 class ResidencyPlan {
 public:

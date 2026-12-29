@@ -70,7 +70,7 @@ void segmentEndsOfLayout(
 
 /// A file's chain made again from its finest level (`ChainBuild`), as a pass: what the store keeps
 /// for every normal and data map, since the replacers' own chains are made with filters that are
-/// wrong for a map (`docs/architecture.md`, "Every normal and data map's chain is rebuilt, and a
+/// wrong for a map (`docs/content.md`, "Every normal and data map's chain is rebuilt, and a
 /// colour file keeps its own"), and for a file that carried none.
 ///
 /// **A file that carried no chain gets one down to a texel.** Morrowind ships a hundred and
@@ -80,12 +80,12 @@ void segmentEndsOfLayout(
 /// texture, whose last level is its mean to within what a ray can tell: a colour's own chain stands.
 ///
 /// **The whole chain in BC7 for every normal map**, and for a loose file and every chain the host
-/// would make loose (`docs/architecture.md`, "A loose chain is whole in BC7"): a block file of
+/// would make loose (`docs/content.md`, "A loose chain is whole in BC7"): a block file of
 /// one level up to `sLargestBc7ChainSide`, which BC7's error moves less than BC1's would, and a
 /// BC1 file of one level with a cut, whose coverage BC1 cannot hold. **The whole chain in the file's
 /// own format**, its finest as the file holds it, for every other block file, a BC7 file of one level
 /// among them, so a slot reads every level it stands at from the store and none from the file
-/// (`docs/architecture.md`, "Every chain the store keeps is whole"); **nothing made** for a format
+/// (`docs/content.md`, "Every chain the store keeps is whole"); **nothing made** for a format
 /// `ChainBuild` does not rebuild, a block colour that carried its chain, and a BC1 file that carried a chain
 /// and has a cut.
 ///
@@ -119,7 +119,7 @@ public:
 
     /// **A version an encoding**, the colour's, the data map's and the normal map's in `TextureEncoding`'s order:
     /// what a run makes of each changes apart, and a chain is filed under its own encoding's version, so a change
-    /// to one leaves the others' chains found (`docs/architecture.md`, "A texture pass states a version an
+    /// to one leaves the others' chains found (`docs/content.md`, "A texture pass states a version an
     /// encoding"). One goes up whenever what `run` computes of that encoding from the same input changes, **to
     /// one past the highest here**, which takes the pass's own with it: the store files the kind in a new folder,
     /// takes over the chains still asked for, and retires what the encoding left with the old one. Raised to the

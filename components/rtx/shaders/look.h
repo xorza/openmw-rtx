@@ -1071,7 +1071,7 @@ const float ACCUMULATE_FRAMES = 32.0f;
 /// The longest history the glossy and the pane filters keep, **in seconds, and at most
 /// `ACCUMULATE_FRAMES`**, as the bounce's is kept in seconds (`ACCUMULATE_SECONDS`): thirty-two frames at
 /// sixty a second, which was their length at any rate, so nothing moves at sixty or faster and a slow
-/// frame's trail is bounded (`docs/architecture.md`, "The glossy and the pane histories span half a second
+/// frame's trail is bounded (`docs/light.md`, "The glossy and the pane histories span half a second
 /// and at most 32 frames").
 const float LAYER_HISTORY_SECONDS = 32.0f / 60.0f;
 

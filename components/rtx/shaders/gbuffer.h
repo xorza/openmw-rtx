@@ -266,7 +266,7 @@ const uint CHANNEL_LAMPED = 18;
 /// weighed by its share of the light (`weighLampStrata`), and by what the held lamp's share of the diffuse light
 /// is to its odds, one where the surface has no lobe (`HeldLamps::mWeight`). **One fraction and not a bit a
 /// stratum**: the fraction estimates the same share of the same light whatever the list holds, so the shadow
-/// denoiser blends neighbours and frames whose lists differ (`docs/architecture.md`, "The lamps' draw is two
+/// denoiser blends neighbours and frames whose lists differ (`docs/light.md`, "The lamps' draw is two
 /// strata, their visibility one fraction").
 const uint CHANNEL_LAMPED_SHARE = 19;
 

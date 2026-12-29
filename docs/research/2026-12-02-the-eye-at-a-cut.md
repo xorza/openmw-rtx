@@ -1,6 +1,6 @@
 # The eye at a cut — 2026-12-02
 
-What the frames around a cut show since a frame with no past takes the exposure it meters (`docs/architecture.md`,
+What the frames around a cut show since a frame with no past takes the exposure it meters (`docs/light.md`,
 "A frame with no past is shown at what it meters"). A debug build at master `5c7a2f8c79` on the desk's high-end
 NVIDIA laptop GPU, vanilla content, with a temporary log of the mean of every traced frame's picture, its three
 channels as the display's bytes, for eight frames from a cut and every tenth after. `bench --warmup=0` over nine

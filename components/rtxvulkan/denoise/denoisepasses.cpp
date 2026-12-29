@@ -237,7 +237,7 @@ std::optional<Denoised> DenoisePasses::recordAll(
     if (composed != nullptr) {
         // **A split water pixel is blended behind the level that composes it**, over the water's tiles alone:
         // the level holds no pixel's light but its own, so it keeps what it composed in the narrow scratch,
-        // and the blend reads a split pixel's neighbours there (`docs/architecture.md`, "A frame with a sea
+        // and the blend reads a split pixel's neighbours there (`docs/light.md`, "A frame with a sea
         // composes in the cascade, and its split pixels are blended after it").
         const bool splits = request.mSea && reconstruction.mSampling.mWaterInterleave;
         mFilter.recordComposing(

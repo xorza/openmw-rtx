@@ -12,7 +12,7 @@ namespace Rtx {
 class Batch;
 
 /// **What a buffer that grows with its batch is made at for a batch that needs `needed`**, where it holds `held`
-/// (`docs/architecture.md`, "Device memory is made off the frame where it can be kept"): `held` where that holds
+/// (`docs/memory.md`, "Device memory is made off the frame where it can be kept"): `held` where that holds
 /// the batch; else twice `held`, held to `room`, or the batch where it is larger. Doubling within the room, so a
 /// session's batches make it again a few times, each a device allocation the kernel clears, rather than once each
 /// time a batch outgrows the last (`docs/research/2026-11-17-longest-frames.md`).

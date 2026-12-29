@@ -207,7 +207,7 @@ void MeshTable::drop(DeformerTable& deformers, const MeshIndex mesh, const HoldT
         return;
     }
 
-    // **A static mesh the device stands whole rests** (`docs/architecture.md`, "One residency policy for the
+    // **A static mesh the device stands whole rests** (`docs/memory.md`, "One residency policy for the
     // content"); anything else goes now, a mesh the device has not stood among them.
     const MeshRange& range = rowAt(mesh);
     if (range.mKey.has_value() && range.mStands) {

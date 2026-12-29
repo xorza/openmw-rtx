@@ -92,7 +92,7 @@ osg::ref_ptr<osg::Image> makeBc7Image() {
 /// **Every stored pass's version is held to what it computes**: each runs over fixed inputs,
 /// and the digest of what its codec files is recorded beside the version it is filed under, its
 /// pass's or its encoding's. An output that moves while the version stays fails here, so a
-/// forgotten bump cannot hand a store's old output to a new build (`docs/architecture.md`, "A
+/// forgotten bump cannot hand a store's old output to a new build (`docs/content.md`, "A
 /// pass's version is held by a test"). **Where this fails, raise the version of what moved, a
 /// texture pass's to one past the highest of its encodings', and record both again**: the store
 /// files every output of the new version apart from the old, and leaves the other encodings'

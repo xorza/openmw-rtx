@@ -539,7 +539,7 @@ void ContentPreparation::walk(Hand& hand, const std::size_t at) {
             }
 
             // **A flipbook's every frame, as the map it turns**: a material holds them all from its first frame
-            // (`docs/architecture.md`, "A flipbook's every frame stands with its material"), and the template
+            // (`docs/scene.md`, "A flipbook's every frame stands with its material"), and the template
             // states one texture at rest, which need be no frame.
             for (const FlippedMap& flipped : hand.mModel.flippedOf(part)) {
                 for (const osg::ref_ptr<osg::Texture2D>& frame : flipped.mFlipbook.frames()) {

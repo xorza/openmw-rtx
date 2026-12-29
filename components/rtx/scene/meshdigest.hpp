@@ -7,7 +7,7 @@ struct MeshGeometry;
 
 /// What a mesh's geometry digests to, made as it arrives where the host asks for digests
 /// (`MeshTable::keepDigests`): the harness's, which compares two runs by them once the host has let the geometry go
-/// (`docs/architecture.md`, "The harness digests a mesh only where the host asks for digests").
+/// (`docs/harness.md`, "The harness digests a mesh only where the host asks for digests").
 struct MeshDigest {
     /// Each stream's run as it stands: what says which stream a difference of layout landed in. The tangents are
     /// the normals' and the coordinates past the first set the first's, each only where the mesh has any.

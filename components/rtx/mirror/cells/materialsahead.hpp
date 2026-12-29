@@ -26,7 +26,7 @@ class TemplateWalk;
 struct ThreadContent;
 
 /// **The materials of the models the game preloads, held ahead of the cell that wears them**
-/// (`docs/architecture.md`, "What the game preloads is asked ahead"). A change of cells holds the game until what
+/// (`docs/scene.md`, "What the game preloads is asked ahead"). A change of cells holds the game until what
 /// the game stands for itself stands (`MWRender::RtxRenderer::standWhole`), and the textures of what a cell's
 /// objects wear were first known as the game inserted them: a crossing into a cell of a hundred and seventy
 /// such files held the handheld's frame 90 to 220 ms for them. The game's preloader loads a cell's models a

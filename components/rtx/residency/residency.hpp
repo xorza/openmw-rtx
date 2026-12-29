@@ -252,7 +252,7 @@ struct ResidencyTotals {
     }
 };
 
-/// **The one owner of what content stands on the device** (`docs/architecture.md`, "Residency"): it turns what
+/// **The one owner of what content stands on the device** (`docs/memory.md`, "Residency"): it turns what
 /// each scene's rows want into a plan that fits the device's cap, by lowering the least protected a level at a
 /// time, and only then issues operations, each with its destination reserved, under a fixed share a frame. Nothing
 /// waits for memory and nothing is refused for room. The shape of Unreal's texture streamer: the plan a pure

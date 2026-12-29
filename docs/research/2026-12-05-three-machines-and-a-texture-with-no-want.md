@@ -2,7 +2,7 @@
 
 Every content's whole tour on the desk, the handheld and the AMD iGPU, each flown twice at `961a498710` over the
 stores the flights before had left, against `2026-12-05-tours-of-the-desk-and-the-handheld.md`. Then the same tours
-over a texture's want held as nothing where nothing asks it (`docs/architecture.md`, "A texture stands from the level
+over a texture's want held as nothing where nothing asks it (`docs/memory.md`, "A texture stands from the level
 its nearest user asks"), and what the flights showed of the navigator's tile store on the way. No tour met a fault,
 and the Repack's four refusals are the expected ones. The AMD iGPU's flights are a Remote Desktop session's, which a
 record's header says (`"session": "remote"`), and none of its frame times is one to quote.

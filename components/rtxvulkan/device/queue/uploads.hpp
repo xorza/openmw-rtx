@@ -23,7 +23,7 @@ void appendRowRuns(std::span<const std::uint32_t> rows, VkDeviceSize stride, std
 
 /// **The one way the host writes a buffer it cannot reach**, a table rewritten every frame
 /// (`BufferKind::HostWritten`) and one filled as its content arrives alike: staged into `batch`, with the copy
-/// recorded there (`docs/architecture.md`, "Host writes are staged"), and counted, so a write nobody ordered
+/// recorded there (`docs/memory.md`, "Host writes are staged"), and counted, so a write nobody ordered
 /// ahead of its readers is an assert where this ends.
 ///
 /// **What a write is read by is recorded after `order`**: into `batch` itself, or into a

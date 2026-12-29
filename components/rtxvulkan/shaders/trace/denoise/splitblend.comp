@@ -4,7 +4,7 @@
 #extension GL_EXT_shader_image_load_formatted : require
 
 // A split water pixel's light blended half with its split neighbours', over the frame the cascade composed
-// (`docs/architecture.md`, "A frame with a sea composes in the cascade, and its split pixels are blended
+// (`docs/light.md`, "A frame with a sea composes in the cascade, and its split pixels are blended
 // after it"): Quake II RTX's interleave (`checkerboard_interleave.comp`), each path having carried twice its
 // share.
 //

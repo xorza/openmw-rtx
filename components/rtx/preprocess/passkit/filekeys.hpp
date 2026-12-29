@@ -16,7 +16,7 @@ struct PassStats;
 /// files every pass's output of every file apart from the older ones.
 inline constexpr std::uint32_t sFileKeyVersion = 1;
 
-/// **The key of a file's texels, every image pass's input as its key states it** (`docs/architecture.md`, "A
+/// **The key of a file's texels, every image pass's input as its key states it** (`docs/content.md`, "A
 /// file is keyed once, where its texels are first read"): its format, its count of levels, and each level's
 /// extent and bytes, as a description read with no encoding's choice lays them. Not the file's name, so one
 /// picture under two names is one key; not the size OpenSceneGraph counts the image at, which differs between its

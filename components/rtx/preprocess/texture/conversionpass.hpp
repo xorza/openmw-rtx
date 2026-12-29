@@ -40,7 +40,7 @@ struct ConvertedTexel {
 ConvertedTexel convertTexel(const osg::Vec3f& diffuse, const osg::Vec3f& specular);
 
 /// A classic pair's base colour or metal-roughness map, made of the pair's diffuse and its classic
-/// `_spec` (`docs/architecture.md`, "One specular layout, a classic map converted"): every
+/// `_spec` (`docs/light.md`, "One specular layout, a classic map converted"): every
 /// texel of the job's own file converted with its partner's nearest texel (`convertTexel`), and the
 /// roughness the exponent's (`roughnessOfExponent`), the occlusion one. The whole chain is made to a
 /// texel from the converted finest: a base colour in the diffuse's own block format where it has one and

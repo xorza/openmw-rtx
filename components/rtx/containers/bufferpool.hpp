@@ -93,11 +93,11 @@ struct PoolHeld {
     std::size_t mFree = 0;
 };
 
-/// **The buffers a texture's bytes are read into, bounded in bytes and by size class** (`docs/architecture.md`,
+/// **The buffers a texture's bytes are read into, bounded in bytes and by size class** (`docs/memory.md`,
 /// "A made chain is handed over in a buffer of a bounded pool, read a segment at a time"): a buffer given back is
 /// kept free for the next of its class, so a hand-over allocates nothing once the classes a run asks are warm.
 ///
-/// **Reserved when the work is admitted, and never waited for** (`docs/architecture.md`, "A request is admitted
+/// **Reserved when the work is admitted, and never waited for** (`docs/memory.md`, "A request is admitted
 /// with the room its texels take"): a credit is the room of the most a buffer may be, taken where the request is
 /// asked, and spent on the buffer once its size is known. What the credits and buffers charge stays under the most,
 /// but one past it made where nothing else is charged; a reserve that does not fit is refused, and nothing waits

@@ -13,7 +13,7 @@
 // how many levels a chain has, and whether a workgroup is the last.
 //
 // Its lanes share through shared memory alone (`FFX_SPD_NO_WAVE_OPERATIONS`), every hand-over behind a `barrier()`
-// (`docs/architecture.md`, "A chain under a written image is one dispatch").
+// (`docs/light.md`, "A chain under a written image is one dispatch").
 
 #define FFX_GPU 1
 #define FFX_GLSL 1

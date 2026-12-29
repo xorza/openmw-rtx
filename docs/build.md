@@ -1,7 +1,7 @@
 # The build
 
-How the tree is configured, built, formatted and shipped, as decisions. The CMake files, `CMakePresets.json` and
-`driver` hold how; `.notes/UPSTREAM.md` holds what changed of upstream's.
+How the tree is configured, built, formatted and shipped, as decisions; *(user)* marks one the user made. The CMake
+files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds what changed of upstream's.
 
 ## CMake
 
@@ -23,7 +23,7 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   Recast is among them because the navigator's stored tiles are keyed by its version. Refused: `FIND_PACKAGE_ARGS`,
   which took a desk's own versions.
 - **A third party's warnings are off, not fixed.**
-- **CMake's own warnings are errors**, by the presets. Refused: failing a job on any log line saying `warning`.
+- **CMake's own warnings are errors**, by the presets.
 - **A loop the release link warns of is written by hand**: Clang cannot unroll libstdc++'s `std::find_if` over an
   iterator whose step may throw, and the ThinLTO link has no switch for that one warning
   (`research/2026-12-04-unroll-warning-at-the-release-link.md`). Refused: `--fatal-warnings`, since the ThinLTO cache
@@ -37,8 +37,7 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
 - **Uninitialised memory is filled, not tracked**: the asan flavour gives the stack and the heap a pattern
   (`-ftrivial-auto-var-init`, `max_malloc_fill_size`), so a read of it fails a test whose result it reaches. Refused:
   MemorySanitizer, which needs [all of a program's code](https://clang.llvm.org/docs/MemorySanitizer.html)
-  instrumented, so libc++, a second dependency set, and a compiler cache CI has no room for; Valgrind in CI, until a
-  read the pattern hides is met.
+  instrumented, so libc++, a second dependency set, and a compiler cache CI has no room for.
 - **The game runs under AddressSanitizer in CI**, through the integration tests on the asan leg, as in upstream's
   pipeline.
 - **Leaks are checked where no device is opened**, since a driver holds heaps for the life of the process; what a
@@ -55,6 +54,17 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   lists, the set and the tree alike, in every flavour**, since the set's libraries parse most of the untrusted files the
   game reads. Checked calls are off under a sanitizer, which does not support them ([AddressSanitizer
   FAQ](https://github.com/google/sanitizers/wiki/AddressSanitizer#faq)).
+
+## Shaders and tables
+
+- **A shader's arithmetic is the build's**: every float operation Vulkan leaves open is pinned and nothing is fused
+  (`components/rtxvulkan/spirv/spirvpin.hpp`), so every compile of a module computes the same frame
+  (`research/2026-10-22-pinned-arithmetic-cost.md`). The structures both languages read are headers that compile as C++
+  and GLSL.
+- **The game's shaders are compiled into it** as word arrays, as ANGLE's are. Refused: `#embed`, which MSVC lacks; an
+  assembler's `.incbin`, a second route.
+- **What a start would compute from no content is made by the build**, each table held to its maker by a test, and by
+  one program, a verb a step (`openmw-rtx-build`).
 
 ## Presets and the driver
 
@@ -109,12 +119,11 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
 
 ## Formatting
 
-- **clang-format at one exact version**, as its layout moves between versions
-  ([cfe-dev](https://lists.llvm.org/pipermail/cfe-dev/2017-June/054351.html)), with upstream's `.clang-format` but for
-  the include blocks, a namespace's contents, which are not indented and whose end names it, every opening brace,
-  which stands on the line it opens and is written round a body of one statement as well, a wrapped signature, whose
-  parameters take a line each and whose closing bracket opens its own, and a blank line between definitions;
-  **gersemi**, pinned likewise, for the CMake files.
+- **clang-format and gersemi, each at one exact version**, as a layout moves between versions
+  ([cfe-dev](https://lists.llvm.org/pipermail/cfe-dev/2017-June/054351.html)).
+- **The layout departs from upstream's for the reader** *(user)*: a namespace's contents are not indented and its end
+  names it, a brace opens on its statement's line and stands round a single statement too, a wrapped signature takes a
+  line a parameter, and definitions stand a blank line apart. `.clang-format` holds the rest.
 - **C++ and GLSL are LF on every clone**, so Windows formats byte for byte as Linux.
 - **A merge across a reformat**: `omw merge-file` lays out base, ours and theirs before merging, so an upstream edit
   conflicts only where it does.
@@ -151,13 +160,12 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   which brings no start files or compiler runtime.
 - **CI's caches are saved on master alone and restored on every branch, each in one copy** (`omw caches`): a copy saved
   beside the one it replaced passed the repository's 10 GB, and eviction took a live one.
-- **Master's CI checks the latest commit alone** *(the user's decision)*: a push cancels the run before it. The lint's
+- **Master's CI checks the latest commit alone** *(user)*: a push cancels the run before it. The lint's
   store is written as the run goes and saved after a cancel too, so the next run goes on from it.
 - **A merge of upstream starts master's CI itself**, as GitHub starts none on what a workflow's own token pushes
   (`research/2026-12-22-upstream-merges.md`). Refused: merging as the app that opens the pull request, by an exchange no
   document describes.
 - **The job after an agent's lays its tree out, and the agent's own runs nothing of it**, GitHub's pattern for
   [untrusted code](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/): `laid-out` formats
-  the merge and holds no secret. Refused: denying the agent the driver's files, since a formatter's configuration
-  carries code too; master's copy of the driver in the agent's job, which reads that configuration from the tree it
-  formats; holding a changed driver for a person, since the merge itself edits one.
+  the merge and holds no secret. Refused: denying the agent the driver's files, or running master's copy of
+  them, since a formatter's configuration carries code too.

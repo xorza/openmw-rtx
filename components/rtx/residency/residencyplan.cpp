@@ -198,7 +198,7 @@ PlanResult ResidencyPlan::run(
         starve(planning, capBytes, result);
     }
 
-    // **A raise and a lowering are held apart by two watermarks** (`docs/architecture.md`, "Residency"): the plan
+    // **A raise and a lowering are held apart by two watermarks** (`docs/memory.md`, "Residency"): the plan
     // that fits the cap says the level each row must come down to, and the same lowerings continued a chunk under
     // the cap say the level it may rise to. A row that stands stays where it stands between the two, so a cap
     // that moves by less than a chunk raises nothing it then lowers; one that stands nothing takes the first.
@@ -386,7 +386,7 @@ void ResidencyPlan::keepCache(const Planning& planning, const std::uint64_t capB
     // What nothing demands, and what a demanded texture stands finer than its plan, is kept while it fits the
     // cache's share of what the demand leaves: the most protected first and the most lately held among them, at
     // the level it stands, else a level coarser, else dropped, or left at its plan. **A want that fell lowers
-    // nothing while there is room** (`docs/architecture.md`, "Residency"): the levels come back as a read and an
+    // nothing while there is room** (`docs/memory.md`, "Residency"): the levels come back as a read and an
     // upload, and the room they stood in was nobody's.
     const std::uint64_t demanded = mCounts.total();
     const std::uint64_t limit

@@ -37,7 +37,7 @@ struct Loaded {
 };
 
 /// **Keeps what nothing outside it holds by a `CacheBudget`**, the residency of what is read from files
-/// (`docs/architecture.md`, "Loading"): an entry stays until the budget's caches pass their bytes and it is the
+/// (`docs/memory.md`): an entry stays until the budget's caches pass their bytes and it is the
 /// least recently used, and each is loaded once however many threads ask at once. Upstream's `GenericObjectCache`
 /// keeps what the game builds from memory by time, beside it.
 template <typename KeyType, typename ValueType>

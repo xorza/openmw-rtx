@@ -4,7 +4,7 @@
 
 namespace Rtx {
 /// The scale measured off the frame, as the eye adapts. **A frame with no past, a load, a cut, a new world, is
-/// shown at what it meters outright** (`docs/architecture.md`, "A frame with no past is shown at what it
+/// shown at what it meters outright** (`docs/light.md`, "A frame with no past is shown at what it
 /// meters"): the eye a place settles on from its first frame, in the game as in a measured run.
 struct MeasuredExposure {
     bool operator==(const MeasuredExposure&) const = default;

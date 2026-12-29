@@ -6,7 +6,7 @@ namespace Rtx {
 /// What a `_spec` map's channels mean. The file does not say, and one install can hold both, so
 /// each map is measured (`specularLayoutOf`): OpenMW documents a classic layout, a highlight colour
 /// in grey RGB and glossiness in A, and the PBR packs this renderer reads another. A classic map is
-/// converted with its diffuse to the other on the host (`docs/architecture.md`, "One specular layout,
+/// converted with its diffuse to the other on the host (`docs/light.md`, "One specular layout,
 /// a classic map converted"), so the trace reads one.
 enum class SpecularLayout : std::uint8_t {
     /// OpenMW's own: the highlight colour in RGB, the reflectance at normal incidence as the

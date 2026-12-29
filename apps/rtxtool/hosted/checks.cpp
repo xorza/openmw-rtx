@@ -301,7 +301,7 @@ bool checkHolds(
             //
             // **The zone around the loop is printed and held to no time**: a timestamp is ordered after the
             // commands before it and not ahead of those after it, so a zone's start may trail the loop's
-            // (`docs/architecture.md`, "The hold is held to its own clock, and the zone around it is read and
+            // (`docs/harness.md`, "The hold is held to its own clock, and the zone around it is read and
             // not asserted"). Each in full: a tick is a hundred thousandth of a millisecond on RDNA's clock.
             const HoldTimes& hold = facts.mHold;
             found = std::format(

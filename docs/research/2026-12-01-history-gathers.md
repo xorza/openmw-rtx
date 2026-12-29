@@ -100,7 +100,7 @@ square and 0.195 with it, two legs each side.
 ## The layers' span at a slow frame
 
 The glossy and the pane filters keep `LAYER_HISTORY_SECONDS` and 32 frames at the most
-(`docs/architecture.md`, "The glossy and the pane histories span half a second and at most 32 frames"): 32 at 60
+(`docs/light.md`, "The glossy and the pane histories span half a second and at most 32 frames"): 32 at 60
 frames a second, 16 at 30, 6 at 12. The harness counts a frame a sixtieth on any card, so the handheld's six frames
 are `./omw release noise --ab=layer-history-seconds=0.5333,0.1 --still`, on a high-end NVIDIA laptop GPU, the
 frame's noise as a mean, 32 frames against 6:

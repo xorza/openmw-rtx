@@ -51,7 +51,7 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
 
     // **The mean of each texel's channels' spread, as stored**: a classic map's highlight is grey,
     // its three channels near equal, where a metal-roughness map holds a metalness, a roughness and
-    // an occlusion apart (`docs/architecture.md`, "One specular layout, a classic map converted").
+    // an occlusion apart (`docs/light.md`, "One specular layout, a classic map converted").
     const MipLevel& level = texture.mLevels.front();
     double spread = 0.0;
     for (std::uint32_t row = 0; row < level.mHeight; row += 4) {

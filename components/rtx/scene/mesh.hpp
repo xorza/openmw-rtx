@@ -188,7 +188,7 @@ enum class Deform : std::uint8_t {
 /// **What a static mesh is, as one 128-bit digest of everything it is made of** (`PackedMesh::mKey`): its arrays
 /// and its shape, so a mesh resting on the device is found again by whatever reads the same geometry — the same
 /// model loaded again after its template left the resource cache, or another model shipping it — and the host keeps
-/// none of it (`docs/architecture.md`, "One residency policy for the content").
+/// none of it (`docs/memory.md`, "One residency policy for the content").
 struct MeshKey {
     Misc::DigestWords mWords{};
 

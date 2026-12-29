@@ -37,7 +37,7 @@ namespace Rtx {
 ///
 /// **A frame draws on the full kernels until its own tuple is made**, as Godot's ubershaders and
 /// Dolphin's hybrid mode draw until the specialized shader is compiled
-/// (`docs/architecture.md`, "Every driver draws its first frames on the full kernels"): the
+/// (`docs/light.md`, "Every driver draws its first frames on the full kernels"): the
 /// full tuple takes about ten seconds cold, every tuple about a minute.
 enum class KernelSet : std::uint8_t {
     /// The kernels a frame draws with: the full tuple's and the ones no tuple changes. What a
@@ -85,7 +85,7 @@ struct FrameTraced {
 
     /// Whether the host shows the frame. Not one traced with the eye lost (`FramePast::mEyeLost`), whose glows
     /// were shown at the exposure of the place before and whose fireflies were held under it: the eye metered
-    /// it, and the frame after is the place's first (`docs/architecture.md`, "A frame with no past is shown at
+    /// it, and the frame after is the place's first (`docs/light.md`, "A frame with no past is shown at
     /// what it meters", `FrameDescriber::showsTaken`).
     bool mShown = true;
 };

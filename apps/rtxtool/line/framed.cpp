@@ -118,7 +118,7 @@ CellPreload preloadFlownAt(const ShippedDefaults& shipped, const float speed) {
     constexpr std::int32_t sCacheTheGameAsksFor
         = 2 * (2 * Constants::CellGridRadius + 3) * (2 * Constants::CellGridRadius + 3);
     // The doors' reach the shipped one, as a player's: scaled with the flight, it followed every door of the active
-    // grid and loaded every destination's references for good (`.notes/ISSUES.md`).
+    // grid and loaded every destination's references for good.
     return CellPreload{ .mDistance = shipped.get(cells.mPreloadDistance),
         .mThreads = std::clamp(threads, 1, std::min(sRing, processors)),
         // The least kept stays the shipped file's, so what expired makes room: a cache held full at its most

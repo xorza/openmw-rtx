@@ -974,7 +974,7 @@ TEST(RtxSceneDescTest, aFreedRigSlotIsHandedOutLowestFirstHoweverItsMeshesWent) 
 }
 
 /// **A static mesh is the one its content is, and rests while residency stands its structure**
-/// (`docs/architecture.md`, "One residency policy for the content"). Two quads of one geometry are one mesh;
+/// (`docs/memory.md`, "One residency policy for the content"). Two quads of one geometry are one mesh;
 /// another shape is another. A quad residency says stands rests when nothing holds it, and the same geometry
 /// added again is that mesh, taken back with nothing arriving; one that stands nothing is freed, and so is one
 /// that rests once residency stops standing it. A mesh that deforms is filed under no key.
