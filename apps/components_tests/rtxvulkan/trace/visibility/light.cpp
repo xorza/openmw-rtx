@@ -3778,6 +3778,12 @@ namespace Rtx::Testing
         /// expected value is `L` times what the surface reflects toward the eye, read as radiance over four
         /// frames averaged.
         ///
+        /// **And as much of a ceiling that glows `L` in the sky's place**, over one bounce ray and two: every bounce
+        /// lands, under the weight its draw stored for the landing's stage (`storeBounce`), and each of two rays is
+        /// worth half. The ceiling stands 1,000 units up and reaches 100,000 to each side, so what passes its edge is
+        /// under
+        /// `(1000 / 100000)² = 1e-4` of the floor's cosine. It glows `0.5 * 0.125 * EMISSIVE_INTENSITY`, a half.
+        ///
         /// The lobe reflects what `lobeIntegrals` finds square on, compensated off the table: the draw is the
         /// lobe at a cosine of one, where its whole is 0.91440, and the compensation read off the table's node
         /// there, blended across two roughness rows, holds 0.91442, so the expectation carries their ratio,
@@ -3815,9 +3821,10 @@ namespace Rtx::Testing
             camera.mSkyHorizon = osg::Vec3f(sky, sky, sky);
             camera.mSkyZenith = osg::Vec3f(sky, sky, sky);
             camera.mAmbientFromSky = 1.0f;
+            ASSERT_EQ(0.5f * 0.125f * Shaders::EMISSIVE_INTENSITY, sky);
 
-            // The red channel's mean across the frame.
-            const auto shade = [&](std::uint8_t metal) {
+            // The red channel's mean across the frame, under the sky or under the ceiling that glows as it does.
+            const auto shade = [&](std::uint8_t metal, bool ceiling, std::uint32_t rays) {
                 const std::array<std::uint8_t, 4> mapTexel{ metal, sRoughness, 255, 255 };
                 const std::array<TextureData, 2> textures{ describeTexel(sWhite, TextureIndex(0)),
                     describeTexel(mapTexel, TextureIndex(1)) };
@@ -3831,8 +3838,19 @@ namespace Rtx::Testing
                         MeshArrays{
                             .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
                     .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+                Shaders::VisibilityConstants lit = camera;
+                if (ceiling)
+                {
+                    Testing::unlit(lit);
+                    scene.addInstance(MeshInstance{
+                        .mMesh = Testing::addMesh(
+                            scene, MeshArrays{ .mPositions = sheetAt(100000.0f, 1000.0f), .mIndices = sQuadIndices }),
+                        .mMaterial = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
+                            .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f),
+                            .mTwoSided = true }) });
+                }
 
-                const Frame frame = shoot(scene, textures, camera, size, { .mFrames = 4 });
+                const Frame frame = shoot(scene, textures, lit, size, { .mFrames = 4, .mBounceRays = rays });
                 EXPECT_EQ(frame.mHits, size * size);
 
                 double sum = 0.0;
@@ -3846,12 +3864,7 @@ namespace Rtx::Testing
             const osg::Vec2f table = specularAlbedoAt(1.0f, roughness);
             const osg::Vec2f squareOn = lobeIntegrals(1.0f, roughness);
 
-            const double white = shade(255);
             const double whole = squareOn.y();
-            EXPECT_NEAR(white, double{ sky } * whole / double{ table.y() }, 2.5e-3)
-                << "a white metal gives the sky back whole";
-            EXPECT_GT(std::abs(white - double{ sky } * whole), 0.04) << "and not the lobe's albedo uncompensated";
-
             const float metal = 128.0f / 255.0f;
             const float reflectance = Shaders::DIELECTRIC_F0 + (1.0f - Shaders::DIELECTRIC_F0) * metal;
             const float edge = Shaders::specularEdge(reflectance);
@@ -3869,10 +3882,26 @@ namespace Rtx::Testing
                     * Shaders::specularCompensation(reflectance, table.y()));
             const double chance = specular / (specular + scattering);
 
-            const double half = shade(128);
-            EXPECT_NEAR(half, double{ sky } * (diffuse + specular), 2.5e-3) << "half a metal gives back both halves";
-            EXPECT_GT(std::abs(half - double{ sky } * (diffuse + specular * chance)), 0.1)
-                << "and its lobe is divided by the chance it was drawn with";
+            struct Lit
+            {
+                bool mCeiling;
+                std::uint32_t mRays;
+            };
+            for (const Lit lit : { Lit{ false, 1 }, Lit{ true, 1 }, Lit{ true, 2 } })
+            {
+                SCOPED_TRACE(testing::Message()
+                    << (lit.mCeiling ? "the ceiling" : "the sky") << " over " << lit.mRays << " bounce rays");
+                const double white = shade(255, lit.mCeiling, lit.mRays);
+                EXPECT_NEAR(white, double{ sky } * whole / double{ table.y() }, 2.5e-3)
+                    << "a white metal gives the light back whole";
+                EXPECT_GT(std::abs(white - double{ sky } * whole), 0.04) << "and not the lobe's albedo uncompensated";
+
+                const double half = shade(128, lit.mCeiling, lit.mRays);
+                EXPECT_NEAR(half, double{ sky } * (diffuse + specular), 2.5e-3)
+                    << "half a metal gives back both halves";
+                EXPECT_GT(std::abs(half - double{ sky } * (diffuse + specular * chance)), 0.1)
+                    << "and its lobe is divided by the chance it was drawn with";
+            }
         }
     }
 }

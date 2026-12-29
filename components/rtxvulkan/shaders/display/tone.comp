@@ -137,6 +137,6 @@ void main()
 
     // **The player's gamma over the whole of that**, for the reason `ToneConstants::mInverseGamma`
     // gives. A push constant, so `displayGamma`'s test of one is taken alike by every lane.
-    const float dither = triangularAt(DitherTile(frame.mBlueNoise), pixel, frame.mFrame) * frame.mDitherStep;
+    const float dither = triangularAt(BlueNoiseTable(frame.mBlueNoise), pixel, frame.mFrame) * frame.mDitherStep;
     RTX_STORE_COUNTED(target, at, vec4(displayGamma(washed, frame.mInverseGamma) + dither, alpha))
 }

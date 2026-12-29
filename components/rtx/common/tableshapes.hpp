@@ -8,9 +8,9 @@
 
 namespace Rtx
 {
-    /// How many values the blue noise tile holds: `RANDOM_STREAMS` a pixel.
-    inline constexpr std::size_t sBlueNoiseValues
-        = std::size_t{ Shaders::BLUE_NOISE_EXTENT } * Shaders::BLUE_NOISE_EXTENT * Shaders::RANDOM_STREAMS;
+    /// How many words the blue-noise tile holds: two streams' odd ranks each, exact in sixteen bits and as a float.
+    inline constexpr std::size_t sBlueNoiseWords
+        = std::size_t{ Shaders::BLUE_NOISE_PIXELS } * (Shaders::RANDOM_STREAMS / 2);
 
     /// How many texels `level` of the fog's field is a side: the tile halved that many times, and
     /// never below one.

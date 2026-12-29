@@ -66,6 +66,34 @@ namespace Rtx::Shaders
             * ((height + TRACE_WORKGROUP_HEIGHT - 1u) / TRACE_WORKGROUP_HEIGHT);
     }
 
+    // The landing list retains the two 16-bit coordinates of a tile list. The top two bits
+    // of the row are free even at the largest frame size (checked by GBuffer).
+    const uint LANDING_ROW_MASK = 0x3fffu;
+    const uint LANDING_DIFFUSE = 0u;
+    const uint LANDING_SHEET = 1u;
+    const uint LANDING_WEIGHTED_DIFFUSE = 2u;
+    const uint LANDING_SPECULAR = 3u;
+
+    RTX_SHADER uint packLanding(uvec2 pixel, uint kind)
+    {
+        return pixel[0] | (pixel[1] << 16u) | (kind << 30u);
+    }
+
+    RTX_SHADER uvec2 landingPixel(uint word)
+    {
+        return uvec2(word & 0xffffu, (word >> 16u) & LANDING_ROW_MASK);
+    }
+
+    RTX_SHADER uint landingKind(uint word)
+    {
+        return word >> 30u;
+    }
+
+    RTX_SHADER bool usesBounceWeight(uint kind)
+    {
+        return kind >= LANDING_WEIGHTED_DIFFUSE;
+    }
+
     /// The most turns of a trace stage's loops a pixel's walk takes before it is cut short
     /// (`FrameCounts::mWalksCut`): four times the deepest walk counted by hand — water seen through
     /// a full peel, each layer's column marched and both of the water's legs under it — which

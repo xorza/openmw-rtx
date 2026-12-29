@@ -169,13 +169,17 @@ namespace Rtx::Shaders
     const uint FSR_ACCUMULATE_BIND_NEW_LOCKS = 11;
     const uint FSR_ACCUMULATE_BIND_CONSTANTS = 12;
 
-    /// The SDK's workgroup sides: 8×8 for every pass but the two pyramids, which SPD runs 256 wide.
     const uint FSR_WORKGROUP = 8;
+    /// One lane per weight in the accumulation pass's Lanczos table.
+    const uint FSR_LANCZOS_WEIGHTS = 128;
+    const uint FSR_ACCUMULATE_WIDTH = 16;
+    const uint FSR_ACCUMULATE_HEIGHT = FSR_LANCZOS_WEIGHTS / FSR_ACCUMULATE_WIDTH;
     const uint FSR_PYRAMID_WORKGROUP = 256;
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
 #ifdef RTX_HOST
+    static_assert(FSR_ACCUMULATE_WIDTH * FSR_ACCUMULATE_HEIGHT == FSR_LANCZOS_WEIGHTS);
     static_assert(sizeof(FsrConstants) == 148, "FsrConstants must be scalar-packed on every side");
     static_assert(sizeof(FsrPyramidConstants) == 24, "FsrPyramidConstants must be scalar-packed on every side");
     static_assert(sizeof(FsrConstants) <= FSR_BLOCK_PYRAMID - FSR_BLOCK_CONSTANTS);

@@ -70,6 +70,20 @@ namespace Rtx
             EXPECT_EQ(text.find("4> sBytes"), std::string::npos) << text;
         }
 
+        /// A word in decimal, up to the ten digits the largest takes.
+        TEST(RtxTableSourceTest, aWordTableIsItsValuesToTheLargest)
+        {
+            const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "words.cpp";
+            writeTable(to, TableName{ .mHeader = "components/rtx/world/words.hpp", .mName = "sWords" },
+                std::array<std::uint32_t, 4>{ 0, 65536, 999999999, std::numeric_limits<std::uint32_t>::max() });
+
+            const std::string text = textOf(to);
+            EXPECT_NE(text.find("    constinit const std::array<std::uint32_t, 4> sWords{ {\n"
+                                "        0, 65536, 999999999, 4294967295,\n    } };\n"),
+                std::string::npos)
+                << text;
+        }
+
         /// A table that cannot be written is the filesystem's error, naming the file it could not
         /// write, and leaves no table behind.
         TEST(RtxTableSourceTest, aTableThatCannotBeWrittenIsAnErrorNamingItsFile)

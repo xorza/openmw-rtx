@@ -18,7 +18,7 @@ namespace Rtx
     namespace
     {
         constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
-        constexpr std::size_t sCount = sExtent * sExtent;
+        constexpr std::size_t sCount = Shaders::BLUE_NOISE_PIXELS;
 
         /// Width of the Gaussian the cluster and void measure is taken with, in pixels —
         /// Ulichney's figure. Too tight leaves clumps at the scale it cannot see; too wide and every
@@ -197,23 +197,22 @@ namespace Rtx
         }
     }
 
-    std::vector<float> makeBlueNoise()
+    std::vector<std::uint32_t> makeBlueNoise()
     {
-        std::vector<float> values(sCount * Shaders::RANDOM_STREAMS);
+        std::vector<std::uint32_t> words(sBlueNoiseWords);
         for (std::uint32_t channel = 0; channel < Shaders::RANDOM_STREAMS; ++channel)
         {
             // A different arrangement to start from is the whole of what makes a channel its own. The
             // seeds are fixed, so the tile is the same on every machine and a test can name its content.
             const std::vector<std::uint32_t> rank = rankMatrix(0x9e3779b9u + channel * 0x85ebca6bu);
 
-            // Cell centres: the ranks are a permutation of `[0, count)`, so the values are the stratified
-            // sequence `(i + 0.5) / count`, uniform and never exactly zero or one.
-            for (std::size_t i = 0; i < sCount; ++i)
-                values[i * Shaders::RANDOM_STREAMS + channel]
-                    = (static_cast<float>(rank[i]) + 0.5f) / static_cast<float>(sCount);
+            // The centre of stratum r is (2r + 1) / (2 * count). With a power-of-two count,
+            // the odd numerator recovers every bit of the float.
+            for (std::uint32_t pixel = 0; pixel < sCount; ++pixel)
+                words[Shaders::blueNoiseIndex(pixel, channel)] |= (2u * rank[pixel] + 1u)
+                    << Shaders::blueNoiseShift(channel);
         }
 
-        assert(values.size() == sBlueNoiseValues);
-        return values;
+        return words;
     }
 }

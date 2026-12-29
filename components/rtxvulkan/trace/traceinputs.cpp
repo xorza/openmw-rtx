@@ -164,8 +164,8 @@ namespace Rtx
 
     TraceInputs::TraceInputs(
         const Device& device, const SetLayout& textures, const SetLayout& channels, const SetLayout& volume)
-        : mBlueNoise(uploadTable(device.getPool(), sBlueNoise, "blue noise"))
-        , mSpecularAlbedo(uploadTable(device.getPool(), std::span<const float>(sSpecularAlbedo), "specular albedo"))
+        : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(sBlueNoise)), "blue noise"))
+        , mSpecularAlbedo(uploadTable(device.getPool(), std::as_bytes(std::span(sSpecularAlbedo)), "specular albedo"))
         , mConstants(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::VisibilityConstants),
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame constants"))
         , mStages(computeLayout<Shaders::StageConstants>(device, sBindings,

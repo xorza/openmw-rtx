@@ -106,17 +106,14 @@ uint appendLandings(uint count, bool gathers, uint ray)
     return first;
 }
 
-/// Writes `pixel` into `slot` of its run of the landings of bounce ray `ray` (`appendLandings`).
-void listLanding(uint slot, bool gathers, uvec2 pixel, uint ray)
+void listLanding(uint slot, bool gathers, uint word)
 {
     const uint at = gathers ? slot : landingCapacity() - 1u - slot;
-    stageTiles.mTiles[landingListStart() + at] = pixel.x | pixel.y << 16u;
+    stageTiles.mTiles[landingListStart() + at] = word;
 }
 
-/// The pixel this invocation of the landing's stage of bounce ray `ray` stands for, or false where it
-/// stands for none: the workgroup's part of a run of the list, one pixel a lane — the gathering run's
-/// workgroups first, then the other's.
-bool landingPixelOf(out uvec2 pixel, uint ray)
+/// Gathering groups come first. Each of the two runs can end in a partial group.
+bool listedLanding(out uint word, uint ray)
 {
     const uint lanes = TRACE_WORKGROUP_LANES;
     const uint gathering = stageTiles.mDispatches[landingDispatch(ray)].w;
@@ -126,8 +123,7 @@ bool landingPixelOf(out uvec2 pixel, uint ray)
     const uint slot = (gathers ? group : group - gatheringGroups) * lanes + gl_LocalInvocationIndex;
     const bool listed = slot < (gathers ? gathering : stageTiles.mLandedApart[ray].x);
     const uint at = gathers ? slot : landingCapacity() - 1u - slot;
-    const uint word = listed ? stageTiles.mTiles[landingListStart() + at] : 0u;
-    pixel = uvec2(word & 0xffffu, word >> 16u);
+    word = listed ? stageTiles.mTiles[landingListStart() + at] : 0u;
     return listed;
 }
 
@@ -147,51 +143,46 @@ RayAsk eyeAsk(vec3 origin, vec3 direction, float tmin, bool arms, uvec2 pixel)
         true, true, pixelKey(pixel) + SEED_SOFT_EDGE));
 }
 
-/// A hit as a stage stores it and a later stage reads it back: the instance's slot, the triangle and the
-/// barycentrics, as their bits (`STAGE_HIT`); the ray's start with its cone's width where it landed
-/// (`STAGE_RAY_FROM`); and the ray's direction with the distance (`STAGE_RAY_ALONG`). The solid's, and a bounce
-/// ray's landing's where it is stored apart (`landingApart`).
+/// The triangle determines the world position by interpolation, independently of ray distance.
+/// The incident direction and the footprint suffice to shade it.
 struct StoredHit
 {
     uint mInstance;
     uint mPrimitive;
     vec2 mBary;
-    vec3 mFrom;
-    float mFootprint;
     vec3 mAlong;
-    float mDistance;
+    float mFootprint;
 };
 
-/// Stores the solid `asked` met (`met`) at the stored place `stored`, as `StoredHit` lays it out.
+uvec4 hitTriangle(SceneAnswer met)
+{
+    return uvec4(met.mInstance, met.mPrimitive, floatBitsToUint(met.mBary));
+}
+
+vec4 hitRay(SceneAnswer met, SceneQuery asked)
+{
+    return vec4(footprintOf(asked, met), asked.mRay.mAlong);
+}
+
+StoredHit unpackHit(uvec4 triangle, vec4 ray)
+{
+    return StoredHit(triangle.x, triangle.y, uintBitsToFloat(triangle.zw), ray.yzw, ray.x);
+}
+
 void storeSolidHit(ivec2 stored, SceneAnswer met, SceneQuery asked)
 {
-    RTX_STORE_WORDS(stageHit, stored, uvec4(met.mInstance, met.mPrimitive, floatBitsToUint(met.mBary)))
-    RTX_STORE_COUNTED(stageRayFrom, stored, vec4(asked.mRay.mFrom, footprintOf(asked, met)))
-    RTX_STORE_COUNTED(stageRayAlong, stored, vec4(asked.mRay.mAlong, met.mDistance))
+    RTX_STORE_WORDS(stageHit, stored, hitTriangle(met))
+    RTX_STORE_COUNTED(stageRay, stored, hitRay(met, asked))
 }
 
-/// The solid's hit at the stored place `stored` (`storeSolidHit`).
 StoredHit solidHitAt(ivec2 stored)
 {
-    const uvec4 hit = imageLoad(stageHit, stored);
-    const vec4 from = imageLoad(stageRayFrom, stored);
-    const vec4 along = imageLoad(stageRayAlong, stored);
-    return StoredHit(hit.x, hit.y, uintBitsToFloat(hit.zw), from.xyz, from.w, along.xyz, along.w);
+    return unpackHit(imageLoad(stageHit, stored), imageLoad(stageRay, stored));
 }
 
-/// The landing's hit at the stored place `stored`, of a bounce ray stored apart (`storeLandingHit`).
-StoredHit landingHitAt(ivec2 stored)
-{
-    const uvec4 hit = imageLoad(landingHit, stored);
-    const vec4 from = imageLoad(landingRayFrom, stored);
-    const vec4 along = imageLoad(landingRayAlong, stored);
-    return StoredHit(hit.x, hit.y, uintBitsToFloat(hit.zw), from.xyz, from.w, along.xyz, along.w);
-}
-
-/// A stored hit committed again, with no traversal.
 Hit committedHit(StoredHit hit)
 {
-    return committedHit(hit.mInstance, hit.mPrimitive, hit.mBary, hit.mDistance, hit.mFootprint);
+    return committedHit(hit.mInstance, hit.mPrimitive, hit.mBary, hit.mFootprint);
 }
 
 /// Stores how far toward the eye the solid `surface`'s relief showed its texture (`Surface::mRelief`) and how much
@@ -209,7 +200,7 @@ void storeStageRelief(ivec2 stored, Surface surface)
 /// units of the sheet its march read (`Surface::mReliefMarched`), which moves with its own parallax: a history
 /// fetched off the triangle's motion is another texel's. And in `w` how far along the eye's ray it stands so: the
 /// pixel's guides' distance. The hit placed again and its sheet read again, for `reliefDepthOf`.
-vec4 storedMotionOf(uvec2 pixel, ivec2 stored, bool arms, bool detailed, float marched)
+vec4 storedMotionOf(uvec2 pixel, ivec2 stored, bool arms, bool detailed, float distance, float marched)
 {
     const StoredHit hit = solidHitAt(stored);
     const Hit placed = committedHit(hit);
@@ -218,9 +209,10 @@ vec4 storedMotionOf(uvec2 pixel, ivec2 stored, bool arms, bool detailed, float m
     triangleUvs(placed.mCorner, uv);
     const vec4 sheet
         = readsStack(material, detailed) ? layerAt(material.mLayerOffset).mDiffuseTransform : material.mTextureTransform;
-    const float seen = hit.mDistance
+    const float seen = distance
         + reliefDepthOf(uv, sheet, length(cross(placed.mEdges.mFirst, placed.mEdges.mSecond)), marched);
-    return vec4(motionOf(pixel, hit.mFrom, hit.mAlong, seen, hit.mInstance, hit.mPrimitive, hit.mBary, eyeSpread(arms)),
+    return vec4(motionOf(pixel, eyeRayAt(pixel, arms).mFrom, hit.mAlong, seen, hit.mInstance, hit.mPrimitive,
+                    hit.mBary, eyeSpread(arms)),
         seen);
 }
 
@@ -235,7 +227,7 @@ Surface storedHitOf(ivec2 stored, bool detailed, uint normalMap)
     // The call's constant first, as `readsNormalMaps` asks it.
     if (normalMap == NORMAL_MAP_STORED && HAS_RELIEF)
         committed.mRelief = imageLoad(stageRelief, stored).r;
-    return resolve(committed, hit.mFrom, hit.mAlong, detailed, normalMap);
+    return resolve(committed, hit.mAlong, detailed, normalMap);
 }
 
 /// The class of the solid at the stored place `stored` (`stageClassOf`), off its stored hit's material row alone,
@@ -262,18 +254,16 @@ struct Paint
     float mPast;
 };
 
-/// The layer that lies on the solid `record` names at the stored place `stored` of `pixel` (`STAGE_DECAL_LIES`), met
+/// The layer that lies on the solid `record` names at `pixel` (`STAGE_DECAL_LIES`), met
 /// again by the world's eye's ray along the solid's, from short of where the trace's last ray started
 /// (`StageRecord::mTmin`) by twice the step past it (`CONTINUATION_ULPS`), where the trace met that layer last, and
 /// resolved with its normal map unread, since the paint takes the solid's shape (`paintedWith`).
-Surface storedDecalOf(StageRecord record, ivec2 stored, uvec2 pixel)
+Surface storedDecalOf(StageRecord record, uvec2 pixel)
 {
-    const StoredHit solid = solidHitAt(stored);
+    const WorldRay eye = eyeRayAt(pixel, false);
     const float shortOf = uintBitsToFloat(floatBitsToUint(record.mTmin) - 2u * CONTINUATION_ULPS);
-    const SceneQuery asked = eyeAsk(solid.mFrom, solid.mAlong, shortOf, false, pixel).mQuery;
-    const SceneAnswer met = queryScene(asked);
-    const Hit decal = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
-    return resolve(decal, solid.mFrom, solid.mAlong, record.mDetailed, NORMAL_MAP_UNREAD);
+    const SceneQuery asked = eyeAsk(eye.mFrom, eye.mAlong, shortOf, false, pixel).mQuery;
+    return resolve(committedHit(queryScene(asked), asked), eye.mAlong, record.mDetailed, NORMAL_MAP_UNREAD);
 }
 
 /// Stores the paint the layer `decal` lays over the solid behind it at the stored place `stored` (`STAGE_PAINT`): the
@@ -345,9 +335,6 @@ bool landingApart(uint ray)
     return ray + 1u < frame.mBounceRays;
 }
 
-/// Stores what bounce ray `ray`'s query `asked` met (`met`) at the stored place `stored`: apart from
-/// the solid, laid out as `storeSolidHit` lays out the solid's, where a ray after it leaves the
-/// solid again (`landingApart`), and in the solid's place where none does.
 void storeLandingHit(ivec2 stored, SceneAnswer met, SceneQuery asked, uint ray)
 {
     if (!landingApart(ray))
@@ -355,22 +342,17 @@ void storeLandingHit(ivec2 stored, SceneAnswer met, SceneQuery asked, uint ray)
         storeSolidHit(stored, met, asked);
         return;
     }
-
-    RTX_STORE_WORDS(landingHit, stored, uvec4(met.mInstance, met.mPrimitive, floatBitsToUint(met.mBary)))
-    RTX_STORE_COUNTED(landingRayFrom, stored, vec4(asked.mRay.mFrom, footprintOf(asked, met)))
-    RTX_STORE_COUNTED(landingRayAlong, stored, vec4(asked.mRay.mAlong, met.mDistance))
+    RTX_STORE_WORDS(landingHit, stored, hitTriangle(met))
+    RTX_STORE_COUNTED(landingRay, stored, hitRay(met, asked))
 }
 
-/// Bounce ray `ray`'s landing at the stored place `stored` (`storeLandingHit`), resolved as the walk
-/// that traced it would have resolved it (`resolveAsked`), but for its normal map, which it reads none of
-/// (`NORMAL_MAP_UNREAD`).
-Surface storedLandingOf(StageRecord record, ivec2 stored, uint ray)
+Surface storedLandingOf(bool specular, ivec2 stored, uint ray)
 {
     if (!landingApart(ray))
-        return storedHitOf(stored, record.mBounceLobe, NORMAL_MAP_UNREAD);
+        return storedHitOf(stored, specular, NORMAL_MAP_UNREAD);
 
-    const StoredHit hit = landingHitAt(stored);
-    return resolve(committedHit(hit), hit.mFrom, hit.mAlong, record.mBounceLobe, NORMAL_MAP_UNREAD);
+    const StoredHit hit = unpackHit(imageLoad(landingHit, stored), imageLoad(landingRay, stored));
+    return resolve(committedHit(hit), hit.mAlong, specular, NORMAL_MAP_UNREAD);
 }
 
 /// What the bounce hands its landing at the stored place `stored`, `STAGE_BOUNCE`: what light along

@@ -140,11 +140,8 @@ layout(set = SET_CHANNELS, binding = STAGE_THROUGHPUT, GBUFFER_STAGE_THROUGHPUT)
 /// The lift of the surface behind the layers, as halves (`STAGE_LIFT`).
 layout(set = SET_CHANNELS, binding = STAGE_LIFT, GBUFFER_STAGE_LIFT) uniform uimage2D stageLift;
 
-/// The solid's hit and the ray that met it (`STAGE_HIT`, `STAGE_RAY_FROM`, `STAGE_RAY_ALONG`):
-/// `storeSolidHit` says what each holds.
 layout(set = SET_CHANNELS, binding = STAGE_HIT, GBUFFER_STAGE_HIT) uniform uimage2D stageHit;
-layout(set = SET_CHANNELS, binding = STAGE_RAY_FROM, GBUFFER_STAGE_RAY) uniform image2D stageRayFrom;
-layout(set = SET_CHANNELS, binding = STAGE_RAY_ALONG, GBUFFER_STAGE_RAY) uniform image2D stageRayAlong;
+layout(set = SET_CHANNELS, binding = STAGE_RAY, GBUFFER_STAGE_RAY) uniform image2D stageRay;
 
 /// What the bounce hands its landing (`STAGE_BOUNCE`): `storeBounce` says what it holds.
 layout(set = SET_CHANNELS, binding = STAGE_BOUNCE, GBUFFER_STAGE_BOUNCE) uniform uimage2D stageBounce;
@@ -152,8 +149,7 @@ layout(set = SET_CHANNELS, binding = STAGE_BOUNCE, GBUFFER_STAGE_BOUNCE) uniform
 /// The bounce's landing, laid out as the solid's hit and its ray (`storeLandingHit`), for every bounce
 /// ray but the frame's last: a texel wide in a frame of one ray, which reads none of them.
 layout(set = SET_CHANNELS, binding = STAGE_LANDING_HIT, GBUFFER_STAGE_HIT) uniform uimage2D landingHit;
-layout(set = SET_CHANNELS, binding = STAGE_LANDING_RAY_FROM, GBUFFER_STAGE_RAY) uniform image2D landingRayFrom;
-layout(set = SET_CHANNELS, binding = STAGE_LANDING_RAY_ALONG, GBUFFER_STAGE_RAY) uniform image2D landingRayAlong;
+layout(set = SET_CHANNELS, binding = STAGE_LANDING_RAY, GBUFFER_STAGE_RAY) uniform image2D landingRay;
 
 /// How far toward the eye the solid's relief showed its texture (`STAGE_RELIEF`): `storeSolidHit` says
 /// what it holds.
@@ -351,11 +347,6 @@ layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) writ
     uint at[];
 };
 
-layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer BlueNoiseTable
-{
-    float at[];
-};
-
 /// The lobe's two integrals a cell — `Rtx::SpecularAlbedo`.
 layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer SpecularAlbedoTable
 {
@@ -463,12 +454,6 @@ uvec4 lampListAt(uint tile)
 void storeLampListWord(uint tile, uint at, uint word)
 {
     LampListTarget(frame.mTables.mLampListsOut).at[tile * LAMP_LIST_WORDS + at] = word;
-}
-
-/// The blue-noise tile, `RANDOM_STREAMS` channels interleaved per pixel. See `Rtx::sBlueNoise`.
-float blueNoiseAt(uint index)
-{
-    return BlueNoiseTable(frame.mTables.mBlueNoise).at[index];
 }
 
 /// The radiance the original's one is worth to the eye in this frame (`shownWhiteAt`): what a glow, a sheet and an

@@ -29,31 +29,21 @@ const uint STAGE_LAYERED = 1u << 4u;
 /// own, and a water path's that draws.
 const uint STAGE_DETAILED = 1u << 5u;
 
-/// And, once the bounce's stage has run (`bounce.comp`), whether the lobe drew the bounce: what it
-/// brings back is the lobe's, and its landing is resolved at a picture's detail and shaded as seen
-/// (`BounceDraw::mSpecular`).
-const uint STAGE_BOUNCE_LOBE = 1u << 6u;
-
 /// And whether a water path's solid is the mirror's (`WaterRun::mMirror`), whose normal the eye's surface channel
 /// holds turned through the water's plane, as the filter sees the reflection.
-const uint STAGE_MIRROR = 1u << 7u;
+const uint STAGE_MIRROR = 1u << 6u;
 
 /// Where a stage record's flags word holds the class of the layers in front of the pixel's surface
 /// (`StageRecord::mLayerClass`), two bits.
-const uint STAGE_LAYER_CLASS_SHIFT = 8u;
+const uint STAGE_LAYER_CLASS_SHIFT = 7u;
 
 /// And, past the class, whether the eye's solid wears the layer in front of it as its paint (`liesOn`), which the
 /// paint stage meets again and resolves (`paint.comp`): every stage after it that
 /// resolves the solid lays the paint over it (`storedSolidOf`), and the layers' stage stops at it.
-const uint STAGE_DECAL_LIES = 1u << 10u;
+const uint STAGE_DECAL_LIES = 1u << 9u;
 
-/// What the trace hands its later stages of a pixel, `STAGE_RECORD`: which solid, through which eye and
-/// from where along the eye's last ray, which the media stage casts again (`eyeAsk`, `WaterRun`); whether
-/// the media stage marches a column of its path, whether a layer stands in front, and the detail the solid
-/// is resolved at (`storedSolidOf`), whether a water path's is the mirror's, whether the solid wears a decal, and the
-/// class of the layers in front (`STAGE_CLASS_*`), which the layers' list the tile joins says; and the two halves of the pane mask the whole pixel's light divides —
-/// the layers' own light and how far apart they move from the surface — beside the water's share, which the
-/// trace measured whole; and what the bounce's stage adds for its landing's.
+/// The water path, paint and layers are revisited by separate dispatches. The final shares are
+/// the masks the upscaler reads, even at pixels where no later ray lands.
 struct StageRecord
 {
     uint mKind;
@@ -61,7 +51,6 @@ struct StageRecord
     bool mMedia;
     bool mLayered;
     bool mDetailed;
-    bool mBounceLobe;
     bool mMirror;
     bool mDecal;
     uint mLayerClass;
@@ -71,15 +60,12 @@ struct StageRecord
     float mWaterMisMoved;
 };
 
-/// Four words: the kind, the eye and the flags in the first, the start's bits in the second, the
-/// layers' light's in the third, and the two shares as halves in the fourth — the upscaler's masks
-/// hold them in bytes.
 uvec4 packStageRecord(StageRecord record)
 {
     return uvec4(record.mKind | uint(record.mArms) << 2u | (record.mMedia ? STAGE_MEDIA : 0u)
             | (record.mLayered ? STAGE_LAYERED : 0u) | (record.mDetailed ? STAGE_DETAILED : 0u)
-            | (record.mBounceLobe ? STAGE_BOUNCE_LOBE : 0u) | (record.mMirror ? STAGE_MIRROR : 0u)
-            | (record.mDecal ? STAGE_DECAL_LIES : 0u) | record.mLayerClass << STAGE_LAYER_CLASS_SHIFT,
+            | (record.mMirror ? STAGE_MIRROR : 0u) | (record.mDecal ? STAGE_DECAL_LIES : 0u)
+            | record.mLayerClass << STAGE_LAYER_CLASS_SHIFT,
         floatBitsToUint(record.mTmin), floatBitsToUint(record.mPaneOwn),
         packHalf2x16(vec2(record.mPaneApart, record.mWaterMisMoved)));
 }
@@ -88,7 +74,7 @@ StageRecord unpackStageRecord(uvec4 words)
 {
     const vec2 shares = unpackHalf2x16(words.w);
     return StageRecord(words.x & 3u, ((words.x >> 2u) & 1u) != 0u, (words.x & STAGE_MEDIA) != 0u,
-        (words.x & STAGE_LAYERED) != 0u, (words.x & STAGE_DETAILED) != 0u, (words.x & STAGE_BOUNCE_LOBE) != 0u,
+        (words.x & STAGE_LAYERED) != 0u, (words.x & STAGE_DETAILED) != 0u,
         (words.x & STAGE_MIRROR) != 0u, (words.x & STAGE_DECAL_LIES) != 0u, (words.x >> STAGE_LAYER_CLASS_SHIFT) & 3u,
         uintBitsToFloat(words.y), uintBitsToFloat(words.z), shares.x, shares.y);
 }

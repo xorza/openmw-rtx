@@ -163,8 +163,14 @@ layout (set = SET_PASS, binding = FSR3UPSCALER_BIND_SRV_INPUT_COLOR) uniform tex
 
 FfxFloat32x3 LoadInputColor(FfxInt32x2 iPxPos)
 {
+#if defined(FSR3UPSCALER_BIND_UAV_INTERNAL_UPSCALED)
+    // The full-precision upsample passes every tap through ClampLoad. PrepareInputs also
+    // calls this callback, including for lanes past the edge, and needs zero there.
+    return texelFetch(r_input_color_jittered, iPxPos, 0).rgb;
+#else
     const InputPixel at = InputPixelOf(iPxPos);
     return texelFetch(r_input_color_jittered, at.mStored, 0).rgb * float(at.mOnFrame);
+#endif
 }
 
 FfxFloat32x3 SampleInputColor(FfxFloat32x2 fUV)
@@ -526,13 +532,12 @@ FfxFloat32 Exposure()
 // Made by each workgroup that reads it from the SDK's own reference (`fsraccumulate.comp`) rather than bound,
 // and read with the lerp the SDK's linear sampler gives, so every device reads the same weights. A pass that
 // reprojects nothing makes none and reads none.
-const uint LANCZOS_TABLE_SIZE = 128u;
-shared FfxFloat32 lanczosTable[LANCZOS_TABLE_SIZE];
+shared FfxFloat32 lanczosTable[FSR_LANCZOS_WEIGHTS];
 
 FfxFloat32 SampleLanczos2Weight(FfxFloat32 x)
 {
-    const FfxFloat32 place = clamp(x, 0.0, 2.0) * (0.5 * FfxFloat32(LANCZOS_TABLE_SIZE - 1u));
-    const uint below = min(uint(place), LANCZOS_TABLE_SIZE - 2u);
+    const FfxFloat32 place = clamp(x, 0.0, 2.0) * (0.5 * FfxFloat32(FSR_LANCZOS_WEIGHTS - 1u));
+    const uint below = min(uint(place), FSR_LANCZOS_WEIGHTS - 2u);
     return mix(lanczosTable[below], lanczosTable[below + 1u], place - FfxFloat32(below));
 }
 

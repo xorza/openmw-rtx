@@ -40,7 +40,7 @@ layout(push_constant, scalar) uniform Push
 /// by one atomic a run, in the tile's order: a run of the list holds pixels of one tile as the tile laid
 /// them out, so a warp of the landing's stage visits surfaces near each other — and **apart by whether
 /// their gather runs** (`gathers`), so a warp whose lanes skip it does not wait out the lanes that gather.
-void listLanded(bool landed, bool gathers, uvec2 pixel, uint ray)
+void listLanded(bool landed, bool gathers, uint word, uint ray)
 {
     const uvec4 gathering = subgroupBallot(landed && gathers);
     const uvec4 apart = subgroupBallot(landed && !gathers);
@@ -60,16 +60,11 @@ void listLanded(bool landed, bool gathers, uvec2 pixel, uint ray)
     if (landed)
         listLanding(gathers ? firstGathering + subgroupBallotExclusiveBitCount(gathering)
                             : firstApart + subgroupBallotExclusiveBitCount(apart),
-            gathers, pixel, ray);
+            gathers, word);
 }
 
-/// Bounces `pixel` off its solid as bounce ray `ray`, and answers whether the ray met a surface, which the
-/// landing's stage then visits.
-///
-/// @param gathers whether the landing's gather runs: always for the lobe's bounce, which the landing
-///        visits as seen, and where the sky lights nothing, and otherwise as the gather draws it
-///        (`indirectGatherDrawn`, keyed as `landingLightOf` keys it).
-bool bouncePixel(uvec2 pixel, uint ray, out bool gathers)
+/// A specular landing always gathers. A diffuse one makes the same draw here and in landingLightOf.
+bool bouncePixel(uvec2 pixel, uint ray, out bool gathers, out uint word)
 {
     const uint width = frame.mEyes.mWorld.mWidth;
     const uint swap = fieldSwapOf(frame.mFrame);
@@ -77,38 +72,28 @@ bool bouncePixel(uvec2 pixel, uint ray, out bool gathers)
     const ivec2 stored = storedAt(at, width, swap);
     const StageRecord solid = unpackStageRecord(imageLoad(stageRecord, stored));
 
-    // **The solid the trace found, resolved off the hit it stored** (`storedSolidOf`).
     const Surface surface = storedSolidOf(solid, stored, NORMAL_MAP_STORED);
 
     BounceRun bounce = bounceRunOf();
     if (surface.mHit)
         startBounce(bounce, surface, coneAt(eyeOf(solid.mArms)), pixel, ray);
 
-    gathers = bounce.mDrawn.mSpecular || !skyLights()
+    const uint kind = bounce.mDrawn.mKind;
+    word = packLanding(pixel, kind);
+    gathers = kind == LANDING_SPECULAR || !skyLights()
         || indirectGatherDrawn(pixelKey(pixel), bounceSeedsAt(ray).mIndirect);
 
-    // **The record read again past the resolve, which read its kind alone**: packed whole below, its other
-    // words stood in registers through every layer's reads.
-    StageRecord record = unpackStageRecord(imageLoad(stageRecord, stored));
-    record.mBounceLobe = bounce.mDrawn.mSpecular;
-
-    // **What arrived where the answer is known without a ray**: the escape, or nothing.
     if (!bounce.mBounceTraced)
     {
-        storeBounced(
-            pixel, record, escapedArriving(bounce.mEscaped), unpackRgb9e5(bounce.mModulationWord), ray > 0u);
+        storeBounced(pixel, kind, escapedArriving(bounce.mEscaped), unpackRgb9e5(bounce.mModulationWord), ray);
         return false;
     }
 
-    // **What the landing is handed stored ahead of the ray** (`storeBounce`), with the record, and read back
-    // where the ray met nothing: held through the traversal, the weight, the modulation and the record's words
-    // were eight numbers a lane where this stage's registers peak
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`).
-    storeBounce(stored, bounce.mWeight, bounce.mModulationWord);
-    RTX_STORE_WORDS(stageRecord, stored, packStageRecord(record))
+    // Only a glossy draw needs a separate weight. Store it before traversal to keep its four
+    // words out of the query's register peak (docs/research/2026-12-29-stage-traffic.md).
+    if (usesBounceWeight(kind))
+        storeBounce(stored, bounce.mWeight, bounce.mModulationWord);
 
-    // **What the ray met, stored for the landing** (`storeLandingHit`), which nothing reads after this
-    // stage but the landing's: the landing then resolves it as this walk would have (`storedLandingOf`).
     const SceneAnswer met = queryScene(bounce.mBounceRay.mQuery);
     if (met.mCommitted != 0u)
     {
@@ -116,9 +101,9 @@ bool bouncePixel(uvec2 pixel, uint ray, out bool gathers)
         return true;
     }
 
-    const StoredBounce handed = storedBounceAt(stored);
-    storeBounced(pixel, unpackStageRecord(imageLoad(stageRecord, stored)),
-        escapedArriving(bounceEscape(bounce.mPosition, bounce.mDrawn, handed.mWeight)), handed.mModulation, ray > 0u);
+    const StoredBounce handed = bounceHandedAt(stored, kind);
+    const vec3 escaped = bounceEscape(bounce.mPosition, bounce.mDrawn, handed.mWeight);
+    storeBounced(pixel, kind, escapedArriving(escaped), handed.mModulation, ray);
     return false;
 }
 
@@ -132,7 +117,8 @@ void main()
     const bool inside = listedTileOf(stage.mList, tile) && stagePixelIn(tile, pixel);
 
     bool gathers = false;
-    const bool landed = inside && bouncePixel(pixel, ray, gathers);
+    uint word = 0u;
+    const bool landed = inside && bouncePixel(pixel, ray, gathers, word);
 
-    listLanded(landed, gathers, pixel, ray);
+    listLanded(landed, gathers, word, ray);
 }

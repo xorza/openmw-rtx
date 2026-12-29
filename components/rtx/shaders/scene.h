@@ -104,9 +104,10 @@ namespace Rtx::Shaders
     const uint RANDOM_STREAMS = 14;
 
     /// Which channel of the tile each draw takes; a pair costs two, hence the gaps after the column
-    /// and the bounce. **A channel apiece, not a salt on a shared one**: a fog offset and a bounce
-    /// elevation drawn from one number correlate. **The column's two offsets are a pair**: salted
-    /// apart by the pixel alone, both turned by the same step and every column walked one diagonal.
+    /// and the bounce, and starts at an even one, whose word holds both (`blueNoiseIndex`). **A channel apiece, not a
+    /// salt on a shared one**: a fog offset and a bounce elevation drawn from one number correlate. **The column's two
+    /// offsets are a pair**: salted apart by the pixel alone, both turned by the same step and every column walked one
+    /// diagonal.
     const uint STREAM_FOG_COLUMN = 0u;
     const uint STREAM_BOUNCE = 2u;
 
@@ -144,6 +145,24 @@ namespace Rtx::Shaders
     /// that the repeat does not read. The per-frame turn moves values and not where the tile repeats;
     /// what hides the repeat is the pattern having no low frequencies.
     const uint BLUE_NOISE_EXTENT = 64;
+    const uint BLUE_NOISE_PIXELS = BLUE_NOISE_EXTENT * BLUE_NOISE_EXTENT;
+
+    /// Neighbouring lanes read the same draw. Keep the two streams of a disc sample in one word.
+    RTX_SHADER uint blueNoiseIndex(uint pixel, uint stream)
+    {
+        return (stream / 2u) * BLUE_NOISE_PIXELS + pixel;
+    }
+
+    RTX_SHADER uint blueNoiseShift(uint stream)
+    {
+        return (stream % 2u) * 16u;
+    }
+
+    RTX_SHADER float blueNoiseValue(uint pair, uint stream)
+    {
+        const uint odd = (pair >> blueNoiseShift(stream)) & 0xffffu;
+        return float(odd) * (0.5f / float(BLUE_NOISE_PIXELS));
+    }
 
     /// How many texels along each side of the fog's baked volume, how many cells of noise it holds
     /// across, and how many levels sit under it.
@@ -1300,6 +1319,14 @@ namespace Rtx::Shaders
     static_assert(sizeof(GpuPresence) == 24, "GpuPresence must be scalar-packed on every side");
     static_assert(sizeof(GpuTables) == 240, "GpuTables must be scalar-packed on every side");
     static_assert(LAMP_LIST_ROWS % 2u == 0u, "a lamp list's rows stand two to a word");
+    static_assert(STREAM_FOG_COLUMN % 2u == 0u, "a pair's two streams stand in one word");
+    static_assert(STREAM_BOUNCE % 2u == 0u, "a pair's two streams stand in one word");
+    static_assert(STREAM_SUN_DISC % 2u == 0u, "a pair's two streams stand in one word");
+    static_assert(STREAM_LAMP_DISC % 2u == 0u, "a pair's two streams stand in one word");
+    static_assert(STREAM_LAMP_DISC_LISTED % 2u == 0u, "a pair's two streams stand in one word");
+    static_assert(RANDOM_STREAMS % 2u == 0u, "the tile's streams stand two to a word");
+    static_assert((BLUE_NOISE_PIXELS & (BLUE_NOISE_PIXELS - 1u)) == 0u, "a rank over their count is exact as a float");
+    static_assert(2u * BLUE_NOISE_PIXELS - 1u <= 0xffffu, "the last odd rank fits its half of a word");
 
 #endif
 

@@ -67,10 +67,8 @@
 // composes the lift channel once, in the trace's order.
 #define GBUFFER_STAGE_LIFT STORAGE_RG32UI
 
-// **And the solid's hit with the ray that met it**, so a stage resolves the trace's surface without
-// a traversal: the instance's slot, the triangle and the barycentrics' bits; and the ray's start
-// with the cone's width where it landed, its direction with the distance, whole floats, so the
-// resolve reads what the trace's read.
+// The triangle and its barycentrics reproduce a position at full precision. Later stages need
+// only the incident direction and cone footprint to shade it.
 #define GBUFFER_STAGE_HIT STORAGE_RGBA32UI
 #define GBUFFER_STAGE_RAY STORAGE_RGBA32F
 
@@ -84,9 +82,9 @@
 // march found without marching again, and that stage reads the depth back past its rays.
 #define GBUFFER_STAGE_RELIEF STORAGE_RG32F
 
-// **And what the bounce hands its landing**: the bits of three floats, what light along the bounce
-// is worth or what arrived along it, and the lobe's modulation as the shared-exponent word it is
-// made from, so the landing divides by the number the lamps' half did.
+// A glossy surface can draw either lobe. Its sample weight needs three full floats, and the
+// specular lobe needs the same shared-exponent modulation word the lamps used. The landing list
+// carries the entire weight of a plain diffuse surface or sheet.
 #define GBUFFER_STAGE_BOUNCE STORAGE_RGBA32UI
 
 // **And what the sun's shafts made of the eye's water column, three halves**, which the media stage
@@ -276,26 +274,16 @@ namespace Rtx::Shaders
     /// How many channels the set declares, which is the last of them and one more.
     const uint CHANNEL_COUNT = 20;
 
-    /// Where the set binds what the trace hands its later stages, after the channels: the record of
-    /// each pixel's solid (`StageRecord`), the throughput to it, the surface's lift, and the solid's
-    /// hit with the ray's start and direction (`storeStageSolid`); what the bounce hands its landing
-    /// (`storeBounce`); the landing's hit, laid out as the solid's (`storeLandingHit`); and, past the
-    /// tile lists, how far toward the eye the solid's relief showed its texture (`STAGE_RELIEF`) and what
-    /// the shafts made of the eye's water column (`STAGE_SHAFTS`). **The
-    /// landing's apart from the solid's for every bounce ray but the frame's last**, because a ray
-    /// after it leaves the solid again; the last stores its landing in the solid's place
-    /// (`GBuffer::declareStages`). In fields, as the trace writes them; no channel, so nothing reads
-    /// them back or digests them.
+    /// The last bounce reuses the solid's hit and ray. Earlier rays leave them intact because
+    /// the next ray starts at the same solid. Only those earlier landings need separate images.
     const uint STAGE_RECORD = CHANNEL_COUNT;
     const uint STAGE_THROUGHPUT = CHANNEL_COUNT + 1u;
     const uint STAGE_LIFT = CHANNEL_COUNT + 2u;
     const uint STAGE_HIT = CHANNEL_COUNT + 3u;
-    const uint STAGE_RAY_FROM = CHANNEL_COUNT + 4u;
-    const uint STAGE_RAY_ALONG = CHANNEL_COUNT + 5u;
-    const uint STAGE_BOUNCE = CHANNEL_COUNT + 6u;
-    const uint STAGE_LANDING_HIT = CHANNEL_COUNT + 7u;
-    const uint STAGE_LANDING_RAY_FROM = CHANNEL_COUNT + 8u;
-    const uint STAGE_LANDING_RAY_ALONG = CHANNEL_COUNT + 9u;
+    const uint STAGE_RAY = CHANNEL_COUNT + 4u;
+    const uint STAGE_BOUNCE = CHANNEL_COUNT + 5u;
+    const uint STAGE_LANDING_HIT = CHANNEL_COUNT + 6u;
+    const uint STAGE_LANDING_RAY = CHANNEL_COUNT + 7u;
 
     /// The most bounce rays the eye's surface traces a frame, `[RTX] bounce rays`'s top: the landing's
     /// list keeps a head for each (`STAGE_DISPATCH_LANDING`). Four halves a bounce's noise,
@@ -308,7 +296,7 @@ namespace Rtx::Shaders
     /// the list holds, the media stage's, the water's, the layers', the solid's and the paint's (`STAGE_LIST_*`), and a
     /// landing's for each bounce ray last (`STAGE_DISPATCH_LANDING` and the `MAX_BOUNCE_RAYS - 1`
     /// after it); after it the tile lists one after the other, a workgroup of the stored layout each
-    /// as `x | y << 16`, and then the pixels whose bounce landed (`appendLandings`). **The landings
+    /// as `x | y << 16`, and then a word per landed bounce (`packLanding`). **The landings
     /// in two runs**: those whose gather runs from the array's start, and those whose gather is drawn
     /// off (`indirectGatherDrawn`) from its end, so a warp of the landing's stage holds one kind or
     /// the other.
@@ -320,7 +308,7 @@ namespace Rtx::Shaders
     ///
     /// **A dispatch in rows of `STAGE_DISPATCH_ROW` workgroups**: a list of a native 1440p trace's
     /// landings is 115,200 workgroups, and a dispatch is only promised 65,535 along each axis.
-    const uint STAGE_TILES = CHANNEL_COUNT + 10u;
+    const uint STAGE_TILES = CHANNEL_COUNT + 8u;
     const uint STAGE_LIST_MEDIA = 0u;
     const uint STAGE_LIST_WATER = 1u;
 
@@ -346,27 +334,22 @@ namespace Rtx::Shaders
     const uint STAGE_TILES_HEAD_WORDS = 4u * STAGE_DISPATCHES + 2u * MAX_BOUNCE_RAYS;
     const uint STAGE_DISPATCH_ROW = 1024u;
 
-    /// The stage image the relief's march stores (`storeStageSolid`), **past the tile lists**, so every
-    /// binding before it stands where it stood and a tuple that marches no relief compiles as it did
-    /// before the march existed (`HAS_RELIEF`).
-    const uint STAGE_RELIEF = CHANNEL_COUNT + 11u;
+    const uint STAGE_RELIEF = CHANNEL_COUNT + 9u;
 
-    /// The shaft ratio of the eye's water column the media stage hands the layers' stage
-    /// (`GBUFFER_STAGE_SHAFTS`), past the relief for the reason the relief stands past the lists.
-    const uint STAGE_SHAFTS = CHANNEL_COUNT + 12u;
+    const uint STAGE_SHAFTS = CHANNEL_COUNT + 10u;
 
     /// The lamps each pixel's lamp rays reached, which the direct stage writes and the lists' pass reads
     /// (`GBUFFER_STAGE_LAMPS_SEEN`).
-    const uint STAGE_LAMPS_SEEN = CHANNEL_COUNT + 13u;
+    const uint STAGE_LAMPS_SEEN = CHANNEL_COUNT + 11u;
 
     /// The paint of the layer that lies on the solid, where the record says one does (`STAGE_DECAL_LIES`), which the
     /// paint stage resolves (`storeStagePaint`) and every stage after it that resolves the solid lays over it
     /// (`storedSolidOf`).
-    const uint STAGE_PAINT = CHANNEL_COUNT + 14u;
+    const uint STAGE_PAINT = CHANNEL_COUNT + 12u;
 
     /// How many bindings the set holds: the channels, the stage images, the tile lists, the relief, the
     /// shafts, the lamps seen and the paint.
-    const uint CHANNEL_SET_BINDINGS = CHANNEL_COUNT + 15u;
+    const uint CHANNEL_SET_BINDINGS = CHANNEL_COUNT + 13u;
 
     /// Whether `binding` of the set is a stage image: every binding past the channels but the tile
     /// lists, which are a buffer.

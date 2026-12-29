@@ -257,34 +257,36 @@ namespace Rtx::Testing
             }
         }
 
-        /// **An even frame reconstructs to itself.** FSR at native size, over 24 jittered frames — past
-        /// its eight phases twice — of a floor every pixel of which is one colour: whatever the
-        /// history, the resampling and the locks do, a field of one value has nothing to move, and
-        /// the picture is the unupscaled one to within a byte of the display's rounding.
-        TEST_F(RtxVisibilityTest, anEvenFrameReconstructsToItself)
+        // Uniform colour survives 24 jittered frames to within one display byte, including the last pixel.
+        TEST_F(RtxVisibilityTest, aUniformFloorReconstructsToItselfInWholeAndPartialGroups)
         {
             SceneIdentities identities;
-            constexpr std::uint32_t size = 64;
             const SceneDesc scene = evenFloor(identities);
-            const Shaders::VisibilityConstants camera = overTheFloor(size);
-
-            std::vector<std::uint8_t> plain;
-            shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
-            mRenderer.readPixels(plain);
-
-            std::vector<std::uint8_t> upscaled;
+            constexpr std::uint32_t aligned = 64;
+            static_assert(aligned % Shaders::FSR_ACCUMULATE_WIDTH == 0);
+            static_assert(aligned % Shaders::FSR_ACCUMULATE_HEIGHT == 0);
+            for (const std::uint32_t size : { aligned, aligned + 1u })
             {
-                const UpscaleFor native(mRenderer, Upscale::Native);
-                shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
-                mRenderer.readPixels(upscaled);
-            }
+                const Shaders::VisibilityConstants camera = overTheFloor(size);
 
-            ASSERT_EQ(upscaled.size(), plain.size());
-            std::int32_t worst = 0;
-            for (std::size_t at = 0; at < plain.size(); ++at)
-                if (at % 4 != 3)
-                    worst = std::max(worst, std::abs(std::int32_t{ upscaled[at] } - std::int32_t{ plain[at] }));
-            EXPECT_LE(worst, 1) << "an even floor came out of the upscaler uneven";
+                std::vector<std::uint8_t> plain;
+                shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
+                mRenderer.readPixels(plain);
+
+                std::vector<std::uint8_t> upscaled;
+                {
+                    const UpscaleFor native(mRenderer, Upscale::Native);
+                    shoot(scene, {}, camera, size, { .mFrames = 24, .mAverage = false, .mLoss = HistoryLoss::Cut });
+                    mRenderer.readPixels(upscaled);
+                }
+
+                ASSERT_EQ(upscaled.size(), plain.size());
+                std::int32_t worst = 0;
+                for (std::size_t at = 0; at < plain.size(); ++at)
+                    if (at % 4 != 3)
+                        worst = std::max(worst, std::abs(std::int32_t{ upscaled[at] } - std::int32_t{ plain[at] }));
+                EXPECT_LE(worst, 1) << "the uniform floor changed at size " << size;
+            }
         }
 
         /// **What enters at the left edge leaves the right edge's history alone.** A 60-pixel frame at

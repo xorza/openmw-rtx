@@ -153,7 +153,8 @@ void main()
             break;
         }
 
-        Surface surface = resolveAsked(met, eyeRay.mQuery);
+        Surface surface = resolve(committedHit(met, eyeRay.mQuery), peel.mDirection, eyeRay.mQuery.mDetailed,
+            NORMAL_MAP_MARCHES);
 
         // **The layer lit as the end of a path** (`paneLightOf`), its rays traced before its answer is made
         // (`paneLayerOf`); **past `PEEL_LAYERS`, or `PANE_RAY_LAYERS` for a pane by its material, what its rays

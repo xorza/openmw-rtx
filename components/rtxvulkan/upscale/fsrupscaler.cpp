@@ -753,7 +753,9 @@ namespace Rtx
         between();
         run(Pass::Instability, overRender);
         between();
-        run(Pass::Accumulate, Groups::covering(output.width, output.height, Shaders::FSR_WORKGROUP));
+        run(Pass::Accumulate,
+            Groups::covering(
+                output.width, output.height, Shaders::FSR_ACCUMULATE_WIDTH, Shaders::FSR_ACCUMULATE_HEIGHT));
         return HandedImage{ .mImage = targets.shared(Shared::Output), .mLeftAs = Use::sComputeReadWrite };
     }
 }

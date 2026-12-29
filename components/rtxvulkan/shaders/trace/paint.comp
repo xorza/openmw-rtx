@@ -43,7 +43,7 @@ void main()
 
     // **The decal first, and the solid placed after it**, its hit and its plane alone, so no resolved surface is
     // held through another's.
-    const Surface decal = storedDecalOf(record, stored, pixel);
+    const Surface decal = storedDecalOf(record, pixel);
     const StoredHit hit = solidHitAt(stored);
     const Hit solid = committedHit(hit);
     const vec3 plane = planeOf(solid.mEdges);

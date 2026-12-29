@@ -39,22 +39,25 @@ void main()
 {
     const uint ray = stage.mRay;
 
-    uvec2 pixel;
-    if (!landingPixelOf(pixel, ray))
+    uint word;
+    if (!listedLanding(word, ray))
         return;
 
+    const uvec2 pixel = landingPixel(word);
+    const uint kind = landingKind(word);
+    const bool specular = kind == LANDING_SPECULAR;
     const ivec2 stored = storedAt(ivec2(pixel), frame.mEyes.mWorld.mWidth, fieldSwapOf(frame.mFrame));
-    const StageRecord record = unpackStageRecord(imageLoad(stageRecord, stored));
+    const Surface landing = storedLandingOf(specular, stored, ray);
 
-    // **What the bounce handed on read where each half is used**, the weight once the landing is resolved and
-    // the modulation past its rays, so neither the resolve nor a traversal holds what it does not read.
-    const Surface landing = storedLandingOf(record, stored, ray);
+    // A landing can be in a different material class, so only the list knows whether the bounce stored a weight.
     const LandingLight light
-        = landingLightOf(landing, record.mBounceLobe, pixel, storedBounceAt(stored).mWeight, bounceSeedsAt(ray));
+        = landingLightOf(landing, specular, pixel, bounceHandedAt(stored, kind).mWeight, bounceSeedsAt(ray));
 
     const PathEndSeen seen = pathEndSeenOf(light.mRays);
     const vec3 fill = light.mFill * seen.mAmbient;
     const vec3 whole = light.mGlow + fill + light.mSky * seen.mSky + light.mLamp * seen.mLamp;
 
-    storeBounced(pixel, record, Arriving(whole, fill), storedBounceAt(stored).mModulation, ray > 0u);
+    // Fetch the modulation after traversal so it occupies no registers through the queries.
+    const vec3 modulation = specular ? storedBounceAt(stored).mModulation : vec3(1.0);
+    storeBounced(pixel, kind, Arriving(whole, fill), modulation, ray);
 }

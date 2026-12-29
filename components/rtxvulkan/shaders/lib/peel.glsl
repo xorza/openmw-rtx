@@ -299,9 +299,9 @@ struct Peel
 /// The peel's next ray from the eye it is cast through, from the eye itself.
 void peelFromEye(inout Peel peel, uvec2 pixel)
 {
-    const Ray ray = rayAt(eyeOf(peel.mArms), vec2(pixel));
-    peel.mOrigin = frame.mOrigin + ray.mOffset;
-    peel.mDirection = ray.mDirection;
+    const WorldRay ray = eyeRayAt(pixel, peel.mArms);
+    peel.mOrigin = ray.mFrom;
+    peel.mDirection = ray.mAlong;
     peel.mTmin = 0.0;
     peel.mAhead = noLayers();
 }

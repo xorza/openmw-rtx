@@ -2491,6 +2491,7 @@ namespace Rtx::Testing
         {
             SceneIdentities identities;
             constexpr std::uint32_t size = 384;
+            constexpr std::size_t pixels = std::size_t{ size } * size;
             constexpr float half = 100.0f;
 
             Shaders::VisibilityConstants camera = Testing::makeCamera(
@@ -2506,18 +2507,35 @@ namespace Rtx::Testing
             };
             const auto indirect = [&](const SceneDesc& scene, std::uint32_t rays) {
                 std::vector<float> read;
-                EXPECT_EQ(shoot(scene, {}, camera, size, { .mBounceRays = rays }).mHits, size * size);
+                EXPECT_EQ(shoot(scene, {}, camera, size, { .mBounceRays = rays }).mHits, pixels);
                 mProbe.readChannel(Channel::Indirect, read);
-                EXPECT_EQ(read.size(), std::size_t{ size } * size * 4);
+                EXPECT_EQ(read.size(), pixels * 4);
                 return read;
             };
 
             const osg::Vec3f glow(1.0f, 1.0f, 1.0f);
             const std::vector<float> glowing = indirect(box(glow), 1);
+
+            // Both runs fill the list in an unspecified order. Every ray lands, and for an ordinary
+            // diffuse draw the word must still equal the original two coordinates.
+            std::vector<std::uint32_t> words;
+            mProbe.readStageTiles(words);
+            const std::size_t first
+                = Shaders::STAGE_TILES_HEAD_WORDS + Shaders::STAGE_LISTS * Shaders::stageTileCount(size, size);
+            ASSERT_EQ(words.size(), first + pixels);
+            std::span landings = std::span(words).subspan(first);
+            std::ranges::sort(landings);
+            std::vector<std::uint32_t> expected;
+            expected.reserve(pixels);
+            for (std::uint32_t y = 0; y < size; ++y)
+                for (std::uint32_t x = 0; x < size; ++x)
+                    expected.push_back(x | (y << 16));
+            EXPECT_TRUE(std::ranges::equal(landings, expected));
+
             const std::vector<float> dark = indirect(box(osg::Vec3f()), 1);
             ASSERT_EQ(dark.size(), glowing.size());
             std::size_t kept = 0;
-            for (std::size_t pixel = 0; pixel < std::size_t{ size } * size; ++pixel)
+            for (std::size_t pixel = 0; pixel < pixels; ++pixel)
             {
                 const float before = glowing[pixel * 4] + glowing[pixel * 4 + 1] + glowing[pixel * 4 + 2];
                 const float after = dark[pixel * 4] + dark[pixel * 4 + 1] + dark[pixel * 4 + 2];
@@ -2530,7 +2548,7 @@ namespace Rtx::Testing
             const float fromSky = camera.mAmbientFromSky;
             camera.mAmbientFromSky = 0.0f;
             camera.mSurfaceAmbient = osg::Vec3f(0.2f, 0.2f, 0.2f);
-            EXPECT_EQ(shoot(box(glow), {}, camera, size, { .mIndirect = false }).mHits, size * size);
+            EXPECT_EQ(shoot(box(glow), {}, camera, size, { .mIndirect = false }).mHits, pixels);
             std::vector<float> unbounced;
             mProbe.readChannel(Channel::Indirect, unbounced);
             std::vector<float> noFill;
@@ -2538,7 +2556,7 @@ namespace Rtx::Testing
             camera.mAmbientFromSky = fromSky;
             float brightest = 0.0f;
             float brightestFill = 0.0f;
-            for (std::size_t pixel = 0; pixel < std::size_t{ size } * size; ++pixel)
+            for (std::size_t pixel = 0; pixel < pixels; ++pixel)
             {
                 brightest = std::max(brightest, unbounced[pixel * 4]);
                 brightestFill = std::max(brightestFill, noFill[pixel * 4]);
@@ -2560,6 +2578,48 @@ namespace Rtx::Testing
                         off += std::abs(averaged[value + channel] - g) <= slack ? 0 : 1;
                     }
                 EXPECT_EQ(off, 0u) << rays << " rays: channels off the furnace's G";
+            }
+        }
+
+        TEST_F(RtxVisibilityTest, aLandingKeepsTheWeightOfBothFacesOfAMaskedSheet)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 17;
+            TestTexture white;
+            paintOpaqueSheet(white);
+            auto camera = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            unlit(camera);
+            for (bool sheet : { false, true })
+            {
+                SceneDesc scene(identities);
+                const MaterialIndex walls = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
+                    .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mTwoSided = true });
+                addBox(scene, 100.0f, walls, walls);
+                Material card;
+                card.mDiffuse = scene.textures().add(VFS::Path::NormalizedView("sheet.dds"));
+                card.mAlphaMode = AlphaMode::Cutout;
+                card.mAlphaTest.mReference = 0.5f;
+                const auto positions = uprightQuadAt(20.0f, 10.0f);
+                scene.addInstance(MeshInstance{
+                    .mMesh = Testing::addMesh(scene,
+                        MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices },
+                        FoldedShape{ .mSheet = sheet }),
+                    .mMaterial = scene.addMaterial(card) });
+
+                // The same wall radiance on either side makes the old cosine weight exact for every draw.
+                const float wall = 0.5f * Shaders::EMISSIVE_INTENSITY;
+                const float weight = 1.0f + (sheet ? Shaders::SHEET_TRANSMISSION : 0.0f);
+                for (std::uint32_t rays : { 1u, 4u })
+                {
+                    ASSERT_EQ(shoot(scene, std::span(&white.mData, 1), camera, size, { .mBounceRays = rays }).mHits,
+                        size * size);
+                    std::vector<float> indirect;
+                    mProbe.readChannel(Channel::Indirect, indirect);
+                    ASSERT_EQ(indirect.size(), std::size_t{ size } * size * 4);
+                    for (std::size_t value = 0; value < indirect.size(); value += 4)
+                        EXPECT_EQ(indirect[value], wall * weight) << sheet << " at " << value / 4 << " with " << rays;
+                }
             }
         }
 

@@ -2,10 +2,10 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_LIB_TRAVERSAL_GLSL
 
 // Traversal: a ray's query of the scene, the layers it crosses, the asks a stage traces at its turns and what
-// each lets through, and what a ray found resolved (`resolveAsked`, off `surface.glsl`).
+// each lets through, and what a ray found resolved (`resolve`, off `surface.glsl`).
 //
 // **No light here.** That is what lets water shade by tracing again: a reflection's hit is resolved by this
-// same `resolveAsked` and shaded as a solid (`solidLightOf`), and neither calls back into water — which a
+// same `resolve` and shaded as a solid (`solidLightOf`), and neither calls back into water — which a
 // walk with no recursion could not survive.
 
 // A candidate's corners come out of the query itself, which the candidate test builds its plane
@@ -21,6 +21,7 @@
 #include "shared/ground.h"
 #include "basis.glsl"
 #include "bindings.glsl"
+#include "frame.glsl"
 #include "geometry.glsl"
 #include "ground.glsl"
 #include "random.glsl"
@@ -221,6 +222,12 @@ struct WorldRay
     vec3 mAlong;
 };
 
+WorldRay eyeRayAt(uvec2 pixel, bool arms)
+{
+    const Ray ray = rayAt(eyeOf(arms), vec2(pixel));
+    return WorldRay(frame.mOrigin + ray.mOffset, ray.mDirection);
+}
+
 /// One traversal, of any kind this file asks for — `passageAsk`, `surfaceWithin` and `traceAsk` — as a
 /// request: the flags, mask and limits `rayQueryInitializeEXT` takes, and how its candidate loop meets a
 /// surface (`candidateStops`).
@@ -237,7 +244,7 @@ struct SceneQuery
     /// (`footprintOf`): nought and nought for a ray that carries none, every shadow ray.
     Cone mCone;
 
-    /// Whether what it meets is read at the eye's detail (`resolveAsked`, `candidateStops`).
+    /// Whether what it meets is read at the eye's detail (`resolve`, `candidateStops`).
     bool mDetailed;
 
     /// Whether a soft edge is cut at the eye's draw (`softEdgeDither`) and not at its middle: the
@@ -537,6 +544,11 @@ float footprintOf(SceneQuery asked, SceneAnswer met)
     return asked.mCone.mWidth + asked.mCone.mSpread * met.mDistance;
 }
 
+Hit committedHit(SceneAnswer met, SceneQuery asked)
+{
+    return committedHit(met.mInstance, met.mPrimitive, met.mBary, footprintOf(asked, met));
+}
+
 /// Where `met` stands, as `committedHit` places it: the same corners, the same placement and the same
 /// rounding, and nothing it reads beyond them.
 PlacedHit placedHitOf(SceneAnswer met, SceneQuery asked)
@@ -696,7 +708,7 @@ struct RayRule
 /// How far the nearest surface that stops a ray is along it, at most `reach` away.
 ///
 /// **Traversal and the cutout, and no material resolved at all.** An asker that wants a distance would pay
-/// for the whole of `resolveAsked` otherwise (the plane, the shading normal, the emissive, and for ground the
+/// for the whole of `resolve` otherwise (the plane, the shading normal, the emissive, and for ground the
 /// entire layer stack with a mask read apiece) to read one float back. The cutout still runs, or the ray
 /// would stop in the holes of a mask.
 ///
@@ -751,7 +763,7 @@ struct LayerWeight
 /// (`shiftToRelief`), by the dark map's alpha.
 LayerWeight layerWeightOf(SceneAnswer met, SceneQuery asked)
 {
-    const Hit hit = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
+    const Hit hit = committedHit(met, asked);
     const vec3 plane = planeOf(hit.mEdges);
     const GpuInstance instance = instanceAt(hit.mInstance);
     const GpuMaterial material = materialAt(instance.mMaterial);
@@ -782,7 +794,7 @@ LayerWeight layerWeightOf(SceneAnswer met, SceneQuery asked)
         plane);
 }
 
-/// The ray that finds the surface a ray meets, to the reach, resolved (`resolveAsked`).
+/// The ray that finds the surface a ray meets, to the reach, resolved (`resolve`).
 ///
 /// @param cone how wide the ray's cone starts — nothing for a primary ray, and for a reflection
 ///        whatever the pixel had already spread to at the water — and how much wider it gets per
@@ -796,21 +808,6 @@ RayAsk traceAsk(WorldRay ray, float tmin, Cone cone, uint mask, bool draws)
     // back inside the card it was painted on.
     return rayOf(
         SceneQuery(ray, tmin, frame.mReach, facingFor(draws), mask, MEET_BY_CHANCE, cone, draws, false, 0u));
-}
-
-/// What `asked` met, resolved: its committed triangle, its cone opened over the distance it went, at the
-/// detail it asked for, or no surface where it met nothing.
-///
-/// **Once for every surface a stage shades**, so the code that reads a material is in a stage once: at the
-/// traversal that answered, the eye's own among them, or, for a walk that reads only whether and how far its
-/// rays went (`stepWater`), once after the walk, from the ask made again (`waterPathAsk`).
-Surface resolveAsked(SceneAnswer met, SceneQuery asked)
-{
-    Hit hit = noHit();
-    if (met.mCommitted != 0u)
-        hit = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
-
-    return resolve(hit, asked.mRay.mFrom, asked.mRay.mAlong, asked.mDetailed, NORMAL_MAP_MARCHES);
 }
 
 #endif

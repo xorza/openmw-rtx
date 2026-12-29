@@ -5,6 +5,7 @@
 // pass's dither, which has no frame block to read the tile through and is handed it instead.
 
 #include "scene.h"
+#include "shared/tables.h"
 
 /// How far each stream's sequence advances between frames.
 ///
@@ -19,11 +20,21 @@
 const float STREAM_TURN[RANDOM_STREAMS] = float[](0.7548777, 0.5698403, 0.7548777, 0.5698403, 0.4142136, 0.6180340,
     0.7548777, 0.5698403, 0.7320508, 0.6457513, 0.3166248, 0.1231056, 0.6055513, 0.7416574);
 
-/// Where `pixel`'s draw of `stream` stands in the tile, `RANDOM_STREAMS` channels a texel.
-uint tileIndex(uvec2 pixel, uint stream)
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer BlueNoiseTable
+{
+    uint at[];
+};
+
+uint blueNoiseWord(BlueNoiseTable table, uvec2 pixel, uint stream)
 {
     const uvec2 tile = pixel % BLUE_NOISE_EXTENT;
-    return (tile.y * BLUE_NOISE_EXTENT + tile.x) * RANDOM_STREAMS + stream;
+    const uint at = blueNoiseIndex(tile.y * BLUE_NOISE_EXTENT + tile.x, stream);
+    return table.at[at];
+}
+
+float blueNoiseAt(BlueNoiseTable table, uvec2 pixel, uint stream)
+{
+    return blueNoiseValue(blueNoiseWord(table, pixel, stream), stream);
 }
 
 /// A tile's value of `stream`, turned for frame `index`.

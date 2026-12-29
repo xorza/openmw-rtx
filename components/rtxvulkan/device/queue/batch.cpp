@@ -211,10 +211,10 @@ namespace Rtx
         return result;
     }
 
-    Buffer uploadTable(CommandPool& pool, const std::span<const float> values, const std::string_view name)
+    Buffer uploadTable(CommandPool& pool, const std::span<const std::byte> bytes, const std::string_view name)
     {
         Batch batch(pool);
-        Buffer table = uploadBuffer(batch, values, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name);
+        Buffer table = uploadBuffer(batch, bytes, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name);
         batch.flush();
         return table;
     }

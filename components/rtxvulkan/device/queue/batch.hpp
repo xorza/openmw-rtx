@@ -165,7 +165,7 @@ namespace Rtx
 
     /// A table made once on the host and read by its address for as long as it stands, the sampler's tile among them,
     /// in a submit of its own that this waits for.
-    Buffer uploadTable(CommandPool& pool, std::span<const float> values, std::string_view name);
+    Buffer uploadTable(CommandPool& pool, std::span<const std::byte> bytes, std::string_view name);
 
     /// Copies `bytes` into `image` by `regions`, and leaves it where a sampler expects it. From
     /// `UNDEFINED`, so whatever the image held is thrown away; an image written over in part —

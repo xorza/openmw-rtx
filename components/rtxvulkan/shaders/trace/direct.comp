@@ -162,7 +162,9 @@ void main()
                     listedPassage = passage;
             }
 
-            const SeenSolid seen = seenSolidOf(light, solid.mFootprint, pixel, skyPassage, lampPassage, listedPassage);
+            // Reload after the queries so the footprint occupies no register across traversal.
+            const SeenSolid seen
+                = seenSolidOf(light, solidHitAt(stored).mFootprint, pixel, skyPassage, lampPassage, listedPassage);
 
             // **Its shadowed sources and its lobe by the layers' share as well**, which no stage lays over them: what
             // the path let through read again here, and not held through the rays.
@@ -199,11 +201,12 @@ void main()
         if (marched != 0.0)
         {
             const ivec2 surfaceAt = channelAt(CHANNEL_SURFACE, ivec2(pixel), width, swap);
-            const vec4 eye = storedMotionOf(pixel, stored, record.mArms, record.mDetailed, marched);
+            const vec2 seen = imageLoad(surfaceChannel, surfaceAt).xy;
+            const vec4 eye = storedMotionOf(
+                pixel, stored, record.mArms, record.mDetailed, surfaceDistance(seen.y), marched);
             RTX_STORE_COUNTED(motion, channelAt(CHANNEL_MOTION, ivec2(pixel), width, swap), vec4(eye.xyz, 0.0))
             RTX_STORE_COUNTED(surfaceChannel, surfaceAt,
-                vec4(imageLoad(surfaceChannel, surfaceAt).x, packSurfaceDistance(eye.w, record.mArms), 0.0,
-                    0.0))
+                vec4(seen.x, packSurfaceDistance(eye.w, record.mArms), 0.0, 0.0))
         }
     }
 }

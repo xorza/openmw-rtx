@@ -1,6 +1,7 @@
 #include "hdrencodepass.hpp"
 
 #include <array>
+#include <span>
 
 #include <volk.h>
 
@@ -22,7 +23,7 @@ namespace Rtx
     }
 
     HdrEncodePass::HdrEncodePass(const Device& device)
-        : mBlueNoise(uploadTable(device.getPool(), sBlueNoise, "hdr dither"))
+        : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(sBlueNoise)), "hdr dither"))
         , mLayout(computeLayout<Shaders::HdrEncodeConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "hdrencode.comp.spv", .mName = "hdr encode" })
     {

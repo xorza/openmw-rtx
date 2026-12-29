@@ -123,17 +123,18 @@ TracedLists tracePixel(uvec2 pixel)
     {
         const ivec2 kept = storedAt(ivec2(pixel), width, swap);
         const WaterPending pending = unpackWaterPending(imageLoad(stageRecord, kept));
-        const StoredHit sea = solidHitAt(kept);
+        const uvec4 sea = imageLoad(stageHit, kept);
+        const vec4 ray = imageLoad(stageRay, kept);
         peel.mArms = pending.mArms;
         peel.mLayer = pending.mLayer;
-        peel.mOrigin = sea.mFrom;
-        peel.mDirection = sea.mAlong;
+        peel.mOrigin = eyeRayAt(pixel, pending.mArms).mFrom;
+        peel.mDirection = ray.yzw;
         peel.mTmin = pending.mTmin;
         panesThrough = pending.mPanesThrough;
         armsThrough = pending.mArmsThrough;
         turns = pending.mTurns;
         layerClass = pending.mLayerClass;
-        met = SceneAnswer(1u, sea.mDistance, 0u, sea.mInstance, sea.mPrimitive, sea.mBary, KIND_WATER);
+        met = SceneAnswer(1u, ray.x, 0u, sea.x, sea.y, uintBitsToFloat(sea.zw), KIND_WATER);
         peelCut = false;
     }
     else
@@ -249,11 +250,12 @@ TracedLists tracePixel(uvec2 pixel)
         answer.mWater = true;
         guideDistance = met.mDistance;
 
-        // **Pending, with what the water's stage takes up**: the sea's hit where the solid's goes,
-        // which the walk then writes over, and in the record the peel's state and turns.
         if (!WATER_STAGE)
         {
-            storeSolidHit(stored, met, peelAsk(peel, pixel).mQuery);
+            // The water dispatch continues the eye ray. It needs the distance to the sea, in
+            // the slot that holds the footprint once the walk finds a solid.
+            RTX_STORE_WORDS(stageHit, stored, hitTriangle(met))
+            RTX_STORE_COUNTED(stageRay, stored, vec4(met.mDistance, peel.mDirection))
             RTX_STORE_WORDS(stageRecord, stored,
                 packWaterPending(WaterPending(arms, layer, turns, layerClass, tmin, panesThrough, armsThrough)))
             return TracedLists(false, false, layerClass, false, true, STAGE_CLASS_PLAIN);
@@ -282,10 +284,10 @@ TracedLists tracePixel(uvec2 pixel)
         // What the walk did not carry, read again: the peel's ray and what its layers let through from
         // the record, and the sea's hit, which the path's solid then writes over, for the motion.
         const WaterPending pending = unpackWaterPending(imageLoad(stageRecord, stored));
-        const StoredHit sea = solidHitAt(stored);
+        const uvec4 sea = imageLoad(stageHit, stored);
         arms = pending.mArms;
         layer = pending.mLayer;
-        origin = sea.mFrom;
+        origin = eyeRayAt(pixel, arms).mFrom;
         tmin = pending.mTmin;
         panesThrough = pending.mPanesThrough;
         armsThrough = pending.mArmsThrough;
@@ -294,7 +296,6 @@ TracedLists tracePixel(uvec2 pixel)
         if (!waterCut)
         {
             const SceneQuery path = waterPathAsk(water).mQuery;
-            storeSolidHit(stored, answered.mMet, path);
             detailed = path.mDetailed;
 
             pathWeight = water.mWeight;
@@ -314,13 +315,14 @@ TracedLists tracePixel(uvec2 pixel)
                 // light, where the pixel splits, times what the leg let through — the leg's own light beside it.
                 answer.mRadiance = water.mScattered;
                 guideDistance = water.mImage.mAway;
+                storeSolidHit(stored, answered.mMet, path);
                 solid = STAGE_WATER_PATH;
                 mirror = water.mMirror;
                 solidClass = solidClassOf(answered.mMet);
             }
 
-            answer.mMotion = motionOf(pixel, origin, direction, met.mDistance, sea.mInstance, sea.mPrimitive,
-                sea.mBary, eyeSpread(arms));
+            answer.mMotion = motionOf(
+                pixel, origin, direction, met.mDistance, sea.x, sea.y, uintBitsToFloat(sea.zw), eyeSpread(arms));
             if (UPSCALE_MASKS)
                 answer.mMisMoved
                     = water.mImage.mShare * apartFrom(water.mImage, answer.mMotion.xy, pixel, direction, arms);
@@ -418,7 +420,7 @@ TracedLists tracePixel(uvec2 pixel)
     const bool layered = layer > (decal ? 1u : 0u);
     RTX_STORE_WORDS(stageRecord, stored,
         packStageRecord(
-            StageRecord(solid, arms, marches, layered, detailed, false, mirror, decal, layerClass, tmin, 0.0,
+            StageRecord(solid, arms, marches, layered, detailed, mirror, decal, layerClass, tmin, 0.0,
                 0.0, waterMisMoved)))
 
     RTX_STORE_COUNTED(direct, channelAt(CHANNEL_DIRECT, at, width, swap), vec4(shaded, 1.0))

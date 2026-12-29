@@ -19,7 +19,7 @@
 #include "random.glsl"
 #include "response.glsl"
 #include "sky.glsl"
-#include "stagerecord.glsl"
+#include "stage.glsl"
 
 /// What one bounce brings back, in the two halves `storeBounced` writes apart.
 struct Bounce
@@ -48,10 +48,9 @@ struct BounceDraw
     /// shading normal's horizon.
     vec3 mWeight;
 
-    /// Whether the lobe drew it. **A reflection is a picture of the world**, so its ray draws the
-    /// faces the world shows, as the water's does, and its far hit is shaded as seen — `PATH_SEEN`
-    /// says why.
-    bool mSpecular;
+    /// Only the reflected ray sees a picture of the world. Both lobes of a glossy face can
+    /// have coloured weights, even when the ray drawn is diffuse.
+    uint mKind;
 
     /// How fast the ray's cone opens: `BOUNCE_SPREAD` for the diffuse half, and for the lobe the pixel's
     /// own spread widened by the lobe's width, `ggxConeWidth`, as the water widens its reflection by its
@@ -88,8 +87,9 @@ vec3 bounceEscape(vec3 position, BounceDraw drawn, vec3 weight)
     if (!skyLights())
         return vec3(0.0);
 
-    const vec3 sky = drawn.mSpecular ? reflectedSky(position, drawn.mTowards, 0.5 * drawn.mSpread, false)
-                                     : skyGlow(drawn.mTowards);
+    const vec3 sky = drawn.mKind == LANDING_SPECULAR
+        ? reflectedSky(position, drawn.mTowards, 0.5 * drawn.mSpread, false)
+        : skyGlow(drawn.mTowards);
     const vec3 daylight = daylightReaching(position);
     return weight * sky * daylight;
 }
@@ -133,7 +133,7 @@ BounceDraw bounceDraw(Surface surface, Gloss gloss, float face, uvec2 pixel, Con
     BounceDraw drawn;
     drawn.mTowards = scattered;
     drawn.mWeight = vec3(1.0);
-    drawn.mSpecular = false;
+    drawn.mKind = surface.mTransmission > 0.0 ? LANDING_SHEET : LANDING_DIFFUSE;
     drawn.mSpread = BOUNCE_SPREAD;
 
     if (!gloss.mGlossy || face < 0.0)
@@ -154,7 +154,7 @@ BounceDraw bounceDraw(Surface surface, Gloss gloss, float face, uvec2 pixel, Con
 
     drawn.mTowards = specular ? sampled.mTowards : scattered;
     drawn.mWeight = specular ? sampled.mWeight * occludedLobe(surface, gloss) / chance : diffuseWeight;
-    drawn.mSpecular = specular;
+    drawn.mKind = specular ? LANDING_SPECULAR : LANDING_WEIGHTED_DIFFUSE;
     drawn.mSpread = specular ? lobeSpread : BOUNCE_SPREAD;
 
     return drawn;
@@ -191,13 +191,28 @@ BounceRun bounceRunOf()
     BounceRun run;
     // One where no solid stands, which the landing's stage divides nothing by.
     run.mModulationWord = packRgb9e5(vec3(1.0));
-    run.mDrawn = BounceDraw(vec3(0.0, 0.0, 1.0), vec3(0.0), false, BOUNCE_SPREAD);
+    run.mDrawn = BounceDraw(vec3(0.0, 0.0, 1.0), vec3(0.0), LANDING_DIFFUSE, BOUNCE_SPREAD);
     run.mWeight = vec3(0.0);
     run.mPosition = vec3(0.0);
     run.mBounceTraced = false;
     run.mBounceRay = noRay();
     run.mEscaped = vec3(0.0);
     return run;
+}
+
+/// What light along a bounce is worth to its pixel: the draw's own weight, the faces it answers for
+/// (`faceWeight`), and its ray's share of the frame's.
+vec3 bounceWorth(vec3 drawn, float faces)
+{
+    return drawn * faces * frame.mBounceShare;
+}
+
+/// What a traced bounce of `kind` is worth and divided by, read back past its traversal: stored where the draw
+/// weighed itself (`storeBounce`), and otherwise the kind's own, whose draw is worth one.
+StoredBounce bounceHandedAt(ivec2 stored, uint kind)
+{
+    const float faces = faceWeight(kind == LANDING_SHEET ? SHEET_TRANSMISSION : 0.0);
+    return usesBounceWeight(kind) ? storedBounceAt(stored) : StoredBounce(bounceWorth(vec3(1.0), faces), vec3(1.0));
 }
 
 /// The bounce's draw off `surface`, and its ray where one is traced: the escape where the answer is known
@@ -232,7 +247,7 @@ void startBounce(inout BounceRun run, Surface surface, Cone cone, uvec2 pixel, u
     if (behindTheFace(drawn.mTowards, surface.mGeometric, face) || !(brightest(drawn.mWeight) > 0.0))
         return;
 
-    const vec3 weight = drawn.mWeight * sided * frame.mBounceShare;
+    const vec3 weight = bounceWorth(drawn.mWeight, sided);
 
     // **Far ground out of doors is handed the escape rather than asked whether it escaped**, which
     // is the same answer the miss below arrives at by tracing for it. `BOUNCE_REACH` says what that
@@ -253,7 +268,7 @@ void startBounce(inout BounceRun run, Surface surface, Cone cone, uvec2 pixel, u
     run.mBounceTraced = true;
     run.mBounceRay
         = traceAsk(WorldRay(leaveSurface(surface.mPosition, stepOf(surface), drawn.mTowards), drawn.mTowards), 0.0,
-            Cone(surface.mFootprint, drawn.mSpread), solidMask(frame.mRayMask), drawn.mSpecular);
+            Cone(surface.mFootprint, drawn.mSpread), solidMask(frame.mRayMask), drawn.mKind == LANDING_SPECULAR);
 }
 
 /// What arrived, in the halves the channels keep. **The lobe takes the whole of it**: a reflection
@@ -263,13 +278,8 @@ Bounce bounceOf(Arriving arriving, bool lobe)
     return lobe ? Bounce(vec3(0.0), vec3(0.0), arriving.mWhole) : Bounce(arriving.mWhole, arriving.mFill, vec3(0.0));
 }
 
-/// Writes what arrived along `pixel`'s bounce into the indirect light, the fill and the lobe's share of it.
-///
-/// @param modulation what the lobe's half is divided by (`storedBounceAt`), which only the lobe
-///        brings any back to, and only off a glossy solid, whose modulation it is.
-/// @param onto whether a bounce ray before this one wrote the pixel's bounce, which a later ray's
-///        light adds to; the first writes it whole, in `bounce.comp` or in its landing.
-void storeBounced(uvec2 pixel, StageRecord record, Arriving arriving, vec3 modulation, bool onto)
+/// Only specular draws add to the lobe the direct pass has already written.
+void storeBounced(uvec2 pixel, uint kind, Arriving arriving, vec3 modulation, uint ray)
 {
     const uint width = frame.mEyes.mWorld.mWidth;
     const uint swap = fieldSwapOf(frame.mFrame);
@@ -280,11 +290,12 @@ void storeBounced(uvec2 pixel, StageRecord record, Arriving arriving, vec3 modul
     // well, since the layers' stage lays nothing over the bounce.
     const vec4 through = imageLoad(stageThroughput, storedAt(at, width, swap));
     const vec3 transmittance = through.rgb * through.a;
-    const Bounce bounced = bounceOf(arriving, record.mBounceLobe);
+    const Bounce bounced = bounceOf(arriving, kind == LANDING_SPECULAR);
     const ivec2 indirectAt = channelAt(CHANNEL_INDIRECT, at, width, swap);
     const ivec2 fillAt = channelAt(CHANNEL_FILL, at, width, swap);
     // **Written whole where nothing came before**, and not added to a nought: a negative zero plus
     // nought is a positive one, and the eye's bounce writes the bits it always wrote.
+    const bool onto = ray != 0u;
     const vec3 indirectLight = onto ? imageLoad(indirect, indirectAt).rgb + bounced.mDiffuse * transmittance
                                     : bounced.mDiffuse * transmittance;
     const vec3 filled = onto ? imageLoad(fill, fillAt).rgb + bounced.mFill * transmittance
@@ -292,11 +303,11 @@ void storeBounced(uvec2 pixel, StageRecord record, Arriving arriving, vec3 modul
     RTX_STORE_COUNTED(indirect, indirectAt, vec4(indirectLight, 1.0))
     RTX_STORE_COUNTED(fill, fillAt, vec4(filled, 1.0))
 
-    // **The lobe's half of the bounce added to the lamps' the direct stage wrote**, by what the path
-    // took: the pair one modulation divides.
-    const vec3 lobe = bounced.mSpecular / modulation * transmittance;
-    if (HAS_MAPS && record.mKind != STAGE_NO_SOLID)
+    // Avoid a read and a write for every diffuse sample on mapped tiles
+    // (docs/research/2026-12-29-stage-traffic.md).
+    if (HAS_MAPS && kind == LANDING_SPECULAR)
     {
+        const vec3 lobe = bounced.mSpecular / modulation * transmittance;
         const ivec2 specularAt = channelAt(CHANNEL_SPECULAR, at, width, swap);
         const vec4 lobeSoFar = imageLoad(specular, specularAt);
         RTX_STORE_COUNTED(specular, specularAt, vec4(lobeSoFar.rgb + lobe, lobeSoFar.a))

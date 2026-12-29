@@ -87,8 +87,6 @@ vec2 reliefShiftOf(float height)
 /// (`committedHit`).
 struct Hit
 {
-    bool mHit;
-
     /// Which row of the instance table this came off, which is the custom index the build wrote and
     /// not the structure's own.
     uint mInstance;
@@ -106,7 +104,6 @@ struct Hit
     uvec3 mCorner;
 
     vec2 mBary;
-    float mDistance;
 
     /// Where the ray met the triangle, in the world: the corners' mix by the weights, carried
     /// through the placement. **Off the triangle and not off the ray**, whose rounding grows with
@@ -151,29 +148,6 @@ struct Hit
     /// `RELIEF_UNMARCHED` for `resolve` to march.
     float mRelief;
 };
-
-/// A ray that committed nothing, as far away as anything can be.
-Hit noHit()
-{
-    Hit hit;
-    hit.mHit = false;
-    hit.mInstance = 0u;
-    hit.mMesh = 0u;
-    hit.mCorner = uvec3(0u);
-    hit.mBary = vec2(0.0);
-    hit.mDistance = frame.mReach;
-    hit.mPosition = vec3(0.0);
-    hit.mRounding = 0.0;
-    hit.mFootprint = 0.0;
-    hit.mEdges = TriangleEdges(vec3(0.0), vec3(0.0));
-    hit.mShading = vec3(0.0);
-    hit.mTangent = vec4(0.0);
-    hit.mSecondTurn = vec3(0.0);
-    hit.mThirdTurn = vec3(0.0);
-    hit.mRelief = RELIEF_UNMARCHED;
-
-    return hit;
-}
 
 /// Where a hit stands and how far that can be off its triangle: `Hit::mPosition` and `Hit::mRounding`.
 struct HitPlace
@@ -226,13 +200,11 @@ HitPlace placeOf(vec3 corners[3], vec2 bary, mat4x3 toWorld, mat4x3 toObject)
 /// **Its transforms off the instance's row** (`GpuInstance::mToWorld`, `mToObject`), the top level's own and
 /// its inverse and not the query's: a stage resolves a hit the trace stored with no query at all
 /// (`storedSolidOf`), and the two must read the same numbers.
-Hit committedHit(uint instance, uint primitive, vec2 bary, float distance, float footprint)
+Hit committedHit(uint instance, uint primitive, vec2 bary, float footprint)
 {
     Hit hit;
-    hit.mHit = true;
     hit.mInstance = instance;
     hit.mBary = bary;
-    hit.mDistance = distance;
     hit.mFootprint = footprint;
     hit.mRelief = RELIEF_UNMARCHED;
 
@@ -363,8 +335,6 @@ struct Surface
     /// the original's units.
     vec3 mSheetAdded;
 
-    float mDistance;
-
     /// Which row of the instance table this came off, so the frame can ask where it used to be.
     uint mInstance;
 
@@ -416,8 +386,6 @@ struct Surface
     float mReliefMarched;
 };
 
-/// A ray that met nothing, as far away as anything can be: what `resolveAsked` answers with for a
-/// miss, and what `resolve` fills in from for a hit.
 Surface noSurface(vec3 origin)
 {
     Surface surface;
@@ -437,7 +405,6 @@ Surface noSurface(vec3 origin)
     surface.mEmissiveColour = vec3(0.0);
     surface.mEmitted = vec3(0.0);
     surface.mSheetAdded = vec3(0.0);
-    surface.mDistance = frame.mReach;
     surface.mInstance = 0u;
     surface.mFootprint = 0.0;
     surface.mOpacity = 1.0;
@@ -579,29 +546,12 @@ vec2 shiftToRelief(inout TexturePoint point, Hit hit, GpuMaterial material, vec3
     return vec2(0.0);
 }
 
-/// What a hit is made of.
-///
-/// **Everything a hit leads to and nothing the traversal already answered.** Every table this reads is keyed
-/// on where the ray landed (the instance, its mesh, its material, its textures), and `Hit` is what the
-/// traversal answered.
-///
-/// @param detailed whether the hit is a picture: the eye's own, a reflection's, the bed under a
-///        waterline — `traceAsk`'s `draws`. **A diffuse bounce's far hit is not**, and reads no normal
-///        map and no parallax: what it sends back is averaged over a hemisphere and then filtered,
-///        and relief read there moved nothing a 1024-frame reference could tell from its own noise,
-///        at Balmora or in the census office. The albedo, the reflectance and the roughness are read
-///        either way, because the energy the hit sends back is theirs.
-/// @param normalMap `NORMAL_MAP_MARCHES`, `NORMAL_MAP_STORED` or `NORMAL_MAP_UNREAD`, a constant of the call.
-Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normalMap)
+/// A diffuse landing omits the normal and parallax maps. Its contribution is filtered over the
+/// hemisphere. Both kinds of landing still need albedo, reflectance and roughness.
+Surface resolve(Hit hit, vec3 direction, bool detailed, uint normalMap)
 {
-    Surface surface = noSurface(origin);
-
-    if (!hit.mHit)
-        return surface;
-
+    Surface surface = noSurface(hit.mPosition);
     surface.mHit = true;
-    surface.mDistance = hit.mDistance;
-    surface.mPosition = hit.mPosition;
     surface.mRounding = hit.mRounding;
     surface.mIncident = direction;
 
@@ -1034,12 +984,6 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     surface.mAmbientAlbedo = lit ? min(surface.mAmbientAlbedo + sheet, vec3(1.0)) : surface.mAmbientAlbedo;
 
     return surface;
-}
-
-/// The same numbers off a surface already resolved, where the stage resolves it for its own shading.
-PlacedHit placedHitOf(Surface surface)
-{
-    return PlacedHit(surface.mHit, surface.mPosition, surface.mRounding, surface.mFootprint, surface.mDistance);
 }
 
 #endif

@@ -47,21 +47,13 @@ float randomAt(uvec2 pixel, uint stream)
         return randomNext(state);
     }
 
-    return turnedTile(blueNoiseAt(tileIndex(pixel, stream)), frame.mFrame, stream);
+    return turnedTile(blueNoiseAt(BlueNoiseTable(frame.mTables.mBlueNoise), pixel, stream), frame.mFrame, stream);
 }
 
-/// Two numbers in `[0, 1)` for one pixel, from `stream` and the one after it.
-vec2 unitPair(uvec2 pixel, uint stream)
-{
-    return vec2(randomAt(pixel, stream), randomAt(pixel, stream + 1u));
-}
-
-/// `unitPair` for bounce ray `ray` of the frame's `VisibilityConstants::mBounceRays`, counting the first as
-/// nought.
+/// Two numbers in `[0, 1)` for one pixel, from the even `stream` and the one after it, whose ranks share a word.
 ///
-/// **The tile turned a step a ray**, each frame's rays the next `mBounceRays` steps of the turn: the rays of
-/// one frame sweep the interval as the frames of one ray do, so several a frame are a stratified sample.
-vec2 unitPairOfRay(uvec2 pixel, uint stream, uint ray)
+/// @param ray what sets the hash's draws of one frame apart, and `step` how far the tile's sequence has turned.
+vec2 unitPairAt(uvec2 pixel, uint stream, uint ray, uint step)
 {
     if (frame.mNoise == NOISE_WHITE_HASH)
     {
@@ -70,9 +62,21 @@ vec2 unitPairOfRay(uvec2 pixel, uint stream, uint ray)
         return vec2(randomNext(state), randomNext(next));
     }
 
-    const uint step = frame.mFrame * frame.mBounceRays + ray;
-    return vec2(turnedTile(blueNoiseAt(tileIndex(pixel, stream)), step, stream),
-        turnedTile(blueNoiseAt(tileIndex(pixel, stream + 1u)), step, stream + 1u));
+    const uint pair = blueNoiseWord(BlueNoiseTable(frame.mTables.mBlueNoise), pixel, stream);
+    return vec2(turnedTile(blueNoiseValue(pair, stream), step, stream),
+        turnedTile(blueNoiseValue(pair, stream + 1u), step, stream + 1u));
+}
+
+/// A frame's one draw of the pair at `stream`.
+vec2 unitPair(uvec2 pixel, uint stream)
+{
+    return unitPairAt(pixel, stream, 0u, frame.mFrame);
+}
+
+/// The rays of one frame take successive steps of the same sequence.
+vec2 unitPairOfRay(uvec2 pixel, uint stream, uint ray)
+{
+    return unitPairAt(pixel, stream, ray, frame.mFrame * frame.mBounceRays + ray);
 }
 
 /// A direction inside the cone about `axis` that a source subtends, drawn evenly over its solid angle.
@@ -126,6 +130,11 @@ vec3 cosineDirection(vec3 normal, vec2 u)
         + normal * sqrt(max(1.0 - u.x, 0.0));
 }
 
+float faceWeight(float transmission)
+{
+    return 1.0 + transmission;
+}
+
 /// Which face of a surface a diffuse sample leaves by, and what the sample is then worth.
 ///
 /// **A sheet has two hemispheres and one ray.** Its diffuse response is the near hemisphere whole and the far
@@ -140,7 +149,7 @@ vec3 cosineDirection(vec3 normal, vec2 u)
 /// @param draw one number in `[0, 1)`, read only where there is a far side to choose.
 float sampledFace(float transmission, float draw, out float weight)
 {
-    weight = 1.0 + transmission;
+    weight = faceWeight(transmission);
     return transmission > 0.0 && draw * weight > 1.0 ? -1.0 : 1.0;
 }
 

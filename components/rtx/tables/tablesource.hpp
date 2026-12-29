@@ -20,4 +20,5 @@ namespace Rtx
     /// (`Platform::writeWhole`), so a tool stopped part way leaves no table the build would take as made.
     void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const float> values);
     void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint8_t> values);
+    void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint32_t> values);
 }

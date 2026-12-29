@@ -54,8 +54,7 @@ void main()
     skyPassage.mStep = RUN_IDLE;
     column.mStep = RUN_IDLE;
 
-    const Ray ray = rayAt(eyeOf(record.mArms), vec2(pixel));
-    const WorldRay eye = WorldRay(frame.mOrigin + ray.mOffset, ray.mDirection);
+    const WorldRay eye = eyeRayAt(pixel, record.mArms);
     const Cone cone = coneAt(eyeOf(record.mArms));
 
     // **The eye's ray**: the whole path's medium as the trace measured it, as far as what the ray

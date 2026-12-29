@@ -11,6 +11,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
@@ -191,14 +192,11 @@ namespace Rtx
             { Shaders::STAGE_THROUGHPUT, GBUFFER_STAGE_THROUGHPUT, "stage throughput" },
             { Shaders::STAGE_LIFT, GBUFFER_STAGE_LIFT, "stage lift" },
             { Shaders::STAGE_HIT, GBUFFER_STAGE_HIT, "stage hit" },
-            { Shaders::STAGE_RAY_FROM, GBUFFER_STAGE_RAY, "stage ray from" },
-            { Shaders::STAGE_RAY_ALONG, GBUFFER_STAGE_RAY, "stage ray along" },
+            { Shaders::STAGE_RAY, GBUFFER_STAGE_RAY, "stage ray" },
             { Shaders::STAGE_BOUNCE, GBUFFER_STAGE_BOUNCE, "stage bounce" },
             { Shaders::STAGE_LANDING_HIT, GBUFFER_STAGE_HIT, "stage landing hit", FrameStep::Trace,
                 StageRead::SeveralRays },
-            { Shaders::STAGE_LANDING_RAY_FROM, GBUFFER_STAGE_RAY, "stage landing ray from", FrameStep::Trace,
-                StageRead::SeveralRays },
-            { Shaders::STAGE_LANDING_RAY_ALONG, GBUFFER_STAGE_RAY, "stage landing ray along", FrameStep::Trace,
+            { Shaders::STAGE_LANDING_RAY, GBUFFER_STAGE_RAY, "stage landing ray", FrameStep::Trace,
                 StageRead::SeveralRays },
             { Shaders::STAGE_RELIEF, GBUFFER_STAGE_RELIEF, "stage relief" },
             { Shaders::STAGE_SHAFTS, GBUFFER_STAGE_SHAFTS, "stage shafts" },
@@ -239,6 +237,7 @@ namespace Rtx
         /// each tile list (`stageTileCount`), and a word a pixel for the landings'.
         VkDeviceSize stageTilesBytes(const std::uint32_t width, const std::uint32_t height)
         {
+            static_assert(sLargestFrameSide - 1u <= Shaders::LANDING_ROW_MASK);
             return VkDeviceSize{ Shaders::STAGE_TILES_HEAD_WORDS
                 + Shaders::STAGE_LISTS * Shaders::stageTileCount(width, height) + width * height }
             * sizeof(std::uint32_t);

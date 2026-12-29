@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -8,12 +7,10 @@
 #include <numbers>
 #include <numeric>
 #include <random>
-#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/frame/bluenoise.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/tables/bluenoisemaker.hpp>
@@ -25,15 +22,16 @@ namespace Rtx
         constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
         constexpr std::size_t sCount = sExtent * sExtent;
 
-        /// One channel of the tile, as a plain field.
+        float draw(std::uint32_t pixel, std::uint32_t stream)
+        {
+            return Shaders::blueNoiseValue(sBlueNoise[Shaders::blueNoiseIndex(pixel, stream)], stream);
+        }
+
         std::vector<float> channel(std::uint32_t which)
         {
-            const std::span<const float> values = sBlueNoise;
-
             std::vector<float> field(sCount);
-            for (std::size_t i = 0; i < sCount; ++i)
-                field[i] = values[i * Shaders::RANDOM_STREAMS + which];
-
+            for (std::uint32_t i = 0; i < sCount; ++i)
+                field[i] = draw(i, which);
             return field;
         }
 
@@ -118,25 +116,15 @@ namespace Rtx
         /// it inherits that. A generator that lost or repeated a rank would still look like noise.
         TEST(RtxBlueNoiseTest, everyChannelIsAPermutationOfTheSameStratifiedValues)
         {
-            const std::span<const float> values = sBlueNoise;
-            ASSERT_EQ(values.size(), sCount * Shaders::RANDOM_STREAMS);
-
+            ASSERT_EQ(sBlueNoise.size(), sCount * Shaders::RANDOM_STREAMS / 2);
             for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which)
             {
-                std::vector<std::uint32_t> ranks;
-                ranks.reserve(sCount);
-                for (const float value : channel(which))
-                {
-                    EXPECT_GT(value, 0.0f) << "channel " << which;
-                    EXPECT_LT(value, 1.0f) << "channel " << which;
-                    ranks.push_back(static_cast<std::uint32_t>(std::lround(value * sCount - 0.5f)));
-                }
-
-                std::sort(ranks.begin(), ranks.end());
-
-                std::vector<std::uint32_t> expected(sCount);
-                std::iota(expected.begin(), expected.end(), std::uint32_t{ 0 });
-                EXPECT_EQ(ranks, expected) << "channel " << which << " is a permutation of its ranks";
+                std::vector<float> field = channel(which);
+                std::sort(field.begin(), field.end());
+                // The uncompressed tile used the midpoint of each stratum.
+                for (std::size_t rank = 0; rank < sCount; ++rank)
+                    ASSERT_EQ(field[rank], (static_cast<float>(rank) + 0.5f) / static_cast<float>(sCount))
+                        << "channel " << which << " rank " << rank;
             }
         }
 
@@ -144,12 +132,9 @@ namespace Rtx
         /// build kept from an older maker would trace other noise than the tests here hold to.
         TEST(RtxBlueNoiseTest, theCompiledTileIsTheOneTheMakerMakes)
         {
-            const std::vector<float> made = makeBlueNoise();
-            ASSERT_EQ(made.size(), sBlueNoiseValues);
-
-            const auto differs = std::ranges::mismatch(sBlueNoise, made, [](float compiled, float maker) {
-                return std::bit_cast<std::uint32_t>(compiled) == std::bit_cast<std::uint32_t>(maker);
-            }).in1;
+            const auto made = makeBlueNoise();
+            ASSERT_EQ(made.size(), sBlueNoise.size());
+            const auto differs = std::ranges::mismatch(sBlueNoise, made).in1;
             EXPECT_EQ(differs, sBlueNoise.end()) << "the first value apart is " << (differs - sBlueNoise.begin());
         }
 
@@ -162,21 +147,16 @@ namespace Rtx
         {
             ASSERT_EQ(Shaders::RANDOM_STREAMS, 14u) << "the pinned ranks are fourteen channels a pixel";
 
-            const std::span<const float> values = sBlueNoise;
-            const auto rankAt = [&](std::size_t pixel, std::uint32_t which) {
-                return static_cast<std::uint32_t>(
-                    std::lround(values[pixel * Shaders::RANDOM_STREAMS + which] * static_cast<float>(sCount) - 0.5f));
-            };
-
             constexpr std::array<std::array<std::uint32_t, 14>, 3> pinned{ {
                 { 2482, 1759, 429, 2938, 2345, 2700, 2500, 2014, 262, 2884, 2238, 1636, 3908, 2579 },
                 { 3266, 3057, 3117, 697, 2832, 2169, 187, 920, 3918, 2065, 1313, 2816, 2614, 2084 },
                 { 2081, 2646, 2559, 3383, 2957, 4082, 3350, 547, 2428, 928, 984, 692, 1772, 492 },
             } };
-            const std::array<std::size_t, 3> pixels{ 0, 1, sCount - 1 };
+            constexpr std::array<std::uint32_t, 3> pixels{ 0, 1, sCount - 1 };
             for (std::size_t at = 0; at < pixels.size(); ++at)
                 for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which)
-                    EXPECT_EQ(rankAt(pixels[at], which), pinned[at][which])
+                    EXPECT_EQ(draw(pixels[at], which),
+                        (static_cast<float>(pinned[at][which]) + 0.5f) / static_cast<float>(sCount))
                         << "pixel " << pixels[at] << " channel " << which;
         }
 

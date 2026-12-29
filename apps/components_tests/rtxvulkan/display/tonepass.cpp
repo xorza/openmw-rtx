@@ -71,8 +71,8 @@ namespace Rtx
                 const float one = 1.0f;
                 const Buffer exposure = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
                 const Buffer sun = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
-                const Buffer noise = Testing::hostWritten(
-                    getPool(), std::span<const float>(sBlueNoise), storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
+                const Buffer noise = Testing::hostWritten(getPool(), std::span<const std::uint32_t>(sBlueNoise),
+                    storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
 
                 const TexturePasses passes(device);
                 TextureArrival arrival(device);

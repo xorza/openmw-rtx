@@ -1,11 +1,10 @@
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 namespace Rtx
 {
-    /// The tile `sBlueNoise` holds, by void-and-cluster rather than shipped as a mask, so a test can
-    /// check that the ranks are a permutation and the spectrum has no low frequencies. Run by the
-    /// build (`openmw-rtx-build blue-noise`) and by the test that holds the compiled tile to it.
-    std::vector<float> makeBlueNoise();
+    /// Independent void-and-cluster masks in the order read by the trace and display.
+    std::vector<std::uint32_t> makeBlueNoise();
 }

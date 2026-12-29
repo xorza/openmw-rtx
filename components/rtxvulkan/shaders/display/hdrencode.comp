@@ -36,7 +36,7 @@ void main()
     const ivec2 at = ivec2(pixel);
     const vec3 linear = decodeSrgb(max(imageLoad(shown, at).rgb, vec3(0.0)));
     const vec3 wide = rec2020Of(min(linear, vec3(frame.mHeadroom))) * frame.mWhite;
-    const float dither = triangularAt(DitherTile(frame.mBlueNoise), pixel, frame.mFrame) * HDR_DITHER_STEP;
+    const float dither = triangularAt(BlueNoiseTable(frame.mBlueNoise), pixel, frame.mFrame) * HDR_DITHER_STEP;
 
     // To the nearest by the shader, since a device may truncate the store, which takes up to a quarter of the
     // display's step off every pixel alike.

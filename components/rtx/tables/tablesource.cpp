@@ -4,7 +4,9 @@
 #include <cassert>
 #include <charconv>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <system_error>
 
@@ -32,9 +34,10 @@ namespace Rtx
             out += 'f';
         }
 
-        void spell(std::string& out, std::uint8_t value)
+        template <std::unsigned_integral T>
+        void spell(std::string& out, T value)
         {
-            std::array<char, 4> digits{};
+            std::array<char, std::numeric_limits<T>::digits10 + 1> digits{};
             const auto [end, error] = std::to_chars(digits.data(), digits.data() + digits.size(), value);
             assert(error == std::errc());
             out.append(digits.data(), end);
@@ -81,5 +84,10 @@ namespace Rtx
     void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint8_t> values)
     {
         write(to, name, values, "std::uint8_t");
+    }
+
+    void writeTable(const std::filesystem::path& to, const TableName& name, std::span<const std::uint32_t> values)
+    {
+        write(to, name, values, "std::uint32_t");
     }
 }
