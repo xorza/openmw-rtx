@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <optional>
 
 #include <QDebug>
 #include <QDir>
@@ -12,6 +13,8 @@
 #include <QStringList>
 
 #include <components/files/qtconversion.hpp>
+
+#include "cabinetpath.hpp"
 
 Wizard::UnshieldWorker::UnshieldWorker(qint64 expectedMorrowindBsaSize, QObject* parent)
     : QObject(parent)
@@ -790,27 +793,18 @@ bool Wizard::UnshieldWorker::extractFile(
     Unshield* unshield, const QString& destination, const QString& prefix, std::int32_t index, std::int32_t counter)
 {
     bool success = false;
-    QString path(destination);
-    path.append(QDir::separator());
-
     std::int32_t directory = unshield_file_directory(unshield, index);
 
-    if (!prefix.isEmpty())
-        path.append(prefix + QDir::separator());
-
-    if (directory >= 0)
-        path.append(QString::fromUtf8(unshield_directory_name(unshield, directory)) + QDir::separator());
-
-    // Ensure the path has the right separators
-    path.replace(QLatin1Char('\\'), QDir::separator());
-    path = QDir::toNativeSeparators(path);
+    const std::optional<QString> path = cabinetPath(destination, prefix,
+        directory >= 0 ? QString::fromUtf8(unshield_directory_name(unshield, directory)) : QString(),
+        QString::fromUtf8(unshield_file_name(unshield, index)));
+    if (!path.has_value())
+        return false;
 
     // Ensure the target path exists
     QDir dir;
-    if (!dir.mkpath(path))
+    if (!dir.mkpath(QFileInfo(*path).path()))
         return false;
-
-    path.append(QString::fromUtf8(unshield_file_name(unshield, index)));
 
     // Calculate the percentage done
     auto progress = static_cast<std::int32_t>(
@@ -825,13 +819,13 @@ bool Wizard::UnshieldWorker::extractFile(
     emit textChanged(tr("Extracting: %1").arg(QString::fromUtf8(unshield_file_name(unshield, index))));
     emit progressChanged(progress);
 
-    QByteArray array(path.toUtf8());
+    QByteArray array(path->toUtf8());
     success = unshield_file_save(unshield, index, array.constData());
 
     if (!success)
     {
         qDebug() << "error";
-        dir.remove(path);
+        dir.remove(*path);
     }
 
     return success;

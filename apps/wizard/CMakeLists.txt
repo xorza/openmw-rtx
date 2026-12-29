@@ -41,12 +41,14 @@ if(NOT WIN32)
         openmw-wizard
         PRIVATE
             installationpage.cpp
+            unshield/cabinetpath.cpp
             unshield/inisettings.cpp
             unshield/unshieldworker.cpp
         PRIVATE
             FILE_SET HEADERS
                 FILES
                     installationpage.hpp
+                    unshield/cabinetpath.hpp
                     unshield/inisettings.hpp
                     unshield/unshieldworker.hpp
     )

@@ -22,8 +22,8 @@ namespace Rtx
         std::array<Misc::DigestWords, Shaders::DIGEST_IMAGES> mImages{};
 
         /// What the denoiser left at each of its images (`DenoiserImage`), where the frame was
-        /// denoised and the image's filter ran — a bit at the image's index in `mDenoiserTaken` —
-        /// and nought where it was not: an image nothing wrote this frame holds a frame before's,
+        /// denoised and the image's filter, and its level of the cascade, ran — a bit at the image's index in
+        /// `mDenoiserTaken` — and nought where it was not: an image nothing wrote this frame holds a frame before's,
         /// which is no answer of this one's.
         std::array<Misc::DigestWords, sDenoiserImageCount> mDenoiser{};
         std::uint32_t mDenoiserTaken = 0;

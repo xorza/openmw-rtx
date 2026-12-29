@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -25,6 +26,7 @@
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
+#include <components/rtxvulkan/shaders/shared/shadow.h>
 #include <components/rtxvulkan/shaders/shared/temporallayer.h>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
@@ -125,55 +127,262 @@ namespace Rtx
                 ADD_FAILURE() << module << " places that start a ray query";
         }
 
+        /// The words of one instruction, `op` over `operands`, for a module written by hand.
+        std::vector<std::uint32_t> instruction(const spv::Op op, std::vector<std::uint32_t> operands)
+        {
+            operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
+            return operands;
+        }
+
+        /// A module's specialization constants set, a word by each one's `SpecId`.
+        using Specialization = std::map<std::uint32_t, std::uint32_t>;
+
+        /// What the `OpSpecConstantOp` `read` comes to over `values`, a module's constants by id, or nothing where it
+        /// takes a constant of no known value or an operation no shared array's length is worked out by.
+        std::optional<std::uint32_t> workedOut(
+            const Instruction& read, const std::span<const std::optional<std::uint32_t>> values)
+        {
+            const auto op = static_cast<spv::Op>(read.operand(2));
+            const std::optional<std::uint32_t> first = values[read.operand(3)];
+            if (!first.has_value() || read.getOperandCount() < 5)
+                return std::nullopt;
+            if (op == spv::OpSelect)
+                return values[read.operand(*first != 0 ? 4 : 5)];
+
+            const std::optional<std::uint32_t> second = values[read.operand(4)];
+            if (!second.has_value())
+                return std::nullopt;
+            switch (op)
+            {
+                case spv::OpIAdd:
+                    return *first + *second;
+                case spv::OpIMul:
+                    return *first * *second;
+                case spv::OpShiftLeftLogical:
+                    return *first << *second;
+                case spv::OpIEqual:
+                    return *first == *second ? 1u : 0u;
+                default:
+                    return std::nullopt;
+            }
+        }
+
+        /// The bytes of `words`' variables in workgroup storage as `set` specializes them: a scalar four bytes, a
+        /// vector its components and an array its length of them, the length worked out where a specialization
+        /// constant decides it. **Nothing where one's size is not known**, by its type or by `workedOut`, so none is
+        /// counted as no bytes.
+        std::optional<std::uint64_t> sharedBytesOf(
+            const std::span<const std::uint32_t> words, const Specialization& set)
+        {
+            std::vector<std::optional<std::uint64_t>> bytes(words[3]);
+            std::vector<std::optional<std::uint32_t>> values(words[3]);
+            std::vector<std::uint32_t> pointees(words[3], 0);
+            std::map<std::uint32_t, std::uint32_t> specIds;
+            std::optional<std::uint64_t> shared = 0;
+
+            const auto specialized = [&](const std::uint32_t id, const std::uint32_t otherwise) {
+                const auto specId = specIds.find(id);
+                const auto given = specId == specIds.end() ? set.end() : set.find(specId->second);
+                return given == set.end() ? otherwise : given->second;
+            };
+            const auto times = [](const std::optional<std::uint64_t> each, const std::optional<std::uint32_t> count) {
+                return each.has_value() && count.has_value() ? std::optional(*each * *count) : std::nullopt;
+            };
+
+            forEachDeclaration(words, [&](const Instruction& read) {
+                const auto operand = [&](const std::size_t index) { return read.operand(index); };
+                switch (read.getOp())
+                {
+                    case spv::OpDecorate:
+                        if (operand(1) == spv::DecorationSpecId)
+                            specIds[operand(0)] = operand(2);
+                        break;
+                    case spv::OpTypeBool:
+                        bytes[operand(0)] = 4;
+                        break;
+                    case spv::OpTypeInt:
+                    case spv::OpTypeFloat:
+                        if (operand(1) == 32)
+                            bytes[operand(0)] = 4;
+                        break;
+                    case spv::OpTypeVector:
+                    case spv::OpTypeMatrix:
+                        bytes[operand(0)] = times(bytes[operand(1)], operand(2));
+                        break;
+                    case spv::OpConstant:
+                        values[operand(1)] = operand(2);
+                        break;
+                    case spv::OpConstantTrue:
+                        values[operand(1)] = 1;
+                        break;
+                    case spv::OpConstantFalse:
+                        values[operand(1)] = 0;
+                        break;
+                    case spv::OpSpecConstant:
+                        values[operand(1)] = specialized(operand(1), operand(2));
+                        break;
+                    case spv::OpSpecConstantTrue:
+                        values[operand(1)] = specialized(operand(1), 1);
+                        break;
+                    case spv::OpSpecConstantFalse:
+                        values[operand(1)] = specialized(operand(1), 0);
+                        break;
+                    case spv::OpSpecConstantOp:
+                        values[operand(1)] = workedOut(read, values);
+                        break;
+                    case spv::OpTypeArray:
+                        bytes[operand(0)] = times(bytes[operand(1)], values[operand(2)]);
+                        break;
+                    case spv::OpTypePointer:
+                        pointees[operand(0)] = operand(2);
+                        break;
+                    case spv::OpVariable:
+                        if (operand(2) == spv::StorageClassWorkgroup)
+                        {
+                            const std::optional<std::uint64_t> held = bytes[pointees[operand(0)]];
+                            shared = shared.has_value() && held.has_value() ? std::optional(*shared + *held)
+                                                                            : std::nullopt;
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            });
+            return shared;
+        }
+
+        /// The most `sharedBytesOf` any specialization of the shipped module `name` takes: a boolean constant takes
+        /// both its values, and a number those its pass gives it, which are the shadow filter's levels and sets of
+        /// fields. A number of another module has no values here, and is a failure, as shared memory of no known size
+        /// is.
+        std::uint64_t sharedBytesMost(const std::string& name, const std::vector<std::uint32_t>& words)
+        {
+            std::vector<Specialization> every{ {} };
+            for (const ModuleSpecConstant& constant : readInterface(words).mSpecConstants)
+            {
+                std::vector<std::uint32_t> taken;
+                if (constant.mKind == SpecKind::Bool)
+                    taken = { 0, 1 };
+                else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_LEVEL)
+                    for (std::uint32_t level = 0; level < Shaders::SHADOW_FILTER_LEVELS; ++level)
+                        taken.push_back(level);
+                else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_FIELDS)
+                    for (std::uint32_t fields = 1; fields < 1u << Shaders::SHADOW_FIELD_COUNT; ++fields)
+                        taken.push_back(fields);
+                else
+                    ADD_FAILURE() << name << ": no values for its specialization constant " << constant.mId;
+
+                std::vector<Specialization> wider;
+                for (const Specialization& set : every)
+                    for (const std::uint32_t value : taken)
+                    {
+                        wider.push_back(set);
+                        wider.back()[constant.mId] = value;
+                    }
+                every = std::move(wider);
+            }
+
+            std::uint64_t most = 0;
+            for (const Specialization& set : every)
+            {
+                const std::optional<std::uint64_t> bytes = sharedBytesOf(words, set);
+                EXPECT_TRUE(bytes.has_value()) << name << " holds shared memory of no known size";
+                most = std::max(most, bytes.value_or(0));
+            }
+            return most;
+        }
+
+        /// **An array a specialization constant sizes is counted at each of its sizes**, by hand off each module's
+        /// GLSL: a square's side is the workgroup's eight pixels and its reach on both sides.
+        TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization)
+        {
+            const auto readShipped = [](const std::string& name) {
+                return readSpirv(std::filesystem::path(OPENMW_RTX_SHADER_DIR) / name);
+            };
+
+            // The classification's square is 8 + 2·8 = 24: three rows of words, 3·24·4 = 288, the widest penumbra's
+            // word, 4, and the columns' pairs, 8·24·8 = 1536. The shares and their squares beside them are one row
+            // each where the field is bits, 2·24·4 = 192, and 24·24·4 + 8·24·4 = 3072 where it is a fraction.
+            const std::vector<std::uint32_t> tiles = readShipped("shadowtiles.comp.spv");
+            EXPECT_EQ(sharedBytesOf(tiles, { { Shaders::SHADOW_TILES_SPEC_FRACTION, 0 } }), 2020u);
+            EXPECT_EQ(sharedBytesOf(tiles, { { Shaders::SHADOW_TILES_SPEC_FRACTION, 1 } }), 4900u);
+
+            // Each field's pair, the normal's word and the position: 8·fields + 4 + 12 bytes a pixel of a square
+            // that reaches one level's step, 8 + 2·1 = 10 at the first and 8 + 2·4 = 16 at the last.
+            const std::vector<std::uint32_t> filter = readShipped("shadowfilter.comp.spv");
+            const auto filterAt = [&](const std::uint32_t level, const std::uint32_t fields) {
+                return sharedBytesOf(
+                    filter, { { Shaders::SHADOW_SPEC_LEVEL, level }, { Shaders::SHADOW_SPEC_FIELDS, fields } });
+            };
+            EXPECT_EQ(filterAt(0, 1), 2400u) << "10·10·24";
+            EXPECT_EQ(filterAt(0, 3), 3200u) << "10·10·32";
+            EXPECT_EQ(filterAt(2, 2), 6144u) << "16·16·24";
+            EXPECT_EQ(filterAt(2, 3), 8192u) << "16·16·32";
+
+            struct Most
+            {
+                const char* mModule;
+                std::uint64_t mBytes;
+            };
+            for (const Most& held : {
+                     Most{ "shadowtiles.comp.spv", 4900 },
+                     Most{ "shadowfilter.comp.spv", 8192 },
+                     // The clamp's square is 8 + 2·2 = 12, of five colours or points and a pair, 68 bytes a pixel:
+                     // 9792. The ring's is 8 + 2·4 = 16, a float each: 1024.
+                     Most{ "accumulateclamp.comp.spv", 10816 },
+                     // The wide level's tile is 8 + 2·2 = 12, of 16 + 3·12 = 52 bytes a pixel.
+                     Most{ "atrous.comp.spv", 7488 },
+                     Most{ "atrouscompose.comp.spv", 7488 },
+                 })
+                EXPECT_EQ(sharedBytesMost(held.mModule, readShipped(held.mModule)), held.mBytes) << held.mModule;
+        }
+
+        /// **A length nothing here can work out leaves no count, and never one short of it**: an array of words as
+        /// long as a constant of three and itself come to by `op`, six by a sum and nine by a product, four bytes
+        /// each; and by a division, which `workedOut` does not know, no answer.
+        TEST(RtxSpirvInterfaceTest, sharedMemoryOfALengthNotKnownHasNoCount)
+        {
+            enum : std::uint32_t
+            {
+                Uint = 1,
+                Three,
+                Length,
+                Array,
+                Pointer,
+                Variable,
+            };
+            const auto bytesBy = [](const spv::Op op) {
+                std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
+                for (const std::vector<std::uint32_t>& each : { instruction(spv::OpTypeInt, { Uint, 32, 0 }),
+                         instruction(spv::OpSpecConstant, { Uint, Three, 3 }),
+                         instruction(
+                             spv::OpSpecConstantOp, { Uint, Length, static_cast<std::uint32_t>(op), Three, Three }),
+                         instruction(spv::OpTypeArray, { Array, Uint, Length }),
+                         instruction(spv::OpTypePointer, { Pointer, spv::StorageClassWorkgroup, Array }),
+                         instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassWorkgroup }) })
+                    words.insert(words.end(), each.begin(), each.end());
+                return sharedBytesOf(words, {});
+            };
+            EXPECT_EQ(bytesBy(spv::OpIAdd), std::optional<std::uint64_t>(24));
+            EXPECT_EQ(bytesBy(spv::OpIMul), std::optional<std::uint64_t>(36));
+            EXPECT_EQ(bytesBy(spv::OpUDiv), std::nullopt);
+        }
+
         /// **The widest workgroup and the most shared memory any module declares are the floors a device is held to**
         /// (`sWorkgroupLanesFloor`, `sSharedMemoryFloor`): each module's `LocalSize` multiplied out, and the bytes of
-        /// its variables in workgroup storage, a scalar four bytes, a vector its components and an array its
-        /// length of them. Read in every module the build ships, so a kernel declared wider than a device was
-        /// asked for fails here, and the floors are no higher than the widest of them.
+        /// its variables in workgroup storage at the specialization that takes the most (`sharedBytesMost`). Read in
+        /// every module the build ships, so a kernel declared wider than a device was asked for fails here, and the
+        /// floors are no higher than the widest of them.
         TEST(RtxSpirvInterfaceTest, theWidestWorkgroupAndTheMostSharedMemoryAreTheDevicesFloors)
         {
             std::uint32_t lanesMost = 0;
             std::uint64_t sharedMost = 0;
             forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
-                std::vector<std::uint64_t> bytes(words[3], 0);
-                std::vector<std::uint64_t> values(words[3], 0);
-                std::vector<std::uint32_t> pointees(words[3], 0);
-                std::uint64_t shared = 0;
                 forEachDeclaration(words, [&](const Instruction& read) {
-                    const auto operand = [&](const std::size_t index) { return read.operand(index); };
-                    switch (read.getOp())
-                    {
-                        case spv::OpExecutionMode:
-                            if (operand(1) == spv::ExecutionModeLocalSize)
-                                lanesMost = std::max(lanesMost, operand(2) * operand(3) * operand(4));
-                            break;
-                        case spv::OpTypeBool:
-                        case spv::OpTypeInt:
-                        case spv::OpTypeFloat:
-                            bytes[operand(0)] = 4;
-                            break;
-                        case spv::OpTypeVector:
-                        case spv::OpTypeMatrix:
-                            bytes[operand(0)] = bytes[operand(1)] * operand(2);
-                            break;
-                        case spv::OpConstant:
-                            values[operand(1)] = operand(2);
-                            break;
-                        case spv::OpTypeArray:
-                            bytes[operand(0)] = bytes[operand(1)] * values[operand(2)];
-                            break;
-                        case spv::OpTypePointer:
-                            pointees[operand(0)] = operand(2);
-                            break;
-                        case spv::OpVariable:
-                            if (operand(2) == spv::StorageClassWorkgroup)
-                                shared += bytes[pointees[operand(0)]];
-                            break;
-                        default:
-                            break;
-                    }
+                    if (read.getOp() == spv::OpExecutionMode && read.operand(1) == spv::ExecutionModeLocalSize)
+                        lanesMost = std::max(lanesMost, read.operand(2) * read.operand(3) * read.operand(4));
                 });
-                sharedMost = std::max(sharedMost, shared);
+                sharedMost = std::max(sharedMost, sharedBytesMost(name, words));
             });
 
             EXPECT_EQ(lanesMost, sWorkgroupLanesFloor);
@@ -402,10 +611,6 @@ namespace Rtx
         /// two the other way round.
         TEST(RtxSpirvInterfaceTest, aPushBlocksEndIsItsLastByteThroughStructuresArraysAndMatrices)
         {
-            const auto instruction = [](spv::Op op, std::vector<std::uint32_t> operands) {
-                operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
-                return operands;
-            };
             enum : std::uint32_t
             {
                 Float = 1,
@@ -458,10 +663,6 @@ namespace Rtx
         /// rather than walked until the stack ends.
         TEST(RtxSpirvInterfaceTest, aBlockNestedPastItsDeepestOrRoundACycleIsRefused)
         {
-            const auto instruction = [](spv::Op op, std::vector<std::uint32_t> operands) {
-                operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
-                return operands;
-            };
             // Ids: the float, then a structure a level, the outermost the block, then its pointer and variable. The
             // innermost holds the float, and where `cycle` says, the block's own first member is the block.
             const auto module = [&](const std::uint32_t depth, const bool cycle) {
@@ -495,10 +696,6 @@ namespace Rtx
         /// is short of C++'s stride, and one strided by sixteen is C++'s.
         TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused)
         {
-            const auto instruction = [](spv::Op op, std::vector<std::uint32_t> operands) {
-                operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
-                return operands;
-            };
             enum : std::uint32_t
             {
                 Float = 1,
@@ -544,10 +741,6 @@ namespace Rtx
         /// member of an id that is no structure.
         TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreRefused)
         {
-            const auto instruction = [](spv::Op op, std::vector<std::uint32_t> operands) {
-                operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
-                return operands;
-            };
             enum : std::uint32_t
             {
                 Float = 1,

@@ -384,6 +384,7 @@ target_sources(
     PRIVATE
         main.cpp
         rtxtool/instruments/cardwatchdevice.cpp
+        rtxvulkan/denoise/denoisehistory.cpp
         rtxvulkan/device/bringup/logicaldevice.cpp
         rtxvulkan/device/lifetime/readstamp.cpp
         rtxvulkan/device/device.cpp

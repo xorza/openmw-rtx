@@ -166,6 +166,8 @@ target_sources(
     PRIVATE
         config/testlaunchersettings.cpp
         contentselector/contentmodel.cpp
+        wizard/cabinetpath.cpp
+        "${PROJECT_SOURCE_DIR}/apps/wizard/unshield/cabinetpath.cpp"
 )
 target_link_libraries(components-tests PRIVATE openmw-components-qt)
 target_sources(

@@ -196,9 +196,11 @@ def mypy() -> list[str]:
 
 # What vcpkg keeps between runs (`omw deps-set`): built packages, keyed by everything that built each, so a set
 # rebuilds only the ports whose inputs moved; the sources it fetched; its scratch; and the packed sets.
+# **The scratch's name is short for Windows' paths**, which end at 259 characters for the resource compiler (RC1109):
+# clang-tidy's longest stands 225 past the checkout with this one.
 VCPKG_BINARY_CACHE = DEPS / "vcpkg-binary-cache"
 VCPKG_DOWNLOADS = DEPS / "vcpkg-downloads"
-VCPKG_WORK = DEPS / "vcpkg-work"
+VCPKG_WORK = DEPS / "vw"
 VCPKG_SETS = DEPS / "sets"
 
 # Each system's triplet, `vcpkg/triplets/<triplet>.cmake`.

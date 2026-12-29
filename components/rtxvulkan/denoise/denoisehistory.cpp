@@ -96,6 +96,10 @@ namespace Rtx
             /// The image of the frame's digest it is hashed as (`DenoiserImage`), where the digest takes it: this
             /// frame's half of a pair, or the one image.
             std::optional<DenoiserImage> mDigested = std::nullopt;
+
+            /// What runs beside `mFilter` on a frame that writes the image: for the narrow pair the cascade's levels
+            /// after the first, which run with a bounce alone (`AtrousPass::recordLevels`).
+            Temporal mWrittenWith = mFilter;
         };
 
         constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
@@ -108,13 +112,14 @@ namespace Rtx
             { DenoiseImage::Blended, "accumulate-blended", ATROUS_CHANNEL, Role::InLoop, false, Grid::Pixels,
                 sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletBlend },
             { DenoiseImage::Narrow, "atrous-narrow", ATROUS_CHANNEL, Role::Scratch, false, Grid::Pixels, sReadAndWrite,
-                Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletNarrow },
+                Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletNarrow, Temporal::Fill },
             { DenoiseImage::Fill, "accumulate-fill", ACCUMULATE_COLOUR, Role::FedBack, false, Grid::Pixels,
                 sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletFillHistory },
             { DenoiseImage::FillBlended, "accumulate-fill-blended", ATROUS_CHANNEL, Role::InLoop, false, Grid::Pixels,
                 sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom, DenoiserImage::WaveletFillBlend },
             { DenoiseImage::FillNarrow, "atrous-fill-narrow", ATROUS_CHANNEL, Role::Scratch, false, Grid::Pixels,
-                sReadAndWrite, Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletFillNarrow },
+                sReadAndWrite, Temporal::Accumulate, Store::RoundedToNearest, DenoiserImage::WaveletFillNarrow,
+                Temporal::Fill },
             { DenoiseImage::Fast, "accumulate-fast", ACCUMULATE_FAST, Role::FedBack, false, Grid::Pixels, sStorage,
                 Temporal::Accumulate, Store::AsComputed, DenoiserImage::AccumulateFast },
             { DenoiseImage::FastBlended, "accumulate-fast-blended", ACCUMULATE_FAST, Role::InLoop, false, Grid::Pixels,
@@ -383,13 +388,14 @@ namespace Rtx
     void DenoiseHistory::written(std::array<const Image*, sDenoiserImageCount>& into) const
     {
         // Each row says which of the digest's images it is, and the table holds every one named once
-        // (`everyDigestedIsNamedOnce`): nothing where the row's filter did not run.
+        // (`everyDigestedIsNamedOnce`): nothing where what writes the row's did not run.
         for (const Declared& row : sDeclared)
         {
             if (!row.mDigested.has_value())
                 continue;
             const Image& written = row.mPair ? now(row.mImage, mLast) : only(row.mImage);
-            into[static_cast<std::size_t>(*row.mDigested)] = mLast.mRuns[row.mFilter] ? &written : nullptr;
+            const bool wrote = mLast.mRuns[row.mFilter] && mLast.mRuns[row.mWrittenWith];
+            into[static_cast<std::size_t>(*row.mDigested)] = wrote ? &written : nullptr;
         }
     }
 

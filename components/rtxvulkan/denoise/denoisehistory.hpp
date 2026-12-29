@@ -218,7 +218,9 @@ namespace Rtx
         };
 
         /// What the filters of the frame `turn` last turned to wrote, at each `DenoiserImage`, and null
-        /// where its filter did not run: the image then holds an older frame's, or nothing.
+        /// where its filter did not run, or its level of the cascade did not: the image then holds no filter's
+        /// answer, but an older frame's, what another image left in its memory, or the light a sea's split pixels
+        /// are blended from (`AtrousPass::Composing::mSplits`), which the composed frame shows.
         void written(std::array<const Image*, sDenoiserImageCount>& into) const;
 
         AccumulateImages accumulate(const TemporalTurns::Step& step) const;

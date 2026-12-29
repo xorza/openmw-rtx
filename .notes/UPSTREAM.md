@@ -358,6 +358,10 @@ two Lua storage tests writing there.
   range.
 - **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
   camera-relative transform by a plain pointer, as it hangs on that transform's children and held it in a cycle.
+- **The wizard wrote wherever an installer's cabinet named**: `UnshieldWorker::extractFile` joined the cabinet's names
+  to the folder it unpacks to, a `..` among them. `Wizard::cabinetPath` places each file and refuses one that leads out,
+  which ends the extraction, as unshield's own program does. Cost: a conflict where upstream changes how that function
+  builds its path.
 - `components/stereo/multiview.cpp`'s `sMultiview`, written and never read, goes, as Clang's warning stopped the build.
 
 **One standard for the tree**, upstream's code held as the fork's. `omw merge-file`, the merge driver, lays out and
