@@ -32,12 +32,10 @@ namespace Rtx::Shaders
     const uint WAVE_ROWS_BINDINGS = WAVE_BIND_TWIDDLES + 1;
     const uint WAVE_COLUMNS_BINDINGS = WAVE_BIND_TWIDDLES + 1;
 
-    /// Threads in a transform workgroup, one per butterfly.
-    ///
-    /// A radix-2 pass over `n` points is `n / 2` butterflies, so the largest grid wants half its own
-    /// width: 256 threads, which Vulkan 1.4 promises a workgroup, and twelve kibibytes of shared memory for
-    /// its three lines, under the sixteen it promises.
-    const uint WAVE_WORKGROUP = WAVE_GRID / 2u;
+    /// Threads in a transform workgroup, one per four points of the largest grid, which its passes take
+    /// together (`transformLines`): 128 threads, and twelve kibibytes of shared memory for its three lines, under the
+    /// sixteen Vulkan 1.4 promises.
+    const uint WAVE_WORKGROUP = WAVE_GRID / 4u;
 
     /// What the row pass, which forms the spectra and transforms them along the rows, is told.
     ///
@@ -48,6 +46,10 @@ namespace Rtx::Shaders
     {
         /// Points along each axis of this tile's grid.
         uint mCount;
+
+        /// How many rows and columns either side of the grid's middle hold a wave, `Rtx::WaveTile::reach`: the
+        /// dispatch runs over those rows alone, and the field holds no other.
+        uint mReach;
 
         /// How wide the tile is in world units, which turns a grid index into a wavevector.
         float mExtent;
@@ -62,13 +64,16 @@ namespace Rtx::Shaders
     {
         /// Points along each axis of this tile's grid.
         uint mCount;
+
+        /// The rows the field holds, `WaveRowsConstants::mReach` either side of the middle.
+        uint mReach;
     };
 
 #ifdef RTX_HOST
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
-    static_assert(sizeof(WaveRowsConstants) == 16, "WaveRowsConstants must be scalar-packed on every side");
-    static_assert(sizeof(WaveColumnsConstants) == 4, "WaveColumnsConstants must be scalar-packed on every side");
+    static_assert(sizeof(WaveRowsConstants) == 20, "WaveRowsConstants must be scalar-packed on every side");
+    static_assert(sizeof(WaveColumnsConstants) == 8, "WaveColumnsConstants must be scalar-packed on every side");
 }
 #endif
 

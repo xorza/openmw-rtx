@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -36,9 +37,15 @@ namespace Rtx
     namespace
     {
         /// Small enough to compare every texel against a hand-written wave, and large enough that
-        /// the transform runs four of its stages.
-        constexpr std::uint32_t sCount = 16;
+        /// the transform runs its five stages in each of its three ways: one on the way in, two in a pass, two on
+        /// the way out.
+        constexpr std::uint32_t sCount = 32;
         constexpr std::size_t sCells = std::size_t{ sCount } * sCount;
+
+        /// How far from the middle a wave stands: the outermost of the ones below, so the first and the last row the
+        /// passes run hold one.
+        constexpr std::uint32_t sReach = 5;
+        constexpr std::uint32_t sRows = 2 * sReach + 1;
 
         /// How wide the tile is. Round, so a texel is a whole number of units and the expectations
         /// below are exact rather than nearly so.
@@ -109,8 +116,8 @@ namespace Rtx
                 device.getMakers(), amplitudes.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Buffer turning = Buffer::staging(
                 device.getMakers(), turnRates.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
-            const Buffer field = Buffer::deviceLocal(
-                device.getMakers(), 3 * sCells * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer field = Buffer::deviceLocal(device.getMakers(),
+                std::size_t{ 3 } * sRows * sCount * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             const std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles = waveTwiddles();
             const Buffer twiddling
@@ -146,10 +153,12 @@ namespace Rtx
                 formed.buffer(Shaders::WAVE_ROWS_BIND_TURN_RATES, whole[1]);
                 formed.buffer(Shaders::WAVE_ROWS_BIND_FIELD, whole[2]);
                 formed.buffer(Shaders::WAVE_BIND_TWIDDLES, whole[3]);
-                const Shaders::WaveRowsConstants shaped{ .mCount = sCount, .mExtent = sExtent, .mTime = time };
+                const Shaders::WaveRowsConstants shaped{
+                    .mCount = sCount, .mReach = sReach, .mExtent = sExtent, .mTime = time
+                };
 
                 // A row a workgroup, and then a column a workgroup, as `WavePass` records them.
-                dispatch(commands, rows, formed, shaped, Groups{ .mX = sCount });
+                dispatch(commands, rows, formed, shaped, Groups{ .mX = sRows });
                 Testing::orderStorageWrites(commands);
 
                 DescriptorWrites unpacking(columns);
@@ -157,7 +166,7 @@ namespace Rtx
                 unpacking.image(Shaders::WAVE_COLUMNS_BIND_SURFACE, images[0]);
                 unpacking.image(Shaders::WAVE_COLUMNS_BIND_CURVATURE, images[1]);
                 unpacking.buffer(Shaders::WAVE_BIND_TWIDDLES, whole[3]);
-                const Shaders::WaveColumnsConstants unpacked{ .mCount = sCount };
+                const Shaders::WaveColumnsConstants unpacked{ .mCount = sCount, .mReach = sReach };
 
                 dispatch(commands, columns, unpacking, unpacked, Groups{ .mX = sCount });
             });
@@ -254,6 +263,77 @@ namespace Rtx
                         ASSERT_NEAR(got.mSlopeSquared, got.mSlope * got.mSlope, 5e-3f) << "slope squared" << where;
                     }
             }
+        }
+
+        /// **A band full of waves is their sum**, at every texel: each entry within reach of the middle drawn, the
+        /// corners and the edges of the square included, against `h(x) = sum 2 Re(A e^{i k . x})` summed on the host in
+        /// double. One wave alone leaves every butterfly but its own adding noughts, and a pass that took two points
+        /// for each other's shows here at once.
+        TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum)
+        {
+            const Device& device = getDevice();
+            CommandPool& pool = getPool();
+            const Passes passes(device);
+
+            constexpr auto middle = static_cast<std::int32_t>(sCount / 2);
+            constexpr auto reach = static_cast<std::int32_t>(sReach);
+            constexpr auto side = static_cast<std::int32_t>(sCount);
+            const auto cellOf = [](std::int32_t alongX, std::int32_t alongY) {
+                return static_cast<std::size_t>(alongY + middle) * sCount + static_cast<std::size_t>(alongX + middle);
+            };
+
+            // Of a size that keeps the sum of 121 of them within the halves the tile holds, by a stride of its own so
+            // no two neighbours are alike.
+            std::vector<osg::Vec2f> table(sCells);
+            for (std::int32_t y = -reach; y <= reach; ++y)
+                for (std::int32_t x = -reach; x <= reach; ++x)
+                {
+                    const std::size_t at = cellOf(x, y);
+                    table[at] = osg::Vec2f(static_cast<float>(at * 37 % 101) / 1010.0f - 0.05f,
+                        static_cast<float>(at * 53 % 97) / 970.0f - 0.05f);
+                }
+
+            const std::vector<Sampled> field
+                = run(device, pool, passes, table, std::vector<float>(sCells, 0.0f), osg::Vec2f());
+            ASSERT_EQ(field.size(), sCells);
+
+            constexpr double turn = 2.0 * std::numbers::pi / double{ sCount };
+            constexpr double step = 2.0 * std::numbers::pi / double{ sExtent };
+            for (std::int32_t v = 0; v < side; ++v)
+                for (std::int32_t u = 0; u < side; ++u)
+                {
+                    double height = 0.0;
+                    double slopeX = 0.0;
+                    double slopeY = 0.0;
+                    double curveXY = 0.0;
+                    for (std::int32_t y = -reach; y <= reach; ++y)
+                        for (std::int32_t x = -reach; x <= reach; ++x)
+                        {
+                            const osg::Vec2f amplitude = table[cellOf(x, y)];
+                            const double phase = turn * static_cast<double>(x * u + y * v);
+                            const double real = 2.0
+                                * (double{ amplitude.x() } * std::cos(phase)
+                                    - double{ amplitude.y() } * std::sin(phase));
+                            const double turned = -2.0
+                                * (double{ amplitude.x() } * std::sin(phase)
+                                    + double{ amplitude.y() } * std::cos(phase));
+                            height += real;
+                            slopeX += step * x * turned;
+                            slopeY += step * y * turned;
+                            curveXY -= step * x * step * y * real;
+                        }
+
+                    // Within a half's step at one, 2^-10, for the slopes and the curvature, and twice the height by it
+                    // for the square.
+                    constexpr double close = 1.0 / 1024.0;
+                    const Sampled& got = field[static_cast<std::size_t>(v) * sCount + static_cast<std::size_t>(u)];
+                    const std::string where = " at " + std::to_string(u) + ", " + std::to_string(v);
+                    ASSERT_NEAR(got.mSlope.x(), slopeX, close) << "slope x" << where;
+                    ASSERT_NEAR(got.mSlope.y(), slopeY, close) << "slope y" << where;
+                    ASSERT_NEAR(got.mCurve.z(), curveXY, close) << "curvature xy" << where;
+                    ASSERT_NEAR(got.mHeightSquared, height * height, close * std::max(1.0, 2.0 * height * height))
+                        << "height squared" << where;
+                }
         }
 
         /// A wave a hundred hours into its clock stands where its phase says, to the float's last

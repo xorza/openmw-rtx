@@ -78,3 +78,32 @@ each all the same. Without the question:
 - **Refused: `SkipAABBs` on every query**, +0.5 and +0.4% of the handheld's frame, nothing on the desk, and 0.6 to 1.0%
   off the AMD iGPU's, about its noise; and that with every flag no query asks masked out for the compiler to see, +0.3%
   of the handheld's.
+
+## The sea's transform over its band alone
+
+The spectrum ends at a wave of 32 units (`sShortestWave`), so of the wide tile's 512 rows 257 hold a wave and of the
+narrow tile's 128, 95. The transform ran over all of them. Now the rows outside the band are neither formed, stored nor
+read, the first stage's butterfly is done as the points are loaded, the last two as they are stored, and the ones
+between go two a pass through shared memory: four trips where there were ten on the wide tile. Every sum is the radix-2
+transform's own, rounded where it rounded, and the tiles are the same bit for bit.
+
+| `waves` | before | after |
+|---|---|---|
+| handheld, ship | 1.484 ms | 0.769, −48% |
+| handheld, dawn | 1.475 | 0.770, −48% |
+| AMD iGPU, ship and dawn | 1.468, 1.466 | 0.711, 0.711, −52% |
+| desk, ship | 0.076 | 0.052, −32% |
+
+The rows' field falls from 6.7 MB to 3.4 MB, written once and read once a frame.
+
+## Tried and refused
+
+- **The instance's row split in two**, the 16 bytes a candidate reads apart from the 168 a hit does: nothing on either
+  card, −0.1 and −0.2% of the handheld's frame and `trace` +4% on the desk.
+- **The wavelet's and the shadow filters' taps as loops the driver keeps**: half the code and a tier fewer registers on
+  RADV, and the handheld's `filter0` unmoved, `filter1` and `filter2` +2.7% and `shadow` +11.6%. The registers did not
+  set their waves.
+- **The wavelet's first level's tile with its normals packed**: ten waves on RADV for eight, and `filter0` +10.6% on the
+  handheld, +1.5 and +4.9% on the desk: a normal is unpacked at each of 25 taps.
+- **The fog's scatter pass in 64-lane blocks**, 4×4×4, pinned to 32 lanes or left to the driver: `air` +2.9% on the
+  handheld at dawn and +11% on the AMD iGPU in the guild.

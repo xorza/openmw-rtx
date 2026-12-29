@@ -17,7 +17,7 @@
 
 layout(local_size_x = WAVE_WORKGROUP) in;
 
-/// The three fields as the rows left them.
+/// The three fields as the rows left them: the rows that hold a wave of each.
 layout(set = SET_PASS, binding = WAVE_COLUMNS_BIND_FIELD, scalar) readonly buffer Field
 {
     vec2 field[];
@@ -37,45 +37,64 @@ layout(push_constant, scalar) uniform Push
     WaveColumnsConstants frame;
 };
 
+/// The point `row` of `line`: nought where the row holds no wave, and nothing read.
+vec2 fieldAt(uint line, uint row)
+{
+    const uint count = frame.mCount;
+    if (!holdsWaves(row, count, frame.mReach))
+        return vec2(0.0);
+
+    const uint held = row + frame.mReach - count / 2u;
+    return field[(line * (2u * frame.mReach + 1u) + held) * count + gl_WorkGroupID.x];
+}
+
+/// Unpacks one row of the three transformed fields into its texels.
+void storeTexels(uint row, vec2 first, vec2 second, vec2 third)
+{
+    // The centre of the grid is the wave of no length, where a spectrum belongs and a transform does not expect
+    // it: shifting the input by half a grid multiplies the output by `exp(i pi (x + y))`, so undoing it is a sign.
+    // Nothing else scales: the transform is unscaled and `makeWaveCascades` states the surface's variance as
+    // twice the sum of its own amplitudes, which is what a conjugate pair's transform delivers.
+    const uint column = gl_WorkGroupID.x;
+    const float shift = ((column + row) & 1u) == 0u ? 1.0 : -1.0;
+
+    const float height = shift * first.x;
+    const vec2 slope = shift * vec2(first.y, second.x);
+    const vec3 curve = shift * vec3(second.y, third.x, third.y);
+
+    const ivec2 texel = ivec2(column, row);
+    RTX_STORE_COUNTED(surface, texel, waveSurfaceTexel(height, slope))
+    RTX_STORE_COUNTED(curvature, texel, waveCurvatureTexel(curve))
+}
+
 void main()
 {
     const uint thread = gl_LocalInvocationID.x;
-    const uint column = gl_WorkGroupID.x;
     const uint count = frame.mCount;
     const uint stages = findMSB(count);
-    const uint grid = count * count;
 
-    for (uint row = thread; row < count; row += WAVE_WORKGROUP)
+    for (uint row = thread; row < count / 2u; row += WAVE_WORKGROUP)
     {
-        const uint at = row * count + column;
         const uint slot = reversedSlot(row, stages);
-        gLines[0][slot] = field[at];
-        gLines[1][slot] = field[grid + at];
-        gLines[2][slot] = field[2u * grid + at];
+        for (uint line = 0u; line < 3u; ++line)
+            loadPair(int(line), slot, fieldAt(line, row), fieldAt(line, row + count / 2u));
     }
 
     barrier();
 
     transformLines(count);
 
-    for (uint row = thread; row < count; row += WAVE_WORKGROUP)
-    {
-        // The centre of the grid is the wave of no length, where a spectrum belongs and a transform does not expect
-        // it: shifting the input by half a grid multiplies the output by `exp(i pi (x + y))`, so undoing it is a sign.
-        // Nothing else scales: the transform is unscaled and `makeWaveCascades` states the surface's variance as
-        // twice the sum of its own amplitudes, which is what a conjugate pair's transform delivers.
-        const float shift = ((column + row) & 1u) == 0u ? 1.0 : -1.0;
-
-        const vec2 first = gLines[0][row];
-        const vec2 second = gLines[1][row];
-        const vec2 third = gLines[2][row];
-
-        const float height = shift * first.x;
-        const vec2 slope = shift * vec2(first.y, second.x);
-        const vec3 curve = shift * vec3(second.y, third.x, third.y);
-
-        const ivec2 texel = ivec2(column, row);
-        RTX_STORE_COUNTED(surface, texel, waveSurfaceTexel(height, slope))
-        RTX_STORE_COUNTED(curvature, texel, waveCurvatureTexel(curve))
-    }
+    // The last two stages on the way out (`transformLines`).
+    const uint span = count / 4u;
+    if (thread >= span)
+        return;
+    const vec2 near = twiddleOf(thread, span);
+    const vec2 far = twiddleOf(thread, span << 1u);
+    const WaveQuad first = transformedQuad(0, thread, span, near, far);
+    const WaveQuad second = transformedQuad(1, thread, span, near, far);
+    const WaveQuad third = transformedQuad(2, thread, span, near, far);
+    storeTexels(thread, first.m0, second.m0, third.m0);
+    storeTexels(thread + span, first.m1, second.m1, third.m1);
+    storeTexels(thread + 2u * span, first.m2, second.m2, third.m2);
+    storeTexels(thread + 3u * span, first.m3, second.m3, third.m3);
 }

@@ -34,7 +34,7 @@ layout(set = SET_PASS, binding = WAVE_ROWS_BIND_TURN_RATES, scalar) readonly buf
     float turnRates[];
 };
 
-/// The three fields, transformed along the rows: a grid each, one after the other.
+/// The three fields, transformed along the rows: the rows that hold a wave of each, one field after the other.
 layout(set = SET_PASS, binding = WAVE_ROWS_BIND_FIELD, scalar) writeonly buffer Field
 {
     vec2 field[];
@@ -51,66 +51,95 @@ vec2 pack(vec2 first, vec2 second)
     return vec2(first.x - second.y, first.y + second.x);
 }
 
+/// The three packed fields of one entry of the spectrum.
+struct Formed
+{
+    vec2 mFirst;
+    vec2 mSecond;
+    vec2 mThird;
+};
+
+/// What the entry at (`column`, `row`) holds at the frame's time: nought where no wave stands, and nothing read.
+Formed formedAt(uint column, uint row)
+{
+    const uint count = frame.mCount;
+    if (!holdsWaves(column, count, frame.mReach))
+        return Formed(vec2(0.0), vec2(0.0), vec2(0.0));
+
+    const uint at = row * count + column;
+
+    // **The partner at `-k`.** A real field needs `H(-k)` to be the conjugate of `H(k)`, which the sum below gives
+    // for every pair. By a mask, and not a remainder: the grid is a power of two along a side, as its transform's
+    // stages count (`findMSB`), and a remainder by a number the kernel is pushed is a division a point.
+    const uint mirror = ((count - row) & (count - 1u)) * count + ((count - column) & (count - 1u));
+
+    const int middle = int(count) / 2;
+    const float step = TAU / frame.mExtent;
+    const vec2 wavevector = step * vec2(int(column) - middle, int(row) - middle);
+
+    // The partner turns by the conjugate, so the pair is conjugate to the bit and not to two
+    // calls of `sin` agreeing on a negated angle.
+    const vec2 phasor = phasorAt(turnsAt(turnRates[at], frame.mTime));
+    const vec2 ahead = turnedBy(amplitudes[at], phasor);
+    const vec2 behind = turnedBy(vec2(amplitudes[mirror].x, -amplitudes[mirror].y), vec2(phasor.x, -phasor.y));
+
+    const vec2 height = ahead + behind;
+
+    // A derivative is a multiply here: `d/dx` of `e^{i k x}` is `i k` times it, and a second
+    // derivative is `-k_i k_j`. Which is the whole reason the curvature the caustics need costs
+    // nothing beyond a transform it was already paying for.
+    const vec2 slopeX = vec2(-wavevector.x * height.y, wavevector.x * height.x);
+    const vec2 slopeY = vec2(-wavevector.y * height.y, wavevector.y * height.x);
+
+    const vec2 curveXX = -wavevector.x * wavevector.x * height;
+    const vec2 curveYY = -wavevector.y * wavevector.y * height;
+    const vec2 curveXY = -wavevector.x * wavevector.y * height;
+
+    return Formed(pack(height, slopeX), pack(slopeY, curveXX), pack(curveYY, curveXY));
+}
+
+/// Stores `value` of `line` where the columns' pass reads it.
+void storeField(uint line, uint column, vec2 value)
+{
+    countNotFinite(vec4(value, 0.0, 0.0));
+    field[(line * (2u * frame.mReach + 1u) + gl_WorkGroupID.x) * frame.mCount + column] = value;
+}
+
 void main()
 {
     const uint thread = gl_LocalInvocationID.x;
-    const uint row = gl_WorkGroupID.x;
     const uint count = frame.mCount;
     const uint stages = findMSB(count);
-    const int middle = int(count) / 2;
-    const float step = TAU / frame.mExtent;
 
-    for (uint column = thread; column < count; column += WAVE_WORKGROUP)
+    // The dispatch's first row is the first that holds a wave.
+    const uint row = count / 2u - frame.mReach + gl_WorkGroupID.x;
+
+    for (uint column = thread; column < count / 2u; column += WAVE_WORKGROUP)
     {
-        const uint at = row * count + column;
-
-        // **The partner at `-k`, and the entry that is its own.** A real field needs `H(-k)` to be the
-        // conjugate of `H(k)`, which the sum below gives for every pair — and along the edge the grid
-        // holds, where `-k` would fall outside it, the index maps to itself and the sum is twice a real
-        // part, which is the same statement.
-        //
-        // **By a mask, and not a remainder**: the grid is a power of two along a side, as its transform's
-        // stages count (`findMSB`), and a remainder by a number the kernel is pushed is a division a point.
-        const uint mirror = ((count - row) & (count - 1u)) * count + ((count - column) & (count - 1u));
-
-        const vec2 wavevector = step * vec2(int(column) - middle, int(row) - middle);
-
-        // The partner turns by the conjugate, so the pair is conjugate to the bit and not to two
-        // calls of `sin` agreeing on a negated angle.
-        const vec2 phasor = phasorAt(turnsAt(turnRates[at], frame.mTime));
-        const vec2 ahead = turnedBy(amplitudes[at], phasor);
-        const vec2 behind = turnedBy(vec2(amplitudes[mirror].x, -amplitudes[mirror].y), vec2(phasor.x, -phasor.y));
-
-        const vec2 height = ahead + behind;
-
-        // A derivative is a multiply here: `d/dx` of `e^{i k x}` is `i k` times it, and a second
-        // derivative is `-k_i k_j`. Which is the whole reason the curvature the caustics need costs
-        // nothing beyond a transform it was already paying for.
-        const vec2 slopeX = vec2(-wavevector.x * height.y, wavevector.x * height.x);
-        const vec2 slopeY = vec2(-wavevector.y * height.y, wavevector.y * height.x);
-
-        const vec2 curveXX = -wavevector.x * wavevector.x * height;
-        const vec2 curveYY = -wavevector.y * wavevector.y * height;
-        const vec2 curveXY = -wavevector.x * wavevector.y * height;
-
+        const Formed lower = formedAt(column, row);
+        const Formed upper = formedAt(column + count / 2u, row);
         const uint slot = reversedSlot(column, stages);
-        gLines[0][slot] = pack(height, slopeX);
-        gLines[1][slot] = pack(slopeY, curveXX);
-        gLines[2][slot] = pack(curveYY, curveXY);
+        loadPair(0, slot, lower.mFirst, upper.mFirst);
+        loadPair(1, slot, lower.mSecond, upper.mSecond);
+        loadPair(2, slot, lower.mThird, upper.mThird);
     }
 
     barrier();
 
     transformLines(count);
 
-    const uint grid = count * count;
-    for (uint column = thread; column < count; column += WAVE_WORKGROUP)
+    // The last two stages on the way out (`transformLines`).
+    const uint span = count / 4u;
+    if (thread >= span)
+        return;
+    const vec2 first = twiddleOf(thread, span);
+    const vec2 second = twiddleOf(thread, span << 1u);
+    for (int line = 0; line < 3; ++line)
     {
-        const uint at = row * count + column;
-        countNotFinite(vec4(gLines[0][column], gLines[1][column]));
-        countNotFinite(gLines[2][column]);
-        field[at] = gLines[0][column];
-        field[grid + at] = gLines[1][column];
-        field[2u * grid + at] = gLines[2][column];
+        const WaveQuad quad = transformedQuad(line, thread, span, first, second);
+        storeField(uint(line), thread, quad.m0);
+        storeField(uint(line), thread + span, quad.m1);
+        storeField(uint(line), thread + 2u * span, quad.m2);
+        storeField(uint(line), thread + 3u * span, quad.m3);
     }
 }

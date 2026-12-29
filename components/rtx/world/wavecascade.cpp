@@ -125,8 +125,7 @@ namespace Rtx
             // fine enough for the whole spectrum, so what actually bounds the band is the spectrum's
             // own cutoff rather than either of these.
             const float longest = cascade.mTile.mExtent;
-            const float shortest
-                = std::max(sShortestWave, 2.0f * cascade.mTile.mExtent / static_cast<float>(cascade.mTile.mGrid));
+            const float shortest = cascade.mTile.shortest();
 
             const float step = Shaders::TAU / cascade.mTile.mExtent;
 

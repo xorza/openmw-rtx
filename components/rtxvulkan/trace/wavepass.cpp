@@ -39,11 +39,16 @@ namespace Rtx
             computeBinding(Shaders::WAVE_BIND_TWIDDLES, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER),
         };
 
-        /// How many complex numbers the transform runs over for one tile: three packed fields, each
-        /// the grid itself.
-        std::size_t fieldOf(std::size_t grid)
+        /// How many rows of a tile's spectrum hold a wave, which are the ones the row pass transforms.
+        std::uint32_t rowsOf(const WaveTile& tile)
         {
-            return 3 * grid * grid;
+            return 2 * tile.reach() + 1;
+        }
+
+        /// How many complex numbers the row pass leaves for one tile: three packed fields of the rows it transforms.
+        std::size_t fieldOf(const WaveTile& tile)
+        {
+            return 3 * tile.mGrid * rowsOf(tile);
         }
 
         std::uint32_t gridOf(std::size_t cascade)
@@ -92,7 +97,7 @@ namespace Rtx
             Tile& tile = mTiles[index];
             const std::uint32_t grid = gridOf(index);
 
-            tile.mField = Buffer::deviceLocal(mDevice.getMakers(), fieldOf(sWaveTiles[index].mGrid) * 2 * sizeof(float),
+            tile.mField = Buffer::deviceLocal(mDevice.getMakers(), fieldOf(sWaveTiles[index]) * 2 * sizeof(float),
                 VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("field", index));
 
             const ImageDescription image{ .mWidth = grid,
@@ -186,10 +191,11 @@ namespace Rtx
 
             const Shaders::WaveRowsConstants shaped{
                 .mCount = grid,
+                .mReach = sWaveTiles[index].reach(),
                 .mExtent = sWaveTiles[index].mExtent,
                 .mTime = seconds,
             };
-            dispatch(commands, mRowsPipeline, rows, shaped, Groups{ .mX = grid });
+            dispatch(commands, mRowsPipeline, rows, shaped, Groups{ .mX = rowsOf(sWaveTiles[index]) });
         }
         orderForReaders(commands);
 
@@ -204,7 +210,7 @@ namespace Rtx
             columns.image(Shaders::WAVE_COLUMNS_BIND_CURVATURE, tile.mCurvature.describeStorage());
             columns.buffer(Shaders::WAVE_BIND_TWIDDLES, mTwiddles.describe());
 
-            const Shaders::WaveColumnsConstants unpacked{ .mCount = grid };
+            const Shaders::WaveColumnsConstants unpacked{ .mCount = grid, .mReach = sWaveTiles[index].reach() };
             dispatch(commands, mColumnsPipeline, columns, unpacked, Groups{ .mX = grid });
         }
 

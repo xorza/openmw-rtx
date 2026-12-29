@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -10,6 +12,8 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/wave.h>
+
+#include "wavespectrum.hpp"
 
 namespace Rtx
 {
@@ -31,6 +35,13 @@ namespace Rtx
             const auto grid = static_cast<std::uint32_t>(mGrid);
             return levelsTo1x1(grid, grid);
         }
+
+        /// The shortest wave drawn on it: the spectrum's own end, or two of its texels where those are longer.
+        constexpr float shortest() const { return std::max(sShortestWave, 2.0f * mExtent / static_cast<float>(mGrid)); }
+
+        /// How many rows or columns either side of the grid's middle a wave of the spectrum can stand on: past them
+        /// every amplitude is nought (`makeWaveCascades`), so the transform neither forms nor reads them.
+        constexpr std::uint32_t reach() const { return static_cast<std::uint32_t>(mExtent / shortest()); }
     };
 
     /// The tiles the sea is summed from. The widths stand in the ratio 2.696, because periods that
@@ -42,6 +53,11 @@ namespace Rtx
         WaveTile{ .mExtent = 4096.0f, .mGrid = Shaders::WAVE_GRID },
         WaveTile{ .mExtent = 1519.0f, .mGrid = 128 },
     };
+    static_assert(std::ranges::all_of(sWaveTiles, [](const WaveTile& tile) { return tile.reach() < tile.mGrid / 2; }),
+        "a tile whose spectrum runs off its grid");
+    static_assert(
+        std::ranges::all_of(sWaveTiles, [](const WaveTile& tile) { return std::countr_zero(tile.mGrid) % 2 == 1; }),
+        "a grid of an even number of stages, which the transform's passes of two would leave one over");
 
     /// One tile of the sea, as the complex amplitudes an inverse transform turns into a field.
     /// Built once for a sea state: a frame turns its phases, which is a multiply, where deriving

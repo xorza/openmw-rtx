@@ -84,6 +84,9 @@ namespace Rtx
                 EXPECT_LT(nyquist, sShortestWave) << "tile " << index << " cannot reach the spectrum's short end";
                 EXPECT_GT(cascade.mTile.mExtent, 1000.0f) << "tile " << index << " cannot hold the swell";
 
+                // 4096 / 32 and 1519 / 32 = 47.47.
+                EXPECT_EQ(cascade.mTile.reach(), index == 0 ? 128u : 47u);
+
                 std::size_t carried = 0;
                 for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at)
                 {
@@ -93,6 +96,14 @@ namespace Rtx
                     const float wavelength = wavelengthAt(cascade, at);
                     ASSERT_LE(wavelength, cascade.mTile.mExtent) << "tile " << index << " holds a wave it cannot fit";
                     ASSERT_GT(wavelength, sShortestWave) << "tile " << index << " holds a wave past the cutoff";
+
+                    // Within the rows and columns the transform reads.
+                    const auto fromMiddle = [&](const std::size_t line) {
+                        return line > cascade.mTile.mGrid / 2 ? line - cascade.mTile.mGrid / 2
+                                                              : cascade.mTile.mGrid / 2 - line;
+                    };
+                    ASSERT_LE(fromMiddle(at / cascade.mTile.mGrid), cascade.mTile.reach()) << "tile " << index;
+                    ASSERT_LE(fromMiddle(at % cascade.mTile.mGrid), cascade.mTile.reach()) << "tile " << index;
 
                     ++carried;
                 }

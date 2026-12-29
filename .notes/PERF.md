@@ -15,7 +15,9 @@ The figures are in the dated notes of `docs/research/`, and a kept change's own 
   `bench --size=1280x720 --window=false --frames=200`, two rounds. A/A: frame within 0.3–0.8%; a build beside a run
   moves it by half. Each desk tree has a clone of its own there, so an A/B of two trees builds neither again. A run
   needs the logged-on session: over SSH it compiles its pipelines and logs their registers but makes no swapchain
-  (`docs/research/2026-11-01-windows-tests-over-ssh.md`).
+  (`docs/research/2026-11-01-windows-tests-over-ssh.md`). It runs in one of two clock states, `upscale` at 2.2 ms or at
+  3.2 with the trace half as long again: a run is held against one in its own state
+  (`docs/research/2026-12-29-gpu-pipeline.md`).
 - **Every host is GPU-bound.** A tour's worst frames are the host's all the same, the game's update and the interface at
   a land leg.
 - **One binary a host, a shader set a side**: `--shader-source` reads a folder's modules, which compile to the shipped
@@ -47,7 +49,9 @@ The figures are in the dated notes of `docs/research/`, and a kept change's own 
 - **What RADV gives a wave is a register or two past its demand, and not the demand's tier**: a stage within three of a
   tier's edge is on it.
 - **RADV rebuilds the top level whole** every frame something moves, and its update costs its build; one built for a
-  fast build traces no slower there.
+  fast build traces no slower there. One that allows an update holds no half-size node, so none allows it there.
+- **RADV stacks a launch's ray queries in scratch memory and a dispatch's in shared memory**: the fog's rays ran a third
+  shorter as dispatches (`docs/research/2026-12-29-gpu-pipeline.md`).
 - **RADV carries a ray query's two intersection records from one traversal into the next**, twelve registers through
   every loop a traversal stands in; no module can say them dead (`docs/research/2026-12-03-radv-ray-query-fields.md`).
 - **AMD's Windows driver steps a kernel between register tiers** (96, 112, 128, then 141–145, 177, 190–193, 256): a peak
@@ -71,10 +75,6 @@ The figures are in the dated notes of `docs/research/`, and a kept change's own 
 
 | idea | evidence | state |
 |---|---|---|
-| The clamp's tile keeps each surface as its channel packs it, decoded where a short history reads it (`lds1`) | the default clamp runs 6 waves on RADV for its shared bytes | 8 waves on RADV, yet the handheld flat to +2.5% and the desk +2.1 to +8.0%; the AMD iGPU pending |
-| The wavelet's first level's tile with its normals packed | 8 waves on RADV, 9 packed | waits on the AMD iGPU's answer for `lds1` |
-| The wavelet's first level's taps as a loop the driver keeps | 25 taps unrolled, 81 registers at 64 lanes | not tried: whether its registers or its shared tile set its waves is not measured |
-| The one-field shadow filters walk their taps in a loop the driver keeps | twice the registers of the two-field ones on AMD | not tried |
 | The trace's stages over two tile lists, with a mapped solid and without | the Repack runs every stage's `maps` tuple for ten mapped instances | not tried; the eye's stage cannot be split, and a scene mapped throughout pays the second dispatch |
 | The direct stage's second lamp ray | `direct` +48% in the guild on the AMD iGPU since the lamps' two strata (`1d7d4140ec`) | not read off the driver's code yet |
 | RADV's landing with a relief, one register from ten waves | its peaks stand in the ground stack's loop and the laid maps' point | not found |
@@ -111,11 +111,22 @@ Each measured unless it says otherwise; not to be tried again without a new reas
 - **The fog's history read ahead of its rays** and the moon's turn skipped with no moons: the read past the rays is the
   desk's and the AMD iGPU's whole gain.
 - **Smaller shared tiles in the clamp by decoding the short history's taps a pixel**: more waves on RADV and the clamp
-  +7–13%; **the clamp's means as two reads a tap**: +2.2–2.9%.
+  +7–13%; **the clamp's means as two reads a tap**: +2.2–2.9%; **its tile with each surface as its channel packs it**
+  (`lds1`): 8 waves on RADV for 6, the handheld flat to +2.5% and the desk +2.1 to +8.0%.
 - **The water's stage tracing the peel again**: the handheld's water half as long again.
 - **The pane filter over the layers' tiles alone**: at most 0.3 ms on the handheld, and any faded actor is a layer.
 - **A top level built for a fast build**: RADV builds it the same either way.
 - **RADV's wave64 for the ray tracing launches** (`RADV_PERFTEST=rtwave64`): the handheld's dawn air a quarter longer.
+- **The wavelet's and the shadow filters' taps as loops the driver keeps**: the handheld's `shadow` +11.6%, its
+  wavelet level to +2.7% (`docs/research/2026-12-29-gpu-pipeline.md`).
+- **The wavelet's first level's tile with its normals packed**: ten waves on RADV for eight, and the level +10.6% on the
+  handheld, to +4.9% on the desk.
+- **The instance's row split in two**, what a candidate reads apart from what a hit does: no card moved.
+- **`SkipAABBs` on every ray query**: the handheld's frame +0.5%, the desk level, the AMD iGPU 0.6–1.0% shorter, about
+  its noise.
+- **The sprites' composite as a compute dispatch**: `puffs` +1 to +3% on the handheld.
+- **The fog's scatter pass in 64-lane blocks**, pinned to 32 lanes or left to the driver: 3% longer on the handheld and
+  11% on the AMD iGPU than a block of 32.
 - **A fence per acquire slot in the presenter**: the wait moved into `vkQueuePresentKHR`.
 - **One moon ray a froxel where the sun is down**: the moons fall under `FOG_SHAFT_FLOOR` at dawn already.
 - **Scene instances made by the cell preloader**: 3 ms off a crossing's worst frame for 650 MiB
