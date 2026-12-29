@@ -814,6 +814,7 @@ target_sources(
         files/hash.cpp
         files/multidircollection.cpp
         files/openfile.cpp
+        files/pathinside.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -831,6 +832,7 @@ target_sources(
                 files/memorystream.hpp
                 files/multidircollection.hpp
                 files/openfile.hpp
+                files/pathinside.hpp
                 files/streamwithbuffer.hpp
                 files/utils.hpp
                 files/wineutils.hpp

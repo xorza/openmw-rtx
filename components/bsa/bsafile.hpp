@@ -132,6 +132,8 @@ namespace Bsa
          */
         Files::IStreamPtr getFile(const FileStruct* file);
 
+        /// Adds what `file` holds as the archive's file `filename`. Throws where `file` cannot be read, is longer than
+        /// an entry can say, or the archive cannot be written, and the archive then holds what it held.
         void addFile(const std::string& filename, std::istream& file);
 
         /// Get a list of all files

@@ -358,10 +358,18 @@ two Lua storage tests writing there.
   range.
 - **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
   camera-relative transform by a plain pointer, as it hangs on that transform's children and held it in a cycle.
-- **The wizard wrote wherever an installer's cabinet named**: `UnshieldWorker::extractFile` joined the cabinet's names
-  to the folder it unpacks to, a `..` among them. `Wizard::cabinetPath` places each file and refuses one that leads out,
-  which ends the extraction, as unshield's own program does. Cost: a conflict where upstream changes how that function
-  builds its path.
+- **The wizard and `bsatool` wrote wherever an archive named**: `UnshieldWorker::extractFile` and `bsatool`'s `extract`
+  and `extractAll` joined the archive's names to the folder they unpack to, a `..` or a root among them.
+  `Files::pathInside` places each file and refuses one that leads out, which ends the extraction, as unshield's own
+  program does. Cost: a conflict where upstream changes how those functions build their paths.
+- **`bsatool` said it extracted a file it could not write**, and ended with status 0: `extract` and `extractAll` write
+  through `Platform::writeWhole`, whose failure ends the run with the system's reason. Cost: a conflict where upstream
+  changes either function's write, now one `writeFile`.
+- **`BSAFile::addFile` ruined the archive, or never returned**: it took the size of a stream that had failed, listed the
+  entry before its bytes were written, cut an offset past 4 GiB short, and moved an empty entry for ever. It settles
+  every entry's place before it writes, refuses what an entry cannot say, and lists an entry once its bytes are in the
+  file. `bsatool add` opens the file for reading alone, so a read-only one can be added. Cost: a conflict where upstream
+  changes `addFile`.
 - `components/stereo/multiview.cpp`'s `sMultiview`, written and never read, goes, as Clang's warning stopped the build.
 
 **One standard for the tree**, upstream's code held as the fork's. `omw merge-file`, the merge driver, lays out and

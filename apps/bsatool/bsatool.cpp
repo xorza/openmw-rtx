@@ -4,7 +4,9 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -22,8 +24,12 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/istreamptr.hpp>
+#include <components/files/openfile.hpp>
+#include <components/files/pathinside.hpp>
+#include <components/misc/result.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/conversion.hpp>
+#include <components/platform/wholefile.hpp>
 
 // Create local aliases for brevity
 namespace bpo = boost::program_options;
@@ -194,6 +200,33 @@ Allowed options)");
         return 0;
     }
 
+    /// Says that the archive's file `name` has no place in the output folder (`Files::pathInside`), and answers the
+    /// status the run ends with.
+    std::int32_t refuseName(const std::string_view name)
+    {
+        std::cout << "ERROR: '" << name << "' leads out of the output directory or names no file" << std::endl;
+        return 3;
+    }
+
+    /// Writes what `from` holds as the file `target`, in folders made for it, and answers the status the run ends with
+    /// where it could not, having said so, or nought. A failed write leaves no part of the file.
+    std::int32_t writeFile(const std::filesystem::path& target, std::istream& from)
+    {
+        std::filesystem::create_directories(target.parent_path());
+
+        const std::string bytes{ std::istreambuf_iterator<char>(from), std::istreambuf_iterator<char>() };
+        const Result<void, Platform::IoError> written
+            = Platform::writeWhole(target, bytes, Platform::Durability::Whole);
+        if (!written.isOk())
+        {
+            std::cout << "ERROR: cannot write " << Files::pathToUnicodeString(target) << ": "
+                      << written.error().mCode.message() << std::endl;
+            return 3;
+        }
+
+        return 0;
+    }
+
     template <typename File>
     std::int32_t extract(std::unique_ptr<File>& bsa, Arguments& info)
     {
@@ -225,33 +258,16 @@ Allowed options)");
         // Get the target path (the path the file will be extracted to)
         std::filesystem::path relPath(extractPath);
 
-        std::filesystem::path target;
-        if (info.fullpath)
-            target = info.outdir / relPath;
-        else
-            target = info.outdir / relPath.filename();
-
-        // Create the directory hierarchy
-        std::filesystem::create_directories(target.parent_path());
-
-        std::filesystem::file_status s = std::filesystem::status(target.parent_path());
-        if (!std::filesystem::is_directory(s))
-        {
-            std::cout << "ERROR: " << Files::pathToUnicodeString(target.parent_path()) << " is not a directory."
-                      << std::endl;
-            return 3;
-        }
-
-        std::ofstream out(target, std::ios::binary);
+        const std::string name = Files::pathToUnicodeString(info.fullpath ? relPath : relPath.filename());
+        const std::optional<std::filesystem::path> inside = Files::pathInside(info.outdir, name);
+        if (!inside.has_value())
+            return refuseName(name);
 
         // Write the file to disk
         std::cout << "Extracting " << Files::pathToUnicodeString(info.extractfile) << " to "
-                  << Files::pathToUnicodeString(target) << std::endl;
+                  << Files::pathToUnicodeString(*inside) << std::endl;
 
-        out << stream->rdbuf();
-        out.close();
-
-        return 0;
+        return writeFile(*inside, *stream);
     }
 
     template <typename File>
@@ -259,31 +275,18 @@ Allowed options)");
     {
         for (const auto& file : bsa->getList())
         {
-            std::string extractPath(file.name());
-            Misc::StringUtils::replaceAll(extractPath, "\\", "/");
-
             // Get the target path (the path the file will be extracted to)
-            auto target = info.outdir;
-            target /= Misc::StringUtils::stringToU8String(extractPath);
-
-            // Create the directory hierarchy
-            std::filesystem::create_directories(target.parent_path());
-
-            std::filesystem::file_status s = std::filesystem::status(target.parent_path());
-            if (!std::filesystem::is_directory(s))
-            {
-                std::cout << "ERROR: " << target.parent_path() << " is not a directory." << std::endl;
-                return 3;
-            }
+            const std::optional<std::filesystem::path> inside = Files::pathInside(info.outdir, file.name());
+            if (!inside.has_value())
+                return refuseName(file.name());
 
             // Get a stream for the file to extract
             Files::IStreamPtr data = bsa->getFile(&file);
-            std::ofstream out(target, std::ios::binary);
 
             // Write the file to disk
-            std::cout << "Extracting " << Files::pathToUnicodeString(target) << std::endl;
-            out << data->rdbuf();
-            out.close();
+            std::cout << "Extracting " << Files::pathToUnicodeString(*inside) << std::endl;
+            if (const std::int32_t status = writeFile(*inside, *data); status != 0)
+                return status;
         }
 
         return 0;
@@ -292,8 +295,8 @@ Allowed options)");
     template <typename File>
     std::int32_t add(std::unique_ptr<File>& bsa, Arguments& info)
     {
-        std::fstream stream(info.addfile, std::ios_base::binary | std::ios_base::out | std::ios_base::in);
-        bsa->addFile(Files::pathToUnicodeString(info.addfile), stream);
+        const std::unique_ptr<std::ifstream> stream = Files::openBinaryInputFileStream(info.addfile);
+        bsa->addFile(Files::pathToUnicodeString(info.addfile), *stream);
 
         return 0;
     }

@@ -7,10 +7,15 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <istream>
 #include <iterator>
 #include <latch>
+#include <limits>
+#include <map>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
+#include <streambuf>
 #include <string>
 #include <thread>
 #include <vector>
@@ -408,6 +413,140 @@ namespace Bsa
             ASSERT_EQ(archive.getList().size(), 1);
             EXPECT_EQ(archive.getList().front().name(), "a");
             EXPECT_EQ(read(archive), "hello");
+        }
+
+        /// **Entries of any length, none included, are added one at a time and all read**, though each addition's
+        /// longer header covers data the last one wrote, which moves out of its way.
+        TEST(BSAFileTest, entriesOfAnyLengthAddedInTurnRead)
+        {
+            const std::filesystem::path path = makeOutputPath();
+            std::filesystem::remove(path);
+            const std::map<std::string, std::string> entries{
+                { "a", "" },
+                { "b", "hello" },
+                { "c", "" },
+                { "d", std::string(100, 'x') },
+                { "e", "z" },
+            };
+            for (const auto& [name, bytes] : entries)
+            {
+                BSAFile archive;
+                archive.open(path);
+                std::istringstream entry(bytes);
+                archive.addFile(name, entry);
+            }
+
+            BSAFile archive;
+            archive.open(path);
+            std::map<std::string, std::string> read;
+            for (const BSAFile::FileStruct& entry : archive.getList())
+            {
+                const Files::IStreamPtr stream = archive.getFile(&entry);
+                read.emplace(entry.name(), std::string(std::istreambuf_iterator<char>(*stream), {}));
+            }
+            EXPECT_EQ(read, entries);
+        }
+
+        /// **An entry whose place its 32 bits cannot say is refused**, and the archive is as it was: this one's end is
+        /// the first such place.
+        TEST(BSAFileTest, anEntryPastWhatAnOffsetCountsIsRefused)
+        {
+            const std::filesystem::path path = makeOutputPath();
+            std::filesystem::remove(path);
+            {
+                BSAFile archive;
+                archive.open(path);
+                std::istringstream entry(std::string(100, 'x'));
+                archive.addFile("a", entry);
+            }
+            constexpr std::uintmax_t size = std::uintmax_t{ 1 } << 32;
+            std::filesystem::resize_file(path, size);
+
+            {
+                BSAFile archive;
+                archive.open(path);
+                std::istringstream entry("hello");
+                EXPECT_THROW(archive.addFile("b", entry), std::runtime_error);
+            }
+            EXPECT_EQ(std::filesystem::file_size(path), size);
+
+            {
+                BSAFile archive;
+                ASSERT_NO_THROW(archive.open(path));
+                ASSERT_EQ(archive.getList().size(), 1);
+                const Files::IStreamPtr stream = archive.getFile(&archive.getList().front());
+                EXPECT_EQ(std::string(std::istreambuf_iterator<char>(*stream), {}), std::string(100, 'x'));
+            }
+            std::filesystem::remove(path);
+        }
+
+        /// **A file that cannot be read, is longer than an entry can say, or ends before its length leaves the archive
+        /// as it was**: as long, and what it held still reads.
+        TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas)
+        {
+            /// A file one byte longer than an entry's 32 bits count, which holds none of them.
+            struct TooLong final : std::streambuf
+            {
+                pos_type seekoff(off_type, std::ios_base::seekdir, std::ios_base::openmode) override
+                {
+                    return pos_type(off_type{ 1 } << 32);
+                }
+            };
+
+            /// Five bytes that say they are ten, as a copy that a full disk cuts short comes to.
+            struct CutShort final : std::stringbuf
+            {
+                CutShort()
+                    : std::stringbuf("hello")
+                {
+                }
+
+                pos_type seekoff(off_type, std::ios_base::seekdir from, std::ios_base::openmode) override
+                {
+                    return from == std::ios_base::beg ? pos_type(0) : pos_type(10);
+                }
+
+                pos_type seekpos(pos_type, std::ios_base::openmode) override { return pos_type(0); }
+            };
+
+            const std::filesystem::path path = makeOutputPath();
+            for (const bool held : { false, true })
+            {
+                SCOPED_TRACE(held);
+                std::filesystem::remove(path);
+                {
+                    BSAFile archive;
+                    archive.open(path);
+                    std::istringstream entry("hello");
+                    if (held)
+                        archive.addFile("a", entry);
+                }
+                const std::uintmax_t size = std::filesystem::file_size(path);
+
+                {
+                    BSAFile archive;
+                    archive.open(path);
+                    std::ifstream missing(path.parent_path() / "no such file", std::ios::binary);
+                    EXPECT_THROW(archive.addFile("b", missing), std::runtime_error);
+                    TooLong buffer;
+                    std::istream tooLong(&buffer);
+                    EXPECT_THROW(archive.addFile("c", tooLong), std::runtime_error);
+                    CutShort five;
+                    std::istream cutShort(&five);
+                    EXPECT_THROW(archive.addFile("d", cutShort), std::runtime_error);
+                }
+                EXPECT_EQ(std::filesystem::file_size(path), size);
+
+                BSAFile archive;
+                ASSERT_NO_THROW(archive.open(path));
+                ASSERT_EQ(archive.getList().size(), held ? 1 : 0);
+                if (held)
+                {
+                    const Files::IStreamPtr stream = archive.getFile(&archive.getList().front());
+                    EXPECT_EQ(std::string(std::istreambuf_iterator<char>(*stream), std::istreambuf_iterator<char>()),
+                        "hello");
+                }
+            }
         }
 
         TEST(BSAFileTest, shouldHandleSomewhatLargeFiles)

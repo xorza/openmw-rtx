@@ -52,6 +52,7 @@ target_sources(
         files/constrainedfilestream.cpp
         files/conversiontests.cpp
         files/hash.cpp
+        files/pathinside.cpp
         fx/lexer.cpp
         fx/technique.cpp
         l10n/shippedmessages.cpp
@@ -166,8 +167,6 @@ target_sources(
     PRIVATE
         config/testlaunchersettings.cpp
         contentselector/contentmodel.cpp
-        wizard/cabinetpath.cpp
-        "${PROJECT_SOURCE_DIR}/apps/wizard/unshield/cabinetpath.cpp"
 )
 target_link_libraries(components-tests PRIVATE openmw-components-qt)
 target_sources(

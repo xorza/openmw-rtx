@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 
@@ -12,9 +13,8 @@
 #include <QReadLocker>
 #include <QStringList>
 
+#include <components/files/pathinside.hpp>
 #include <components/files/qtconversion.hpp>
-
-#include "cabinetpath.hpp"
 
 Wizard::UnshieldWorker::UnshieldWorker(qint64 expectedMorrowindBsaSize, QObject* parent)
     : QObject(parent)
@@ -795,15 +795,20 @@ bool Wizard::UnshieldWorker::extractFile(
     bool success = false;
     std::int32_t directory = unshield_file_directory(unshield, index);
 
-    const std::optional<QString> path = cabinetPath(destination, prefix,
-        directory >= 0 ? QString::fromUtf8(unshield_directory_name(unshield, directory)) : QString(),
-        QString::fromUtf8(unshield_file_name(unshield, index)));
-    if (!path.has_value())
+    QString name = prefix + QLatin1Char('/');
+    if (directory >= 0)
+        name.append(QString::fromUtf8(unshield_directory_name(unshield, directory)) + QLatin1Char('/'));
+    name.append(QString::fromUtf8(unshield_file_name(unshield, index)));
+
+    const std::optional<std::filesystem::path> inside
+        = Files::pathInside(Files::pathFromQString(destination), name.toStdString());
+    if (!inside.has_value())
         return false;
+    const QString path = Files::pathToQString(*inside);
 
     // Ensure the target path exists
     QDir dir;
-    if (!dir.mkpath(QFileInfo(*path).path()))
+    if (!dir.mkpath(QFileInfo(path).path()))
         return false;
 
     // Calculate the percentage done
@@ -819,13 +824,13 @@ bool Wizard::UnshieldWorker::extractFile(
     emit textChanged(tr("Extracting: %1").arg(QString::fromUtf8(unshield_file_name(unshield, index))));
     emit progressChanged(progress);
 
-    QByteArray array(path->toUtf8());
+    QByteArray array(path.toUtf8());
     success = unshield_file_save(unshield, index, array.constData());
 
     if (!success)
     {
         qDebug() << "error";
-        dir.remove(*path);
+        dir.remove(path);
     }
 
     return success;

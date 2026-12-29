@@ -33,6 +33,8 @@
 #include <format>
 #include <fstream>
 #include <istream>
+#include <limits>
+#include <span>
 #include <system_error>
 #include <utility>
 
@@ -316,42 +318,64 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
     if (!mIsLoaded)
         fail("Unable to add file " + filename + " the archive is not opened");
 
-    auto newStartOfDataBuffer = 12 + (12 + 8) * (mFiles.size() + 1) + mStringBuf.size() + filename.size() + 1;
-    if (mFiles.empty())
-        std::filesystem::resize_file(mFilepath, newStartOfDataBuffer);
+    file.seekg(0, std::ios::end);
+    const std::streamoff size = file.tellg();
+    if (size < 0)
+        fail("Unable to add file " + filename + ": it cannot be read");
+    if (std::cmp_greater(size, std::numeric_limits<std::uint32_t>::max()))
+        fail("Unable to add file " + filename + ": it is longer than an entry can say");
+    file.seekg(0, std::ios::beg);
+
+    // Every entry's place is settled before a byte is written: the ones the longer header will cover move past the end,
+    // and the new one follows them.
+    const std::uint64_t archiveSize = std::filesystem::file_size(mFilepath);
+    const std::uint64_t dataStart = 12 + (12 + 8) * (mFiles.size() + 1) + mStringBuf.size() + filename.size() + 1;
+    FileList files = mFiles;
+    std::uint64_t end = std::max(archiveSize, dataStart);
+    std::ptrdiff_t moved = 0;
+    for (FileStruct& entry : files)
+    {
+        if (entry.mOffset >= dataStart)
+            break;
+        entry.mOffset = end;
+        end += entry.mFileSize;
+        ++moved;
+    }
+    // ensure sort order is preserved
+    std::rotate(files.begin(), files.begin() + moved, files.end());
+    if (end > std::numeric_limits<std::uint32_t>::max())
+        fail("Unable to add file " + filename + ": the archive is too long for another");
+
+    if (archiveSize < dataStart)
+        std::filesystem::resize_file(mFilepath, dataStart);
 
     std::fstream stream(mFilepath, std::ios::binary | std::ios::in | std::ios::out);
-
-    FileStruct newFile;
-    file.seekg(0, std::ios::end);
-    newFile.mFileSize = static_cast<std::uint32_t>(file.tellg());
-    newFile.mHash = getHash(filename);
-
-    if (mFiles.empty())
-        newFile.mOffset = static_cast<std::uint64_t>(newStartOfDataBuffer);
-    else
+    std::vector<char> buffer;
+    for (const FileStruct& entry : std::span(mFiles).first(static_cast<std::size_t>(moved)))
     {
-        std::vector<char> buffer;
-        while (mFiles.front().mOffset < newStartOfDataBuffer)
-        {
-            FileStruct& firstFile = mFiles.front();
-            buffer.resize(firstFile.mFileSize);
-
-            stream.seekg(static_cast<std::streamoff>(firstFile.mOffset), std::ios::beg);
-            stream.read(buffer.data(), firstFile.mFileSize);
-
-            stream.seekp(0, std::ios::end);
-            firstFile.mOffset = static_cast<std::uint64_t>(stream.tellp());
-
-            stream.write(buffer.data(), firstFile.mFileSize);
-
-            // ensure sort order is preserved
-            std::rotate(mFiles.begin(), mFiles.begin() + 1, mFiles.end());
-        }
+        buffer.resize(entry.mFileSize);
+        stream.seekg(static_cast<std::streamoff>(entry.mOffset), std::ios::beg);
+        stream.read(buffer.data(), entry.mFileSize);
         stream.seekp(0, std::ios::end);
-        newFile.mOffset = static_cast<std::uint64_t>(stream.tellp());
+        stream.write(buffer.data(), entry.mFileSize);
+    }
+    stream.seekp(0, std::ios::end);
+    if (size > 0)
+        stream << file.rdbuf();
+    stream.close();
+    // The size, as a copy between streams that ends early is no failure to either. All was written past the old end, so
+    // the old length undoes it.
+    if (!stream || std::cmp_not_equal(std::filesystem::file_size(mFilepath), end + static_cast<std::uint64_t>(size)))
+    {
+        std::error_code ignored;
+        std::filesystem::resize_file(mFilepath, archiveSize, ignored);
+        fail("Unable to add file " + filename + ": not all of it could be written to the archive");
     }
 
+    FileStruct newFile;
+    newFile.mFileSize = static_cast<std::uint32_t>(size);
+    newFile.mOffset = end;
+    newFile.mHash = getHash(filename);
     newFile.mNameOffset = static_cast<std::uint32_t>(mStringBuf.size());
     newFile.mNameSize = static_cast<std::uint32_t>(filename.size());
     newFile.mNamesBuffer = &mStringBuf;
@@ -359,13 +383,10 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
     mStringBuf.insert(mStringBuf.end(), filename.begin(), filename.end());
     mStringBuf.push_back('\0');
 
-    mFiles.push_back(newFile);
+    files.push_back(newFile);
+    mFiles = std::move(files);
 
     mHasChanged = true;
-
-    stream.seekp(0, std::ios::end);
-    file.seekg(0, std::ios::beg);
-    stream << file.rdbuf();
 }
 
 BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath)
