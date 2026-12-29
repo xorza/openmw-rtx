@@ -57,10 +57,6 @@ struct Candidate
 
 /// Reads the candidate `query` stands at into a new `candidate`: the one statement of the read, and
 /// a macro because a `rayQueryEXT` cannot be a parameter.
-///
-/// **Read without asking its type**: every geometry of a structure is triangles (`describeTriangles`), and the
-/// question asked of each candidate cost NVIDIA's direct stage up to a twentieth of itself
-/// (`docs/research/2026-12-29-gpu-pipeline.md`).
 #define RTX_READ_CANDIDATE(query, candidate)                                                                \
     Candidate candidate;                                                                                    \
     candidate.mInstance = rayQueryGetIntersectionInstanceCustomIndexEXT(query, false);                      \
@@ -296,6 +292,9 @@ SceneAnswer queryScene(SceneQuery asked)
     uint blocked = 0u;
     while (rayQueryProceedEXT(query))
     {
+        if (rayQueryGetIntersectionTypeEXT(query, false) != gl_RayQueryCandidateIntersectionTriangleEXT)
+            continue;
+
         RTX_READ_CANDIDATE(query, candidate)
         const float coneWidth = asked.mCone.mWidth + asked.mCone.mSpread * candidate.mAt;
 
@@ -407,6 +406,9 @@ Layers queryLayers(SceneQuery asked)
     uint blocked = 0u;
     while (rayQueryProceedEXT(query))
     {
+        if (rayQueryGetIntersectionTypeEXT(query, false) != gl_RayQueryCandidateIntersectionTriangleEXT)
+            continue;
+
         RTX_READ_CANDIDATE(query, candidate)
         const float coneWidth = asked.mCone.mWidth + asked.mCone.mSpread * candidate.mAt;
         TriangleEdges edges = TriangleEdges(vec3(0.0), vec3(0.0));

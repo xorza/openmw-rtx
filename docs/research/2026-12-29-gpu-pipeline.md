@@ -1,4 +1,4 @@
-# Four savings in the traced frame's GPU time — 2026-12-29
+# Three savings in the traced frame's GPU time — 2026-12-29
 
 A pass over the frame's GPU zones on three cards: the high-end NVIDIA laptop GPU ("desk"), the AMD handheld under RADV,
 its clock held, and the low-end AMD integrated GPU under AMD's Windows driver.
@@ -52,32 +52,12 @@ passes' answers are the same bit for bit.
 
 - **A block of the scatter pass is 4×4 columns by two slices.** Against 8×4×1 and 4×2×4 it is the fastest on the desk
   and the AMD iGPU, and level with 4×2×4 on the handheld.
-- **The AMD iGPU's frame does not move past its noise**, 0.3% in the guild and less outdoors, for 3.3 to 4.6% of the
-  handheld's.
+- **The AMD iGPU's guild pays 0.13 to 0.15 ms of its frame, 0.4%**, and outdoors less than its noise, for 3.3 to 4.6% of
+  the handheld's. Taken for that: a launch kept for one driver is a second copy of both passes.
 - **It repeats under load**: five pairs of `./omw repeat` beside another process on the desk's card agreed frame for
   frame, which a compute dispatch's queries once did not (`RtxSourceTreeTest.noComputeShaderTracesARay`).
 - **The sprites' composite as a dispatch gains nothing**: `puffs` +1.2 and +2.8% on the handheld, its frame unmoved. It
   stays a launch.
-
-## A candidate's type is not asked
-
-Every geometry of a structure is triangles, so a ray query's candidate is one, and the three loops over candidates asked
-each all the same. Without the question:
-
-| | ship | dawn | guild |
-|---|---|---|---|
-| desk, `direct` | −3.5% | −5.5% | −3.9% |
-| desk, `panes` | −13.8% | −16.5% | 0 |
-| handheld, `bounce` | −1.5% | −1.4% | |
-| handheld, frame | −0.2% | −0.2% | |
-| AMD iGPU, frame | 0 | 0 | |
-
-- **NVIDIA's compiler steps `panes` to 168 registers in two tuples**, with a sea and no maps and with a relief and no
-  sea, where it held 128. It runs shorter there or level: −12.7% at the ship and 0 at Dubdilla's crystal on vanilla,
-  −1.2% at the crystal and −0.7% in the guild on the PBR content. The content with maps gains nothing in `direct`.
-- **Refused: `SkipAABBs` on every query**, +0.5 and +0.4% of the handheld's frame, nothing on the desk, and 0.6 to 1.0%
-  off the AMD iGPU's, about its noise; and that with every flag no query asks masked out for the compiler to see, +0.3%
-  of the handheld's.
 
 ## The sea's transform over its band alone
 
@@ -107,3 +87,9 @@ The rows' field falls from 6.7 MB to 3.4 MB, written once and read once a frame.
   handheld, +1.5 and +4.9% on the desk: a normal is unpacked at each of 25 taps.
 - **The fog's scatter pass in 64-lane blocks**, 4×4×4, pinned to 32 lanes or left to the driver: `air` +2.9% on the
   handheld at dawn and +11% on the AMD iGPU in the guild.
+- **A candidate's type not asked**, every geometry being triangles: the desk's `direct` −3.5 to −5.5% on vanilla and
+  level with a mod's maps, its `panes` −13 to −17% at the ship, the handheld's frame −0.2%, and the AMD iGPU's guild
+  +0.5% (33.02 → 33.17 ms, three runs a side), its `landing` +1.7% and its `direct` +0.9%.
+- **`SkipAABBs` on every query**: +0.5 and +0.4% of the handheld's frame, nothing on the desk, and 0.6 to 1.0% off the
+  AMD iGPU's, about its noise. With every flag no query asks masked out for the compiler to see, +0.3% of the
+  handheld's.

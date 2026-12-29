@@ -122,6 +122,8 @@ Each measured unless it says otherwise; not to be tried again without a new reas
 - **The wavelet's first level's tile with its normals packed**: ten waves on RADV for eight, and the level +10.6% on the
   handheld, to +4.9% on the desk.
 - **The instance's row split in two**, what a candidate reads apart from what a hit does: no card moved.
+- **A ray query's candidate read without asking its type**: the desk's `direct` to −5.5% and the handheld's frame −0.2%,
+  the AMD iGPU's guild +0.5% (`docs/research/2026-12-29-gpu-pipeline.md`).
 - **`SkipAABBs` on every ray query**: the handheld's frame +0.5%, the desk level, the AMD iGPU 0.6–1.0% shorter, about
   its noise.
 - **The sprites' composite as a compute dispatch**: `puffs` +1 to +3% on the handheld.

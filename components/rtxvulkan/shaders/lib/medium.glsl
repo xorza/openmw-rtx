@@ -186,6 +186,9 @@ Gathered gatherAlong(vec3 origin, vec3 direction, float limit, Cone cone, Gather
 
     while (rayQueryProceedEXT(query))
     {
+        if (rayQueryGetIntersectionTypeEXT(query, false) != gl_RayQueryCandidateIntersectionTriangleEXT)
+            continue;
+
         RTX_READ_CANDIDATE(query, candidate)
         TriangleEdges edges;
         RTX_READ_CANDIDATE_EDGES(query, edges)

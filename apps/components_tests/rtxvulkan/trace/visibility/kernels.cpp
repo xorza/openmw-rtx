@@ -283,18 +283,13 @@ namespace Rtx
             // holds its tile's tables, three words a lamp a tile's rays can reach and the list,
             // `3 × 128 × 4 + 8 × 4` and the count.
             // `fog scatter` as a dispatch, which reports what a launch does not.
-            // A candidate read without asking its type: `panes` steps to 168 registers with a sea and no maps, and with
-            // a relief and no sea, and runs 13 to 17% shorter with the one and level with the other
-            // (`docs/research/2026-12-29-gpu-pipeline.md`).
-            constexpr std::array<Row, 17> sNvidia{ {
+            constexpr std::array<Row, 15> sNvidia{ {
                 { "visibility", {}, { 0, 96, 2688 } },
                 { "water", {}, { 0, 128, 640 } },
                 { "direct", {}, { 0, 128, 3456 } },
                 { "direct", { .mMaps = false }, { 0, 96, 2688 } },
                 { "media", {}, { 0, 128, 5504 } },
                 { "panes", {}, { 112, 128, 6272 } },
-                { "panes", { .mSea = true, .mMaps = false }, { 112, 168, 6272 } },
-                { "panes", { .mSea = false, .mMaps = true, .mRelief = true }, { 112, 168, 6272 } },
                 { "landing", {}, { 0, 96, 896 } },
                 { "landing", { .mMaps = true }, { 0, 96, 1152 } },
                 { "bounce", { .mMaps = false }, { 0, 80, 0 } },
