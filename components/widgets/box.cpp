@@ -297,7 +297,7 @@ namespace Gui
     MyGUI::IntSize HBox::getRequestedSize()
     {
         MyGUI::IntSize size(0, 0);
-        for (std::uint32_t i = 0; i < getChildCount(); ++i)
+        for (std::size_t i = 0; i < getChildCount(); ++i)
         {
             bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
             if (hidden)
@@ -447,7 +447,7 @@ namespace Gui
     MyGUI::IntSize VBox::getRequestedSize()
     {
         MyGUI::IntSize size(0, 0);
-        for (std::uint32_t i = 0; i < getChildCount(); ++i)
+        for (std::size_t i = 0; i < getChildCount(); ++i)
         {
             bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
             if (hidden)

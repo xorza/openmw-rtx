@@ -90,7 +90,11 @@ namespace ESM
                         getRefIdOrSkip(cellRef.mOwner);
                         break;
                     case fourCC("BNAM"):
-                        getHStringOrSkip(cellRef.mGlobalVariable);
+                        // Stored as a plain string in all format versions
+                        if constexpr (load)
+                            cellRef.mGlobalVariable = ESM::RefId::stringRefId(esm.getHStringView());
+                        else
+                            esm.skipHString();
                         break;
                     case fourCC("XSOL"):
                         getRefIdOrSkip(cellRef.mSoul);
@@ -202,7 +206,7 @@ namespace ESM
         if (!inInventory)
             esm.writeHNOCRefId("ANAM", mOwner);
 
-        esm.writeHNOCString("BNAM", mGlobalVariable);
+        esm.writeHNOCString("BNAM", mGlobalVariable.getRefIdString());
         esm.writeHNOCRefId("XSOL", mSoul);
 
         if (!inInventory)
@@ -255,7 +259,7 @@ namespace ESM
         mRefID = ESM::RefId();
         mScale = 1;
         mOwner = ESM::RefId();
-        mGlobalVariable.clear();
+        mGlobalVariable = ESM::RefId();
         mSoul = ESM::RefId();
         mFaction = ESM::RefId();
         mFactionRank = -2;
