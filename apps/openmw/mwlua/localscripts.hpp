@@ -45,8 +45,7 @@ struct SelfObject : public LObject
     };
 
     explicit SelfObject(const LObject& obj)
-        : LObject(obj)
-        , mIsActive(false) {}
+        : LObject(obj) {}
 
     const sol::main_object* getCachedStat(const CachedStat& key) const {
         auto it = mStatsCache.find(key);
@@ -61,7 +60,7 @@ struct SelfObject : public LObject
     bool isSelfObject() const override { return true; }
 
     MWBase::LuaManager::ActorControls mControls;
-    bool mIsActive;
+    bool mIsActive = false;
 
 private:
     friend class LocalScripts;

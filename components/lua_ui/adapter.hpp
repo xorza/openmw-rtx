@@ -21,7 +21,7 @@ public:
 
 private:
     std::shared_ptr<Element> mElement;
-    LuaContainer* mContainer;
+    LuaContainer* mContainer = nullptr;
 
     void attachElement();
     void detachElement();

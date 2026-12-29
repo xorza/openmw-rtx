@@ -139,7 +139,6 @@ CSVWorld::CommandDelegate::CommandDelegate(
     QObject* parent
 )
     : QStyledItemDelegate(parent)
-    , mEditLock(false)
     , mCommandDispatcher(commandDispatcher)
     , mDocument(document) {}
 

@@ -44,15 +44,7 @@ namespace MWGui
 LoadingScreen::LoadingScreen(Resource::ResourceSystem* resourceSystem, MWRender::Renderer& renderer)
     : WindowBase("openmw_loading_screen.layout")
     , mResourceSystem(resourceSystem)
-    , mRenderer(renderer)
-    , mTargetFrameRate(120.0)
-    , mLastWallpaperChangeTime(0.0)
-    , mLastRenderTime(0.0)
-    , mLoadingOnTime(0.0)
-    , mImportantLabel(false)
-    , mNestedLoadingCount(0)
-    , mProgress(0)
-    , mShowWallpaper(true) {
+    , mRenderer(renderer) {
     getWidget(mLoadingText, "LoadingText");
     getWidget(mProgressBar, "ProgressBar");
     getWidget(mLoadingBox, "LoadingBox");
@@ -69,18 +61,19 @@ LoadingScreen::LoadingScreen(Resource::ResourceSystem* resourceSystem, MWRender:
 
     findTextBoxParts(mMainWidget);
     if (!mLoadingText->isUserString("LoadingParts")) {
-        mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
+        mTextBoxParts.push_back(
+            { .mTextBox = mLoadingText, .mParts = { TextPart::Stage, TextPart::Label, TextPart::Item } }
+        );
     }
 }
 
-LoadingScreen::~LoadingScreen() {}
+LoadingScreen::~LoadingScreen() = default;
 
 void LoadingScreen::findSplashScreens() {
     auto isSupportedExtension = [](const std::string_view& ext) {
         static const std::array<std::string, 7> supportedExtensions{ { "tga", "dds", "ktx", "png", "bmp", "jpeg",
             "jpg" } };
-        return !ext.empty()
-            && std::find(supportedExtensions.begin(), supportedExtensions.end(), ext) != supportedExtensions.end();
+        return !ext.empty() && std::ranges::find(supportedExtensions, ext) != supportedExtensions.end();
     };
 
     constexpr VFS::Path::NormalizedView splash("splash/");
@@ -108,7 +101,7 @@ void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget) {
         std::vector<std::string_view> names;
         Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
 
-        TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
+        TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ .mTextBox = textBox, .mParts = {} });
         for (std::string_view name : names) {
             if (const std::optional<TextPart> part = parseTextPart(name)) {
                 textBoxParts.mParts.push_back(*part);

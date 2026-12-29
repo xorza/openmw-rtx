@@ -12,7 +12,7 @@
 namespace SceneUtil
 {
 
-Controller::Controller() {}
+Controller::Controller() = default;
 
 bool Controller::hasInput() const {
     return mSource.get() != nullptr;
@@ -41,7 +41,7 @@ std::shared_ptr<ControllerFunction> Controller::getFunction() const {
     return mFunction;
 }
 
-FrameTimeSource::FrameTimeSource() {}
+FrameTimeSource::FrameTimeSource() = default;
 
 float FrameTimeSource::getValue(osg::NodeVisitor* nv) {
     return static_cast<float>(nv->getFrameStamp()->getSimulationTime());
@@ -109,8 +109,7 @@ void ForceControllerSourcesVisitor::visit(osg::Node&, Controller& ctrl) {
 }
 
 FindMaxControllerLengthVisitor::FindMaxControllerLengthVisitor()
-    : SceneUtil::ControllerVisitor()
-    , mMaxLength(0) {}
+    : SceneUtil::ControllerVisitor() {}
 
 void FindMaxControllerLengthVisitor::visit(osg::Node&, Controller& ctrl) {
     if (ctrl.getFunction()) {

@@ -98,9 +98,11 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
 
     // Never handed to Vulkan: a handle to compare against, not a set.
     const auto set = reinterpret_cast<VkDescriptorSet>(std::uintptr_t{ 0x5e7 });
-    constexpr VkDescriptorImageInfo image{ VK_NULL_HANDLE, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL };
+    constexpr VkDescriptorImageInfo image{
+        .sampler = VK_NULL_HANDLE, .imageView = VK_NULL_HANDLE, .imageLayout = VK_IMAGE_LAYOUT_GENERAL
+    };
     constexpr std::array<VkDescriptorImageInfo, 2> pair{ image, image };
-    constexpr VkDescriptorBufferInfo block{ VK_NULL_HANDLE, 0, VK_WHOLE_SIZE };
+    constexpr VkDescriptorBufferInfo block{ .buffer = VK_NULL_HANDLE, .offset = 0, .range = VK_WHOLE_SIZE };
 
     DescriptorWrites writes(layout, set);
     writes.image(0, image);

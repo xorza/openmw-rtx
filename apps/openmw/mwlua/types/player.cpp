@@ -458,7 +458,9 @@ void addPlayerBindings(sol::table player, const Context& context) {
     };
     player["sendMenuEvent"] = [context](const Object& object, std::string eventName, const sol::object& eventData) {
         verifyPlayer(object);
-        context.mLuaEvents->addMenuEvent({ std::move(eventName), LuaUtil::serialize(eventData) });
+        context.mLuaEvents->addMenuEvent(
+            { .mEventName = std::move(eventName), .mEventData = LuaUtil::serialize(eventData) }
+        );
     };
 
     player["getCrimeLevel"] = [](const Object& o) -> std::int32_t {

@@ -46,7 +46,7 @@ class ObjectMarker
     std::string mLastHitNode;
     std::unordered_map<std::string, SceneUtil::Material*> mLastHighlightedNodes;
     float mMarkerScale;
-    std::int32_t mSubMode;
+    std::int32_t mSubMode = Object::Mode_None;
 
     ObjectMarker(WorldspaceWidget* worldspaceWidget, Resource::ResourceSystem* resourceSystem);
 

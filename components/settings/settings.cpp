@@ -1,5 +1,6 @@
 #include "settings.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -346,10 +347,7 @@ CategorySettingVector Manager::getPendingChanges() {
 
 CategorySettingVector Manager::getPendingChanges(const CategorySettingVector& filter) {
     CategorySettingVector intersection;
-    std::set_intersection(
-        mChangedSettings.begin(), mChangedSettings.end(), filter.begin(), filter.end(),
-        std::inserter(intersection, intersection.begin())
-    );
+    std::ranges::set_intersection(mChangedSettings, filter, std::inserter(intersection, intersection.begin()));
     return intersection;
 }
 

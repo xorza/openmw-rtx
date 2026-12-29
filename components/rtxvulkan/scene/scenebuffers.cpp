@@ -549,7 +549,7 @@ void SceneBuffers::place(
         for (const LightCellIndex cell : tables.mLightCellsOwed.getRows()) {
             mCellOrder.push_back(cell.at());
         }
-        std::sort(mCellOrder.begin(), mCellOrder.end());
+        std::ranges::sort(mCellOrder);
         mCellRuns.clear();
         mListRuns.clear();
         appendRowRuns(mCellOrder, sizeof(Shaders::GpuLightCell), mCellRuns);

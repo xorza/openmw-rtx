@@ -54,11 +54,11 @@ public:
     std::size_t getCompileSetSize() const;
 
 private:
-    float mTargetFrameRate;
-    double mMinimumTimeAvailable;
+    float mTargetFrameRate = 120;
+    double mMinimumTimeAvailable = 0.0025;
     mutable osg::Timer mTimer;
 
-    typedef std::set<std::shared_ptr<CompositeMap>> CompileSet;
+    using CompileSet = std::set<std::shared_ptr<CompositeMap>>;
 
     mutable CompileSet mCompileSet;
     mutable CompileSet mImmediateCompileSet;

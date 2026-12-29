@@ -216,8 +216,8 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
     );
 
     const DetourNavigator::AgentBounds agentBounds{
-        Settings::game().mActorCollisionShapeType,
-        Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
+        .mShapeType = Settings::game().mActorCollisionShapeType,
+        .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
     };
     const std::filesystem::path storePath = config.getCachePath() / DetourNavigator::sNavMeshTileStoreFolder;
 

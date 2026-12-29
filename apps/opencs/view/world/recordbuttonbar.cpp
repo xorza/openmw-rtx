@@ -60,8 +60,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(
     , mId(std::move(id))
     , mTable(table)
     , mBottom(bottomBox)
-    , mCommandDispatcher(commandDispatcher)
-    , mLocked(false) {
+    , mCommandDispatcher(commandDispatcher) {
     auto* buttonsLayout = new QHBoxLayout;
     buttonsLayout->setContentsMargins(0, 0, 0, 0);
     buttonsLayout->setSpacing(TableToolbar::sButtonSize / 4);

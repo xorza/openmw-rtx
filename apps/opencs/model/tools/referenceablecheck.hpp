@@ -195,7 +195,7 @@ private:
     const CSMWorld::Resources& mModels;
     const CSMWorld::Resources& mIcons;
     const CSMWorld::IdCollection<ESM::BodyPart>& mBodyParts;
-    bool mPlayerPresent;
+    bool mPlayerPresent = false;
     bool mIgnoreBaseRecords;
 };
 } // namespace CSMTools

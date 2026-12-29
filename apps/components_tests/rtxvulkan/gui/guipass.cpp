@@ -254,8 +254,8 @@ TEST_F(RtxGuiPassTest, eachBatchIsDrawnWithItsOwnTexture) {
         = Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
 
     std::array<GuiVertex, 12> vertices{};
-    std::copy(left.begin(), left.end(), vertices.begin());
-    std::copy(right.begin(), right.end(), vertices.begin() + left.size());
+    std::ranges::copy(left, vertices.begin());
+    std::ranges::copy(right, vertices.begin() + left.size());
 
     const std::array<GuiDraw, 2> draws{
         GuiDraw{ whiteTexture.getView(), 0, static_cast<std::uint32_t>(left.size()) },
@@ -288,8 +288,8 @@ TEST_F(RtxGuiPassTest, anAdditiveBatchAddsToTheFrameWhereAnOverOneReplacesIt) {
         = Testing::makeGuiQuad(0.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 0, 0, 128));
 
     std::array<GuiVertex, 12> vertices{};
-    std::copy(left.begin(), left.end(), vertices.begin());
-    std::copy(right.begin(), right.end(), vertices.begin() + left.size());
+    std::ranges::copy(left, vertices.begin());
+    std::ranges::copy(right, vertices.begin() + left.size());
 
     const std::array<GuiDraw, 2> draws{
         GuiDraw{ texture.getView(), 0, static_cast<std::uint32_t>(left.size()), Blend::Additive },

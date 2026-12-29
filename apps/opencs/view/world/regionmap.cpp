@@ -82,7 +82,7 @@ QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const {
     std::int32_t columns = model->columnCount();
 
     QModelIndexList selected = selectionModel()->selectedIndexes();
-    std::sort(selected.begin(), selected.end());
+    std::ranges::sort(selected);
 
     QModelIndexList all;
 
@@ -95,11 +95,11 @@ QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const {
         }
     }
 
-    std::sort(all.begin(), all.end());
+    std::ranges::sort(all);
 
     QModelIndexList list;
 
-    std::set_difference(all.begin(), all.end(), selected.begin(), selected.end(), std::back_inserter(list));
+    std::ranges::set_difference(all, selected, std::back_inserter(list));
 
     return list;
 }

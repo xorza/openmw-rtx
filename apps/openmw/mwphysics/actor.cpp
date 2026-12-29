@@ -28,21 +28,15 @@ Actor::Actor(
     : PtrHolder(ptr, ptr.getRefData().getWorldPosition())
     , mStandingOnPtr(nullptr)
     , mCanWaterWalk(canWaterWalk)
-    , mWalkingOnWater(false)
     , mMeshTranslation(shape.mCollisionBox.mCenter)
     , mOriginalHalfExtents(shape.mCollisionBox.mExtents)
-    , mStuckFrames(0)
     , mLastStuckPosition{ 0, 0, 0 }
     , mForce(0.f, 0.f, 0.f)
     , mOnGround(ptr.getClass().getCreatureStats(ptr).getFallHeight() == 0)
-    , mOnSlope(false)
-    , mInternalCollisionMode(true)
-    , mExternalCollisionMode(true)
-    , mActive(false)
     , mTaskScheduler(scheduler) {
-    // We can not create actor without collisions - he will fall through the ground.
-    // In this case we should autogenerate collision box based on mesh shape
-    // (NPCs have bodyparts and use a different approach)
+    // We can not create actor without collisions - he will fall through the
+    // ground. In this case we should autogenerate collision box based on mesh
+    // shape (NPCs have bodyparts and use a different approach)
     if (!ptr.getClass().isNpc() && mOriginalHalfExtents.length2() == 0.f) {
         if (shape.mCollisionShape) {
             btTransform transform;
@@ -93,7 +87,8 @@ Actor::Actor(
     }
 
     mConvexShape = static_cast<btConvexShape*>(mShape.get());
-    mConvexShape->setMargin(0.001); // make sure bullet isn't using the huge default convex shape margin of 0.04
+    mConvexShape->setMargin(0.001); // make sure bullet isn't using the huge
+                                    // default convex shape margin of 0.04
 
     mCollisionObject = std::make_unique<btCollisionObject>();
     mCollisionObject->setCollisionFlags(btCollisionObject::CF_KINEMATIC_OBJECT);

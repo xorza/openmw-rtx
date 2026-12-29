@@ -75,7 +75,7 @@ SceneDesc wallOverWater(SceneIdentities& identities) {
 }
 
 bool reports(std::span<const GpuSpan> spans, FrameZone zone) {
-    return std::any_of(spans.begin(), spans.end(), [&](const GpuSpan& span) { return span.mZone == zone; });
+    return std::ranges::any_of(spans, [&](const GpuSpan& span) { return span.mZone == zone; });
 }
 
 double totalOf(std::span<const GpuSpan> spans) {

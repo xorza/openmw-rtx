@@ -38,7 +38,7 @@ class Objects
 {
     using PtrAnimationMap = std::map<const MWWorld::LiveCellRefBase*, std::unique_ptr<Animation>>;
 
-    typedef std::map<const MWWorld::CellStore*, osg::ref_ptr<osg::Group>> CellMap;
+    using CellMap = std::map<const MWWorld::CellStore*, osg::ref_ptr<osg::Group>>;
     CellMap mCellSceneNodes;
     PtrAnimationMap mObjects;
     osg::ref_ptr<osg::Group> mRootNode;

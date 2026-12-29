@@ -68,10 +68,7 @@ struct WriteRefId
 
 ESMWriter::ESMWriter()
     : mRecords()
-    , mStream(nullptr)
     , mHeaderPos()
-    , mEncoder(nullptr)
-    , mRecordCount(0)
     , mHeader() {}
 
 std::uint32_t ESMWriter::getVersion() const {
@@ -137,7 +134,9 @@ void ESMWriter::startRecord(NAME name, std::uint32_t flags) {
 
     // Opened before the header is written: without an open record write() goes straight to the stream.
     const std::size_t sizeOffset = mBuffer.size() + NAME::sCapacity;
-    mRecords.push_back({ name, sizeOffset, sizeOffset + 3 * sizeof(std::uint32_t) });
+    mRecords.push_back(
+        { .mName = name, .mSizeOffset = sizeOffset, .mDataOffset = sizeOffset + 3 * sizeof(std::uint32_t) }
+    );
     writeName(name);
     writeT<std::uint32_t>(0); // Size goes here
     writeT<std::uint32_t>(0); // Unused header?
@@ -154,7 +153,7 @@ void ESMWriter::startSubRecord(NAME name) {
 
     // Opened before the header is written, as in startRecord.
     const std::size_t sizeOffset = mBuffer.size() + NAME::sCapacity;
-    mRecords.push_back({ name, sizeOffset, sizeOffset + sizeof(std::uint32_t) });
+    mRecords.push_back({ .mName = name, .mSizeOffset = sizeOffset, .mDataOffset = sizeOffset + sizeof(std::uint32_t) });
     writeName(name);
     writeT<std::uint32_t>(0); // Size goes here
 }

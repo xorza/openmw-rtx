@@ -8,14 +8,7 @@
 namespace ESM
 {
 
-ControlsState::ControlsState()
-    : mViewSwitchDisabled(false)
-    , mControlsDisabled(false)
-    , mJumpingDisabled(false)
-    , mLookingDisabled(false)
-    , mVanityModeDisabled(false)
-    , mWeaponDrawingDisabled(false)
-    , mSpellDrawingDisabled(false) {}
+ControlsState::ControlsState() = default;
 
 void ControlsState::load(ESMReader& esm) {
     std::int32_t flags = 0;

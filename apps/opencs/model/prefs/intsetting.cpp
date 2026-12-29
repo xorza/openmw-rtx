@@ -20,9 +20,7 @@ CSMPrefs::IntSetting::IntSetting(
     Settings::Index& index
 )
     : TypedSetting(parent, mutex, key, label, index)
-    , mMin(0)
-    , mMax(std::numeric_limits<std::int32_t>::max())
-    , mWidget(nullptr) {}
+    , mMax(std::numeric_limits<std::int32_t>::max()) {}
 
 CSMPrefs::IntSetting& CSMPrefs::IntSetting::setRange(std::int32_t min, std::int32_t max) {
     mMin = min;

@@ -125,8 +125,8 @@ std::vector<std::string> contentModels(const MWWorld::ESMStore& store, Resource:
         models.emplace_back(model.value());
     }
 
-    std::sort(models.begin(), models.end());
-    models.erase(std::unique(models.begin(), models.end()), models.end());
+    std::ranges::sort(models);
+    models.erase(std::ranges::unique(models).begin(), models.end());
     return models;
 }
 
@@ -149,14 +149,14 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
         add(path.getNormalized());
     }
 
-    std::sort(layers.begin(), layers.end(), [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) {
+    std::ranges::sort(layers, [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) {
         return a.mDiffuse < b.mDiffuse;
     });
     layers.erase(
-        std::unique(
-            layers.begin(), layers.end(),
+        std::ranges::unique(
+            layers,
             [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) { return a.mDiffuse == b.mDiffuse; }
-        ),
+        ).begin(),
         layers.end()
     );
     return layers;
@@ -176,8 +176,8 @@ std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resourc
         textures.emplace_back(sheet.value());
     }
 
-    std::sort(textures.begin(), textures.end());
-    textures.erase(std::unique(textures.begin(), textures.end()), textures.end());
+    std::ranges::sort(textures);
+    textures.erase(std::ranges::unique(textures).begin(), textures.end());
     return textures;
 }
 } // namespace MWRender

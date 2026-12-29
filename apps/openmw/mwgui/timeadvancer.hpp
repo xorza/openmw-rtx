@@ -19,19 +19,19 @@ public:
     bool isRunning() const;
 
     // signals
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
-    typedef MyGUI::delegates::MultiDelegate<std::int32_t, std::int32_t> EventHandle_IntInt;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
+    using EventHandle_IntInt = MyGUI::delegates::MultiDelegate<std::int32_t, std::int32_t>;
 
     EventHandle_IntInt eventProgressChanged;
     EventHandle_Void eventInterrupted;
     EventHandle_Void eventFinished;
 
 private:
-    bool mRunning;
+    bool mRunning = false;
 
-    std::int32_t mCurHour;
-    std::int32_t mHours;
-    std::int32_t mInterruptAt;
+    std::int32_t mCurHour = 0;
+    std::int32_t mHours = 1;
+    std::int32_t mInterruptAt = -1;
 
     float mRemainingTime;
 };

@@ -1,5 +1,6 @@
 #include "race.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -36,12 +37,7 @@ namespace MWGui
 {
 
 RaceDialog::RaceDialog()
-    : WindowModal("openmw_chargen_race.layout")
-    , mGenderIndex(0)
-    , mFaceIndex(0)
-    , mHairIndex(0)
-    , mCurrentAngle(0)
-    , mPreviewDirty(true) {
+    : WindowModal("openmw_chargen_race.layout") {
     // Centre dialog
     center();
 
@@ -383,7 +379,7 @@ void RaceDialog::updateRaces() {
 
         items.emplace_back(race.mId, race.mName);
     }
-    std::sort(items.begin(), items.end(), sortRaces);
+    std::ranges::sort(items, sortRaces);
 
     std::int32_t index = 0;
     for (auto& item : items) {

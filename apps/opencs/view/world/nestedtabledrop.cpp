@@ -130,7 +130,12 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
                     return std::nullopt;
                 }
 
-                result = NestedDropColumns{ columnId, index, -1, -1, -1, -1 };
+                result = NestedDropColumns{ .mId = columnId,
+                    .mIdIndex = index,
+                    .mCountIndex = -1,
+                    .mLevelIndex = -1,
+                    .mSkillIndex = -1,
+                    .mAttributeIndex = -1 };
                 break;
             default:
                 break;

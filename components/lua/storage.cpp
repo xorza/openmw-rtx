@@ -1,5 +1,6 @@
 #include "storage.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -55,8 +56,8 @@ const LuaStorage::Value& LuaStorage::Section::get(std::string_view key) const {
 void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKey) {
     mStorage->mRunningCallbacks.insert(this);
     mCallbacks.erase(
-        std::remove_if(
-            mCallbacks.begin(), mCallbacks.end(),
+        std::ranges::remove_if(
+            mCallbacks,
             [&](const Callback& callback) {
                 bool valid = callback.isValid();
                 if (valid) {
@@ -64,12 +65,12 @@ void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKe
                 }
                 return !valid;
             }
-        ),
+        ).begin(),
         mCallbacks.end()
     );
     mMenuScriptsCallbacks.erase(
-        std::remove_if(
-            mMenuScriptsCallbacks.begin(), mMenuScriptsCallbacks.end(),
+        std::ranges::remove_if(
+            mMenuScriptsCallbacks,
             [&](const Callback& callback) {
                 bool valid = callback.isValid();
                 if (valid) {
@@ -77,7 +78,7 @@ void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKe
                 }
                 return !valid;
             }
-        ),
+        ).begin(),
         mMenuScriptsCallbacks.end()
     );
     mStorage->mRunningCallbacks.erase(this);
@@ -149,7 +150,7 @@ void LuaStorage::initLuaBindings(LuaUtil::LuaView& view) {
             = section.mForMenuScripts ? section.mSection->mMenuScriptsCallbacks : section.mSection->mCallbacks;
         if (!callbacks.empty() && callbacks.size() == callbacks.capacity()) {
             callbacks.erase(
-                std::remove_if(callbacks.begin(), callbacks.end(), [&](const Callback& c) { return !c.isValid(); }),
+                std::ranges::remove_if(callbacks, [&](const Callback& c) { return !c.isValid(); }).begin(),
                 callbacks.end()
             );
         }

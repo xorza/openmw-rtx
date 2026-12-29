@@ -148,7 +148,6 @@ CSVTools::ReportTable::ReportTable(
 )
     : CSVWorld::DragRecordTable(document, parent)
     , mModel(document.getReport(id))
-    , mRefreshAction(nullptr)
     , mRefreshState(refreshState) {
     horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     horizontalHeader()->setStretchLastSection(true);
@@ -232,7 +231,7 @@ std::vector<std::int32_t> CSVTools::ReportTable::getReplaceIndices(bool selectio
             rows.push_back(mProxyModel->mapToSource(modelIndex).row());
         }
 
-        std::sort(rows.begin(), rows.end());
+        std::ranges::sort(rows);
 
         for (const auto& rowIndex : rows) {
             QString hint = mModel->data(mModel->index(rowIndex, 2)).toString();
@@ -313,7 +312,7 @@ void CSVTools::ReportTable::removeSelection() {
         rows.push_back(mProxyModel->mapToSource(modelIndex).row());
     }
 
-    std::sort(rows.begin(), rows.end());
+    std::ranges::sort(rows);
 
     for (std::int32_t row : std::views::reverse(rows)) {
         mProxyModel->removeRows(row, 1);

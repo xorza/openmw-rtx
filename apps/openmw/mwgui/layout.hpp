@@ -18,8 +18,7 @@ namespace MWGui
 class Layout
 {
 public:
-    explicit Layout(std::string_view layout)
-        : mMainWidget(nullptr) {
+    explicit Layout(std::string_view layout) {
         initialise(layout);
         assert(mMainWidget);
     }
@@ -67,7 +66,7 @@ public:
     // NOTE: this assume that mMainWidget is of type Window.
     void setTitle(std::string_view title);
 
-    MyGUI::Widget* mMainWidget;
+    MyGUI::Widget* mMainWidget = nullptr;
 
 protected:
     std::string mPrefix;

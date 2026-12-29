@@ -20,7 +20,7 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
             mExprParser.append(entry.first);
         }
 
-        std::copy(mCodeBlock.begin(), mCodeBlock.end(), std::back_inserter(entry.second));
+        std::ranges::copy(mCodeBlock, std::back_inserter(entry.second));
 
         mIfCode.push_back(std::move(entry));
 
@@ -47,10 +47,10 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
 
                 std::swap(codes, block);
 
-                std::copy(block.begin(), block.end(), std::back_inserter(codes));
+                std::ranges::copy(block, std::back_inserter(codes));
             }
 
-            std::copy(codes.begin(), codes.end(), std::back_inserter(mCode));
+            std::ranges::copy(codes, std::back_inserter(mCode));
 
             mIfCode.clear();
             mState = IfEndifState;
@@ -94,15 +94,15 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
 
         Generator::jump(loop, -static_cast<std::int32_t>(mCodeBlock.size() + expr.size()));
 
-        std::copy(expr.begin(), expr.end(), std::back_inserter(mCode));
+        std::ranges::copy(expr, std::back_inserter(mCode));
 
         Codes skip;
 
         Generator::jumpOnZero(skip, static_cast<std::int32_t>(mCodeBlock.size() + loop.size() + 1));
 
-        std::copy(skip.begin(), skip.end(), std::back_inserter(mCode));
+        std::ranges::copy(skip, std::back_inserter(mCode));
 
-        std::copy(mCodeBlock.begin(), mCodeBlock.end(), std::back_inserter(mCode));
+        std::ranges::copy(mCodeBlock, std::back_inserter(mCode));
 
         Codes loop2;
 
@@ -112,7 +112,7 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
             throw std::logic_error("Internal compiler error: failed to generate a while loop");
         }
 
-        std::copy(loop2.begin(), loop2.end(), std::back_inserter(mCode));
+        std::ranges::copy(loop2, std::back_inserter(mCode));
 
         mState = WhileEndwhileState;
         return true;
@@ -142,11 +142,10 @@ ControlParser::ControlParser(ErrorHandler& errorHandler, const Context& context,
     , mLocals(locals)
     , mLiterals(literals)
     , mLineParser(errorHandler, context, locals, literals, mCodeBlock)
-    , mExprParser(errorHandler, context, locals, literals)
-    , mState(StartState) {}
+    , mExprParser(errorHandler, context, locals, literals) {}
 
 void ControlParser::appendCode(std::vector<Interpreter::Type_Code>& code) const {
-    std::copy(mCode.begin(), mCode.end(), std::back_inserter(code));
+    std::ranges::copy(mCode, std::back_inserter(code));
 }
 
 bool ControlParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {

@@ -135,20 +135,7 @@ private:
 };
 } // namespace
 
-ShaderVisitor::ShaderRequirements::ShaderRequirements()
-    : mAlphaTestOverridden(false)
-    , mAlphaBlendOverridden(false)
-    , mAlphaFunc(GL_ALWAYS)
-    , mAlphaRef(1.0)
-    , mAlphaBlend(false)
-    , mBlendFuncOverridden(false)
-    , mAdditiveBlending(false)
-    , mDiffuseHeight(false)
-    , mNormalHeight(false)
-    , mReconstructNormalZ(false)
-    , mTexStageRequiringTangents(-1)
-    , mSoftParticles(false)
-    , mNode(nullptr) {}
+ShaderVisitor::ShaderRequirements::ShaderRequirements() = default;
 
 ShaderVisitor::ShaderVisitor(
     ShaderManager& shaderManager,
@@ -156,10 +143,6 @@ ShaderVisitor::ShaderVisitor(
     std::string defaultShaderPrefix
 )
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-    , mAllowedToModifyStateSets(true)
-    , mConvertAlphaTestToAlphaToCoverage(false)
-    , mAdjustCoverageForAlphaTest(false)
-    , mSupportsNormalsRT(false)
     , mShaderManager(shaderManager)
     , mImageManager(imageManager)
     , mDefaultShaderPrefix(std::move(defaultShaderPrefix)) {}

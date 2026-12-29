@@ -53,26 +53,17 @@ struct Weapon
         // 3 = Blunt Two Hand
         // 4 = Staff
         // 5 = Bow
-        std::uint32_t type;
-        float speed;
-        float reach;
-        std::uint32_t flags;
-        std::uint32_t value; // gold
-        std::uint32_t health;
-        float weight;
-        std::uint16_t damage;
-        std::uint8_t clipSize; // FO3/FNV only
+        std::uint32_t type = 0;
+        float speed = 0.f;
+        float reach = 0.f;
+        std::uint32_t flags = 0;
+        std::uint32_t value = 0; // gold
+        std::uint32_t health = 0;
+        float weight = 0.f;
+        std::uint16_t damage = 0;
+        std::uint8_t clipSize = 0; // FO3/FNV only
 
-        Data()
-            : type(0)
-            , speed(0.f)
-            , reach(0.f)
-            , flags(0)
-            , value(0)
-            , health(0)
-            , weight(0.f)
-            , damage(0)
-            , clipSize(0) {}
+        Data() = default;
     };
 
     ESM::FormId mId; // from the header

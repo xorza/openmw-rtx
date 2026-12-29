@@ -124,7 +124,7 @@ TEST_F(RtxMemoryTest, aThousandSmallResourcesComeOutOfOneAllocation) {
     for (const Bound& bound : held) {
         places.emplace_back(bound.mMemory.getHandle(), bound.mMemory.getOffset());
     }
-    std::sort(places.begin(), places.end());
+    std::ranges::sort(places);
 
     for (std::size_t at = 1; at < places.size(); ++at) {
         if (places[at].first != places[at - 1].first) {
@@ -203,7 +203,7 @@ TEST_F(RtxMemoryTest, aBufferStartsWhereItsUseOwesAndBuffersPackPastTheGranulari
     for (const Bound& bound : packed) {
         places.emplace_back(bound.mMemory.getHandle(), bound.mMemory.getOffset());
     }
-    std::sort(places.begin(), places.end());
+    std::ranges::sort(places);
 
     VkDeviceSize closest = ~VkDeviceSize{ 0 };
     for (std::size_t at = 1; at < places.size(); ++at) {

@@ -24,33 +24,33 @@ namespace MWMechanics
 
 class NpcStats : public CreatureStats
 {
-    std::int32_t mDisposition;
-    std::int32_t mCrimeDispositionModifier;
+    std::int32_t mDisposition = 0;
+    std::int32_t mCrimeDispositionModifier = 0;
     std::map<ESM::RefId, SkillValue> mSkills; // SkillValue.mProgress used by the player only
 
-    std::int32_t mReputation;
-    std::int32_t mCrimeId;
+    std::int32_t mReputation = 0;
+    std::int32_t mCrimeId = -1;
 
     // ----- used by the player only, maybe should be moved at some point -------
-    std::int32_t mBounty;
-    std::int32_t mWerewolfKills;
-    /// Used only for the player and for NPC's with ranks, modified by scripts; other NPCs have maximum one faction
-    /// defined in their NPC record
+    std::int32_t mBounty = 0;
+    std::int32_t mWerewolfKills = 0;
+    /// Used only for the player and for NPC's with ranks, modified by scripts;
+    /// other NPCs have maximum one faction defined in their NPC record
     std::map<ESM::RefId, std::int32_t> mFactionRank;
     std::set<ESM::RefId> mExpelled;
     std::map<ESM::RefId, std::int32_t> mFactionReputation;
-    std::int32_t mLevelProgress; // 0-10
-    std::map<ESM::RefId, std::int32_t>
-        mSkillIncreases; // number of skill increases for each attribute (resets after leveling up)
-    std::vector<std::int32_t> mSpecIncreases; // number of skill increases for each specialization (accumulates
-                                              // throughout the entire game)
+    std::int32_t mLevelProgress = 0; // 0-10
+    std::map<ESM::RefId, std::int32_t> mSkillIncreases; // number of skill increases for each attribute (resets
+                                                        // after leveling up)
+    std::vector<std::int32_t> mSpecIncreases; // number of skill increases for each specialization
+                                              // (accumulates throughout the entire game)
     std::set<ESM::RefId> mUsedIds;
     // ---------------------------------------------------------------------------
 
     /// Countdown to getting damage while underwater
-    float mTimeToStartDrowning;
+    float mTimeToStartDrowning = -1.0;
 
-    bool mIsWerewolf;
+    bool mIsWerewolf = false;
 
 public:
     NpcStats();

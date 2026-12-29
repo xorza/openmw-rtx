@@ -57,9 +57,7 @@ void CSVDoc::GlobalDebugProfileMenu::rebuild() {
 
 CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugProfiles, QWidget* parent)
     : QMenu(parent)
-    , mDebugProfiles(debugProfiles)
-    , mActions(nullptr)
-    , mRunning(false) {
+    , mDebugProfiles(debugProfiles) {
     setToolTipsVisible(true);
     rebuild();
 

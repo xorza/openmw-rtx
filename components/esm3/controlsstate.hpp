@@ -22,13 +22,13 @@ struct ControlsState
         SpellDrawingDisabled = 0x10000
     };
 
-    bool mViewSwitchDisabled;
-    bool mControlsDisabled;
-    bool mJumpingDisabled;
-    bool mLookingDisabled;
-    bool mVanityModeDisabled;
-    bool mWeaponDrawingDisabled;
-    bool mSpellDrawingDisabled;
+    bool mViewSwitchDisabled = false;
+    bool mControlsDisabled = false;
+    bool mJumpingDisabled = false;
+    bool mLookingDisabled = false;
+    bool mVanityModeDisabled = false;
+    bool mWeaponDrawingDisabled = false;
+    bool mSpellDrawingDisabled = false;
 
     void load(ESMReader& esm);
     void save(ESMWriter& esm) const;

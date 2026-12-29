@@ -29,8 +29,6 @@ EsmLoader::EsmLoader(
     : mReaders(readers)
     , mStore(store)
     , mEncoder(encoder)
-    , mDialogue(nullptr) // A content file containing INFO records without a DIAL record appends them to the
-                         // previous file's dialogue
     , mGameFormats(gameFormats) {}
 
 void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) {

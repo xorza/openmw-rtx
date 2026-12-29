@@ -105,13 +105,8 @@ void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event) {
 
 CSVWorld::ScriptEdit::ScriptEdit(const CSMDoc::Document& document, ScriptHighlighter::Mode mode, QWidget* parent)
     : QPlainTextEdit(parent)
-    , mChangeLocked(0)
-    , mShowLineNum(false)
-    , mLineNumberArea(nullptr)
     , mDefaultFont(font())
     , mMonoFont(QFont("Monospace"))
-    , mTabCharCount(4)
-    , mMarkOccurrences(true)
     , mDocument(document)
     , mWhiteListQuotes("^[a-zA-Z_][a-zA-Z0-9_]*$") {
     wrapLines(false);

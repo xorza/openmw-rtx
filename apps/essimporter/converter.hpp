@@ -257,10 +257,7 @@ private:
 class ConvertPCDT : public Converter
 {
 public:
-    ConvertPCDT()
-        : mFirstPersonCam(true)
-        , mTeleportingEnabled(true)
-        , mLevitationEnabled(true) {}
+    ConvertPCDT() = default;
 
     void read(ESM::ESMReader& esm) override {
         PCDT pcdt;
@@ -284,9 +281,9 @@ public:
     }
 
 private:
-    bool mFirstPersonCam;
-    bool mTeleportingEnabled;
-    bool mLevitationEnabled;
+    bool mFirstPersonCam = true;
+    bool mTeleportingEnabled = true;
+    bool mLevitationEnabled = true;
 };
 
 class ConvertCNTC : public Converter
@@ -428,7 +425,7 @@ public:
     }
 
 private:
-    typedef std::pair<std::string, bool> Owner; // <owner id, bool isFaction>
+    using Owner = std::pair<std::string, bool>; // <owner id, bool isFaction>
 
     std::map<std::string, std::set<Owner>> mStolenItems;
 };
@@ -498,8 +495,7 @@ public:
 class ConvertGAME : public Converter
 {
 public:
-    ConvertGAME()
-        : mHasGame(false) {}
+    ConvertGAME() = default;
 
     void read(ESM::ESMReader& esm) override {
         mGame.load(esm);
@@ -532,7 +528,7 @@ public:
     }
 
 private:
-    bool mHasGame;
+    bool mHasGame = false;
     GAME mGame;
 };
 

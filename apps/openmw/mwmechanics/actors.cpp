@@ -849,8 +849,7 @@ void Actors::adjustMagicEffects(const MWWorld::Ptr& creature, float duration) co
                     ESM::MagicEffect::AbsorbHealth,
                 };
 
-                const bool isDamageEffect
-                    = std::find(damageEffects.begin(), damageEffects.end(), effect.mEffectId) != damageEffects.end();
+                const bool isDamageEffect = std::ranges::find(damageEffects, effect.mEffectId) != damageEffects.end();
 
                 if (isDamageEffect) {
                     if (caster.getClass().isNpc() && caster.getClass().getNpcStats(caster).isWerewolf()) {
@@ -1323,7 +1322,12 @@ void Actors::predictAndAvoidCollisions(float duration) const {
         }
         const MWWorld::Ptr& ptr = actor.getPtr();
         const MWWorld::Class& cls = ptr.getClass();
-        cache.push_back({ ptr, cls.getMaxSpeed(ptr), world->getHalfExtents(ptr), cls.getMovementSettings(ptr) });
+        cache.push_back(
+            { .mPtr = ptr,
+                .mMaxSpeed = cls.getMaxSpeed(ptr),
+                .mHalfExtents = world->getHalfExtents(ptr),
+                .mMovement = cls.getMovementSettings(ptr) }
+        );
     }
 
     for (const CacheEntry& cached : cache) {
@@ -2120,12 +2124,12 @@ std::vector<MWWorld::Ptr> Actors::getActorsSidingWith(const MWWorld::Ptr& actorP
                         MWWorld::Ptr ally = package->getTarget();
                         std::vector<MWWorld::Ptr> enemies;
                         if (ally.getClass().getCreatureStats(ally).getAiSequence().getCombatTargets(enemies)
-                            && std::find(enemies.begin(), enemies.end(), actorPtr) != enemies.end()) {
+                            && std::ranges::find(enemies, actorPtr) != enemies.end()) {
                             break;
                         }
                         enemies.clear();
                         if (actorPtr.getClass().getCreatureStats(actorPtr).getAiSequence().getCombatTargets(enemies)
-                            && std::find(enemies.begin(), enemies.end(), ally) != enemies.end()) {
+                            && std::ranges::find(enemies, ally) != enemies.end()) {
                             break;
                         }
                     }
@@ -2138,7 +2142,7 @@ std::vector<MWWorld::Ptr> Actors::getActorsSidingWith(const MWWorld::Ptr& actorP
                     MWWorld::Ptr follower = package->getTarget();
                     std::vector<MWWorld::Ptr> visited;
                     while (!follower.isEmpty() && !isActive(follower)
-                        && std::find(visited.begin(), visited.end(), follower) == visited.end()) {
+                        && std::ranges::find(visited, follower) == visited.end()) {
                         const MWWorld::Ptr target = getSideWithTarget(follower);
                         if (target == actorPtr) {
                             list.push_back(follower);

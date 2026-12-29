@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -252,8 +253,8 @@ void CSVRender::TerrainShapeMode::sortAndLimitAlteredCells() {
     bool passing = false;
     std::int32_t passes = 0;
 
-    std::sort(mAlteredCells.begin(), mAlteredCells.end());
-    mAlteredCells.erase(std::unique(mAlteredCells.begin(), mAlteredCells.end()), mAlteredCells.end());
+    std::ranges::sort(mAlteredCells, std::less<>{});
+    mAlteredCells.erase(std::ranges::unique(mAlteredCells).begin(), mAlteredCells.end());
 
     while (!passing) // Multiple passes are needed when steepness problems arise for both x and y axis simultaneously
     {
@@ -261,10 +262,11 @@ void CSVRender::TerrainShapeMode::sortAndLimitAlteredCells() {
         for (CSMWorld::CellCoordinates cellCoordinates : mAlteredCells) {
             limitAlteredHeights(cellCoordinates);
         }
-        std::reverse(
-            mAlteredCells.begin(),
-            mAlteredCells.end()
-        ); // Instead of alphabetical order, this should be fixed to sort cells by cell coordinates
+        std::ranges::reverse(
+            mAlteredCells
+
+        ); // Instead of alphabetical order, this should be fixed to sort cells
+           // by cell coordinates
         for (CSMWorld::CellCoordinates cellCoordinates : mAlteredCells) {
             if (!limitAlteredHeights(cellCoordinates, true)) {
                 passing = false;
@@ -648,8 +650,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
         if (allowLandShapeEditing(cellUpLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
             && allowLandShapeEditing(cellUpId, useTool)) {
             CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, -1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, cornerCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(cornerCellCoords);
             }
             paged->setCellAlteredHeight(
@@ -662,8 +663,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
         if (allowLandShapeEditing(cellDownLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
             && allowLandShapeEditing(cellDownId, useTool)) {
             CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, 1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, cornerCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(cornerCellCoords);
             }
             paged->setCellAlteredHeight(cornerCellCoords, ESM::Land::LAND_SIZE - 1, 0, alteredHeight);
@@ -674,8 +674,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
         if (allowLandShapeEditing(cellUpRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
             && allowLandShapeEditing(cellUpId, useTool)) {
             CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, -1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, cornerCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(cornerCellCoords);
             }
             paged->setCellAlteredHeight(cornerCellCoords, 0, ESM::Land::LAND_SIZE - 1, alteredHeight);
@@ -687,8 +686,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
         if (allowLandShapeEditing(cellDownRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
             && allowLandShapeEditing(cellDownId, useTool)) {
             CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, 1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, cornerCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(cornerCellCoords);
             }
             paged->setCellAlteredHeight(cornerCellCoords, 0, 0, alteredHeight);
@@ -701,8 +699,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
     if ((inCellX == 0) && (useTool || isLandLoaded(cellLeftId))) {
         if (allowLandShapeEditing(cellLeftId, useTool)) {
             CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(-1, 0);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, edgeCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(edgeCellCoords);
             }
             paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
@@ -712,8 +709,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
     if ((inCellY == 0) && (useTool || isLandLoaded(cellUpId))) {
         if (allowLandShapeEditing(cellUpId, useTool)) {
             CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, -1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, edgeCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(edgeCellCoords);
             }
             paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
@@ -724,8 +720,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
     if ((inCellX == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellRightId))) {
         if (allowLandShapeEditing(cellRightId, useTool)) {
             CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(1, 0);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, edgeCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(edgeCellCoords);
             }
             paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
@@ -735,8 +730,7 @@ void CSVRender::TerrainShapeMode::alterHeight(
     if ((inCellY == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellDownId))) {
         if (allowLandShapeEditing(cellDownId, useTool)) {
             CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, 1);
-            if (useTool
-                && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end()) {
+            if (useTool && std::ranges::find(mAlteredCells, edgeCellCoords) == mAlteredCells.end()) {
                 mAlteredCells.emplace_back(edgeCellCoords);
             }
             paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);

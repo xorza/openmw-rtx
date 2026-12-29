@@ -433,10 +433,9 @@ void ConvertPROJ::write(ESM::ESMWriter& esm) const {
             ESM::MagicBoltState out;
             convertBaseState(out, pnam);
 
-            auto it = std::find_if(
-                mContext->mActiveSpells.begin(), mContext->mActiveSpells.end(),
-                [&pnam](const SPLM::ActiveSpell& spell) -> bool { return spell.mIndex == pnam.mSplmIndex; }
-            );
+            auto it = std::ranges::find_if(mContext->mActiveSpells, [&pnam](const SPLM::ActiveSpell& spell) -> bool {
+                return spell.mIndex == pnam.mSplmIndex;
+            });
 
             if (it == mContext->mActiveSpells.end()) {
                 std::cerr << "Warning: Skipped conversion for magic projectile \"" << pnam.mArrowId.toString()

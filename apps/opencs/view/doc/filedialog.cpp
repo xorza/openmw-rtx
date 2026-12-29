@@ -16,12 +16,7 @@
 
 CSVDoc::FileDialog::FileDialog(QWidget* parent)
     : QDialog(parent)
-    , mSelector(nullptr)
-    , ui(std::make_unique<Ui::FileDialog>())
-    , mAction(ContentAction_Undefined)
-    , mFileWidget(nullptr)
-    , mAdjusterWidget(nullptr)
-    , mDialogBuilt(false) {
+    , ui(std::make_unique<Ui::FileDialog>()) {
     ui->setupUi(this);
     resize(400, 400);
 

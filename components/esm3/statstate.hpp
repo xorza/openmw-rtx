@@ -14,8 +14,8 @@ struct StatState
     T mMod; // Note: can either be the modifier, or the modified value.
             // A bit inconsistent, but we can't fix this without breaking compatibility.
     T mCurrent;
-    float mDamage;
-    float mProgress;
+    float mDamage = 0;
+    float mProgress = 0;
 
     StatState();
 

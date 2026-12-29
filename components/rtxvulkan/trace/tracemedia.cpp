@@ -56,7 +56,7 @@ void TraceMedia::describeFrame(const SceneOrigin& origin, Shaders::VisibilityCon
 
     const WaveCurvature& curvature = mWaves.getMoments();
     described.mWaveCurvature = curvature.mWhole;
-    std::copy(curvature.mResolved.begin(), curvature.mResolved.end(), std::begin(described.mWaveResolved));
+    std::ranges::copy(curvature.mResolved, std::begin(described.mWaveResolved));
 }
 
 void TraceMedia::keepRipples(const SceneDesc& scene) {

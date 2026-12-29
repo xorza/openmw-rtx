@@ -11,9 +11,7 @@
 namespace MWRender
 {
 FogManager::FogManager()
-    : mLandFogStart(0.f)
-    , mLandFogEnd(std::numeric_limits<float>::max())
-    , mUnderwaterFogStart(0.f)
+    : mLandFogEnd(std::numeric_limits<float>::max())
     , mUnderwaterFogEnd(std::numeric_limits<float>::max())
     , mFogColor(osg::Vec4f())
     , mUnderwaterColor(Misc::Convert::toOsg(Fallback::Map::getColour("Water_UnderwaterColor")))

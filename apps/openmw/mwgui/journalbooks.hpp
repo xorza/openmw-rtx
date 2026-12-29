@@ -26,7 +26,7 @@ struct JournalBooks
     std::shared_ptr<TypesetBook> createTopicIndexBook();
 
     ToUTF8::FromType mEncoding;
-    std::int32_t mIndexPagesCount;
+    std::int32_t mIndexPagesCount = 0;
 
 private:
     std::shared_ptr<BookTypesetter> createTypesetter();

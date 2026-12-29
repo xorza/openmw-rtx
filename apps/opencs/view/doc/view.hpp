@@ -69,7 +69,7 @@ class View : public QMainWindow
     SubViewFactoryManager mSubViewFactory;
     QMainWindow mSubViewWindow;
     GlobalDebugProfileMenu* mGlobalDebugProfileMenu{};
-    QScrollArea* mScroll;
+    QScrollArea* mScroll = nullptr;
     std::int32_t mStartupWidth;
     std::optional<SeparatorResize> mSeparatorResize;
     std::int32_t mManualMinimumWidth = 0;

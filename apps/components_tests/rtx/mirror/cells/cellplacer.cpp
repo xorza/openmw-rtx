@@ -44,8 +44,8 @@ namespace
 constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits);
 /// The lantern and the brazier of the cell three east, which the tests speak of: a reference is one cell's,
 /// numbered by its cell's column here.
-constexpr ESM::RefNum sLantern{ 37, 1 };
-constexpr ESM::RefNum sBrazier{ 38, 1 };
+constexpr ESM::RefNum sLantern{ .mIndex = 37, .mContentFile = 1 };
+constexpr ESM::RefNum sBrazier{ .mIndex = 38, .mContentFile = 1 };
 
 /// A cell of two lamps and nothing else, as a reader hands one over: the lantern behind no gate, the
 /// brazier behind gate 2, each a hundred units above its cell's corner.
@@ -62,13 +62,13 @@ PreparedCell lampsAt(const osg::Vec2i& cell) {
     prepared.mLights.push_back(
         PreparedLight{ .mAnchor = osg::Vec3f(),
             .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(10.0f, 0.0f, 0.0f)),
-            .mRefNum = ESM::RefNum{ 10 * column + 7, 1 },
+            .mRefNum = ESM::RefNum{ .mIndex = 10 * column + 7, .mContentFile = 1 },
             .mRecord = SceneUtil::LightCommon(record) }
     );
     prepared.mLights.push_back(
         PreparedLight{ .mAnchor = osg::Vec3f(),
             .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(20.0f, 0.0f, 0.0f)),
-            .mRefNum = ESM::RefNum{ 10 * column + 8, 1 },
+            .mRefNum = ESM::RefNum{ .mIndex = 10 * column + 8, .mContentFile = 1 },
             .mGate = 2,
             .mRecord = SceneUtil::LightCommon(record) }
     );
@@ -295,7 +295,7 @@ TEST(RtxCellPlacerTest, aPartWithNoMeshRowIsNoPlacement) {
     cell.mModels.push_back(&model);
     cell.mRefs.push_back(
         PreparedRef{ .mModel = 0,
-            .mRefNum = ESM::RefNum{ 41, 1 },
+            .mRefNum = ESM::RefNum{ .mIndex = 41, .mContentFile = 1 },
             .mTransform = osg::Matrixf::translate(3.5f * sCellSize, 0.5f * sCellSize, 0.0f),
             .mRadius = 500.0f }
     );

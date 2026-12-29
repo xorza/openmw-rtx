@@ -24,7 +24,7 @@ class CommandDispatcher : public QObject
 {
     Q_OBJECT
 
-    bool mLocked;
+    bool mLocked = false;
     CSMDoc::Document& mDocument;
     UniversalId mId;
     std::vector<std::string> mSelection;

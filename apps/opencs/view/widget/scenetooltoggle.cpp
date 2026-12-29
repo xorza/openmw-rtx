@@ -114,8 +114,7 @@ CSVWidget::SceneToolToggle::SceneToolToggle(SceneToolbar* parent, QString toolTi
     , mEmptyIcon(std::move(emptyIcon))
     , mButtonSize(parent->getButtonSize())
     , mIconSize(parent->getIconSize())
-    , mToolTip(std::move(toolTip))
-    , mFirst(nullptr) {
+    , mToolTip(std::move(toolTip)) {
     mPanel = new QFrame(this, Qt::Popup);
 
     mLayout = new QHBoxLayout(mPanel);

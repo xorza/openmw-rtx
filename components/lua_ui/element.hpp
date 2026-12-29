@@ -37,7 +37,7 @@ struct Element
 
     static const std::vector<std::string_view>& allLayoutProperties();
 
-    WidgetExtension* mRoot;
+    WidgetExtension* mRoot = nullptr;
     sol::main_object mLayout;
     std::string mLayer;
     bool mWarnedOnce{ false };
@@ -54,7 +54,7 @@ struct Element
         Destroyed,
     };
 
-    State mState;
+    State mState = Element::New;
 
     void create(std::uint64_t dept = 0);
 

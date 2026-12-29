@@ -92,7 +92,7 @@ struct NiTransform
     bool isIdentity() const { return mRotation.isIdentity() && mTranslation == osg::Vec3f() && mScale == 1.f; }
 
     static const NiTransform& getIdentity() {
-        static const NiTransform identity = { Matrix3(), osg::Vec3f(), 1.0f };
+        static const NiTransform identity = { .mRotation = Matrix3(), .mTranslation = osg::Vec3f(), .mScale = 1.0f };
         return identity;
     }
 };
@@ -116,7 +116,8 @@ struct NiQuatTransform
     bool isIdentity() const { return mTranslation == osg::Vec3f() && mRotation == osg::Quat() && mScale == 1.f; }
 
     static const NiQuatTransform& getIdentity() {
-        static const NiQuatTransform identity = { osg::Vec3f(), osg::Quat(), 1.f };
+        static const NiQuatTransform identity
+            = { .mTranslation = osg::Vec3f(), .mRotation = osg::Quat(), .mScale = 1.f };
         return identity;
     }
 };

@@ -22,7 +22,7 @@ class ReportSubView : public CSVDoc::SubView
 
     ReportTable* mTable;
     CSMDoc::Document& mDocument;
-    std::int32_t mRefreshState;
+    std::int32_t mRefreshState = 0;
 
 public:
     ReportSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);

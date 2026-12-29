@@ -20,7 +20,7 @@
 
 namespace Bsa
 {
-BA2DX10File::BA2DX10File() {}
+BA2DX10File::BA2DX10File() = default;
 
 BA2DX10File::~BA2DX10File() = default;
 

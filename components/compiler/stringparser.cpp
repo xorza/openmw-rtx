@@ -15,9 +15,7 @@ namespace Compiler
 {
 StringParser::StringParser(ErrorHandler& errorHandler, const Context& context, Literals& literals)
     : Parser(errorHandler, context)
-    , mLiterals(literals)
-    , mSmashCase(false)
-    , mDiscard(false) {}
+    , mLiterals(literals) {}
 
 bool StringParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     start();
@@ -70,7 +68,7 @@ bool StringParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& sc
 }
 
 void StringParser::append(std::vector<Interpreter::Type_Code>& code) {
-    std::copy(mCode.begin(), mCode.end(), std::back_inserter(code));
+    std::ranges::copy(mCode, std::back_inserter(code));
 }
 
 void StringParser::reset() {

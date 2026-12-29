@@ -52,7 +52,7 @@ public:
         // What the backend does: the array is made again and ends where the scene's table does, whatever it held
         // before.
         countAt(slot) = static_cast<std::uint32_t>(scene.textures().getRows().size());
-        heldAt(slot) = { scene.getIdentity(), scene.getStructureRevision() };
+        heldAt(slot) = { .mIdentity = scene.getIdentity(), .mRevision = scene.getStructureRevision() };
     }
 
     Rtx::DeviceEpoch handOver(

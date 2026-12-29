@@ -94,9 +94,7 @@ QWidget* CSVDoc::StartupDialogue::createTools() {
     return widget;
 }
 
-CSVDoc::StartupDialogue::StartupDialogue()
-    : mWidth(0)
-    , mColumn(2) {
+CSVDoc::StartupDialogue::StartupDialogue() {
     setWindowTitle("OpenMW-CS");
 
     auto* layout = new QVBoxLayout(this);
@@ -106,11 +104,13 @@ CSVDoc::StartupDialogue::StartupDialogue()
     layout->addWidget(createButtons());
     layout->addWidget(createTools());
 
-    /// \todo remove this label once we are feature complete and convinced that this thing is
-    /// working properly.
+    /// \todo remove this label once we are feature complete and convinced that
+    /// this thing is working properly.
     auto* warning = new QLabel(
-        "<font color=Red>WARNING: OpenMW-CS is in alpha stage.<p>The editor is not feature complete and not "
-        "sufficiently tested.<br>In theory your data should be safe. But we strongly advise to make backups regularly "
+        "<font color=Red>WARNING: OpenMW-CS is in alpha stage.<p>The "
+        "editor is not feature complete and not "
+        "sufficiently tested.<br>In theory your data should be safe. "
+        "But we strongly advise to make backups regularly "
         "if you are working with live data.</font color>"
     );
 

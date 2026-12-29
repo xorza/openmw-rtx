@@ -42,8 +42,8 @@ class ContainerStore;
 template <class PtrType>
 class ContainerStoreIteratorBase;
 
-typedef ContainerStoreIteratorBase<Ptr> ContainerStoreIterator;
-typedef ContainerStoreIteratorBase<ConstPtr> ConstContainerStoreIterator;
+using ContainerStoreIterator = ContainerStoreIteratorBase<Ptr>;
+using ConstContainerStoreIterator = ContainerStoreIteratorBase<ConstPtr>;
 
 class ResolutionListener
 {
@@ -99,13 +99,13 @@ class ContainerStoreIteratorBase
     template <class T, class U>
     struct IteratorTrait
     {
-        typedef typename MWWorld::CellRefList<T>::List::iterator type;
+        using type = typename MWWorld::CellRefList<T>::List::iterator;
     };
 
     template <class T>
     struct IteratorTrait<T, ConstPtr>
     {
-        typedef typename MWWorld::CellRefList<T>::List::const_iterator type;
+        using type = typename MWWorld::CellRefList<T>::List::const_iterator;
     };
 
     template <class T>
@@ -116,16 +116,16 @@ class ContainerStoreIteratorBase
     template <class T, class Dummy>
     struct ContainerStoreTrait
     {
-        typedef ContainerStore* type;
+        using type = ContainerStore*;
     };
 
     template <class Dummy>
     struct ContainerStoreTrait<ConstPtr, Dummy>
     {
-        typedef const ContainerStore* type;
+        using type = const ContainerStore*;
     };
 
-    typedef typename ContainerStoreTrait<PtrType, void>::type ContainerStoreType;
+    using ContainerStoreType = typename ContainerStoreTrait<PtrType, void>::type;
 
     std::int32_t mType{};
     std::int32_t mMask{};
@@ -276,7 +276,7 @@ protected:
     void updateRefNums();
 
     // (item, max charge)
-    typedef std::vector<std::pair<ContainerStoreIterator, float>> TRechargingItems;
+    using TRechargingItems = std::vector<std::pair<ContainerStoreIterator, float>>;
     TRechargingItems mRechargingItems;
 
     // selected magic item (for using enchantments of type "Cast once" or "Cast when used")

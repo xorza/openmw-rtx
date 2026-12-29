@@ -13,8 +13,7 @@ class Messages;
 }
 
 CSMTools::SearchStage::SearchStage(const CSMWorld::IdTableBase* model)
-    : mModel(model)
-    , mOperation(nullptr) {}
+    : mModel(model) {}
 
 std::int32_t CSMTools::SearchStage::setup() {
     if (mOperation) {

@@ -13,10 +13,10 @@ struct TokenLoc;
 
 class ErrorHandler
 {
-    std::int32_t mWarnings;
-    std::int32_t mErrors;
-    std::int32_t mWarningsMode;
-    bool mDowngradeErrors;
+    std::int32_t mWarnings = 0;
+    std::int32_t mErrors = 0;
+    std::int32_t mWarningsMode = 1;
+    bool mDowngradeErrors = false;
 
 protected:
     enum Type

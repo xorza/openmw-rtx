@@ -35,8 +35,8 @@ osg::ref_ptr<Resource::Animation> createMergedAnimationTrack(
 
 TEST(OsgAnimationControllerTest, getTranslationShouldReturnSampledChannelTranslationForBip01) {
     std::vector<EmulatedAnimation> emulatedAnimations;
-    emulatedAnimations.push_back({ 0.0f, 1.0f, "test1" }); // should sample this
-    emulatedAnimations.push_back({ 1.1f, 2.0f, "test2" }); // should ignore this
+    emulatedAnimations.push_back({ .mStartTime = 0.0f, .mStopTime = 1.0f, .mName = "test1" }); // should sample this
+    emulatedAnimations.push_back({ .mStartTime = 1.1f, .mStopTime = 2.0f, .mName = "test2" }); // should ignore this
 
     OsgAnimationController controller;
     controller.setEmulatedAnimations(emulatedAnimations);
@@ -56,7 +56,7 @@ TEST(OsgAnimationControllerTest, getTranslationShouldReturnSampledChannelTransla
 
 TEST(OsgAnimationControllerTest, getTranslationShouldReturnZeroVectorIfNotFound) {
     std::vector<EmulatedAnimation> emulatedAnimations;
-    emulatedAnimations.push_back({ 0.0f, 1.0f, "test1" });
+    emulatedAnimations.push_back({ .mStartTime = 0.0f, .mStopTime = 1.0f, .mName = "test1" });
 
     OsgAnimationController controller;
     controller.setEmulatedAnimations(emulatedAnimations);
@@ -73,7 +73,7 @@ TEST(OsgAnimationControllerTest, getTranslationShouldReturnZeroVectorIfNotFound)
 
 TEST(OsgAnimationControllerTest, getTranslationShouldReturnZeroVectorIfNoMergedTracks) {
     std::vector<EmulatedAnimation> emulatedAnimations;
-    emulatedAnimations.push_back({ 0.0f, 1.0f, "test1" });
+    emulatedAnimations.push_back({ .mStartTime = 0.0f, .mStopTime = 1.0f, .mName = "test1" });
 
     OsgAnimationController controller;
     controller.setEmulatedAnimations(emulatedAnimations);
@@ -85,7 +85,7 @@ TEST(OsgAnimationControllerTest, getTranslationShouldReturnZeroVectorIfNoMergedT
 
 TEST(OsgAnimationControllerTest, getTransformShouldReturnIdentityIfNotFound) {
     std::vector<EmulatedAnimation> emulatedAnimations;
-    emulatedAnimations.push_back({ 0.0f, 1.0f, "test1" });
+    emulatedAnimations.push_back({ .mStartTime = 0.0f, .mStopTime = 1.0f, .mName = "test1" });
 
     OsgAnimationController controller;
     controller.setEmulatedAnimations(emulatedAnimations);
@@ -104,8 +104,8 @@ TEST(OsgAnimationControllerTest, getTransformShouldReturnIdentityIfNotFound) {
 
 TEST(OsgAnimationControllerTest, getTransformShouldReturnSampledAnimMatrixAtTime) {
     std::vector<EmulatedAnimation> emulatedAnimations;
-    emulatedAnimations.push_back({ 0.0f, 1.0f, "test1" }); // should sample this
-    emulatedAnimations.push_back({ 1.1f, 2.0f, "test2" }); // should ignore this
+    emulatedAnimations.push_back({ .mStartTime = 0.0f, .mStopTime = 1.0f, .mName = "test1" }); // should sample this
+    emulatedAnimations.push_back({ .mStartTime = 1.1f, .mStopTime = 2.0f, .mName = "test2" }); // should ignore this
 
     OsgAnimationController controller;
     controller.setEmulatedAnimations(emulatedAnimations);

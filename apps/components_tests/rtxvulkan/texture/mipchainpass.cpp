@@ -42,9 +42,10 @@ struct RtxMipChainPassTest : Testing::DeviceTest
                 .bufferOffset = run.mOffset,
                 .bufferRowLength = 0,
                 .bufferImageHeight = 0,
-                .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+                .imageSubresource
+                = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
                 .imageOffset = {},
-                .imageExtent = { image->getWidth(), image->getHeight(), 1 },
+                .imageExtent = { .width = image->getWidth(), .height = image->getHeight(), .depth = 1 },
             };
             vkCmdCopyBufferToImage(
                 commands, run.mBuffer, image->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region

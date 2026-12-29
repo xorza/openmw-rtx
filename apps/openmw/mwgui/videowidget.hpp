@@ -60,7 +60,7 @@ public:
     void autoResize(bool stretch);
 
 private:
-    const VFS::Manager* mVFS;
+    const VFS::Manager* mVFS = nullptr;
     std::unique_ptr<MyGUI::ITexture> mTexture;
     std::unique_ptr<Video::VideoPlayer> mPlayer;
 };

@@ -18,7 +18,7 @@ public:
 
     osg::Matrixf mMatrixInSkeletonSpace;
 
-    osg::MatrixTransform* mNode;
+    osg::MatrixTransform* mNode = nullptr;
 
     std::vector<std::unique_ptr<Bone>> mChildren;
 
@@ -72,7 +72,7 @@ private:
     // As far as the scene graph goes we support multiple root bones.
     std::unique_ptr<Bone> mRootBone;
 
-    typedef std::unordered_map<std::string, std::vector<osg::MatrixTransform*>> BoneCache;
+    using BoneCache = std::unordered_map<std::string, std::vector<osg::MatrixTransform*>>;
     BoneCache mBoneCache;
     bool mBoneCacheInit;
 

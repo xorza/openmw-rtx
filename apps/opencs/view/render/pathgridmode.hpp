@@ -57,11 +57,11 @@ private:
         Edge
     };
 
-    DragMode mDragMode;
+    DragMode mDragMode = DragMode::None;
     std::string mLastId, mEdgeId;
-    std::uint16_t mFromNode;
+    std::uint16_t mFromNode = 0;
 
-    PathgridSelectionMode* mSelectionMode;
+    PathgridSelectionMode* mSelectionMode = nullptr;
 
     QString getTooltip();
 };

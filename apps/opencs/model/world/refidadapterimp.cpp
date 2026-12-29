@@ -19,8 +19,7 @@
 #include "variantconversion.hpp"
 
 CSMWorld::PotionColumns::PotionColumns(const InventoryColumns& columns)
-    : InventoryColumns(columns)
-    , mEffects(nullptr) {}
+    : InventoryColumns(columns) {}
 
 CSMWorld::PotionRefIdAdapter::PotionRefIdAdapter(const PotionColumns& columns, const RefIdColumn* autoCalc)
     : InventoryRefIdAdapter<ESM::Potion>(UniversalId::Type_Potion, columns)
@@ -68,8 +67,7 @@ void CSMWorld::PotionRefIdAdapter::setData(
 }
 
 CSMWorld::IngredientColumns::IngredientColumns(const InventoryColumns& columns)
-    : InventoryColumns(columns)
-    , mEffects(nullptr) {}
+    : InventoryColumns(columns) {}
 
 CSMWorld::IngredientRefIdAdapter::IngredientRefIdAdapter(const IngredientColumns& columns)
     : InventoryRefIdAdapter<ESM::Ingredient>(UniversalId::Type_Ingredient, columns)
@@ -94,8 +92,6 @@ void CSMWorld::IngredientRefIdAdapter::setData(
     const QVariant& value
 ) const {
     InventoryRefIdAdapter<ESM::Ingredient>::setData(column, data, index, value);
-
-    return;
 }
 
 void CSMWorld::IngredEffectRefIdAdapter::addNestedRow(
@@ -546,14 +542,7 @@ void CSMWorld::ContainerRefIdAdapter::setData(
 }
 
 CSMWorld::CreatureColumns::CreatureColumns(const ActorColumns& actorColumns)
-    : ActorColumns(actorColumns)
-    , mType(nullptr)
-    , mScale(nullptr)
-    , mOriginal(nullptr)
-    , mAttributes(nullptr)
-    , mAttacks(nullptr)
-    , mMisc(nullptr)
-    , mBloodType(nullptr) {}
+    : ActorColumns(actorColumns) {}
 
 CSMWorld::CreatureRefIdAdapter::CreatureRefIdAdapter(const CreatureColumns& columns)
     : ActorRefIdAdapter<ESM::Creature>(UniversalId::Type_Creature, columns)
@@ -700,12 +689,7 @@ void CSMWorld::DoorRefIdAdapter::setData(
 }
 
 CSMWorld::LightColumns::LightColumns(const InventoryColumns& columns)
-    : InventoryColumns(columns)
-    , mTime(nullptr)
-    , mRadius(nullptr)
-    , mColor(nullptr)
-    , mSound(nullptr)
-    , mEmitterType(nullptr) {}
+    : InventoryColumns(columns) {}
 
 CSMWorld::LightRefIdAdapter::LightRefIdAdapter(const LightColumns& columns)
     : InventoryRefIdAdapter<ESM::Light>(UniversalId::Type_Light, columns)
@@ -858,17 +842,7 @@ void CSMWorld::MiscRefIdAdapter::setData(
 }
 
 CSMWorld::NpcColumns::NpcColumns(const ActorColumns& actorColumns)
-    : ActorColumns(actorColumns)
-    , mRace(nullptr)
-    , mClass(nullptr)
-    , mFaction(nullptr)
-    , mHair(nullptr)
-    , mHead(nullptr)
-    , mAttributes(nullptr)
-    , mSkills(nullptr)
-    , mMisc(nullptr)
-    , mBloodType(nullptr)
-    , mGender(nullptr) {}
+    : ActorColumns(actorColumns) {}
 
 CSMWorld::NpcRefIdAdapter::NpcRefIdAdapter(const NpcColumns& columns)
     : ActorRefIdAdapter<ESM::NPC>(UniversalId::Type_Npc, columns)
@@ -1729,14 +1703,7 @@ std::int32_t CSMWorld::CreatureMiscRefIdAdapter::getNestedRowsCount(
 }
 
 CSMWorld::WeaponColumns::WeaponColumns(const EnchantableColumns& columns)
-    : EnchantableColumns(columns)
-    , mType(nullptr)
-    , mHealth(nullptr)
-    , mSpeed(nullptr)
-    , mReach(nullptr)
-    , mChop{ nullptr }
-    , mSlash{ nullptr }
-    , mThrust{ nullptr } {}
+    : EnchantableColumns(columns) {}
 
 CSMWorld::WeaponRefIdAdapter::WeaponRefIdAdapter(const WeaponColumns& columns)
     : EnchantableRefIdAdapter<ESM::Weapon>(UniversalId::Type_Weapon, columns)

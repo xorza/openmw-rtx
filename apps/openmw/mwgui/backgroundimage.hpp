@@ -13,12 +13,11 @@ class BackgroundImage final : public MyGUI::ImageBox
     MYGUI_RTTI_DERIVED(BackgroundImage)
 
 public:
-    BackgroundImage()
-        : mChild(nullptr)
-        , mAspect(0) {}
+    BackgroundImage() = default;
 
     /**
-     * @param fixedRatio Use a fixed ratio of 4:3, regardless of the image dimensions
+     * @param fixedRatio Use a fixed ratio of 4:3, regardless of the image
+     * dimensions
      * @param stretch Stretch to fill the whole screen, or add black bars?
      */
     void setBackgroundImage(const std::string& image, bool fixedRatio = true, bool stretch = true);
@@ -27,8 +26,8 @@ public:
     void setCoord(const MyGUI::IntCoord& value) override;
 
 private:
-    MyGUI::ImageBox* mChild;
-    double mAspect;
+    MyGUI::ImageBox* mChild = nullptr;
+    double mAspect = 0;
 
     void adjustSize();
 };

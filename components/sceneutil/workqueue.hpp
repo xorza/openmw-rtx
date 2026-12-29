@@ -67,7 +67,7 @@ public:
     std::size_t getNumActiveThreads() const;
 
 private:
-    bool mIsReleased;
+    bool mIsReleased = false;
     std::deque<std::shared_ptr<WorkItem>> mQueue;
 
     mutable std::mutex mMutex;

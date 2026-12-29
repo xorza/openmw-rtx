@@ -197,7 +197,7 @@ ESM::RefId RefId::deserializeText(std::string_view value) {
         auto v = deserializeHexIntegral<std::uint64_t>(formIdRefIdPrefix.size(), value);
         std::uint32_t index = static_cast<std::uint32_t>(v) & 0xffffff;
         auto contentFile = static_cast<std::int32_t>(v >> 24);
-        return ESM::FormId{ index, contentFile };
+        return ESM::FormId{ .mIndex = index, .mContentFile = contentFile };
     }
 
     if (value.starts_with(generatedRefIdPrefix)) {

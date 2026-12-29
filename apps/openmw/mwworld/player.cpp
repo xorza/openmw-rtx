@@ -45,14 +45,8 @@ ESM::CellRef makePlayerCellRef() {
 
 Player::Player(const ESM::NPC* player)
     : mPlayer(makePlayerCellRef(), player)
-    , mCellStore(nullptr)
     , mLastKnownExteriorPosition(0, 0, 0)
-    , mMarkedPosition(ESM::Position())
-    , mMarkedCell(nullptr)
-    , mTeleported(false)
-    , mCurrentCrimeId(-1)
-    , mPaidCrimeId(-1)
-    , mJumping(false) {
+    , mMarkedPosition(ESM::Position()) {
     ESM::Position playerPos = mPlayer.mData.getPosition();
     playerPos.pos[0] = playerPos.pos[1] = playerPos.pos[2] = 0;
     mPlayer.mData.setPosition(playerPos);

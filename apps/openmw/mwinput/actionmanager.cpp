@@ -27,8 +27,7 @@ namespace MWInput
 
 ActionManager::ActionManager(BindingsManager* bindingsManager, MWRender::Renderer& renderer)
     : mBindingsManager(bindingsManager)
-    , mRenderer(renderer)
-    , mTimeIdle(0.f) {}
+    , mRenderer(renderer) {}
 
 void ActionManager::update(float dt) {
     if (mBindingsManager->actionIsActive(A_MoveForward) || mBindingsManager->actionIsActive(A_MoveBackward)
@@ -47,7 +46,9 @@ void ActionManager::resetIdleTime() {
 }
 
 void ActionManager::executeAction(std::int32_t action) {
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::Action, action });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { .mType = MWBase::LuaManager::InputEvent::Action, .mValue = action }
+    );
     const auto inputManager = MWBase::Environment::get().getInputManager();
     const auto windowManager = MWBase::Environment::get().getWindowManager();
     // trigger action activated
@@ -139,8 +140,8 @@ void ActionManager::executeAction(std::int32_t action) {
                 MWBase::Environment::get().getWindowManager()->cycleWeapon(true);
             }
             break;
-        // Each branch states its own case, kept apart to be read and changed as its own.
-        // NOLINTBEGIN(bugprone-branch-clone)
+        // Each branch states its own case, kept apart to be read and changed as its
+        // own. NOLINTBEGIN(bugprone-branch-clone)
         case A_Inventory:
         case A_Journal:
         case A_QuickKeysMenu:

@@ -1,8 +1,10 @@
 #include "scriptscontainer.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include <components/esm/luascripts.hpp>
 
@@ -114,7 +116,7 @@ bool ScriptsContainer::addScript(
 
     Script& script = data.mScripts[scriptId];
     script.mHiddenData = view.newTable();
-    script.mHiddenData[sScriptIdKey] = ScriptId{ this, scriptId };
+    script.mHiddenData[sScriptIdKey] = ScriptId{ .mContainer = this, .mIndex = scriptId };
     script.mHiddenData[sScriptDebugNameKey] = debugName;
     script.mPath = path;
     script.mStats.mAvgInstructionCount = 0;
@@ -259,14 +261,14 @@ void ScriptsContainer::insertInterface(std::int32_t scriptId, const Script& scri
     }
     if (prev && script.mOnOverride) {
         try {
-            LuaUtil::call({ this, scriptId }, *script.mOnOverride, *prev->mInterface);
+            LuaUtil::call({ .mContainer = this, .mIndex = scriptId }, *script.mOnOverride, *prev->mInterface);
         } catch (std::exception& e) {
             printError(scriptId, "onInterfaceOverride failed", e);
         }
     }
     if (next && next->mOnOverride) {
         try {
-            LuaUtil::call({ this, nextId }, *next->mOnOverride, *script.mInterface);
+            LuaUtil::call({ .mContainer = this, .mIndex = nextId }, *next->mOnOverride, *script.mInterface);
         } catch (std::exception& e) {
             printError(nextId, "onInterfaceOverride failed", e);
         }
@@ -301,7 +303,7 @@ void ScriptsContainer::removeInterface(std::int32_t scriptId, const Script& scri
                 prevInterface = *prev->mInterface;
             }
             try {
-                LuaUtil::call({ this, nextId }, *next->mOnOverride, prevInterface);
+                LuaUtil::call({ .mContainer = this, .mIndex = nextId }, *next->mOnOverride, prevInterface);
             } catch (std::exception& e) {
                 printError(nextId, "onInterfaceOverride failed", e);
             }
@@ -326,7 +328,7 @@ void ScriptsContainer::insertHandler(std::vector<Handler>& list, std::int32_t sc
 
 void ScriptsContainer::removeHandler(std::vector<Handler>& list, std::int32_t scriptId) {
     list.erase(
-        std::remove_if(list.begin(), list.end(), [scriptId](const Handler& h) { return h.mScriptId == scriptId; }),
+        std::ranges::remove_if(list, [scriptId](const Handler& h) { return h.mScriptId == scriptId; }).begin(),
         list.end()
     );
 }
@@ -349,7 +351,7 @@ void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view
         for (std::size_t i = list.size(); i > 0; --i) {
             const Handler& h = list[i - 1];
             try {
-                sol::object res = LuaUtil::call({ this, h.mScriptId }, h.mFn, object);
+                sol::object res = LuaUtil::call({ .mContainer = this, .mIndex = h.mScriptId }, h.mFn, object);
                 if (res.is<bool>() && !res.as<bool>()) {
                     break; // Skip other handlers if 'false' was returned.
                 }
@@ -374,7 +376,7 @@ void ScriptsContainer::callOnInit(
     std::string_view data
 ) {
     try {
-        LuaUtil::call({ this, scriptId }, onInit, deserialize(view.sol(), data, mSerializer));
+        LuaUtil::call({ .mContainer = this, .mIndex = scriptId }, onInit, deserialize(view.sol(), data, mSerializer));
     } catch (std::exception& e) {
         printError(scriptId, "onInit failed", e);
     }
@@ -425,7 +427,7 @@ void ScriptsContainer::save(LuaView&, ESM::LuaScripts& data) {
         savedScript.mScriptId = scriptId;
         if (script.mOnSave) {
             try {
-                sol::object state = LuaUtil::call({ this, scriptId }, *script.mOnSave);
+                sol::object state = LuaUtil::call({ .mContainer = this, .mIndex = scriptId }, *script.mOnSave);
                 savedScript.mData = serialize(state, mSerializer);
             } catch (std::exception& e) {
                 printError(scriptId, "onSave failed", e);
@@ -445,7 +447,7 @@ void ScriptsContainer::load(const ESM::LuaScripts& data) {
 
     std::map<std::int32_t, ScriptInfo> scripts;
     for (const auto& [scriptId, initData] : mAutoStartScripts) {
-        scripts[scriptId] = { initData, nullptr };
+        scripts[scriptId] = { .mInitData = initData, .mSavedData = nullptr };
     }
     for (const ESM::LuaScript& s : data.mScripts) {
         std::optional<std::int32_t> scriptId = cfg.mapId(s.mScriptId);
@@ -457,7 +459,8 @@ void ScriptsContainer::load(const ESM::LuaScripts& data) {
         if (it != scripts.end()) {
             it->second.mSavedData = &s;
         } else if (cfg.isCustomScript(*scriptId)) {
-            scripts[*scriptId] = { cfg[static_cast<std::size_t>(*scriptId)].mInitializationData, &s };
+            scripts[*scriptId]
+                = { .mInitData = cfg[static_cast<std::size_t>(*scriptId)].mInitializationData, .mSavedData = &s };
         } else {
             Log(Debug::Verbose) << "Ignoring " << mNamePrefix << "["
                                 << cfg[static_cast<std::size_t>(*scriptId)].mScriptPath
@@ -513,14 +516,15 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
 
     std::map<std::int32_t, ScriptInfo> scripts;
     for (const auto& [scriptId, initData] : mAutoStartScripts) {
-        scripts[scriptId] = { initData, nullptr };
+        scripts[scriptId] = { .mInitData = initData, .mSavedData = nullptr };
     }
     for (const ESM::LuaScript& s : savedScripts) {
         auto it = scripts.find(s.mScriptId);
         if (it != scripts.end()) {
             it->second.mSavedData = &s;
         } else if (cfg.isCustomScript(s.mScriptId)) {
-            scripts[s.mScriptId] = { cfg[static_cast<std::size_t>(s.mScriptId)].mInitializationData, &s };
+            scripts[s.mScriptId]
+                = { .mInitData = cfg[static_cast<std::size_t>(s.mScriptId)].mInitializationData, .mSavedData = &s };
         }
     }
 
@@ -545,7 +549,7 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
                 try {
                     sol::object state = deserialize(view.sol(), scriptInfo.mSavedData->mData, mSerializer);
                     sol::object initializationData = deserialize(view.sol(), scriptInfo.mInitData, mSerializer);
-                    LuaUtil::call({ this, scriptId }, *onLoad, state, initializationData);
+                    LuaUtil::call({ .mContainer = this, .mIndex = scriptId }, *onLoad, state, initializationData);
                 } catch (std::exception& e) {
                     printError(scriptId, "onLoad failed", e);
                 }
@@ -579,9 +583,9 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
         }
     });
 
-    std::make_heap(data.mSimulationTimersQueue.begin(), data.mSimulationTimersQueue.end());
-    std::make_heap(data.mGameTimersQueue.begin(), data.mGameTimersQueue.end());
-    std::make_heap(data.mRealTimeTimersQueue.begin(), data.mRealTimeTimersQueue.end());
+    std::ranges::make_heap(data.mSimulationTimersQueue, std::less<>{});
+    std::ranges::make_heap(data.mGameTimersQueue, std::less<>{});
+    std::ranges::make_heap(data.mRealTimeTimersQueue, std::less<>{});
 
     if (mTracker) {
         mTracker->onLoad(*this);
@@ -656,7 +660,7 @@ void ScriptsContainer::registerTimerCallback(
 
 void ScriptsContainer::insertTimer(std::vector<Timer>& timerQueue, Timer&& t) {
     timerQueue.push_back(std::move(t));
-    std::push_heap(timerQueue.begin(), timerQueue.end());
+    std::ranges::push_heap(timerQueue, std::less<>{});
 }
 
 void ScriptsContainer::setupSerializableTimer(
@@ -714,10 +718,10 @@ void ScriptsContainer::callTimer(const Timer& t) {
             if (it == script.mRegisteredCallbacks.end()) {
                 throw std::logic_error("Callback '" + callbackName + "' doesn't exist");
             }
-            LuaUtil::call({ this, t.mScriptId }, it->second, t.mArg);
+            LuaUtil::call({ .mContainer = this, .mIndex = t.mScriptId }, it->second, t.mArg);
         } else {
             std::int64_t id = std::get<std::int64_t>(t.mCallback);
-            LuaUtil::call({ this, t.mScriptId }, script.mTemporaryCallbacks.at(id));
+            LuaUtil::call({ .mContainer = this, .mIndex = t.mScriptId }, script.mTemporaryCallbacks.at(id));
             script.mTemporaryCallbacks.erase(id);
         }
     } catch (std::exception& e) {
@@ -730,7 +734,7 @@ void ScriptsContainer::updateTimerQueue(std::vector<Timer>& timerQueue, double t
     // here would never end for a callback that sets itself up again.
     std::vector<Timer> dueTimers;
     while (!timerQueue.empty() && timerQueue.front().mTime <= time) {
-        std::pop_heap(timerQueue.begin(), timerQueue.end());
+        std::ranges::pop_heap(timerQueue, std::less<>{});
         dueTimers.push_back(std::move(timerQueue.back()));
         timerQueue.pop_back();
     }

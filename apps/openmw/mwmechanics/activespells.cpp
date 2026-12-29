@@ -1,5 +1,6 @@
 #include "activespells.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -28,7 +29,7 @@ namespace
 {
 bool merge(std::vector<ESM::ActiveEffect>& present, const std::vector<ESM::ActiveEffect>& queued) {
     // Can't merge if we already have an effect with the same effect index
-    auto problem = std::find_if(queued.begin(), queued.end(), [&](const auto& qEffect) {
+    auto problem = std::ranges::find_if(queued, [&](const auto& qEffect) {
         return std::find_if(present.begin(), present.end(), [&](const auto& pEffect) {
             return pEffect.mEffectIndex == qEffect.mEffectIndex;
         }) != present.end();
@@ -311,8 +312,8 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
                 if (enchantment == nullptr || enchantment->mData.mType != ESM::Enchantment::ConstantEffect) {
                     continue;
                 }
-                if (std::find_if(
-                        mSpells.begin(), mSpells.end(),
+                if (std::ranges::find_if(
+                        mSpells,
                         [&](const ActiveSpellParams& params) {
                             return params.mItem == slot->getCellRef().getRefNum()
                                 && params.hasFlag(ESM::ActiveSpells::Flag_Equipment)
@@ -462,7 +463,7 @@ bool ActiveSpells::initParams(const MWWorld::Ptr& ptr, const ActiveSpellParams& 
 
 void ActiveSpells::addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams& spell, UpdateContext& context) {
     if (!spell.hasFlag(ESM::ActiveSpells::Flag_Stackable)) {
-        auto found = std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& existing) {
+        auto found = std::ranges::find_if(mSpells, [&](const auto& existing) {
             return spell.mSourceSpellId == existing.mSourceSpellId && spell.mCaster == existing.mCaster
                 && spell.mItem == existing.mItem;
         });
@@ -481,8 +482,7 @@ void ActiveSpells::addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams&
     initParams(ptr, spell, context);
 }
 
-ActiveSpells::ActiveSpells()
-    : mIterating(false) {}
+ActiveSpells::ActiveSpells() = default;
 
 ActiveSpells::TIterator ActiveSpells::begin() const {
     return mSpells.begin();
@@ -502,7 +502,7 @@ ActiveSpells::TIterator ActiveSpells::getActiveSpellById(const ESM::RefId& id) {
 }
 
 bool ActiveSpells::isSpellActive(const ESM::RefId& id) const {
-    return std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& spell) { return spell.mSourceSpellId == id; })
+    return std::ranges::find_if(mSpells, [&](const auto& spell) { return spell.mSourceSpellId == id; })
         != mSpells.end();
 }
 
@@ -512,7 +512,7 @@ bool ActiveSpells::isEnchantmentActive(const ESM::RefId& id) const {
         return false;
     }
 
-    return std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& spell) { return spell.getEnchantment() == id; })
+    return std::ranges::find_if(mSpells, [&](const auto& spell) { return spell.getEnchantment() == id; })
         != mSpells.end();
 }
 

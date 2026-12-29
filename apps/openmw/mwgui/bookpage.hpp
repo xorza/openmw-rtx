@@ -25,7 +25,7 @@ namespace MWGui
 struct TypesetBook
 {
     using Content = std::vector<std::uint8_t>;
-    typedef std::intptr_t InteractiveId;
+    using InteractiveId = std::intptr_t;
 
     /// Returns the number of pages in the document.
     virtual std::size_t pageCount() const = 0;

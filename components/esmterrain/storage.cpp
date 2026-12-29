@@ -406,7 +406,7 @@ void Storage::fillVertexBuffers(
     sampleCellGrid(cellSize, sampleSize, beginX, beginY, distance, handleSample);
 
     if (!validHeightDataExists && ESM::isEsm4Ext(worldspace)) {
-        std::fill(positions.begin(), positions.end(), osg::Vec3f());
+        std::ranges::fill(positions, osg::Vec3f());
     }
 }
 

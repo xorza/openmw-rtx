@@ -73,7 +73,7 @@ char ExprParser::getOperator() const {
 }
 
 bool ExprParser::isOpen() const {
-    return std::find(mOperators.begin(), mOperators.end(), '(') != mOperators.end();
+    return std::ranges::find(mOperators, '(') != mOperators.end();
 }
 
 void ExprParser::popOperator() {
@@ -223,11 +223,7 @@ ExprParser::ExprParser(
     : Parser(errorHandler, context)
     , mLocals(locals)
     , mLiterals(literals)
-    , mNextOperand(true)
-    , mFirst(true)
-    , mArgument(argument)
-    , mRefOp(false)
-    , mMemberOp(false) {}
+    , mArgument(argument) {}
 
 bool ExprParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
     if (!mExplicit.empty()) {
@@ -569,7 +565,7 @@ char ExprParser::append(std::vector<Interpreter::Type_Code>& code) {
         pop();
     }
 
-    std::copy(mCode.begin(), mCode.end(), std::back_inserter(code));
+    std::ranges::copy(mCode, std::back_inserter(code));
 
     assert(mOperands.size() == 1);
     return mOperands[0];
@@ -690,7 +686,7 @@ std::int32_t ExprParser::parseArguments(
     while (!stack.empty()) {
         std::vector<Interpreter::Type_Code>& tmp = stack.top();
 
-        std::copy(tmp.begin(), tmp.end(), std::back_inserter(code));
+        std::ranges::copy(tmp, std::back_inserter(code));
 
         stack.pop();
     }

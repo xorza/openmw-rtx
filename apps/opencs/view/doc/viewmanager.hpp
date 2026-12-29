@@ -35,8 +35,8 @@ class ViewManager : public QObject
     CSMDoc::DocumentManager& mDocumentManager;
     std::vector<View*> mViews;
     CSVWorld::CommandDelegateFactoryCollection* mDelegateFactories;
-    bool mExitOnSaveStateChange;
-    bool mUserWarned;
+    bool mExitOnSaveStateChange = false;
+    bool mUserWarned = false;
     Loader mLoader;
 
     // not implemented

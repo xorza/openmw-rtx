@@ -170,9 +170,8 @@ void MechanicsManager::buildPlayer() {
 
         for (const ESM::Skill& skill : esmStore.get<ESM::Skill>()) {
             std::int32_t bonus = 0;
-            auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(), [&](const auto& v) {
-                return v.mSkill == skill.mId;
-            });
+            auto bonusIt
+                = std::ranges::find_if(race->mData.mBonus, [&](const auto& v) { return v.mSkill == skill.mId; });
             if (bonusIt != race->mData.mBonus.end()) {
                 bonus = bonusIt->mBonus;
             }
@@ -260,13 +259,8 @@ void MechanicsManager::buildPlayer() {
     invStore.autoEquip();
 }
 
-MechanicsManager::MechanicsManager()
-    : mUpdatePlayer(true)
-    , mClassSelected(false)
-    , mRaceSelected(false)
-    , mAI(true) {
-    // buildPlayer no longer here, needs to be done explicitly after all subsystems are up and running
-}
+// buildPlayer is called explicitly, once all subsystems are up and running.
+MechanicsManager::MechanicsManager() = default;
 
 void MechanicsManager::add(const MWWorld::Ptr& ptr) {
     if (ptr.getClass().isActor()) {

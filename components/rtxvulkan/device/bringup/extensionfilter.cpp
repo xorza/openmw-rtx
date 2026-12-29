@@ -11,9 +11,7 @@ std::vector<std::string> filterOfferedExtensions(
     std::vector<std::string> kept;
     kept.reserve(requested.size());
     for (const std::string& name : requested) {
-        if (std::any_of(offered.begin(), offered.end(), [&](const std::string_view candidate) {
-                return name == candidate;
-            })) {
+        if (std::ranges::any_of(offered, [&](const std::string_view candidate) { return name == candidate; })) {
             kept.push_back(name);
         }
     }

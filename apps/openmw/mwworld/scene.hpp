@@ -92,16 +92,16 @@ private:
         bool mChangeEvent;
     };
 
-    CellStore* mCurrentCell; // the cell the player is in
+    CellStore* mCurrentCell = nullptr; // the cell the player is in
     CellStoreCollection mActiveCells;
-    bool mCellChanged;
+    bool mCellChanged = false;
     bool mCellLoaded = false;
     MWWorld::World& mWorld;
     MWPhysics::PhysicsSystem* mPhysics;
     MWRender::RenderingManager& mRendering;
     DetourNavigator::Navigator& mNavigator;
     std::unique_ptr<CellPreloader> mPreloader;
-    float mCellLoadingThreshold;
+    float mCellLoadingThreshold = 1024.f;
     float mPreloadDistance;
     bool mPreloadEnabled;
 

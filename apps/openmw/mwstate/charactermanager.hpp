@@ -14,7 +14,7 @@ class CharacterManager
     // Uses std::list, so that mCurrent stays valid when characters are deleted
     std::list<Character> mCharacters;
 
-    Character* mCurrent;
+    Character* mCurrent = nullptr;
     std::string mGame;
 
 private:

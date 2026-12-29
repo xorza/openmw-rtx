@@ -33,7 +33,8 @@ Callback Callback::fromLua(const sol::table& t) {
     if (!function.is<sol::main_protected_function>() || !asyncPackageId.is<AsyncPackageId>()) {
         throw std::domain_error("Expected an async:callback, received a table");
     }
-    return Callback{ function.as<sol::main_protected_function>(), asyncPackageId.as<AsyncPackageId>().mHiddenData };
+    return Callback{ .mFunc = function.as<sol::main_protected_function>(),
+        .mHiddenData = asyncPackageId.as<AsyncPackageId>().mHiddenData };
 }
 
 sol::table Callback::makeMetatable(lua_State* state) {
@@ -80,7 +81,7 @@ sol::function getAsyncPackageInitializer(
     api["registerTimerCallback"]
         = [](const AsyncPackageId& asyncId, std::string_view name, sol::main_protected_function callback) {
               asyncId.mContainer->registerTimerCallback(asyncId.mScriptId, name, std::move(callback));
-              return TimerCallback{ asyncId, std::string(name) };
+              return TimerCallback{ .mAsyncId = asyncId, .mName = std::string(name) };
           };
     api["newSimulationTimer"]
         = [simulationTimeFn](
@@ -132,7 +133,9 @@ sol::function getAsyncPackageInitializer(
 
     auto initializer = [](sol::table hiddenData) {
         ScriptId id = hiddenData[ScriptsContainer::sScriptIdKey];
-        return AsyncPackageId{ id.mContainer, id.mIndex, std::move(hiddenData) };
+        return AsyncPackageId{
+            .mContainer = id.mContainer, .mScriptId = id.mIndex, .mHiddenData = std::move(hiddenData)
+        };
     };
     return sol::make_object(lua, initializer);
 }

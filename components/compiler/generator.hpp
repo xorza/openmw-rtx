@@ -13,7 +13,7 @@ class Literals;
 
 namespace Generator
 {
-typedef std::vector<Interpreter::Type_Code> CodeContainer;
+using CodeContainer = std::vector<Interpreter::Type_Code>;
 
 inline Interpreter::Type_Code segment0(std::uint32_t c, std::uint32_t arg0) {
     assert(c < 64);

@@ -24,7 +24,7 @@ struct RefIdCollectionColumnsTest : public ::testing::Test
 
     bool isUsedBy(Columns::ColumnId id, UniversalId::Type type) const {
         const std::vector<UniversalId::Type> types = getRecordTypes(id);
-        return std::find(types.begin(), types.end(), type) != types.end();
+        return std::ranges::find(types, type) != types.end();
     }
 };
 

@@ -255,7 +255,7 @@ void assignToLocal(
 ) {
     opPushInt(code, localIndex);
 
-    std::copy(value.begin(), value.end(), std::back_inserter(code));
+    std::ranges::copy(value, std::back_inserter(code));
 
     if (localType != valueType) {
         if (localType == 'f' && valueType == 'l') {
@@ -524,7 +524,7 @@ void assignToGlobal(
 
     opPushInt(code, index);
 
-    std::copy(value.begin(), value.end(), std::back_inserter(code));
+    std::ranges::copy(value, std::back_inserter(code));
 
     if (localType != valueType) {
         if (localType == 'f' && (valueType == 'l' || valueType == 's')) {
@@ -601,7 +601,7 @@ void assignToMember(
 
     opPushInt(code, index);
 
-    std::copy(value.begin(), value.end(), std::back_inserter(code));
+    std::ranges::copy(value, std::back_inserter(code));
 
     if (localType != valueType) {
         if (localType == 'f' && (valueType == 'l' || valueType == 's')) {

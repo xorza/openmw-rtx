@@ -22,8 +22,7 @@ CSMPrefs::EnumSetting::EnumSetting(
     Settings::Index& index
 )
     : TypedSetting(parent, mutex, key, label, index)
-    , mValues(values)
-    , mWidget(nullptr) {}
+    , mValues(values) {}
 
 CSMPrefs::EnumSetting& CSMPrefs::EnumSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
@@ -49,10 +48,9 @@ CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent) {
     }
 
     const std::string value = getValue();
-    const std::size_t index
-        = static_cast<std::size_t>(std::find_if(mValues.begin(), mValues.end(), [&](const EnumValueView& v) {
-              return v.mValue == value;
-          }) - mValues.begin());
+    const std::size_t index = static_cast<std::size_t>(std::ranges::find_if(mValues, [&](const EnumValueView& v) {
+        return v.mValue == value;
+    }) - mValues.begin());
 
     mWidget->setCurrentIndex(static_cast<std::int32_t>(index));
 

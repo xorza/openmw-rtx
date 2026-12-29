@@ -55,7 +55,7 @@ void loadVarNames(const Script::SCHD& header, std::vector<std::string>& varNames
     }
 
     // Support '\r' terminated strings like vanilla.  See Bug #1324.
-    std::replace(tmp.begin(), tmp.end(), '\r', '\0');
+    std::ranges::replace(tmp, '\r', '\0');
     // Avoid heap corruption
     if (tmp.back() != '\0') {
         tmp.push_back('\0');

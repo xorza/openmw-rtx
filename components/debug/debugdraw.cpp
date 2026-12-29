@@ -403,7 +403,7 @@ void Debug::DebugDrawer::traverse(osg::NodeVisitor& nv) {
 
 void Debug::DebugDrawer::drawCube(osg::Vec3f mPosition, osg::Vec3f mDims, osg::Vec3f mColor) {
     mCustomDebugDrawer[static_cast<std::size_t>(getIndexBufferWriteFromFrame(mCurrentFrame))]->mShapesToDraw.push_back(
-        { mPosition, mDims, mColor, DrawShape::Cube }
+        { .mPosition = mPosition, .mDims = mDims, .mColor = mColor, .mDrawShape = DrawShape::Cube }
     );
 }
 
@@ -415,7 +415,10 @@ void Debug::DebugDrawer::drawCubeMinMax(osg::Vec3f min, osg::Vec3f max, osg::Vec
 
 void Debug::DebugDrawer::drawSphere(osg::Vec3f position, float radius, osg::Vec3f color) {
     mCustomDebugDrawer[static_cast<std::size_t>(getIndexBufferWriteFromFrame(mCurrentFrame))]->mShapesToDraw.push_back(
-        { position, osg::Vec3f(radius, radius, radius) * 2, color, DrawShape::Sphere }
+        { .mPosition = position,
+            .mDims = osg::Vec3f(radius, radius, radius) * 2,
+            .mColor = color,
+            .mDrawShape = DrawShape::Sphere }
     );
 }
 

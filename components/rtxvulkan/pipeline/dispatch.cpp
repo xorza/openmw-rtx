@@ -27,7 +27,7 @@ void pushDescriptors(const VkCommandBuffer commands, const BindTarget& target, c
 
     const VkDescriptorBufferInfo counted = census->describe();
     std::array<VkWriteDescriptorSet, BindingTable::sMost + 1> all{};
-    std::copy(own.begin(), own.end(), all.begin());
+    std::ranges::copy(own, all.begin());
     all[own.size()] = VkWriteDescriptorSet{
         .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
         .pNext = nullptr,

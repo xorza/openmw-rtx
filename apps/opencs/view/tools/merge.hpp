@@ -25,7 +25,7 @@ class Merge : public QWidget
 {
     Q_OBJECT
 
-    CSMDoc::Document* mDocument;
+    CSMDoc::Document* mDocument = nullptr;
     QPushButton* mOkay;
     QListWidget* mFiles;
     CSVDoc::FileWidget* mNewFile;

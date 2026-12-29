@@ -25,7 +25,6 @@ float getInitialDistance(const ESM::RefId& spellId) {
 MWMechanics::AiCast::AiCast(const ESM::RefId& targetId, const ESM::RefId& spellId, bool scriptedSpell)
     : mTargetId(targetId)
     , mSpellId(spellId)
-    , mCasting(false)
     , mScripted(scriptedSpell)
     , mDistance(getInitialDistance(spellId)) {}
 

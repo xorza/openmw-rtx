@@ -91,7 +91,7 @@ struct Box2
 };
 
 Box2 boxOf(std::span<const osg::Vec2d> polygon) {
-    Box2 box{ polygon.front(), polygon.front() };
+    Box2 box{ .mMin = polygon.front(), .mMax = polygon.front() };
     for (const osg::Vec2d& p : polygon) {
         box.mMin.set(std::min(box.mMin.x(), p.x()), std::min(box.mMin.y(), p.y()));
         box.mMax.set(std::max(box.mMax.x(), p.x()), std::max(box.mMax.y(), p.y()));

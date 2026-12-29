@@ -778,7 +778,7 @@ TEST_F(RtxVisibilityTest, puffsOnOnePixelAreDrawnInOrderOfDepth) {
         greens[at].mAlpha = 0.5f;
     }
     std::array<Sprite, 6> stack{};
-    std::copy(greens.begin(), greens.end(), stack.begin());
+    std::ranges::copy(greens, stack.begin());
     stack.back() = nearRed;
 
     const Seen alone = shot(greens);
@@ -1558,7 +1558,9 @@ TEST_F(RtxVisibilityTest, aPuffInTheShadeOfItsOwnEmitterIsThinnedByOneLayer) {
 
     Testing::TestTexture radial;
     for (const std::uint32_t side : { 16u, 8u }) {
-        radial.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(radial.mBytes.size()), side, side });
+        radial.mLevels.push_back(
+            MipLevel{ .mOffset = static_cast<std::uint32_t>(radial.mBytes.size()), .mWidth = side, .mHeight = side }
+        );
         for (std::uint32_t y = 0; y < side; ++y) {
             for (std::uint32_t x = 0; x < side; ++x) {
                 const bool middle = x >= side * 3 / 8 && x < side * 5 / 8 && y >= side * 3 / 8 && y < side * 5 / 8;
@@ -1673,7 +1675,7 @@ TEST_F(RtxVisibilityTest, aRoofKeepsTheRainOffAndLeavesTheSmoke) {
 
         const Frame frame = shoot(scene, puff, camera, size);
 
-        return Read{ frame.at(left), frame.at(right) };
+        return Read{ .mLeft = frame.at(left), .mRight = frame.at(right) };
     };
 
     const Read open = shown(true, 0.0f);

@@ -22,8 +22,8 @@ class Parser
 {
     std::shared_ptr<Node> mFilter;
     std::string mInput;
-    std::int32_t mIndex;
-    bool mError;
+    std::int32_t mIndex = 0;
+    bool mError = false;
     const CSMWorld::Data& mData;
 
     Token getStringToken();

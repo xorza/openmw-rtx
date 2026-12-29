@@ -538,13 +538,13 @@ TEST_P(Esm3SaveLoadRecordTest, aiSequenceAiWanderShouldNotChange) {
     record.mData.mTimeOfDay = 3;
     constexpr std::uint8_t idle[8] = { 4, 5, 6, 7, 8, 9, 10, 11 };
     static_assert(std::size(idle) == std::size(record.mData.mIdle));
-    std::copy(std::begin(idle), std::end(idle), record.mData.mIdle);
+    std::ranges::copy(idle, record.mData.mIdle);
     record.mData.mShouldRepeat = 12;
     record.mDurationData.mRemainingDuration = 13;
     record.mStoredInitialActorPosition = true;
     constexpr float initialActorPosition[3] = { 15, 16, 17 };
     static_assert(std::size(initialActorPosition) == std::size(record.mInitialActorPosition.mValues));
-    std::copy(std::begin(initialActorPosition), std::end(initialActorPosition), record.mInitialActorPosition.mValues);
+    std::ranges::copy(initialActorPosition, record.mInitialActorPosition.mValues);
 
     AiSequence::AiWander result;
     saveAndLoadRecord(record, GetParam(), result);
@@ -712,18 +712,18 @@ TEST_P(Esm3SaveLoadRecordTest, aiDataShouldNotChange) {
 TEST_P(Esm3SaveLoadRecordTest, enamShouldNotChange) {
     EffectList record;
     record.mList.emplace_back(
-        IndexedENAMstruct{ {
-                               .mEffectID = ESM::MagicEffect::SwiftSwim,
-                               .mSkill = ESM::Skill::MediumArmor,
-                               .mAttribute = ESM::Attribute::Agility,
-                               .mRange = 4,
-                               .mArea = 5,
-                               .mDuration = 6,
-                               .mMagnMin = 7,
-                               .mMagnMax = 8,
-                           },
-            0 }
-    );
+        IndexedENAMstruct{.mData =
+                              {
+                                  .mEffectID = ESM::MagicEffect::SwiftSwim,
+                                  .mSkill = ESM::Skill::MediumArmor,
+                                  .mAttribute = ESM::Attribute::Agility,
+                                  .mRange = 4,
+                                  .mArea = 5,
+                                  .mDuration = 6,
+                                  .mMagnMin = 7,
+                                  .mMagnMax = 8,
+                              },
+                          .mIndex = 0});
 
     EffectList result;
     saveAndLoadRecord(record, GetParam(), result);
@@ -863,9 +863,9 @@ TEST_P(Esm3SaveLoadRecordTest, infoShouldNotChange) {
 TEST_P(Esm3SaveLoadRecordTest, landShouldNotChange) {
     LandRecordData data;
     std::iota(data.mHeights.begin(), data.mHeights.end(), 1.0f);
-    std::for_each(data.mHeights.begin(), data.mHeights.end(), [](float& v) { v *= Land::sHeightScale; });
-    data.mMinHeight = *std::min_element(data.mHeights.begin(), data.mHeights.end());
-    data.mMaxHeight = *std::max_element(data.mHeights.begin(), data.mHeights.end());
+    std::ranges::for_each(data.mHeights, [](float& v) { v *= Land::sHeightScale; });
+    data.mMinHeight = *std::ranges::min_element(data.mHeights);
+    data.mMaxHeight = *std::ranges::max_element(data.mHeights);
     std::iota(data.mNormals.begin(), data.mNormals.end(), 2);
     std::iota(data.mTextures.begin(), data.mTextures.end(), 3);
     std::iota(data.mColours.begin(), data.mColours.end(), 4);

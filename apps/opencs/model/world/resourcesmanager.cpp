@@ -6,8 +6,7 @@
 #include "resources.hpp"
 #include "universalid.hpp"
 
-CSMWorld::ResourcesManager::ResourcesManager()
-    : mVFS(nullptr) {}
+CSMWorld::ResourcesManager::ResourcesManager() = default;
 
 CSMWorld::ResourcesManager::~ResourcesManager() = default;
 

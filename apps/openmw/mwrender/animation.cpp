@@ -253,11 +253,10 @@ public:
 class RemoveFinishedCallbackVisitor : public SceneUtil::RemoveVisitor
 {
 public:
-    bool mHasMagicEffects;
+    bool mHasMagicEffects = false;
 
     RemoveFinishedCallbackVisitor()
-        : RemoveVisitor()
-        , mHasMagicEffects(false) {}
+        : RemoveVisitor() {}
 
     void apply(osg::Node& node) override { traverse(node); }
 
@@ -443,7 +442,7 @@ struct Animation::AnimSource
 {
     std::shared_ptr<const SceneUtil::KeyframeHolder> mKeyframes;
 
-    typedef std::map<std::string, osg::ref_ptr<SceneUtil::KeyframeController>> ControllerMap;
+    using ControllerMap = std::map<std::string, osg::ref_ptr<SceneUtil::KeyframeController>>;
 
     ControllerMap mControllerMap[sNumBlendMasks];
 
@@ -513,22 +512,9 @@ Animation::Animation(
     Resource::ResourceSystem* resourceSystem
 )
     : mInsert(std::move(parentNode))
-    , mSkeleton(nullptr)
-    , mNodeMapCreated(false)
     , mPtr(ptr)
     , mResourceSystem(resourceSystem)
-    , mAccumulate(1.f, 1.f, 0.f)
-    , mTextKeyListener(nullptr)
-    , mHeadYawRadians(0.f)
-    , mHeadPitchRadians(0.f)
-    , mUpperBodyYawRadians(0.f)
-    , mLegsYawRadians(0.f)
-    , mBodyPitchRadians(0.f)
-    , mHasMagicEffects(false)
-    , mAlpha(1.f)
-    , mActorFade(1.f)
-    , mPlayScriptedOnly(false)
-    , mRequiresBoneMap(false) {
+    , mAccumulate(1.f, 1.f, 0.f) {
     for (auto& entry : mAnimationTimePtr) {
         entry = std::make_shared<AnimationTime>();
     }
@@ -1463,7 +1449,7 @@ osg::ref_ptr<osg::Node> getModelInstance(
 ) {
     Resource::SceneManager* sceneMgr = resourceSystem->getSceneManager();
     if (baseonly) {
-        typedef std::map<std::string, osg::ref_ptr<osg::Node>> Cache;
+        using Cache = std::map<std::string, osg::ref_ptr<osg::Node>>;
         static Cache cache;
         auto found = cache.find(model);
         if (found == cache.end()) {
@@ -1984,10 +1970,9 @@ MWWorld::MovementDirectionFlags Animation::getSupportedMovementDirections(
 ) const {
     MWWorld::MovementDirectionFlags result = 0;
     for (const std::string_view prefix : prefixes) {
-        auto it
-            = std::find_if(mSupportedDirections.begin(), mSupportedDirections.end(), [prefix](const auto& direction) {
-                  return direction.first == prefix;
-              });
+        auto it = std::ranges::find_if(mSupportedDirections, [prefix](const auto& direction) {
+            return direction.first == prefix;
+        });
         if (it == mSupportedDirections.end()) {
             mSupportedDirections.emplace_back(prefix, 0);
             it = mSupportedDirections.end() - 1;

@@ -25,17 +25,18 @@ namespace MWMechanics
 {
 class MechanicsManager : public MWBase::MechanicsManager
 {
-    bool mUpdatePlayer;
-    bool mClassSelected;
-    bool mRaceSelected;
-    bool mAI; ///< is AI active?
+    bool mUpdatePlayer = true;
+    bool mClassSelected = false;
+    bool mRaceSelected = false;
+    bool mAI = true; ///< is AI active?
 
     Objects mObjects;
     Actors mActors;
 
-    typedef std::pair<ESM::RefId, bool> Owner; // < Owner id, bool isFaction >
-    typedef std::map<Owner, std::int32_t> OwnerMap; // < Owner, number of stolen items with this id from this owner >
-    typedef std::map<ESM::RefId, OwnerMap> StolenItemsMap;
+    using Owner = std::pair<ESM::RefId, bool>; // < Owner id, bool isFaction >
+    using OwnerMap = std::map<Owner, std::int32_t>; // < Owner, number of stolen items with
+                                                    // this id from this owner >
+    using StolenItemsMap = std::map<ESM::RefId, OwnerMap>;
     StolenItemsMap mStolenItems;
 
 public:

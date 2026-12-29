@@ -63,6 +63,6 @@ Painted PaintedTexture::since(const std::uint32_t seen) const {
 }
 
 ImageRegion PaintedTexture::whole() const {
-    return ImageRegion{ 0, 0, getImage()->s(), getImage()->t() };
+    return ImageRegion{ .mX = 0, .mY = 0, .mWidth = getImage()->s(), .mHeight = getImage()->t() };
 }
 } // namespace SceneUtil

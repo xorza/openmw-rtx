@@ -101,10 +101,7 @@ void DynamicStat<T>::readState(const ESM::StatState<T>& state) {
     mCurrent = state.mCurrent;
 }
 
-AttributeValue::AttributeValue()
-    : mBase(0.f)
-    , mModifier(0.f)
-    , mDamage(0.f) {}
+AttributeValue::AttributeValue() = default;
 
 float AttributeValue::getModified() const {
     return std::max(0.f, mBase - mDamage + mModifier);
@@ -163,8 +160,7 @@ void AttributeValue::readState(const ESM::StatState<float>& state) {
     mDamage = state.mDamage;
 }
 
-SkillValue::SkillValue()
-    : mProgress(0) {}
+SkillValue::SkillValue() = default;
 
 float SkillValue::getProgress() const {
     return mProgress;

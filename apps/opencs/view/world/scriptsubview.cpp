@@ -96,9 +96,6 @@ void CSVWorld::ScriptSubView::adjustSplitter() {
 CSVWorld::ScriptSubView::ScriptSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
     , mDocument(document)
-    , mColumn(-1)
-    , mBottom(nullptr)
-    , mButtons(nullptr)
     , mCommandDispatcher(document, CSMWorld::UniversalId::getParentType(id.getType()))
     , mErrorHeight(CSMPrefs::get()["Scripts"]["error-height"].toInt()) {
     mCommandDispatcher.setSelection(std::vector<std::string>(1, id.getId()));

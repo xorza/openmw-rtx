@@ -12,9 +12,9 @@
 class MwIniImporter
 {
 public:
-    typedef std::map<std::string, std::string> strmap;
-    typedef std::map<std::string, std::vector<std::string>> multistrmap;
-    typedef std::vector<std::pair<std::string, std::vector<std::string>>> dependencyList;
+    using strmap = std::map<std::string, std::string>;
+    using multistrmap = std::map<std::string, std::vector<std::string>>;
+    using dependencyList = std::vector<std::pair<std::string, std::vector<std::string>>>;
 
     MwIniImporter();
     void setInputEncoding(const ToUTF8::FromType& encoding);
@@ -43,8 +43,8 @@ private:
     /// \return file's "last modified time", used in original MW to determine plug-in load order
     static std::time_t lastWriteTime(const std::filesystem::path& filename, std::time_t defaultTime);
 
-    bool mVerbose;
+    bool mVerbose = false;
     strmap mMergeMap;
     std::vector<std::string> mMergeFallback;
-    ToUTF8::FromType mEncoding;
+    ToUTF8::FromType mEncoding = ToUTF8::WINDOWS_1250;
 };

@@ -46,9 +46,7 @@ void ResponseCallback::updateTopics() const {
 
 PersuasionDialog::PersuasionDialog(std::unique_ptr<ResponseCallback> callback)
     : WindowModal("openmw_persuasion_dialog.layout")
-    , mCallback(std::move(callback))
-    , mInitialGoldLabelWidth(0)
-    , mInitialMainWidgetWidth(0) {
+    , mCallback(std::move(callback)) {
     getWidget(mCancelButton, "CancelButton");
     getWidget(mAdmireButton, "AdmireButton");
     getWidget(mIntimidateButton, "IntimidateButton");
@@ -310,8 +308,6 @@ static constexpr std::int32_t sVerticalPadding = 3;
 
 DialogueWindow::DialogueWindow()
     : WindowBase("openmw_dialogue_window.layout")
-    , mIsCompanion(false)
-    , mGoodbye(false)
     , mPersuasionDialog(std::make_unique<ResponseCallback>(this))
     , mCallback(std::make_unique<ResponseCallback>(this))
     , mGreetingCallback(std::make_unique<ResponseCallback>(this, false)) {

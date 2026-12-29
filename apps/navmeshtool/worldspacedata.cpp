@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
@@ -27,7 +28,6 @@
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esmloader/esmdata.hpp>
-#include <components/esmloader/lessbyid.hpp>
 #include <components/esmloader/record.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/conversion.hpp>
@@ -82,8 +82,7 @@ struct WriteArray
 };
 
 ESM::RecNameInts getType(const EsmLoader::EsmData& esmData, const ESM::RefId& refId) {
-    const auto it
-        = std::lower_bound(esmData.mRefIdTypes.begin(), esmData.mRefIdTypes.end(), refId, EsmLoader::LessById{});
+    const auto it = std::ranges::lower_bound(esmData.mRefIdTypes, refId, std::less<>{}, &EsmLoader::RefIdWithType::mId);
     if (it == esmData.mRefIdTypes.end() || it->mId != refId) {
         return {};
     }
@@ -178,15 +177,6 @@ void forEachObject(
 struct GetXY
 {
     osg::Vec2i operator()(const ESM::Land& value) const { return osg::Vec2i(value.mX, value.mY); }
-};
-
-struct LessByXY
-{
-    bool operator()(const ESM::Land& lhs, const ESM::Land& rhs) const { return GetXY{}(lhs) < GetXY{}(rhs); }
-
-    bool operator()(const ESM::Land& lhs, const osg::Vec2i& rhs) const { return GetXY{}(lhs) < rhs; }
-
-    bool operator()(const osg::Vec2i& lhs, const ESM::Land& rhs) const { return lhs < GetXY{}(rhs); }
 };
 
 HeightfieldShape makeHeightfieldShape(
@@ -293,9 +283,8 @@ void detectDisconnectedTileGroups(
         ++cellRefsPerComponent[positionToComponent.at(v.mRange.mBegin)];
     }
 
-    const std::size_t largestComponent = static_cast<std::size_t>(
-        std::max_element(cellRefsPerComponent.begin(), cellRefsPerComponent.end()) - cellRefsPerComponent.begin()
-    );
+    const std::size_t largestComponent
+        = static_cast<std::size_t>(std::ranges::max_element(cellRefsPerComponent) - cellRefsPerComponent.begin());
 
     for (const AddedCellRef& v : cellRefs) {
         const std::size_t component = positionToComponent.at(v.mRange.mBegin);
@@ -396,7 +385,7 @@ WorldspaceData gatherWorldspaceData(
         const std::size_t cellObjectsBegin = data.mTilesData->mObjects.size();
 
         if (exterior) {
-            const auto it = std::lower_bound(esmData.mLands.begin(), esmData.mLands.end(), cellPosition, LessByXY{});
+            const auto it = std::ranges::lower_bound(esmData.mLands, cellPosition, std::less<>{}, GetXY{});
             const HeightfieldShape heightfieldShape = makeHeightfieldShape(
                 it == esmData.mLands.end() ? std::optional<ESM::Land>() : *it, cellPosition,
                 data.mTilesData->mHeightfields, data.mTilesData->mLandData

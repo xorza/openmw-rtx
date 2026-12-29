@@ -9,9 +9,7 @@
 #include <apps/opencs/model/world/columns.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
-CSMTools::ReportModel::ReportModel(bool fieldColumn, bool severityColumn)
-    : mColumnField(-1)
-    , mColumnSeverity(-1) {
+CSMTools::ReportModel::ReportModel(bool fieldColumn, bool severityColumn) {
     std::int32_t index = 3;
 
     if (severityColumn) {

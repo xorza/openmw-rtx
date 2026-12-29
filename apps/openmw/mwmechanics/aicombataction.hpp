@@ -28,7 +28,7 @@ public:
 class ActionFlee : public Action
 {
 public:
-    ActionFlee() {}
+    ActionFlee() = default;
 
     void prepare(const MWWorld::Ptr& actor) override {}
 

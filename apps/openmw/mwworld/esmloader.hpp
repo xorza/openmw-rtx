@@ -41,7 +41,7 @@ private:
     ESM::ReadersCache& mReaders;
     MWWorld::ESMStore& mStore;
     ToUTF8::Utf8Encoder* mEncoder;
-    ESM::Dialogue* mDialogue;
+    ESM::Dialogue* mDialogue = nullptr;
     std::optional<std::int32_t> mMasterFileFormat;
     std::vector<ESM::GameFormat>& mGameFormats;
     std::map<std::string, std::int32_t> mNameToIndex;

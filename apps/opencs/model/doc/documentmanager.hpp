@@ -30,7 +30,7 @@ class DocumentManager : public QObject
     const Files::ConfigurationManager& mConfiguration;
     QThread mLoaderThread;
     Loader mLoader;
-    ToUTF8::FromType mEncoding;
+    ToUTF8::FromType mEncoding = ToUTF8::WINDOWS_1252;
 
     std::filesystem::path mResDir;
 

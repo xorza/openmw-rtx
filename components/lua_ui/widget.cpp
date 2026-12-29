@@ -25,23 +25,12 @@ constexpr std::int32_t sExtCalcPositionTopCap = 10000000;
 namespace LuaUi
 {
 WidgetExtension::WidgetExtension()
-    : mForcePosition(false)
-    , mForceSize(false)
-    , mPropagateEvents(true)
-    , mVisible(true)
-    , mLua(nullptr)
-    , mWidget(nullptr)
-    , mSlot(this)
+    : mSlot(this)
     , mLayout(sol::nil)
     , mProperties(sol::nil)
     , mTemplateProperties(sol::nil)
     , mExternal(sol::nil)
-    , mParent(nullptr)
-    , mTemplateChild(false)
-    , mElementRoot(false)
-    , mContentWidget(nullptr)
-    , mCursor("arrow")
-    , mHasCursor(false) {}
+    , mCursor("arrow") {}
 
 void WidgetExtension::initialize(
     lua_State* lua,
@@ -355,8 +344,10 @@ void WidgetExtension::updateCursors() {
 void WidgetExtension::parsePadding() {
     mPadding = Padding();
     const LuaUtil::Vec4 value = propertyValue("padding", LuaUtil::Vec4());
-    mPadding = Padding{ static_cast<std::int32_t>(value.x), static_cast<std::int32_t>(value.y),
-        static_cast<std::int32_t>(value.z), static_cast<std::int32_t>(value.w) };
+    mPadding = Padding{ .mLeft = static_cast<std::int32_t>(value.x),
+        .mTop = static_cast<std::int32_t>(value.y),
+        .mRight = static_cast<std::int32_t>(value.z),
+        .mBottom = static_cast<std::int32_t>(value.w) };
 }
 
 bool WidgetExtension::setCursor(const std::string& cursor) {

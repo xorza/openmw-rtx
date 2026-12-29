@@ -145,48 +145,48 @@ private:
     MWWorld::Ptr mTrackingPtr;
     osg::ref_ptr<const osg::Node> mTrackingNode;
     osg::Vec3d mTrackedPosition;
-    float mHeightScale;
+    float mHeightScale = 1.f;
     std::int32_t mCollisionType;
 
     osg::ref_ptr<osg::Camera> mCamera;
 
-    NpcAnimation* mAnimation;
+    NpcAnimation* mAnimation = nullptr;
 
     // Always 'true' if mMode == `FirstPerson`. Also it is 'true' in `Vanity` or `Preview` modes if
     // the camera should return to `FirstPerson` view after it.
-    bool mFirstPersonView;
+    bool mFirstPersonView = true;
 
-    Mode mMode;
+    Mode mMode = Mode::FirstPerson;
     std::optional<Mode> mQueuedMode;
-    bool mVanityAllowed;
-    bool mDeferredRotationAllowed;
+    bool mVanityAllowed = true;
+    bool mDeferredRotationAllowed = true;
 
-    bool mProcessViewChange;
+    bool mProcessViewChange = false;
 
-    float mHeight;
-    float mPitch, mYaw, mRoll;
+    float mHeight = 124.f;
+    float mPitch = 0.f, mYaw = 0.f, mRoll = 0.f;
     float mExtraPitch = 0, mExtraYaw = 0, mExtraRoll = 0;
     bool mLockPitch = false, mLockYaw = false;
     osg::Vec3d mPosition;
     osg::Matrixf mViewMatrix;
     osg::Matrixf mProjectionMatrix;
 
-    float mCameraDistance, mPreferredCameraDistance;
+    float mCameraDistance = 0.f, mPreferredCameraDistance = 0.f;
 
     osg::Vec3f mFirstPersonOffset{ 0, 0, 0 };
 
     osg::Vec2d mFocalPointCurrentOffset;
     osg::Vec2d mFocalPointTargetOffset;
-    float mFocalPointTransitionSpeedCoef;
-    bool mSkipFocalPointTransition;
+    float mFocalPointTransitionSpeedCoef = 1.f;
+    bool mSkipFocalPointTransition = true;
 
     // This fields are used to make focal point transition smooth if previous transition was not finished.
-    float mPreviousTransitionInfluence;
+    float mPreviousTransitionInfluence = 0.f;
     osg::Vec2d mFocalPointTransitionSpeed;
     osg::Vec2d mPreviousTransitionSpeed;
     osg::Vec2d mPreviousExtraOffset;
 
-    bool mShowCrosshair;
+    bool mShowCrosshair = false;
 
     osg::Vec3d calculateTrackedPosition() const;
     osg::Vec3d calculateFirstPersonPosition(const osg::Vec3d& trackedPosition) const;
@@ -198,6 +198,6 @@ private:
 
     // Used to rotate player to the direction of view after exiting preview or vanity mode.
     osg::Vec3f mDeferredRotation;
-    bool mDeferredRotationDisabled;
+    bool mDeferredRotationDisabled = false;
 };
 } // namespace MWRender

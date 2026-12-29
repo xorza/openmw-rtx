@@ -1,5 +1,6 @@
 #include "birth.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -167,7 +168,7 @@ void BirthDialog::updateBirths() {
     for (const ESM::BirthSign& sign : signs) {
         birthSigns.emplace_back(sign.mId, &sign);
     }
-    std::sort(birthSigns.begin(), birthSigns.end(), sortBirthSigns);
+    std::ranges::sort(birthSigns, sortBirthSigns);
 
     std::int32_t index = 0;
     for (auto& birthsignPair : birthSigns) {

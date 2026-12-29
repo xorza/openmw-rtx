@@ -60,11 +60,11 @@ private:
     Misc::NotNullPtr<ItemTransfer> mItemTransfer;
 
     MWGui::ItemView* mItemView{};
-    SortFilterItemModel* mSortModel;
-    ItemModel* mModel;
-    std::int32_t mSelectedItem;
-    bool mUpdateNextFrame;
-    bool mTreatNextOpenAsLoot;
+    SortFilterItemModel* mSortModel = nullptr;
+    ItemModel* mModel = nullptr;
+    std::int32_t mSelectedItem = -1;
+    bool mUpdateNextFrame = false;
+    bool mTreatNextOpenAsLoot = false;
     MyGUI::Button* mDisposeCorpseButton{};
     MyGUI::Button* mTakeButton{};
     MyGUI::Button* mCloseButton{};

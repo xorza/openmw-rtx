@@ -153,7 +153,7 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
         specular.insert(specular.end(), { 0.0f, 0.0f, 0.0f, pixel.mRoughness });
     }
 
-    const VkExtent2D extent{ sWidth, sHeight };
+    const VkExtent2D extent{ .width = sWidth, .height = sHeight };
     const auto image = [&](const Shaders::StorageFormat format, const char* name) {
         return Testing::makeTestImage(device, extent, toVulkanFormat(format), name);
     };

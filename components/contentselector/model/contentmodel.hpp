@@ -14,7 +14,7 @@ namespace ContentSelectorModel
 {
 class EsmFile;
 
-typedef QList<EsmFile*> ContentFileList;
+using ContentFileList = QList<EsmFile*>;
 
 enum ContentType
 {
@@ -107,7 +107,7 @@ private:
 public:
     QString mMimeType;
     QStringList mMimeTypes;
-    std::int32_t mColumnCount;
+    std::int32_t mColumnCount = 1;
     Qt::DropActions mDropActions;
 };
 } // namespace ContentSelectorModel

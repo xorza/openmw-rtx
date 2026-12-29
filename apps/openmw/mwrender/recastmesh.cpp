@@ -94,17 +94,17 @@ void RecastMesh::update(const DetourNavigator::RecastMeshTiles& tiles, const Det
 }
 
 void RecastMesh::reset() {
-    std::for_each(mGroups.begin(), mGroups.end(), [&](const auto& v) { mRootNode->removeChild(v.second.mValue); });
+    std::ranges::for_each(mGroups, [&](const auto& v) { mRootNode->removeChild(v.second.mValue); });
     mGroups.clear();
 }
 
 void RecastMesh::enable() {
-    std::for_each(mGroups.begin(), mGroups.end(), [&](const auto& v) { mRootNode->addChild(v.second.mValue); });
+    std::ranges::for_each(mGroups, [&](const auto& v) { mRootNode->addChild(v.second.mValue); });
     mEnabled = true;
 }
 
 void RecastMesh::disable() {
-    std::for_each(mGroups.begin(), mGroups.end(), [&](const auto& v) { mRootNode->removeChild(v.second.mValue); });
+    std::ranges::for_each(mGroups, [&](const auto& v) { mRootNode->removeChild(v.second.mValue); });
     mEnabled = false;
 }
 } // namespace MWRender

@@ -24,7 +24,7 @@ class InfoBoxDialog : public WindowModal
 public:
     InfoBoxDialog();
 
-    typedef std::vector<std::string> ButtonList;
+    using ButtonList = std::vector<std::string>;
 
     void setText(std::string_view str);
     std::string getText() const;
@@ -35,7 +35,7 @@ public:
     bool exit() override { return false; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<std::int32_t> EventHandle_Int;
+    using EventHandle_Int = MyGUI::delegates::MultiDelegate<std::int32_t>;
 
     /** Event : Button was clicked.\n
         signature : void method(int index)\n
@@ -82,7 +82,7 @@ public:
     bool exit() override { return false; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Back button clicked.\n
         signature : void method()\n
@@ -124,7 +124,7 @@ public:
     bool exit() override { return false; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Back button clicked.\n
         signature : void method()\n
@@ -172,7 +172,7 @@ public:
     ESM::Class::Specialization getSpecializationId() const { return mSpecializationId; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Cancel button clicked.\n
         signature : void method()\n
@@ -206,7 +206,7 @@ public:
     ESM::RefId getAttributeId() const { return mAttributeId; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Cancel button clicked.\n
         signature : void method()\n
@@ -240,7 +240,7 @@ public:
     ESM::RefId getSkillId() const { return mSkillId; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Cancel button clicked.\n
         signature : void method()\n
@@ -307,7 +307,7 @@ public:
     void setNextButtonShow(bool shown);
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Back button clicked.\n
         signature : void method()\n
@@ -354,8 +354,8 @@ private:
 
     ESM::Class::Specialization mSpecializationId{};
 
-    Widgets::MWAttributePtr mAffectedAttribute;
-    Widgets::MWSkillPtr mAffectedSkill;
+    Widgets::MWAttributePtr mAffectedAttribute = nullptr;
+    Widgets::MWSkillPtr mAffectedSkill = nullptr;
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     std::size_t mControllerFocus = 2;

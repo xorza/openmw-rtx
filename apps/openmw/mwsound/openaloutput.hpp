@@ -26,36 +26,36 @@ class Stream;
 
 class OpenALOutput : public SoundOutput
 {
-    ALCdevice* mDevice;
-    ALCcontext* mContext;
+    ALCdevice* mDevice = nullptr;
+    ALCcontext* mContext = nullptr;
 
     struct
     {
         bool EXT_EFX : 1;
         bool SOFT_HRTF : 1;
-    } ALC = { false, false };
+    } ALC = { .EXT_EFX = false, .SOFT_HRTF = false };
 
     struct
     {
         bool SOFT_source_spatialize : 1;
     } AL = { false };
 
-    typedef std::deque<ALuint> IDDq;
+    using IDDq = std::deque<ALuint>;
     IDDq mFreeSources;
 
-    typedef std::vector<Sound*> SoundVec;
+    using SoundVec = std::vector<Sound*>;
     SoundVec mActiveSounds;
-    typedef std::vector<Stream*> StreamVec;
+    using StreamVec = std::vector<Stream*>;
     StreamVec mActiveStreams;
 
     glm::vec3 mListenerPos;
     glm::vec3 mListenerVel;
-    Environment mListenerEnv;
+    Environment mListenerEnv = Env_Normal;
 
-    ALuint mWaterFilter;
-    ALuint mWaterEffect;
-    ALuint mDefaultEffect;
-    ALuint mEffectSlot;
+    ALuint mWaterFilter = 0;
+    ALuint mWaterEffect = 0;
+    ALuint mDefaultEffect = 0;
+    ALuint mEffectSlot = 0;
 
     struct StreamThread;
     std::unique_ptr<StreamThread> mStreamThread;

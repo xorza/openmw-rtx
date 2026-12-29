@@ -25,7 +25,7 @@ Process::ProcessInvoker::ProcessInvoker(QObject* parent)
     mArguments = QStringList();
 }
 
-Process::ProcessInvoker::~ProcessInvoker() {}
+Process::ProcessInvoker::~ProcessInvoker() = default;
 
 // void Process::ProcessInvoker::setProcessName(const QString &name)
 //{

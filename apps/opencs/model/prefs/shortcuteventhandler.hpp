@@ -28,10 +28,10 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    typedef std::vector<Shortcut*> ShortcutList;
+    using ShortcutList = std::vector<Shortcut*>;
     // Child, Parent
-    typedef std::map<QWidget*, QWidget*> WidgetMap;
-    typedef std::map<QWidget*, ShortcutList> ShortcutMap;
+    using WidgetMap = std::map<QWidget*, QWidget*>;
+    using ShortcutMap = std::map<QWidget*, ShortcutList>;
 
     enum MatchResult
     {

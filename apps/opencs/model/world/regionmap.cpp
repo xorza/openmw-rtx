@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <sstream>
 #include <stdexcept>
 
@@ -181,11 +182,10 @@ void CSMWorld::RegionMap::removeRegion(const ESM::RefId& region) {
 void CSMWorld::RegionMap::updateRegions(const std::vector<ESM::RefId>& regions) {
     std::vector<ESM::RefId> regions2(regions);
 
-    std::sort(regions2.begin(), regions2.end());
+    std::ranges::sort(regions2, std::less<>{});
 
     for (const auto& [coordinates, description] : mMap) {
-        if (!description.mRegion.empty()
-            && std::find(regions2.begin(), regions2.end(), description.mRegion) != regions2.end()) {
+        if (!description.mRegion.empty() && std::ranges::find(regions2, description.mRegion) != regions2.end()) {
             QModelIndex index = getIndex(coordinates);
 
             dataChanged(index, index);

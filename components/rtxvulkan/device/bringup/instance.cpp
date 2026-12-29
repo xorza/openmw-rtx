@@ -40,7 +40,7 @@ bool hasLayer(const char* name) {
         [](std::uint32_t* count, VkLayerProperties* into) { return vkEnumerateInstanceLayerProperties(count, into); }
     );
 
-    return std::any_of(layers.begin(), layers.end(), [&](const VkLayerProperties& layer) {
+    return std::ranges::any_of(layers, [&](const VkLayerProperties& layer) {
         return std::strcmp(layer.layerName, name) == 0;
     });
 }
@@ -54,7 +54,7 @@ std::vector<VkExtensionProperties> loaderExtensions() {
 }
 
 bool offers(std::span<const VkExtensionProperties> extensions, const char* name) {
-    return std::any_of(extensions.begin(), extensions.end(), [&](const VkExtensionProperties& extension) {
+    return std::ranges::any_of(extensions, [&](const VkExtensionProperties& extension) {
         return std::strcmp(extension.extensionName, name) == 0;
     });
 }
@@ -134,7 +134,7 @@ Instance::Instance(
     // out, so `auto` can fall back to the other upscaler instead of failing the instance; an
     // explicit choice then fails where the feature is created, naming its own reason.
     for (const std::string& name : extraExtensions) {
-        if (offers(offered, name.c_str()) && std::none_of(extensions.begin(), extensions.end(), [&](const char* held) {
+        if (offers(offered, name.c_str()) && std::ranges::none_of(extensions, [&](const char* held) {
                 return std::strcmp(held, name.c_str()) == 0;
             })) {
             extensions.push_back(name.c_str());
@@ -334,6 +334,6 @@ void Instance::requireSurface() {
 }
 
 bool Instance::hasExtension(const std::string_view name) const {
-    return std::find(mExtensions.begin(), mExtensions.end(), name) != mExtensions.end();
+    return std::ranges::find(mExtensions, name) != mExtensions.end();
 }
 } // namespace Rtx

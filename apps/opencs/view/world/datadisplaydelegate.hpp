@@ -43,8 +43,8 @@ class DataDisplayDelegate : public EnumDelegate
 {
     Q_OBJECT
 public:
-    typedef std::vector<Icon> IconList;
-    typedef std::vector<std::pair<std::int32_t, QString>> ValueList;
+    using IconList = std::vector<Icon>;
+    using ValueList = std::vector<std::pair<std::int32_t, QString>>;
 
 protected:
     enum DisplayMode
@@ -54,14 +54,14 @@ protected:
         Mode_IconAndText
     };
 
-    DisplayMode mDisplayMode;
+    DisplayMode mDisplayMode = Mode_TextOnly;
     IconList mIcons;
 
 private:
     std::vector<std::pair<std::int32_t, QPixmap>> mPixmaps;
     QSize mIconSize;
     std::int32_t mHorizontalMargin;
-    std::int32_t mTextLeftOffset;
+    std::int32_t mTextLeftOffset = 8;
     QColor mPixmapsColor;
     qreal mUiScale;
 

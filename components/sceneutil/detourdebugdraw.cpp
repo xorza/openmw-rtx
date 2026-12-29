@@ -41,9 +41,7 @@ DebugDraw::DebugDraw(
     : mGroup(group)
     , mStateSet(stateSet)
     , mShift(shift)
-    , mRecastInvertedScaleFactor(recastInvertedScaleFactor)
-    , mMode(osg::PrimitiveSet::POINTS)
-    , mSize(1.0f) {}
+    , mRecastInvertedScaleFactor(recastInvertedScaleFactor) {}
 
 void DebugDraw::depthMask(bool) {}
 

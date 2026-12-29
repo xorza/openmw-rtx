@@ -42,8 +42,8 @@ private:
     void storeValue(std::int32_t modifier);
     void resetState();
 
-    QPushButton* mButton;
-    bool mEditorActive;
+    QPushButton* mButton = nullptr;
+    bool mEditorActive = false;
 
 private slots:
 

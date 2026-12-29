@@ -96,9 +96,9 @@ VkDeviceSize frameAt(
     const Upscaler& upscaler,
     const std::span<const ArenaImage> declared
 ) {
-    const VkExtent2D output{ width, height };
+    const VkExtent2D output{ .width = width, .height = height };
     const FrameExtents extents = upscaler.extentsFor(width, height, profile.mUpscale);
-    const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
+    const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     VkDeviceSize bytes = PresentTarget::bytesAt(device, output, range) + DisplayChain::bytesAt(device, width, height)
         + FrameTracer::bytesAt(device, FrameTracer::shapeOf(render, output, profile, upscaler), upscaler, declared);
     if (pictures.width > 0) {
@@ -248,9 +248,9 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
 
     // What to trace at is the upscaler's answer for the mode, and the output where nothing
     // upscales.
-    const VkExtent2D output{ width, height };
+    const VkExtent2D output{ .width = width, .height = height };
     const FrameExtents extents = mUpscaler.extentsFor(width, height, mProfile.mUpscale);
-    const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
+    const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     const Crash::NoteScope noted(
         "making the frame's targets: {}x{} shown, traced at {}x{}, upscale {}", output.width, output.height,
         render.width, render.height, sUpscaleNames.name(mProfile.mUpscale)
@@ -379,7 +379,9 @@ void VulkanRenderer::reserveFrame(
         const FrameExtents its = mUpscaler.extentsFor(width, height, mode);
         std::vector<ArenaImage> itsDeclared;
         FrameTracer::declare(
-            FrameTracer::shapeOf(VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output, itsProfile, mUpscaler),
+            FrameTracer::shapeOf(
+                VkExtent2D{ .width = its.mRenderWidth, .height = its.mRenderHeight }, output, itsProfile, mUpscaler
+            ),
             mUpscaler, itsDeclared
         );
         most = std::max(most, frameAt(mDevice, width, height, range, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
@@ -773,9 +775,9 @@ void VulkanRenderer::showIn(std::uint32_t width, std::uint32_t height) {
 
     // Asked before anything is drained, because `RtxWindow::fit` calls this every settled frame;
     // remaking a swapchain waits the device idle (`Presenter::wantsResize` says what a no-op costs).
-    if (mPresenter->wantsResize(VkExtent2D{ width, height })) {
+    if (mPresenter->wantsResize(VkExtent2D{ .width = width, .height = height })) {
         drain();
-        mPresenter->rebuild(VkExtent2D{ width, height });
+        mPresenter->rebuild(VkExtent2D{ .width = width, .height = height });
     }
     followDisplay();
 }
@@ -1125,7 +1127,8 @@ void VulkanRenderer::reservePicture(const std::uint32_t width, const std::uint32
 
     // **Made with the frame's targets and counted with them**, so the room content stands in is what
     // is left beside them.
-    mPictureRoom = VkExtent2D{ std::max(mPictureRoom.width, width), std::max(mPictureRoom.height, height) };
+    mPictureRoom
+        = VkExtent2D{ .width = std::max(mPictureRoom.width, width), .height = std::max(mPictureRoom.height, height) };
     const VkExtent2D output = mTarget.getExtent();
     createTargets(output.width, output.height);
 }
@@ -1158,7 +1161,7 @@ bool VulkanRenderer::tracePicture(
 ) {
     assert(mGui.getTextures().holds(texture) && "a trace into a slot nothing holds");
 
-    const VkExtent2D extent{ camera.mEyes.mWorld.mWidth, camera.mEyes.mWorld.mHeight };
+    const VkExtent2D extent{ .width = camera.mEyes.mWorld.mWidth, .height = camera.mEyes.mWorld.mHeight };
     if (extent.width == 0 || extent.height == 0) {
         return false;
     }

@@ -462,21 +462,19 @@ std::optional<std::string> check(
 
     const auto headed
         = [](const std::string& line) { return line.starts_with("Crash: ") || line.starts_with("Hang: "); };
-    const auto first = std::find_if(said.begin(), said.end(), headed);
+    const auto first = std::ranges::find_if(said, headed);
 
     // `setupLogging` says so in the log and carries on, as the game does, where a mode that
     // reports nothing would then pass without a catcher to have kept quiet.
-    const auto missing = std::find_if(said.begin(), said.end(), [](const std::string& line) {
-        return line.starts_with("No crash catcher");
-    });
+    const auto missing
+        = std::ranges::find_if(said, [](const std::string& line) { return line.starts_with("No crash catcher"); });
     if (!mode.mRefusal.empty()) {
         const std::string refused = "No crash catcher: " + std::string(mode.mRefusal);
         if (missing == said.end() || *missing != refused) {
             return "the log does not say \"" + refused + "\"";
         }
-        if (const auto claimed = std::find_if(
-                said.begin(), said.end(),
-                [](const std::string& line) { return line.starts_with("Crash reports go to"); }
+        if (const auto claimed = std::ranges::find_if(
+                said, [](const std::string& line) { return line.starts_with("Crash reports go to"); }
             );
             claimed != said.end()) {
             return "the log says a catcher works: " + *claimed;
@@ -525,10 +523,9 @@ std::optional<std::string> check(
             stamped.find(" E] ") == std::string::npos) {
             return "the summary is not logged as an error: " + stamped;
         }
-        if (!mode.mRaised.empty()
-            && std::none_of(mode.mRaised.begin(), mode.mRaised.end(), [&](std::string_view raised) {
-                   return first->find(raised) != std::string::npos;
-               })) {
+        if (!mode.mRaised.empty() && std::ranges::none_of(mode.mRaised, [&](std::string_view raised) {
+                return first->find(raised) != std::string::npos;
+            })) {
             return "the summary names none of the exceptions this mode raises: " + *first;
         }
         const std::size_t due = 1;
@@ -544,9 +541,8 @@ std::optional<std::string> check(
         const auto threadAt = [](const std::string& line) { return std::min(line.find(" in thread"), line.size()); };
         const std::vector<std::string> headlines{ first->substr(0, threadAt(*first)) };
         const std::string note = "running the mode \"" + std::string(mode.mName) + "\"";
-        const auto noted = std::find_if(said.begin(), said.end(), [&](const std::string& line) {
-            return line.find(note) != std::string::npos;
-        });
+        const auto noted
+            = std::ranges::find_if(said, [&](const std::string& line) { return line.find(note) != std::string::npos; });
         if (noted == said.end()) {
             return "no note of the thread's in the summary";
         }
@@ -556,7 +552,7 @@ std::optional<std::string> check(
 
         const std::string annotated = "mode: " + std::string(mode.mName);
         for (const std::string& annotation : { std::string("product: crash-tests"), annotated }) {
-            if (std::none_of(said.begin(), said.end(), [&](const std::string& line) {
+            if (std::ranges::none_of(said, [&](const std::string& line) {
                     return line.find(annotation) != std::string::npos;
                 })) {
                 return "no annotation \"" + annotation + "\" in the summary";
@@ -568,7 +564,7 @@ std::optional<std::string> check(
             return std::to_string(dumps.size()) + " dumps where " + std::to_string(due) + " were due";
         }
         for (const std::string& headline : headlines) {
-            if (std::none_of(dumps.begin(), dumps.end(), [&](const std::filesystem::path& dump) {
+            if (std::ranges::none_of(dumps, [&](const std::filesystem::path& dump) {
                     const std::optional<std::string> summary = summaryOf(dump);
                     return summary.has_value() && summary->find(headline) != std::string::npos;
                 })) {

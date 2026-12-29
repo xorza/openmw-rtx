@@ -572,7 +572,9 @@ void Pinner::read(std::span<const std::uint32_t> words) {
         inFunctions = inFunctions || op == spv::OpFunction;
         const std::span<const std::uint32_t> operands = read.operandsFrom(0);
         (inFunctions ? mFunctions : mGlobal)
-            .push_back(OwnedInstruction{ op, std::vector<std::uint32_t>(operands.begin(), operands.end()) });
+            .push_back(
+                OwnedInstruction{ .mOp = op, .mOperands = std::vector<std::uint32_t>(operands.begin(), operands.end()) }
+            );
     });
     std::copy_n(words.begin(), sSpirvHeaderWords, mHeader.begin());
 }
@@ -1077,7 +1079,9 @@ std::vector<std::uint32_t> Pinner::assemble() {
     for (const OwnedInstruction& instruction : mOut) {
         if (isRounding(instruction.mOp)) {
             if (const std::uint32_t result = *resultOf(instruction); !mDecorated.contains(result)) {
-                decorations.push_back(OwnedInstruction{ spv::OpDecorate, { result, spv::DecorationNoContraction } });
+                decorations.push_back(
+                    OwnedInstruction{ .mOp = spv::OpDecorate, .mOperands = { result, spv::DecorationNoContraction } }
+                );
             }
         }
     }
@@ -1107,13 +1111,13 @@ std::vector<std::uint32_t> Pinner::assemble() {
         for (const std::uint32_t width : widths) {
             if (!mPreserved.contains(std::pair(entry, width))) {
                 preserved.push_back(
-                    OwnedInstruction{
-                        spv::OpExecutionMode, { entry, spv::ExecutionModeSignedZeroInfNanPreserve, width } }
+                    OwnedInstruction{ .mOp = spv::OpExecutionMode,
+                        .mOperands = { entry, spv::ExecutionModeSignedZeroInfNanPreserve, width } }
                 );
             }
         }
     }
-    const bool hasPreservation = std::any_of(mGlobal.begin(), mGlobal.end(), [](const OwnedInstruction& instruction) {
+    const bool hasPreservation = std::ranges::any_of(mGlobal, [](const OwnedInstruction& instruction) {
         return instruction.mOp == spv::OpCapability
             && instruction.mOperands.at(0) == spv::CapabilitySignedZeroInfNanPreserve;
     });
@@ -1132,14 +1136,15 @@ std::vector<std::uint32_t> Pinner::assemble() {
         for (const std::uint32_t entry : mEntryPoints) {
             if (!mReconverges.contains(entry)) {
                 reconverging.push_back(
-                    OwnedInstruction{ spv::OpExecutionMode, { entry, spv::ExecutionModeMaximallyReconvergesKHR } }
+                    OwnedInstruction{
+                        .mOp = spv::OpExecutionMode, .mOperands = { entry, spv::ExecutionModeMaximallyReconvergesKHR } }
                 );
             }
         }
     }
     std::optional<OwnedInstruction> reconvergence;
     if (!reconverging.empty() && !mNamesReconvergence) {
-        reconvergence = OwnedInstruction{ spv::OpExtension, spell(sMaximalReconvergence) };
+        reconvergence = OwnedInstruction{ .mOp = spv::OpExtension, .mOperands = spell(sMaximalReconvergence) };
     }
 
     std::vector<OwnedInstruction> global;
@@ -1173,7 +1178,9 @@ std::vector<std::uint32_t> Pinner::assemble() {
         global.push_back(std::move(mGlobal[at]));
 
         if (!preserved.empty() && !hasPreservation && lastCapability == at) {
-            global.push_back(OwnedInstruction{ spv::OpCapability, { spv::CapabilitySignedZeroInfNanPreserve } });
+            global.push_back(
+                OwnedInstruction{ .mOp = spv::OpCapability, .mOperands = { spv::CapabilitySignedZeroInfNanPreserve } }
+            );
         }
         if (reconvergence.has_value() && at == extensionAfter) {
             global.push_back(*reconvergence);
@@ -1183,7 +1190,7 @@ std::vector<std::uint32_t> Pinner::assemble() {
             global.insert(global.end(), reconverging.begin(), reconverging.end());
         }
         if (mImportsGlsl && at == importAfter) {
-            OwnedInstruction import{ spv::OpExtInstImport, { *mGlsl } };
+            OwnedInstruction import{ .mOp = spv::OpExtInstImport, .mOperands = { *mGlsl } };
             const std::vector<std::uint32_t> name = spell("GLSL.std.450");
             import.mOperands.insert(import.mOperands.end(), name.begin(), name.end());
             global.push_back(std::move(import));
@@ -1310,7 +1317,7 @@ std::uint32_t Pinner::floatConstant(std::uint32_t type, float value) {
     }
 
     const std::uint32_t made = fresh();
-    mDeclared.push_back(OwnedInstruction{ spv::OpConstant, { type, made, bits } });
+    mDeclared.push_back(OwnedInstruction{ .mOp = spv::OpConstant, .mOperands = { type, made, bits } });
     mConstants.emplace(std::pair(type, bits), made);
     mValues[made] = { bits };
     mTypeOf[made] = type;
@@ -1336,7 +1343,7 @@ std::uint32_t Pinner::floatValue(std::uint32_t type, const std::vector<std::uint
     const std::uint32_t made = fresh();
     std::vector<std::uint32_t> operands{ type, made };
     operands.insert(operands.end(), components.begin(), components.end());
-    mDeclared.push_back(OwnedInstruction{ spv::OpConstantComposite, std::move(operands) });
+    mDeclared.push_back(OwnedInstruction{ .mOp = spv::OpConstantComposite, .mOperands = std::move(operands) });
     mComposites.emplace(std::pair(type, components), made);
     mValues[made] = bits;
     mTypeOf[made] = type;
@@ -1409,7 +1416,7 @@ bool Pinner::foldOne(OwnedInstruction& instruction) {
     }
 
     const std::uint32_t result = operandAt(instruction, 1);
-    instruction = OwnedInstruction{ spv::OpCopyObject, { type, result, floatValue(type, bits) } };
+    instruction = OwnedInstruction{ .mOp = spv::OpCopyObject, .mOperands = { type, result, floatValue(type, bits) } };
     mValues[result] = std::move(bits);
     mFolded.insert(result);
     return true;
@@ -1468,7 +1475,7 @@ void Pinner::dropFoldedDecorations() {
 std::uint32_t Pinner::boolType() {
     if (!mBool.has_value()) {
         mBool = fresh();
-        mDeclared.push_back(OwnedInstruction{ spv::OpTypeBool, { *mBool } });
+        mDeclared.push_back(OwnedInstruction{ .mOp = spv::OpTypeBool, .mOperands = { *mBool } });
         mTypes[*mBool] = Type{ .mKind = Kind::Bool };
     }
     return *mBool;
@@ -1483,7 +1490,7 @@ std::uint32_t Pinner::glslSet() {
 }
 
 std::uint32_t Pinner::emit(spv::Op op, std::uint32_t type, std::uint32_t result, std::vector<std::uint32_t> operands) {
-    OwnedInstruction instruction{ op, { type, result } };
+    OwnedInstruction instruction{ .mOp = op, .mOperands = { type, result } };
     instruction.mOperands.insert(instruction.mOperands.end(), operands.begin(), operands.end());
     mOut.push_back(std::move(instruction));
     mTypeOf[result] = type;

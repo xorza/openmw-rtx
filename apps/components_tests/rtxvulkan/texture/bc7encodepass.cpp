@@ -132,13 +132,20 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
             const BlockChain::Level& shape = chain.mLevels[level];
             regions.push_back(wholeLevel(offset, level, VkExtent3D{ shape.mWidth, shape.mHeight, 1 }));
             offset += VkDeviceSize{ shape.mWidth } * shape.mHeight * sizeof(Texel);
-            const VkOffset3D end{ static_cast<std::int32_t>(shape.mWidth), static_cast<std::int32_t>(shape.mHeight),
-                1 };
+            const VkOffset3D end{
+                .x = static_cast<std::int32_t>(shape.mWidth), .y = static_cast<std::int32_t>(shape.mHeight), .z = 1
+            };
             blits.push_back(
                 VkImageBlit{
-                    .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .srcSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                        .mipLevel = level,
+                        .baseArrayLayer = 0,
+                        .layerCount = 1 },
                     .srcOffsets = { VkOffset3D{ 0, 0, 0 }, end },
-                    .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .dstSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                        .mipLevel = level,
+                        .baseArrayLayer = 0,
+                        .layerCount = 1 },
                     .dstOffsets = { VkOffset3D{ 0, 0, 0 }, end },
                 }
             );

@@ -12,12 +12,7 @@ namespace SceneUtil
 {
 
 LightController::LightController()
-    : mType(LT_Normal)
-    , mPhase(0.25f + Misc::Rng::rollClosedProbability() * 0.75f)
-    , mBrightness(0.675f)
-    , mStartTime(0.0)
-    , mLastTime(0.0)
-    , mTicksToAdvance(0.f) {}
+    : mPhase(0.25f + Misc::Rng::rollClosedProbability() * 0.75f) {}
 
 void LightController::setType(LightController::LightType type) {
     mType = type;

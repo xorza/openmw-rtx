@@ -37,9 +37,9 @@ struct Message
 class Messages
 {
 public:
-    typedef std::vector<Message> Collection;
+    using Collection = std::vector<Message>;
 
-    typedef Collection::const_iterator Iterator;
+    using Iterator = Collection::const_iterator;
 
 private:
     Collection mMessages;

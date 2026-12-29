@@ -36,26 +36,20 @@ public:
 
     struct State
     {
-        State()
-            : mAlphaBlend(false)
-            , mAlphaBlendOverride(false)
-            , mAlphaFunc(nullptr)
-            , mAlphaFuncOverride(false)
-            , mMaterial(nullptr)
-            , mMaterialOverride(false)
-            , mImportantState(false) {}
+        State() = default;
 
-        bool mAlphaBlend;
-        bool mAlphaBlendOverride;
-        osg::AlphaFunc* mAlphaFunc;
-        bool mAlphaFuncOverride;
-        SceneUtil::Material* mMaterial;
-        bool mMaterialOverride;
-        bool mImportantState;
+        bool mAlphaBlend = false;
+        bool mAlphaBlendOverride = false;
+        osg::AlphaFunc* mAlphaFunc = nullptr;
+        bool mAlphaFuncOverride = false;
+        SceneUtil::Material* mMaterial = nullptr;
+        bool mMaterialOverride = false;
+        bool mImportantState = false;
         bool needTexture() const;
         bool needShadows() const;
 
-        // A state is interesting if there's anything about it that might affect whether we can optimise child state
+        // A state is interesting if there's anything about it that might affect
+        // whether we can optimise child state
         bool interesting() const {
             return !needShadows() || needTexture() || mAlphaBlendOverride || mAlphaFuncOverride || mMaterialOverride
                 || mImportantState;
@@ -70,7 +64,7 @@ public:
     );
 
 private:
-    ShadowsBin() {}
+    ShadowsBin() = default;
 
     osg::ref_ptr<osg::StateSet> mNoTestStateSet;
     osg::ref_ptr<osg::StateSet> mShaderAlphaTestStateSet;

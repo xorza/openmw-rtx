@@ -63,9 +63,9 @@ class Cell
     std::unique_ptr<CellWater> mCellWater;
     std::unique_ptr<Pathgrid> mPathgrid;
     bool mDeleted;
-    std::int32_t mSubMode;
-    std::uint32_t mSubModeElementMask;
-    bool mUpdateLand, mLandDeleted;
+    std::int32_t mSubMode = 0;
+    std::uint32_t mSubModeElementMask = 0;
+    bool mUpdateLand, mLandDeleted = false;
     TerrainStorage* mTerrainStorage;
 
     /// Ignored if cell does not have an object with the given ID.

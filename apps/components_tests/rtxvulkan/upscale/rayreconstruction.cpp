@@ -132,9 +132,9 @@ TEST_F(RtxDlssRendererTest, theFeatureIsFrameMemoryTheReserveKeepsRoomFor) {
 
     const auto extentsOf = [&](const Upscale mode) {
         const FrameExtents extents = upscaler.extentsFor(sWidth, sHeight, mode);
-        return VkExtent2D{ extents.mRenderWidth, extents.mRenderHeight };
+        return VkExtent2D{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
     };
-    const VkExtent2D output{ sWidth, sHeight };
+    const VkExtent2D output{ .width = sWidth, .height = sHeight };
     const VkDeviceSize quality = upscaler.bytesAt(extentsOf(Upscale::Quality), output);
     const VkDeviceSize native = upscaler.bytesAt(extentsOf(Upscale::Native), output);
     EXPECT_GT(quality, 0u);
@@ -226,8 +226,8 @@ TEST_F(RtxRayReconstructionTest, theGuidesStandInTheArenaUnderTheTracesStageImag
             continue;
         }
         const FrameExtents extents = extentsFor(1920, 1080, mode);
-        const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
-        const VkExtent2D output{ 1920, 1080 };
+        const VkExtent2D render{ .width = extents.mRenderWidth, .height = extents.mRenderHeight };
+        const VkExtent2D output{ .width = 1920, .height = 1080 };
 
         std::vector<ArenaImage> declared;
         TraceChain::declareShared(

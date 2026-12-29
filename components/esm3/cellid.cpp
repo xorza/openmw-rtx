@@ -47,14 +47,14 @@ struct VisitCellRefId
         CellId out;
         out.mPaged = false;
         out.mWorldspace = id.getValue();
-        out.mIndex = { 0, 0 };
+        out.mIndex = { .mX = 0, .mY = 0 };
         return out;
     }
 
     CellId operator()(const ESM::ESM3ExteriorCellRefId& id) {
         CellId out;
         out.mPaged = true;
-        out.mIndex = { id.getX(), id.getY() };
+        out.mIndex = { .mX = id.getX(), .mY = id.getY() };
         return out;
     }
 

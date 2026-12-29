@@ -19,7 +19,7 @@ class StringSetting final : public TypedSetting<std::string>
     Q_OBJECT
 
     std::string mTooltip;
-    QLineEdit* mWidget;
+    QLineEdit* mWidget = nullptr;
 
 public:
     explicit StringSetting(

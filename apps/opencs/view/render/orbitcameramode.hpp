@@ -40,7 +40,7 @@ public:
 
 private:
     WorldspaceWidget* mWorldspaceWidget;
-    QAction* mCenterOnSelection;
+    QAction* mCenterOnSelection = nullptr;
     CSMPrefs::Shortcut* mCenterShortcut;
 
 private slots:

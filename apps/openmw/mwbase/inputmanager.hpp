@@ -45,12 +45,12 @@ public:
     InputManager(const InputManager&) = delete;
     InputManager& operator=(const InputManager&) = delete;
 
-    InputManager() {}
+    InputManager() = default;
 
     /// Clear all savegame-specific data
     virtual void clear() = 0;
 
-    virtual ~InputManager() {}
+    virtual ~InputManager() = default;
 
     virtual void update(float dt, bool disableControls, bool disableEvents = false) = 0;
 

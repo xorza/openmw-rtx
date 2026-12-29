@@ -20,13 +20,13 @@ class SortFilterItemModel;
 class DragAndDrop
 {
 public:
-    bool mIsOnDragAndDrop;
-    ItemWidget* mDraggedWidget;
-    ItemModel* mSourceModel;
-    ItemView* mSourceView;
-    SortFilterItemModel* mSourceSortModel;
+    bool mIsOnDragAndDrop = false;
+    ItemWidget* mDraggedWidget = nullptr;
+    ItemModel* mSourceModel = nullptr;
+    ItemView* mSourceView = nullptr;
+    SortFilterItemModel* mSourceSortModel = nullptr;
     ItemStack mItem;
-    std::size_t mDraggedCount;
+    std::size_t mDraggedCount = 0;
 
     DragAndDrop();
 

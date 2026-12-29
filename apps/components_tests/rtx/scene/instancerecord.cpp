@@ -85,7 +85,7 @@ void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
     }
 
     std::vector<PlacementIndex> listed(scene.placements().getPresent().begin(), scene.placements().getPresent().end());
-    std::sort(listed.begin(), listed.end());
+    std::ranges::sort(listed);
     EXPECT_EQ(listed, present) << when;
 
     std::vector<Shaders::GpuPresence> spheres;

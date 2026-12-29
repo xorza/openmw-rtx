@@ -39,9 +39,7 @@ void AiSequence::copy(const AiSequence& sequence) {
     mNumPursuitPackages = sequence.mNumPursuitPackages;
 }
 
-AiSequence::AiSequence()
-    : mDone(false)
-    , mLastAiPackage(AiPackageTypeId::None) {}
+AiSequence::AiSequence() = default;
 
 AiSequence::AiSequence(const AiSequence& sequence) {
     copy(sequence);
@@ -162,9 +160,7 @@ bool AiSequence::isEngagedWithActor() const {
 }
 
 bool AiSequence::hasPackage(AiPackageTypeId typeId) const {
-    auto it = std::find_if(mPackages.begin(), mPackages.end(), [typeId](const auto& package) {
-        return package->getTypeId() == typeId;
-    });
+    auto it = std::ranges::find_if(mPackages, [typeId](const auto& package) { return package->getTypeId() == typeId; });
     return it != mPackages.end();
 }
 
@@ -200,7 +196,7 @@ void AiSequence::stopCombat() {
 void AiSequence::stopCombat(const std::vector<MWWorld::Ptr>& targets) {
     for (auto it = mPackages.begin(); it != mPackages.end();) {
         if ((*it)->getTypeId() == AiPackageTypeId::Combat
-            && std::find(targets.begin(), targets.end(), (*it)->getTarget()) != targets.end()) {
+            && std::ranges::find(targets, (*it)->getTarget()) != targets.end()) {
             it = erase(it);
         } else {
             ++it;
@@ -326,8 +322,7 @@ void AiSequence::execute(
             // The active package is typically the first entry, this is however not always the case
             // e.g. AiPursue executing a dialogue script that uses startCombat adds a combat package to the front
             // due to the priority.
-            auto activePackageIt
-                = std::find_if(mPackages.begin(), mPackages.end(), [&](auto& entry) { return entry.get() == package; });
+            auto activePackageIt = std::ranges::find_if(mPackages, [&](auto& entry) { return entry.get() == package; });
 
             erase(activePackageIt);
 

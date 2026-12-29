@@ -1,5 +1,6 @@
 #include "renderingmanager.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -127,13 +128,8 @@ RenderingManager::RenderingManager(
     , mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
     , mNavigator(navigator)
-    , mNightEyeFactor(0.f)
-    // TODO: Near clip should not need to be bounded like this, but too small values break OSG shadow calculations
-    // CPU-side. See issue: #6072
     , mNearClip(Settings::camera().mNearClip)
     , mViewDistance(Settings::camera().mViewingDistance)
-    , mFieldOfViewOverridden(false)
-    , mFieldOfViewOverride(0.f)
     , mFieldOfView(Settings::camera().mFieldOfView)
     , mFirstPersonFieldOfView(Settings::camera().mFirstPersonFieldOfView)
     , mGroundCoverStore(groundcoverStore) {
@@ -665,7 +661,7 @@ RenderingManager::RayResult getIntersectionResult(
             }
 
             SceneUtil::forEachUserData<MWWorld::Ptr>(*node, [&](const MWWorld::Ptr& ptr) {
-                if (std::find(ignoreList.begin(), ignoreList.end(), ptr) == ignoreList.end()) {
+                if (std::ranges::find(ignoreList, ptr) == ignoreList.end()) {
                     hitPtr = &ptr;
                 }
             });
@@ -684,10 +680,9 @@ RenderingManager::RayResult getIntersectionResult(
             if (!refnumMarker->mNumVertices
                 || (intersectionIndex >= vertexCounter
                     && intersectionIndex < vertexCounter + refnumMarker->mNumVertices)) {
-                auto it = std::find_if(
-                    ignoreList.begin(), ignoreList.end(),
-                    [target = refnumMarker->mRefnum](const auto& ptr) { return target == ptr.getCellRef().getRefNum(); }
-                );
+                auto it = std::ranges::find_if(ignoreList, [target = refnumMarker->mRefnum](const auto& ptr) {
+                    return target == ptr.getCellRef().getRefNum();
+                });
 
                 if (it == ignoreList.end()) {
                     result.mHitRefnum = refnumMarker->mRefnum;
@@ -734,7 +729,7 @@ public:
         }
 
         if (const MWWorld::Ptr* p = SceneUtil::findUserData<MWWorld::Ptr>(transform)) {
-            return std::find(mIgnoreList.begin(), mIgnoreList.end(), *p) != mIgnoreList.end();
+            return std::ranges::find(mIgnoreList, *p) != mIgnoreList.end();
         }
 
         return false;

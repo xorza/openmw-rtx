@@ -171,7 +171,8 @@ class FixTest(unittest.TestCase):
         self.assertEqual(len(set(written)), 2, "two sources wrote their fixes to one file")
         scratch = {path.parent for path in written if path is not None}
         self.assertEqual(len(scratch), 1)
-        applied.assert_called_once_with([Path("apply"), str(scratch.pop())], cwd=ROOT, check=True)
+        applied.assert_called_once_with([Path("apply"), "--format", f"--style-config={ROOT}", str(scratch.pop())],
+                                        cwd=ROOT, check=True)
         formatted.assert_called_once_with([])
 
         written.clear()

@@ -91,11 +91,11 @@ struct ToolLine
         float mFieldOfView = 0.0f;
         Named<std::int32_t> mDay;
 
-        Named<Rtx::Upscale> mUpscale{ sUpscaleByDefault };
+        Named<Rtx::Upscale> mUpscale{ .mValue = sUpscaleByDefault };
 
         /// `--upscaler`: which backend runs, FSR by default so a measured picture does not
         /// change with the card it was measured on.
-        Named<Rtx::UpscalerChoice> mUpscaler{ Rtx::UpscalerChoice::Fsr };
+        Named<Rtx::UpscalerChoice> mUpscaler{ .mValue = Rtx::UpscalerChoice::Fsr };
 
         std::optional<bool> mGrass;
         std::optional<float> mDistantCells;

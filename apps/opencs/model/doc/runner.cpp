@@ -19,9 +19,7 @@
 #include "operationholder.hpp"
 
 CSMDoc::Runner::Runner(std::filesystem::path projectPath)
-    : mRunning(false)
-    , mStartup(nullptr)
-    , mProjectPath(std::move(projectPath)) {
+    : mProjectPath(std::move(projectPath)) {
     connect(&mProcess, qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this, &Runner::finished);
 
     connect(&mProcess, &QProcess::readyReadStandardOutput, this, &Runner::readyReadStandardOutput);

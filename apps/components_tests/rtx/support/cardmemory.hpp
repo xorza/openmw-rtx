@@ -10,21 +10,22 @@ namespace Rtx::Testing
 inline VkPhysicalDeviceMemoryProperties turingMemory() {
     VkPhysicalDeviceMemoryProperties memory{};
     memory.memoryHeapCount = 3;
-    memory.memoryHeaps[0] = VkMemoryHeap{ 6442450944ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
-    memory.memoryHeaps[1] = VkMemoryHeap{ 25177847808ull, 0 };
-    memory.memoryHeaps[2] = VkMemoryHeap{ 257949696ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    memory.memoryHeaps[0] = VkMemoryHeap{ .size = 6442450944ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    memory.memoryHeaps[1] = VkMemoryHeap{ .size = 25177847808ull, .flags = 0 };
+    memory.memoryHeaps[2] = VkMemoryHeap{ .size = 257949696ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
 
     memory.memoryTypeCount = 5;
-    memory.memoryTypes[0] = VkMemoryType{ 0, 1 };
-    memory.memoryTypes[1] = VkMemoryType{ VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0 };
+    memory.memoryTypes[0] = VkMemoryType{ .propertyFlags = 0, .heapIndex = 1 };
+    memory.memoryTypes[1] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, .heapIndex = 0 };
     memory.memoryTypes[2]
-        = VkMemoryType{ VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 1 };
-    memory.memoryTypes[3] = VkMemoryType{ VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-            | VK_MEMORY_PROPERTY_HOST_CACHED_BIT,
-        1 };
-    memory.memoryTypes[4] = VkMemoryType{ VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
-            | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-        2 };
+        = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+              .heapIndex = 1 };
+    memory.memoryTypes[3] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
+            | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT,
+        .heapIndex = 1 };
+    memory.memoryTypes[4] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+            | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+        .heapIndex = 2 };
     return memory;
 }
 
@@ -33,20 +34,21 @@ inline VkPhysicalDeviceMemoryProperties turingMemory() {
 inline VkPhysicalDeviceMemoryProperties adaMemory() {
     VkPhysicalDeviceMemoryProperties memory{};
     memory.memoryHeapCount = 2;
-    memory.memoryHeaps[0] = VkMemoryHeap{ 17171480576ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
-    memory.memoryHeaps[1] = VkMemoryHeap{ 50259394560ull, 0 };
+    memory.memoryHeaps[0] = VkMemoryHeap{ .size = 17171480576ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    memory.memoryHeaps[1] = VkMemoryHeap{ .size = 50259394560ull, .flags = 0 };
 
     memory.memoryTypeCount = 5;
-    memory.memoryTypes[0] = VkMemoryType{ 0, 1 };
-    memory.memoryTypes[1] = VkMemoryType{ VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0 };
+    memory.memoryTypes[0] = VkMemoryType{ .propertyFlags = 0, .heapIndex = 1 };
+    memory.memoryTypes[1] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, .heapIndex = 0 };
     memory.memoryTypes[2]
-        = VkMemoryType{ VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 1 };
-    memory.memoryTypes[3] = VkMemoryType{ VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-            | VK_MEMORY_PROPERTY_HOST_CACHED_BIT,
-        1 };
-    memory.memoryTypes[4] = VkMemoryType{ VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
-            | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-        0 };
+        = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+              .heapIndex = 1 };
+    memory.memoryTypes[3] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
+            | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT,
+        .heapIndex = 1 };
+    memory.memoryTypes[4] = VkMemoryType{ .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+            | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+        .heapIndex = 0 };
     return memory;
 }
 
@@ -63,22 +65,22 @@ inline VkPhysicalDeviceMemoryProperties rdna2Memory() {
 
     VkPhysicalDeviceMemoryProperties memory{};
     memory.memoryHeapCount = 3;
-    memory.memoryHeaps[0] = VkMemoryHeap{ 16911433728ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
-    memory.memoryHeaps[1] = VkMemoryHeap{ 16746784768ull, 0 };
-    memory.memoryHeaps[2] = VkMemoryHeap{ 268435456ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    memory.memoryHeaps[0] = VkMemoryHeap{ .size = 16911433728ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    memory.memoryHeaps[1] = VkMemoryHeap{ .size = 16746784768ull, .flags = 0 };
+    memory.memoryHeaps[2] = VkMemoryHeap{ .size = 268435456ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
 
     memory.memoryTypeCount = 11;
-    memory.memoryTypes[0] = VkMemoryType{ local, 0 };
-    memory.memoryTypes[1] = VkMemoryType{ local, 0 };
-    memory.memoryTypes[2] = VkMemoryType{ visible, 1 };
-    memory.memoryTypes[3] = VkMemoryType{ local | visible, 2 };
-    memory.memoryTypes[4] = VkMemoryType{ local | visible, 2 };
-    memory.memoryTypes[5] = VkMemoryType{ cached, 1 };
-    memory.memoryTypes[6] = VkMemoryType{ cached, 1 };
-    memory.memoryTypes[7] = VkMemoryType{ local | coherent, 0 };
-    memory.memoryTypes[8] = VkMemoryType{ visible | coherent, 1 };
-    memory.memoryTypes[9] = VkMemoryType{ local | visible | coherent, 2 };
-    memory.memoryTypes[10] = VkMemoryType{ cached | coherent, 1 };
+    memory.memoryTypes[0] = VkMemoryType{ .propertyFlags = local, .heapIndex = 0 };
+    memory.memoryTypes[1] = VkMemoryType{ .propertyFlags = local, .heapIndex = 0 };
+    memory.memoryTypes[2] = VkMemoryType{ .propertyFlags = visible, .heapIndex = 1 };
+    memory.memoryTypes[3] = VkMemoryType{ .propertyFlags = local | visible, .heapIndex = 2 };
+    memory.memoryTypes[4] = VkMemoryType{ .propertyFlags = local | visible, .heapIndex = 2 };
+    memory.memoryTypes[5] = VkMemoryType{ .propertyFlags = cached, .heapIndex = 1 };
+    memory.memoryTypes[6] = VkMemoryType{ .propertyFlags = cached, .heapIndex = 1 };
+    memory.memoryTypes[7] = VkMemoryType{ .propertyFlags = local | coherent, .heapIndex = 0 };
+    memory.memoryTypes[8] = VkMemoryType{ .propertyFlags = visible | coherent, .heapIndex = 1 };
+    memory.memoryTypes[9] = VkMemoryType{ .propertyFlags = local | visible | coherent, .heapIndex = 2 };
+    memory.memoryTypes[10] = VkMemoryType{ .propertyFlags = cached | coherent, .heapIndex = 1 };
     return memory;
 }
 } // namespace Rtx::Testing

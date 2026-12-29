@@ -26,7 +26,7 @@ public:
         State_Running
     };
 
-    typedef std::list<MWState::Character>::const_iterator CharacterIterator;
+    using CharacterIterator = std::list<MWState::Character>::const_iterator;
 
 private:
     ///< not implemented
@@ -34,9 +34,9 @@ private:
     ///< not implemented
 
 public:
-    StateManager() {}
+    StateManager() = default;
 
-    virtual ~StateManager() {}
+    virtual ~StateManager() = default;
 
     virtual void requestQuit() = 0;
 
@@ -64,9 +64,10 @@ public:
     /// \note Slot must belong to the current character.
 
     virtual void loadGame(const std::filesystem::path& filepath) = 0;
-    ///< Load a saved game directly from the given file path. This will search the CharacterManager
-    /// for a Character containing this save file, and set this Character current if one was found.
-    /// Otherwise, a new Character will be created.
+    ///< Load a saved game directly from the given file path. This will search the
+    ///< CharacterManager
+    /// for a Character containing this save file, and set this Character current
+    /// if one was found. Otherwise, a new Character will be created.
 
     virtual void loadGame(const MWState::Character* character, const std::filesystem::path& filepath) = 0;
     ///< Load a saved game file belonging to the given character.

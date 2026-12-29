@@ -26,7 +26,7 @@ class ColourSetting final : public TypedSetting<std::string>
     Q_OBJECT
 
     std::string mTooltip;
-    CSVWidget::ColorEditor* mWidget;
+    CSVWidget::ColorEditor* mWidget = nullptr;
 
 public:
     explicit ColourSetting(

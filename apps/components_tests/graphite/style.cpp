@@ -686,8 +686,7 @@ TEST_F(GraphiteStyleTest, aMessageBoxsIconIsAGlyphInTheInkOfWhatItSays) {
         std::vector<QRgb> inks;
         for (std::int32_t y = 0; y < drawn.height(); ++y) {
             for (std::int32_t x = 0; x < drawn.width(); ++x) {
-                if (qAlpha(drawn.pixel(x, y)) == 255
-                    && std::find(inks.begin(), inks.end(), drawn.pixel(x, y)) == inks.end()) {
+                if (qAlpha(drawn.pixel(x, y)) == 255 && std::ranges::find(inks, drawn.pixel(x, y)) == inks.end()) {
                     inks.push_back(drawn.pixel(x, y));
                 }
             }

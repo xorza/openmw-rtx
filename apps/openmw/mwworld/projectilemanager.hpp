@@ -98,7 +98,7 @@ private:
     Resource::ResourceSystem* mResourceSystem;
     MWRender::RenderingManager* mRendering;
     MWPhysics::PhysicsSystem* mPhysics;
-    float mCleanupTimer;
+    float mCleanupTimer = 0.0f;
 
     struct State
     {

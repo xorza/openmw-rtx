@@ -62,12 +62,12 @@ protected:
     MyGUI::ScrollBar* mHourSlider{};
 
     TimeAdvancer mTimeAdvancer;
-    bool mSleeping;
-    std::int32_t mHours;
-    std::int32_t mManualHours; // stores the hours to rest selected via slider
-    float mFadeTimeRemaining;
+    bool mSleeping = false;
+    std::int32_t mHours = 1;
+    std::int32_t mManualHours = 1; // stores the hours to rest selected via slider
+    float mFadeTimeRemaining = 0;
 
-    std::int32_t mInterruptAt;
+    std::int32_t mInterruptAt = -1;
     ESM::RefId mInterruptCreatureList;
 
     WaitDialogProgressBar mProgressBar;

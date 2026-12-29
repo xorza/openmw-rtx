@@ -282,14 +282,18 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
     if constexpr (Types::RecordType<T>::isMutable) {
         record["height"] = sol::property(
-            [](const MutableRecord<ESM::Race>& rec) { return RaceHeightWeight{ rec, HeightWeight::Height }; },
+            [](const MutableRecord<ESM::Race>& rec) {
+                return RaceHeightWeight{ .mRace = rec, .mType = HeightWeight::Height };
+            },
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setHWFromTable(race, HeightWeight::Height, value);
             }
         );
         record["weight"] = sol::property(
-            [](const MutableRecord<ESM::Race>& rec) { return RaceHeightWeight{ rec, HeightWeight::Weight }; },
+            [](const MutableRecord<ESM::Race>& rec) {
+                return RaceHeightWeight{ .mRace = rec, .mType = HeightWeight::Weight };
+            },
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setHWFromTable(race, HeightWeight::Weight, value);
@@ -444,7 +448,7 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             if (attribute.empty()) {
                 return {};
             }
-            return IndexedMutableRaceAttributes{ attributes.mRace, attribute };
+            return IndexedMutableRaceAttributes{ .mRace = attributes.mRace, .mAttribute = attribute };
         };
         attributesT[sol::meta_function::new_index]
             = [](MutableRaceAttributes& attributes, std::string_view id, const sol::object& value) {

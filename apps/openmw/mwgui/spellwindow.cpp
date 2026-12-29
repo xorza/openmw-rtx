@@ -35,9 +35,7 @@ namespace MWGui
 
 SpellWindow::SpellWindow(DragAndDrop* drag)
     : WindowPinnableBase("openmw_spell_window.layout")
-    , NoDrop(drag, mMainWidget)
-    , mSpellView(nullptr)
-    , mUpdateTimer(0.0f) {
+    , NoDrop(drag, mMainWidget) {
     mSpellIcons = std::make_unique<SpellIcons>();
 
     MyGUI::Widget* deleteButton = nullptr;

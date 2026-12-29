@@ -127,7 +127,7 @@ TEST(RtxFrameTimesTest, everyFigureIsAFrameThatHappened) {
     EXPECT_DOUBLE_EQ(small.mBest, 10.0);
     EXPECT_DOUBLE_EQ(small.mWorst, 30.0);
 
-    EXPECT_TRUE(std::is_sorted(ten.begin(), ten.end())) << "summarising sorts what it was given";
+    EXPECT_TRUE(std::ranges::is_sorted(ten)) << "summarising sorts what it was given";
 
     // A run long enough to tell the two tails apart, which is the argument for the ten
     // second default: at sixty frames p99 is the worst frame and says nothing.

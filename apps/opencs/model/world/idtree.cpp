@@ -114,7 +114,8 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
 
             emit dataChanged(index, index);
 
-            const NestedCell nestedCell = { parentAddress.second, index.row(), index.column() };
+            const NestedCell nestedCell
+                = { .mParentColumn = parentAddress.second, .mRow = index.row(), .mColumn = index.column() };
             const std::int32_t linkedColumn = mNestedCollection->findLinkedColumn(parentAddress.first, nestedCell);
 
             if (linkedColumn != -1) {

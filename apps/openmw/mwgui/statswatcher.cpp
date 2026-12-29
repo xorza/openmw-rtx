@@ -15,10 +15,7 @@ namespace MWGui
 {
 // mWatchedTimeToStartDrowning = -1 for correct drowning state check,
 // if stats.getTimeToStartDrowning() == 0 already on game start
-StatsWatcher::StatsWatcher()
-    : mWatchedLevel(-1)
-    , mWatchedTimeToStartDrowning(-1)
-    , mWatchedStatsEmpty(true) {}
+StatsWatcher::StatsWatcher() = default;
 
 void StatsWatcher::watchActor(const MWWorld::Ptr& ptr) {
     mWatched = ptr;

@@ -91,13 +91,13 @@ private:
     Misc::NotNullPtr<DragAndDrop> mDragAndDrop;
     Misc::NotNullPtr<ItemTransfer> mItemTransfer;
 
-    std::int32_t mSelectedItem;
+    std::int32_t mSelectedItem = -1;
 
     MWWorld::Ptr mPtr;
 
     MWGui::ItemView* mItemView{};
-    SortFilterItemModel* mSortModel;
-    TradeItemModel* mTradeModel;
+    SortFilterItemModel* mSortModel = nullptr;
+    TradeItemModel* mTradeModel = nullptr;
 
     MyGUI::Widget* mAvatar{};
     MyGUI::ImageBox* mAvatarImage{};
@@ -115,15 +115,15 @@ private:
 
     MyGUI::EditBox* mFilterEdit{};
 
-    GuiMode mGuiMode;
+    GuiMode mGuiMode = GM_Inventory;
 
-    std::int32_t mLastXSize;
-    std::int32_t mLastYSize;
+    std::int32_t mLastXSize = 0;
+    std::int32_t mLastYSize = 0;
 
     std::unique_ptr<MWRender::InventoryPreview> mPreview;
 
-    bool mTrading;
-    bool mUpdateNextFrame;
+    bool mTrading = false;
+    bool mUpdateNextFrame = false;
 
     void toggleMaximized();
 
@@ -140,7 +140,7 @@ private:
         Sell,
         Drop,
     };
-    ControllerAction mPendingControllerAction;
+    ControllerAction mPendingControllerAction = ControllerAction::None;
 
     void sellItem(MyGUI::Widget* sender, std::size_t count);
     void dragItem(MyGUI::Widget* sender, std::size_t count);

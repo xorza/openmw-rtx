@@ -199,23 +199,29 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
         return shape;
     };
 
-    cases.push_back({ "a pocket keeps the wall written first", pocket(100.0f, 2.0f, false), { 0, 1, 2, 0, 2, 3 } });
-    cases.push_back({ "whichever wall that is", pocket(100.0f, 2.0f, true), { 0, 1, 2, 0, 2, 3 } });
+    cases.push_back(
+        { .mName = "a pocket keeps the wall written first",
+            .mShape = pocket(100.0f, 2.0f, false),
+            .mKept = { 0, 1, 2, 0, 2, 3 } }
+    );
+    cases.push_back(
+        { .mName = "whichever wall that is", .mShape = pocket(100.0f, 2.0f, true), .mKept = { 0, 1, 2, 0, 2, 3 } }
+    );
 
     QuadShape slot;
     slot.addBox(osg::Vec3f(-50.0f, -50.0f, -50.0f), osg::Vec3f(-1.0f, 50.0f, 50.0f));
     slot.addBox(osg::Vec3f(1.0f, -50.0f, -50.0f), osg::Vec3f(50.0f, 50.0f, 50.0f));
-    cases.push_back({ "a slot between two solids", slot, slot.mIndices });
+    cases.push_back({ .mName = "a slot between two solids", .mShape = slot, .mKept = slot.mIndices });
 
     QuadShape plank;
     plank.addBox(osg::Vec3f(-50.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, 50.0f, 2.0f));
-    cases.push_back({ "a plank", plank, plank.mIndices });
+    cases.push_back({ .mName = "a plank", .mShape = plank, .mKept = plank.mIndices });
 
     const QuadShape small = pocket(10.0f, 2.0f, false);
-    cases.push_back({ "a small thing's two walls", small, small.mIndices });
+    cases.push_back({ .mName = "a small thing's two walls", .mShape = small, .mKept = small.mIndices });
 
     const QuadShape wide = pocket(100.0f, 12.0f, false);
-    cases.push_back({ "two walls further apart than a pocket", wide, wide.mIndices });
+    cases.push_back({ .mName = "two walls further apart than a pocket", .mShape = wide, .mKept = wide.mIndices });
 
     const auto strip = [](bool stripFirst) {
         QuadShape shape;
@@ -235,9 +241,13 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
         return shape;
     };
     const QuadShape stripOver = strip(true);
-    cases.push_back({ "a wall a strip covers only part of", stripOver, stripOver.mIndices });
+    cases.push_back(
+        { .mName = "a wall a strip covers only part of", .mShape = stripOver, .mKept = stripOver.mIndices }
+    );
     const QuadShape stripBefore = strip(false);
-    cases.push_back({ "a strip before a wall it does not sheathe", stripBefore, stripBefore.mIndices });
+    cases.push_back(
+        { .mName = "a strip before a wall it does not sheathe", .mShape = stripBefore, .mKept = stripBefore.mIndices }
+    );
 
     QuadShape halves;
     halves.addQuad(
@@ -249,7 +259,11 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
         osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, 50.0f, 0.0f),
         osg::Vec3f(30.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)
     );
-    cases.push_back({ "a wall only a later wall helps cover", halves, { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 } });
+    cases.push_back(
+        { .mName = "a wall only a later wall helps cover",
+            .mShape = halves,
+            .mKept = { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 } }
+    );
 
     ContentPreprocessor fold;
     for (Case& test : cases) {

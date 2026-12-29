@@ -27,7 +27,8 @@ inline osg::Vec3f toNavMeshCoordinates(const RecastSettings& settings, osg::Vec3
 }
 
 inline TileBounds toNavMeshCoordinates(const RecastSettings& settings, const TileBounds& value) {
-    return TileBounds{ toNavMeshCoordinates(settings, value.mMin), toNavMeshCoordinates(settings, value.mMax) };
+    return TileBounds{ .mMin = toNavMeshCoordinates(settings, value.mMin),
+        .mMax = toNavMeshCoordinates(settings, value.mMax) };
 }
 
 inline float fromNavMeshCoordinates(const RecastSettings& settings, float value) {
@@ -70,8 +71,9 @@ inline TilePosition getTilePosition(const RecastSettings& settings, const osg::V
 // Returns tile bounds in navmesh coordinates
 inline TileBounds makeTileBounds(const RecastSettings& settings, const TilePosition& tilePosition) {
     return TileBounds{
-        osg::Vec2f(static_cast<float>(tilePosition.x()), static_cast<float>(tilePosition.y())) * getTileSize(settings),
-        osg::Vec2f(static_cast<float>(tilePosition.x() + 1), static_cast<float>(tilePosition.y() + 1))
+        .mMin = osg::Vec2f(static_cast<float>(tilePosition.x()), static_cast<float>(tilePosition.y()))
+            * getTileSize(settings),
+        .mMax = osg::Vec2f(static_cast<float>(tilePosition.x() + 1), static_cast<float>(tilePosition.y() + 1))
             * getTileSize(settings),
     };
 }

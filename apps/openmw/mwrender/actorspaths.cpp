@@ -115,16 +115,12 @@ void ActorsPaths::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPt
 }
 
 void ActorsPaths::enable() {
-    std::for_each(mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) {
-        mRootNode->addChild(v.second.mNode);
-    });
+    std::ranges::for_each(mGroups, [&](const Groups::value_type& v) { mRootNode->addChild(v.second.mNode); });
     mEnabled = true;
 }
 
 void ActorsPaths::disable() {
-    std::for_each(mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) {
-        mRootNode->removeChild(v.second.mNode);
-    });
+    std::ranges::for_each(mGroups, [&](const Groups::value_type& v) { mRootNode->removeChild(v.second.mNode); });
     mEnabled = false;
 }
 } // namespace MWRender

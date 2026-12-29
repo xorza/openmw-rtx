@@ -233,7 +233,7 @@ void BSAFile::readHeader(std::istream& input) {
     }
     mStringBuf.resize(endOfNameBuffer);
 
-    std::sort(mFiles.begin(), mFiles.end(), [](const FileStruct& left, const FileStruct& right) {
+    std::ranges::sort(mFiles, [](const FileStruct& left, const FileStruct& right) {
         return left.mOffset < right.mOffset;
     });
 }
@@ -253,7 +253,7 @@ void Bsa::BSAFile::writeHeader() {
     output.seekp(0);
     output.write(reinterpret_cast<char*>(head), 12);
 
-    std::sort(mFiles.begin(), mFiles.end(), [](const FileStruct& left, const FileStruct& right) {
+    std::ranges::sort(mFiles, [](const FileStruct& left, const FileStruct& right) {
         return std::make_pair(left.mHash.mLow, left.mHash.mHigh) < std::make_pair(right.mHash.mLow, right.mHash.mHigh);
     });
 
@@ -348,7 +348,7 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
         ++moved;
     }
     // ensure sort order is preserved
-    std::rotate(files.begin(), files.begin() + moved, files.end());
+    std::ranges::rotate(files, files.begin() + moved);
     if (end > std::numeric_limits<std::uint32_t>::max()) {
         fail("Unable to add file " + filename + ": the archive is too long for another");
     }

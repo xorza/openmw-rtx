@@ -22,14 +22,14 @@ class Alchemy
 public:
     Alchemy();
 
-    typedef std::vector<MWWorld::Ptr> TToolsContainer;
-    typedef TToolsContainer::const_iterator TToolsIterator;
+    using TToolsContainer = std::vector<MWWorld::Ptr>;
+    using TToolsIterator = TToolsContainer::const_iterator;
 
-    typedef std::vector<MWWorld::Ptr> TIngredientsContainer;
-    typedef TIngredientsContainer::const_iterator TIngredientsIterator;
+    using TIngredientsContainer = std::vector<MWWorld::Ptr>;
+    using TIngredientsIterator = TIngredientsContainer::const_iterator;
 
-    typedef std::vector<ESM::ENAMstruct> TEffectsContainer;
-    typedef TEffectsContainer::const_iterator TEffectsIterator;
+    using TEffectsContainer = std::vector<ESM::ENAMstruct>;
+    using TEffectsIterator = TEffectsContainer::const_iterator;
 
     enum Result
     {
@@ -47,7 +47,7 @@ private:
     TToolsContainer mTools;
     TIngredientsContainer mIngredients;
     TEffectsContainer mEffects;
-    std::int32_t mValue;
+    std::int32_t mValue = 0;
     std::string mPotionName;
 
     void applyTools(std::int32_t flags, float& value) const;

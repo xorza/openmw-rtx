@@ -12,7 +12,7 @@ class Action
 {
     ESM::RefId mSoundId;
     bool mKeepSound;
-    float mSoundOffset;
+    float mSoundOffset = 0;
     Ptr mTarget;
 
     // not implemented

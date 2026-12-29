@@ -51,7 +51,7 @@ public:
     bool computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
 
 protected:
-    ~PositionAttitudeTransform() override {}
+    ~PositionAttitudeTransform() override = default;
 
     osg::Vec3d _position;
     osg::Quat _attitude;

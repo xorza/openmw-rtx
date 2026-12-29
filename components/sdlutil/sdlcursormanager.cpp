@@ -41,11 +41,10 @@ float SDLCursorManager::baseDivisor(const CursorScaling scaling, const float dis
 }
 
 SDLCursorManager::SDLCursorManager()
-    : mEnabled(false)
-    , mInitialized(false)
-    , mScaling(scalingOf(currentDriver())) {
-    // So SDL draws a cursor at the display's scale and picks the image `createCursor` made for
-    // it, rather than showing its pixels one to one on every display.
+    : mScaling(scalingOf(currentDriver())) {
+    // So SDL draws a cursor at the display's scale and picks the image
+    // `createCursor` made for it, rather than showing its pixels one to one on
+    // every display.
     SDL_SetHint(SDL_HINT_MOUSE_DPI_SCALE_CURSORS, "1");
 }
 

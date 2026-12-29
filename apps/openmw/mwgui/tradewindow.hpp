@@ -44,7 +44,7 @@ public:
 
     void onInventoryUpdate(const MWWorld::Ptr& ptr) override;
 
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_TradeDone;
+    using EventHandle_TradeDone = MyGUI::delegates::MultiDelegate<>;
     EventHandle_TradeDone eventTradeDone;
 
     std::string_view getWindowIdForLua() const override { return "Trade"; }
@@ -56,8 +56,8 @@ private:
     friend class InventoryWindow;
 
     ItemView* mItemView{};
-    SortFilterItemModel* mSortModel;
-    TradeItemModel* mTradeModel;
+    SortFilterItemModel* mSortModel = nullptr;
+    TradeItemModel* mTradeModel = nullptr;
 
     static const float sBalanceChangeInitialPause; // in seconds
     static const float sBalanceChangeInterval; // in seconds
@@ -83,12 +83,12 @@ private:
     MyGUI::TextBox* mPlayerGold{};
     MyGUI::TextBox* mMerchantGold{};
 
-    std::int32_t mItemToSell;
+    std::int32_t mItemToSell = -1;
 
-    std::int32_t mCurrentBalance;
-    std::int32_t mCurrentMerchantOffer;
+    std::int32_t mCurrentBalance = 0;
+    std::int32_t mCurrentMerchantOffer = 0;
 
-    bool mUpdateNextFrame;
+    bool mUpdateNextFrame = false;
 
     void updateOffer();
 

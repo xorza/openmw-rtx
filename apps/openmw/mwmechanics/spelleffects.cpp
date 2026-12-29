@@ -224,6 +224,7 @@ bool addBoundItem(const ESM::RefId& itemId, const MWWorld::Ptr& actor) {
 
 void removeBoundItem(const ESM::RefId& itemId, const MWWorld::Ptr& actor) {
     MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
+    // NOLINTNEXTLINE(modernize-use-ranges): the store is no range, as its iterator is not one of C++20's
     auto item = std::find_if(store.begin(), store.end(), [&](const auto& it) {
         return it.getCellRef().getRefId() == itemId;
     });
@@ -1137,17 +1138,23 @@ MagicApplicationResult applyMagicEffect(
         if (target == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicCorprusWorsens}");
         }
-        return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+        return { .mType = MagicApplicationResult::Type::APPLIED,
+            .mShowHit = receivedMagicDamage,
+            .mShowHealth = affectedHealth };
     }
     if (shouldRemoveEffect(target, effect)) {
         onMagicEffectRemoved(target, spellParams, effect);
-        return { MagicApplicationResult::Type::REMOVED, receivedMagicDamage, affectedHealth };
+        return { .mType = MagicApplicationResult::Type::REMOVED,
+            .mShowHit = receivedMagicDamage,
+            .mShowHealth = affectedHealth };
     }
     const auto* magicEffect = world->getStore().get<ESM::MagicEffect>().find(effect.mEffectId);
     if (effect.mFlags & ESM::ActiveEffect::Flag_Applied) {
         if (magicEffect->mData.mFlags & ESM::MagicEffect::Flags::AppliedOnce) {
             effect.mTimeLeft -= dt;
-            return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+            return { .mType = MagicApplicationResult::Type::APPLIED,
+                .mShowHit = receivedMagicDamage,
+                .mShowHealth = affectedHealth };
         }
         if (!static_cast<bool>(dt)) {
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
@@ -1252,7 +1259,9 @@ MagicApplicationResult applyMagicEffect(
                 effect.mMagnitude = oldMagnitude;
                 effect.mFlags |= ESM::ActiveEffect::Flag_Applied | ESM::ActiveEffect::Flag_Remove;
                 effect.mTimeLeft -= dt;
-                return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+                return { .mType = MagicApplicationResult::Type::APPLIED,
+                    .mShowHit = receivedMagicDamage,
+                    .mShowHealth = affectedHealth };
             }
         }
         if (effect.mEffectId == ESM::MagicEffect::Corprus) {
@@ -1281,7 +1290,9 @@ MagicApplicationResult applyMagicEffect(
     if (recalculateMagicka) {
         target.getClass().getCreatureStats(target).recalculateMagicka();
     }
-    return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+    return {
+        .mType = MagicApplicationResult::Type::APPLIED, .mShowHit = receivedMagicDamage, .mShowHealth = affectedHealth
+    };
 }
 
 void onMagicEffectRemoved(

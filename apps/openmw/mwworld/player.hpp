@@ -31,28 +31,29 @@ class ConstPtr;
 class Player
 {
     LiveCellRef<ESM::NPC> mPlayer;
-    MWWorld::CellStore* mCellStore;
+    MWWorld::CellStore* mCellStore = nullptr;
     ESM::RefId mSign;
 
     osg::Vec3f mLastKnownExteriorPosition;
 
     ESM::Position mMarkedPosition;
     // If no position was marked, this is nullptr
-    CellStore* mMarkedCell;
+    CellStore* mMarkedCell = nullptr;
 
-    bool mTeleported;
+    bool mTeleported = false;
 
-    std::int32_t mCurrentCrimeId; // the id assigned witnesses
-    std::int32_t mPaidCrimeId; // the last id paid off (0 bounty)
+    std::int32_t mCurrentCrimeId = -1; // the id assigned witnesses
+    std::int32_t mPaidCrimeId = -1; // the last id paid off (0 bounty)
 
-    typedef std::map<ESM::RefId, ESM::RefId> PreviousItems; // previous equipped items, needed for bound spells
+    using PreviousItems = std::map<ESM::RefId, ESM::RefId>; // previous equipped items, needed for
+                                                            // bound spells
     PreviousItems mPreviousItems;
 
     // Saved stats prior to becoming a werewolf
     std::map<ESM::RefId, float> mSaveSkills;
     std::map<ESM::RefId, float> mSaveAttributes;
 
-    bool mJumping;
+    bool mJumping = false;
 
 public:
     explicit Player(const ESM::NPC* player);

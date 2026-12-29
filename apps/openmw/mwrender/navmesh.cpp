@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <utility>
 
@@ -46,23 +47,6 @@ osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
     return stateSet;
 }
 } // namespace
-
-struct NavMesh::LessByTilePosition
-{
-    bool operator()(
-        const DetourNavigator::TilePosition& lhs,
-        const std::pair<DetourNavigator::TilePosition, DetourNavigator::Version>& rhs
-    ) const {
-        return lhs < rhs.first;
-    }
-
-    bool operator()(
-        const std::pair<DetourNavigator::TilePosition, DetourNavigator::Version>& lhs,
-        const DetourNavigator::TilePosition& rhs
-    ) const {
-        return lhs.first < rhs;
-    }
-};
 
 struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
 {
@@ -130,12 +114,14 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
             return;
         }
 
-        std::sort(existingTiles.begin(), existingTiles.end());
+        std::ranges::sort(existingTiles);
 
         std::vector<DetourNavigator::TilePosition> removedTiles;
 
         for (const auto& [position, tile] : mTiles) {
-            if (!std::binary_search(existingTiles.begin(), existingTiles.end(), position, LessByTilePosition{})) {
+            if (!std::ranges::binary_search(existingTiles, position, std::less<>{}, [](const auto& known) {
+                    return known.first;
+                })) {
                 removedTiles.push_back(position);
             }
         }

@@ -23,8 +23,7 @@ namespace CSVRender
 Actor::Actor(const ESM::RefId& id, CSMWorld::Data& data)
     : mId(id)
     , mData(data)
-    , mBaseNode(new osg::PositionAttitudeTransform())
-    , mSkeleton(nullptr) {
+    , mBaseNode(new osg::PositionAttitudeTransform()) {
     mActorData = mData.getActorAdapter()->getActorData(mId);
     connect(mData.getActorAdapter(), &CSMWorld::ActorAdapter::actorChanged, this, &Actor::handleActorChanged);
 }

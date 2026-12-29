@@ -79,10 +79,9 @@ void LampChanges::carrySpent() {
             = 2.0f * std::numeric_limits<float>::epsilon() * std::max(widest(spent.mCentre), widest(carried));
 
         // Sorted by `byPlace`, which is by `x` first.
-        const auto first = std::lower_bound(
-            mSeen.begin(), mSeen.end(), carried.x() - within,
-            [](const GpuLampSphere& lamp, const float x) { return lamp.mCentre.x() < x; }
-        );
+        const auto first = std::ranges::lower_bound(mSeen, carried.x() - within, {}, [](const GpuLampSphere& lamp) {
+            return lamp.mCentre.x();
+        });
         const auto last
             = std::upper_bound(first, mSeen.end(), carried.x() + within, [](const float x, const GpuLampSphere& lamp) {
                   return x < lamp.mCentre.x();
@@ -95,22 +94,22 @@ void LampChanges::carrySpent() {
         spent.mCentre = stands != last ? stands->mCentre : carried;
     }
 
-    std::sort(mSpent.begin(), mSpent.end(), byPlace);
+    std::ranges::sort(mSpent, byPlace);
     mSpentAbout = mSeenAbout;
 }
 
 std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
-    std::sort(mSeen.begin(), mSeen.end(), byPlace);
+    std::ranges::sort(mSeen, byPlace);
     if (mSpentAbout != mSeenAbout) {
         carrySpent();
     }
 
     mWent.clear();
     mWent.reserve(mSpent.size());
-    std::set_difference(mSpent.begin(), mSpent.end(), mSeen.begin(), mSeen.end(), std::back_inserter(mWent), byPlace);
+    std::ranges::set_difference(mSpent, mSeen, std::back_inserter(mWent), byPlace);
     mCame.clear();
     mCame.reserve(mSeen.size());
-    std::set_difference(mSeen.begin(), mSeen.end(), mSpent.begin(), mSpent.end(), std::back_inserter(mCame), byPlace);
+    std::ranges::set_difference(mSeen, mSpent, std::back_inserter(mCame), byPlace);
     mSpent.assign(mSeen.begin(), mSeen.end());
 
     // **The nearest of each side before they are paired**, which bounds the pairing's work: a change is

@@ -20,7 +20,7 @@ namespace MWScript
 {
 class Locals
 {
-    bool mInitialised;
+    bool mInitialised = false;
     ESM::RefId mScriptId;
 
     void ensure(const ESM::RefId& scriptName);

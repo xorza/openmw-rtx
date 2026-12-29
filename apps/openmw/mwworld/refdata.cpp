@@ -58,11 +58,7 @@ void RefData::cleanup() {
 RefData::RefData()
     : mBaseNode(nullptr)
     , mCustomData(nullptr)
-    , mFlags(0)
-    , mDeletedByContentFile(false)
-    , mEnabled(true)
-    , mPhysicsPostponed(false)
-    , mChanged(false) {
+    , mEnabled(true) {
     for (std::int32_t i = 0; i < 3; ++i) {
         mPosition.pos[i] = 0;
         mPosition.rot[i] = 0;
@@ -74,33 +70,23 @@ RefData::RefData(const ESM::CellRef& cellRef)
     , mPosition(cellRef.mPos)
     , mWorldPosition(mPosition.asVec3())
     , mCustomData(nullptr)
-    , mFlags(0) // Loading from ESM/ESP files -> assume unchanged
-    , mDeletedByContentFile(false)
-    , mEnabled(true)
-    , mPhysicsPostponed(false)
-    , mChanged(false) {}
+    , mEnabled(true) {}
 
 RefData::RefData(const ESM4::Reference& ref)
     : mBaseNode(nullptr)
     , mPosition(ref.mPos)
     , mWorldPosition(mPosition.asVec3())
     , mCustomData(nullptr)
-    , mFlags(0)
     , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
-    , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled))
-    , mPhysicsPostponed(false)
-    , mChanged(false) {}
+    , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled)) {}
 
 RefData::RefData(const ESM4::ActorCharacter& ref)
     : mBaseNode(nullptr)
     , mPosition(ref.mPos)
     , mWorldPosition(mPosition.asVec3())
     , mCustomData(nullptr)
-    , mFlags(0)
     , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
-    , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled))
-    , mPhysicsPostponed(false)
-    , mChanged(false) {}
+    , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled)) {}
 
 RefData::RefData(const ESM::ObjectState& objectState, bool deletedByContentFile)
     : mBaseNode(nullptr)
@@ -111,12 +97,11 @@ RefData::RefData(const ESM::ObjectState& objectState, bool deletedByContentFile)
     , mFlags(objectState.mFlags) // Loading from a savegame -> assume changed
     , mDeletedByContentFile(deletedByContentFile)
     , mEnabled(objectState.mEnabled != 0)
-    , mPhysicsPostponed(false)
     , mChanged(true) {
     // "Note that the ActivationFlag_UseEnabled is saved to the reference,
-    // which will result in permanently suppressed activation if the reference script is removed.
-    // This occurred when removing the animated containers mod, and the fix in MCP is to reset UseEnabled to true on
-    // loading a game."
+    // which will result in permanently suppressed activation if the reference
+    // script is removed. This occurred when removing the animated containers mod,
+    // and the fix in MCP is to reset UseEnabled to true on loading a game."
     mFlags &= (static_cast<std::uint32_t>(~Flag_SuppressActivate));
 }
 

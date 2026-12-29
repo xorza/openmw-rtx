@@ -32,10 +32,7 @@
 namespace MWGui
 {
 SaveGameDialog::SaveGameDialog()
-    : WindowModal("openmw_savegame_dialog.layout")
-    , mSaving(true)
-    , mCurrentCharacter(nullptr)
-    , mCurrentSlot(nullptr) {
+    : WindowModal("openmw_savegame_dialog.layout") {
     getWidget(mScreenshot, "Screenshot");
     getWidget(mCharacterSelection, "SelectCharacter");
     getWidget(mCellName, "CellName");

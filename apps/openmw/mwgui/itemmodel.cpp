@@ -58,7 +58,7 @@ bool operator==(const ItemStack& left, const ItemStack& right) {
     return store.stacks(left.mBase, right.mBase);
 }
 
-ItemModel::ItemModel() {}
+ItemModel::ItemModel() = default;
 
 MWWorld::Ptr ItemModel::moveItem(const ItemStack& item, std::size_t count, ItemModel* otherModel, bool allowAutoEquip) {
     removeItem(item, count);

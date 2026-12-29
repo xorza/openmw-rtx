@@ -29,7 +29,7 @@ TEST(FilesPathInsideTest, aNameThatLeadsOutOfTheFolderHasNoPlace) {
         Case{ "..a", "out/..a" },
         Case{ "...", "out/..." },
         Case{ "./Data//.\\a.wav", "out/Data/a.wav" },
-        Case{ "Data/Sound/../a.wav", "out/Data/a.wav" },
+        Case{ .mName = "Data/Sound/../a.wav", .mPlace = "out/Data/a.wav" },
         Case{ "Data/../a.wav", "out/a.wav" },
         Case{ "/etc/a.wav", "out/etc/a.wav" },
         Case{ "\\\\host\\a.wav", "out/host/a.wav" },

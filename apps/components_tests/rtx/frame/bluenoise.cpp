@@ -119,7 +119,7 @@ TEST(RtxBlueNoiseTest, everyChannelIsAPermutationOfTheSameStratifiedValues) {
     ASSERT_EQ(sBlueNoise.size(), sCount * Shaders::RANDOM_STREAMS / 2);
     for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which) {
         std::vector<float> field = channel(which);
-        std::sort(field.begin(), field.end());
+        std::ranges::sort(field);
         // The uncompressed tile used the midpoint of each stratum.
         for (std::size_t rank = 0; rank < sCount; ++rank) {
             ASSERT_EQ(field[rank], (static_cast<float>(rank) + 0.5f) / static_cast<float>(sCount))

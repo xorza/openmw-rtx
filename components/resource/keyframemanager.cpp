@@ -1,5 +1,6 @@
 #include "keyframemanager.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -66,7 +67,7 @@ bool RetrieveAnimationsVisitor::belongsToLeftUpperExtremity(const std::string& n
         "bip01 l middle3", "bip01 l pointer1", "bip01 l pointer2", "bip01 l pointer3", "bip01 l thumb1",
         "bip01 l thumb2", "bip01 l thumb3", "left forearm" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
+    if (std::ranges::find(boneNames, name) != boneNames.end()) {
         return true;
     }
 
@@ -80,7 +81,7 @@ bool RetrieveAnimationsVisitor::belongsToRightUpperExtremity(const std::string& 
         "bip01 r ring2", "bip01 r ring3", "bip01 r middle1", "bip01 r middle2", "bip01 r middle3", "bip01 r pointer1",
         "bip01 r pointer2", "bip01 r pointer3", "right forearm" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
+    if (std::ranges::find(boneNames, name) != boneNames.end()) {
         return true;
     }
 
@@ -91,7 +92,7 @@ bool RetrieveAnimationsVisitor::belongsToTorso(const std::string& name) {
     static const std::array boneNames
         = { "bip01 spine1", "bip01 spine2", "bip01 neck", "bip01 head", "head", "neck", "chest", "groin" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
+    if (std::ranges::find(boneNames, name) != boneNames.end()) {
         return true;
     }
 

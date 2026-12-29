@@ -117,7 +117,7 @@ public:
     bool controlsDisabled() override { return mControlsDisabled; }
 
 private:
-    bool mControlsDisabled;
+    bool mControlsDisabled = false;
 
     void saveBindings() override;
 

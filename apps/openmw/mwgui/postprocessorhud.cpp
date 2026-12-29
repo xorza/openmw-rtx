@@ -1,7 +1,9 @@
 #include "postprocessorhud.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include <MyGUI_Align.h>
 #include <MyGUI_Button.h>
@@ -412,7 +414,7 @@ void PostProcessorHud::updateTechniques() {
     for (const auto& vfsPath : processor->getTechniqueFiles()) {
         techniques.emplace_back(vfsPath);
     }
-    std::sort(techniques.begin(), techniques.end());
+    std::ranges::sort(techniques, std::less<>{});
 
     for (VFS::Path::NormalizedView path : techniques) {
         auto technique = processor->loadTechnique(path);

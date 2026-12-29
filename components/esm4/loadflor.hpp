@@ -47,16 +47,12 @@ struct Flora
 
     struct Production
     {
-        std::uint8_t spring;
-        std::uint8_t summer;
-        std::uint8_t autumn;
-        std::uint8_t winter;
+        std::uint8_t spring = 0;
+        std::uint8_t summer = 0;
+        std::uint8_t autumn = 0;
+        std::uint8_t winter = 0;
 
-        Production()
-            : spring(0)
-            , summer(0)
-            , autumn(0)
-            , winter(0) {}
+        Production() = default;
     };
 
 #pragma pack(pop)

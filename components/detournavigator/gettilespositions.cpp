@@ -36,7 +36,7 @@ TilesPositionsRange makeTilesPositionsRange(
         std::swap(minTile.y(), maxTile.y());
     }
 
-    return { minTile, maxTile + osg::Vec2i(1, 1) };
+    return { .mBegin = minTile, .mEnd = maxTile + osg::Vec2i(1, 1) };
 }
 
 TilesPositionsRange makeTilesPositionsRange(
@@ -90,7 +90,7 @@ TilesPositionsRange getIntersection(const TilesPositionsRange& a, const TilesPos
     if (beginY > endY) {
         return {};
     }
-    return TilesPositionsRange{ TilePosition(beginX, beginY), TilePosition(endX, endY) };
+    return TilesPositionsRange{ .mBegin = TilePosition(beginX, beginY), .mEnd = TilePosition(endX, endY) };
 }
 
 TilesPositionsRange getUnion(const TilesPositionsRange& a, const TilesPositionsRange& b) noexcept {

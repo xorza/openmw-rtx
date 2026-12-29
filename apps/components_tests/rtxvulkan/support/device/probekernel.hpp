@@ -39,8 +39,11 @@ void runProbe(
     std::vector<VkDescriptorSetLayoutBinding> bindings;
     for (const ProbeBuffer& buffer : buffers) {
         bindings.push_back(
-            VkDescriptorSetLayoutBinding{
-                buffer.mBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr }
+            VkDescriptorSetLayoutBinding{ .binding = buffer.mBinding,
+                .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                .descriptorCount = 1,
+                .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+                .pImmutableSamplers = nullptr }
         );
     }
     const PipelineLayout layout = computeLayout<Constants>(device, bindings);

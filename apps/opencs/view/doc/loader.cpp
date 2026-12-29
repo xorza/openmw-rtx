@@ -25,12 +25,7 @@ void CSVDoc::LoadingDocument::closeEvent(QCloseEvent* event) {
 }
 
 CSVDoc::LoadingDocument::LoadingDocument(CSMDoc::Document* document)
-    : mDocument(document)
-    , mTotalRecordsLabel(nullptr)
-    , mRecordsLabel(nullptr)
-    , mAborted(false)
-    , mMessages(nullptr)
-    , mRecords(0) {
+    : mDocument(document) {
     setWindowTitle("Opening " + Files::pathToQString(document->getSavePath().filename()));
 
     setMinimumWidth(400);

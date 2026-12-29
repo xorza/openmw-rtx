@@ -17,7 +17,7 @@ class BoolSetting final : public TypedSetting<bool>
     Q_OBJECT
 
     std::string mTooltip;
-    QCheckBox* mWidget;
+    QCheckBox* mWidget = nullptr;
 
 public:
     explicit BoolSetting(

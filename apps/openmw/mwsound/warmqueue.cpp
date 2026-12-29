@@ -44,10 +44,10 @@ void WarmQueue::push(VFS::Path::Normalized path, bool urgent, bool wholeFile) {
             return;
         }
         if (urgent) {
-            mQueue.push_front({ std::move(path), true, wholeFile });
+            mQueue.push_front({ .mPath = std::move(path), .mUrgent = true, .mWholeFile = wholeFile });
             it->second = mQueue.begin();
         } else {
-            mQueue.push_back({ std::move(path), false, wholeFile });
+            mQueue.push_back({ .mPath = std::move(path), .mUrgent = false, .mWholeFile = wholeFile });
             it->second = std::prev(mQueue.end());
         }
     }

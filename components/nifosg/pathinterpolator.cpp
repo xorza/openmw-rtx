@@ -26,7 +26,7 @@ std::shared_ptr<const std::vector<float>> measureTravelledLengths(const Vec3Inte
 }
 
 float getKeyTimeAtLength(const std::vector<float>& travelledLengths, float length) {
-    const auto next = std::upper_bound(travelledLengths.begin(), travelledLengths.end(), length);
+    const auto next = std::ranges::upper_bound(travelledLengths, length);
     if (next == travelledLengths.begin()) {
         return 0.f;
     }

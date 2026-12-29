@@ -174,10 +174,7 @@ CSVRender::Cell::Cell(
     , mData(document.getData())
     , mId(ESM::RefId::stringRefId(id))
     , mDeleted(deleted)
-    , mSubMode(0)
-    , mSubModeElementMask(0)
-    , mUpdateLand(isExterior)
-    , mLandDeleted(false) {
+    , mUpdateLand(isExterior) {
     std::pair<CSMWorld::CellCoordinates, bool> result = CSMWorld::CellCoordinates::fromId(id);
 
     mTerrainStorage = new TerrainStorage(mData);

@@ -1,5 +1,6 @@
 #include "npc.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <format>
@@ -164,8 +165,7 @@ void autoCalculateAttributes(const ESM::NPC* npc, const ESM::Race* race, MWMecha
         multiplier += 1;
     }
 
-    if (std::find(npcClass->mData.mAttribute.begin(), npcClass->mData.mAttribute.end(), ESM::Attribute::Endurance)
-        != npcClass->mData.mAttribute.end()) {
+    if (std::ranges::find(npcClass->mData.mAttribute, ESM::Attribute::Endurance) != npcClass->mData.mAttribute.end()) {
         multiplier += 1;
     }
 
@@ -216,9 +216,8 @@ void autoCalculateSkills(
         std::int32_t raceBonus = 0;
         std::int32_t specBonus = 0;
 
-        auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(), [&](const auto& bonus) {
-            return bonus.mSkill == skill.mId;
-        });
+        auto bonusIt
+            = std::ranges::find_if(race->mData.mBonus, [&](const auto& bonus) { return bonus.mSkill == skill.mId; });
         if (bonusIt != race->mData.mBonus.end()) {
             raceBonus = bonusIt->mBonus;
         }

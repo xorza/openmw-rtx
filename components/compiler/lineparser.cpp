@@ -62,9 +62,6 @@ LineParser::LineParser(
     , mLocals(locals)
     , mLiterals(literals)
     , mCode(code)
-    , mState(BeginState)
-    , mReferenceMember(false)
-    , mType(0)
     , mExprParser(errorHandler, context, locals, literals)
     , mAllowExpression(allowExpression) {}
 

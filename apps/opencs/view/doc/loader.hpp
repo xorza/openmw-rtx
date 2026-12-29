@@ -26,16 +26,16 @@ class LoadingDocument : public QWidget
     Q_OBJECT
 
     CSMDoc::Document* mDocument;
-    QLabel* mTotalRecordsLabel;
-    QLabel* mRecordsLabel;
+    QLabel* mTotalRecordsLabel = nullptr;
+    QLabel* mRecordsLabel = nullptr;
     QProgressBar* mTotalProgress;
     QProgressBar* mRecordProgress;
-    bool mAborted;
+    bool mAborted = false;
     QDialogButtonBox* mButtons;
     QLabel* mError;
-    QListWidget* mMessages;
+    QListWidget* mMessages = nullptr;
     QVBoxLayout* mLayout;
-    std::int32_t mRecords;
+    std::int32_t mRecords = 0;
     std::int32_t mTotalRecords;
     std::int32_t mFilesLoaded;
 

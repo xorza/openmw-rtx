@@ -50,7 +50,7 @@ struct HeldGrass
 
     /// Empties it for the next cell, keeping the room every list grew.
     void reuse() {
-        assert(std::none_of(mPlacements.begin(), mPlacements.end(), [](const GrassPlacement& placement) {
+        assert(std::ranges::none_of(mPlacements, [](const GrassPlacement& placement) {
             return placement.mStood.isStanding();
         }) && "a cell's grass reused with something still standing");
 

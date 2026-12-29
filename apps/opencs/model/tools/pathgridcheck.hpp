@@ -23,12 +23,11 @@ namespace CSMTools
 {
 struct Point
 {
-    std::uint8_t mConnectionNum;
+    std::uint8_t mConnectionNum = 0;
     std::vector<std::size_t> mOtherIndex;
 
     Point()
-        : mConnectionNum(0)
-        , mOtherIndex(0) {}
+        : mOtherIndex(0) {}
 };
 
 class PathgridCheckStage : public CSMDoc::Stage

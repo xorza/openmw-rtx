@@ -675,7 +675,7 @@ TEST_F(RtxSceneExtractorTest, aModelsOwnImageIsTracedUnderItsStampAndANamelessOn
     for (const Rtx::Material& material : mScene.materials().getRows()) {
         diffuse.push_back(material.mDiffuse);
     }
-    std::sort(diffuse.begin(), diffuse.end());
+    std::ranges::sort(diffuse);
     ASSERT_EQ(diffuse.size(), 3u);
     EXPECT_NE(diffuse[0], sNoRow);
     EXPECT_EQ(diffuse[0], diffuse[1]) << "two images of one record took two slots";

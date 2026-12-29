@@ -178,7 +178,7 @@ void CreaseSplit::cutFan(
             mOrder.push_back(at);
         }
     }
-    std::sort(mOrder.begin(), mOrder.end(), [&](std::uint32_t a, std::uint32_t b) {
+    std::ranges::sort(mOrder, [&](std::uint32_t a, std::uint32_t b) {
         return normalOf(a) != normalOf(b) ? normalOf(a) < normalOf(b) : a < b;
     });
     for (std::size_t at = 0; at < mOrder.size(); ++at) {
@@ -200,7 +200,7 @@ void CreaseSplit::cutFan(
             }
         }
     }
-    std::sort(mKeyed.begin(), mKeyed.end());
+    std::ranges::sort(mKeyed);
 
     for (std::size_t from = 0; from < mKeyed.size();) {
         std::size_t to = from + 1;
@@ -279,7 +279,7 @@ void CreaseSplit::cutFan(
             mKeyed.push_back(Keyed{ .mFirst = vertexOf(at), .mSecond = pieceOf(at), .mAt = at });
         }
     }
-    std::sort(mKeyed.begin(), mKeyed.end());
+    std::ranges::sort(mKeyed);
 
     mPlacedBy.resize(size);
     mVertexFirst.resize(size);

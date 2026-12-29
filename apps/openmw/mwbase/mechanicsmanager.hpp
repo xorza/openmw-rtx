@@ -59,9 +59,9 @@ public:
     MechanicsManager(const MechanicsManager&) = delete;
     MechanicsManager& operator=(const MechanicsManager&) = delete;
 
-    MechanicsManager() {}
+    MechanicsManager() = default;
 
-    virtual ~MechanicsManager() {}
+    virtual ~MechanicsManager() = default;
 
     virtual void add(const MWWorld::Ptr& ptr) = 0;
     ///< Register an object for management

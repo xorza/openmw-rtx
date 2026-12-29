@@ -253,8 +253,8 @@ sol::table initNearbyPackage(const Context& context) {
     );
 
     static const DetourNavigator::AgentBounds defaultAgentBounds{
-        Settings::game().mActorCollisionShapeType,
-        Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
+        .mShapeType = Settings::game().mActorCollisionShapeType,
+        .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
     };
     static constexpr DetourNavigator::Flags defaultIncludeFlags = DetourNavigator::Flag_walk
         | DetourNavigator::Flag_swim | DetourNavigator::Flag_openDoor | DetourNavigator::Flag_usePathgrid;

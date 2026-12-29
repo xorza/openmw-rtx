@@ -64,7 +64,7 @@ bool Journal::isThere(const ESM::RefId& topicId, const ESM::RefId& infoId) const
     return false;
 }
 
-Journal::Journal() {}
+Journal::Journal() = default;
 
 void Journal::clear() {
     mJournal.clear();

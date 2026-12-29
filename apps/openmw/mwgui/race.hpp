@@ -51,7 +51,7 @@ public:
     bool exit() override { return false; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Back button clicked.\n
         signature : void method()\n
@@ -106,15 +106,15 @@ private:
     MyGUI::Widget* mSpellPowerList{};
     std::vector<MyGUI::Widget*> mSpellPowerItems;
 
-    std::size_t mGenderIndex, mFaceIndex, mHairIndex;
+    std::size_t mGenderIndex = 0, mFaceIndex = 0, mHairIndex = 0;
 
     ESM::RefId mCurrentRaceId;
 
-    float mCurrentAngle;
+    float mCurrentAngle = 0;
 
     std::unique_ptr<MWRender::RaceSelectionPreview> mPreview;
 
-    bool mPreviewDirty;
+    bool mPreviewDirty = true;
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) override;

@@ -77,8 +77,8 @@ ShippedDefaults everyShipped() {
 /// change with the card or the settings file it was measured beside.
 TEST(RtxFramedTest, aMeasuredRunReadsTheShippedFileButForItsUpscalingAndBounces) {
     ToolLine::Frame line;
-    line.mUpscale = { Rtx::Upscale::Balanced, false };
-    line.mUpscaler = { Rtx::UpscalerChoice::Fsr, false };
+    line.mUpscale = { .mValue = Rtx::Upscale::Balanced, .mNamed = false };
+    line.mUpscaler = { .mValue = Rtx::UpscalerChoice::Fsr, .mNamed = false };
     line.mReconstruction.mSampling.mIndirect = false;
     line.mReconstruction.mSampling.mBounceRays = 2;
 
@@ -115,8 +115,8 @@ TEST(RtxFramedTest, whatTheLineNamesIsTheLinesAndTheRestTheSources) {
         .mHdr = true };
 
     ToolLine::Frame unnamed;
-    unnamed.mUpscale = { Rtx::Upscale::Quality, false };
-    unnamed.mUpscaler = { Rtx::UpscalerChoice::Fsr, false };
+    unnamed.mUpscale = { .mValue = Rtx::Upscale::Quality, .mNamed = false };
+    unnamed.mUpscaler = { .mValue = Rtx::UpscalerChoice::Fsr, .mNamed = false };
     unnamed.mReconstruction.mSampling.mIndirect = false;
     unnamed.mReconstruction.mSampling.mBounceRays = 3;
     const MWRender::RtxSettingValues kept = overLine(unnamed, player);

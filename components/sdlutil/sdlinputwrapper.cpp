@@ -36,29 +36,8 @@ MouseMotionEvent packagePointerMotion(const SDL_MouseMotionEvent& motion, float 
 InputWrapper::InputWrapper(SDL_Window* window, GraphicsListener& graphics, bool grab)
     : mSDLWindow(window)
     , mGraphics(graphics)
-    , mMouseListener(nullptr)
-    , mSensorListener(nullptr)
-    , mKeyboardListener(nullptr)
-    , mWindowListener(nullptr)
-    , mConListener(nullptr)
-    , mWarpX(0)
-    , mWarpY(0)
-    , mWarpCompensate(false)
-    , mWrapPointer(false)
     , mWarpMovesPointer(warpMovesPointer())
-    , mAllowGrab(grab)
-    , mWantMouseVisible(false)
-    , mWantGrab(false)
-    , mWantRelative(false)
-    , mGrabPointer(false)
-    , mMouseRelative(false)
-    , mFirstMouseMove(true)
-    , mMouseZ(0)
-    , mPendingWheelY(0.0)
-    , mWindowHasFocus(true)
-    , mMouseInWindow(true)
-    , mWindowShown(true)
-    , mPixelDensity(1.f) {
+    , mAllowGrab(grab) {
     SDL_WindowFlags flags = SDL_GetWindowFlags(mSDLWindow);
     mWindowHasFocus = (flags & SDL_WINDOW_INPUT_FOCUS);
     mMouseInWindow = (flags & SDL_WINDOW_MOUSE_FOCUS);

@@ -33,7 +33,7 @@ public:
     void equipmentChanged() override;
 
 public:
-    typedef std::map<ESM::PartReferenceType, std::string> PartBoneMap;
+    using PartBoneMap = std::map<ESM::PartReferenceType, std::string>;
 
     enum ViewMode
     {
@@ -53,8 +53,8 @@ private:
     VFS::Path::Normalized mHeadModel;
     VFS::Path::Normalized mHairModel;
     ViewMode mViewMode;
-    bool mShowWeapons;
-    bool mShowCarriedLeft;
+    bool mShowWeapons = false;
+    bool mShowCarriedLeft = true;
 
     enum NpcType
     {
@@ -77,8 +77,8 @@ private:
 
     bool mSoundsDisabled;
 
-    bool mAccurateAiming;
-    float mAimingFactor;
+    bool mAccurateAiming = false;
+    float mAimingFactor = 0.f;
 
     void updateNpcBase();
 

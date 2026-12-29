@@ -342,7 +342,7 @@ TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrev) {
 TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrevWhenReversed) {
     DialogueData<ESM::DialInfo> data = generateDialogueWithInfos(3);
 
-    std::reverse(data.mInfos.begin(), data.mInfos.end());
+    std::ranges::reverse(data.mInfos);
 
     const bool base = true;
     InfoOrderByTopic infoOrder;

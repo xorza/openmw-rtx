@@ -62,8 +62,8 @@ Rtx::MeshIndex addBox(
 
     std::vector<std::uint32_t> indices{ 0, 1, 2, 2, 1, 3 };
     if (shuffled) {
-        std::reverse(positions.begin(), positions.end());
-        std::reverse(texCoords.begin(), texCoords.end());
+        std::ranges::reverse(positions);
+        std::ranges::reverse(texCoords);
         indices = { 7, 6, 5, 5, 6, 4 };
     }
 

@@ -56,10 +56,10 @@ struct Pathgrid
     ESM::RefId mCell; // Cell name
     DATAstruct mData{};
 
-    typedef std::vector<Point> PointList;
+    using PointList = std::vector<Point>;
     PointList mPoints;
 
-    typedef std::vector<Edge> EdgeList;
+    using EdgeList = std::vector<Edge>;
     EdgeList mEdges;
 
     void load(ESMReader& esm, bool& isDeleted);

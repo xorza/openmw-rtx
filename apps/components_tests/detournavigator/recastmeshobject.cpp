@@ -18,7 +18,9 @@ struct DetourNavigatorRecastMeshObjectTest : Test
     CollisionShape mBoxShape{ nullptr, mBoxShapeImpl };
     btCompoundShape mCompoundShapeImpl{ true };
     CollisionShape mCompoundShape{ nullptr, mCompoundShapeImpl };
-    btTransform mTransform{ Misc::Convert::makeBulletTransform(ESM::Position{ { 1, 2, 3 }, { 1, 2, 3 } }) };
+    btTransform mTransform{
+        Misc::Convert::makeBulletTransform(ESM::Position{ .pos = { 1, 2, 3 }, .rot = { 1, 2, 3 } })
+    };
 
     DetourNavigatorRecastMeshObjectTest() {
         mCompoundShapeImpl.addChildShape(mTransform, std::addressof(mBoxShapeImpl));

@@ -132,17 +132,17 @@ namespace SceneUtil {
             osg::Matrixd projectionMatrix;
             osg::Matrixd modelViewMatrix;
 
-            bool useCustomClipSpace;
+            bool useCustomClipSpace = false;
             osg::BoundingBoxd customClipSpace;
 
-            typedef std::vector<osg::Vec3d> Vertices;
+            using Vertices = std::vector<osg::Vec3d>;
             Vertices corners;
 
-            typedef std::vector<std::uint32_t> Indices;
-            typedef std::vector<Indices> Faces;
+            using Indices = std::vector<std::uint32_t>;
+            using Faces = std::vector<Indices>;
             Faces faces;
 
-            typedef std::vector<Indices> Edges;
+            using Edges = std::vector<Indices>;
             Edges edges;
 
             osg::Vec3d eye;
@@ -163,7 +163,7 @@ namespace SceneUtil {
             * the resulting shadow map may be invalid. */
             virtual void operator()(osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace, osgUtil::CullVisitor*& sharedFrustumHint) = 0;
         };
-        typedef std::vector< osg::ref_ptr<osg::Uniform> > Uniforms;
+        using Uniforms = std::vector< osg::ref_ptr<osg::Uniform> >;
 
         // forward declare
         class ViewDependentData;
@@ -182,13 +182,13 @@ namespace SceneUtil {
             osg::Vec4d                          lightPos;
             osg::Vec3d                          lightPos3;
             osg::Vec3d                          lightDir;
-            bool                                directionalLight;
+            bool                                directionalLight = false;
 
-            typedef std::vector<std::uint32_t> ActiveTextureUnits;
+            using ActiveTextureUnits = std::vector<std::uint32_t>;
             ActiveTextureUnits                   textureUnits;
         };
 
-        typedef std::list< osg::ref_ptr<LightData> > LightDataList;
+        using LightDataList = std::list< osg::ref_ptr<LightData> >;
 
         struct ShadowData : public osg::Referenced
         {
@@ -200,13 +200,13 @@ namespace SceneUtil {
 
             ViewDependentData*                  _viewDependentData;
 
-            std::uint32_t                        _textureUnit;
-            std::uint32_t                        _sm_i;
+            std::uint32_t                        _textureUnit = 0;
+            std::uint32_t                        _sm_i = 0;
             osg::ref_ptr<osg::Texture2D>        _texture;
             osg::ref_ptr<osg::Camera>           _camera;
         };
 
-        typedef std::list< osg::ref_ptr<ShadowData> > ShadowDataList;
+        using ShadowDataList = std::list< osg::ref_ptr<ShadowData> >;
 
 
         class ViewDependentData : public osg::Referenced
@@ -284,7 +284,7 @@ namespace SceneUtil {
 
         osg::ref_ptr<ComputeLightSpaceBounds>   _clsb;
 
-        typedef std::map< osgUtil::CullVisitor*, osg::ref_ptr<ViewDependentData> >  ViewDependentDataMap;
+        using ViewDependentDataMap = std::map< osgUtil::CullVisitor*, osg::ref_ptr<ViewDependentData> >;
         mutable std::mutex                      _viewDependentDataMapMutex;
         ViewDependentDataMap                    _viewDependentDataMap;
         osg::ref_ptr<CustomFrustumCallback>     _customFrustumCallback;
@@ -300,7 +300,7 @@ namespace SceneUtil {
         std::array<Uniforms, 2>                 _uniforms;
         osg::ref_ptr<osg::Program>              _program;
 
-        bool                                    _enableShadows;
+        bool                                    _enableShadows = false;
         bool                                    mSetDummyStateWhenDisabled;
 
         double                                  _splitPointUniformLogRatio = 0.5;

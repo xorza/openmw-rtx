@@ -19,9 +19,9 @@ namespace Rtx
 {
 namespace
 {
-constexpr ESM::RefNum sLantern{ 7, 1 };
-constexpr ESM::RefNum sCrate{ 3, 1 };
-constexpr ESM::RefNum sDoor{ 9, 0 };
+constexpr ESM::RefNum sLantern{ .mIndex = 7, .mContentFile = 1 };
+constexpr ESM::RefNum sCrate{ .mIndex = 3, .mContentFile = 1 };
+constexpr ESM::RefNum sDoor{ .mIndex = 9, .mContentFile = 0 };
 
 /// **The one rule of what the game's word keeps down**, for every gate state and every word: a reference
 /// deleted or moved away stands under nothing; one behind no gate, or behind a gate that has not decided,

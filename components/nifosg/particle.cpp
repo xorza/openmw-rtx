@@ -21,8 +21,7 @@ class FindFirstGeometry : public osg::NodeVisitor
 {
 public:
     FindFirstGeometry()
-        : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN)
-        , mGeometry(nullptr) {}
+        : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
 
     void apply(osg::Node& node) override {
         if (mGeometry) {
@@ -47,7 +46,7 @@ public:
 
     void apply(osg::Geometry& geometry) override { mGeometry = &geometry; }
 
-    osg::Geometry* mGeometry;
+    osg::Geometry* mGeometry = nullptr;
 };
 
 class LocalToWorldAccumulator : public osg::NodeVisitor
@@ -257,7 +256,7 @@ void GrowFadeAffector::operate(osgParticle::Particle* particle, double /* dt */)
 ParticleColorAffector::ParticleColorAffector(const Nif::NiColorData* clrdata)
     : mData(clrdata->mKeyMap, osg::Vec4f(1, 1, 1, 1)) {}
 
-ParticleColorAffector::ParticleColorAffector() {}
+ParticleColorAffector::ParticleColorAffector() = default;
 
 ParticleColorAffector::ParticleColorAffector(const ParticleColorAffector& copy, const osg::CopyOp& copyop)
     : osgParticle::Operator(copy, copyop) {
@@ -538,7 +537,6 @@ void Emitter::emitParticles(double dt) {
 
 FindGroupByRecordIndex::FindGroupByRecordIndex(std::uint32_t recordIndex)
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-    , mFound(nullptr)
     , mRecordIndex(recordIndex) {}
 
 void FindGroupByRecordIndex::apply(osg::Node& node) {

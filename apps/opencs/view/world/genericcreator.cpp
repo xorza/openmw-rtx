@@ -138,16 +138,11 @@ CSVWorld::GenericCreator::GenericCreator(
 )
     : mData(worldData)
     , mUndoStack(undoStack)
-    , mListId(std::move(id))
-    , mLocked(false)
-    , mClonedType(CSMWorld::UniversalId::Type_None)
-    , mScopes(CSMWorld::Scope_Content)
-    , mScope(nullptr)
-    , mScopeLabel(nullptr)
-    , mCloneMode(false) {
+    , mListId(std::move(id)) {
     // If the collection ID has a parent type, use it instead.
-    // It will change IDs with Record/SubRecord class (used for creators in Dialogue subviews)
-    // to IDs with general RecordList class (used for creators in Table subviews).
+    // It will change IDs with Record/SubRecord class (used for creators in
+    // Dialogue subviews) to IDs with general RecordList class (used for creators
+    // in Table subviews).
     CSMWorld::UniversalId::Type listParentType = CSMWorld::UniversalId::getParentType(mListId.getType());
     if (listParentType != CSMWorld::UniversalId::Type_None) {
         mListId = listParentType;

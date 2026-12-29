@@ -54,21 +54,13 @@ namespace MWGui
 {
 ToolTips::ToolTips()
     : Layout("openmw_tooltips.layout")
-    , mFocusToolTipX(0.0)
-    , mFocusToolTipY(0.0)
-    , mHorizontalScrollIndex(0)
-    , mRemainingDelay(Settings::gui().mTooltipDelay)
-    , mLastMouseX(0)
-    , mLastMouseY(0)
-    , mEnabled(true)
-    , mFullHelp(false)
-    , mFrameDuration(0.f) {
+    , mRemainingDelay(Settings::gui().mTooltipDelay) {
     getWidget(mDynamicToolTipBox, "DynamicToolTipBox");
 
     mDynamicToolTipBox->setVisible(false);
 
-    // turn off mouse focus so that getMouseFocusWidget returns the correct widget,
-    // even if the mouse is over the tooltip
+    // turn off mouse focus so that getMouseFocusWidget returns the correct
+    // widget, even if the mouse is over the tooltip
     mDynamicToolTipBox->setNeedMouseFocus(false);
     mMainWidget->setNeedMouseFocus(false);
 

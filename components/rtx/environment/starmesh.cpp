@@ -268,8 +268,7 @@ private:
         }
 
         const std::vector<osg::Vec2f>& laid = coords.asVector();
-        const bool placed
-            = std::all_of(bearings.begin(), bearings.end(), [](const Bearing& bearing) { return bearing.mDefined; });
+        const bool placed = std::ranges::all_of(bearings, [](const Bearing& bearing) { return bearing.mDefined; });
         const std::optional<SheetFit> horizon = placed ? fitSheet(along, laid) : std::nullopt;
         const std::optional<SheetFit> zenith = fitSheet(about, laid);
 

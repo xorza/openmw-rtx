@@ -88,8 +88,7 @@ Step generateClassSteps(std::int32_t number) {
 namespace MWGui
 {
 
-CharacterCreation::CharacterCreation()
-    : mGenerateClassStep(0) {
+CharacterCreation::CharacterCreation() {
     mCreationStage = CSE_NotStarted;
     mGenerateClassResponses[0] = ESM::Class::Combat;
     mGenerateClassResponses[1] = ESM::Class::Magic;

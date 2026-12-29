@@ -24,7 +24,7 @@ public:
         bool animated
     );
 
-    ~CreatureAnimation() override {}
+    ~CreatureAnimation() override = default;
 };
 
 // For creatures with weapons and shields
@@ -40,7 +40,7 @@ public:
         bool animated
     );
 
-    ~CreatureWeaponAnimation() override {}
+    ~CreatureWeaponAnimation() override = default;
 
     void equipmentChanged() override { updateParts(); }
 
@@ -84,8 +84,8 @@ protected:
 private:
     PartHolderPtr mWeapon;
     PartHolderPtr mShield;
-    bool mShowWeapons;
-    bool mShowCarriedLeft;
+    bool mShowWeapons = false;
+    bool mShowCarriedLeft = false;
 
     std::shared_ptr<WeaponAnimationTime> mWeaponAnimationTime;
 };

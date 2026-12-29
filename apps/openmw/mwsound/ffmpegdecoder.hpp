@@ -71,22 +71,22 @@ class FFmpegDecoder final : public SoundDecoder
     AVIOContextPtr mIoCtx;
     AVFormatContextPtr mFormatCtx;
     AVCodecContextPtr mCodecCtx;
-    AVStream** mStream;
+    AVStream** mStream = nullptr;
 
     AVPacket mPacket{};
     AVFramePtr mFrame;
 
-    std::size_t mFrameSize;
-    std::size_t mFramePos;
+    std::size_t mFrameSize = 0;
+    std::size_t mFramePos = 0;
 
-    double mNextPts;
+    double mNextPts = 0.0;
 
-    SwrContext* mSwr;
-    enum AVSampleFormat mOutputSampleFormat;
+    SwrContext* mSwr = nullptr;
+    enum AVSampleFormat mOutputSampleFormat = AV_SAMPLE_FMT_NONE;
     AVChannelLayout mOutputChannelLayout;
-    std::uint8_t* mDataBuf;
-    std::uint8_t** mFrameData;
-    std::int32_t mDataBufLen;
+    std::uint8_t* mDataBuf = nullptr;
+    std::uint8_t** mFrameData = nullptr;
+    std::int32_t mDataBufLen = 0;
 
     bool getNextPacket();
 

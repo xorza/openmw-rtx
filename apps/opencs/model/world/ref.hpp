@@ -14,8 +14,8 @@ struct CellRef : public ESM::CellRef
     ESM::RefId mId;
     ESM::RefId mCell;
     ESM::RefId mOriginalCell;
-    bool mNew; // new reference, not counted yet, ref num not assigned yet
-    std::uint32_t mIdNum;
+    bool mNew = true; // new reference, not counted yet, ref num not assigned yet
+    std::uint32_t mIdNum = 0;
 
     CellRef();
 

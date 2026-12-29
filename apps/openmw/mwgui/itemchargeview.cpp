@@ -1,5 +1,6 @@
 #include "itemchargeview.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <set>
@@ -24,9 +25,7 @@
 
 namespace MWGui
 {
-ItemChargeView::ItemChargeView()
-    : mScrollView(nullptr)
-    , mDisplayMode(DisplayMode_Health) {}
+ItemChargeView::ItemChargeView() = default;
 
 void ItemChargeView::registerComponents() {
     MyGUI::FactoryManager::getInstance().registerFactory<ItemChargeView>("Widget");
@@ -120,11 +119,9 @@ void ItemChargeView::update() {
 
     mLines.swap(lines);
 
-    std::stable_sort(
-        mLines.begin(), mLines.end(), [](const MWGui::ItemChargeView::Line& a, const MWGui::ItemChargeView::Line& b) {
-            return Misc::StringUtils::ciLess(a.mText->getCaption(), b.mText->getCaption());
-        }
-    );
+    std::ranges::stable_sort(mLines, [](const MWGui::ItemChargeView::Line& a, const MWGui::ItemChargeView::Line& b) {
+        return Misc::StringUtils::ciLess(a.mText->getCaption(), b.mText->getCaption());
+    });
 
     layoutWidgets();
 }

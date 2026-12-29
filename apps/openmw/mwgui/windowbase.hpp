@@ -46,7 +46,7 @@ public:
     virtual MyGUI::Widget* getDefaultKeyFocus() { return nullptr; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<WindowBase*> EventHandle_WindowBase;
+    using EventHandle_WindowBase = MyGUI::delegates::MultiDelegate<WindowBase*>;
 
     /// Open this object in the GUI, for windows that support it
     virtual void setPtr(const MWWorld::Ptr& ptr) {}
@@ -145,7 +145,7 @@ public:
 private:
     MyGUI::Widget* mWidget;
     DragAndDrop* mDrag;
-    bool mTransparent;
+    bool mTransparent = false;
 };
 
 class BookWindowBase : public WindowBase

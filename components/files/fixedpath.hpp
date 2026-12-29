@@ -21,7 +21,7 @@ namespace Files
 template <class P = TargetPath>
 struct FixedPath
 {
-    typedef P PathType;
+    using PathType = P;
 
     /**
      * \brief Path constructor.

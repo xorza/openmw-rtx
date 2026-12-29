@@ -85,8 +85,7 @@ PhysicsSystem::PhysicsSystem(
     std::unique_ptr<btIDebugDraw> debugDrawer,
     GetNodeTransformRelativeToBase getNodeTransformRelativeToBase
 )
-    : mPhysicsDt(1.f / 60.f)
-    , mShapeManager(
+    : mShapeManager(
           std::make_unique<Resource::BulletShapeManager>(
               resourceSystem->getVFS(),
               resourceSystem->getSceneManager(),
@@ -95,11 +94,6 @@ PhysicsSystem::PhysicsSystem(
           )
       )
     , mResourceSystem(resourceSystem)
-    , mDebugDrawEnabled(false)
-    , mTimeAccum(0.0f)
-    , mProjectileId(0)
-    , mWaterHeight(0)
-    , mWaterEnabled(false)
     , mDebugDrawer(std::move(debugDrawer))
     , mGetNodeTransformRelativeToBase(std::move(getNodeTransformRelativeToBase)) {
     mResourceSystem->addResourceManager(mShapeManager.get());
@@ -107,16 +101,17 @@ PhysicsSystem::PhysicsSystem(
     mCollisionConfiguration = std::make_unique<btDefaultCollisionConfiguration>();
     mDispatcher = std::make_unique<btCollisionDispatcher>(mCollisionConfiguration.get());
     auto broadphase = std::make_unique<btDbvtBroadphase>();
-    // Explicit collision queries use the trees directly, so we can skip building the pair cache.
+    // Explicit collision queries use the trees directly, so we can skip building
+    // the pair cache.
     broadphase->m_deferedcollide = true;
     mBroadphase = std::move(broadphase);
 
     mCollisionWorld
         = std::make_unique<btCollisionWorld>(mDispatcher.get(), mBroadphase.get(), mCollisionConfiguration.get());
 
-    // Don't update AABBs of all objects every frame. Most objects in MW are static, so we don't need this.
-    // Should a "static" object ever be moved, we have to update its AABB manually using
-    // DynamicsWorld::updateSingleAabb.
+    // Don't update AABBs of all objects every frame. Most objects in MW are
+    // static, so we don't need this. Should a "static" object ever be moved, we
+    // have to update its AABB manually using DynamicsWorld::updateSingleAabb.
     mCollisionWorld->setForceUpdateAllAabbs(false);
 
     // Check if a user decided to override a physics system FPS
@@ -879,10 +874,8 @@ ActorFrameData::ActorFrameData(
     bool isPlayer
 )
     : mPosition()
-    , mStandingOn(nullptr)
     , mIsOnGround(actor.getOnGround())
     , mIsOnSlope(actor.getOnSlope())
-    , mWalkingOnWater(false)
     , mInert(inert)
     , mCollisionObject(actor.getCollisionObject())
     , mSwimLevel(
@@ -899,8 +892,6 @@ ActorFrameData::ActorFrameData(
     , mMovement(actor.velocity())
     , mWaterlevel(waterlevel)
     , mHalfExtentsZ(actor.getHalfExtents().z())
-    , mOldHeight(0)
-    , mStuckFrames(0)
     , mFlying(MWBase::Environment::get().getWorld()->isFlying(actor.getPtr()))
     , mWasOnGround(actor.getOnGround())
     , mIsAquatic(actor.getPtr().getClass().isPureWaterCreature(actor.getPtr()))

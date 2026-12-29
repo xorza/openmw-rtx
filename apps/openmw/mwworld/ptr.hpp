@@ -21,9 +21,9 @@ template <template <class> class TypeTransform>
 class PtrBase
 {
 public:
-    typedef TypeTransform<MWWorld::LiveCellRefBase> LiveCellRefBaseType;
-    typedef TypeTransform<CellStore> CellStoreType;
-    typedef TypeTransform<ContainerStore> ContainerStoreType;
+    using LiveCellRefBaseType = TypeTransform<MWWorld::LiveCellRefBase>;
+    using CellStoreType = TypeTransform<CellStore>;
+    using ContainerStoreType = TypeTransform<ContainerStore>;
 
     LiveCellRefBaseType* mRef;
     CellStoreType* mCell;
@@ -33,8 +33,8 @@ public:
 
     // Returns a 32-bit id of the ESM record this object is based on.
     // Specific values of ids are defined in ESM::RecNameInts.
-    // Note 1: ids are not sequential. E.g. for a creature `getType` returns 0x41455243.
-    // Note 2: Life is not easy and full of surprises. For example
+    // Note 1: ids are not sequential. E.g. for a creature `getType` returns
+    // 0x41455243. Note 2: Life is not easy and full of surprises. For example
     //         prison marker reuses ESM::Door record. Player is ESM::NPC.
     std::uint32_t getType() const {
         if (mRef != nullptr) {

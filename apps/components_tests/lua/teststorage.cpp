@@ -31,7 +31,8 @@ TEST(LuaUtilStorageTest, Subscribe) {
         callbackHiddenData[LuaUtil::ScriptsContainer::sScriptIdKey] = LuaUtil::ScriptId{};
         LuaUtil::
             getAsyncPackageInitializer(lua.lua_state(), []() { return 0.0; }, []() { return 0.0; })(callbackHiddenData);
-        lua["async"] = LuaUtil::AsyncPackageId{ nullptr, 0, callbackHiddenData };
+        lua["async"]
+            = LuaUtil::AsyncPackageId{ .mContainer = nullptr, .mScriptId = 0, .mHiddenData = callbackHiddenData };
 
         lua["mutable"] = storage.getMutableSection(lua, "test");
         lua["ro"] = storage.getReadOnlySection(lua, "test");

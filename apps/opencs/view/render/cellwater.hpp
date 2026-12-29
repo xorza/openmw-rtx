@@ -61,8 +61,8 @@ private:
     osg::ref_ptr<osg::Group> mWaterGroup;
     osg::ref_ptr<osg::Geometry> mWaterGeometry;
 
-    bool mDeleted;
-    bool mExterior;
-    bool mHasWater;
+    bool mDeleted = false;
+    bool mExterior = false;
+    bool mHasWater = false;
 };
 } // namespace CSVRender

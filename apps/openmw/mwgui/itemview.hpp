@@ -23,8 +23,8 @@ public:
     /// Takes ownership of \a model
     void setModel(std::unique_ptr<ItemModel> model);
 
-    typedef MyGUI::delegates::MultiDelegate<ItemModel::ModelIndex> EventHandle_ModelIndex;
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_ModelIndex = MyGUI::delegates::MultiDelegate<ItemModel::ModelIndex>;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
     /// Fired when an item was clicked
     EventHandle_ModelIndex eventItemClicked;
     /// Fired when the background was clicked (useful for drag and drop)
@@ -55,12 +55,12 @@ private:
     void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
 
     std::unique_ptr<ItemModel> mModel;
-    MyGUI::ScrollView* mScrollView;
+    MyGUI::ScrollView* mScrollView = nullptr;
 
     std::int32_t mItemCount = 0;
     std::int32_t mRows = 1;
     std::int32_t mControllerFocus = 0;
-    bool mControllerActiveWindow;
+    bool mControllerActiveWindow = false;
     void updateControllerFocus(std::int32_t prevFocus, std::int32_t newFocus);
 };
 

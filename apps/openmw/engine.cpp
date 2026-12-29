@@ -323,19 +323,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 }
 
 OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
-    : mEncoding(ToUTF8::WINDOWS_1252)
-    , mSkipMenu(false)
-    , mUseSound(true)
-    , mCompileAll(false)
-    , mCompileAllDialogue(false)
-    , mWarningsMode(1)
-    , mScriptConsoleMode(false)
-    , mActivationDistanceOverride(-1)
-    , mGrab(true)
-    , mExportFonts(false)
-    , mRandomSeed(0)
-    , mNewGame(false)
-    , mCfgMgr(configurationManager) {
+    : mCfgMgr(configurationManager) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
         if (!SDL_Init(flags)) {

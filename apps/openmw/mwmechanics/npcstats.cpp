@@ -1,5 +1,6 @@
 #include "npcstats.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -15,16 +16,7 @@
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/npcstats.hpp>
 
-MWMechanics::NpcStats::NpcStats()
-    : mDisposition(0)
-    , mCrimeDispositionModifier(0)
-    , mReputation(0)
-    , mCrimeId(-1)
-    , mBounty(0)
-    , mWerewolfKills(0)
-    , mLevelProgress(0)
-    , mTimeToStartDrowning(-1.0) // set breath to special value, it will be replaced during actor update
-    , mIsWerewolf(false) {
+MWMechanics::NpcStats::NpcStats() {
     mSpecIncreases.resize(3, 0);
     for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>()) {
         mSkills.emplace(skill.mId, SkillValue{});
@@ -334,7 +326,7 @@ bool MWMechanics::NpcStats::hasSkillsForRank(const ESM::RefId& factionId, std::i
         return true;
     }
 
-    std::sort(skills.begin(), skills.end());
+    std::ranges::sort(skills);
 
     auto iter = skills.rbegin();
 
@@ -434,7 +426,7 @@ void MWMechanics::NpcStats::writeState(ESM::NpcStats& state) const {
         state.mSpecIncreases[i] = mSpecIncreases[i];
     }
 
-    std::copy(mUsedIds.begin(), mUsedIds.end(), std::back_inserter(state.mUsedIds));
+    std::ranges::copy(mUsedIds, std::back_inserter(state.mUsedIds));
 
     state.mTimeToStartDrowning = mTimeToStartDrowning;
 }

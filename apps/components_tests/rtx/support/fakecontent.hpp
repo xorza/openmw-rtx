@@ -218,7 +218,7 @@ public:
                 into.push_back(
                     Terrain::PagedCellRef{
                         .mRefId = ESM::RefId::stringRefId("grass"),
-                        .mRefNum = ESM::RefNum{ grown.mIndex, 0 },
+                        .mRefNum = ESM::RefNum{ .mIndex = grown.mIndex, .mContentFile = 0 },
                         .mPosition = grown.mPosition,
                     }
                 );

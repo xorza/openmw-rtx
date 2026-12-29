@@ -198,7 +198,7 @@ PocketTree::Facing PocketTree::firstFacing(
     float facing
 ) {
     const osg::Vec3f& normal = mNormals[t];
-    Facing met{ std::numeric_limits<float>::infinity(), 0 };
+    Facing met{ .mDistance = std::numeric_limits<float>::infinity(), .mTriangle = 0 };
     if (mNodes.empty()) {
         return met;
     }
@@ -223,7 +223,7 @@ PocketTree::Facing PocketTree::firstFacing(
             }
             const float distance = rayMeets(from, normal, corner(other, 0), corner(other, 1), corner(other, 2));
             if (distance > nearest && distance <= reach && distance < met.mDistance) {
-                met = Facing{ distance, other };
+                met = Facing{ .mDistance = distance, .mTriangle = other };
             }
         }
     }

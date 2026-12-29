@@ -1,5 +1,6 @@
 #include "statswindow.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -37,10 +38,6 @@ namespace MWGui
 StatsWindow::StatsWindow(DragAndDrop* drag)
     : WindowPinnableBase("openmw_stats_window.layout")
     , NoDrop(drag, mMainWidget)
-    , mSkillView(nullptr)
-    , mReputation(0)
-    , mBounty(0)
-    , mChanged(true)
     , mMinFullWidth(mMainWidget->getSize().width) {
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
@@ -307,8 +304,8 @@ void StatsWindow::configureSkills(std::span<const ESM::RefId> major, std::span<c
 
     // Update misc skills with the remaining skills not in major or minor
     std::set<ESM::RefId> skillSet;
-    std::copy(major.begin(), major.end(), std::inserter(skillSet, skillSet.begin()));
-    std::copy(minor.begin(), minor.end(), std::inserter(skillSet, skillSet.begin()));
+    std::ranges::copy(major, std::inserter(skillSet, skillSet.begin()));
+    std::ranges::copy(minor, std::inserter(skillSet, skillSet.begin()));
     mMiscSkills.clear();
     const auto& store = MWBase::Environment::get().getWorld()->getStore().get<ESM::Skill>();
     for (const auto& skill : store) {

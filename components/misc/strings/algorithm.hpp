@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <ranges>
 #include <string>
 #include <string_view>
 
@@ -18,12 +19,12 @@ struct CiCharLess
 
 inline std::string underscoresToSpaces(const std::string_view oldName) {
     std::string newName(oldName);
-    std::replace(newName.begin(), newName.end(), '_', ' ');
+    std::ranges::replace(newName, '_', ' ');
     return newName;
 }
 
 inline bool ciLess(std::string_view x, std::string_view y) {
-    return std::lexicographical_compare(x.begin(), x.end(), y.begin(), y.end(), CiCharLess());
+    return std::ranges::lexicographical_compare(x, y, CiCharLess());
 }
 
 inline bool ciEqual(std::string_view x, std::string_view y) {
@@ -160,10 +161,10 @@ inline void trim(std::string& s) {
         return !std::isspace(static_cast<std::uint8_t>(ch));
     };
     // left trim
-    s.erase(s.begin(), std::find_if(s.begin(), s.end(), notSpace));
+    s.erase(s.begin(), std::ranges::find_if(s, notSpace));
 
     // right trim
-    s.erase(std::find_if(s.rbegin(), s.rend(), notSpace).base(), s.end());
+    s.erase(std::ranges::find_if(std::views::reverse(s), notSpace).base(), s.end());
 }
 
 template <class Container>

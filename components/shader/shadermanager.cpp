@@ -477,7 +477,7 @@ bool parseDefines(
         // NOLINTBEGIN(bugprone-branch-clone)
         else if (define == "link") {
             source.replace(foundPos, 1, "$");
-        } else if (std::find(forIterators.begin(), forIterators.end(), define) != forIterators.end()) {
+        } else if (std::ranges::find(forIterators, define) != forIterators.end()) {
             source.replace(foundPos, 1, "$");
         }
         // NOLINTEND(bugprone-branch-clone)

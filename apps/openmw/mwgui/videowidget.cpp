@@ -14,8 +14,7 @@
 namespace MWGui
 {
 
-VideoWidget::VideoWidget()
-    : mVFS(nullptr) {
+VideoWidget::VideoWidget() {
     mPlayer = std::make_unique<Video::VideoPlayer>();
     setNeedKeyFocus(true);
 }

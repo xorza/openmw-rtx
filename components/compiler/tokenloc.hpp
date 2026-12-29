@@ -9,13 +9,11 @@ namespace Compiler
 
 struct TokenLoc
 {
-    std::int32_t mColumn;
-    std::int32_t mLine;
+    std::int32_t mColumn = 0;
+    std::int32_t mLine = 0;
     std::string mLiteral;
 
     TokenLoc()
-        : mColumn(0)
-        , mLine(0)
-        , mLiteral() {}
+        : mLiteral() {}
 };
 } // namespace Compiler

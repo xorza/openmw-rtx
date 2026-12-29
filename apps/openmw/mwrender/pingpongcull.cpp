@@ -23,9 +23,8 @@ PingPongCull::PingPongCull(PostProcessor* pp)
     }
 }
 
-PingPongCull::~PingPongCull() {
-    // Instantiate osg::ref_ptr<> destructor
-}
+// Defined here, where what each osg::ref_ptr<> member holds is complete.
+PingPongCull::~PingPongCull() = default;
 
 void PingPongCull::operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
     osgUtil::RenderStage* renderStage = cv->getCurrentRenderStage();

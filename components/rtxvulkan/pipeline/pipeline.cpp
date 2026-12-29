@@ -19,8 +19,9 @@ Specialization::Specialization(
     : mWords(words.begin(), words.end()) {
     assert(words.size() < Shaders::SPEC_CENSUS_KERNEL && "a stage's words reach the census's own constant");
     const auto entry = [](const std::uint32_t id, const std::size_t word) {
-        return VkSpecializationMapEntry{ id, static_cast<std::uint32_t>(word * sizeof(std::uint32_t)),
-            sizeof(std::uint32_t) };
+        return VkSpecializationMapEntry{ .constantID = id,
+            .offset = static_cast<std::uint32_t>(word * sizeof(std::uint32_t)),
+            .size = sizeof(std::uint32_t) };
     };
 
     const NotFiniteCensus* const census = device.getCensus();

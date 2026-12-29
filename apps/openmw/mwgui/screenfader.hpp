@@ -13,7 +13,7 @@ class ScreenFader;
 class FadeOp
 {
 public:
-    typedef std::shared_ptr<FadeOp> Ptr;
+    using Ptr = std::shared_ptr<FadeOp>;
 
     FadeOp(ScreenFader* fader, float time, float targetAlpha, float delay);
 
@@ -28,9 +28,9 @@ private:
     float mRemainingTime;
     float mTargetTime;
     float mTargetAlpha;
-    float mStartAlpha;
+    float mStartAlpha = 0.f;
     float mDelay;
-    bool mRunning;
+    bool mRunning = false;
 };
 
 class ScreenFader : public WindowBase
@@ -67,10 +67,10 @@ public:
 private:
     void applyAlpha();
 
-    float mCurrentAlpha;
-    float mFactor;
+    float mCurrentAlpha = 0.f;
+    float mFactor = 1.f;
 
-    bool mRepeat; // repeat queued operations without removing them
+    bool mRepeat = false; // repeat queued operations without removing them
     std::deque<FadeOp::Ptr> mQueue;
 };
 } // namespace MWGui

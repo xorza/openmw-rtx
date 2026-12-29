@@ -120,13 +120,7 @@ bool haggle(
 namespace MWGui
 {
 TradeWindow::TradeWindow()
-    : WindowBase("openmw_trade_window.layout")
-    , mSortModel(nullptr)
-    , mTradeModel(nullptr)
-    , mItemToSell(-1)
-    , mCurrentBalance(0)
-    , mCurrentMerchantOffer(0)
-    , mUpdateNextFrame(false) {
+    : WindowBase("openmw_trade_window.layout") {
     getWidget(mFilterAll, "AllButton");
     getWidget(mFilterWeapon, "WeaponButton");
     getWidget(mFilterApparel, "ApparelButton");

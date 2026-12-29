@@ -48,7 +48,7 @@ TEST(RtxSwapchainTest, hdr10IsTenBitsUnderPq) {
     EXPECT_FALSE(offersHdr10({}));
 
     std::vector<VkSurfaceFormatKHR> with = without;
-    with.push_back({ tenBits, sHdr10 });
+    with.push_back({ .format = tenBits, .colorSpace = sHdr10 });
     EXPECT_TRUE(offersHdr10(with));
 }
 

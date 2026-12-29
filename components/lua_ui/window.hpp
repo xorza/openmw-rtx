@@ -18,7 +18,7 @@ public:
     void updateProperties() override;
 
 private:
-    LuaText* mCaption;
+    LuaText* mCaption = nullptr;
     std::map<MyGUI::Widget*, WidgetExtension*> mActionWidgets;
     MyGUI::IntPoint mPreviousMouse;
     MyGUI::IntCoord mChangeScale;

@@ -7,9 +7,7 @@
 
 CSVWorld::RefIdTypeProxyModel::RefIdTypeProxyModel(CSMWorld::UniversalId::Type recordType, QObject* parent)
     : IdTableProxyModel(parent)
-    , mRecordType(recordType)
-    , mTypeColumn(-1)
-    , mIdColumn(-1) {}
+    , mRecordType(recordType) {}
 
 CSMWorld::UniversalId::Type CSVWorld::RefIdTypeProxyModel::getRecordType() const {
     return mRecordType;

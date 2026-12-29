@@ -11,11 +11,7 @@ constexpr float kProgressStepDelay = 1.0f / 60.0f;
 namespace MWGui
 {
 TimeAdvancer::TimeAdvancer()
-    : mRunning(false)
-    , mCurHour(0)
-    , mHours(1)
-    , mInterruptAt(-1)
-    , mRemainingTime(kProgressStepDelay) {}
+    : mRemainingTime(kProgressStepDelay) {}
 
 void TimeAdvancer::run(std::int32_t hours, std::int32_t interruptAt) {
     mHours = hours;

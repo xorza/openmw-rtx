@@ -1,5 +1,6 @@
 #include "projectilemanager.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <iomanip>
@@ -238,8 +239,7 @@ ProjectileManager::ProjectileManager(
     : mParent(parent)
     , mResourceSystem(resourceSystem)
     , mRendering(rendering)
-    , mPhysics(physics)
-    , mCleanupTimer(0.0f) {}
+    , mPhysics(physics) {}
 
 namespace
 {
@@ -702,11 +702,11 @@ void ProjectileManager::processHits() {
         }
     }
     mProjectiles.erase(
-        std::remove_if(mProjectiles.begin(), mProjectiles.end(), [](const State& state) { return state.mToDelete; }),
+        std::ranges::remove_if(mProjectiles, [](const State& state) { return state.mToDelete; }).begin(),
         mProjectiles.end()
     );
     mMagicBolts.erase(
-        std::remove_if(mMagicBolts.begin(), mMagicBolts.end(), [](const State& state) { return state.mToDelete; }),
+        std::ranges::remove_if(mMagicBolts, [](const State& state) { return state.mToDelete; }).begin(),
         mMagicBolts.end()
     );
 }

@@ -680,7 +680,7 @@ TEST_F(RtxVisibilityTest, aMeshInTheSecondBlockIsShadedOutOfTheSecondBlock) {
         0,
         255,
     };
-    constexpr MipLevel one{ 0, 2, 2 };
+    constexpr MipLevel one{ .mOffset = 0, .mWidth = 2, .mHeight = 2 };
     const TextureData painted{
         .mFormat = TextureFormat::Rgba8Unorm,
         .mWidth = 2,
@@ -2199,7 +2199,7 @@ TEST_F(RtxVisibilityTest, groundSumsItsLayersByTheWeightsItsMasksName) {
         strip[texel * 4 + (texel < size / 2 ? 1 : 2)] = 255;
     }
 
-    const MipLevel wide{ 0, size, 1 };
+    const MipLevel wide{ .mOffset = 0, .mWidth = size, .mHeight = 1 };
     const std::array<TextureData, 3> textures{
         describeTexel(redTexel),
         describeTexel(greenTexel),
@@ -2755,7 +2755,7 @@ TEST_F(RtxVisibilityTest, eachBounceRayTakesADirectionOfItsOwn) {
     };
 
     const std::vector<float> one = indirect(1);
-    const float lit = *std::max_element(one.begin(), one.end());
+    const float lit = *std::ranges::max_element(one);
     ASSERT_GT(lit, 0.0f) << "no ray met the glowing wall, so this proves nothing";
 
     constexpr std::uint32_t rays = 4;
@@ -2819,7 +2819,9 @@ TEST_F(RtxVisibilityTest, aFootprintIsReadAlongItsLongAxisOnlyAsFarAsTheSettingL
 
     Testing::TestTexture stripes;
     for (std::uint32_t level = 0, side = extent; side > 0; ++level, side /= 2) {
-        stripes.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(stripes.mBytes.size()), side, side });
+        stripes.mLevels.push_back(
+            MipLevel{ .mOffset = static_cast<std::uint32_t>(stripes.mBytes.size()), .mWidth = side, .mHeight = side }
+        );
         for (std::uint32_t y = 0; y < side; ++y) {
             for (std::uint32_t x = 0; x < side; ++x) {
                 const std::uint8_t tone = level > 0 ? 128 : (x % 2 == 0 ? 64 : 192);
@@ -2871,8 +2873,8 @@ TEST_F(RtxVisibilityTest, aFootprintIsReadAlongItsLongAxisOnlyAsFarAsTheSettingL
     }
 
     const std::vector<std::int32_t> along = shownWith(16, false);
-    EXPECT_LT(*std::min_element(along.begin(), along.end()), 188) << "a dark stripe resolved, at sixteen";
-    EXPECT_GT(*std::max_element(along.begin(), along.end()), 188) << "and a bright one";
+    EXPECT_LT(*std::ranges::min_element(along), 188) << "a dark stripe resolved, at sixteen";
+    EXPECT_GT(*std::ranges::max_element(along), 188) << "and a bright one";
     EXPECT_EQ(shownWith(16, true), along) << "moved under the standing scene, as one built at sixteen";
 
     EXPECT_EQ(shownWith(1, false), isotropic) << "and moved back to one";

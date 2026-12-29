@@ -50,7 +50,7 @@ public:
         void setOffsets(osg::Vec3Array* offsets) { mOffsets = offsets; }
     };
 
-    typedef std::vector<MorphTarget> MorphTargetList;
+    using MorphTargetList = std::vector<MorphTarget>;
 
     virtual void addMorphTarget(osg::Vec3Array* offsets, float weight = 1.0);
 

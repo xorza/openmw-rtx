@@ -53,9 +53,7 @@ CS::Editor::Editor(std::int32_t argc, char** argv)
     , mPid(std::filesystem::temp_directory_path() / "openmw-cs.pid")
     , mLockFile(QFileInfo(Files::pathToQString(mPid)).absoluteFilePath() + ".lock")
     , mMerge(mDocumentManager)
-    , mIpcServerName("org.openmw.OpenCS")
-    , mServer(nullptr)
-    , mClientSocket(nullptr) {
+    , mIpcServerName("org.openmw.OpenCS") {
     std::pair<Files::PathContainer, std::vector<std::string>> config = readConfig();
 
     mViewManager = new CSVDoc::ViewManager(mDocumentManager);

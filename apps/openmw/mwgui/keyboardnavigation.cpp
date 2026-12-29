@@ -1,5 +1,6 @@
 #include "keyboardnavigation.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -45,10 +46,7 @@ void getKeyFocusWidgets(MyGUI::Widget* parent, std::vector<MyGUI::Widget*>& resu
 }
 } // namespace
 
-KeyboardNavigation::KeyboardNavigation()
-    : mCurrentFocus(nullptr)
-    , mModalWindow(nullptr)
-    , mEnabled(true) {
+KeyboardNavigation::KeyboardNavigation() {
     MyGUI::WidgetManager::getInstance().registerUnlinker(this);
 }
 
@@ -224,7 +222,7 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
         return false;
     }
 
-    auto found = std::find(keyFocusList.begin(), keyFocusList.end(), focus);
+    auto found = std::ranges::find(keyFocusList, focus);
     if (found == keyFocusList.end()) {
         if (isCycle) {
             return selectFirstWidget();

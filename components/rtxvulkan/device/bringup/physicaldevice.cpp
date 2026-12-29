@@ -95,7 +95,7 @@ std::string detailsOf(
 }
 
 bool has(std::span<const std::string> names, std::string_view name) {
-    return std::find(names.begin(), names.end(), name) != names.end();
+    return std::ranges::find(names, name) != names.end();
 }
 
 void appendListed(std::string& list, std::string_view item) {
@@ -253,7 +253,7 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
         }
     }
 
-    if (std::find(extensions.begin(), extensions.end(), VK_EXT_PCI_BUS_INFO_EXTENSION_NAME) != extensions.end()) {
+    if (std::ranges::find(extensions, VK_EXT_PCI_BUS_INFO_EXTENSION_NAME) != extensions.end()) {
         VkPhysicalDevicePCIBusInfoPropertiesEXT bus{};
         bus.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PCI_BUS_INFO_PROPERTIES_EXT;
         VkPhysicalDeviceProperties2 asked{};
@@ -444,9 +444,7 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(
 bool PhysicalDevice::hasOptionalExtension(const char* name) const {
     const std::vector<const char*>& offered = mProfile.mOptionalExtensions;
 
-    return std::any_of(offered.begin(), offered.end(), [name](const char* const listed) {
-        return std::strcmp(listed, name) == 0;
-    });
+    return std::ranges::any_of(offered, [name](const char* const listed) { return std::strcmp(listed, name) == 0; });
 }
 
 std::optional<std::size_t> chooseDevice(const std::span<const SurveyedDevice> devices) {

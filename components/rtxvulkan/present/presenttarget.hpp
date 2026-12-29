@@ -79,7 +79,7 @@ public:
     /// What every frame is presented at — the one statement of the output extent, because
     /// these are the images that carry it. Zero before the first `resize`, which is what an
     /// asked extent is compared against.
-    VkExtent2D getExtent() const { return VkExtent2D{ mShown.getWidth(), mShown.getHeight() }; }
+    VkExtent2D getExtent() const { return VkExtent2D{ .width = mShown.getWidth(), .height = mShown.getHeight() }; }
 
     /// The picture without the interface: what the curve writes, a read back reads and the
     /// interface is drawn over.

@@ -36,34 +36,27 @@ class MWEffectList;
 
 struct SpellEffectParams
 {
-    SpellEffectParams()
-        : mNoTarget(false)
-        , mIsConstant(false)
-        , mNoMagnitude(false)
-        , mKnown(true)
-        , mMagnMin(-1)
-        , mMagnMax(-1)
-        , mRange(-1)
-        , mDuration(-1)
-        , mArea(0) {}
+    SpellEffectParams() = default;
 
-    bool mNoTarget; // potion effects for example have no target (target is always the player)
-    bool mIsConstant; // constant effect means that duration will not be displayed
-    bool mNoMagnitude; // effect magnitude will not be displayed (e.g ingredients)
+    bool mNoTarget = false; // potion effects for example have no target (target
+                            // is always the player)
+    bool mIsConstant = false; // constant effect means that duration will not be displayed
+    bool mNoMagnitude = false; // effect magnitude will not be displayed (e.g ingredients)
 
-    bool mKnown; // is this effect known to the player? (If not, will display as a question mark instead)
+    bool mKnown = true; // is this effect known to the player? (If not, will
+                        // display as a question mark instead)
 
     // value of EmptyRefId here means the effect is unknown to the player
     ESM::RefId mEffectID, mSkill, mAttribute;
 
     // value of -1 here means the value is unavailable
-    std::int32_t mMagnMin, mMagnMax, mRange, mDuration;
+    std::int32_t mMagnMin = -1, mMagnMax = -1, mRange = -1, mDuration = -1;
 
     // value of 0 -> no area effect
-    std::int32_t mArea;
+    std::int32_t mArea = 0;
 };
 
-typedef std::vector<SpellEffectParams> SpellEffectList;
+using SpellEffectList = std::vector<SpellEffectParams>;
 
 class MWSkill final : public MyGUI::Widget
 {
@@ -71,7 +64,7 @@ class MWSkill final : public MyGUI::Widget
 public:
     MWSkill();
 
-    typedef MWMechanics::Stat<float> SkillValue;
+    using SkillValue = MWMechanics::Stat<float>;
 
     void setSkillId(ESM::RefId skillId);
     void setSkillValue(const SkillValue& value);
@@ -81,7 +74,7 @@ public:
     const SkillValue& getSkillValue() const { return mValue; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<MWSkill*> EventHandle_SkillVoid;
+    using EventHandle_SkillVoid = MyGUI::delegates::MultiDelegate<MWSkill*>;
 
     /** Event : Skill clicked.\n
         signature : void method(MWSkill* sender)\n
@@ -102,11 +95,11 @@ private:
 
     ESM::RefId mSkillId;
     SkillValue mValue;
-    MyGUI::TextBox* mSkillNameWidget;
-    MyGUI::TextBox* mSkillValueWidget;
+    MyGUI::TextBox* mSkillNameWidget = nullptr;
+    MyGUI::TextBox* mSkillValueWidget = nullptr;
 };
 
-typedef MWSkill* MWSkillPtr;
+using MWSkillPtr = MWSkill*;
 
 class MWAttribute final : public MyGUI::Widget
 {
@@ -114,7 +107,7 @@ class MWAttribute final : public MyGUI::Widget
 public:
     MWAttribute();
 
-    typedef MWMechanics::AttributeValue AttributeValue;
+    using AttributeValue = MWMechanics::AttributeValue;
 
     void setAttributeId(ESM::RefId attributeId);
     void setAttributeValue(const AttributeValue& value);
@@ -124,7 +117,7 @@ public:
     const AttributeValue& getAttributeValue() const { return mValue; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<MWAttribute*> EventHandle_AttributeVoid;
+    using EventHandle_AttributeVoid = MyGUI::delegates::MultiDelegate<MWAttribute*>;
 
     /** Event : Attribute clicked.\n
         signature : void method(MWAttribute* sender)\n
@@ -145,11 +138,11 @@ private:
 
     ESM::RefId mId;
     AttributeValue mValue;
-    MyGUI::TextBox* mAttributeNameWidget;
-    MyGUI::TextBox* mAttributeValueWidget;
+    MyGUI::TextBox* mAttributeNameWidget = nullptr;
+    MyGUI::TextBox* mAttributeValueWidget = nullptr;
 };
 
-typedef MWAttribute* MWAttributePtr;
+using MWAttributePtr = MWAttribute*;
 
 /**
  * @todo remove this class and use MWEffectList instead
@@ -192,10 +185,10 @@ private:
     void updateWidgets();
 
     ESM::RefId mId;
-    MyGUI::TextBox* mSpellNameWidget;
+    MyGUI::TextBox* mSpellNameWidget = nullptr;
 };
 
-typedef MWSpell* MWSpellPtr;
+using MWSpellPtr = MWSpell*;
 
 class MWEffectList final : public MyGUI::Widget
 {
@@ -240,7 +233,7 @@ private:
     SpellEffectList mEffectList;
 };
 
-typedef MWEffectList* MWEffectListPtr;
+using MWEffectListPtr = MWEffectList*;
 
 class MWSpellEffect final : public MyGUI::Widget
 {
@@ -248,7 +241,7 @@ class MWSpellEffect final : public MyGUI::Widget
 public:
     MWSpellEffect();
 
-    typedef ESM::ENAMstruct SpellEffectValue;
+    using SpellEffectValue = ESM::ENAMstruct;
 
     void setSpellEffect(const SpellEffectParams& params);
 
@@ -267,12 +260,12 @@ private:
     void updateWidgets();
 
     SpellEffectParams mEffectParams;
-    MyGUI::ImageBox* mImageWidget;
-    MyGUI::TextBox* mTextWidget;
-    std::int32_t mRequestedWidth;
+    MyGUI::ImageBox* mImageWidget = nullptr;
+    MyGUI::TextBox* mTextWidget = nullptr;
+    std::int32_t mRequestedWidth = 0;
 };
 
-typedef MWSpellEffect* MWSpellEffectPtr;
+using MWSpellEffectPtr = MWSpellEffect*;
 
 class MWDynamicStat final : public MyGUI::Widget
 {
@@ -293,12 +286,12 @@ protected:
     void initialiseOverride() override;
 
 private:
-    std::int32_t mValue, mMax;
-    MyGUI::TextBox* mTextWidget;
-    MyGUI::ProgressBar* mBarWidget;
-    MyGUI::TextBox* mBarTextWidget;
+    std::int32_t mValue = 0, mMax = 1;
+    MyGUI::TextBox* mTextWidget = nullptr;
+    MyGUI::ProgressBar* mBarWidget = nullptr;
+    MyGUI::TextBox* mBarTextWidget = nullptr;
 };
 
-typedef MWDynamicStat* MWDynamicStatPtr;
+using MWDynamicStatPtr = MWDynamicStat*;
 } // namespace Widgets
 } // namespace MWGui

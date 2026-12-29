@@ -89,9 +89,7 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
     // press grew wherever one is free, so a press allocates nothing but its note once there are
     // as many rooms as presses come in the time one picture takes to write.
     mMonitor.give([&] {
-        auto room = std::find_if(mRooms.begin(), mRooms.end(), [](const Darkroom& one) {
-            return one.mState == RoomState::Empty;
-        });
+        auto room = std::ranges::find_if(mRooms, [](const Darkroom& one) { return one.mState == RoomState::Empty; });
         Darkroom& filled = room != mRooms.end() ? *room : mRooms.emplace_back();
 
         filled.mPixels.assign(finished.mPixels.begin(), finished.mPixels.end());
@@ -125,7 +123,7 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
 }
 
 bool HomeKey::anyIn(const RoomState state) const {
-    return std::any_of(mRooms.begin(), mRooms.end(), [state](const Darkroom& room) { return room.mState == state; });
+    return std::ranges::any_of(mRooms, [state](const Darkroom& room) { return room.mState == state; });
 }
 
 HomeKey::Darkroom* HomeKey::firstIn(const RoomState state) {

@@ -49,8 +49,7 @@ void MenuVideo::run() {
     }
 }
 
-MenuVideo::MenuVideo(const VFS::Manager* vfs)
-    : mRunning(true) {
+MenuVideo::MenuVideo(const VFS::Manager* vfs) {
     // Use black background to correct aspect ratio
     mVideoBackground = MyGUI::Gui::getInstance().createWidgetReal<MyGUI::ImageBox>(
         "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "MainMenuBackground"
@@ -93,9 +92,7 @@ MainMenu::MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, cons
     : WindowBase("openmw_mainmenu.layout")
     , mWidth(w)
     , mHeight(h)
-    , mVFS(vfs)
-    , mButtonBox(nullptr)
-    , mBackground(nullptr) {
+    , mVFS(vfs) {
     getWidget(mVersionText, "VersionText");
     mVersionText->setCaption(versionDescription);
 

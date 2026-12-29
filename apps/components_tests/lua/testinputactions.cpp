@@ -34,25 +34,41 @@ TEST(LuaInputActionsTest, Registry) {
     sol::state lua;
     LuaUtil::InputAction::Registry registry;
     LuaUtil::InputAction::Info a(
-        { "a", LuaUtil::InputAction::Type::Boolean, "test", "a_name", "a_description", sol::make_object(lua, false),
-            false }
+        { .mKey = "a",
+            .mType = LuaUtil::InputAction::Type::Boolean,
+            .mL10n = "test",
+            .mName = "a_name",
+            .mDescription = "a_description",
+            .mDefaultValue = sol::make_object(lua, false),
+            .mPersistent = false }
     );
     registry.insert(a);
     LuaUtil::InputAction::Info b(
-        { "b", LuaUtil::InputAction::Type::Boolean, "test", "b_name", "b_description", sol::make_object(lua, false),
-            false }
+        { .mKey = "b",
+            .mType = LuaUtil::InputAction::Type::Boolean,
+            .mL10n = "test",
+            .mName = "b_name",
+            .mDescription = "b_description",
+            .mDefaultValue = sol::make_object(lua, false),
+            .mPersistent = false }
     );
     registry.insert(b);
-    LuaUtil::Callback bindA({ lua.load("return function() return true end")(), sol::table(lua, sol::create) });
+    LuaUtil::Callback bindA(
+        { .mFunc = lua.load("return function() return true end")(), .mHiddenData = sol::table(lua, sol::create) }
+    );
     LuaUtil::Callback bindBToA(
-        { lua.load("return function(_, _, aValue) return aValue end")(), sol::table(lua, sol::create) }
+        { .mFunc = lua.load("return function(_, _, aValue) return aValue end")(),
+            .mHiddenData = sol::table(lua, sol::create) }
     );
     EXPECT_TRUE(registry.bind("a", bindA, {}));
     EXPECT_TRUE(registry.bind("b", bindBToA, { "a" }));
     registry.update(1.0);
     sol::object bValue = registry.valueOfType("b", LuaUtil::InputAction::Type::Boolean);
     EXPECT_TRUE(bValue.is<bool>());
-    LuaUtil::Callback badA({ lua.load("return function() return 'not_a_bool' end")(), sol::table(lua, sol::create) });
+    LuaUtil::Callback badA(
+        { .mFunc = lua.load("return function() return 'not_a_bool' end")(),
+            .mHiddenData = sol::table(lua, sol::create) }
+    );
     EXPECT_TRUE(registry.bind("a", badA, {}));
     registry.update(1.0);
     sol::object aValue = registry.valueOfType("a", LuaUtil::InputAction::Type::Boolean);

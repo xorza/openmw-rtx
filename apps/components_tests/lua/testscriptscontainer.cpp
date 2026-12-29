@@ -615,9 +615,10 @@ TEST_F(LuaScriptsContainerTest, TimerSetUpByTimerCallbackShouldRunAtNextUpdate) 
 
 TEST_F(LuaScriptsContainerTest, CallbackWrapper) {
     sol::state_view view = mLua.unsafeState();
-    LuaUtil::Callback callback{ view["print"], sol::table(view, sol::create) };
+    LuaUtil::Callback callback{ .mFunc = view["print"], .mHiddenData = sol::table(view, sol::create) };
     callback.mHiddenData[LuaUtil::ScriptsContainer::sScriptDebugNameKey] = "some_script.lua";
-    callback.mHiddenData[LuaUtil::ScriptsContainer::sScriptIdKey] = LuaUtil::ScriptId{ nullptr, 0 };
+    callback.mHiddenData[LuaUtil::ScriptsContainer::sScriptIdKey]
+        = LuaUtil::ScriptId{ .mContainer = nullptr, .mIndex = 0 };
 
     testing::internal::CaptureStdout();
     callback.call(1.5);

@@ -1537,7 +1537,7 @@ TEST_F(RtxVisibilityTest, whatTheWaterShowsIsMarkedForTheUpscalerByHowFarItsImag
     // nothing.
     shoot(scene, {}, eyeAt(0.0f), size, { .mSea = flat, .mFrames = 8, .mAverage = false, .mJitter = true });
     mProbe.readChannel(Channel::UpscaleMasks, masks);
-    EXPECT_EQ(*std::max_element(masks.begin(), masks.end()), 0.0f) << "an eye standing still moves nothing apart";
+    EXPECT_EQ(*std::ranges::max_element(masks), 0.0f) << "an eye standing still moves nothing apart";
 
     const Frame stepped = shoot(scene, {}, eyeAt(4.0f), size, { .mSea = flat, .mJitter = true, .mSetScene = false });
     ASSERT_GT(stepped.at(centre * 4 + 1), 0.0f) << "a water that shows nothing proves nothing";

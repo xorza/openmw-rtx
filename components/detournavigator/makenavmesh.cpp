@@ -74,7 +74,7 @@ Flag getFlag(AreaType areaType) {
 std::vector<std::uint8_t> getOffMeshConAreas(std::span<const OffMeshConnection> connections) {
     std::vector<std::uint8_t> result;
     result.reserve(connections.size());
-    std::transform(connections.begin(), connections.end(), std::back_inserter(result), [](const OffMeshConnection& v) {
+    std::ranges::transform(connections, std::back_inserter(result), [](const OffMeshConnection& v) {
         return v.mAreaType;
     });
     return result;
@@ -83,7 +83,7 @@ std::vector<std::uint8_t> getOffMeshConAreas(std::span<const OffMeshConnection> 
 std::vector<std::uint16_t> getOffMeshFlags(std::span<const OffMeshConnection> connections) {
     std::vector<std::uint16_t> result;
     result.reserve(connections.size());
-    std::transform(connections.begin(), connections.end(), std::back_inserter(result), [](const OffMeshConnection& v) {
+    std::ranges::transform(connections, std::back_inserter(result), [](const OffMeshConnection& v) {
         return getFlag(v.mAreaType);
     });
     return result;
@@ -275,8 +275,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     for (const CellWater& cellWater : water) {
         const TileBounds cellTileBounds = maxCellTileBounds(cellWater.mCellPosition, cellWater.mWater.mCellSize);
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
-            const Rectangle rectangle{ toNavMeshCoordinates(settings, *intersection),
-                toNavMeshCoordinates(settings, getSwimLevel(settings, cellWater.mWater.mLevel, agentHalfExtentsZ)) };
+            const Rectangle rectangle{ .mBounds = toNavMeshCoordinates(settings, *intersection),
+                .mHeight
+                = toNavMeshCoordinates(settings, getSwimLevel(settings, cellWater.mWater.mLevel, agentHalfExtentsZ)) };
             if (!rasterizeTriangles(context, rectangle, AreaType_water, params, solid)) {
                 return false;
             }
@@ -296,8 +297,8 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     for (const FlatHeightfield& heightfield : heightfields) {
         const TileBounds cellTileBounds = maxCellTileBounds(heightfield.mCellPosition, heightfield.mCellSize);
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
-            const Rectangle rectangle{ toNavMeshCoordinates(settings, *intersection),
-                toNavMeshCoordinates(settings, heightfield.mHeight) };
+            const Rectangle rectangle{ .mBounds = toNavMeshCoordinates(settings, *intersection),
+                .mHeight = toNavMeshCoordinates(settings, heightfield.mHeight) };
             if (!rasterizeTriangles(context, rectangle, AreaType_ground, params, solid)) {
                 return false;
             }
@@ -551,8 +552,7 @@ std::pair<float, float> getBoundsByZ(
         if (heightfield.mHeights.empty()) {
             continue;
         }
-        const auto [minHeight, maxHeight]
-            = std::minmax_element(heightfield.mHeights.begin(), heightfield.mHeights.end());
+        const auto [minHeight, maxHeight] = std::ranges::minmax_element(heightfield.mHeights);
         minZ = std::min(minZ, *minHeight);
         maxZ = std::max(maxZ, *maxHeight);
     }

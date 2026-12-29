@@ -31,7 +31,7 @@ public:
     bool exit() override { return false; }
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Back button clicked.\n
         signature : void method()\n

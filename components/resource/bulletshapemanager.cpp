@@ -31,8 +31,7 @@ namespace
 {
 struct GetTriangleFunctor
 {
-    GetTriangleFunctor()
-        : mTriMesh(nullptr) {}
+    GetTriangleFunctor() = default;
 
     void setTriMesh(btTriangleMesh* triMesh) { mTriMesh = triMesh; }
 
@@ -43,7 +42,8 @@ struct GetTriangleFunctor
         const osg::Vec3& v2,
         const osg::Vec3& v3,
         bool /*temp*/ = false
-    ) // Note: unused temp argument left here for OSG versions less than 3.5.6
+    ) // Note: unused temp argument left here for
+      // OSG versions less than 3.5.6
     {
         if (mTriMesh) {
             mTriMesh->addTriangle(
@@ -53,7 +53,7 @@ struct GetTriangleFunctor
         }
     }
 
-    btTriangleMesh* mTriMesh;
+    btTriangleMesh* mTriMesh = nullptr;
     osg::Matrixf mMatrix;
 };
 

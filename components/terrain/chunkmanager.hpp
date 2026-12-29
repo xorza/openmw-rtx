@@ -139,11 +139,11 @@ private:
 
     osg::ref_ptr<osg::StateSet> mMultiPassRoot;
 
-    std::uint32_t mNodeMask;
+    std::uint32_t mNodeMask = 0;
 
-    std::uint32_t mCompositeMapSize;
-    float mCompositeMapLevel;
-    float mMaxCompGeometrySize;
+    std::uint32_t mCompositeMapSize = 512;
+    float mCompositeMapLevel = 1.f;
+    float mMaxCompGeometrySize = 1.f;
 };
 
 } // namespace Terrain

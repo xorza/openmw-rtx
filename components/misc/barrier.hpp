@@ -12,11 +12,10 @@ class Barrier
 public:
     /// @param count number of threads to wait on
     explicit Barrier(std::uint32_t count)
-        : mThreadCount(count)
-        , mRendezvousCount(0)
-        , mGeneration(0) {}
+        : mThreadCount(count) {}
 
-    /// @brief stop execution of threads until count distinct threads reach this point
+    /// @brief stop execution of threads until count distinct threads reach this
+    /// point
     /// @param func callable to be executed once after all threads have met
     template <class Callback>
     void wait(Callback&& func) {
@@ -36,8 +35,8 @@ public:
 
 private:
     std::uint32_t mThreadCount;
-    std::uint32_t mRendezvousCount;
-    std::uint32_t mGeneration;
+    std::uint32_t mRendezvousCount = 0;
+    std::uint32_t mGeneration = 0;
     mutable std::mutex mMutex;
     std::condition_variable mRendezvous;
 };

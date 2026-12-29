@@ -61,7 +61,7 @@ void ESM4::Cell::load(ESM4::Reader& reader) {
     if (reader.grp().type == ESM4::Grp_ExteriorSubCell && reader.grp().label.grid[1] == 0
         && reader.grp().label.grid[0] == 0) {
         ESM4::CellGrid currCellGrid;
-        currCellGrid = Grid{ 0, 0 };
+        currCellGrid = Grid{ .x = 0, .y = 0 };
         reader.setCurrCellGrid(currCellGrid); // side effect: sets mCellGridValid  true
     }
 
@@ -100,7 +100,7 @@ void ESM4::Cell::load(ESM4::Reader& reader) {
 
                 // Remember cell grid for later (loading LAND, NAVM which should be CELL temporary children)
                 // Note that grids only apply for external cells.  For interior cells use the cell's formid.
-                reader.setCurrCellGrid(Grid{ static_cast<std::int16_t>(mX), static_cast<std::int16_t>(mY) });
+                reader.setCurrCellGrid(Grid{ .x = static_cast<std::int16_t>(mX), .y = static_cast<std::int16_t>(mY) });
 
                 break;
             }

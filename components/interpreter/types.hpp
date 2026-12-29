@@ -5,13 +5,13 @@
 
 namespace Interpreter
 {
-typedef std::uint32_t Type_Code;
+using Type_Code = std::uint32_t;
 
-typedef std::int16_t Type_Short;
+using Type_Short = std::int16_t;
 
-typedef std::int32_t Type_Integer;
+using Type_Integer = std::int32_t;
 
-typedef float Type_Float;
+using Type_Float = float;
 
 union Data
 {

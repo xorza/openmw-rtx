@@ -47,7 +47,7 @@ struct Dialogue
     InfoOrder<DialInfo> mInfoOrder; // Used only while loading. setUp() moves the infos to mInfo.
 
     // Parameters: Info ID, (Info iterator, Deleted flag)
-    typedef std::map<ESM::RefId, std::pair<InfoContainer::iterator, bool>> LookupMap;
+    using LookupMap = std::map<ESM::RefId, std::pair<InfoContainer::iterator, bool>>;
 
     void load(ESMReader& esm, bool& isDeleted);
     ///< Loads all sub-records of Dialogue record

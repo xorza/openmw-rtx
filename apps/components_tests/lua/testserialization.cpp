@@ -271,8 +271,8 @@ class TestSerializer final : public LuaUtil::UserdataSerializer
 TEST(LuaSerializationTest, UserdataSerializer) {
     sol::state lua;
     sol::table table(lua, sol::create);
-    table["x"] = TestStruct1{ 1.5, 2.5 };
-    table["y"] = TestStruct2{ 4, 3 };
+    table["x"] = TestStruct1{ .a = 1.5, .b = 2.5 };
+    table["y"] = TestStruct2{ .a = 4, .b = 3 };
     TestSerializer serializer;
 
     Testing::expectError([&] { return LuaUtil::serialize(table); }, "Value is not serializable.");

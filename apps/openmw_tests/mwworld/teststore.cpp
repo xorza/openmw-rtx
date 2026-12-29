@@ -653,7 +653,7 @@ std::unique_ptr<std::stringstream> saveDialogueWithInfos(
 
     for (std::size_t i = 0; i < infos.size(); ++i) {
         writer.startRecord(ESM::REC_INFO);
-        infos[i].save(writer, std::find(deleted.begin(), deleted.end(), i) != deleted.end());
+        infos[i].save(writer, std::ranges::find(deleted, i) != deleted.end());
         writer.endRecord(ESM::REC_INFO);
     }
 
@@ -688,7 +688,7 @@ TEST(MWWorldStoreTest, shouldLoadDialogueWithInfos) {
 TEST(MWWorldStoreTest, shouldIgnoreNextWhenLoadingDialogueInfos) {
     DialogueData data = generateDialogueWithInfos(3);
 
-    std::reverse(data.mInfos.begin(), data.mInfos.end());
+    std::ranges::reverse(data.mInfos);
 
     MWWorld::ESMStore esmStore;
     loadEsmStore(0, saveDialogueWithInfos(data.mDialogue, data.mInfos), esmStore);

@@ -42,8 +42,8 @@ protected:
     void clearPages();
 
 private:
-    typedef std::pair<std::int32_t, std::int32_t> Page;
-    typedef std::vector<Page> Pages;
+    using Page = std::pair<std::int32_t, std::int32_t>;
+    using Pages = std::vector<Page>;
 
     Gui::ImageButton* mCloseButton{};
     Gui::ImageButton* mTakeButton{};
@@ -55,13 +55,13 @@ private:
     MyGUI::Widget* mLeftPage{};
     MyGUI::Widget* mRightPage{};
 
-    std::uint32_t mCurrentPage; // 0 is first page
+    std::uint32_t mCurrentPage = 0; // 0 is first page
     Pages mPages;
 
     MWWorld::Ptr mBook;
 
-    bool mTakeButtonShow;
-    bool mTakeButtonAllowed;
+    bool mTakeButtonShow = true;
+    bool mTakeButtonAllowed = true;
 };
 
 } // namespace MWGui

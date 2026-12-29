@@ -334,7 +334,7 @@ std::vector<std::uint32_t> apportion(const std::vector<double>& shares, const st
             order.push_back(at);
         }
     }
-    std::stable_sort(order.begin(), order.end(), [&](const std::size_t a, const std::size_t b) {
+    std::ranges::stable_sort(order, [&](const std::size_t a, const std::size_t b) {
         return shares[a] - std::floor(shares[a]) > shares[b] - std::floor(shares[b]);
     });
     for (std::size_t at = 0; given < total; ++at, ++given) {
@@ -344,7 +344,7 @@ std::vector<std::uint32_t> apportion(const std::vector<double>& shares, const st
 
     for (std::size_t at = 0; at < shares.size(); ++at) {
         if (shares[at] > 0.0 && whole[at] == 0) {
-            --*std::max_element(whole.begin(), whole.end());
+            --*std::ranges::max_element(whole);
             whole[at] = 1;
         }
     }

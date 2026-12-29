@@ -15,8 +15,7 @@ namespace MWGui
 {
 
 ItemSelectionDialog::ItemSelectionDialog(const std::string& label)
-    : WindowModal("openmw_itemselection_dialog.layout")
-    , mSortModel(nullptr) {
+    : WindowModal("openmw_itemselection_dialog.layout") {
     getWidget(mItemView, "ItemView");
     mItemView->eventItemClicked += MyGUI::newDelegate(this, &ItemSelectionDialog::onSelectedItem);
 

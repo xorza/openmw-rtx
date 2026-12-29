@@ -90,11 +90,11 @@ public:
     void inputEvent(const InputEvent& event) override;
 
     void itemConsumed(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) override {
-        mEngineEvents.addToQueue(EngineEvents::OnConsume{ getId(actor), getId(consumable) });
+        mEngineEvents.addToQueue(EngineEvents::OnConsume{ .mActor = getId(actor), .mConsumable = getId(consumable) });
     }
 
     void objectActivated(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) override {
-        mEngineEvents.addToQueue(EngineEvents::OnActivate{ getId(actor), getId(object) });
+        mEngineEvents.addToQueue(EngineEvents::OnActivate{ .mActor = getId(actor), .mObject = getId(object) });
     }
 
     void useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force) override;
@@ -228,7 +228,7 @@ public:
 
     // Used to call Lua callbacks from C++
     void queueCallback(LuaUtil::Callback callback, sol::main_object arg) {
-        mQueuedCallbacks.push_back({ std::move(callback), std::move(arg) });
+        mQueuedCallbacks.push_back({ .mCallback = std::move(callback), .mArg = std::move(arg) });
     }
 
     // Wraps Lua callback into an std::function.

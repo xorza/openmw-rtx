@@ -43,11 +43,9 @@ CSVWorld::DataDisplayDelegate::DataDisplayDelegate(
     QObject* parent
 )
     : EnumDelegate(values, dispatcher, document, parent)
-    , mDisplayMode(Mode_TextOnly)
     , mIcons(std::move(icons))
     , mIconSize(QSize(16, 16))
     , mHorizontalMargin(QApplication::style()->pixelMetric(QStyle::PM_FocusFrameHMargin) + 1)
-    , mTextLeftOffset(8)
     , mPixmapsColor(QApplication::palette().text().color())
     , mUiScale(static_cast<QGuiApplication*>(QGuiApplication::instance())->devicePixelRatio())
     , mSettingKey(pageName + '/' + settingName) {

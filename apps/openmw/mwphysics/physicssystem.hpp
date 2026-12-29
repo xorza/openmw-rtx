@@ -74,10 +74,10 @@ struct ActorFrameData
     ActorFrameData(Actor& actor, bool inert, bool waterCollision, float slowFall, float waterlevel, bool isPlayer);
     osg::Vec3d mPosition;
     osg::Vec3f mInertia;
-    const btCollisionObject* mStandingOn;
+    const btCollisionObject* mStandingOn = nullptr;
     bool mIsOnGround;
     bool mIsOnSlope;
-    bool mWalkingOnWater;
+    bool mWalkingOnWater = false;
     const bool mInert;
     btCollisionObject* mCollisionObject;
     const float mSwimLevel;
@@ -87,8 +87,8 @@ struct ActorFrameData
     osg::Vec3d mLastStuckPosition;
     const float mWaterlevel;
     const float mHalfExtentsZ;
-    float mOldHeight;
-    std::uint32_t mStuckFrames;
+    float mOldHeight = 0;
+    std::uint32_t mStuckFrames = 0;
     const bool mFlying;
     const bool mWasOnGround;
     const bool mIsAquatic;
@@ -324,7 +324,7 @@ public:
     void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
     void reportCollision(const btVector3& position, const btVector3& normal);
 
-    float mPhysicsDt;
+    float mPhysicsDt = 1.f / 60.f;
 
 private:
     void updateWater();
@@ -353,14 +353,14 @@ private:
     using HeightFieldMap = std::map<std::pair<std::int32_t, std::int32_t>, std::unique_ptr<HeightField>>;
     HeightFieldMap mHeightFields;
 
-    bool mDebugDrawEnabled;
+    bool mDebugDrawEnabled = false;
 
-    float mTimeAccum;
+    float mTimeAccum = 0.0f;
 
-    std::uint32_t mProjectileId;
+    std::uint32_t mProjectileId = 0;
 
-    float mWaterHeight;
-    bool mWaterEnabled;
+    float mWaterHeight = 0;
+    bool mWaterEnabled = false;
 
     std::unique_ptr<btCollisionObject> mWaterCollisionObject;
     std::unique_ptr<btCollisionShape> mWaterCollisionShape;

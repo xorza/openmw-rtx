@@ -81,8 +81,7 @@ public:
     void setNamed(const ESM::RefId& name, bool enabled) {
         const Terrain::GateState state = enabled ? Terrain::GateState::Open : Terrain::GateState::Closed;
         std::vector<VisibilityNamed>& named = mWay.mNamed;
-        const auto known
-            = std::find_if(named.begin(), named.end(), [&](const VisibilityNamed& was) { return was.mName == name; });
+        const auto known = std::ranges::find_if(named, [&](const VisibilityNamed& was) { return was.mName == name; });
         if (known != named.end()) {
             known->mState = state;
         } else {
@@ -207,7 +206,7 @@ private:
     /// as another script's variable is: the run's nought is not what the reference holds.
     void readLocal(char type, std::int32_t index) const {
         const VisibilityLocal local{ .mType = type, .mIndex = index };
-        if (std::find(mWrittenOutside.begin(), mWrittenOutside.end(), local) != mWrittenOutside.end()) {
+        if (std::ranges::find(mWrittenOutside, local) != mWrittenOutside.end()) {
             throw Undecided();
         }
     }
@@ -215,18 +214,15 @@ private:
     /// Keeps `read` among the inputs, once, though every way `VisibilityRun::run` tries reads
     /// it again.
     void note(const VisibilityInput& read) const {
-        if (std::none_of(mInputs.begin(), mInputs.end(), [&](const VisibilityInput& input) {
-                return input.reads(read);
-            })) {
+        if (std::ranges::none_of(mInputs, [&](const VisibilityInput& input) { return input.reads(read); })) {
             mInputs.push_back(read);
         }
     }
 
     double readGlobal(std::string_view name) const {
         const VisibilityInput global{ .mSource = VisibilitySource::Global, .mId = ESM::RefId::stringRefId(name) };
-        const auto written = std::find_if(mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) {
-            return was.reads(global);
-        });
+        const auto written
+            = std::ranges::find_if(mWay.mWritten, [&](const VisibilityInput& was) { return was.reads(global); });
         if (written != mWay.mWritten.end()) {
             return written->mValue;
         }
@@ -240,9 +236,8 @@ private:
         const VisibilityInput global{
             .mSource = VisibilitySource::Global, .mId = ESM::RefId::stringRefId(name), .mValue = value
         };
-        const auto written = std::find_if(mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) {
-            return was.reads(global);
-        });
+        const auto written
+            = std::ranges::find_if(mWay.mWritten, [&](const VisibilityInput& was) { return was.reads(global); });
         if (written != mWay.mWritten.end()) {
             written->mValue = value;
         } else {
@@ -436,18 +431,14 @@ void VisibilityRun::agree(std::vector<VisibilityNamed>& named, const bool before
     }
 
     for (VisibilityNamed& was : named) {
-        const auto now = std::find_if(left.begin(), left.end(), [&](const VisibilityNamed& way) {
-            return way.mName == was.mName;
-        });
+        const auto now = std::ranges::find_if(left, [&](const VisibilityNamed& way) { return way.mName == was.mName; });
         if (now == left.end() || now->mState != was.mState) {
             was.mState = Terrain::GateState::Undecided;
         }
     }
 
     for (const VisibilityNamed& way : left) {
-        if (std::none_of(named.begin(), named.end(), [&](const VisibilityNamed& was) {
-                return was.mName == way.mName;
-            })) {
+        if (std::ranges::none_of(named, [&](const VisibilityNamed& was) { return was.mName == way.mName; })) {
             named.push_back(VisibilityNamed{ .mName = way.mName, .mState = Terrain::GateState::Undecided });
         }
     }

@@ -102,7 +102,7 @@ std::uint32_t dosTime(const std::tm& local) {
 }
 
 bool isAscii(std::string_view text) {
-    return std::all_of(text.begin(), text.end(), [](char c) { return static_cast<std::uint8_t>(c) < 0x80; });
+    return std::ranges::all_of(text, [](char c) { return static_cast<std::uint8_t>(c) < 0x80; });
 }
 
 class Deflater
@@ -311,9 +311,7 @@ std::optional<PackageName> packageNameOf(const std::filesystem::path& path, std:
     }
 
     PackageName package{ .mTime = name.substr(prefix.size(), timeLength), .mPath = path };
-    if (!std::all_of(package.mTime.begin(), package.mTime.end(), [](char c) {
-            return c == '-' || (c >= '0' && c <= '9');
-        })) {
+    if (!std::ranges::all_of(package.mTime, [](char c) { return c == '-' || (c >= '0' && c <= '9'); })) {
         return std::nullopt;
     }
 
@@ -354,7 +352,7 @@ void pruneOldPackages(const std::filesystem::path& folder, std::string_view appl
 
     std::error_code error;
 
-    std::sort(packages.begin(), packages.end(), [](const PackageName& left, const PackageName& right) {
+    std::ranges::sort(packages, [](const PackageName& left, const PackageName& right) {
         return std::tie(left.mTime, left.mNumber) < std::tie(right.mTime, right.mNumber);
     });
     for (std::size_t at = 0; at + sKeptPackages < packages.size(); ++at) {
@@ -377,7 +375,7 @@ SessionPackage writeSessionPackage(
         const auto take = [&](const std::filesystem::path& path) {
             std::error_code error;
             if (std::filesystem::is_regular_file(path, error)) {
-                files.push_back({ Files::pathToUnicodeString(path.filename()), path });
+                files.push_back({ .mName = Files::pathToUnicodeString(path.filename()), .mSource = path });
             } else {
                 package.mMissing.push_back(path);
             }

@@ -23,8 +23,8 @@ class GlobalDebugProfileMenu : public QMenu
     Q_OBJECT
 
     CSMWorld::IdTable* mDebugProfiles;
-    QActionGroup* mActions;
-    bool mRunning;
+    QActionGroup* mActions = nullptr;
+    bool mRunning = false;
 
 private:
     void rebuild();

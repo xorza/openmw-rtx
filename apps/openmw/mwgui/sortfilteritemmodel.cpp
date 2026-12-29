@@ -1,5 +1,6 @@
 #include "sortfilteritemmodel.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -68,10 +69,9 @@ bool compareType(std::uint32_t type1, std::uint32_t type2) {
 
 struct Compare
 {
-    bool mSortByType;
+    bool mSortByType = true;
 
-    Compare()
-        : mSortByType(true) {}
+    Compare() = default;
 
     bool operator()(const MWGui::ItemStack& left, const MWGui::ItemStack& right) {
         if (mSortByType && left.mType != right.mType) {
@@ -99,7 +99,8 @@ struct Compare
 
         // compare items by enchantment:
         // 1. enchanted items showed before non-enchanted
-        // 2. item with lesser charge percent comes after items with more charge percent
+        // 2. item with lesser charge percent comes after items with more charge
+        // percent
         // 3. item with constant effect comes before items with non-constant effects
         std::int32_t leftChargePercent = -1;
         std::int32_t rightChargePercent = -1;
@@ -182,11 +183,7 @@ struct Compare
 namespace MWGui
 {
 
-SortFilterItemModel::SortFilterItemModel(std::unique_ptr<ItemModel> sourceModel)
-    : mCategory(Category_All)
-    , mFilter(0)
-    , mSortByType(true)
-    , mApparatusTypeFilter(-1) {
+SortFilterItemModel::SortFilterItemModel(std::unique_ptr<ItemModel> sourceModel) {
     mSourceModel = std::move(sourceModel);
 }
 
@@ -405,7 +402,7 @@ void SortFilterItemModel::update() {
 
     Compare cmp;
     cmp.mSortByType = mSortByType;
-    std::sort(mItems.begin(), mItems.end(), cmp);
+    std::ranges::sort(mItems, cmp);
 }
 
 void SortFilterItemModel::onClose() {

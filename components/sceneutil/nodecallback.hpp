@@ -12,7 +12,7 @@ class NodeCallback : public osg::Callback
 {
     friend Derived;
 
-    NodeCallback() {}
+    NodeCallback() = default;
 
     NodeCallback(const NodeCallback& nc, const osg::CopyOp& copyop)
         : osg::Callback(nc, copyop) {}

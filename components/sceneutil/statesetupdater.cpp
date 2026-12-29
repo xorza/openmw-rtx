@@ -76,7 +76,7 @@ void StateSetUpdater::reset() {
     ++mGeneration;
 }
 
-StateSetUpdater::StateSetUpdater() {}
+StateSetUpdater::StateSetUpdater() = default;
 
 StateSetUpdater::StateSetUpdater(const StateSetUpdater& copy, const osg::CopyOp& copyop)
     : SceneUtil::NodeCallback<StateSetUpdater>(copy, copyop) {}
@@ -95,7 +95,7 @@ void CompositeStateSetUpdater::setDefaults(osg::StateSet* stateset) {
     }
 }
 
-CompositeStateSetUpdater::CompositeStateSetUpdater() {}
+CompositeStateSetUpdater::CompositeStateSetUpdater() = default;
 
 CompositeStateSetUpdater::CompositeStateSetUpdater(const CompositeStateSetUpdater& copy, const osg::CopyOp& copyop)
     : StateSetUpdater(copy, copyop) {

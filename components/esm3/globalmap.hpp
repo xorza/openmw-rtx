@@ -28,7 +28,7 @@ struct GlobalMap
 
     std::vector<char> mImageData;
 
-    typedef std::pair<std::int32_t, std::int32_t> CellId;
+    using CellId = std::pair<std::int32_t, std::int32_t>;
     std::set<CellId> mMarkers;
 
     void load(ESMReader& esm);

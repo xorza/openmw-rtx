@@ -14,7 +14,7 @@ class FileWidget : public QWidget
 {
     Q_OBJECT
 
-    bool mAddon;
+    bool mAddon = false;
     QLineEdit* mInput;
     QLabel* mType;
 

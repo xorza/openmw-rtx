@@ -134,7 +134,7 @@ private:
     std::vector<ChunkManager*> mChunkManagers;
 
     std::mutex mQuadTreeMutex;
-    bool mQuadTreeBuilt;
+    bool mQuadTreeBuilt = false;
     float mLodFactor;
     std::int32_t mVertexLodMod;
     float mViewDistance;

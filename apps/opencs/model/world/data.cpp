@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <stdexcept>
 #include <utility>
 
@@ -135,8 +136,6 @@ CSMWorld::Data::Data(
     , mPathgrids(mCells)
     , mReferenceables(mMagicEffects)
     , mRefs(mCells)
-    , mDialogue(nullptr)
-    , mReaderIndex(0)
     , mDataPaths(std::move(dataPaths))
     , mArchives(archives)
     , mVFS(std::make_unique<VFS::Manager>()) {
@@ -273,9 +272,10 @@ CSMWorld::Data::Data(
         new NestedChildColumn(Columns::ColumnId_SpellId, ColumnBase::Display_Spell)
     );
     // Race attributes
-    mRaces.addColumn(
-        new NestedParentColumn<ESM::Race>(Columns::ColumnId_RaceAttributes, ColumnBase::Flag_Dialogue, true)
-    ); // fixed rows table
+    mRaces.addColumn(new NestedParentColumn<ESM::Race>(
+        Columns::ColumnId_RaceAttributes, ColumnBase::Flag_Dialogue,
+        true
+    )); // fixed rows table
     index = mRaces.getColumns() - 1;
     mRaces.addAdapter(std::make_pair(&mRaces.getColumn(index), new RaceAttributeAdapter()));
     mRaces.getNestableColumn(index)->addColumn(new NestedChildColumn(
@@ -288,9 +288,10 @@ CSMWorld::Data::Data(
         new NestedChildColumn(Columns::ColumnId_Female, ColumnBase::Display_Integer)
     );
     // Race skill bonus
-    mRaces.addColumn(
-        new NestedParentColumn<ESM::Race>(Columns::ColumnId_RaceSkillBonus, ColumnBase::Flag_Dialogue, true)
-    ); // fixed rows table
+    mRaces.addColumn(new NestedParentColumn<ESM::Race>(
+        Columns::ColumnId_RaceSkillBonus, ColumnBase::Flag_Dialogue,
+        true
+    )); // fixed rows table
     index = mRaces.getColumns() - 1;
     mRaces.addAdapter(std::make_pair(&mRaces.getColumn(index), new RaceSkillsBonusAdapter()));
     mRaces.getNestableColumn(index)->addColumn(
@@ -385,9 +386,10 @@ CSMWorld::Data::Data(
     mSpells.getNestableColumn(index)->addColumn(
         new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String)
     );
-    mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)
-    ); // reuse from light
+    mSpells.getNestableColumn(index)->addColumn(new NestedChildColumn(
+        Columns::ColumnId_Duration,
+        ColumnBase::Display_Integer
+    )); // reuse from light
     mSpells.getNestableColumn(index)->addColumn(
         new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer)
     );
@@ -528,9 +530,10 @@ CSMWorld::Data::Data(
     mEnchantments.getNestableColumn(index)->addColumn(
         new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String)
     );
-    mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)
-    ); // reuse from light
+    mEnchantments.getNestableColumn(index)->addColumn(new NestedChildColumn(
+        Columns::ColumnId_Duration,
+        ColumnBase::Display_Integer
+    )); // reuse from light
     mEnchantments.getNestableColumn(index)->addColumn(
         new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer)
     );
@@ -615,7 +618,8 @@ CSMWorld::Data::Data(
     // new object deleted in dtor of NestedCollection<T,A>
     mPathgrids.addAdapter(std::make_pair(&mPathgrids.getColumn(index), new PathgridPointListAdapter()));
     // new objects deleted in dtor of NestableColumn
-    // WARNING: The order of the columns below are assumed in PathgridPointListAdapter
+    // WARNING: The order of the columns below are assumed in
+    // PathgridPointListAdapter
     mPathgrids.getNestableColumn(index)->addColumn(new NestedChildColumn(
         Columns::ColumnId_PathgridIndex, ColumnBase::Display_Integer, ColumnBase::Flag_Dialogue, false
     ));
@@ -759,7 +763,8 @@ CSMWorld::Data::Data(
 
     mActorAdapter = std::make_unique<ActorAdapter>(*this);
 
-    mRefLoadCache.clear(); // clear here rather than startLoading() and continueLoading() for multiple content files
+    mRefLoadCache.clear(); // clear here rather than startLoading() and
+                           // continueLoading() for multiple content files
 }
 
 CSMWorld::Data::~Data() {
@@ -1448,7 +1453,7 @@ std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const {
     appendIds(ids, mMagicEffects, listDeleted);
     appendIds(ids, mReferenceables, listDeleted);
 
-    std::sort(ids.begin(), ids.end());
+    std::ranges::sort(ids, std::less<>{});
 
     return ids;
 }

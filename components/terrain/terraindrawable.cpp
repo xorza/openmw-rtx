@@ -10,7 +10,7 @@
 namespace Terrain
 {
 
-TerrainDrawable::TerrainDrawable() {}
+TerrainDrawable::TerrainDrawable() = default;
 
 TerrainDrawable::~TerrainDrawable() = default;
 

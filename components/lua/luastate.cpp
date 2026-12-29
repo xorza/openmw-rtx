@@ -1,5 +1,6 @@
 #include "luastate.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -25,7 +26,7 @@ namespace
 {
 VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const VFS::Manager& vfs) {
     std::string pathValue(packageName);
-    std::replace(pathValue.begin(), pathValue.end(), '.', '/');
+    std::ranges::replace(pathValue, '.', '/');
     VFS::Path::Normalized pathWithInit(pathValue + "/init.lua");
     pathValue.append(".lua");
     VFS::Path::Normalized path(pathValue);
@@ -43,7 +44,7 @@ std::filesystem::path packageNameToPath(
     const std::vector<std::filesystem::path>& searchDirs
 ) {
     std::string path(packageName);
-    std::replace(path.begin(), path.end(), '.', '/');
+    std::ranges::replace(path, '.', '/');
     std::string pathWithInit = path + "/init.lua";
     path.append(".lua");
     for (const auto& base : searchDirs) {
@@ -132,7 +133,7 @@ void* LuaState::trackingAllocator(void* ud, void* ptr, std::size_t osize, std::s
         ScriptId id;
         if (it != self->mBigAllocOwners.end()) {
             if (it->second.mContainer) {
-                id = ScriptId{ *it->second.mContainer, it->second.mScriptIndex };
+                id = ScriptId{ .mContainer = *it->second.mContainer, .mIndex = it->second.mScriptIndex };
             }
             if (ptr != newPtr || nsize <= smallAllocSize) {
                 self->mBigAllocOwners.erase(it);

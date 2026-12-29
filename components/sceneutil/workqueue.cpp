@@ -31,8 +31,7 @@ bool WorkItem::isDone() const {
     return mDone;
 }
 
-WorkQueue::WorkQueue(std::size_t workerThreads)
-    : mIsReleased(false) {
+WorkQueue::WorkQueue(std::size_t workerThreads) {
     start(workerThreads);
 }
 

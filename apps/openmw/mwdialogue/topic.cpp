@@ -5,7 +5,7 @@
 
 namespace MWDialogue
 {
-Topic::Topic() {}
+Topic::Topic() = default;
 
 Topic::Topic(const ESM::RefId& topic)
     : mTopic(topic)

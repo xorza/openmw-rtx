@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <memory>
 
@@ -473,8 +474,8 @@ std::map<osg::Vec2i, ChangeType> TileCachedRecastMeshManager::takeChangedTiles(c
     std::map<osg::Vec2i, ChangeType> result;
     {
         const MaybeLockGuard lock(mMutex, guard);
-        std::sort(mChangedTiles.begin(), mChangedTiles.end());
-        mChangedTiles.erase(std::unique(mChangedTiles.begin(), mChangedTiles.end()), mChangedTiles.end());
+        std::ranges::sort(mChangedTiles, std::less<>{});
+        mChangedTiles.erase(std::ranges::unique(mChangedTiles).begin(), mChangedTiles.end());
         mReportedTilesBuffer.clear();
         mReportedTilesBuffer.reserve(mReportedTiles.size() + mChangedTiles.size());
         auto reported = mReportedTiles.cbegin();
@@ -574,7 +575,10 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::makeMesh(const TilePosi
         }
         for (auto it = mHeightfieldIndex.qbegin(makeIndexQuery(tilePosition)); it != mHeightfieldIndex.qend(); ++it) {
             const auto& [cellPosition, data] = *it->second;
-            std::visit(AddHeightfield{ cellPosition, data.mCellSize, builder }, data.mShape);
+            std::visit(
+                AddHeightfield{ .mCellPosition = cellPosition, .mCellSize = data.mCellSize, .mBuilder = builder },
+                data.mShape
+            );
             hasInput = true;
         }
         objects.reserve(mObjects.size());
@@ -591,7 +595,9 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::makeMesh(const TilePosi
             }
             if (mInfiniteHeightfield != mHeightfields.end()) {
                 std::visit(
-                    AddHeightfield{ mInfiniteHeightfield->first, mInfiniteHeightfield->second.mCellSize, builder },
+                    AddHeightfield{ .mCellPosition = mInfiniteHeightfield->first,
+                        .mCellSize = mInfiniteHeightfield->second.mCellSize,
+                        .mBuilder = builder },
                     mInfiniteHeightfield->second.mShape
                 );
             }

@@ -24,7 +24,8 @@ VkSurfaceFormatKHR chooseSurfaceFormat(std::span<const VkSurfaceFormatKHR> forma
 /// What an HDR10 picture is presented in: ten bits a channel, Rec. 2020 under PQ. **The one layout of the ten
 /// bits every device can blit into**, by the specification's "Required Format Support"; the other,
 /// `A2R10G10B10`, a device may present and not blit into, and no surface was seen that offers it alone.
-inline constexpr VkSurfaceFormatKHR sHdr10Format{ VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_COLOR_SPACE_HDR10_ST2084_EXT };
+inline constexpr VkSurfaceFormatKHR sHdr10Format{ .format = VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+    .colorSpace = VK_COLOR_SPACE_HDR10_ST2084_EXT };
 
 /// Whether `formats` holds `sHdr10Format`, which an instance hears of only with
 /// `VK_EXT_swapchain_colorspace` enabled.

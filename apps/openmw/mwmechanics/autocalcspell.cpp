@@ -1,5 +1,6 @@
 #include "autocalcspell.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -95,7 +96,7 @@ std::vector<const ESM::Spell*> autoCalcNpcSpells(
         selectedSpells.push_back(&spell);
 
         if (cap.mReachedLimit) {
-            auto found = std::find(selectedSpells.begin(), selectedSpells.end(), cap.mWeakestSpell);
+            auto found = std::ranges::find(selectedSpells, cap.mWeakestSpell);
             if (found != selectedSpells.end()) {
                 selectedSpells.erase(found);
             }
@@ -168,9 +169,7 @@ std::vector<ESM::RefId> autoCalcPlayerSpells(
         if (reachedLimit && spellCost <= minCost) {
             continue;
         }
-        if (race
-            && std::find(race->mPowers.mList.begin(), race->mPowers.mList.end(), spell.mId)
-                != race->mPowers.mList.end()) {
+        if (race && std::ranges::find(race->mPowers.mList, spell.mId) != race->mPowers.mList.end()) {
             continue;
         }
         if (baseMagicka < static_cast<float>(spellCost)) {
@@ -190,7 +189,7 @@ std::vector<ESM::RefId> autoCalcPlayerSpells(
         selectedSpells.push_back(spell.mId);
 
         if (reachedLimit) {
-            auto it = std::find(selectedSpells.begin(), selectedSpells.end(), weakestSpell->mId);
+            auto it = std::ranges::find(selectedSpells, weakestSpell->mId);
             if (it != selectedSpells.end()) {
                 selectedSpells.erase(it);
             }

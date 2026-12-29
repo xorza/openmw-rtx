@@ -97,7 +97,7 @@ private:
     ChildDirection mDirection;
 
     osg::BoundingBox mBoundingBox;
-    bool mValidBounds;
+    bool mValidBounds = false;
     float mSize;
     osg::Vec2f mCenter;
 };

@@ -39,7 +39,7 @@ public:
 private:
     const ESM::RefId mTargetId;
     const ESM::RefId mSpellId;
-    bool mCasting;
+    bool mCasting = false;
     const bool mScripted;
     const float mDistance;
 };

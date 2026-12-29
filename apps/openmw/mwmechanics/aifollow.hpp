@@ -19,16 +19,12 @@ namespace MWMechanics
 {
 struct AiFollowStorage : AiTemporaryBase
 {
-    float mTimer;
-    bool mMoving;
-    float mTargetAngleRadians;
-    bool mTurnActorToTarget;
+    float mTimer = 0.f;
+    bool mMoving = false;
+    float mTargetAngleRadians = 0.f;
+    bool mTurnActorToTarget = false;
 
-    AiFollowStorage()
-        : mTimer(0.f)
-        , mMoving(false)
-        , mTargetAngleRadians(0.f)
-        , mTurnActorToTarget(false) {}
+    AiFollowStorage() = default;
 };
 
 /// \brief AiPackage for an actor to follow another actor/the PC

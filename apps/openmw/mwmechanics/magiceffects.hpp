@@ -88,7 +88,7 @@ inline EffectParam operator-(const EffectParam& left, const EffectParam& right) 
 class MagicEffects
 {
 public:
-    typedef std::map<EffectKey, EffectParam> Collection;
+    using Collection = std::map<EffectKey, EffectParam>;
 
 private:
     Collection mCollection;

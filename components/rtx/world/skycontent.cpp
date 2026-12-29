@@ -54,8 +54,7 @@ std::uint32_t SkyContent::sheetNamed(std::string_view name) const {
         return sNoSheet;
     }
 
-    const auto found
-        = std::find_if(mSheets.begin(), mSheets.end(), [&](const CloudSheet& sheet) { return sheet.mName == name; });
+    const auto found = std::ranges::find_if(mSheets, [&](const CloudSheet& sheet) { return sheet.mName == name; });
     return found != mSheets.end() ? static_cast<std::uint32_t>(found - mSheets.begin()) : sNoSheet;
 }
 

@@ -50,20 +50,17 @@ class RefIdColumn;
 
 struct BaseColumns
 {
-    const RefIdColumn* mId;
-    const RefIdColumn* mModified;
-    const RefIdColumn* mType;
-    const RefIdColumn* mBlocked;
+    const RefIdColumn* mId = nullptr;
+    const RefIdColumn* mModified = nullptr;
+    const RefIdColumn* mType = nullptr;
+    const RefIdColumn* mBlocked = nullptr;
 
-    BaseColumns()
-        : mId(nullptr)
-        , mModified(nullptr)
-        , mType(nullptr)
-        , mBlocked(nullptr) {}
+    BaseColumns() = default;
 
     virtual ~BaseColumns() = default;
 
-    /// Appends the columns of this level and of every level below it, from the type a caller holds.
+    /// Appends the columns of this level and of every level below it, from the
+    /// type a caller holds.
     virtual void getColumns(std::vector<const RefIdColumn*>& columns) const {
         columns.push_back(mId);
         columns.push_back(mModified);
@@ -181,13 +178,11 @@ UniversalId::Type BaseRefIdAdapter<RecordT>::getType() const {
 
 struct ModelColumns : public BaseColumns
 {
-    const RefIdColumn* mModel;
-    const RefIdColumn* mPersistence;
+    const RefIdColumn* mModel = nullptr;
+    const RefIdColumn* mPersistence = nullptr;
 
     explicit ModelColumns(const BaseColumns& base)
-        : BaseColumns(base)
-        , mModel(nullptr)
-        , mPersistence(nullptr) {}
+        : BaseColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         BaseColumns::getColumns(columns);
@@ -263,13 +258,11 @@ void ModelRefIdAdapter<RecordT>::setData(
 
 struct NameColumns : public ModelColumns
 {
-    const RefIdColumn* mName;
-    const RefIdColumn* mScript;
+    const RefIdColumn* mName = nullptr;
+    const RefIdColumn* mScript = nullptr;
 
     explicit NameColumns(const ModelColumns& base)
-        : ModelColumns(base)
-        , mName(nullptr)
-        , mScript(nullptr) {}
+        : ModelColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         ModelColumns::getColumns(columns);
@@ -341,15 +334,12 @@ void NameRefIdAdapter<RecordT>::setData(
 
 struct InventoryColumns : public NameColumns
 {
-    const RefIdColumn* mIcon;
-    const RefIdColumn* mWeight;
-    const RefIdColumn* mValue;
+    const RefIdColumn* mIcon = nullptr;
+    const RefIdColumn* mWeight = nullptr;
+    const RefIdColumn* mValue = nullptr;
 
     explicit InventoryColumns(const NameColumns& base)
-        : NameColumns(base)
-        , mIcon(nullptr)
-        , mWeight(nullptr)
-        , mValue(nullptr) {}
+        : NameColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         NameColumns::getColumns(columns);
@@ -428,7 +418,7 @@ void InventoryRefIdAdapter<RecordT>::setData(
 
 struct PotionColumns : public InventoryColumns
 {
-    const RefIdColumn* mEffects;
+    const RefIdColumn* mEffects = nullptr;
 
     explicit PotionColumns(const InventoryColumns& columns);
 
@@ -454,7 +444,7 @@ public:
 
 struct IngredientColumns : public InventoryColumns
 {
-    const RefIdColumn* mEffects;
+    const RefIdColumn* mEffects = nullptr;
 
     explicit IngredientColumns(const InventoryColumns& columns);
 
@@ -482,13 +472,12 @@ class IdCollection;
 
 class IngredEffectRefIdAdapter : public NestedRefIdAdapterBase
 {
-    UniversalId::Type mType;
+    UniversalId::Type mType = UniversalId::Type_Ingredient;
     const IdCollection<ESM::MagicEffect>& mMagicEffects;
 
 public:
     explicit IngredEffectRefIdAdapter(const IdCollection<ESM::MagicEffect>& magicEffects)
-        : mType(UniversalId::Type_Ingredient)
-        , mMagicEffects(magicEffects) {}
+        : mMagicEffects(magicEffects) {}
 
     IngredEffectRefIdAdapter(const IngredEffectRefIdAdapter&) = delete;
     IngredEffectRefIdAdapter& operator=(const IngredEffectRefIdAdapter&) = delete;
@@ -549,13 +538,11 @@ public:
 
 struct EnchantableColumns : public InventoryColumns
 {
-    const RefIdColumn* mEnchantment;
-    const RefIdColumn* mEnchantmentPoints;
+    const RefIdColumn* mEnchantment = nullptr;
+    const RefIdColumn* mEnchantmentPoints = nullptr;
 
     explicit EnchantableColumns(const InventoryColumns& base)
-        : InventoryColumns(base)
-        , mEnchantment(nullptr)
-        , mEnchantmentPoints(nullptr) {}
+        : InventoryColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         InventoryColumns::getColumns(columns);
@@ -627,13 +614,11 @@ void EnchantableRefIdAdapter<RecordT>::setData(
 
 struct ToolColumns : public InventoryColumns
 {
-    const RefIdColumn* mQuality;
-    const RefIdColumn* mUses;
+    const RefIdColumn* mQuality = nullptr;
+    const RefIdColumn* mUses = nullptr;
 
     explicit ToolColumns(const InventoryColumns& base)
-        : InventoryColumns(base)
-        , mQuality(nullptr)
-        , mUses(nullptr) {}
+        : InventoryColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         InventoryColumns::getColumns(columns);
@@ -705,26 +690,18 @@ void ToolRefIdAdapter<RecordT>::setData(
 
 struct ActorColumns : public NameColumns
 {
-    const RefIdColumn* mHello;
-    const RefIdColumn* mFlee;
-    const RefIdColumn* mFight;
-    const RefIdColumn* mAlarm;
-    const RefIdColumn* mInventory;
-    const RefIdColumn* mSpells;
-    const RefIdColumn* mDestinations;
-    const RefIdColumn* mAiPackages;
+    const RefIdColumn* mHello = nullptr;
+    const RefIdColumn* mFlee = nullptr;
+    const RefIdColumn* mFight = nullptr;
+    const RefIdColumn* mAlarm = nullptr;
+    const RefIdColumn* mInventory = nullptr;
+    const RefIdColumn* mSpells = nullptr;
+    const RefIdColumn* mDestinations = nullptr;
+    const RefIdColumn* mAiPackages = nullptr;
     std::map<const RefIdColumn*, std::uint32_t> mServices;
 
     explicit ActorColumns(const NameColumns& base)
-        : NameColumns(base)
-        , mHello(nullptr)
-        , mFlee(nullptr)
-        , mFight(nullptr)
-        , mAlarm(nullptr)
-        , mInventory(nullptr)
-        , mSpells(nullptr)
-        , mDestinations(nullptr)
-        , mAiPackages(nullptr) {}
+        : NameColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         NameColumns::getColumns(columns);
@@ -941,13 +918,13 @@ public:
 struct CreatureColumns : public ActorColumns
 {
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
-    const RefIdColumn* mType;
-    const RefIdColumn* mScale;
-    const RefIdColumn* mOriginal;
-    const RefIdColumn* mAttributes;
-    const RefIdColumn* mAttacks;
-    const RefIdColumn* mMisc;
-    const RefIdColumn* mBloodType;
+    const RefIdColumn* mType = nullptr;
+    const RefIdColumn* mScale = nullptr;
+    const RefIdColumn* mOriginal = nullptr;
+    const RefIdColumn* mAttributes = nullptr;
+    const RefIdColumn* mAttacks = nullptr;
+    const RefIdColumn* mMisc = nullptr;
+    const RefIdColumn* mBloodType = nullptr;
 
     explicit CreatureColumns(const ActorColumns& actorColumns);
 
@@ -995,11 +972,11 @@ public:
 
 struct LightColumns : public InventoryColumns
 {
-    const RefIdColumn* mTime;
-    const RefIdColumn* mRadius;
-    const RefIdColumn* mColor;
-    const RefIdColumn* mSound;
-    const RefIdColumn* mEmitterType;
+    const RefIdColumn* mTime = nullptr;
+    const RefIdColumn* mRadius = nullptr;
+    const RefIdColumn* mColor = nullptr;
+    const RefIdColumn* mSound = nullptr;
+    const RefIdColumn* mEmitterType = nullptr;
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
 
     explicit LightColumns(const InventoryColumns& columns);
@@ -1046,16 +1023,16 @@ public:
 struct NpcColumns : public ActorColumns
 {
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
-    const RefIdColumn* mRace;
-    const RefIdColumn* mClass;
-    const RefIdColumn* mFaction;
-    const RefIdColumn* mHair;
-    const RefIdColumn* mHead;
-    const RefIdColumn* mAttributes; // depends on npc type
-    const RefIdColumn* mSkills; // depends on npc type
-    const RefIdColumn* mMisc; // may depend on npc type, e.g. FactionID
-    const RefIdColumn* mBloodType;
-    const RefIdColumn* mGender;
+    const RefIdColumn* mRace = nullptr;
+    const RefIdColumn* mClass = nullptr;
+    const RefIdColumn* mFaction = nullptr;
+    const RefIdColumn* mHair = nullptr;
+    const RefIdColumn* mHead = nullptr;
+    const RefIdColumn* mAttributes = nullptr; // depends on npc type
+    const RefIdColumn* mSkills = nullptr; // depends on npc type
+    const RefIdColumn* mMisc = nullptr; // may depend on npc type, e.g. FactionID
+    const RefIdColumn* mBloodType = nullptr;
+    const RefIdColumn* mGender = nullptr;
 
     explicit NpcColumns(const ActorColumns& actorColumns);
 
@@ -1092,13 +1069,13 @@ public:
 
 struct WeaponColumns : public EnchantableColumns
 {
-    const RefIdColumn* mType;
-    const RefIdColumn* mHealth;
-    const RefIdColumn* mSpeed;
-    const RefIdColumn* mReach;
-    const RefIdColumn* mChop[2];
-    const RefIdColumn* mSlash[2];
-    const RefIdColumn* mThrust[2];
+    const RefIdColumn* mType = nullptr;
+    const RefIdColumn* mHealth = nullptr;
+    const RefIdColumn* mSpeed = nullptr;
+    const RefIdColumn* mReach = nullptr;
+    const RefIdColumn* mChop[2] = { nullptr };
+    const RefIdColumn* mSlash[2] = { nullptr };
+    const RefIdColumn* mThrust[2] = { nullptr };
     std::map<const RefIdColumn*, std::uint32_t> mFlags;
 
     explicit WeaponColumns(const EnchantableColumns& columns);
@@ -2639,13 +2616,11 @@ public:
 
 struct LevListColumns : public BaseColumns
 {
-    const RefIdColumn* mLevList;
-    const RefIdColumn* mNestedListLevList;
+    const RefIdColumn* mLevList = nullptr;
+    const RefIdColumn* mNestedListLevList = nullptr;
 
     explicit LevListColumns(const BaseColumns& base)
-        : BaseColumns(base)
-        , mLevList(nullptr)
-        , mNestedListLevList(nullptr) {}
+        : BaseColumns(base) {}
 
     void getColumns(std::vector<const RefIdColumn*>& columns) const override {
         BaseColumns::getColumns(columns);
@@ -2694,7 +2669,6 @@ void LevelledListRefIdAdapter<RecordT>::setData(
     const QVariant& value
 ) const {
     BaseRefIdAdapter<RecordT>::setData(column, data, index, value);
-    return;
 }
 
 // for non-tables

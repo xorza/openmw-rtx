@@ -13,11 +13,10 @@ class Extensions;
 
 class Context
 {
-    const Extensions* mExtensions;
+    const Extensions* mExtensions = nullptr;
 
 public:
-    Context()
-        : mExtensions(nullptr) {}
+    Context() = default;
 
     virtual ~Context() = default;
 

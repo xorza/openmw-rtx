@@ -59,11 +59,11 @@ private:
 
     std::vector<std::pair<MWWorld::Ptr, std::size_t>> mDragItems;
 
-    std::int32_t mCategory;
-    std::int32_t mFilter;
-    bool mSortByType;
+    std::int32_t mCategory = Category_All;
+    std::int32_t mFilter = 0;
+    bool mSortByType = true;
 
-    std::int32_t mApparatusTypeFilter; // filter by apparatus type
+    std::int32_t mApparatusTypeFilter = -1; // filter by apparatus type
     std::string mNameFilter; // filter by item name
     std::string mEffectFilter; // filter by magic effect
 };

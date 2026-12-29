@@ -45,9 +45,7 @@ void CSVDoc::ViewManager::updateIndices() {
 }
 
 CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
-    : mDocumentManager(documentManager)
-    , mExitOnSaveStateChange(false)
-    , mUserWarned(false) {
+    : mDocumentManager(documentManager) {
     mDelegateFactories = new CSVWorld::CommandDelegateFactoryCollection;
 
     mDelegateFactories->add(
@@ -197,7 +195,7 @@ std::int32_t CSVDoc::ViewManager::countViews(const CSMDoc::Document* document) c
 }
 
 bool CSVDoc::ViewManager::closeRequest(View* view) {
-    auto iter = std::find(mViews.begin(), mViews.end(), view);
+    auto iter = std::ranges::find(mViews, view);
 
     bool continueWithClose = false;
 

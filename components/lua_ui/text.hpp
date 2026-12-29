@@ -21,7 +21,7 @@ public:
     const std::vector<std::string_view>& allUsedProperties() const override;
 
 private:
-    bool mAutoSized;
+    bool mAutoSized = true;
 
 protected:
     MyGUI::IntSize calculateSize() const override;

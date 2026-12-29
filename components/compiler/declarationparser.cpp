@@ -13,9 +13,7 @@
 
 Compiler::DeclarationParser::DeclarationParser(ErrorHandler& errorHandler, const Context& context, Locals& locals)
     : Parser(errorHandler, context)
-    , mLocals(locals)
-    , mState(State_Begin)
-    , mType(0) {}
+    , mLocals(locals) {}
 
 bool Compiler::DeclarationParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (mState == State_Name) {

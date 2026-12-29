@@ -493,13 +493,19 @@ void TraceKernels::list(std::vector<NamedKernel>& out) const {
         for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
             const TraceTuple tuple = TraceTuple::at(at);
             if (isMade(tuple) && madeFor(row.mWhen, tuple) && (each || at == whole)) {
-                out.push_back(NamedKernel{ row.mName, mStages[stage][mCanonical[stage][at]].get(), at });
+                out.push_back(
+                    NamedKernel{
+                        .mName = row.mName, .mPipeline = mStages[stage][mCanonical[stage][at]].get(), .mTuple = at }
+                );
             }
         }
     }
     for (const bool sea : { false, true }) {
         if (const StagePipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr) {
-            out.push_back(NamedKernel{ "fog scatter", scatter.get(), TraceTuple{ .mSea = sea }.index() });
+            out.push_back(
+                NamedKernel{
+                    .mName = "fog scatter", .mPipeline = scatter.get(), .mTuple = TraceTuple{ .mSea = sea }.index() }
+            );
         }
     }
     const auto singleOf = [&](const KernelKind kind) -> const Pipeline* {
@@ -522,7 +528,7 @@ void TraceKernels::list(std::vector<NamedKernel>& out) const {
         return nullptr;
     };
     for (const SingleRow& row : sSingles) {
-        out.push_back(NamedKernel{ row.mName, singleOf(row.mKind), whole });
+        out.push_back(NamedKernel{ .mName = row.mName, .mPipeline = singleOf(row.mKind), .mTuple = whole });
     }
 }
 } // namespace Rtx

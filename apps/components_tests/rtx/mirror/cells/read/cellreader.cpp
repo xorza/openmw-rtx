@@ -73,7 +73,8 @@ TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
     FewStatics storage;
     for (std::uint32_t at = 0; at < 3; ++at) {
         storage.mPlaced.push_back(
-            Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ at, 0 } }
+            Placed{
+                .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ .mIndex = at, .mContentFile = 0 } }
         );
     }
     ShortMorph content;

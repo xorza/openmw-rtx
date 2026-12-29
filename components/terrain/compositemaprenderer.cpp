@@ -10,9 +10,7 @@
 namespace Terrain
 {
 
-CompositeMapRenderer::CompositeMapRenderer()
-    : mTargetFrameRate(120)
-    , mMinimumTimeAvailable(0.0025) {
+CompositeMapRenderer::CompositeMapRenderer() {
     setSupportsDisplayList(false);
     setCullingActive(false);
 

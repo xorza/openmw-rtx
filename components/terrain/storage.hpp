@@ -74,7 +74,7 @@ public:
         osg::Vec4ubArray& colours
     ) = 0;
 
-    typedef std::vector<osg::ref_ptr<osg::Image>> ImageVector;
+    using ImageVector = std::vector<osg::ref_ptr<osg::Image>>;
     /// Create textures holding layer blend values for a terrain chunk.
     /// @note The terrain chunk shouldn't be larger than one cell since otherwise we might
     ///       have to do a ridiculous amount of different layers. For larger chunks, composite maps should be used.

@@ -395,13 +395,9 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
     }
 
     if (isFemale) {
-        std::sort(armorAddons.begin(), armorAddons.end(), [](auto x, auto y) {
-            return x->mFemalePriority > y->mFemalePriority;
-        });
+        std::ranges::sort(armorAddons, [](auto x, auto y) { return x->mFemalePriority > y->mFemalePriority; });
     } else {
-        std::sort(armorAddons.begin(), armorAddons.end(), [](auto x, auto y) {
-            return x->mMalePriority > y->mMalePriority;
-        });
+        std::ranges::sort(armorAddons, [](auto x, auto y) { return x->mMalePriority > y->mMalePriority; });
     }
 
     std::uint32_t bodySlots = 0;

@@ -29,7 +29,7 @@ bool BA2GNRLFile::FileRecord::isValid() const {
     return mOffset != sInvalidOffset;
 }
 
-BA2GNRLFile::BA2GNRLFile() {}
+BA2GNRLFile::BA2GNRLFile() = default;
 
 BA2GNRLFile::~BA2GNRLFile() = default;
 

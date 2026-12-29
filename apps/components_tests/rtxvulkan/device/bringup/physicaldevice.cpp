@@ -114,7 +114,7 @@ struct Card
         mProperties.mProperties2.properties.limits.maxImageDimension2D = 32768;
         for (std::size_t at = 0; at < getRequiredTextureImages().size(); ++at) {
             mImages.push_back(
-                VkImageFormatProperties{ .maxExtent = { 32768, 32768, 1 },
+                VkImageFormatProperties{ .maxExtent = { .width = 32768, .height = 32768, .depth = 1 },
                     .maxMipLevels = 16,
                     .maxArrayLayers = 2048,
                     .sampleCounts = VK_SAMPLE_COUNT_1_BIT,

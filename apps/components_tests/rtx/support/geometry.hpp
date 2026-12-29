@@ -65,7 +65,7 @@ inline constexpr std::array<std::uint32_t, 6> sQuadIndices{ 0, 1, 2, 0, 2, 3 };
 /// The same quad in the same place, showing the other of its two faces: its corners read
 /// backwards, which is the winding `sQuadIndices` reads them at reversed.
 inline std::array<osg::Vec3f, 4> turned(std::array<osg::Vec3f, 4> quad) {
-    std::reverse(quad.begin(), quad.end());
+    std::ranges::reverse(quad);
     return quad;
 }
 

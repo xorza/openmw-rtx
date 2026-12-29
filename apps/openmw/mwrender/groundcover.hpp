@@ -20,7 +20,7 @@ class Program;
 
 namespace MWRender
 {
-typedef std::tuple<osg::Vec2f, float> GroundcoverChunkId; // Center, Size
+using GroundcoverChunkId = std::tuple<osg::Vec2f, float>; // Center, Size
 
 class Groundcover : public Resource::NodeResourceManager<GroundcoverChunkId>,
                     public Terrain::QuadTreeWorld::ChunkManager

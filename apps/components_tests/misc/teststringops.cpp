@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -24,7 +25,7 @@ protected:
     void SetUp() override {
         const char* data[] = { "Head", "Chest", "Tri Head", "Tri Chest", "Bip01", "Tri Bip01" };
         mDataVec = std::vector<std::string>(data, data + sizeof(data) / sizeof(data[0]));
-        std::sort(mDataVec.begin(), mDataVec.end(), Misc::StringUtils::ciLess);
+        std::ranges::sort(mDataVec, Misc::StringUtils::ciLess);
     }
 
     bool matches(const std::string& keyword) {

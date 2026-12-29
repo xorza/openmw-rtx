@@ -2,18 +2,19 @@
 
 #include <algorithm>
 #include <cassert>
+#include <functional>
 
 namespace Rtx
 {
 namespace
 {
 bool isListed(const std::vector<ESM::RefNum>& sorted, const ESM::RefNum refnum) {
-    return std::binary_search(sorted.begin(), sorted.end(), refnum);
+    return std::ranges::binary_search(sorted, refnum, std::less<>{});
 }
 } // namespace
 
 void ReferenceWord::setEnabled(const ESM::RefNum refnum, const bool enabled) {
-    const auto at = std::lower_bound(mDisabled.begin(), mDisabled.end(), refnum);
+    const auto at = std::ranges::lower_bound(mDisabled, refnum, std::less<>{});
     const bool known = at != mDisabled.end() && *at == refnum;
 
     if (enabled && known) {
@@ -24,7 +25,7 @@ void ReferenceWord::setEnabled(const ESM::RefNum refnum, const bool enabled) {
 }
 
 bool ReferenceWord::blacklist(const ESM::RefNum refnum) {
-    const auto at = std::lower_bound(mBlacklisted.begin(), mBlacklisted.end(), refnum);
+    const auto at = std::ranges::lower_bound(mBlacklisted, refnum, std::less<>{});
     if (at != mBlacklisted.end() && *at == refnum) {
         return false;
     }
@@ -38,9 +39,7 @@ ReferenceWord::MovedEntry ReferenceWord::move(
     const osg::Matrixf& transform,
     const bool away
 ) {
-    auto at = std::lower_bound(mMoved.begin(), mMoved.end(), refnum, [](const Moved& known, ESM::RefNum asked) {
-        return known.mRefNum < asked;
-    });
+    auto at = std::ranges::lower_bound(mMoved, refnum, std::less<>{}, &Moved::mRefNum);
     const bool known = at != mMoved.end() && at->mRefNum == refnum;
     if (!known) {
         at = mMoved.insert(at, Moved{ .mRefNum = refnum, .mTransform = {}, .mAway = away, .mHome = std::nullopt });

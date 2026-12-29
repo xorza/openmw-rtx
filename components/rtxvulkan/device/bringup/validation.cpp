@@ -63,7 +63,9 @@ void ValidationLog::recordError(std::string&& text) {
     const std::scoped_lock lock(mMutex);
     const std::thread::id self = std::this_thread::get_id();
     const auto adopted = std::ranges::find(mAdopted.rbegin(), mAdopted.rend(), self, &Adoption::mThread);
-    mErrors.push_back(ValidationMessage{ std::move(text), adopted != mAdopted.rend() ? adopted->mOwner : self });
+    mErrors.push_back(
+        ValidationMessage{ .mText = std::move(text), .mThread = adopted != mAdopted.rend() ? adopted->mOwner : self }
+    );
 }
 
 void ValidationLog::disown(std::string prefix) {
@@ -95,10 +97,9 @@ void ValidationLog::takeErrorsOnThisThread(std::vector<std::string>& out) {
 
     // Stable, so that messages come back in the order the layers raised them: the first is
     // usually the mistake and the rest are what it led to.
-    const auto taken
-        = std::stable_partition(mErrors.begin(), mErrors.end(), [current](const ValidationMessage& message) {
-              return message.mThread != current;
-          });
+    const auto taken = std::ranges::stable_partition(mErrors, [current](const ValidationMessage& message) {
+        return message.mThread != current;
+    }).begin();
 
     for (auto at = taken; at != mErrors.end(); ++at) {
         out.push_back(std::move(at->mText));

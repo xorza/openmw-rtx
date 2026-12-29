@@ -54,8 +54,8 @@ protected:
 private:
     std::unique_ptr<ResponseCallback> mCallback;
 
-    std::int32_t mInitialGoldLabelWidth;
-    std::int32_t mInitialMainWidgetWidth;
+    std::int32_t mInitialGoldLabelWidth = 0;
+    std::int32_t mInitialMainWidgetWidth = 0;
 
     MyGUI::Button* mCancelButton{};
     MyGUI::Button* mAdmireButton{};
@@ -200,13 +200,13 @@ private:
     void deleteLater();
     void redrawTopicsList();
 
-    bool mIsCompanion;
+    bool mIsCompanion = false;
     std::list<std::string> mKeywords;
 
     std::vector<std::unique_ptr<DialogueText>> mHistoryContents;
     std::vector<std::pair<std::string, std::int32_t>> mChoices;
     std::vector<BookTypesetter::Style*> mChoiceStyles;
-    bool mGoodbye;
+    bool mGoodbye = false;
 
     std::vector<std::unique_ptr<Link>> mLinks;
     std::unordered_map<std::string, std::unique_ptr<Link>> mTopicLinks;

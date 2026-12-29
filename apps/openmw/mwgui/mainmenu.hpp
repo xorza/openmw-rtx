@@ -29,7 +29,7 @@ class MenuVideo
     MyGUI::ImageBox* mVideoBackground;
     VideoWidget* mVideo;
     std::thread mThread;
-    bool mRunning;
+    bool mRunning = true;
 
     void run();
 
@@ -62,10 +62,10 @@ public:
 private:
     const VFS::Manager* mVFS;
 
-    MyGUI::Widget* mButtonBox;
+    MyGUI::Widget* mButtonBox = nullptr;
     MyGUI::TextBox* mVersionText{};
 
-    BackgroundImage* mBackground;
+    BackgroundImage* mBackground = nullptr;
 
     std::optional<MenuVideo> mVideo; // For animated main menus
 

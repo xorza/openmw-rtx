@@ -337,7 +337,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
                          const std::array<std::byte, 3>& direction, std::byte height) {
         row.mMeans[x] = osg::Vec4f(mean, sUnitOfByte[std::to_integer<std::size_t>(height)]);
         std::byte* const texel = row.mTexels + std::size_t{ x } * sTexel;
-        std::copy(direction.begin(), direction.end(), texel);
+        std::ranges::copy(direction, texel);
         texel[3] = height;
     };
 

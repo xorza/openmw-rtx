@@ -97,7 +97,7 @@ struct RemoveLodOverlapVisitor : public osg::NodeVisitor
         // We must remove overlaps
         std::vector<std::vector<Nif::NiLODNode::LODRange>> ranges;
         for (std::uint32_t i = 0; i < lod.getNumRanges(); ++i) {
-            Nif::NiLODNode::LODRange newRange{ lod.getMinRange(i), lod.getMaxRange(i) };
+            Nif::NiLODNode::LODRange newRange{ .mMinRange = lod.getMinRange(i), .mMaxRange = lod.getMaxRange(i) };
             for (std::vector<Nif::NiLODNode::LODRange>& rangeVec : ranges) {
                 std::vector<Nif::NiLODNode::LODRange> newRangeVec;
                 newRangeVec.reserve(rangeVec.size());
@@ -108,12 +108,12 @@ struct RemoveLodOverlapVisitor : public osg::NodeVisitor
                     }
 
                     if (existing.mMinRange >= newRange.mMinRange && existing.mMinRange < newRange.mMaxRange) {
-                        newRangeVec.push_back({ newRange.mMaxRange, existing.mMaxRange });
+                        newRangeVec.push_back({ .mMinRange = newRange.mMaxRange, .mMaxRange = existing.mMaxRange });
                     } else if (existing.mMaxRange > newRange.mMinRange && existing.mMaxRange <= newRange.mMaxRange) {
-                        newRangeVec.push_back({ existing.mMinRange, newRange.mMinRange });
+                        newRangeVec.push_back({ .mMinRange = existing.mMinRange, .mMaxRange = newRange.mMinRange });
                     } else if (existing.mMinRange < newRange.mMinRange && existing.mMaxRange > newRange.mMaxRange) {
-                        newRangeVec.push_back({ existing.mMinRange, newRange.mMinRange });
-                        newRangeVec.push_back({ newRange.mMaxRange, existing.mMaxRange });
+                        newRangeVec.push_back({ .mMinRange = existing.mMinRange, .mMaxRange = newRange.mMinRange });
+                        newRangeVec.push_back({ .mMinRange = newRange.mMaxRange, .mMaxRange = existing.mMaxRange });
                     } else {
                         newRangeVec.push_back(existing);
                     }
@@ -899,7 +899,7 @@ public:
 
         if (ninode) {
             const Nif::NiAVObjectList& children = ninode->mChildren;
-            const Nif::Parent currentParent{ *ninode, parent };
+            const Nif::Parent currentParent{ .mNiNode = *ninode, .mParent = parent };
             for (const auto& child : children) {
                 if (!child.empty()) {
                     handleNode(child.getPtr(), &currentParent, currentNode, args);
@@ -1739,7 +1739,7 @@ public:
             if (skin->mRecordType == Nif::RC_BSDismemberSkinInstance
                 && mBethVersion <= Nif::NIFFile::BethVersion::BETHVER_FO3) {
                 const auto& parts = static_cast<const Nif::BSDismemberSkinInstance*>(skin)->mParts;
-                const bool isCap = !parts.empty() && std::all_of(parts.begin(), parts.end(), [](const auto& part) {
+                const bool isCap = !parts.empty() && std::ranges::all_of(parts, [](const auto& part) {
                     return part.mType >= 100 && part.mType < 300;
                 });
                 if (isCap) { // TODO: Handle actual dismemberment.
@@ -1967,7 +1967,7 @@ public:
                 && mBethVersion == Nif::NIFFile::BethVersion::BETHVER_FO4) {
                 const auto& bsSubTriShape = static_cast<const Nif::BSSubIndexTriShape&>(*nifNode);
                 const auto& records = bsSubTriShape.mSegmentation.mSubSegmentData.mDataRecords;
-                const bool isCap = std::any_of(records.begin(), records.end(), [](const auto& r) {
+                const bool isCap = std::ranges::any_of(records, [](const auto& r) {
                     return r.mUserSlotID >= 100 && r.mUserSlotID <= 102;
                 });
 

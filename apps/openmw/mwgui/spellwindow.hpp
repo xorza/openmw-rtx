@@ -45,11 +45,11 @@ protected:
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     void setActiveControllerWindow(bool active) override;
 
-    SpellView* mSpellView;
+    SpellView* mSpellView = nullptr;
     std::unique_ptr<SpellIcons> mSpellIcons;
     MyGUI::EditBox* mFilterEdit{};
 
 private:
-    float mUpdateTimer;
+    float mUpdateTimer = 0.0f;
 };
 } // namespace MWGui

@@ -67,8 +67,7 @@ CSVWidget::SceneToolToggle2::SceneToolToggle2(
     , mSingleIcon(std::move(singleIcon))
     , mButtonSize(parent->getButtonSize())
     , mIconSize(parent->getIconSize())
-    , mToolTip(std::move(toolTip))
-    , mFirst(nullptr) {
+    , mToolTip(std::move(toolTip)) {
     mPanel = new QFrame(this, Qt::Popup);
 
     mLayout = new QHBoxLayout(mPanel);

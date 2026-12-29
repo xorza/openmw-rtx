@@ -16,8 +16,7 @@
 #include "document.hpp"
 #include "messages.hpp"
 
-CSMDoc::Loader::Loader()
-    : mShouldStop(false) {
+CSMDoc::Loader::Loader() {
     mTimer = new QTimer(this);
 
     connect(mTimer, &QTimer::timeout, this, &Loader::load);

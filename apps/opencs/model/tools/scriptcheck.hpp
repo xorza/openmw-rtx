@@ -36,8 +36,8 @@ class ScriptCheckStage : public CSMDoc::Stage, private Compiler::ErrorHandler
     CSMWorld::ScriptContext mContext;
     ESM::RefId mId;
     std::string mFile;
-    CSMDoc::Messages* mMessages;
-    WarningMode mWarningMode;
+    CSMDoc::Messages* mMessages = nullptr;
+    WarningMode mWarningMode = Mode_Ignore;
     bool mIgnoreBaseRecords;
 
     CSMDoc::Message::Severity getSeverity(Type type);

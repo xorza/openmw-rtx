@@ -66,7 +66,8 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
     CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
     preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
 
-    const PositionCellGrid asked{ osg::Vec3f(100.0f, 200.0f, 300.0f), osg::Vec4i(-1, -1, 2, 2) };
+    const PositionCellGrid asked{ .mPosition = osg::Vec3f(100.0f, 200.0f, 300.0f),
+        .mCellBounds = osg::Vec4i(-1, -1, 2, 2) };
     EXPECT_FALSE(preloader.isTerrainLoaded(asked, 10.0)) << "before anything was preloaded";
     preloader.setTerrainPreloadPositions(std::span(&asked, 1));
 

@@ -68,7 +68,7 @@ std::vector<BenchSuite> readSuites(const BlockFile& file) {
 }
 
 const BenchSuite* findSuite(const std::vector<BenchSuite>& suites, std::string_view name) {
-    const auto found = std::find_if(suites.begin(), suites.end(), [&](const BenchSuite& s) { return s.mName == name; });
+    const auto found = std::ranges::find_if(suites, [&](const BenchSuite& s) { return s.mName == name; });
 
     return found == suites.end() ? nullptr : &*found;
 }
@@ -108,9 +108,8 @@ void resolveLikes(const BlockFile& file, std::vector<View>& views, std::span<con
             file.refuse(like.mField->mLine, std::format("view \"{}\" is like itself", name));
         }
 
-        const auto lent = std::find_if(likes.begin(), likes.end(), [&](const Pending& l) {
-            return views[l.mView].mPlace.mName == name;
-        });
+        const auto lent
+            = std::ranges::find_if(likes, [&](const Pending& l) { return views[l.mView].mPlace.mName == name; });
         if (lent != likes.end()) {
             file.refuse(
                 like.mField->mLine,
@@ -157,7 +156,7 @@ void resolveRoutes(
     std::span<const Pending> speeds
 ) {
     const auto pairedWith = [](std::span<const Pending> list, std::size_t view) {
-        return std::find_if(list.begin(), list.end(), [&](const Pending& p) { return p.mView == view; });
+        return std::ranges::find_if(list, [&](const Pending& p) { return p.mView == view; });
     };
 
     for (const Pending& speed : speeds) {
@@ -311,7 +310,7 @@ std::vector<View> readViews(const BlockFile& file) {
 }
 
 const View* findView(const std::vector<View>& views, std::string_view name) {
-    const auto found = std::find_if(views.begin(), views.end(), [&](const View& v) { return v.mPlace.mName == name; });
+    const auto found = std::ranges::find_if(views, [&](const View& v) { return v.mPlace.mName == name; });
     return found == views.end() ? nullptr : &*found;
 }
 

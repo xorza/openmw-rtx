@@ -15,7 +15,7 @@
 
 namespace MWRender
 {
-typedef float (*EasingFn)(float);
+using EasingFn = float (*)(float);
 
 struct AnimBlendStateData
 {
@@ -71,7 +71,7 @@ public:
         const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
     );
 
-    NifAnimBlendController() {}
+    NifAnimBlendController() = default;
 
     NifAnimBlendController(const NifAnimBlendController& other, const osg::CopyOp&)
         : NifAnimBlendController(other.mKeyframeTrack, other.mAnimState, other.mAnimBlendRules) {}
@@ -98,7 +98,7 @@ public:
         const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
     );
 
-    BoneAnimBlendController() {}
+    BoneAnimBlendController() = default;
 
     BoneAnimBlendController(const BoneAnimBlendController& other, const osg::CopyOp&)
         : BoneAnimBlendController(other.mKeyframeTrack, other.mAnimState, other.mAnimBlendRules) {}
@@ -121,7 +121,7 @@ public:
         : mRootCallback(std::move(rootCallback))
         , mNode(node) {}
 
-    BoneAnimBlendControllerWrapper() {}
+    BoneAnimBlendControllerWrapper() = default;
 
     BoneAnimBlendControllerWrapper(const BoneAnimBlendControllerWrapper& copy, const osg::CopyOp&)
         : mRootCallback(copy.mRootCallback)

@@ -74,7 +74,7 @@ class Optimizer
 
     public:
 
-        Optimizer() : _mergeAlphaBlending(false), _sharedStateManager(nullptr), _sharedStateMutex(nullptr) {}
+        Optimizer()  = default;
         virtual ~Optimizer() = default;
 
         enum OptimizationOptions
@@ -259,14 +259,14 @@ class Optimizer
 
         osg::ref_ptr<IsOperationPermissibleForObjectCallback> _isOperationPermissibleForObjectCallback;
 
-        typedef std::map<const osg::Object*,std::uint32_t> PermissibleOptimizationsMap;
+        using PermissibleOptimizationsMap = std::map<const osg::Object*,std::uint32_t>;
         PermissibleOptimizationsMap _permissibleOptimizationsMap;
 
         osg::Vec3f _viewPoint;
-        bool _mergeAlphaBlending;
+        bool _mergeAlphaBlending = false;
 
-        osgDB::SharedStateManager* _sharedStateManager;
-        mutable std::mutex* _sharedStateMutex;
+        osgDB::SharedStateManager* _sharedStateManager = nullptr;
+        mutable std::mutex* _sharedStateMutex = nullptr;
 
     public:
 
@@ -294,11 +294,11 @@ class Optimizer
 
             protected:
 
-                typedef std::vector<osg::Transform*>                TransformStack;
-                typedef std::set<osg::Drawable*>                    DrawableSet;
-                typedef std::set<osg::Billboard*>                   BillboardSet;
-                typedef std::set<osg::Node* >                       NodeSet;
-                typedef std::set<osg::Transform*>                   TransformSet;
+                using TransformStack = std::vector<osg::Transform*>;
+                using DrawableSet = std::set<osg::Drawable*>;
+                using BillboardSet = std::set<osg::Billboard*>;
+                using NodeSet = std::set<osg::Node* >;
+                using TransformSet = std::set<osg::Transform*>;
 
                 TransformStack  _transformStack;
                 NodeSet         _excludedNodeSet;
@@ -323,7 +323,7 @@ class Optimizer
 
             protected:
 
-                typedef std::set<osg::MatrixTransform*> TransformSet;
+                using TransformSet = std::set<osg::MatrixTransform*>;
                 TransformSet  _transformSet;
         };
 
@@ -333,7 +333,7 @@ class Optimizer
             public:
 
 
-                typedef std::set<osg::Node*> NodeList;
+                using NodeList = std::set<osg::Node*>;
                 NodeList                     _redundantNodeList;
 
                 explicit RemoveEmptyNodesVisitor(Optimizer* optimizer=nullptr):
@@ -351,7 +351,7 @@ class Optimizer
         {
             public:
 
-                typedef std::set<osg::Node*> NodeList;
+                using NodeList = std::set<osg::Node*>;
                 NodeList                     _redundantNodeList;
 
                 explicit RemoveRedundantNodesVisitor(Optimizer* optimizer=nullptr):
@@ -405,8 +405,7 @@ class Optimizer
 
                 /// default to traversing all children.
                 explicit MergeGeometryVisitor(Optimizer* optimizer=nullptr) :
-                    BaseOptimizerVisitor(optimizer, MERGE_GEOMETRY),
-                    _targetMaximumNumberOfVertices(10000), _alphaBlendingActive(false), _mergeAlphaBlending(false) {}
+                    BaseOptimizerVisitor(optimizer, MERGE_GEOMETRY) {}
 
                 void setMergeAlphaBlending(bool merge)
                 {
@@ -446,10 +445,10 @@ class Optimizer
 
             protected:
 
-                std::uint32_t _targetMaximumNumberOfVertices;
+                std::uint32_t _targetMaximumNumberOfVertices = 10000;
                 std::vector<osg::StateSet*> _stateSetStack;
-                bool _alphaBlendingActive;
-                bool _mergeAlphaBlending;
+                bool _alphaBlendingActive = false;
+                bool _mergeAlphaBlending = false;
                 osg::Vec3f _viewPoint;
         };
 

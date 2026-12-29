@@ -109,7 +109,7 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
     DeviceScene& traced = asked.mScene;
 
     // The camera's own extent is how much of the texture the picture fills.
-    const VkExtent2D extent{ camera.mEyes.mWorld.mWidth, camera.mEyes.mWorld.mHeight };
+    const VkExtent2D extent{ .width = camera.mEyes.mWorld.mWidth, .height = camera.mEyes.mWorld.mHeight };
     assert(holds(extent) && "a picture larger than the chain was grown to");
 
     // `VisibilityConstants::mTransparentBackground` says why: over the interface the backdrop

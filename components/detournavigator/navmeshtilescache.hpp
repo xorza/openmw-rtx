@@ -29,7 +29,7 @@ public:
     struct Item
     {
         /// Under the cache's lock, as every count of it is.
-        std::int64_t mUseCount;
+        std::int64_t mUseCount = 0;
         ContentStore::Key mKey;
         std::unique_ptr<PreparedNavMeshData> mPreparedNavMeshData;
         std::size_t mSize;
@@ -38,8 +38,7 @@ public:
         std::uint64_t mUsed = 0;
 
         Item(const ContentStore::Key& key, std::size_t size)
-            : mUseCount(0)
-            , mKey(key)
+            : mKey(key)
             , mSize(size) {}
     };
 

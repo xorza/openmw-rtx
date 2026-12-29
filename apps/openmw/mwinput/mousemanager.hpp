@@ -90,15 +90,15 @@ private:
     /// would point at another widget after the interface is laid out at another scale, until
     /// the mouse moved.
     osg::Vec2f mGuiCursor;
-    std::int32_t mMouseWheel;
-    bool mMouseLookEnabled;
-    bool mGuiCursorEnabled;
-    MWBase::CursorMode mCursorMode;
+    std::int32_t mMouseWheel = 0;
+    bool mMouseLookEnabled = false;
+    bool mGuiCursorEnabled = true;
+    MWBase::CursorMode mCursorMode = MWBase::CursorMode::Free;
 
     /// Where the last warp put the cursor, in the frame's pixels, or nothing since.
     std::optional<osg::Vec2f> mLastWarp;
 
-    float mMouseMoveX;
-    float mMouseMoveY;
+    float mMouseMoveX = 0;
+    float mMouseMoveY = 0;
 };
 } // namespace MWInput

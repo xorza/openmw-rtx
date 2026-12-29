@@ -360,7 +360,7 @@ Result<TextureData, std::string> describeLevels(
         if (widened) {
             widen(format, source, target);
         } else {
-            std::copy(source.begin(), source.end(), target.begin());
+            std::ranges::copy(source, target.begin());
         }
 
         laidOut.mOffset = static_cast<std::uint32_t>(at);

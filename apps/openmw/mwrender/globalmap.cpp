@@ -164,13 +164,7 @@ struct GlobalMap::WritePng final : public SceneUtil::WorkItem
 
 GlobalMap::GlobalMap(Renderer& renderer, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue)
     : mRenderer(renderer)
-    , mWorkQueue(workQueue)
-    , mWidth(0)
-    , mHeight(0)
-    , mMinX(0)
-    , mMaxX(0)
-    , mMinY(0)
-    , mMaxY(0) {}
+    , mWorkQueue(workQueue) {}
 
 GlobalMap::~GlobalMap() {
     if (mWorkItem) {
@@ -241,7 +235,9 @@ void GlobalMap::exploreCell(std::int32_t cellX, std::int32_t cellY, LocalMap& lo
         return;
     }
 
-    mOverlay->paintTile(SceneUtil::ImageRegion{ originX, originY, cellSize, cellSize }, std::move(tile));
+    mOverlay->paintTile(
+        SceneUtil::ImageRegion{ .mX = originX, .mY = originY, .mWidth = cellSize, .mHeight = cellSize }, std::move(tile)
+    );
 }
 
 void GlobalMap::clear() {
@@ -369,8 +365,10 @@ void GlobalMap::read(ESM::GlobalMap& map) {
         const std::int32_t srcHeight = srcBox.mBottom - srcBox.mTop;
         const std::int32_t destHeight = destBox.mBottom - destBox.mTop;
         mOverlay->paintImage(
-            SceneUtil::ImageRegion{
-                destBox.mLeft, mHeight - destBox.mBottom, destBox.mRight - destBox.mLeft, destHeight },
+            SceneUtil::ImageRegion{ .mX = destBox.mLeft,
+                .mY = mHeight - destBox.mBottom,
+                .mWidth = destBox.mRight - destBox.mLeft,
+                .mHeight = destHeight },
             std::move(image),
             SceneUtil::ImageRegion{
                 srcBox.mLeft, imageHeight - srcBox.mBottom, srcBox.mRight - srcBox.mLeft, srcHeight }

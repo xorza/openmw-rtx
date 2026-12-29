@@ -43,11 +43,11 @@ class ScriptSubView : public CSVDoc::SubView
     ScriptEdit* mEditor;
     CSMDoc::Document& mDocument;
     CSMWorld::IdTable* mModel;
-    std::int32_t mColumn;
+    std::int32_t mColumn = -1;
     std::int32_t mIdColumn;
     std::int32_t mStateColumn;
-    TableBottomBox* mBottom;
-    RecordButtonBar* mButtons;
+    TableBottomBox* mBottom = nullptr;
+    RecordButtonBar* mButtons = nullptr;
     CSMWorld::CommandDispatcher mCommandDispatcher;
     QVBoxLayout mLayout;
     QSplitter* mMain;

@@ -18,11 +18,14 @@ DescriptorSets::DescriptorSets(
     std::vector<VkDescriptorPoolSize> sizes;
     for (const VkDescriptorSetLayoutBinding& binding : bindings) {
         const auto same = [&](const VkDescriptorPoolSize& size) { return size.type == binding.descriptorType; };
-        const auto found = std::find_if(sizes.begin(), sizes.end(), same);
+        const auto found = std::ranges::find_if(sizes, same);
         if (found != sizes.end()) {
             found->descriptorCount += binding.descriptorCount * count;
         } else {
-            sizes.push_back(VkDescriptorPoolSize{ binding.descriptorType, binding.descriptorCount * count });
+            sizes.push_back(
+                VkDescriptorPoolSize{
+                    .type = binding.descriptorType, .descriptorCount = binding.descriptorCount * count }
+            );
         }
     }
 

@@ -13,8 +13,7 @@ sol::state luaState;
 }
 
 LuaAdapter::LuaAdapter()
-    : mElement(nullptr)
-    , mContainer(nullptr) {
+    : mElement(nullptr) {
     mContainer = MyGUI::Gui::getInstancePtr()->createWidget<LuaContainer>(
         "", MyGUI::IntCoord(), MyGUI::Align::Default, "", ""
     );

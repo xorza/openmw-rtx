@@ -323,13 +323,7 @@ CSVRender::InstanceMode::InstanceMode(
           getTooltip(),
           parent
       )
-    , mSubMode(nullptr)
     , mSubModeId("move")
-    , mSelectionMode(nullptr)
-    , mDragMode(DragMode_None)
-    , mDragAxis(-1)
-    , mLocked(false)
-    , mUnitScaleDist(1)
     , mParentNode(std::move(parentNode)) {
     mSelectionGroups = dynamic_cast<CSMWorld::IdTable*>(
         worldspaceWidget->getDocument().getData().getTableModel(CSMWorld::UniversalId::Type_SelectionGroup)

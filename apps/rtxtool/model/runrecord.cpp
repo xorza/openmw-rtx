@@ -192,7 +192,7 @@ void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& 
                 return false;
             }
             const std::string_view frame = std::string_view(name).substr(from, name.size() - from - extension.size());
-            return std::all_of(frame.begin(), frame.end(), [](char c) { return c >= '0' && c <= '9'; });
+            return std::ranges::all_of(frame, [](char c) { return c >= '0' && c <= '9'; });
         });
         if (entry.is_regular_file(ignored) && ofAStop) {
             pictured.push_back(entry.path());

@@ -79,7 +79,7 @@ void readRefs(
         while (cell.getNextRef(*reader, ref, deleted)) {
             if (deleted) {
                 refs.emplace_back(ref.mRefNum, deletedRefID, cellIndex);
-            } else if (std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), ref.mRefNum)
+            } else if (std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum)
                 == cell.mMovedRefs.end()) {
                 if (!ref.mKey.empty()) {
                     keyIDs.insert(ref.mKey);
@@ -561,7 +561,7 @@ void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::
         }
     }
     const auto lessByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum < r.mRefNum; };
-    std::stable_sort(refs.begin(), refs.end(), lessByRefNum);
+    std::ranges::stable_sort(refs, lessByRefNum);
     const auto equalByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum == r.mRefNum; };
     const auto forEachEffectiveRef = [&](auto&& fn) {
         Misc::forEachUnique(refs.rbegin(), refs.rend(), equalByRefNum, [&](const Ref& value) {

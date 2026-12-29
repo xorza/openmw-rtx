@@ -95,9 +95,7 @@ struct Stood final : StandingGround
         mHeld.mPlacements.assign(1, placed);
     }
 
-    bool standsGround(const osg::Vec2i& cell) const override {
-        return std::find(mCells.begin(), mCells.end(), cell) != mCells.end();
-    }
+    bool standsGround(const osg::Vec2i& cell) const override { return std::ranges::find(mCells, cell) != mCells.end(); }
 
     const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const override {
         return cell == mPlacedCell && !mHeld.mPlacements.empty() ? &mHeld : nullptr;

@@ -130,7 +130,7 @@ sol::table initMWScriptBindings(const Context& context) {
         }
         auto scriptId = ESM::RefId::deserializeText(recordId);
         if (MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(scriptId)) {
-            return MWScriptRef{ scriptId, sol::nullopt };
+            return MWScriptRef{ .mId = scriptId, .mObj = sol::nullopt };
         }
         return sol::nullopt;
     };
@@ -201,7 +201,7 @@ sol::table initMWScriptBindings(const Context& context) {
         if (scriptId.empty()) {
             return sol::nullopt;
         }
-        return MWScriptRef{ scriptId, obj };
+        return MWScriptRef{ .mId = scriptId, .mObj = obj };
     };
     api["runLocalScript"] = [context](const GObject& obj, sol::optional<GObject> player) -> bool {
         if (player.has_value() && player->ptr() != MWBase::Environment::get().getWorld()->getPlayerPtr()) {

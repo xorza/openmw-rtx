@@ -7,8 +7,7 @@
 namespace Compiler
 {
 DiscardParser::DiscardParser(ErrorHandler& errorHandler, const Context& context)
-    : Parser(errorHandler, context)
-    , mState(StartState) {}
+    : Parser(errorHandler, context) {}
 
 bool DiscardParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
     if (mState == StartState || mState == MinusState) {

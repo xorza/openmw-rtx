@@ -72,7 +72,7 @@ osg::ref_ptr<osg::Group> createAgentPathGroup(
 
     debugDraw.begin(osg::PrimitiveSet::LINE_STRIP, agentRadius * 0.5f);
     debugDraw.vertex(osg::Vec3f(start.x(), start.z() + agentClimb, start.y()).ptr(), startColor);
-    std::for_each(path.begin(), path.end(), [&](const osg::Vec3f& v) {
+    std::ranges::for_each(path, [&](const osg::Vec3f& v) {
         debugDraw.vertex(osg::Vec3f(v.x(), v.z() + agentClimb, v.y()).ptr(), pathColor);
     });
     debugDraw.vertex(osg::Vec3f(end.x(), end.z() + agentClimb, end.y()).ptr(), endColor);

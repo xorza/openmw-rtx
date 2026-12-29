@@ -27,8 +27,7 @@ CSMWorld::TouchCommand::TouchCommand(IdTable& table, std::string id, QUndoComman
     : QUndoCommand(parent)
     , mTable(table)
     , mId(std::move(id))
-    , mOld(nullptr)
-    , mChanged(false) {
+    , mOld(nullptr) {
     setText(("Touch " + mId).c_str());
 }
 
@@ -51,8 +50,7 @@ CSMWorld::ImportLandTexturesCommand::ImportLandTexturesCommand(
 )
     : QUndoCommand(parent)
     , mLands(landTable)
-    , mLtexs(ltexTable)
-    , mOldState(0) {
+    , mLtexs(ltexTable) {
     setText("Copy land textures to current plugin");
 }
 
@@ -153,8 +151,7 @@ CSMWorld::TouchLandCommand::TouchLandCommand(
 )
     : ImportLandTexturesCommand(landTable, ltexTable, parent)
     , mId(std::move(id))
-    , mOld(nullptr)
-    , mChanged(false) {
+    , mOld(nullptr) {
     setText(("Touch " + mId).c_str());
 }
 
@@ -187,9 +184,7 @@ CSMWorld::ModifyCommand::ModifyCommand(
     : QUndoCommand(parent)
     , mModel(&model)
     , mIndex(index)
-    , mNew(std::move(newValue))
-    , mHasRecordState(false)
-    , mOldRecordState(CSMWorld::RecordBase::State_BaseOnly) {
+    , mNew(std::move(newValue)) {
     if (auto* proxy = dynamic_cast<QAbstractProxyModel*>(mModel)) {
         // Replace proxy with actual model
         mIndex = proxy->mapToSource(mIndex);
@@ -249,8 +244,7 @@ void CSMWorld::CreateCommand::applyModifications() {
 CSMWorld::CreateCommand::CreateCommand(IdTable& model, const std::string& id, QUndoCommand* parent)
     : QUndoCommand(parent)
     , mModel(model)
-    , mId(id)
-    , mType(UniversalId::Type_None) {
+    , mId(id) {
     setText(("Create record " + id).c_str());
 }
 

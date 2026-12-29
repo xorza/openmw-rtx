@@ -275,9 +275,7 @@ void Wizard::MainWizard::writeSettings() {
     const QString canonical = QDir(path).canonicalPath();
 
     // Don't write the path if it was already in the file
-    if (std::none_of(dirs.begin(), dirs.end(), [&](const Config::SettingValue& dir) {
-            return dir.value == canonical;
-        })) {
+    if (std::ranges::none_of(dirs, [&](const Config::SettingValue& dir) { return dir.value == canonical; })) {
         mGameSettings.setMultiValue(QStringLiteral("data"), { path });
     }
 

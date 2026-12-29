@@ -37,7 +37,7 @@ namespace MWScript
 {
 struct GlobalScriptDesc
 {
-    bool mRunning;
+    bool mRunning = false;
     Locals mLocals;
     std::variant<MWWorld::Ptr, std::pair<ESM::RefNum, ESM::RefId>> mTarget; // Used to start targeted script
 
@@ -45,7 +45,8 @@ struct GlobalScriptDesc
 
     const MWWorld::Ptr* getPtrIfPresent() const; // Returns a Ptr if one has been resolved
 
-    MWWorld::Ptr getPtr(); // Resolves mTarget to a Ptr and caches the (potentially empty) result
+    MWWorld::Ptr getPtr(); // Resolves mTarget to a Ptr and caches the
+                           // (potentially empty) result
 
     ESM::RefId getId() const; // Returns the target's ID -- if any
 };

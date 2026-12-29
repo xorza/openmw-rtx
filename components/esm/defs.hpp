@@ -20,7 +20,7 @@ struct EpochTimeStamp
 };
 
 // Pixel color value. Standard four-byte rr,gg,bb,aa format.
-typedef std::uint32_t Color;
+using Color = std::uint32_t;
 
 enum class RegionDataType : std::uint32_t
 {

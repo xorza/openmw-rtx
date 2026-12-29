@@ -71,7 +71,7 @@ ImageManager::ImageManager(const VFS::Manager* vfs, CacheBudget& budget)
     , mWarningImage(createWarningImage())
     , mOptions(new osgDB::Options("dds_dxt1_detect_rgba ignoreTga2Fields")) {}
 
-ImageManager::~ImageManager() {}
+ImageManager::~ImageManager() = default;
 
 osg::ref_ptr<osg::Image> ImageManager::getImage(VFS::Path::NormalizedView path, bool disableFlip) {
     return mCache->getOrLoad(path.value(), [&] {

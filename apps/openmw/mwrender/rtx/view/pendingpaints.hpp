@@ -39,7 +39,7 @@ public:
         // back.
         tile->keepCopy();
 
-        const auto same = std::find_if(mPending.begin(), mPending.end(), [&](const Pending& pending) {
+        const auto same = std::ranges::find_if(mPending, [&](const Pending& pending) {
             return pending.mDestination == destination;
         });
         if (same != mPending.end()) {

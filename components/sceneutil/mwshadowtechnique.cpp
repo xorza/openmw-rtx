@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <osgShadow/ShadowedScene>
 #include <osg/CullFace>
@@ -154,9 +155,7 @@ class RenderLeafTraverser : public T
 {
 public:
 
-    RenderLeafTraverser()
-    {
-    }
+    RenderLeafTraverser() = default;
 
     void traverse(const osgUtil::RenderStage* rs)
     {
@@ -368,13 +367,11 @@ void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::Geometry& drawable)
 void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::Billboard&)
 {
     OSG_INFO << "Warning Billboards not yet supported" << std::endl;
-    return;
 }
 
 void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::Projection&)
 {
     // projection nodes won't affect a shadow map so their subgraphs should be ignored
-    return;
 }
 
 void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::Transform& transform)
@@ -408,7 +405,6 @@ void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::MatrixTransform& tra
 void MWShadowTechnique::ComputeLightSpaceBounds::apply(osg::Camera&)
 {
     // camera nodes won't affect a shadow map so their subgraphs should be ignored
-    return;
 }
 
 void MWShadowTechnique::ComputeLightSpaceBounds::updateBound(const osg::BoundingBox& bb)
@@ -448,8 +444,7 @@ void MWShadowTechnique::ComputeLightSpaceBounds::update(const osg::Vec3& v)
 // LightData
 //
 MWShadowTechnique::LightData::LightData(MWShadowTechnique::ViewDependentData* vdd):
-    _viewDependentData(vdd),
-    directionalLight(false)
+    _viewDependentData(vdd)
 {
 }
 
@@ -482,9 +477,7 @@ void MWShadowTechnique::LightData::setLightData(osg::RefMatrix* lm, std::shared_
 // ShadowData
 //
 MWShadowTechnique::ShadowData::ShadowData(MWShadowTechnique::ViewDependentData* vdd):
-    _viewDependentData(vdd),
-    _textureUnit(0),
-    _sm_i(0)
+    _viewDependentData(vdd)
 {
 
     const ShadowSettings* settings = vdd->getViewDependentShadowMap()->getShadowedScene()->getShadowSettings();
@@ -596,7 +589,6 @@ void MWShadowTechnique::ShadowData::updateTextureSize()
 // Frustum
 //
 MWShadowTechnique::Frustum::Frustum(osgUtil::CullVisitor* cv, double minZNear, double maxZFar):
-    useCustomClipSpace(false),
     corners(8),
     faces(6),
     edges(12)
@@ -769,7 +761,6 @@ void MWShadowTechnique::ViewDependentData::releaseGLObjects(osg::State* state) c
 //
 MWShadowTechnique::MWShadowTechnique():
     ShadowTechnique(),
-    _enableShadows(false),
     _debugHud(nullptr),
     _castingPrograms{ nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr }
 {
@@ -1966,10 +1957,10 @@ namespace
 {
 struct ConvexHull
 {
-    typedef std::vector<osg::Vec3d> Vertices;
-    typedef std::pair<osg::Vec3d, osg::Vec3d> Edge;
-    typedef std::vector<Edge> Edges;
-    typedef std::vector<osg::Vec3d> VertexSet;
+    using Vertices = std::vector<osg::Vec3d>;
+    using Edge = std::pair<osg::Vec3d, osg::Vec3d>;
+    using Edges = std::vector<Edge>;
+    using VertexSet = std::vector<osg::Vec3d>;
 
     Edges _edges;
 
@@ -1996,7 +1987,7 @@ struct ConvexHull
     struct ConvexHull2D
     {
         // Implementation based on https://en.wikibooks.org/wiki/Algorithm_Implementation/Geometry/Convex_hull/Monotone_chain#C++
-        typedef osg::Vec3d Point;
+        using Point = osg::Vec3d;
 
         static double cross(const Point &O, const Point &A, const Point &B)
         {
@@ -2056,7 +2047,7 @@ struct ConvexHull
                 osg::Vec3d transformedVertex = testVertex * matrix;
                 bearings.push_back(atan2(transformedVertex.y(), transformedVertex.x()));
             }
-            std::sort(bearings.begin(), bearings.end());
+            std::ranges::sort(bearings);
             bool keep = false;
             for (auto itr = bearings.begin(); itr + 1 != bearings.end(); ++itr)
             {
@@ -2085,8 +2076,8 @@ struct ConvexHull
         }
 
         // Sort and make unique.
-        std::sort(vertices.begin(), vertices.end());
-        vertices.erase(std::unique(vertices.begin(), vertices.end()), vertices.end());
+        std::ranges::sort(vertices, std::less<>{});
+        vertices.erase(std::ranges::unique(vertices).begin(), vertices.end());
 
         if (vertices.empty())
             return;
@@ -2125,10 +2116,10 @@ struct ConvexHull
             {
                 const auto edgeA = Edge(vertex, edgeEnd);
                 const auto edgeB = Edge(edgeEnd, vertex);
-                _edges.erase(std::remove_if(_edges.begin(), _edges.end(), [&](const auto& elem)
+                _edges.erase(std::ranges::remove_if(_edges, [&](const auto& elem)
                     {
                         return elem == edgeA || elem == edgeB;
-                    }), _edges.end());
+                    }).begin(), _edges.end());
             }
         }
 
@@ -2272,7 +2263,7 @@ struct ConvexHull
 
         center /= static_cast<double>(intersections.size());
 
-        typedef std::map<double, std::list<std::pair<osg::Vec3d, double>>> VertexMap;
+        using VertexMap = std::map<double, std::list<std::pair<osg::Vec3d, double>>>;
         VertexMap vertexMap;
         for (const auto& vertex : intersections)
         {
@@ -2396,24 +2387,7 @@ struct ConvexHull
 
 struct RenderLeafBounds
 {
-    RenderLeafBounds():
-        computeRatios(false),
-        numRenderLeaf(0),
-        n(0.0),
-        previous_modelview(nullptr),
-        clip_min_x(-1.0), clip_max_x(1.0),
-        clip_min_y(-1.0), clip_max_y(1.0),
-        clip_min_z(-1.0), clip_max_z(1.0),
-        clip_min_x_ratio(-sDoubleMost), clip_max_x_ratio(sDoubleMost),
-        clip_min_z_ratio(-sDoubleMost), clip_max_z_ratio(sDoubleMost),
-        min_x_ratio(sDoubleMost), max_x_ratio(-sDoubleMost),
-        min_z_ratio(sDoubleMost), max_z_ratio(-sDoubleMost),
-        min_x(1.0), max_x(-1.0),
-        min_y(1.0), max_y(-1.0),
-        min_z(1.0), max_z(-1.0)
-    {
-        //OSG_NOTICE<<std::endl<<"RenderLeafBounds"<<std::endl;
-    }
+    RenderLeafBounds() = default;
 
     void set(const osg::Matrixd& p)
     {
@@ -2526,29 +2500,29 @@ struct RenderLeafBounds
 
     }
 
-    bool                computeRatios;
+    bool                computeRatios = false;
 
-    std::uint32_t        numRenderLeaf;
+    std::uint32_t        numRenderLeaf = 0;
 
     osg::Matrixd        light_p;
     osg::Vec3d          eye_ls;
-    double              n;
+    double              n = 0.0;
 
     osg::Matrixd        light_mvp;
-    osg::RefMatrix*     previous_modelview;
+    osg::RefMatrix*     previous_modelview = nullptr;
 
-    double clip_min_x, clip_max_x;
-    double clip_min_y, clip_max_y;
-    double clip_min_z, clip_max_z;
+    double clip_min_x = -1.0, clip_max_x = 1.0;
+    double clip_min_y = -1.0, clip_max_y = 1.0;
+    double clip_min_z = -1.0, clip_max_z = 1.0;
 
-    double clip_min_x_ratio, clip_max_x_ratio;
-    double clip_min_z_ratio, clip_max_z_ratio;
+    double clip_min_x_ratio = -sDoubleMost, clip_max_x_ratio = sDoubleMost;
+    double clip_min_z_ratio = -sDoubleMost, clip_max_z_ratio = sDoubleMost;
 
-    double min_x_ratio, max_x_ratio;
-    double min_z_ratio, max_z_ratio;
-    double min_x, max_x;
-    double min_y, max_y;
-    double min_z, max_z;
+    double min_x_ratio = sDoubleMost, max_x_ratio = -sDoubleMost;
+    double min_z_ratio = sDoubleMost, max_z_ratio = -sDoubleMost;
+    double min_x = 1.0, max_x = -1.0;
+    double min_y = 1.0, max_y = -1.0;
+    double min_z = 1.0, max_z = -1.0;
 };
 }
 
@@ -2911,7 +2885,6 @@ void MWShadowTechnique::cullShadowReceivingScene(osgUtil::CullVisitor* cv) const
 
     cv->setTraversalMask( traversalMask );
 
-    return;
 }
 
 void MWShadowTechnique::cullShadowCastingScene(osgUtil::CullVisitor* cv, osg::Camera* camera) const
@@ -2927,7 +2900,6 @@ void MWShadowTechnique::cullShadowCastingScene(osgUtil::CullVisitor* cv, osg::Ca
 
     cv->setTraversalMask( traversalMask );
 
-    return;
 }
 
 osg::StateSet* MWShadowTechnique::prepareStateSetForRenderingShadow(ViewDependentData& vdd, std::uint32_t traversalNumber) const

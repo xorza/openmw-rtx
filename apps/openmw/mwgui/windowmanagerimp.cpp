@@ -143,56 +143,16 @@ WindowManager::WindowManager(
     std::string versionDescription,
     Files::ConfigurationManager& cfgMgr
 )
-    : mStore(nullptr)
-    , mResourceSystem(resourceSystem)
+    : mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
     , mRenderer(renderer)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCurrentModals()
-    , mHud(nullptr)
-    , mMap(nullptr)
-    , mStatsWindow(nullptr)
-    , mConsole(nullptr)
-    , mDialogueWindow(nullptr)
-    , mInventoryWindow(nullptr)
-    , mScrollWindow(nullptr)
-    , mBookWindow(nullptr)
-    , mCountDialog(nullptr)
-    , mTradeWindow(nullptr)
-    , mSettingsWindow(nullptr)
-    , mConfirmationDialog(nullptr)
-    , mSpellWindow(nullptr)
-    , mQuickKeysMenu(nullptr)
-    , mLoadingScreen(nullptr)
-    , mWaitDialog(nullptr)
-    , mVideoBackground(nullptr)
-    , mVideoWidget(nullptr)
-    , mWerewolfFader(nullptr)
-    , mBlindnessFader(nullptr)
-    , mHitFader(nullptr)
-    , mScreenFader(nullptr)
-    , mDebugWindow(nullptr)
-    , mPostProcessorHud(nullptr)
-    , mJailScreen(nullptr)
-    , mContainerWindow(nullptr)
-    , mControllerButtonsOverlay(nullptr)
-    , mInventoryTabsOverlay(nullptr)
     , mTranslationDataStorage(translationDataStorage)
-    , mInputBlocker(nullptr)
-    , mHudEnabled(true)
-    , mCursorVisible(true)
-    , mCursorActive(true)
-    , mCursorInteractionEnabled(false)
-    , mPlayerBounty(-1)
     , mGuiModes()
     , mGarbageDialogs()
-    , mShown(GW_ALL)
-    , mForceHidden(GW_None)
-    , mAllowed(GW_ALL)
-    , mRestAllowed(true)
     , mEncoding(encoding)
     , mVersionDescription(std::move(versionDescription))
-    , mWindowVisible(true)
     , mCfgMgr(cfgMgr) {
     mLaidOutFrame = mRenderer.getPresentation().mFrame;
     mScalingFactor = scaleNow();
@@ -277,7 +237,8 @@ WindowManager::WindowManager(
     mVideoWidget->setNeedKeyFocus(true);
     mVideoWidget->setVFS(resourceSystem->getVFS());
 
-    // Removes default MyGUI system clipboard implementation, which supports windows only
+    // Removes default MyGUI system clipboard implementation, which supports
+    // windows only
     MyGUI::ClipboardManager::getInstance().eventClipboardChanged.clear();
     MyGUI::ClipboardManager::getInstance().eventClipboardRequested.clear();
 
@@ -971,8 +932,7 @@ void WindowManager::update(float frameDuration) {
     // in a better way because of an impressive number of even more awfully interwoven issues.
     if (mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox()
         && mCurrentModals.back() != mMessageBoxManager->getInteractiveMessageBox()) {
-        auto found
-            = std::find(mCurrentModals.begin(), mCurrentModals.end(), mMessageBoxManager->getInteractiveMessageBox());
+        auto found = std::ranges::find(mCurrentModals, mMessageBoxManager->getInteractiveMessageBox());
         if (found != mCurrentModals.end()) {
             WindowModal* msgbox = *found;
             std::swap(*found, mCurrentModals.back());
@@ -1037,7 +997,7 @@ void WindowManager::update(float frameDuration) {
         && (playerControls->mMovement != 0 || playerControls->mSideMovement != 0 || playerControls->mJump);
     if (mMessageBoxManager && triedToMove && playerCls.getEncumbrance(player) > playerCls.getCapacity(player)) {
         const auto& msgboxs = mMessageBoxManager->getActiveMessageBoxes();
-        auto it = std::find_if(msgboxs.begin(), msgboxs.end(), [](const std::unique_ptr<MWGui::MessageBox>& msgbox) {
+        auto it = std::ranges::find_if(msgboxs, [](const std::unique_ptr<MWGui::MessageBox>& msgbox) {
             return (msgbox->getMessage() == "#{sNotifyMessage59}");
         });
 
@@ -1453,8 +1413,8 @@ void WindowManager::pushGuiMode(GuiMode mode, const MWWorld::Ptr& arg, bool forc
 
     if (mGuiModes.empty() || mGuiModes.back() != mode) {
         // If this mode already exists somewhere in the stack, just bring it to the front.
-        if (std::find(mGuiModes.begin(), mGuiModes.end(), mode) != mGuiModes.end()) {
-            mGuiModes.erase(std::find(mGuiModes.begin(), mGuiModes.end(), mode));
+        if (std::ranges::find(mGuiModes, mode) != mGuiModes.end()) {
+            mGuiModes.erase(std::ranges::find(mGuiModes, mode));
         }
 
         if (!mGuiModes.empty()) {
@@ -1785,7 +1745,7 @@ bool WindowManager::containsMode(GuiMode mode) const {
         return false;
     }
 
-    return std::find(mGuiModes.begin(), mGuiModes.end(), mode) != mGuiModes.end();
+    return std::ranges::find(mGuiModes, mode) != mGuiModes.end();
 }
 
 void WindowManager::showCrosshair(bool show) {
@@ -2221,7 +2181,7 @@ void WindowManager::removeCurrentModal(WindowModal* input) {
             mCurrentModals.pop_back();
             mKeyboardNavigation->saveFocus(-1);
         } else {
-            auto found = std::find(mCurrentModals.begin(), mCurrentModals.end(), input);
+            auto found = std::ranges::find(mCurrentModals, input);
             if (found != mCurrentModals.end()) {
                 mCurrentModals.erase(found);
             } else {

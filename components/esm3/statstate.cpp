@@ -11,9 +11,7 @@ template <typename T>
 StatState<T>::StatState()
     : mBase(0)
     , mMod(0)
-    , mCurrent(0)
-    , mDamage(0)
-    , mProgress(0) {}
+    , mCurrent(0) {}
 
 template <typename T>
 void StatState<T>::load(ESMReader& esm, bool intFallback) {

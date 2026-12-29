@@ -540,7 +540,13 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Read once for the run, which every framed verb asks three or more of.
     const ShippedDefaults shipped(config);
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
-        Command{ read, config, own, shaders.getSet(), shaders.getName(), *chosen, shipped }
+        Command{ .mLine = read,
+            .mConfig = config,
+            .mOwnDirectory = own,
+            .mShaders = shaders.getSet(),
+            .mShadersName = shaders.getName(),
+            .mVerb = *chosen,
+            .mShipped = shipped }
     );
 }
 

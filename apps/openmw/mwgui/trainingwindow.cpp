@@ -1,5 +1,6 @@
 #include "trainingwindow.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -81,13 +82,13 @@ void TrainingWindow::setPtr(const MWWorld::Ptr& actor) {
         float value = getSkillForTraining(actorStats, skill.mId);
         if (skills.size() < maxSkills) {
             skills.emplace_back(&skill, value);
-            std::stable_sort(skills.begin(), skills.end(), sortByValue);
+            std::ranges::stable_sort(skills, sortByValue);
         } else {
             auto& lowest = skills[maxSkills - 1];
             if (lowest.second < value) {
                 lowest.first = &skill;
                 lowest.second = value;
-                std::stable_sort(skills.begin(), skills.end(), sortByValue);
+                std::ranges::stable_sort(skills, sortByValue);
             }
         }
     }

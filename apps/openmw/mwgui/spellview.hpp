@@ -29,7 +29,7 @@ class SpellView final : public MyGUI::Widget
 {
     MYGUI_RTTI_DERIVED(SpellView)
 public:
-    SpellView() {}
+    SpellView() = default;
 
     /// Register needed components with MyGUI's factory manager
     static void registerComponents();
@@ -49,7 +49,7 @@ public:
     /// simplified update called each frame
     void incrementalUpdate();
 
-    typedef MyGUI::delegates::MultiDelegate<SpellModel::ModelIndex> EventHandle_ModelIndex;
+    using EventHandle_ModelIndex = MyGUI::delegates::MultiDelegate<SpellModel::ModelIndex>;
     /// Fired when a spell was clicked
     EventHandle_ModelIndex eventSpellClicked;
 

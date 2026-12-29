@@ -48,8 +48,7 @@ bool containsEffect(const ESM::Ingredient& ingredient, const MWMechanics::Effect
 }
 } // namespace
 
-MWMechanics::Alchemy::Alchemy()
-    : mValue(0) {}
+MWMechanics::Alchemy::Alchemy() = default;
 
 std::vector<MWMechanics::EffectKey> MWMechanics::Alchemy::listEffects() const {
     // We care about the order of these effects as each effect can affect the next when applied.
@@ -67,7 +66,7 @@ std::vector<MWMechanics::EffectKey> MWMechanics::Alchemy::listEffects() const {
             const ESM::Ingredient* ingredient2 = mIngredients[slotJ].get<ESM::Ingredient>()->mBase;
             for (std::size_t i = 0; i < sNumEffects; ++i) {
                 if (const auto key = toKey(*ingredient, i)) {
-                    if (std::find(effects.begin(), effects.end(), *key) != effects.end()) {
+                    if (std::ranges::find(effects, *key) != effects.end()) {
                         continue;
                     }
                     if (containsEffect(*ingredient2, *key)) {
@@ -386,13 +385,13 @@ void MWMechanics::Alchemy::setAlchemist(const MWWorld::Ptr& npc) {
 
     mIngredients.resize(4);
 
-    std::fill(mIngredients.begin(), mIngredients.end(), MWWorld::Ptr());
+    std::ranges::fill(mIngredients, MWWorld::Ptr());
 
     mTools.resize(4);
 
     std::vector<MWWorld::Ptr> prevTools(mTools);
 
-    std::fill(mTools.begin(), mTools.end(), MWWorld::Ptr());
+    std::ranges::fill(mTools, MWWorld::Ptr());
 
     mEffects.clear();
 

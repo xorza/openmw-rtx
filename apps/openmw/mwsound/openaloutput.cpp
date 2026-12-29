@@ -283,13 +283,13 @@ private:
     ALuint mSource;
 
     std::array<ALuint, 6> mBuffers{};
-    ALint mCurrentBufIdx;
+    ALint mCurrentBufIdx = 0;
 
-    ALenum mFormat;
-    ALsizei mSampleRate;
-    ALuint mBufferSize;
-    ALuint mFrameSize;
-    ALint mSilence;
+    ALenum mFormat = AL_NONE;
+    ALsizei mSampleRate = 0;
+    ALuint mBufferSize = 0;
+    ALuint mFrameSize = 0;
+    ALint mSilence = 0;
 
     DecoderPtr mDecoder;
 
@@ -363,7 +363,7 @@ struct OpenALOutput::StreamThread
 
     void add(OpenAL_SoundStream* stream) {
         std::scoped_lock lock(mMutex);
-        if (std::find(mStreams.begin(), mStreams.end(), stream) == mStreams.end()) {
+        if (std::ranges::find(mStreams, stream) == mStreams.end()) {
             mStreams.push_back(stream);
             mCondVar.notify_all();
         }
@@ -371,7 +371,7 @@ struct OpenALOutput::StreamThread
 
     void remove(OpenAL_SoundStream* stream) {
         std::scoped_lock lock(mMutex);
-        auto iter = std::find(mStreams.begin(), mStreams.end(), stream);
+        auto iter = std::ranges::find(mStreams, stream);
         if (iter != mStreams.end()) {
             mStreams.erase(iter);
         }
@@ -441,12 +441,6 @@ public:
 
 OpenAL_SoundStream::OpenAL_SoundStream(ALuint src, DecoderPtr decoder)
     : mSource(src)
-    , mCurrentBufIdx(0)
-    , mFormat(AL_NONE)
-    , mSampleRate(0)
-    , mBufferSize(0)
-    , mFrameSize(0)
-    , mSilence(0)
     , mDecoder(std::move(decoder))
     , mLoudnessAnalyzer(nullptr)
     , mIsFinished(true) {
@@ -1268,7 +1262,7 @@ void OpenALOutput::finishSound(Sound* sound) {
     getALError();
 
     mFreeSources.push_back(source);
-    mActiveSounds.erase(std::find(mActiveSounds.begin(), mActiveSounds.end(), sound));
+    mActiveSounds.erase(std::ranges::find(mActiveSounds, sound));
 }
 
 bool OpenALOutput::isSoundPlaying(Sound* sound) {
@@ -1377,7 +1371,7 @@ void OpenALOutput::finishStream(Stream* sound) {
     getALError();
 
     mFreeSources.push_back(source);
-    mActiveStreams.erase(std::find(mActiveStreams.begin(), mActiveStreams.end(), sound));
+    mActiveStreams.erase(std::ranges::find(mActiveStreams, sound));
 
     delete stream;
 }
@@ -1561,13 +1555,6 @@ void OpenALOutput::resumeSounds(std::int32_t types) {
 
 OpenALOutput::OpenALOutput(SoundManager& mgr)
     : SoundOutput(mgr)
-    , mDevice(nullptr)
-    , mContext(nullptr)
-    , mListenerEnv(Env_Normal)
-    , mWaterFilter(0)
-    , mWaterEffect(0)
-    , mDefaultEffect(0)
-    , mEffectSlot(0)
     , mStreamThread(std::make_unique<StreamThread>()) {}
 
 OpenALOutput::~OpenALOutput() {

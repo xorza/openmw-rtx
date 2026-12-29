@@ -4,9 +4,7 @@
 
 MWState::QuickSaveManager::QuickSaveManager(std::string& saveName, std::uint32_t maxSaves)
     : mSaveName(saveName)
-    , mMaxSaves(maxSaves)
-    , mSlotsVisited(0)
-    , mOldestSlotVisited(nullptr) {}
+    , mMaxSaves(maxSaves) {}
 
 void MWState::QuickSaveManager::visitSave(const Slot* saveSlot) {
     if (mSaveName == saveSlot->mProfile.mDescription) {

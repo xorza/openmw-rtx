@@ -154,13 +154,13 @@ protected:
     osg::ref_ptr<osg::PositionAttitudeTransform> mSelectionMarkerNode;
     osg::ref_ptr<osg::Camera> mGradientCamera;
     osg::Vec4f mDefaultAmbient;
-    bool mHasDefaultAmbient;
-    bool mIsExterior;
+    bool mHasDefaultAmbient = false;
+    bool mIsExterior = true;
 
     QPointF mPrevMouse;
 
     /// Tells update that camera isn't set
-    bool mCamPositionSet;
+    bool mCamPositionSet = false;
 
     FreeCameraController* mFreeCamControl;
     OrbitCameraController* mOrbitCamControl;

@@ -375,13 +375,13 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
 
 namespace
 {
-typedef struct
+struct Point
 {
     float x;
     float y;
-} Point;
+};
 
-typedef struct
+struct GlyphInfo
 {
     float mUnknown; // appears unused, always 0
     Point mTopLeft;
@@ -393,7 +393,7 @@ typedef struct
     float mKerningLeft;
     float mKerningRight;
     float mAscent;
-} GlyphInfo;
+};
 } // namespace
 
 void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path, std::istream& stream) {

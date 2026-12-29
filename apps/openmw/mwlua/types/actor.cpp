@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -66,6 +67,7 @@ std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
     }
 
     // TODO: Refactor InventoryStore to accept Ptr and get rid of this linear search.
+    // NOLINTNEXTLINE(modernize-use-ranges): the store is no range, as its iterator is not one of C++20's
     MWWorld::ContainerStoreIterator it = std::find(store.begin(), store.end(), itemPtr);
     if (it == store.end()) { // should never happen
         throw std::logic_error("Item not found in container");
@@ -78,7 +80,7 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
     bool isPlayer = actor == MWBase::Environment::get().getWorld()->getPlayerPtr();
     MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
     std::array<bool, MWWorld::InventoryStore::Slots> usedSlots{};
-    std::fill(usedSlots.begin(), usedSlots.end(), false);
+    std::ranges::fill(usedSlots, false);
 
     auto tryEquipToSlot = [&store, &usedSlots, isPlayer](std::int32_t slot, const EquipmentItem& item) -> bool {
         auto [it, alreadyEquipped] = findInInventory(store, item, slot, true);
@@ -91,9 +93,9 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
         MWWorld::Ptr itemPtr = *it;
 
         auto [allowedSlots, _] = itemPtr.getClass().getEquipmentSlots(itemPtr);
-        bool requestedSlotIsAllowed = std::find(allowedSlots.begin(), allowedSlots.end(), slot) != allowedSlots.end();
+        bool requestedSlotIsAllowed = std::ranges::find(allowedSlots, slot) != allowedSlots.end();
         if (!requestedSlotIsAllowed) {
-            auto firstAllowed = std::find_if(allowedSlots.begin(), allowedSlots.end(), [&](std::int32_t s) {
+            auto firstAllowed = std::ranges::find_if(allowedSlots, [&](std::int32_t s) {
                 return !usedSlots[static_cast<std::size_t>(s)];
             });
             if (firstAllowed == allowedSlots.end()) {

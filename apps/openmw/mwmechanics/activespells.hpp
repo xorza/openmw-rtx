@@ -100,8 +100,8 @@ public:
         void resetWorsenings();
     };
 
-    typedef std::list<ActiveSpellParams> Collection;
-    typedef Collection::const_iterator TIterator;
+    using Collection = std::list<ActiveSpellParams>;
+    using TIterator = Collection::const_iterator;
 
     void readState(const ESM::ActiveSpells& state);
     void writeState(ESM::ActiveSpells& state) const;
@@ -133,7 +133,7 @@ private:
     std::list<ActiveSpellParams> mSpells;
     std::vector<ActiveSpellParams> mQueue;
     std::queue<Predicate> mPurges;
-    bool mIterating;
+    bool mIterating = false;
 
     void addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams& spell, UpdateContext& context);
 

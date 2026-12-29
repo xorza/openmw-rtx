@@ -30,7 +30,7 @@ VkExtent2D drawableSize(SDL_Window* window) {
     std::int32_t width = 0;
     std::int32_t height = 0;
     SDL_GetWindowSizeInPixels(window, &width, &height);
-    return VkExtent2D{ static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height) };
+    return VkExtent2D{ .width = static_cast<std::uint32_t>(width), .height = static_cast<std::uint32_t>(height) };
 }
 } // namespace
 
@@ -332,7 +332,11 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
 
     if (letterboxed) {
         const VkClearColorValue black{};
-        const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        const VkImageSubresourceRange whole{ .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .baseMipLevel = 0,
+            .levelCount = 1,
+            .baseArrayLayer = 0,
+            .layerCount = 1 };
         vkCmdClearColorImage(commands, presented, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &whole);
 
         Barriers cleared(commands);
@@ -341,9 +345,11 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
     }
 
     const VkImageBlit region{
-        .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .srcSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
         .srcOffsets = { {}, { frameSize.x(), frameSize.y(), 1 } },
-        .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .dstSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
         .dstOffsets = { { origin.x(), origin.y(), 0 }, { origin.x() + shown.x(), origin.y() + shown.y(), 1 } },
     };
     // Nearest where the frame is shown pixel for pixel, which copies it exactly; linear where it

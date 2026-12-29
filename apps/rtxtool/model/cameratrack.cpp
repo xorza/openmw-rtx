@@ -140,9 +140,7 @@ std::uint32_t CameraTrack::getFrames() const {
 
 TrackPose CameraTrack::pose(const std::uint32_t frame) const {
     const auto at = static_cast<double>(frame);
-    const auto after = std::upper_bound(mKnots.begin(), mKnots.end(), at, [](double f, const Knot& knot) {
-        return f < knot.mFrame;
-    });
+    const auto after = std::ranges::upper_bound(mKnots, at, {}, &Knot::mFrame);
 
     std::array<double, sChannels> value{};
     Misc::WorldPosition eye;

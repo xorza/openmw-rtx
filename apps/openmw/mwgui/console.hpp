@@ -34,7 +34,7 @@ public:
     MyGUI::Button* mCaseSensitiveToggleButton{};
     MyGUI::Button* mRegExSearchToggleButton{};
 
-    typedef std::list<std::string> StringList;
+    using StringList = std::list<std::string>;
 
     // History of previous entered commands
     StringList mCommandHistory;
@@ -114,8 +114,8 @@ private:
     std::size_t mCurrentOccurrenceIndex = std::string::npos;
     std::size_t mCurrentOccurrenceLength = 0;
     std::string mCurrentSearchTerm;
-    bool mCaseSensitiveSearch;
-    bool mRegExSearch;
+    bool mCaseSensitiveSearch = false;
+    bool mRegExSearch = false;
 
     std::string complete(std::string input, std::vector<std::string>& matches);
 

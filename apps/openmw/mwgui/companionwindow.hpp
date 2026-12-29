@@ -49,10 +49,10 @@ public:
 
 private:
     ItemView* mItemView{};
-    SortFilterItemModel* mSortModel;
-    CompanionItemModel* mModel;
-    std::int32_t mSelectedItem;
-    bool mUpdateNextFrame;
+    SortFilterItemModel* mSortModel = nullptr;
+    CompanionItemModel* mModel = nullptr;
+    std::int32_t mSelectedItem = -1;
+    bool mUpdateNextFrame = false;
 
     Misc::NotNullPtr<DragAndDrop> mDragAndDrop;
     Misc::NotNullPtr<ItemTransfer> mItemTransfer;

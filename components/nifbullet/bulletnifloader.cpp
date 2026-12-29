@@ -234,7 +234,7 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
 
     // For NiNodes, loop through children
     if (const auto* ninode = dynamic_cast<const Nif::NiNode*>(&node)) {
-        const Nif::Parent currentParent{ *ninode, parent };
+        const Nif::Parent currentParent{ .mNiNode = *ninode, .mParent = parent };
         for (const auto& child : ninode->mChildren) {
             if (!child.empty()) {
                 assert(std::find(child->mParents.begin(), child->mParents.end(), ninode) != child->mParents.end());
@@ -242,7 +242,8 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
             }
             // For NiSwitchNodes and NiFltAnimationNodes, only use the first child
             // TODO: must synchronize with the rendering scene graph somehow
-            // Doing this for NiLODNodes is unsafe (the first level might not be the closest)
+            // Doing this for NiLODNodes is unsafe (the first level might not be the
+            // closest)
             if (node.mRecordType == Nif::RC_NiSwitchNode || node.mRecordType == Nif::RC_NiFltAnimationNode) {
                 break;
             }

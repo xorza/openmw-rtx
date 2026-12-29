@@ -238,11 +238,7 @@ CellPreloader::CellPreloader(
     , mBulletShapeManager(bulletShapeManager)
     , mTerrain(terrain)
     , mLandManager(landManager)
-    , mRenderer(renderer)
-    , mExpiryDelay(0.0)
-    , mPreloadInstances(true)
-    , mLastResourceCacheUpdate(0.0)
-    , mLoadedTerrainTimestamp(0.0) {}
+    , mRenderer(renderer) {}
 
 CellPreloader::~CellPreloader() {
     clearAllTasks();

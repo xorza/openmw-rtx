@@ -119,14 +119,16 @@ public:
     /// Every storage image this renderer binds rests in `GENERAL`, and the view is the one a
     /// chain may not hand a storage descriptor — so a caller cannot pick the wrong one.
     VkDescriptorImageInfo describeStorage(std::uint32_t level = 0) const {
-        return VkDescriptorImageInfo{ VK_NULL_HANDLE, getStorageView(level), VK_IMAGE_LAYOUT_GENERAL };
+        return VkDescriptorImageInfo{
+            .sampler = VK_NULL_HANDLE, .imageView = getStorageView(level), .imageLayout = VK_IMAGE_LAYOUT_GENERAL
+        };
     }
 
     /// This image as a sampled descriptor takes it, through `sampler`, in `layout` — `GENERAL`
     /// for what a pass wrote as storage a few dispatches ago, and the read-only layout for a
     /// texture that rests there.
     VkDescriptorImageInfo describeSampled(VkSampler sampler, VkImageLayout layout = VK_IMAGE_LAYOUT_GENERAL) const {
-        return VkDescriptorImageInfo{ sampler, getView(), layout };
+        return VkDescriptorImageInfo{ .sampler = sampler, .imageView = getView(), .imageLayout = layout };
     }
 
     std::uint32_t getWidth() const { return mDescription->mWidth; }

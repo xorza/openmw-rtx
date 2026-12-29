@@ -60,16 +60,16 @@ private:
     SDL_Window* mSDLWindow;
     GraphicsListener& mGraphics;
 
-    MouseListener* mMouseListener;
-    SensorListener* mSensorListener;
-    KeyListener* mKeyboardListener;
-    WindowListener* mWindowListener;
-    ControllerListener* mConListener;
+    MouseListener* mMouseListener = nullptr;
+    SensorListener* mSensorListener = nullptr;
+    KeyListener* mKeyboardListener = nullptr;
+    WindowListener* mWindowListener = nullptr;
+    ControllerListener* mConListener = nullptr;
 
-    float mWarpX;
-    float mWarpY;
-    bool mWarpCompensate;
-    bool mWrapPointer;
+    float mWarpX = 0;
+    float mWarpY = 0;
+    bool mWarpCompensate = false;
+    bool mWrapPointer = false;
 
     /// Whether a warp moves the system's pointer, which wrapping it stands on. False on Wayland,
     /// where only a compositor with `wp_pointer_warp_v1` lets SDL move it and SDL does not say
@@ -78,26 +78,26 @@ private:
     bool mWarpMovesPointer;
 
     bool mAllowGrab;
-    bool mWantMouseVisible;
-    bool mWantGrab;
-    bool mWantRelative;
-    bool mGrabPointer;
-    bool mMouseRelative;
+    bool mWantMouseVisible = false;
+    bool mWantGrab = false;
+    bool mWantRelative = false;
+    bool mGrabPointer = false;
+    bool mMouseRelative = false;
 
-    bool mFirstMouseMove;
+    bool mFirstMouseMove = true;
 
-    Sint32 mMouseZ;
-    double mPendingWheelY;
+    Sint32 mMouseZ = 0;
+    double mPendingWheelY = 0.0;
 
-    bool mWindowHasFocus;
-    bool mMouseInWindow;
+    bool mWindowHasFocus = true;
+    bool mMouseInWindow = true;
 
     /// Whether the window showed when its flags were last read. From the flags at the start and
     /// not from the listener, which assumes a window shown: a window a headless run never shows
     /// stays one that shows nothing, whatever event reaches it.
-    bool mWindowShown;
+    bool mWindowShown = true;
 
-    float mPixelDensity;
+    float mPixelDensity = 1.f;
 };
 
 } // namespace SDLUtil

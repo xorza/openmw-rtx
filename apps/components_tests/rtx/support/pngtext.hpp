@@ -58,7 +58,7 @@ inline std::vector<PngChunk> readPngChunks(const std::filesystem::path& path) {
         const std::string_view typed = std::string_view(bytes).substr(at + 4, 4 + std::size_t{ length });
         EXPECT_EQ(pngWordAt(bytes, at + 8 + length), crcOf(typed)) << typed.substr(0, 4);
         at += 12 + std::size_t{ length };
-        chunks.push_back(PngChunk{ std::string(typed.substr(0, 4)), std::string(typed.substr(4)) });
+        chunks.push_back(PngChunk{ .mType = std::string(typed.substr(0, 4)), .mData = std::string(typed.substr(4)) });
 
         if (typed.starts_with("IEND")) {
             EXPECT_EQ(at, bytes.size()) << "bytes after IEND";
@@ -84,7 +84,9 @@ inline std::vector<PngText> readPngTexts(const std::filesystem::path& path) {
         const std::size_t languageEnd = data.find('\0', keyEnd + 3);
         const std::size_t translatedEnd = data.find('\0', languageEnd + 1);
         EXPECT_EQ(data[keyEnd + 1], '\0') << "a compressed text";
-        texts.push_back(PngText{ std::string(data.substr(0, keyEnd)), std::string(data.substr(translatedEnd + 1)) });
+        texts.push_back(
+            PngText{ .mKey = std::string(data.substr(0, keyEnd)), .mText = std::string(data.substr(translatedEnd + 1)) }
+        );
     }
     return texts;
 }

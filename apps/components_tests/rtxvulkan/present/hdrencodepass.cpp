@@ -77,7 +77,8 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     for (const Row& row : rows) {
         pixels.insert(pixels.end(), { row.mShown[0], row.mShown[1], row.mShown[2], 1.0f });
     }
-    const std::vector<float> signal = encoded(VkExtent2D{ static_cast<std::uint32_t>(rows.size()), 1 }, pixels);
+    const std::vector<float> signal
+        = encoded(VkExtent2D{ .width = static_cast<std::uint32_t>(rows.size()), .height = 1 }, pixels);
 
     const float tolerance = Shaders::HDR_DITHER_STEP + 1.0f / 2048.0f;
     for (std::size_t at = 0; at < rows.size(); ++at) {
@@ -94,7 +95,7 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
 /// twentieth of a ten-bit step, under the eighth a store that truncates takes off here, its pixels stand apart,
 /// and the next present's stand elsewhere.
 TEST_F(RtxHdrEncodePassTest, theDitherTurnsAndKeepsTheMean) {
-    constexpr VkExtent2D extent{ 256, 256 };
+    constexpr VkExtent2D extent{ .width = 256, .height = 256 };
     const std::vector<float> flat(std::size_t{ extent.width } * extent.height * 4, 0.5f);
     const std::vector<float> first = encoded(extent, flat, 0);
     const std::vector<float> second = encoded(extent, flat, 1);

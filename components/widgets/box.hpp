@@ -106,11 +106,11 @@ protected:
 
     virtual bool _setPropertyImpl(std::string_view key, std::string_view value);
 
-    std::int32_t mSpacing; // how much space to put between elements
+    std::int32_t mSpacing = 4; // how much space to put between elements
 
-    std::int32_t mPadding; // outer padding
+    std::int32_t mPadding = 0; // outer padding
 
-    bool mAutoResize; // auto resize the box so that it exactly fits all elements
+    bool mAutoResize = false; // auto resize the box so that it exactly fits all elements
 };
 
 class Spacer : public AutoSizedWidget, public MyGUI::Widget

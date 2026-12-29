@@ -108,7 +108,7 @@ class Weather;
 class WeatherStore;
 struct Moon;
 
-typedef std::vector<std::pair<MWWorld::Ptr, MWMechanics::Movement>> PtrMovementList;
+using PtrMovementList = std::vector<std::pair<MWWorld::Ptr, MWMechanics::Movement>>;
 } // namespace MWWorld
 
 namespace MWBase
@@ -131,7 +131,7 @@ public:
         ESM::RefId dest;
     };
 
-    World() {}
+    World() = default;
 
     virtual ~World() = default;
 

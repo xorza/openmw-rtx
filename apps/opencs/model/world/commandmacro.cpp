@@ -8,8 +8,7 @@
 
 CSMWorld::CommandMacro::CommandMacro(QUndoStack& undoStack, QString description)
     : mUndoStack(undoStack)
-    , mDescription(std::move(description))
-    , mStarted(false) {}
+    , mDescription(std::move(description)) {}
 
 CSMWorld::CommandMacro::~CommandMacro() {
     if (mStarted) {

@@ -28,8 +28,7 @@
 namespace MWGui
 {
 TravelWindow::TravelWindow()
-    : WindowBase("openmw_travel_window.layout")
-    , mCurrentY(0) {
+    : WindowBase("openmw_travel_window.layout") {
     getWidget(mCancelButton, "CancelButton");
     getWidget(mPlayerGold, "PlayerGold");
     getWidget(mDestinationsView, "DestinationsView");

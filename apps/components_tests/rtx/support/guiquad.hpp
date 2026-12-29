@@ -40,10 +40,10 @@ constexpr std::uint32_t packColour(std::uint8_t red, std::uint8_t green, std::ui
 /// **Shared by the pass's own test and the renderer's.** Named for the interface rather than the
 /// shape, because `mirror/walk/extractor/fixture.hpp` already has a `makeQuad` and it builds an `osg::Geometry`.
 inline std::array<GuiVertex, 6> makeGuiQuad(float left, float top, float right, float bottom, std::uint32_t colour) {
-    const GuiVertex topLeft{ left, top, 0.0f, colour, 0.0f, 0.0f };
-    const GuiVertex topRight{ right, top, 0.0f, colour, 1.0f, 0.0f };
-    const GuiVertex bottomLeft{ left, bottom, 0.0f, colour, 0.0f, 1.0f };
-    const GuiVertex bottomRight{ right, bottom, 0.0f, colour, 1.0f, 1.0f };
+    const GuiVertex topLeft{ .mX = left, .mY = top, .mZ = 0.0f, .mColour = colour, .mU = 0.0f, .mV = 0.0f };
+    const GuiVertex topRight{ .mX = right, .mY = top, .mZ = 0.0f, .mColour = colour, .mU = 1.0f, .mV = 0.0f };
+    const GuiVertex bottomLeft{ .mX = left, .mY = bottom, .mZ = 0.0f, .mColour = colour, .mU = 0.0f, .mV = 1.0f };
+    const GuiVertex bottomRight{ .mX = right, .mY = bottom, .mZ = 0.0f, .mColour = colour, .mU = 1.0f, .mV = 1.0f };
 
     return { topLeft, bottomLeft, bottomRight, topLeft, bottomRight, topRight };
 }

@@ -44,17 +44,17 @@ class RenderManager : public GuiRenderManager, public MyGUI::IRenderTarget
     Resource::ImageManager* mImageManager;
 
     MyGUI::IntSize mViewSize;
-    bool mUpdate;
+    bool mUpdate = false;
     MyGUI::VertexColourType mVertexFormat;
     MyGUI::RenderTargetInfo mInfo;
 
     std::map<std::string, OSGTexture> mTextures;
 
-    bool mIsInitialise;
+    bool mIsInitialise = false;
 
     osg::ref_ptr<osg::Camera> mGuiRoot;
 
-    osg::StateSet* mInjectState;
+    osg::StateSet* mInjectState = nullptr;
 
 public:
     RenderManager(

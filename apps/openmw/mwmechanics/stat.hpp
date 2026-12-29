@@ -15,7 +15,7 @@ class Stat
     T mModifier;
 
 public:
-    typedef T Type;
+    using Type = T;
 
     Stat();
     Stat(T base, T modified);
@@ -51,7 +51,7 @@ class DynamicStat
     T mCurrent;
 
 public:
-    typedef T Type;
+    using Type = T;
 
     DynamicStat();
     // A number converts to the stat whose base it is.
@@ -94,9 +94,9 @@ inline bool operator!=(const DynamicStat<T>& left, const DynamicStat<T>& right) 
 
 class AttributeValue
 {
-    float mBase;
-    float mModifier;
-    float mDamage; // needs to be float to allow continuous damage
+    float mBase = 0.f;
+    float mModifier = 0.f;
+    float mDamage = 0.f; // needs to be float to allow continuous damage
 
 public:
     AttributeValue();
@@ -124,7 +124,7 @@ public:
 
 class SkillValue : public AttributeValue
 {
-    float mProgress;
+    float mProgress = 0;
 
 public:
     SkillValue();

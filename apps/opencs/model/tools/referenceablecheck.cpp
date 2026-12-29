@@ -62,8 +62,7 @@ CSMTools::ReferenceableCheckStage::ReferenceableCheckStage(
     , mScripts(scripts)
     , mModels(models)
     , mIcons(icons)
-    , mBodyParts(bodyparts)
-    , mPlayerPresent(false) {
+    , mBodyParts(bodyparts) {
     mIgnoreBaseRecords = false;
 }
 
@@ -248,7 +247,6 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
     }
     // if we come that far, we are about to perform our last, final check.
     finalCheck(messages);
-    return;
 }
 
 std::int32_t CSMTools::ReferenceableCheckStage::setup() {

@@ -323,7 +323,7 @@ private:
 
     /// The room `reservePicture` was asked for, the largest of every side asked, which
     /// `createTargets` makes the pictures' chain at. Nought until a view asks.
-    VkExtent2D mPictureRoom{ 0, 0 };
+    VkExtent2D mPictureRoom{ .width = 0, .height = 0 };
 
     /// `RunProfile::mReservedUpscales`, which `createTargets` reserves the frame's room for.
     std::vector<Upscale> mReservedUpscales;

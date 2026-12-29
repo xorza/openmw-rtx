@@ -1,5 +1,6 @@
 #include "projectile.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 
@@ -22,9 +23,7 @@ Projectile::Projectile(
     PhysicsSystem* physicssystem
 )
     : PtrHolder(MWWorld::Ptr(), Misc::WorldPosition(position))
-    , mHitWater(false)
     , mActive(true)
-    , mHitTarget(nullptr)
     , mPhysics(physicssystem)
     , mTaskScheduler(scheduler) {
     mShape = std::make_unique<btSphereShape>(radius);
@@ -119,9 +118,7 @@ bool Projectile::isValidTarget(const btCollisionObject* target) const {
         return true;
     }
 
-    return std::any_of(mValidTargets.begin(), mValidTargets.end(), [target](const btCollisionObject* actor) {
-        return target == actor;
-    });
+    return std::ranges::any_of(mValidTargets, [target](const btCollisionObject* actor) { return target == actor; });
 }
 
 } // namespace MWPhysics

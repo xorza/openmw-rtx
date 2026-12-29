@@ -1,5 +1,6 @@
 #include "inputactions.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <queue>
 
@@ -37,7 +38,7 @@ MultiTree::Node MultiTree::insert() {
 bool MultiTree::validateTree() const {
     std::vector<bool> complete(size(), false);
     traverse([&complete](Node node) { complete[node] = true; });
-    return std::find(complete.begin(), complete.end(), false) == complete.end();
+    return std::ranges::find(complete, false) == complete.end();
 }
 
 template <typename Function>
@@ -169,8 +170,8 @@ bool Registry::bind(
     if (validEdge) {
         mBindings[id].push_back(
             Binding{
-                callback,
-                std::move(dependencyIds),
+                .mCallback = callback,
+                .mDependencies = std::move(dependencyIds),
             }
         );
     }
@@ -199,8 +200,8 @@ void Registry::update(double dt) {
         sol::main_object newValue = mValues[node];
         std::vector<Binding>& bindings = mBindings[node];
         bindings.erase(
-            std::remove_if(
-                bindings.begin(), bindings.end(),
+            std::ranges::remove_if(
+                bindings,
                 [&](const Binding& binding) {
                     if (!binding.mCallback.isValid()) {
                         return true;
@@ -223,7 +224,7 @@ void Registry::update(double dt) {
                     }
                     return false;
                 }
-            ),
+            ).begin(),
             bindings.end()
         );
 
@@ -234,8 +235,8 @@ void Registry::update(double dt) {
             mValues[node] = sol::object(newValue);
             std::vector<LuaUtil::Callback>& handlers = mHandlers[node];
             handlers.erase(
-                std::remove_if(
-                    handlers.begin(), handlers.end(),
+                std::ranges::remove_if(
+                    handlers,
                     [&](const LuaUtil::Callback& handler) {
                         if (!handler.isValid()) {
                             return true;
@@ -243,7 +244,7 @@ void Registry::update(double dt) {
                         handler.tryCall(newValue);
                         return false;
                     }
-                ),
+                ).begin(),
                 handlers.end()
             );
         }
@@ -317,8 +318,8 @@ void Registry::activate(std::string_view key) {
     Id id = safeIdByKey(key);
     std::vector<LuaUtil::Callback>& handlers = mHandlers[id];
     handlers.erase(
-        std::remove_if(
-            handlers.begin(), handlers.end(),
+        std::ranges::remove_if(
+            handlers,
             [&](const LuaUtil::Callback& handler) {
                 if (!handler.isValid()) {
                     return true;
@@ -326,7 +327,7 @@ void Registry::activate(std::string_view key) {
                 handler.tryCall();
                 return false;
             }
-        ),
+        ).begin(),
         handlers.end()
     );
 }

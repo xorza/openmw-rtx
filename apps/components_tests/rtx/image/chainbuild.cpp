@@ -69,7 +69,9 @@ void addLevel(
     std::uint32_t height,
     std::initializer_list<std::uint8_t> bytes = {}
 ) {
-    texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), width, height });
+    texture.mLevels.push_back(
+        MipLevel{ .mOffset = static_cast<std::uint32_t>(texture.mBytes.size()), .mWidth = width, .mHeight = height }
+    );
     if (!std::empty(bytes)) {
         texture.mBytes.insert(texture.mBytes.end(), bytes);
     } else {
@@ -102,7 +104,7 @@ TEST(RtxChainBuildTest, everyLevelBuiltIsTheBoxOfTheOneAboveIt) {
             }
         }
     }
-    four.mLevels.push_back(MipLevel{ 0, 4, 4 });
+    four.mLevels.push_back(MipLevel{ .mOffset = 0, .mWidth = 4, .mHeight = 4 });
     four.describe(4, 4, "four");
 
     ChainBuild chain;
@@ -162,7 +164,7 @@ TEST(RtxChainBuildTest, anOddExtentIsHalvedByTheBoxOfItsOwnWidth) {
             line.mBytes.push_back(byte);
         }
     }
-    line.mLevels.push_back(MipLevel{ 0, 5, 1 });
+    line.mLevels.push_back(MipLevel{ .mOffset = 0, .mWidth = 5, .mHeight = 1 });
     line.describe(5, 1, "line");
 
     ChainBuild chain;

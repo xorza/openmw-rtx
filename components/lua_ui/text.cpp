@@ -4,8 +4,7 @@
 
 namespace LuaUi
 {
-LuaText::LuaText()
-    : mAutoSized(true) {}
+LuaText::LuaText() = default;
 
 void LuaText::initialize() {
     changeWidgetSkin("LuaText");

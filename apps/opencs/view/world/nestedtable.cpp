@@ -32,9 +32,6 @@ CSVWorld::NestedTable::NestedTable(
     bool fixedRows
 )
     : DragRecordTable(document, parent)
-    , mAddNewRowAction(nullptr)
-    , mRemoveRowAction(nullptr)
-    , mEditIdAction(nullptr)
     , mModel(model)
     , mParentType(id.getType()) {
     mDispatcher = new CSMWorld::CommandDispatcher(document, id, this);

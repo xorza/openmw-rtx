@@ -46,10 +46,7 @@ CellWater::CellWater(
     , mParentNode(cellNode)
     , mWaterTransform(nullptr)
     , mWaterGroup(nullptr)
-    , mWaterGeometry(nullptr)
-    , mDeleted(false)
-    , mExterior(false)
-    , mHasWater(false) {
+    , mWaterGeometry(nullptr) {
     mWaterTransform = new osg::PositionAttitudeTransform();
     mWaterTransform->setPosition(
         osg::Vec3f(

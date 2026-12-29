@@ -33,13 +33,7 @@ const osg::Vec3d CameraController::LocalLeft = osg::Vec3d(1, 0, 0);
 const osg::Vec3d CameraController::LocalForward = osg::Vec3d(0, 0, 1);
 
 CameraController::CameraController(QObject* parent)
-    : QObject(parent)
-    , mActive(false)
-    , mInverted(false)
-    , mCameraSensitivity(1 / 650.f)
-    , mSecondaryMoveMult(50)
-    , mWheelMoveMult(8)
-    , mCamera(nullptr) {}
+    : QObject(parent) {}
 
 bool CameraController::isActive() const {
     return mActive;
@@ -137,22 +131,8 @@ Free Camera Controller
 
 FreeCameraController::FreeCameraController(QWidget* widget)
     : CameraController(widget)
-    , mLockUpright(false)
-    , mModified(false)
-    , mNaviPrimary(false)
-    , mNaviSecondary(false)
-    , mFast(false)
-    , mFastAlternate(false)
-    , mLeft(false)
-    , mRight(false)
-    , mForward(false)
-    , mBackward(false)
-    , mRollLeft(false)
-    , mRollRight(false)
     , mUp(LocalUp)
-    , mLinSpeed(1000)
-    , mRotSpeed(osg::PI / 2)
-    , mSpeedMult(8) {
+    , mRotSpeed(osg::PI / 2) {
     auto* naviPrimaryShortcut = new CSMPrefs::Shortcut("scene-navi-primary", widget);
     naviPrimaryShortcut->enable(false);
     connect(
@@ -409,23 +389,8 @@ Orbit Camera Controller
 
 OrbitCameraController::OrbitCameraController(QWidget* widget)
     : CameraController(widget)
-    , mInitialized(false)
-    , mNaviPrimary(false)
-    , mNaviSecondary(false)
-    , mFast(false)
-    , mFastAlternate(false)
-    , mLeft(false)
-    , mRight(false)
-    , mUp(false)
-    , mDown(false)
-    , mRollLeft(false)
-    , mRollRight(false)
-    , mPickingMask(~0u)
     , mCenter(0, 0, 0)
-    , mDistance(0)
-    , mOrbitSpeed(osg::PI / 4)
-    , mOrbitSpeedMult(4)
-    , mConstRoll(false) {
+    , mOrbitSpeed(osg::PI / 4) {
     auto* naviPrimaryShortcut = new CSMPrefs::Shortcut("scene-navi-primary", widget);
     naviPrimaryShortcut->enable(false);
     connect(

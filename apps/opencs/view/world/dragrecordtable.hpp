@@ -33,7 +33,7 @@ class DragRecordTable : public QTableView
 
 protected:
     CSMDoc::Document& mDocument;
-    bool mEditLock;
+    bool mEditLock = false;
 
 private:
     std::set<std::int32_t> mUnavailableColumns;

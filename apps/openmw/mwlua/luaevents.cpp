@@ -90,9 +90,9 @@ void LuaEvents::load(
             if (it != contentFileMapping.end()) {
                 dest.mContentFile = it->second;
             }
-            mLocalEventBatch.push_back({ dest, std::move(name), std::move(data) });
+            mLocalEventBatch.push_back({ .mDest = dest, .mEventName = std::move(name), .mEventData = std::move(data) });
         } else {
-            mGlobalEventBatch.push_back({ std::move(name), std::move(data) });
+            mGlobalEventBatch.push_back({ .mEventName = std::move(name), .mEventData = std::move(data) });
         }
     }
 }

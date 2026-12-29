@@ -92,7 +92,8 @@ sol::table initCorePackage(const Context& context) {
         const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
         for (std::size_t i = 0; i < contentList.size(); ++i) {
             if (Misc::StringUtils::ciEqual(contentList[i], contentFile)) {
-                return ESM::RefId(ESM::FormId{ index, static_cast<std::int32_t>(i) }).serializeText();
+                return ESM::RefId(ESM::FormId{ .mIndex = index, .mContentFile = static_cast<std::int32_t>(i) })
+                    .serializeText();
             }
         }
         throw std::runtime_error("Content file not found: " + std::string(contentFile));
@@ -152,7 +153,8 @@ sol::table initCorePackage(const Context& context) {
         if (context.mType != Context::Menu) {
             api["sendGlobalEvent"] = [context](std::string eventName, const sol::object& eventData) {
                 context.mLuaEvents->addGlobalEvent(
-                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) }
+                    { .mEventName = std::move(eventName),
+                        .mEventData = LuaUtil::serialize(eventData, context.mSerializer) }
                 );
             };
             api["sound"]
@@ -163,7 +165,8 @@ sol::table initCorePackage(const Context& context) {
                     throw std::logic_error("Can't send global events when no game is loaded");
                 }
                 context.mLuaEvents->addGlobalEvent(
-                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) }
+                    { .mEventName = std::move(eventName),
+                        .mEventData = LuaUtil::serialize(eventData, context.mSerializer) }
                 );
             };
         }

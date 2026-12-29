@@ -1,5 +1,6 @@
 #include "alchemywindow.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <set>
@@ -40,9 +41,6 @@ namespace MWGui
 {
 AlchemyWindow::AlchemyWindow()
     : WindowBase("openmw_alchemy_window.layout")
-    , mCurrentFilter(FilterType::ByName)
-    , mModel(nullptr)
-    , mSortModel(nullptr)
     , mAlchemy(std::make_unique<MWMechanics::Alchemy>())
     , mApparatus(4)
     , mIngredients(4) {
@@ -290,9 +288,7 @@ void AlchemyWindow::onOpen() {
 }
 
 void AlchemyWindow::onIngredientSelected(MyGUI::Widget* sender) {
-    auto i = static_cast<std::size_t>(
-        std::distance(mIngredients.begin(), std::find(mIngredients.begin(), mIngredients.end(), sender))
-    );
+    auto i = static_cast<std::size_t>(std::distance(mIngredients.begin(), std::ranges::find(mIngredients, sender)));
     mAlchemy->removeIngredient(i);
     update();
 }
@@ -324,9 +320,7 @@ void AlchemyWindow::onItemCancel() {
 }
 
 void AlchemyWindow::onApparatusSelected(MyGUI::Widget* sender) {
-    auto i = static_cast<std::size_t>(
-        std::distance(mApparatus.begin(), std::find(mApparatus.begin(), mApparatus.end(), sender))
-    );
+    auto i = static_cast<std::size_t>(std::distance(mApparatus.begin(), std::ranges::find(mApparatus, sender)));
     if (sender->getUserData<MWWorld::Ptr>()->isEmpty()) // if this apparatus slot is empty
     {
         std::string title;

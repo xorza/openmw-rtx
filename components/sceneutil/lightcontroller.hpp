@@ -37,14 +37,14 @@ public:
     const osg::Vec4f& getDiffuse() const { return mDiffuseColor; }
 
 private:
-    LightType mType;
+    LightType mType = LT_Normal;
     osg::Vec4f mDiffuseColor;
     osg::Vec4f mSpecularColor;
     float mPhase;
-    float mBrightness;
-    double mStartTime;
-    double mLastTime;
-    float mTicksToAdvance;
+    float mBrightness = 0.675f;
+    double mStartTime = 0.0;
+    double mLastTime = 0.0;
+    float mTicksToAdvance = 0.f;
 };
 
 } // namespace SceneUtil

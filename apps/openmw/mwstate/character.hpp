@@ -19,7 +19,7 @@ std::string_view getFirstGameFile(const std::vector<std::string>& contentFiles);
 class Character
 {
 public:
-    typedef std::vector<Slot>::const_reverse_iterator SlotIterator;
+    using SlotIterator = std::vector<Slot>::const_reverse_iterator;
 
 private:
     std::filesystem::path mPath;

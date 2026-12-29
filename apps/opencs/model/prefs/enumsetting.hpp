@@ -22,7 +22,7 @@ class EnumSetting final : public TypedSetting<std::string>
 
     std::string mTooltip;
     std::span<const EnumValueView> mValues;
-    QComboBox* mWidget;
+    QComboBox* mWidget = nullptr;
 
 public:
     explicit EnumSetting(

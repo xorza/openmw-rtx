@@ -33,7 +33,7 @@ class Loader : public QObject
     std::vector<std::pair<Document*, Stage>> mDocuments;
 
     QTimer* mTimer;
-    bool mShouldStop;
+    bool mShouldStop = false;
 
     std::optional<std::chrono::steady_clock::time_point> mStart;
 

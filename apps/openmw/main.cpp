@@ -34,7 +34,7 @@ namespace
 bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::ConfigurationManager& cfgMgr) {
     // Create a local alias for brevity
     namespace bpo = boost::program_options;
-    typedef std::vector<std::string> StringsVector;
+    using StringsVector = std::vector<std::string>;
 
     bpo::options_description desc = OpenMW::makeOptionsDescription();
     bpo::variables_map variables;

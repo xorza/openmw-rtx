@@ -1,5 +1,6 @@
 #include "pathgrid.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 
@@ -25,8 +26,7 @@ namespace MWRender
 {
 
 Pathgrid::Pathgrid(osg::ref_ptr<osg::Group> root)
-    : mPathgridEnabled(false)
-    , mRootNode(std::move(root))
+    : mRootNode(std::move(root))
     , mPathGridRoot(nullptr)
     , mInteriorPathgridNode(nullptr) {}
 
@@ -58,7 +58,7 @@ void Pathgrid::addCell(const MWWorld::CellStore* store) {
 }
 
 void Pathgrid::removeCell(const MWWorld::CellStore* store) {
-    mActiveCells.erase(std::remove(mActiveCells.begin(), mActiveCells.end(), store), mActiveCells.end());
+    mActiveCells.erase(std::ranges::remove(mActiveCells, store).begin(), mActiveCells.end());
     if (mPathgridEnabled) {
         disableCellPathgrid(store);
     }

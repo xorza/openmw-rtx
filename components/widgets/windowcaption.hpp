@@ -20,9 +20,9 @@ public:
     void setCoord(const MyGUI::IntCoord& value) override;
 
 private:
-    MyGUI::Widget* mLeft;
-    MyGUI::Widget* mRight;
-    MyGUI::Widget* mClient;
+    MyGUI::Widget* mLeft = nullptr;
+    MyGUI::Widget* mRight = nullptr;
+    MyGUI::Widget* mClient = nullptr;
 
     void align();
 };

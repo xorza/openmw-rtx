@@ -66,11 +66,11 @@ private:
     std::unique_ptr<btCollisionShape> mShape;
     btConvexShape* mConvexShape;
 
-    bool mHitWater;
+    bool mHitWater = false;
     std::atomic<bool> mActive;
     MWWorld::Ptr mCaster;
     const btCollisionObject* mCasterColObj{};
-    const btCollisionObject* mHitTarget;
+    const btCollisionObject* mHitTarget = nullptr;
     btVector3 mHitPosition;
     btVector3 mHitNormal;
 

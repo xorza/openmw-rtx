@@ -747,8 +747,8 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
                     osg::FrameBufferAttachment(subPass.mRenderTexture)
                 );
 
-                if (std::find_if(
-                        attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
+                if (std::ranges::find_if(
+                        attachmentsToDirty,
                         [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; }
                     )
                     == attachmentsToDirty.cend()) {
@@ -765,8 +765,8 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
                 subPass.mStateSet->setTextureAttribute(static_cast<std::uint32_t>(subTexUnit), renderTarget.mTarget);
                 subPass.mStateSet->addUniform(new osg::Uniform(name.c_str(), subTexUnit));
 
-                if (std::find_if(
-                        attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
+                if (std::ranges::find_if(
+                        attachmentsToDirty,
                         [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; }
                     )
                     == attachmentsToDirty.cend()) {
@@ -823,7 +823,7 @@ PostProcessor::Status PostProcessor::disableTechnique(const std::shared_ptr<Fx::
         return Status_Error;
     }
 
-    auto it = std::find(mTechniques.begin(), mTechniques.end(), technique);
+    auto it = std::ranges::find(mTechniques, technique);
     if (it == std::end(mTechniques)) {
         return Status_Unchanged;
     }
@@ -837,7 +837,7 @@ PostProcessor::Status PostProcessor::disableTechnique(const std::shared_ptr<Fx::
 }
 
 bool PostProcessor::isTechniqueEnabled(const std::shared_ptr<Fx::Technique>& technique) const {
-    if (auto it = std::find(mTechniques.begin(), mTechniques.end(), technique); it == mTechniques.end()) {
+    if (auto it = std::ranges::find(mTechniques, technique); it == mTechniques.end()) {
         return false;
     }
 

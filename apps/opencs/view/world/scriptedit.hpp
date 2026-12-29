@@ -59,15 +59,15 @@ public:
     friend class ChangeLock;
 
 private:
-    std::int32_t mChangeLocked;
+    std::int32_t mChangeLocked = 0;
     ScriptHighlighter* mHighlighter;
     QTimer mUpdateTimer;
-    bool mShowLineNum;
-    LineNumberArea* mLineNumberArea;
+    bool mShowLineNum = false;
+    LineNumberArea* mLineNumberArea = nullptr;
     QFont mDefaultFont;
     QFont mMonoFont;
-    std::int32_t mTabCharCount;
-    bool mMarkOccurrences;
+    std::int32_t mTabCharCount = 4;
+    bool mMarkOccurrences = true;
     QAction* mCommentAction;
     QAction* mUncommentAction;
 

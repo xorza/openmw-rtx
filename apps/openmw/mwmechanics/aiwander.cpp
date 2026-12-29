@@ -131,16 +131,8 @@ void trimAllowedPositions(const std::deque<osg::Vec3f>& path, std::vector<osg::V
 
 AiWanderStorage::AiWanderStorage()
     : mReaction(MWBase::Environment::get().getWorld()->getPrng())
-    , mState(Wander_ChooseAction)
-    , mIsWanderingManually(false)
-    , mCanWanderAlongPathGrid(true)
-    , mIdleAnimation(0)
     , mBadIdles()
-    , mPopulateAvailablePositions(true)
-    , mAllowedPositions()
-    , mTrimCurrentPosition(false)
-    , mCheckIdlePositionTimer(0)
-    , mStuckCount(0) {}
+    , mAllowedPositions() {}
 
 AiWander::AiWander(
     std::int32_t distance,
@@ -569,7 +561,7 @@ void AiWander::onChooseActionStatePerFrameActions(const MWWorld::Ptr& actor, AiW
         return;
     }
     if (idleAnimation) {
-        if (std::find(storage.mBadIdles.begin(), storage.mBadIdles.end(), idleAnimation) == storage.mBadIdles.end()) {
+        if (std::ranges::find(storage.mBadIdles, idleAnimation) == storage.mBadIdles.end()) {
             if (!playIdle(actor, idleAnimation)) {
                 storage.mBadIdles.push_back(idleAnimation);
                 storage.setState(AiWanderStorage::Wander_ChooseAction);

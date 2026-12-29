@@ -48,7 +48,7 @@ class AiSequence
     void copy(const AiSequence& sequence);
 
     /// The type of AI package that ran last
-    AiPackageTypeId mLastAiPackage;
+    AiPackageTypeId mLastAiPackage = AiPackageTypeId::None;
     AiState mAiState;
 
     void onPackageAdded(const AiPackage& package);

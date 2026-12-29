@@ -179,11 +179,11 @@ signals:
 class EditWidget : public QScrollArea
 {
     Q_OBJECT
-    QDataWidgetMapper* mWidgetMapper;
-    QDataWidgetMapper* mNestedTableMapper;
-    DialogueDelegateDispatcher* mDispatcher;
-    DialogueDelegateDispatcher* mNestedTableDispatcher;
-    QWidget* mMainWidget;
+    QDataWidgetMapper* mWidgetMapper = nullptr;
+    QDataWidgetMapper* mNestedTableMapper = nullptr;
+    DialogueDelegateDispatcher* mDispatcher = nullptr;
+    DialogueDelegateDispatcher* mNestedTableDispatcher = nullptr;
+    QWidget* mMainWidget = nullptr;
     CSMWorld::IdTable* mTable;
     CSMWorld::CommandDispatcher& mCommandDispatcher;
     CSMDoc::Document& mDocument;
@@ -213,10 +213,10 @@ class SimpleDialogueSubView : public CSVDoc::SubView
 {
     Q_OBJECT
 
-    EditWidget* mEditWidget;
-    QVBoxLayout* mMainLayout;
+    EditWidget* mEditWidget = nullptr;
+    QVBoxLayout* mMainLayout = nullptr;
     CSMWorld::IdTable* mTable;
-    bool mLocked;
+    bool mLocked = false;
     const CSMDoc::Document& mDocument;
     CSMWorld::CommandDispatcher mCommandDispatcher;
 
@@ -253,7 +253,7 @@ class DialogueSubView : public SimpleDialogueSubView
     Q_OBJECT
 
     TableBottomBox* mBottom;
-    RecordButtonBar* mButtons;
+    RecordButtonBar* mButtons = nullptr;
 
 private:
     void addButtonBar();

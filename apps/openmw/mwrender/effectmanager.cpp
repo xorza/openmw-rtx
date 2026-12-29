@@ -76,8 +76,8 @@ void EffectManager::addEffect(
 
 void EffectManager::removeEffect(std::string_view effectId) {
     mEffects.erase(
-        std::remove_if(
-            mEffects.begin(), mEffects.end(),
+        std::ranges::remove_if(
+            mEffects,
             [effectId, this](Effect& effect) {
                 if (effectId == effect.mEffectId) {
                     mParentNode->removeChild(effect.mTransform);
@@ -86,15 +86,15 @@ void EffectManager::removeEffect(std::string_view effectId) {
 
                 return false;
             }
-        ),
+        ).begin(),
         mEffects.end()
     );
 }
 
 void EffectManager::update(float dt) {
     mEffects.erase(
-        std::remove_if(
-            mEffects.begin(), mEffects.end(),
+        std::ranges::remove_if(
+            mEffects,
             [dt, this](Effect& effect) {
                 bool remove = false;
                 effect.mAnimTime->addTime(dt);
@@ -110,7 +110,7 @@ void EffectManager::update(float dt) {
 
                 return remove;
             }
-        ),
+        ).begin(),
         mEffects.end()
     );
 }

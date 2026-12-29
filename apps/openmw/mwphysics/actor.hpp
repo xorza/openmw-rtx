@@ -170,7 +170,7 @@ private:
     osg::Vec3f getScaledMeshTranslation() const;
 
     bool mCanWaterWalk;
-    bool mWalkingOnWater;
+    bool mWalkingOnWater = false;
 
     bool mRotationallyInvariant;
 
@@ -190,15 +190,15 @@ private:
     bool mSkipSimulation = true;
     mutable std::mutex mPositionMutex;
 
-    std::uint32_t mStuckFrames;
+    std::uint32_t mStuckFrames = 0;
     osg::Vec3d mLastStuckPosition;
 
     osg::Vec3f mForce;
     bool mOnGround;
-    bool mOnSlope;
-    bool mInternalCollisionMode;
-    bool mExternalCollisionMode;
-    bool mActive;
+    bool mOnSlope = false;
+    bool mInternalCollisionMode = true;
+    bool mExternalCollisionMode = true;
+    bool mActive = false;
 
     PhysicsTaskScheduler* mTaskScheduler;
 

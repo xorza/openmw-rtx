@@ -671,8 +671,8 @@ void CSMWorld::RefIdCollection::linkColumn(
     Columns::ColumnId nestedId
 ) {
     const std::int32_t nestedColumn = findNestedColumnIndex(parentColumn, nestedId);
-    const NestedCell cell{ parentColumn, row, nestedColumn };
-    mLinkedColumns[column].push_back({ type, cell });
+    const NestedCell cell{ .mParentColumn = parentColumn, .mRow = row, .mColumn = nestedColumn };
+    mLinkedColumns[column].push_back({ .mType = type, .mCell = cell });
     mColumns.at(static_cast<std::size_t>(column)).addRecordType(type);
 }
 

@@ -101,16 +101,28 @@ struct KindTraits
 constexpr KindTraits traitsOf(ChainKind kind) {
     switch (kind) {
         case ChainKind::DataBc1:
-            return { TextureEncoding::Data, ChainForm::Own, std::size_t{ 32 } << 20, "buildDataChain", "encodeDataBc1",
-                "makeDataChain" };
+            return { .mEncoding = TextureEncoding::Data,
+                .mForm = ChainForm::Own,
+                .mMostTexels = std::size_t{ 32 } << 20,
+                .mBuild = "buildDataChain",
+                .mEncode = "encodeDataBc1",
+                .mMake = "makeDataChain" };
         case ChainKind::NormalBc7:
-            return { TextureEncoding::Normal, ChainForm::Bc7, std::size_t{ 32 } << 20, "buildNormalChain",
-                "encodeNormalBc7", "makeNormalChain" };
+            return { .mEncoding = TextureEncoding::Normal,
+                .mForm = ChainForm::Bc7,
+                .mMostTexels = std::size_t{ 32 } << 20,
+                .mBuild = "buildNormalChain",
+                .mEncode = "encodeNormalBc7",
+                .mMake = "makeNormalChain" };
         case ChainKind::ColourBc7:
             break;
     }
-    return { TextureEncoding::Colour, ChainForm::Bc7, std::size_t{ 4 } << 20, "buildColourBc7Chain", "encodeColourBc7",
-        "makeColourBc7Chain" };
+    return { .mEncoding = TextureEncoding::Colour,
+        .mForm = ChainForm::Bc7,
+        .mMostTexels = std::size_t{ 4 } << 20,
+        .mBuild = "buildColourBc7Chain",
+        .mEncode = "encodeColourBc7",
+        .mMake = "makeColourBc7Chain" };
 }
 
 constexpr TextureEncoding encodingOf(ChainKind kind) {

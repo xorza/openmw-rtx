@@ -576,7 +576,7 @@ void CellStore::updateMergedRefs(bool includeDeleted) const {
     for (const LiveCellRefBase* ref : mMergedRefs) {
         mMergedIdHashes.push_back(std::hash<ESM::RefId>{}(ref->mRef.getRefId()));
     }
-    std::sort(mMergedIdHashes.begin(), mMergedIdHashes.end());
+    std::ranges::sort(mMergedIdHashes);
 
     mMergedRefsNeedsUpdate = false;
 }
@@ -597,11 +597,8 @@ CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore, ES
     : mStore(esmStore)
     , mReaders(readers)
     , mCellVariant(std::move(cell))
-    , mState(State_Unloaded)
-    , mHasState(false)
     , mLastRespawn(0, 0)
-    , mCellStoreImp(std::make_unique<CellStoreImp>())
-    , mRechargingItemsUpToDate(false) {
+    , mCellStoreImp(std::make_unique<CellStoreImp>()) {
 
     std::apply([this](auto&... x) { (CellStoreImp::assignStoreToIndex(*this, x), ...); }, mCellStoreImp->mRefLists);
     mWaterLevel = mCellVariant.getWaterHeight();
@@ -631,13 +628,13 @@ bool CellStore::hasId(const ESM::RefId& id) const {
     }
 
     if (mState == State_Preloaded) {
-        return std::binary_search(mIds.begin(), mIds.end(), id);
+        return std::ranges::binary_search(mIds, id, std::less<>{});
     }
 
     if (mMergedRefsNeedsUpdate) {
         updateMergedRefs();
     }
-    return std::binary_search(mMergedIdHashes.begin(), mMergedIdHashes.end(), std::hash<ESM::RefId>{}(id));
+    return std::ranges::binary_search(mMergedIdHashes, std::hash<ESM::RefId>{}(id));
 }
 
 namespace
@@ -770,7 +767,7 @@ void CellStore::listRefs(const ESM::Cell& cell) {
                 }
 
                 // Don't list reference if it was moved to a different cell.
-                auto iter = std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), ref.mRefNum);
+                auto iter = std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum);
                 if (iter != cell.mMovedRefs.end()) {
                     continue;
                 }
@@ -830,7 +827,7 @@ void CellStore::listRefs(const ESM4::Cell& cell) {
 
 void CellStore::listRefs() {
     ESM::visit([&](auto&& cell) { listRefs(cell); }, mCellVariant);
-    std::sort(mIds.begin(), mIds.end());
+    std::ranges::sort(mIds, std::less<>{});
 }
 
 void CellStore::loadRefs(const ESM::Cell& cell, std::map<ESM::RefNum, ESM::RefId>& refNumToID) {
@@ -859,7 +856,7 @@ void CellStore::loadRefs(const ESM::Cell& cell, std::map<ESM::RefNum, ESM::RefId
                 }
 
                 // Don't load reference if it was moved to a different cell.
-                auto iter = std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), ref.mRefNum);
+                auto iter = std::ranges::find(cell.mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum);
                 if (iter != cell.mMovedRefs.end()) {
                     continue;
                 }
@@ -1318,7 +1315,7 @@ Ptr CellStore::getPtr(ESM::RefId id) {
     }
 
     if (mState == CellStore::State_Preloaded) {
-        if (!std::binary_search(mIds.begin(), mIds.end(), id)) {
+        if (!std::ranges::binary_search(mIds, id, std::less<>{})) {
             return Ptr();
         }
         load();

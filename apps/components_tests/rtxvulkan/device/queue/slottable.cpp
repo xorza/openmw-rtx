@@ -64,7 +64,7 @@ protected:
     /// deduplicated**, because whether a row is named twice is one of the things these tests ask about.
     std::vector<std::uint32_t> owedBy(std::uint32_t slot) {
         std::vector<std::uint32_t> sorted = listed(mTable->getOwed(FrameSlot{ slot }));
-        std::sort(sorted.begin(), sorted.end());
+        std::ranges::sort(sorted);
         return sorted;
     }
 

@@ -60,8 +60,8 @@ private:
 
     std::vector<keyData> mKey;
     std::vector<MWWorld::ManualRef> mTemp;
-    keyData* mSelected;
-    keyData* mActivated;
+    keyData* mSelected = nullptr;
+    keyData* mActivated = nullptr;
 
     MyGUI::EditBox* mInstructionLabel{};
     MyGUI::Button* mOkButton{};

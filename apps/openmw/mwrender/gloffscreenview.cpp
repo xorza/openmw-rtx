@@ -48,9 +48,7 @@ class DrawOnceCallback : public SceneUtil::NodeCallback<DrawOnceCallback>
 {
 public:
     explicit DrawOnceCallback(osg::Node* subgraph)
-        : mRendered(false)
-        , mLastRenderedFrame(0)
-        , mSubgraph(subgraph) {}
+        : mSubgraph(subgraph) {}
 
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {
         if (!mRendered) {
@@ -65,8 +63,8 @@ public:
             nv->setFrameStamp(fs);
 
             // Update keyframe controllers in the scene graph first...
-            // RTTNode does not continue update traversal, so manually continue the update traversal since we need
-            // it.
+            // RTTNode does not continue update traversal, so manually continue the
+            // update traversal since we need it.
             mSubgraph->accept(*nv);
             traverse(node, nv);
 
@@ -83,8 +81,8 @@ public:
     bool isPending() const { return !mRendered; }
 
 private:
-    bool mRendered;
-    std::uint32_t mLastRenderedFrame;
+    bool mRendered = false;
+    std::uint32_t mLastRenderedFrame = 0;
     osg::ref_ptr<osg::Node> mSubgraph;
 };
 
@@ -241,7 +239,7 @@ public:
     osg::Node* mSceneRoot;
     osg::Matrix mProjectionMatrix;
     osg::Matrix mViewMatrix;
-    bool mActive;
+    bool mActive = true;
     std::uint32_t mLastRenderedFrame = 0;
 
     const std::uint32_t mMask;
@@ -533,7 +531,6 @@ LocalMapRenderToTexture::LocalMapRenderToTexture(const OffscreenViewSpec& spec)
           shouldAddMSAAIntermediateTarget()
       )
     , mSceneRoot(&spec.mScene)
-    , mActive(true)
     , mMask(spec.mMask)
     , mClearColour(spec.mClearColour)
     , mSun(spec.mSun) {

@@ -45,11 +45,18 @@ class RefStack
 {
 public:
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) {
-        mSaid.push_back(Said{ refNum, static_cast<std::uint32_t>(mSaid.size()), false, ref });
+        mSaid.push_back(
+            Said{ .mRefNum = refNum, .mOrder = static_cast<std::uint32_t>(mSaid.size()), .mErased = false, .mRef = ref }
+        );
     }
 
     void erase(const ESM::RefNum& refNum) {
-        mSaid.push_back(Said{ refNum, static_cast<std::uint32_t>(mSaid.size()), true, PagedCellRef{} });
+        mSaid.push_back(
+            Said{ .mRefNum = refNum,
+                .mOrder = static_cast<std::uint32_t>(mSaid.size()),
+                .mErased = true,
+                .mRef = PagedCellRef{} }
+        );
     }
 
     void clear() { mSaid.clear(); }
@@ -57,7 +64,7 @@ public:
     /// Every reference whose last word was not a deletion, that word, appended to `into` in
     /// reference order.
     void reduceInto(std::vector<PagedCellRef>& into) {
-        std::sort(mSaid.begin(), mSaid.end(), [](const Said& a, const Said& b) {
+        std::ranges::sort(mSaid, [](const Said& a, const Said& b) {
             return a.mRefNum < b.mRefNum || (a.mRefNum == b.mRefNum && a.mOrder < b.mOrder);
         });
 

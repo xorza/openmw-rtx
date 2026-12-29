@@ -38,9 +38,7 @@ namespace MWGui
 
 QuickKeysMenu::QuickKeysMenu()
     : WindowBase("openmw_quickkeys_menu.layout")
-    , mKey(std::vector<keyData>(10))
-    , mSelected(nullptr)
-    , mActivated(nullptr) {
+    , mKey(std::vector<keyData>(10)) {
     getWidget(mOkButton, "OKButton");
     getWidget(mInstructionLabel, "InstructionLabel");
 

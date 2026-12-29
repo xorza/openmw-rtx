@@ -270,10 +270,7 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     : TableSubViewBase(id, document)
     , mDocument(document)
     , mModel(&dynamic_cast<CSMWorld::IdTableBase&>(*document.getData().getTableModel(id)))
-    , mSorting(sorting)
-    , mEditLock(false)
-    , mShowStatusBar(false)
-    , mStatusBar(nullptr) {
+    , mSorting(sorting) {
     // Navigation panel
     mNavigationPanel = new QWidget;
     auto* navigationLayout = new QVBoxLayout(mNavigationPanel);
@@ -320,7 +317,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     mSplitter->setCollapsible(1, false);
     connect(mSplitter, &QSplitter::splitterMoved, this, &ObjectsWindowSubView::updateBottomRow);
 
-    // Statistics of the visible table under the navigation tree and its record creator under the table
+    // Statistics of the visible table under the navigation tree and its record
+    // creator under the table
     mBottomRow = new QWidget;
     auto* bottomLayout = new QHBoxLayout(mBottomRow);
     bottomLayout->setContentsMargins(0, 0, 0, 0);
@@ -351,7 +349,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     buildNavigation();
 
     // Fit the navigation panel to its content with all groups expanded
-    // The column itself is stretched to the viewport, so its content width is used instead
+    // The column itself is stretched to the viewport, so its content width is
+    // used instead
     mNavigation->ensurePolished();
     const QAbstractItemView* navigationView = mNavigation;
     const std::int32_t treeWidth = navigationView->sizeHintForColumn(0) + 2 * mNavigation->frameWidth()

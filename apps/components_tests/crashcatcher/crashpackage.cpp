@@ -47,7 +47,7 @@ protected:
         for (const auto& entry : std::filesystem::recursive_directory_iterator(mFolder)) {
             found.push_back(entry.path().lexically_relative(mFolder));
         }
-        std::sort(found.begin(), found.end());
+        std::ranges::sort(found);
         return found;
     }
 
@@ -250,7 +250,7 @@ std::optional<Issue> issueOf(std::string_view url, std::string_view issues) {
     if (!title || !text) {
         return std::nullopt;
     }
-    return Issue{ *title, *text };
+    return Issue{ .mTitle = *title, .mBody = *text };
 }
 
 /// **A new issue, filled in**: the title and every line of the summary, in a code block after a

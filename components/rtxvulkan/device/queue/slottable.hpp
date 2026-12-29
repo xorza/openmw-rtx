@@ -144,7 +144,7 @@ public:
             for (const I row : owed.getRows()) {
                 mOrder.push_back(row.at());
             }
-            std::sort(mOrder.begin(), mOrder.end());
+            std::ranges::sort(mOrder);
             assert((mOrder.empty() || mOrder.back() < mRows.size()) && "a debt naming a row the table no longer has");
             appendRowRuns(mOrder, sizeof(Row), mRuns);
         }

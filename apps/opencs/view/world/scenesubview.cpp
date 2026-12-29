@@ -26,10 +26,8 @@
 
 CSVWorld::SceneSubView::SceneSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
-    , mScene(nullptr)
     , mLayout(new QHBoxLayout)
-    , mDocument(document)
-    , mToolbar(nullptr) {
+    , mDocument(document) {
     auto* layout = new QVBoxLayout;
 
     layout->addWidget(mBottom = new TableBottomBox(NullCreatorFactory(), document, id, this), 0);

@@ -809,7 +809,9 @@ protected:
                 mSquares[pixel] += value * value;
             }
         }
-        Columns columns{ std::vector<double>(sSize, 0.0), std::vector<double>(sSize, 0.0), draws };
+        Columns columns{
+            .mVariances = std::vector<double>(sSize, 0.0), .mSums = std::vector<double>(sSize, 0.0), .mDraws = draws
+        };
         for (std::uint32_t y = 0; y < sSize; ++y) {
             for (std::uint32_t x = 0; x < sSize; ++x) {
                 const std::size_t pixel = std::size_t{ y } * sSize + x;

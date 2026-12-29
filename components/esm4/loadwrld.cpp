@@ -30,6 +30,7 @@
 #include "loadwrld.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -211,8 +212,8 @@ void ESM4::World::load(ESM4::Reader& reader) {
     }
 
     // References overlap into different cells, so we have to dedupe them
-    std::sort(mLargeReferences.begin(), mLargeReferences.end());
-    mLargeReferences.erase(std::unique(mLargeReferences.begin(), mLargeReferences.end()), mLargeReferences.end());
+    std::ranges::sort(mLargeReferences, std::less<>{});
+    mLargeReferences.erase(std::ranges::unique(mLargeReferences).begin(), mLargeReferences.end());
 }
 
 // void ESM4::World::save(ESM4::Writer& writer) const

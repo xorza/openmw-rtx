@@ -52,7 +52,7 @@ protected:
     void onMouseWheel(MyGUI::Widget* sender, std::int32_t rel);
     void addSpell(const ESM::Spell& spell);
     void clearSpells();
-    std::int32_t mCurrentY;
+    std::int32_t mCurrentY = 0;
 
     void updateLabels();
 

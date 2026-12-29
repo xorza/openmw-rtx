@@ -1,5 +1,6 @@
 #include "configurationmanager.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -300,9 +301,7 @@ void ConfigurationManager::processPath(std::filesystem::path& path, const std::f
     if (pos != std::u8string::npos && pos != 0) {
         std::u8string_view view(str);
         auto token = view.substr(0, pos + 1);
-        auto found = std::find_if(sTokenMappings.begin(), sTokenMappings.end(), [&](const auto& item) {
-            return item.first == token;
-        });
+        auto found = std::ranges::find_if(sTokenMappings, [&](const auto& item) { return item.first == token; });
         if (found != sTokenMappings.end()) {
             auto tempPath(((mFixedPath).*(found->second))());
             if (!tempPath.empty() && pos < view.length() - 1) {
@@ -349,8 +348,8 @@ void ConfigurationManager::processPaths(
 
 void ConfigurationManager::filterOutNonExistingPaths(Files::PathContainer& dataDirs) const {
     dataDirs.erase(
-        std::remove_if(
-            dataDirs.begin(), dataDirs.end(),
+        std::ranges::remove_if(
+            dataDirs,
             [this](const std::filesystem::path& p) {
                 bool exists = std::filesystem::is_directory(p);
                 if (!exists && !mSilent) {
@@ -358,7 +357,7 @@ void ConfigurationManager::filterOutNonExistingPaths(Files::PathContainer& dataD
                 }
                 return !exists;
             }
-        ),
+        ).begin(),
         dataDirs.end()
     );
 }

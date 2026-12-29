@@ -468,11 +468,6 @@ CSVWorld::EditWidget::EditWidget(
     bool createAndDelete
 )
     : QScrollArea(parent)
-    , mWidgetMapper(nullptr)
-    , mNestedTableMapper(nullptr)
-    , mDispatcher(nullptr)
-    , mNestedTableDispatcher(nullptr)
-    , mMainWidget(nullptr)
     , mTable(table)
     , mCommandDispatcher(commandDispatcher)
     , mDocument(document) {
@@ -717,10 +712,7 @@ bool CSVWorld::SimpleDialogueSubView::isLocked() const {
 
 CSVWorld::SimpleDialogueSubView::SimpleDialogueSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
-    , mEditWidget(nullptr)
-    , mMainLayout(nullptr)
     , mTable(dynamic_cast<CSMWorld::IdTable*>(document.getData().getTableModel(id)))
-    , mLocked(false)
     , mDocument(document)
     , mCommandDispatcher(document, CSMWorld::UniversalId::getParentType(id.getType())) {
     connect(mTable, &CSMWorld::IdTable::dataChanged, this, &SimpleDialogueSubView::dataChanged);
@@ -853,8 +845,7 @@ CSVWorld::DialogueSubView::DialogueSubView(
     const CreatorFactoryBase& creatorFactory,
     bool sorting
 )
-    : SimpleDialogueSubView(id, document)
-    , mButtons(nullptr) {
+    : SimpleDialogueSubView(id, document) {
     // bottom box
     mBottom = new TableBottomBox(creatorFactory, document, id, this);
 

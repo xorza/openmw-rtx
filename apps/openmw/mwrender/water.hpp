@@ -67,13 +67,13 @@ class Water
     osg::ref_ptr<Reflection> mReflection;
     osg::ref_ptr<Ripples> mRipples;
 
-    bool mEnabled;
-    bool mToggled;
-    float mTop;
-    bool mInterior;
-    bool mShowWorld;
+    bool mEnabled = true;
+    bool mToggled = true;
+    float mTop = 0;
+    bool mInterior = false;
+    bool mShowWorld = true;
 
-    osg::Callback* mCullCallback;
+    osg::Callback* mCullCallback = nullptr;
     osg::ref_ptr<osg::Callback> mShaderWaterStateSetUpdater;
 
     osg::Vec3f getSceneNodeCoordinates(std::int32_t gridX, std::int32_t gridY);

@@ -146,8 +146,7 @@ std::int32_t getCyrillicIndexPageCount() {
 
 JournalBooks::JournalBooks(std::shared_ptr<JournalViewModel> model, ToUTF8::FromType encoding)
     : mModel(std::move(model))
-    , mEncoding(encoding)
-    , mIndexPagesCount(0) {}
+    , mEncoding(encoding) {}
 
 std::shared_ptr<TypesetBook> JournalBooks::createEmptyJournalBook() {
     std::shared_ptr<BookTypesetter> typesetter = createTypesetter();

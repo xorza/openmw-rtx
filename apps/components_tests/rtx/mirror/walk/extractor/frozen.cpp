@@ -322,7 +322,7 @@ TEST_F(RtxFrozenSubtreeTest, aFrozenRootWhosePlaceMovesIsWalkedAgain) {
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
         standingAt.push_back((row.mInstance.mTransform.getTrans().narrowed()).x());
     });
-    std::sort(standingAt.begin(), standingAt.end());
+    std::ranges::sort(standingAt);
     EXPECT_EQ(standingAt, (std::vector<float>{ 10.0f, 20.0f })) << "the two that stayed did not both stand";
 }
 

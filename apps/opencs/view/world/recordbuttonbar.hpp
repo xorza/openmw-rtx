@@ -48,7 +48,7 @@ class RecordButtonBar : public QWidget
     QToolButton* mAddButton;
     QToolButton* mDeleteButton;
     QToolButton* mRevertButton;
-    bool mLocked;
+    bool mLocked = false;
 
 private:
     void updateModificationButtons();

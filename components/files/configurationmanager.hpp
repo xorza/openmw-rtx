@@ -65,7 +65,7 @@ struct ConfigurationManager
     static void addCommonOptions(boost::program_options::options_description& description);
 
 private:
-    typedef Files::FixedPath<> FixedPathType;
+    using FixedPathType = Files::FixedPath<>;
 
     std::optional<boost::program_options::variables_map> loadConfig(
         const std::filesystem::path& path,
@@ -117,7 +117,7 @@ class MaybeQuotedPath : public std::filesystem::path
 
 std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value);
 
-typedef std::vector<MaybeQuotedPath> MaybeQuotedPathContainer;
+using MaybeQuotedPathContainer = std::vector<MaybeQuotedPath>;
 
 PathContainer asPathContainer(const MaybeQuotedPathContainer& value);
 

@@ -156,7 +156,7 @@ TEST(MWRenderPixelsTest, aTilePaintsThroughTheLandAlphaAndReportsAChange) {
     std::vector<std::uint8_t> scratch;
 
     // The cell at (2, 1): its right column is x = 3, which is sea.
-    const SceneUtil::ImageRegion cell{ 2, 1, 2, 2 };
+    const SceneUtil::ImageRegion cell{ .mX = 2, .mY = 1, .mWidth = 2, .mHeight = 2 };
     EXPECT_TRUE(compositeTile(*tile, *land, *overlay, cell, scratch));
 
     const std::uint8_t* lowerLeft = &texelAt(*overlay, 2, 1);

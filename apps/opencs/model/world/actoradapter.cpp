@@ -464,8 +464,8 @@ void ActorAdapter::setupRace(const ESM::RefId& id, const RaceDataPtr& data) {
 
     auto& race = raceRecord.get();
 
-    WeightsHeights scaleStats = { osg::Vec2f(race.mData.mMaleWeight, race.mData.mMaleHeight),
-        osg::Vec2f(race.mData.mFemaleWeight, race.mData.mFemaleHeight) };
+    WeightsHeights scaleStats = { .mMaleWeightHeight = osg::Vec2f(race.mData.mMaleWeight, race.mData.mMaleHeight),
+        .mFemaleWeightHeight = osg::Vec2f(race.mData.mFemaleWeight, race.mData.mFemaleHeight) };
 
     data->reset_data(id, scaleStats, race.mData.mFlags & ESM::Race::Beast);
 

@@ -62,7 +62,7 @@ void Batch::keep(Image&& image) {
 
 StagingRun Batch::stage(std::span<const std::byte> bytes, const StagedFor staged) {
     const StagingLend lent = reserve(bytes.size(), staged);
-    std::copy(bytes.begin(), bytes.end(), lent.mBytes.begin());
+    std::ranges::copy(bytes, lent.mBytes.begin());
     return lent.mRun;
 }
 
@@ -112,7 +112,7 @@ void Batch::stageRuns(
         }
 
         const std::span<const std::byte> from = source.subspan(run.mFrom, run.mSize);
-        std::copy(from.begin(), from.end(), lent.mBytes.begin() + static_cast<std::ptrdiff_t>(packed));
+        std::ranges::copy(from, lent.mBytes.begin() + static_cast<std::ptrdiff_t>(packed));
         regions.push_back(
             VkBufferCopy{ .srcOffset = lent.mRun.mOffset + packed, .dstOffset = run.mTo, .size = run.mSize }
         );

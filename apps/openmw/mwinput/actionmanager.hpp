@@ -44,6 +44,6 @@ private:
     BindingsManager* mBindingsManager;
     MWRender::Renderer& mRenderer;
 
-    float mTimeIdle;
+    float mTimeIdle = 0.f;
 };
 } // namespace MWInput

@@ -522,10 +522,9 @@ void StatsHandler::setUpScene(osgViewer::ViewerBase& viewer) {
     const osg::Vec4 staticTextColor(1.0f, 1.0f, 0.0f, 1.0f);
     const osg::Vec4 dynamicTextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-    const auto longest
-        = std::max_element(mStatNames.begin(), mStatNames.end(), [](const std::string& lhs, const std::string& rhs) {
-              return lhs.size() < rhs.size();
-          });
+    const auto longest = std::ranges::max_element(mStatNames, [](const std::string& lhs, const std::string& rhs) {
+        return lhs.size() < rhs.size();
+    });
     const std::size_t longestSize = longest->size();
     const float statNamesWidth = static_cast<float>(longestSize) * characterSize * 0.6f + 2 * backgroundMargin;
     const float statTextWidth = 7 * characterSize + 2 * backgroundMargin;

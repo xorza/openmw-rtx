@@ -11,7 +11,7 @@
 namespace Wizard
 {
 
-typedef QHash<QString, QVariant> SettingsMap;
+using SettingsMap = QHash<QString, QVariant>;
 
 class IniSettings
 {

@@ -38,10 +38,7 @@ ESM_Context ESMReader::getContext() {
 }
 
 ESMReader::ESMReader()
-    : mRecordFlags(0)
-    , mBuffer(50 * 1024)
-    , mEncoder(nullptr)
-    , mFileSize(0) {
+    : mBuffer(50 * 1024) {
     clearCtx();
     mCtx.index = 0;
 }

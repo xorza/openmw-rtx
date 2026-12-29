@@ -28,7 +28,7 @@ const std::vector<std::string>& Locals::get(char type) const {
 std::int32_t Locals::searchIndex(char type, std::string_view name) const {
     const std::vector<std::string>& collection = get(type);
 
-    auto iter = std::find(collection.begin(), collection.end(), name);
+    auto iter = std::ranges::find(collection, name);
 
     if (iter == collection.end()) {
         return -1;

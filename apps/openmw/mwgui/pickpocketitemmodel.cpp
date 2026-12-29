@@ -1,5 +1,6 @@
 #include "pickpocketitemmodel.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -22,14 +23,14 @@ PickpocketItemModel::PickpocketItemModel(
     std::unique_ptr<ItemModel> sourceModel,
     bool hideItems
 )
-    : mActor(actor)
-    , mPickpocketDetected(false) {
+    : mActor(actor) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
     mSourceModel = std::move(sourceModel);
     float chance = player.getClass().getSkill(player, ESM::Skill::Sneak);
 
     mSourceModel->update();
-    // build list of items that player is unable to find when attempts to pickpocket.
+    // build list of items that player is unable to find when attempts to
+    // pickpocket.
     if (hideItems) {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         for (std::size_t i = 0; i < mSourceModel->getItemCount(); ++i) {
@@ -69,8 +70,7 @@ void PickpocketItemModel::update() {
             continue;
         }
 
-        if (std::find(mHiddenItems.begin(), mHiddenItems.end(), item) == mHiddenItems.end()
-            && item.mType != ItemStack::Type_Equipped) {
+        if (std::ranges::find(mHiddenItems, item) == mHiddenItems.end() && item.mType != ItemStack::Type_Equipped) {
             mItems.push_back(item);
         }
     }

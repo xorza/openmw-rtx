@@ -74,7 +74,7 @@ template <typename ESXRecordT>
 class Collection : public CollectionBase
 {
 public:
-    typedef ESXRecordT ESXRecord;
+    using ESXRecord = ESXRecordT;
 
 private:
     std::vector<std::unique_ptr<Record<ESXRecordT>>> mRecords;
@@ -215,7 +215,7 @@ bool Collection<ESXRecordT>::reorderRowsImp(std::int32_t baseIndex, const std::v
 
         // check that all indices are present
         std::vector<std::int32_t> test(newOrder);
-        std::sort(test.begin(), test.end());
+        std::ranges::sort(test);
         if (*test.begin() != 0 || *--test.end() != size - 1) {
             return false;
         }

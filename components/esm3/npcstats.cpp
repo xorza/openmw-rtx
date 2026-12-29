@@ -9,10 +9,7 @@
 namespace ESM
 {
 
-NpcStats::Faction::Faction()
-    : mExpelled(false)
-    , mRank(-1)
-    , mReputation(0) {}
+NpcStats::Faction::Faction() = default;
 
 void NpcStats::load(ESMReader& esm) {
     while (esm.isNextSub("FACT")) {

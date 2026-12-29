@@ -108,10 +108,10 @@ private:
     std::unique_ptr<MWWorld::DateTimeManager> mTimeManager;
     std::unique_ptr<ProjectileManager> mProjectileManager;
 
-    bool mSky;
-    bool mGodMode;
-    bool mScriptsEnabled;
-    bool mDiscardMovements;
+    bool mSky = true;
+    bool mGodMode = false;
+    bool mScriptsEnabled = true;
+    bool mDiscardMovements = true;
 
     /// The hours the last frame advanced the clock by, and the hour it left: a move past the
     /// step is a cut (`HourWatch`).
@@ -126,19 +126,19 @@ private:
 
     std::string mStartCell;
 
-    float mSwimHeightScale;
+    float mSwimHeightScale = 0.f;
 
-    float mDistanceToFocusObject;
+    float mDistanceToFocusObject = -1.f;
     MWPhysics::RayCastingResult mFocusRay;
 
-    bool mTeleportEnabled;
-    bool mLevitationEnabled;
-    bool mGoToJail;
-    std::int32_t mDaysInPrison;
-    bool mPlayerTraveling;
-    bool mPlayerInJail;
+    bool mTeleportEnabled = true;
+    bool mLevitationEnabled = true;
+    bool mGoToJail = false;
+    std::int32_t mDaysInPrison = 0;
+    bool mPlayerTraveling = false;
+    bool mPlayerInJail = false;
 
-    float mSpellPreloadTimer;
+    float mSpellPreloadTimer = 0.f;
 
     std::map<MWWorld::Ptr, MWWorld::DoorState> mDoorStates;
     ///< only holds doors that are currently moving. 1 = opening, 2 = closing

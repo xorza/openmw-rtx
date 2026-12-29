@@ -69,7 +69,7 @@ namespace MWRender
 {
 DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<DepthRange>& land) {
     // Upstream's numbers, whatever the sphere is: a scene with nothing in it has no better answer.
-    DepthRange range{ scene.center().z() - scene.radius(), scene.center().z() + scene.radius() };
+    DepthRange range{ .mMin = scene.center().z() - scene.radius(), .mMax = scene.center().z() + scene.radius() };
 
     if (!land.has_value()) {
         return range;
@@ -89,9 +89,7 @@ LocalMap::LocalMap(Renderer& renderer, osg::Node& sceneRoot, Terrain::Storage& s
     , mSceneRoot(&sceneRoot)
     , mStorage(storage)
     , mMapWorldSize(Constants::CellSizeInUnits)
-    , mCellDistance(Constants::CellGridRadius)
-    , mAngle(0.f)
-    , mInterior(false) {}
+    , mCellDistance(Constants::CellGridRadius) {}
 
 std::int32_t LocalMap::mapResolution() const {
     return static_cast<std::int32_t>(
@@ -186,10 +184,11 @@ void LocalMap::draw(
     }
 
     if (!segment.mView) {
-        OffscreenViewSpec spec{ *mSceneRoot };
+        OffscreenViewSpec spec{ .mScene = *mSceneRoot };
         spec.mWidth = resolution;
         spec.mHeight = resolution;
-        // An inclusion mask: the ground and the buildings, not the people or the smoke over them
+        // An inclusion mask: the ground and the buildings, not the people or the
+        // smoke over them
         spec.mMask = Mask_Scene | Mask_SimpleWater | Mask_Terrain | Mask_Object | Mask_Static | Mask_Billboard;
         spec.mFraming.mProjection = SceneUtil::Orthographic{ .mWidth = static_cast<float>(mMapWorldSize),
             .mHeight = static_cast<float>(mMapWorldSize) };
@@ -373,7 +372,7 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
     // Apply a little padding
     mBounds.set(mBounds._min - osg::Vec3f(padding, padding, 0.f), mBounds._max + osg::Vec3f(padding, padding, 0.f));
 
-    const DepthRange range{ mBounds.zMin(), mBounds.zMax() };
+    const DepthRange range{ .mMin = mBounds.zMin(), .mMax = mBounds.zMax() };
     mCenter = osg::Vec2f(mBounds.center().x(), mBounds.center().y());
 
     // If there is fog state in the CellStore (e.g. when it came from a savegame) we need to do some checks
@@ -437,11 +436,9 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
             if (!segment.mFogOfWarImage) {
                 bool loaded = false;
                 if (const ESM::FogState* fog = cell->getFog()) {
-                    auto match = std::find_if(
-                        fog->mFogTextures.begin(), fog->mFogTextures.end(), [&](const ESM::FogTexture& texture) {
-                            return texture.mX == x - xOffset && texture.mY == y - yOffset;
-                        }
-                    );
+                    auto match = std::ranges::find_if(fog->mFogTextures, [&](const ESM::FogTexture& texture) {
+                        return texture.mX == x - xOffset && texture.mY == y - yOffset;
+                    });
                     if (match != fog->mFogTextures.end()) {
                         segment.loadFogOfWar(*match);
                         loaded = true;
@@ -583,7 +580,9 @@ void LocalMap::updatePlayer(
                     auto val = static_cast<std::uint32_t>(alpha << 24);
                     if (*data != val) {
                         *data = val;
-                        changed = changed.joined(SceneUtil::ImageRegion{ texU, texV, 1, 1 });
+                        changed = changed.joined(
+                            SceneUtil::ImageRegion{ .mX = texU, .mY = texV, .mWidth = 1, .mHeight = 1 }
+                        );
                     }
 
                     ++data;

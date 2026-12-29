@@ -275,9 +275,7 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     // obtain content list from game settings (if present)
     QList<SettingValue> dirs(gameSettings.getDataDirs());
     dirs.erase(
-        std::remove_if(
-            dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return !gameSettings.isUserSetting(dir); }
-        ),
+        std::ranges::remove_if(dirs, [&](const SettingValue& dir) { return !gameSettings.isUserSetting(dir); }).begin(),
         dirs.end()
     );
     // archives and content files aren't preprocessed, so we don't need to track their original form
@@ -305,11 +303,11 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     const auto resourcesVfs = gameSettings.getResourcesVfs();
     const auto dataLocal = gameSettings.getDataLocal();
     dirs.erase(
-        std::remove_if(dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return dir.value == resourcesVfs; }),
+        std::ranges::remove_if(dirs, [&](const SettingValue& dir) { return dir.value == resourcesVfs; }).begin(),
         dirs.end()
     );
     dirs.erase(
-        std::remove_if(dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return dir.value == dataLocal; }),
+        std::ranges::remove_if(dirs, [&](const SettingValue& dir) { return dir.value == dataLocal; }).begin(),
         dirs.end()
     );
 
@@ -490,7 +488,7 @@ QString Config::languageForEncoding(const QStringList& languages, const QString&
     if (languages.contains(stored) && encodingOfLanguage(stored) == encoding) {
         return stored;
     }
-    const auto reads = std::find_if(languages.begin(), languages.end(), [&](const QString& language) {
+    const auto reads = std::ranges::find_if(languages, [&](const QString& language) {
         return encodingOfLanguage(language) == encoding;
     });
     return reads != languages.end() ? *reads : stored;

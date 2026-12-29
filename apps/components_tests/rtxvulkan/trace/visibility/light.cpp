@@ -867,7 +867,7 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
         }
     }
 
-    const MipLevel level{ 0, extent, extent };
+    const MipLevel level{ .mOffset = 0, .mWidth = extent, .mHeight = extent };
     const TextureData data{
         .mFormat = TextureFormat::Rgba8Unorm,
         .mWidth = extent,
@@ -1018,7 +1018,7 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
         }
     }
 
-    const MipLevel level{ 0, extent, extent };
+    const MipLevel level{ .mOffset = 0, .mWidth = extent, .mHeight = extent };
     const TextureData file{
         .mFormat = TextureFormat::Rgba8Unorm,
         .mWidth = extent,
@@ -1037,7 +1037,7 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
     std::vector<MipLevel> levels{ level };
     auto laid = static_cast<std::uint32_t>(file.mBytes.size());
     for (std::uint32_t side = extent / 2; side >= 1; side /= 2) {
-        levels.push_back(MipLevel{ laid, side, side });
+        levels.push_back(MipLevel{ .mOffset = laid, .mWidth = side, .mHeight = side });
         laid += side * side * 4;
     }
     TextureData data = file;

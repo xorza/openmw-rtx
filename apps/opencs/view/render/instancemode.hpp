@@ -41,13 +41,13 @@ class InstanceMode : public EditMode
 {
     Q_OBJECT
 
-    CSVWidget::SceneToolMode* mSubMode;
+    CSVWidget::SceneToolMode* mSubMode = nullptr;
     std::string mSubModeId;
-    InstanceSelectionMode* mSelectionMode;
-    DragMode mDragMode;
-    std::int32_t mDragAxis;
-    bool mLocked;
-    float mUnitScaleDist;
+    InstanceSelectionMode* mSelectionMode = nullptr;
+    DragMode mDragMode = DragMode_None;
+    std::int32_t mDragAxis = -1;
+    bool mLocked = false;
+    float mUnitScaleDist = 1;
     osg::ref_ptr<osg::Group> mParentNode;
     osg::Vec3 mDragStart;
     std::vector<osg::Vec3> mObjectsAtDragStart;

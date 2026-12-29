@@ -45,14 +45,14 @@ void CSVDoc::Operation::updateLabel(std::int32_t threads) {
 }
 
 CSVDoc::Operation::Operation(std::int32_t type, QWidget* parent)
-    : mType(type)
-    , mStalling(false) {
+    : mType(type) {
     /// \todo Add a cancel button or a pop up menu with a cancel item
     initWidgets();
     setBarColor(type);
     updateLabel();
 
-    /// \todo assign different progress bar colours to allow the user to distinguish easily between operation types
+    /// \todo assign different progress bar colours to allow the user to
+    /// distinguish easily between operation types
 }
 
 CSVDoc::Operation::~Operation() {

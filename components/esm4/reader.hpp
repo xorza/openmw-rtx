@@ -108,12 +108,12 @@ struct SubRecordHeader
 //                                                   getRecordHeader() in advance
 //                                                     |
 //                                                     v
-typedef std::vector<std::pair<ESM4::GroupTypeHeader, std::uint32_t>> GroupStack;
+using GroupStack = std::vector<std::pair<ESM4::GroupTypeHeader, std::uint32_t>>;
 
 struct ReaderContext
 {
     std::filesystem::path filename; // in case we need to reopen to restore the context
-    std::uint32_t modIndex; // the sequential position of this file in the load order:
+    std::uint32_t modIndex = 0; // the sequential position of this file in the load order:
     //  0x00 reserved, 0xFF in-game (see notes below)
 
     // position in the vector = mod index of master files above
@@ -128,18 +128,18 @@ struct ReaderContext
     //  the context is restored
 
     // for keeping track of things
-    std::size_t fileRead; // number of bytes read, incl. the current record
+    std::size_t fileRead = 0; // number of bytes read, incl. the current record
 
     GroupStack groupStack; // keep track of bytes left to find when a group is done
     RecordHeader recordHeader{}; // header of the current record or group being processed
     SubRecordHeader subRecordHeader{}; // header of the current sub record being processed
-    std::uint32_t recordRead; // bytes read from the sub records, incl. the current one
+    std::uint32_t recordRead = 0; // bytes read from the sub records, incl. the current one
 
     ESM::FormId currWorld; // formId of current world - for grouping CELL records
     ESM::FormId currCell; // formId of current cell
     // FIXME: try to get rid of these two members, seem like massive hacks
     CellGrid currCellGrid; // TODO: should keep a map of cell formids
-    bool cellGridValid;
+    bool cellGridValid = false;
 
     ReaderContext();
 };

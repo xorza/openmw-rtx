@@ -79,7 +79,7 @@ public:
         std::string_view name() const { return std::string_view(mNamesBuffer->data() + mNameOffset, mNameSize); }
     };
 
-    typedef std::vector<FileStruct> FileList;
+    using FileList = std::vector<FileStruct>;
 
 protected:
     bool mHasChanged = false;

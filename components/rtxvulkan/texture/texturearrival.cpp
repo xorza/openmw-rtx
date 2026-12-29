@@ -125,12 +125,19 @@ void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barr
         mMoveRegions.clear();
         for (std::uint32_t level = 0; level < move.mTo->getMipLevels(); ++level) {
             mMoveRegions.push_back(
-                VkImageCopy{ .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, move.mDropped + level, 0, 1 },
+                VkImageCopy{ .srcSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                                 .mipLevel = move.mDropped + level,
+                                 .baseArrayLayer = 0,
+                                 .layerCount = 1 },
                     .srcOffset = {},
-                    .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .dstSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                        .mipLevel = level,
+                        .baseArrayLayer = 0,
+                        .layerCount = 1 },
                     .dstOffset = {},
-                    .extent
-                    = { std::max(move.mTo->getWidth() >> level, 1u), std::max(move.mTo->getHeight() >> level, 1u), 1 } }
+                    .extent = { .width = std::max(move.mTo->getWidth() >> level, 1u),
+                        .height = std::max(move.mTo->getHeight() >> level, 1u),
+                        .depth = 1 } }
             );
         }
         vkCmdCopyImage(
@@ -184,8 +191,8 @@ void TextureArrival::recordSpreads(
 
     // What one level of a group reads of the level before, and what a group's first level
     // writes over what the group before read and wrote.
-    const BufferUse readWrite{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-        VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT };
+    const BufferUse readWrite{ .mStage = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+        .mAccess = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT };
 
     std::size_t begin = 0;
     for (const std::size_t end : mGroupEnds) {

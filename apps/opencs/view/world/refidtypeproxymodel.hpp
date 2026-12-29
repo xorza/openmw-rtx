@@ -20,8 +20,8 @@ class RefIdTypeProxyModel : public CSMWorld::IdTableProxyModel
 
     CSMWorld::UniversalId::Type mRecordType;
     QString mIdFilter;
-    std::int32_t mTypeColumn;
-    std::int32_t mIdColumn;
+    std::int32_t mTypeColumn = -1;
+    std::int32_t mIdColumn = -1;
 
     bool rowMatchesType(std::int32_t sourceRow) const;
 

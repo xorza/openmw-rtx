@@ -145,8 +145,9 @@ constexpr VkImageUsageFlags sColumnUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE
 /// The point pair's one image where the past is dropped: the scatter writes it, and
 /// samples it through the history's binding too, which a trace with no past never reads but
 /// which the binding states.
-constexpr ImageUse sWriteAndSample{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-    VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT };
+constexpr ImageUse sWriteAndSample{ .mLayout = VK_IMAGE_LAYOUT_GENERAL,
+    .mStage = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+    .mAccess = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT };
 
 constexpr std::array<FogImageKind, static_cast<std::size_t>(FogImage::ColumnMoons) + 1> sFogImages{ {
     { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog scatter 0" },
@@ -191,10 +192,13 @@ Image makeFogImage(const Device& device, const FogImage image, const std::uint32
 constexpr std::array<VkDescriptorSetLayoutBinding, sBindings> sLayoutBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, sBindings> bindings{};
     for (std::uint32_t binding = 0; binding < bindings.size(); ++binding) {
-        bindings[binding] = VkDescriptorSetLayoutBinding{ binding,
-            sampledAt(binding) ? VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1,
+        bindings[binding] = VkDescriptorSetLayoutBinding{ .binding = binding,
+            .descriptorType
+            = sampledAt(binding) ? VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            .descriptorCount = 1,
             // The volume writes these as a dispatch, and the trace samples them.
-            VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR, nullptr };
+            .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+            .pImmutableSamplers = nullptr };
     }
 
     return bindings;
@@ -224,8 +228,8 @@ VkDeviceSize FogVolume::bytesAt(
 }
 
 VkExtent2D FogVolume::tracedFor(const VkExtent2D pixels) const {
-    return VkExtent2D{ std::min(mColumns, columnsFor(pixels.width) + 2),
-        std::min(mRows, columnsFor(pixels.height) + 2) };
+    return VkExtent2D{ .width = std::min(mColumns, columnsFor(pixels.width) + 2),
+        .height = std::min(mRows, columnsFor(pixels.height) + 2) };
 }
 
 FogVolume::FogVolume(

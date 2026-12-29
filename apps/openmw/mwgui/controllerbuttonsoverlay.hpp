@@ -65,14 +65,11 @@ public:
 private:
     struct ButtonWidgets
     {
-        MyGUI::ImageBox* mImage;
-        MyGUI::TextBox* mText;
-        Gui::HBox* mHBox;
+        MyGUI::ImageBox* mImage = nullptr;
+        MyGUI::TextBox* mText = nullptr;
+        Gui::HBox* mHBox = nullptr;
 
-        ButtonWidgets()
-            : mImage(nullptr)
-            , mText(nullptr)
-            , mHBox(nullptr) {}
+        ButtonWidgets() = default;
     };
 
     std::array<ButtonWidgets, Button::Button_Max> mButtons;

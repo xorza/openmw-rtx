@@ -24,10 +24,10 @@ class LandCreator : public GenericCreator
 {
     Q_OBJECT
 
-    QLabel* mXLabel;
-    QLabel* mYLabel;
-    QSpinBox* mX;
-    QSpinBox* mY;
+    QLabel* mXLabel = nullptr;
+    QLabel* mYLabel = nullptr;
+    QSpinBox* mX = nullptr;
+    QSpinBox* mY = nullptr;
 
 public:
     explicit LandCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);

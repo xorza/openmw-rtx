@@ -37,8 +37,8 @@ struct Context
 
     ESM::GlobalMap mGlobalMapState;
 
-    std::int32_t mDay, mMonth, mYear;
-    float mHour;
+    std::int32_t mDay = 0, mMonth = 0, mYear = 0;
+    float mHour = 0.f;
 
     // key <refIndex, refId>
     std::map<std::pair<std::int32_t, ESM::RefId>, CREC> mCreatureChanges;
@@ -53,11 +53,7 @@ struct Context
 
     std::vector<SPLM::ActiveSpell> mActiveSpells;
 
-    Context()
-        : mDay(0)
-        , mMonth(0)
-        , mYear(0)
-        , mHour(0.f) {
+    Context() {
         mPlayer.mCellId = ESM::RefId::esm3ExteriorCell(0, 0);
         mPlayer.mLastKnownExteriorPosition[0] = mPlayer.mLastKnownExteriorPosition[1]
             = mPlayer.mLastKnownExteriorPosition[2] = 0.0f;

@@ -38,7 +38,7 @@ class RefCollection final : public Collection<CellRef>
     Collection<Cell>& mCells;
     std::map<std::uint32_t, std::int32_t> mRefIndex; // CellRef index keyed by CSMWorld::CellRef::mIdNum
 
-    std::int32_t mNextId;
+    std::int32_t mNextId = 0;
     std::uint32_t mHighestUsedRefNum = 0;
 
     std::uint32_t extractIdNum(std::string_view id) const;
@@ -52,8 +52,7 @@ class RefCollection final : public Collection<CellRef>
 public:
     // MSVC needs the constructor for a class inheriting a template to be defined in header
     explicit RefCollection(Collection<Cell>& cells)
-        : mCells(cells)
-        , mNextId(0) {}
+        : mCells(cells) {}
 
     void load(
         ESM::ESMReader& reader,

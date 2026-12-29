@@ -43,8 +43,8 @@ private:
 
     MWWorld::Ptr mScroll;
 
-    bool mTakeButtonShow;
-    bool mTakeButtonAllowed;
+    bool mTakeButtonShow = true;
+    bool mTakeButtonAllowed = true;
 };
 
 } // namespace MWGui

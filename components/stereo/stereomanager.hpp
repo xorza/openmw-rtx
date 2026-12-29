@@ -140,7 +140,7 @@ private:
     std::string mError;
     osg::Matrixd mMasterProjectionMatrix;
     std::shared_ptr<MultiviewFramebuffer> mMultiviewFramebuffer;
-    bool mEyeResolutionOverriden;
+    bool mEyeResolutionOverriden = false;
     osg::Vec2i mEyeResolutionOverride;
     float mNear;
     float mFar;

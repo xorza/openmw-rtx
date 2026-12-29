@@ -219,7 +219,7 @@ protected:
 /// nothing to remake, and a loss after it is a loss like the first. The handle is not compared: a surface made
 /// after the old one went can take its address.
 TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
@@ -238,8 +238,9 @@ TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
         EXPECT_FALSE(show()) << "a frame took an image from a lost surface";
         EXPECT_TRUE(presenter.wantsResize(extent)) << "a frame took nothing from a lost surface";
 
-        // A setting changed while the surface is lost rebuilds nothing, and the rebuild that
-        // makes the surface again takes it: setting it back is then a change of mode.
+        // A setting changed while the surface is lost rebuilds nothing, and the
+        // rebuild that makes the surface again takes it: setting it back is then a
+        // change of mode.
         bool drained = false;
         EXPECT_FALSE(presenter.setVerticalSync(VerticalSync::On, [&] { drained = true; }));
         EXPECT_FALSE(drained);
@@ -260,7 +261,7 @@ TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
 /// before it, where each frame left one more. On the surface made again the frames go on the same, whichever
 /// way the hidden window's acquire answers.
 TEST_F(RtxPresenterTest, anInterfaceTakenIsSubmittedWhereItsPresentTakesNoImage) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     const Device& device = *mPresenting->mDevice;
     PresentTarget target;
     target.resize(device, extent, PictureRange::Sdr);
@@ -299,7 +300,7 @@ TEST_F(RtxPresenterDeathTest, aSurfaceLostAgainBeforeAFrameShowedEndsTheProcess)
                 *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off, false
             );
             presenter.surfaceLost();
-            presenter.rebuild(VkExtent2D{ 64, 32 });
+            presenter.rebuild(VkExtent2D{ .width = 64, .height = 32 });
             presenter.surfaceLost();
         },
         "the window's surface was lost again before a frame was shown on the one made after it"
@@ -310,8 +311,8 @@ TEST_F(RtxPresenterDeathTest, aSurfaceLostAgainBeforeAFrameShowedEndsTheProcess)
 /// driver that answers suboptimal on a fresh swapchain would rebuild on every frame. A new
 /// extent is a new chance, and the rebuild it asks is owed once more.
 TEST_F(RtxPresenterTest, aSuboptimalPresentRebuildsOnceAnExtent) {
-    const VkExtent2D extent{ 64, 32 };
-    const VkExtent2D wider{ 96, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
+    const VkExtent2D wider{ .width = 96, .height = 32 };
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
@@ -340,7 +341,7 @@ TEST_F(RtxPresenterTest, aSuboptimalPresentRebuildsOnceAnExtent) {
 /// for a present, as a low-end AMD integrated GPU under AMD's Windows driver cannot, waits for none, and its
 /// frames go on.
 TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
@@ -348,8 +349,9 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
     );
 
     constexpr std::int32_t frames = 4;
-    // Every other frame left where the blit reads it, as the interface leaves it, which the
-    // blit then takes with no barrier of its own: validation holds both to their uses.
+    // Every other frame left where the blit reads it, as the interface leaves it,
+    // which the blit then takes with no barrier of its own: validation holds both
+    // to their uses.
     for (std::int32_t frame = 0; frame < frames; ++frame) {
         presenter.awaitLatency();
         const Image& shown = target.getShown();
@@ -368,7 +370,7 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
 /// HDR10 only where it is asked and offered, a change of it rebuilding once and draining first, and the same
 /// ask after it nothing. A frame goes out either way, in the range the presenter says, under validation.
 TEST_F(RtxPresenterTest, hdrIsFollowedWhereItIsAskedAndOffered) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     const Device& device = *mPresenting->mDevice;
     Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
     EXPECT_FALSE(presenter.getHdr().has_value()) << "HDR nobody asked for";
@@ -406,7 +408,7 @@ TEST_F(RtxPresenterTest, hdrIsFollowedWhereItIsAskedAndOffered) {
 /// takes it away, the swapchain made again is sRGB's and says so, where one made in the format it had would be
 /// refused.
 TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     Surface& surface = *mPresenting->mSurface;
     const HdrDisplay display{ .mWhiteNits = 203.0f, .mHeadroom = 2.0f };
     Swapchain swapchain(*mPresenting->mDevice, surface, extent, VerticalSync::Off, display);
@@ -433,7 +435,7 @@ TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
 /// what the host reads is SDR's picture either way, to a byte. Asked from the start, the first targets are
 /// already made in it.
 TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
-    const VkExtent2D extent{ 64, 32 };
+    const VkExtent2D extent{ .width = 64, .height = 32 };
     RendererOptions options = Testing::describeRenderer(extent.width, extent.height, Testing::Validation::Validated);
     options.mWindow = mVideo.mWindow;
     options.mRun.mProfile.mHdr = true;
@@ -448,7 +450,8 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     };
     EXPECT_EQ(probe.getPicture().getFormat(), owed(true));
 
-    // A half decodes to 0.214, which `EMISSIVE_INTENSITY`, 8, makes a glow of 1.7 over the whole view.
+    // A half decodes to 0.214, which `EMISSIVE_INTENSITY`, 8, makes a glow of 1.7
+    // over the whole view.
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MeshIndex wall = Testing::addMesh(

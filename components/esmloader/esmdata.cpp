@@ -1,6 +1,7 @@
 #include "esmdata.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -62,7 +63,7 @@ auto withStatic(const ESM::RefId& refId, ESM::RecNameInts type, const EsmData& c
 }
 } // namespace
 
-EsmData::~EsmData() {}
+EsmData::~EsmData() = default;
 
 VFS::Path::NormalizedView getModel(const EsmData& content, const ESM::RefId& refId, ESM::RecNameInts type) {
     return withStatic(refId, type, content, [](const auto& v) -> VFS::Path::NormalizedView {
@@ -71,7 +72,7 @@ VFS::Path::NormalizedView getModel(const EsmData& content, const ESM::RefId& ref
 }
 
 ESM::Variant getGameSetting(const std::vector<ESM::GameSetting>& records, std::string_view id) {
-    auto it = std::lower_bound(records.begin(), records.end(), id, LessById{});
+    auto it = std::ranges::lower_bound(records, id, std::less<>{}, &ESM::GameSetting::mId);
     if (it == records.end() || it->mId != id) {
         throw std::runtime_error("Game settings \"" + std::string(id) + "\" is not found");
     }

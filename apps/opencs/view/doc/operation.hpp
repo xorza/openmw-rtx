@@ -16,7 +16,7 @@ class Operation : public QObject
     Q_OBJECT
 
     std::int32_t mType;
-    bool mStalling;
+    bool mStalling = false;
     QProgressBar* mProgressBar{};
     QPushButton* mAbortButton{};
     QHBoxLayout* mLayout{};

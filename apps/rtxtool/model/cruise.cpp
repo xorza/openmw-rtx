@@ -71,7 +71,7 @@ double Cruise::speedFor(const std::span<const CruiseLeg> legs, const double time
             fits.push_back(easesFitUpTo(leg, mEase));
         }
     }
-    std::sort(fits.begin(), fits.end());
+    std::ranges::sort(fits);
 
     // From the fastest interval down, `above` being how many of the speeds lie under it.
     for (std::size_t above = fits.size();; --above) {

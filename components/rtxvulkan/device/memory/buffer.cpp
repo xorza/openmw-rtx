@@ -222,7 +222,7 @@ VkDescriptorBufferInfo Buffer::describe(const VkDeviceSize offset, const VkDevic
     );
 
     nameForNext();
-    return VkDescriptorBufferInfo{ mHandle.get(), offset, range };
+    return VkDescriptorBufferInfo{ .buffer = mHandle.get(), .offset = offset, .range = range };
 }
 
 VkBufferMemoryBarrier2 Buffer::describeBarrier(const BufferUse& from, const BufferUse& to) const {

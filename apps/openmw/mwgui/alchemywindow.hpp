@@ -43,13 +43,13 @@ private:
         ByName,
         ByEffect
     };
-    FilterType mCurrentFilter;
+    FilterType mCurrentFilter = FilterType::ByName;
 
     std::unique_ptr<ItemSelectionDialog> mItemSelectionDialog;
 
     ItemView* mItemView{};
-    InventoryItemModel* mModel;
-    SortFilterItemModel* mSortModel;
+    InventoryItemModel* mModel = nullptr;
+    SortFilterItemModel* mSortModel = nullptr;
 
     MyGUI::Button* mCreateButton{};
     MyGUI::Button* mCancelButton{};

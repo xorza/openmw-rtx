@@ -223,10 +223,7 @@ SceneWidget::SceneWidget(
     bool retrieveInput
 )
     : RenderWidget(resourceSystem, parent, f)
-    , mResourceSystem(std::move(resourceSystem))
-    , mHasDefaultAmbient(false)
-    , mIsExterior(true)
-    , mCamPositionSet(false) {
+    , mResourceSystem(std::move(resourceSystem)) {
     mFreeCamControl = new FreeCameraController(this);
     mOrbitCamControl = new OrbitCameraController(this);
     mCurrentCamControl = mFreeCamControl;
@@ -261,7 +258,8 @@ SceneWidget::SceneWidget(
 
     connect(&CSMPrefs::State::get(), &CSMPrefs::State::settingChanged, this, &SceneWidget::settingChanged);
 
-    // TODO update this outside of the constructor where virtual methods can be used
+    // TODO update this outside of the constructor where virtual methods can be
+    // used
     if (retrieveInput) {
         CSMPrefs::get()["3D Scene Input"].update();
         CSMPrefs::get()["Tooltips"].update();

@@ -47,24 +47,8 @@
 
 CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidget* parent)
     : SceneWidget(document.getData().getResourceSystem(), parent, Qt::WindowFlags(), false)
-    , mSceneElements(nullptr)
-    , mRun(nullptr)
     , mDocument(document)
-    , mInteractionMask(0)
-    , mEditMode(nullptr)
-    , mLocked(false)
-    , mDragMode(InteractionType_None)
-    , mDragging(false)
-    , mDragX(0)
-    , mDragY(0)
-    , mSpeedMode(false)
-    , mDragFactor(0)
-    , mDragWheelFactor(0)
-    , mDragShiftFactor(0)
     , mToolTipPos(-1, -1)
-    , mShowToolTips(false)
-    , mToolTipDelay(0)
-    , mSelectedNavigationMode(0)
     , mSelectionMarker(ObjectMarker::create(this, document.getData().getResourceSystem().get())) {
     setAcceptDrops(true);
 
@@ -437,7 +421,7 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     };
 
     validIntersections.erase(
-        std::remove_if(validIntersections.begin(), validIntersections.end(), removeBackfaces), validIntersections.end()
+        std::ranges::remove_if(validIntersections, removeBackfaces).begin(), validIntersections.end()
     );
 
     // Default placement
@@ -445,7 +429,9 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     direction *= CSMPrefs::get()["3D Scene Editing"]["distance"].toInt();
 
     if (validIntersections.empty()) {
-        return WorldspaceHitResult{ false, nullptr, 0, 0, 0, start + direction };
+        return WorldspaceHitResult{
+            .hit = false, .tag = nullptr, .index0 = 0, .index1 = 0, .index2 = 0, .worldPos = start + direction
+        };
     }
 
     const auto& firstHit = validIntersections.front();
@@ -453,7 +439,9 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     for (const auto& hit : validIntersections) {
         if (const auto& markerHit = checkTag<ObjectMarkerTag>(hit)) {
             if (mSelectionMarker->hitBehindMarker(markerHit->worldPos, mView->getCamera())) {
-                return WorldspaceHitResult{ false, nullptr, 0, 0, 0, start + direction };
+                return WorldspaceHitResult{
+                    .hit = false, .tag = nullptr, .index0 = 0, .index1 = 0, .index2 = 0, .worldPos = start + direction
+                };
             }
             return *markerHit;
         }
@@ -463,7 +451,12 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     }
 
     // Something untagged, probably terrain
-    WorldspaceHitResult hit = { true, nullptr, 0, 0, 0, firstHit.getWorldIntersectPoint() };
+    WorldspaceHitResult hit = { .hit = true,
+        .tag = nullptr,
+        .index0 = 0,
+        .index1 = 0,
+        .index2 = 0,
+        .worldPos = firstHit.getWorldIntersectPoint() };
     if (firstHit.indexList.size() >= 3) {
         hit.index0 = firstHit.indexList[0];
         hit.index1 = firstHit.indexList[1];

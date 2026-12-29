@@ -193,7 +193,7 @@ void addLevelItemListBindings(sol::state_view& lua) {
         if (index == 0 || index > entries.size()) {
             return {};
         }
-        return MutableLevelItem{ list, index - 1 };
+        return MutableLevelItem{ .mList = list, .mIndex = index - 1 };
     };
     listType[sol::meta_function::new_index]
         = [](MutableLevelItemList& list, std::uint32_t i, const sol::object& value) {

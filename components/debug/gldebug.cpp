@@ -141,14 +141,14 @@ void EnableGLDebugOperation::operator()(osg::GraphicsContext* graphicsContext) {
 
     std::uint32_t contextID = graphicsContext->getState()->getContextID();
 
-    typedef void(GL_APIENTRY * DEBUGPROC)(
+    using DEBUGPROC = void(GL_APIENTRY*)(
         GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message,
         const void* userParam
     );
-    typedef void(GL_APIENTRY * GLDebugMessageControlFunction)(
+    using GLDebugMessageControlFunction = void(GL_APIENTRY*)(
         GLenum source, GLenum type, GLenum severity, GLsizei count, const GLuint* ids, GLboolean enabled
     );
-    typedef void(GL_APIENTRY * GLDebugMessageCallbackFunction)(DEBUGPROC, const void* userParam);
+    using GLDebugMessageCallbackFunction = void(GL_APIENTRY*)(DEBUGPROC, const void* userParam);
 
     GLDebugMessageControlFunction glDebugMessageControl = nullptr;
     GLDebugMessageCallbackFunction glDebugMessageCallback = nullptr;

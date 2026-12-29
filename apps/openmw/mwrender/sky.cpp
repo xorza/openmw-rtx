@@ -222,16 +222,8 @@ namespace MWRender
 {
 SkyManager::SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager, bool enableSkyRTT)
     : mSceneManager(sceneManager)
-    , mCreated(false)
-    , mIsStorm(false)
     , mTimescaleClouds(Fallback::Map::getBool("Weather_Timescale_Clouds"))
-    , mCloudAnimationTimer(0.f)
-    , mStormDirection(MWWorld::Weather::defaultDirection())
-    , mCloudBlendFactor(0.f)
-    , mCloudSpeed(0.f)
-    , mStarsOpacity(0.f)
-    , mEnabled(true)
-    , mSunglareEnabled(true) {
+    , mStormDirection(MWWorld::Weather::defaultDirection()) {
     mSkyRootNode = new CameraRelativeTransform;
     mSkyRootNode->setName("Sky Root");
     mSceneManager->setUpNormalsRTForStateSet(mSkyRootNode->getOrCreateStateSet(), false);
@@ -338,16 +330,7 @@ void SkyManager::create() {
 Precipitation::Precipitation(osg::Group* parentNode, osg::Camera* camera, Resource::SceneManager* sceneManager)
     : mSceneManager(sceneManager)
     , mCamera(camera)
-    , mIsStorm(false)
     , mStormParticleDirection(MWWorld::Weather::defaultDirection())
-    , mRainSpeed(0.f)
-    , mRainDiameter(0.f)
-    , mRainMinHeight(0.f)
-    , mRainMaxHeight(0.f)
-    , mRainEntranceSpeed(1.f)
-    , mRainMaxRaindrops(0)
-    , mWindSpeed(0.f)
-    , mPrecipitationAlpha(0.f)
     , mShelters(Settings::shaders().mWeatherParticleOcclusion) {
     mRoot = new CameraRelativeTransform;
     mRoot->setName("Precipitation Root");

@@ -38,7 +38,7 @@ Face buildFace(const FaceBlueprint& blueprint, Resource::ResourceSystem& resourc
             ResetTransformsVisitor resetVisitor;
             node->accept(resetVisitor);
         }
-        face.mParts.push_back({ std::move(node), skinned });
+        face.mParts.push_back({ .mNode = std::move(node), .mSkinned = skinned });
     }
     return face;
 }

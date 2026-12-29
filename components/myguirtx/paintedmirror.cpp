@@ -35,8 +35,10 @@ void PaintedMirror::refresh() {
         return;
     }
 
-    const Rtx::GuiRegion rows{ static_cast<std::uint32_t>(region.mX), static_cast<std::uint32_t>(region.mY),
-        static_cast<std::uint32_t>(region.mWidth), static_cast<std::uint32_t>(region.mHeight) };
+    const Rtx::GuiRegion rows{ .mX = static_cast<std::uint32_t>(region.mX),
+        .mY = static_cast<std::uint32_t>(region.mY),
+        .mWidth = static_cast<std::uint32_t>(region.mWidth),
+        .mHeight = static_cast<std::uint32_t>(region.mHeight) };
     // A row of the rectangle at a time: the picture is RGBA8 and packed, which the source
     // asserts, so a row is one copy.
     write(rows, [&](const std::span<std::uint8_t> into) {

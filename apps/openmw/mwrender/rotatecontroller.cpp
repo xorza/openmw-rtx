@@ -7,8 +7,7 @@ namespace MWRender
 {
 
 RotateController::RotateController(osg::Node* relativeTo)
-    : mEnabled(true)
-    , mRelativeTo(relativeTo) {}
+    : mRelativeTo(relativeTo) {}
 
 void RotateController::setEnabled(bool enabled) {
     mEnabled = enabled;

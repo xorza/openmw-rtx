@@ -9,8 +9,7 @@
 
 namespace LuaUi
 {
-LuaWindow::LuaWindow()
-    : mCaption(nullptr) {}
+LuaWindow::LuaWindow() = default;
 
 void LuaWindow::updateTemplate() {
     for (auto& [w, _] : mActionWidgets) {

@@ -15,8 +15,8 @@ namespace CSMWorld
 class CellSelection
 {
 public:
-    typedef std::set<CellCoordinates> Container;
-    typedef Container::const_iterator Iterator;
+    using Container = std::set<CellCoordinates>;
+    using Iterator = Container::const_iterator;
 
 private:
     Container mCells;

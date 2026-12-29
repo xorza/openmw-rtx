@@ -187,7 +187,7 @@ private:
         osg::ref_ptr<osg::Image> mFogOfWarImage;
     };
 
-    typedef std::map<std::pair<std::int32_t, std::int32_t>, MapSegment> SegmentMap;
+    using SegmentMap = std::map<std::pair<std::int32_t, std::int32_t>, MapSegment>;
     SegmentMap mExteriorSegments;
     SegmentMap mInteriorSegments;
 
@@ -203,7 +203,7 @@ private:
 
     std::int32_t mCellDistance;
 
-    float mAngle;
+    float mAngle = 0.f;
     osg::Vec2f rotatePoint(const osg::Vec2f& point, const osg::Vec2f& center, const float angle) const;
 
     void requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& segment);
@@ -220,7 +220,7 @@ private:
 
     osg::BoundingBox mBounds;
     osg::Vec2f mCenter;
-    bool mInterior;
+    bool mInterior = false;
 
     std::uint8_t getExteriorNeighbourFlags(std::int32_t cellX, std::int32_t cellY) const;
 };

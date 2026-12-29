@@ -19,8 +19,7 @@ class FindByNameVisitor : public osg::NodeVisitor
 public:
     explicit FindByNameVisitor(std::string_view nameToFind)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-        , mNameToFind(nameToFind)
-        , mFoundNode(nullptr) {}
+        , mNameToFind(nameToFind) {}
 
     void apply(osg::Group& group) override;
     void apply(osg::MatrixTransform& node) override;
@@ -29,7 +28,7 @@ public:
     bool checkGroup(osg::Group& group);
 
     std::string_view mNameToFind;
-    osg::Group* mFoundNode;
+    osg::Group* mFoundNode = nullptr;
 };
 
 class FindByClassVisitor : public osg::NodeVisitor
@@ -45,12 +44,11 @@ public:
     std::vector<osg::Node*> mFoundNodes;
 };
 
-typedef std::unordered_map<
+using NodeMap = std::unordered_map<
     std::string,
     osg::ref_ptr<osg::MatrixTransform>,
     Misc::StringUtils::CiHash,
-    Misc::StringUtils::CiEqual>
-    NodeMap;
+    Misc::StringUtils::CiEqual>;
 
 /// Maps names to nodes
 class NodeMapVisitor : public osg::NodeVisitor
@@ -93,7 +91,7 @@ public:
 
 protected:
     // <node to remove, parent node to remove it from>
-    typedef std::vector<std::pair<osg::Node*, osg::Group*>> RemoveVec;
+    using RemoveVec = std::vector<std::pair<osg::Node*, osg::Group*>>;
     std::vector<std::pair<osg::Node*, osg::Group*>> mToRemove;
 };
 

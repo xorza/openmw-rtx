@@ -76,7 +76,7 @@ protected:
     MyGUI::Button* mResetControlsButton{};
     MyGUI::Button* mKeyboardSwitch{};
     MyGUI::Button* mControllerSwitch{};
-    bool mKeyboardMode; // if true, setting up the keyboard. Otherwise, it's controller
+    bool mKeyboardMode = true; // if true, setting up the keyboard. Otherwise, it's controller
 
     MyGUI::EditBox* mScriptFilter{};
     MyGUI::ListBox* mScriptList{};
@@ -84,7 +84,7 @@ protected:
     MyGUI::Widget* mScriptDisabled{};
     MyGUI::ScrollView* mScriptView{};
     LuaUi::LuaAdapter* mScriptAdapter{};
-    std::size_t mCurrentPage;
+    std::size_t mCurrentPage = static_cast<std::size_t>(-1);
 
     void onTabChanged(MyGUI::TabControl* sender, std::size_t index);
     void onOkButtonClicked(MyGUI::Widget* sender);

@@ -47,7 +47,7 @@ namespace
 struct TileInput
 {
     Settings mSettings = Tests::makeSettings();
-    AgentBounds mAgentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
     TilePosition mTilePosition{ 0, 0 };
     std::array<float, 4> mHeights{ 0, 10, 20, 30 };

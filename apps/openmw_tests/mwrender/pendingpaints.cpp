@@ -53,10 +53,10 @@ TEST(PendingPaintsTest, aPaintWaitsForItsPictureWhoeverLetsGoOfTheTile) {
     PendingPaints pending;
     std::vector<Painted> painted;
     const auto paint = [&](const SceneUtil::ImageRegion& where, const osg::Image& picture) {
-        painted.push_back(Painted{ where, &picture });
+        painted.push_back(Painted{ .mWhere = where, .mPicture = &picture });
     };
 
-    const SceneUtil::ImageRegion crossed{ 0, 0, 16, 16 };
+    const SceneUtil::ImageRegion crossed{ .mX = 0, .mY = 0, .mWidth = 16, .mHeight = 16 };
     std::shared_ptr<Tile> held = std::make_shared<Tile>();
     Tile* const tile = held.get();
     pending.add(crossed, held);

@@ -11,11 +11,9 @@
 namespace MWGui
 {
 
-ResourceImageSetPointerFix::ResourceImageSetPointerFix()
-    : mImageSet(nullptr)
-    , mRotation(0) {}
+ResourceImageSetPointerFix::ResourceImageSetPointerFix() = default;
 
-ResourceImageSetPointerFix::~ResourceImageSetPointerFix() {}
+ResourceImageSetPointerFix::~ResourceImageSetPointerFix() = default;
 
 void ResourceImageSetPointerFix::deserialization(MyGUI::xml::ElementPtr node, MyGUI::Version version) {
     Base::deserialization(node, version);

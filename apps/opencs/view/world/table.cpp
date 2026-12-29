@@ -288,14 +288,7 @@ CSVWorld::Table::Table(
     CSMDoc::Document& document,
     CSMWorld::IdTableProxyModel* proxyModel
 )
-    : DragRecordTable(document)
-    , mCreateAction(nullptr)
-    , mCloneAction(nullptr)
-    , mTouchAction(nullptr)
-    , mRecordStatusDisplay(0)
-    , mJumpToAddedRecord(false)
-    , mUnselectAfterJump(false)
-    , mAutoJump(false) {
+    : DragRecordTable(document) {
     verticalHeader()->setDefaultSectionSize(sRowHeight);
     horizontalHeader()->setFixedHeight(sRowHeight);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
@@ -356,7 +349,8 @@ CSVWorld::Table::Table(
     }
 
     if (sorting) {
-        // FIXME: some tables (e.g. CellRef) have this column hidden, which makes it confusing
+        // FIXME: some tables (e.g. CellRef) have this column hidden, which makes it
+        // confusing
         sortByColumn(mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Id), Qt::AscendingOrder);
     }
     setSortingEnabled(sorting);
@@ -465,8 +459,8 @@ CSVWorld::Table::Table(
 
     connect(mProxyModel, &CSMWorld::IdTableProxyModel::rowAdded, this, &Table::rowAdded);
 
-    /// \note This signal could instead be connected to a slot that filters out changes not affecting
-    /// the records status column (for permanence reasons)
+    /// \note This signal could instead be connected to a slot that filters out
+    /// changes not affecting the records status column (for permanence reasons)
     connect(mProxyModel, &CSMWorld::IdTableProxyModel::dataChanged, this, &Table::dataChangedEvent);
 
     connect(selectionModel(), &QItemSelectionModel::selectionChanged, this, &Table::selectionSizeUpdate);

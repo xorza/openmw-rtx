@@ -68,6 +68,6 @@ HangAnswer HangWatch::wake(const HangWake& read) {
     }
 
     mReported = true;
-    return HangFound{ stalled, mLastFrames };
+    return HangFound{ .mSeconds = stalled, .mStalledAt = mLastFrames };
 }
 } // namespace Crash

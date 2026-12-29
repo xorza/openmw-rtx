@@ -73,10 +73,7 @@ GlowUpdater::GlowUpdater(
     , mNode(node)
     , mDuration(duration)
     , mOriginalDuration(duration)
-    , mStartingTime(0)
-    , mResourceSystem(resourcesystem)
-    , mColorChanged(false)
-    , mDone(false) {}
+    , mResourceSystem(resourcesystem) {}
 
 void GlowUpdater::setDefaults(osg::StateSet* stateset) {
     if (mDone) {

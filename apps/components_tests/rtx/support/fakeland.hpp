@@ -89,7 +89,7 @@ public:
     }
 
     bool hasData(const ESM::ExteriorCellLocation cell) override {
-        return std::find(mWithData.begin(), mWithData.end(), osg::Vec2i(cell.mX, cell.mY)) != mWithData.end();
+        return std::ranges::find(mWithData, osg::Vec2i(cell.mX, cell.mY)) != mWithData.end();
     }
 
     void getBounds(float& minX, float& maxX, float& minY, float& maxY, ESM::RefId) override {
@@ -177,7 +177,10 @@ private:
     }
 
     static Terrain::LayerInfo layerOf(const char* path, const char* normal, const bool parallax, const bool specular) {
-        return Terrain::LayerInfo{ VFS::Path::Normalized(path), VFS::Path::Normalized(normal), parallax, specular };
+        return Terrain::LayerInfo{ .mDiffuseMap = VFS::Path::Normalized(path),
+            .mNormalMap = VFS::Path::Normalized(normal),
+            .mParallax = parallax,
+            .mSpecular = specular };
     }
 
     /// A blend map covering the western or the eastern half of the cell, as `ESMTerrain`

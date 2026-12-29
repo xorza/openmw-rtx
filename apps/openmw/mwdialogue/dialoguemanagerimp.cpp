@@ -49,11 +49,7 @@ namespace MWDialogue
 DialogueManager::DialogueManager(const Compiler::Extensions& extensions, Translation::Storage& translationDataStorage)
     : mTranslationDataStorage(translationDataStorage)
     , mCompilerContext(MWScript::CompilerContext::Type_Dialogue)
-    , mErrorHandler()
-    , mTalkedTo(false)
-    , mOriginalDisposition(0)
-    , mCurrentDisposition(0)
-    , mPermanentDispositionChange(0) {
+    , mErrorHandler() {
     mChoice = -1;
     mIsInChoice = false;
     mGoodbye = false;
@@ -265,7 +261,7 @@ void DialogueManager::executeTopic(const ESM::RefId& topic, ResponseCallback* ca
             // sTauntSuccess, sTauntFail, sBribeSuccess, sBribeFail
             std::string modifiedTopic = "s" + topic.getRefIdString();
 
-            modifiedTopic.erase(std::remove(modifiedTopic.begin(), modifiedTopic.end(), ' '), modifiedTopic.end());
+            modifiedTopic.erase(std::ranges::remove(modifiedTopic, ' ').begin(), modifiedTopic.end());
 
             const MWWorld::Store<ESM::GameSetting>& gmsts
                 = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
@@ -608,7 +604,7 @@ void DialogueManager::write(ESM::ESMWriter& writer, Loading::Listener& progress)
     ESM::DialogueState state;
 
     state.mKnownTopics.reserve(mKnownTopics.size());
-    std::copy(mKnownTopics.begin(), mKnownTopics.end(), std::back_inserter(state.mKnownTopics));
+    std::ranges::copy(mKnownTopics, std::back_inserter(state.mKnownTopics));
 
     state.mChangedFactionReaction = mChangedFactionReaction;
 

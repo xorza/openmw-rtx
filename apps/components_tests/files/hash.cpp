@@ -50,7 +50,7 @@ TEST_P(FilesGetHash, shouldReturnHashForStringStream) {
 
 TEST_P(FilesGetHash, shouldReturnHashForConstrainedFileStream) {
     std::string fileName(UnitTest::GetInstance()->current_test_info()->name());
-    std::replace(fileName.begin(), fileName.end(), '/', '_');
+    std::ranges::replace(fileName, '/', '_');
     std::string content;
     std::fill_n(std::back_inserter(content), GetParam().mSize, 'a');
     const auto file = outputFilePath(fileName);

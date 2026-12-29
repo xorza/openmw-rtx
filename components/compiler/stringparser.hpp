@@ -16,9 +16,9 @@ class StringParser : public Parser
 {
     Literals& mLiterals;
     std::vector<Interpreter::Type_Code> mCode;
-    bool mSmashCase;
+    bool mSmashCase = false;
     TokenLoc mTokenLoc;
-    bool mDiscard;
+    bool mDiscard = false;
 
 public:
     StringParser(ErrorHandler& errorHandler, const Context& context, Literals& literals);

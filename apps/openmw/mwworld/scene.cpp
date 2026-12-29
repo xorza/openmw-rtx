@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -147,7 +148,7 @@ void addObject(
     const auto rotation = makeDirectNodeRotation(ptr);
 
     ESM::RefNum refnum = ptr.getCellRef().getRefNum();
-    if (!refnum.hasContentFile() || !std::binary_search(pagedRefs.begin(), pagedRefs.end(), refnum)) {
+    if (!refnum.hasContentFile() || !std::ranges::binary_search(pagedRefs, refnum, std::less<>{})) {
         ptr.getClass().insertObjectRendering(ptr, model, rendering);
     } else {
         ptr.getRefData().setBaseNode(pagedNode);
@@ -308,7 +309,7 @@ bool isCellInCollection(ESM::ExteriorCellLocation cellIndex, MWWorld::Scene::Cel
 }
 
 bool removeFromSorted(ESM::RefNum refNum, std::vector<ESM::RefNum>& pagedRefs) {
-    const auto it = std::lower_bound(pagedRefs.begin(), pagedRefs.end(), refNum);
+    const auto it = std::ranges::lower_bound(pagedRefs, refNum, std::less<>{});
     if (it == pagedRefs.end() || *it != refNum) {
         return false;
     }
@@ -338,9 +339,8 @@ void sortCellsToLoad(
         return std::make_pair(getDistanceToPlayerCell(cellPosition), getCellPositionDistanceToOrigin(cellPosition));
     };
 
-    std::sort(
-        cells.begin(), cells.end(),
-        [&](const std::pair<std::int32_t, std::int32_t>& lhs, const std::pair<std::int32_t, std::int32_t>& rhs) {
+    std::ranges::sort(
+        cells, [&](const std::pair<std::int32_t, std::int32_t>& lhs, const std::pair<std::int32_t, std::int32_t>& rhs) {
             return getCellPositionPriority(lhs) < getCellPositionPriority(rhs);
         }
     );
@@ -646,8 +646,9 @@ void Scene::playerMoved(const osg::Vec3f& pos) {
 }
 
 void Scene::requestChangeCellGrid(const osg::Vec3f& position, const osg::Vec2i& cell, bool changeEvent) {
-    mChangeCellGridRequest = ChangeCellGridRequest{ position,
-        ESM::ExteriorCellLocation(cell.x(), cell.y(), mCurrentCell->getCell()->getWorldSpace()), changeEvent };
+    mChangeCellGridRequest = ChangeCellGridRequest{ .mPosition = position,
+        .mCellIndex = ESM::ExteriorCellLocation(cell.x(), cell.y(), mCurrentCell->getCell()->getWorldSpace()),
+        .mChangeEvent = changeEvent };
 }
 
 void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation playerCellIndex, bool changeEvent) {
@@ -691,7 +692,9 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
     if (mRendering.pagingUnlockCache()) {
         mPreloader->abortTerrainPreloadExcept(nullptr);
     }
-    if (!mPreloader->isTerrainLoaded(PositionCellGrid{ pos, newGrid }, mRendering.getReferenceTime())) {
+    if (!mPreloader->isTerrainLoaded(
+            PositionCellGrid{ .mPosition = pos, .mCellBounds = newGrid }, mRendering.getReferenceTime()
+        )) {
         preloadTerrain(pos, playerCellIndex.mWorldspace, true);
     }
     mPagedRefs.clear();
@@ -923,13 +926,10 @@ Scene::Scene(
     MWPhysics::PhysicsSystem* physics,
     DetourNavigator::Navigator& navigator
 )
-    : mCurrentCell(nullptr)
-    , mCellChanged(false)
-    , mWorld(world)
+    : mWorld(world)
     , mPhysics(physics)
     , mRendering(rendering)
     , mNavigator(navigator)
-    , mCellLoadingThreshold(1024.f)
     , mPreloadDistance(Settings::cells().mPreloadDistance)
     , mPreloadEnabled(Settings::cells().mPreloadEnabled)
     , mPreloadExteriorGrid(Settings::cells().mPreloadExteriorGrid)
@@ -1178,7 +1178,7 @@ void Scene::preload(const std::string& mesh, bool useAnim) {
     auto item = std::make_shared<PreloadMeshItem>(meshPath, mRendering.getResourceSystem()->getSceneManager());
     mRendering.getWorkQueue()->addWorkItem(item);
     const auto isDone = [](const std::shared_ptr<SceneUtil::WorkItem>& v) { return v->isDone(); };
-    mWorkItems.erase(std::remove_if(mWorkItems.begin(), mWorkItems.end(), isDone), mWorkItems.end());
+    mWorkItems.erase(std::ranges::remove_if(mWorkItems, isDone).begin(), mWorkItems.end());
     mWorkItems.emplace_back(std::move(item));
 }
 
@@ -1221,7 +1221,7 @@ void Scene::preloadCells(float dt) {
 void Scene::preloadTeleportDoorDestinations(const osg::Vec3f& playerPos, const osg::Vec3f& predictedPos) {
     std::vector<MWWorld::ConstPtr> teleportDoors;
     for (const MWWorld::CellStore* cellStore : mActiveCells) {
-        typedef MWWorld::CellRefList<ESM::Door>::List DoorList;
+        using DoorList = MWWorld::CellRefList<ESM::Door>::List;
         const DoorList& doors = cellStore->getReadOnlyDoors().mList;
         for (auto& door : doors) {
             if (!door.mRef.getTeleport()) {
@@ -1415,7 +1415,9 @@ void Scene::preloadFastTravelDestinations(
             const ESM::ExteriorCellLocation cellIndex
                 = ESM::positionToExteriorCellLocation(pos.x(), pos.y(), extWorldspace);
             preloadCellWithSurroundings(mWorld.getWorldModel().getExterior(cellIndex));
-            exteriorPositions.push_back(PositionCellGrid{ pos, gridCenterToBounds(getNewGridCenter(pos)) });
+            exteriorPositions.push_back(
+                PositionCellGrid{ .mPosition = pos, .mCellBounds = gridCenterToBounds(getNewGridCenter(pos)) }
+            );
         }
     }
 }

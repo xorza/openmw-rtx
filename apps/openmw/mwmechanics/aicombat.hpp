@@ -25,20 +25,20 @@ class Action;
 /// \brief This class holds the variables AiCombat needs which are deleted if the package becomes inactive.
 struct AiCombatStorage : AiTemporaryBase
 {
-    float mAttackCooldown;
+    float mAttackCooldown = 0.0f;
     AiReactionTimer mReaction;
-    float mTimerCombatMove;
-    bool mReadyToAttack;
+    float mTimerCombatMove = 0.0f;
+    bool mReadyToAttack = false;
     bool mShouldApproach{ true };
-    bool mAttack;
-    float mAttackRange;
-    bool mCombatMove;
-    bool mRotateMove;
-    const MWWorld::CellStore* mCell;
+    bool mAttack = false;
+    float mAttackRange = 0.0f;
+    bool mCombatMove = false;
+    bool mRotateMove = false;
+    const MWWorld::CellStore* mCell = nullptr;
     std::unique_ptr<Action> mCurrentAction;
-    float mActionCooldown;
-    float mStrength;
-    bool mForceNoShortcut;
+    float mActionCooldown = 0.0f;
+    float mStrength = 0.0f;
+    bool mForceNoShortcut = false;
     ESM::Position mShortcutFailPos;
     MWMechanics::Movement mMovement;
 
@@ -50,13 +50,13 @@ struct AiCombatStorage : AiTemporaryBase
         FleeState_RunToDestination
     };
 
-    FleeState mFleeState;
-    bool mLOS;
-    float mUpdateLOSTimer;
-    float mFleeBlindRunTimer;
+    FleeState mFleeState = FleeState_None;
+    bool mLOS = false;
+    float mUpdateLOSTimer = 0.0f;
+    float mFleeBlindRunTimer = 0.0f;
     ESM::Pathgrid::Point mFleeDest;
 
-    bool mUseCustomDestination;
+    bool mUseCustomDestination = false;
     osg::Vec3f mCustomDestination;
 
     AiCombatStorage();

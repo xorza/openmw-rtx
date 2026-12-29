@@ -97,9 +97,11 @@ TEST(LuaConfigurationTest, ConfInit) {
     script1.mInitializationData = "data1";
     script1.mFlags = ESM::LuaScriptCfg::sPlayer;
     script1.mTypes.push_back(ESM::REC_CREA);
-    script1.mRecords.push_back({ true, ESM::RefId::stringRefId("record1"), "dataRecord1" });
-    script1.mRefs.push_back({ true, 2, 3, "" });
-    script1.mRefs.push_back({ true, 2, 4, "" });
+    script1.mRecords.push_back(
+        { .mAttach = true, .mRecordId = ESM::RefId::stringRefId("record1"), .mInitializationData = "dataRecord1" }
+    );
+    script1.mRefs.push_back({ .mAttach = true, .mRefnumIndex = 2, .mRefnumContentFile = 3, .mInitializationData = "" });
+    script1.mRefs.push_back({ .mAttach = true, .mRefnumIndex = 2, .mRefnumContentFile = 4, .mInitializationData = "" });
 
     ESM::LuaScriptCfg& script2 = cfg.mScripts.emplace_back();
     script2.mScriptPath = VFS::Path::Normalized("Script2.lua");
@@ -110,10 +112,18 @@ TEST(LuaConfigurationTest, ConfInit) {
     script1Extra.mScriptPath = VFS::Path::Normalized("script1.LUA");
     script1Extra.mFlags = ESM::LuaScriptCfg::sCustom | ESM::LuaScriptCfg::sMerge;
     script1Extra.mTypes.push_back(ESM::REC_NPC_);
-    script1Extra.mRecords.push_back({ false, ESM::RefId::stringRefId("rat"), "" });
-    script1Extra.mRecords.push_back({ true, ESM::RefId::stringRefId("record2"), "" });
-    script1Extra.mRefs.push_back({ true, 3, 5, "dataRef35" });
-    script1Extra.mRefs.push_back({ false, 2, 3, "" });
+    script1Extra.mRecords.push_back(
+        { .mAttach = false, .mRecordId = ESM::RefId::stringRefId("rat"), .mInitializationData = "" }
+    );
+    script1Extra.mRecords.push_back(
+        { .mAttach = true, .mRecordId = ESM::RefId::stringRefId("record2"), .mInitializationData = "" }
+    );
+    script1Extra.mRefs.push_back(
+        { .mAttach = true, .mRefnumIndex = 3, .mRefnumContentFile = 5, .mInitializationData = "dataRef35" }
+    );
+    script1Extra.mRefs.push_back(
+        { .mAttach = false, .mRefnumIndex = 2, .mRefnumContentFile = 3, .mInitializationData = "" }
+    );
 
     LuaUtil::ScriptsConfiguration conf;
     conf.init(cfg, false);
@@ -184,7 +194,7 @@ TEST(LuaConfigurationTest, Serialization) {
         sol::table data(lua, sol::create);
         data["number"] = 5;
         data["string"] = "some value";
-        data["fargoth"] = ESM::RefNum{ 128964, 1 };
+        data["fargoth"] = ESM::RefNum{ .mIndex = 128964, .mContentFile = 1 };
         luaData = LuaUtil::serialize(data, &serializer);
     }
     {
@@ -199,10 +209,18 @@ TEST(LuaConfigurationTest, Serialization) {
         script.mFlags = ESM::LuaScriptCfg::sMerge;
         script.mTypes.push_back(ESM::REC_DOOR);
         script.mTypes.push_back(ESM::REC_MISC);
-        script.mRecords.push_back({ true, ESM::RefId::stringRefId("rat"), luaData });
-        script.mRecords.push_back({ false, ESM::RefId::stringRefId("chargendoorjournal"), "" });
-        script.mRefs.push_back({ true, 128964, 1, "" });
-        script.mRefs.push_back({ true, 128962, 1, luaData });
+        script.mRecords.push_back(
+            { .mAttach = true, .mRecordId = ESM::RefId::stringRefId("rat"), .mInitializationData = luaData }
+        );
+        script.mRecords.push_back(
+            { .mAttach = false, .mRecordId = ESM::RefId::stringRefId("chargendoorjournal"), .mInitializationData = "" }
+        );
+        script.mRefs.push_back(
+            { .mAttach = true, .mRefnumIndex = 128964, .mRefnumContentFile = 1, .mInitializationData = "" }
+        );
+        script.mRefs.push_back(
+            { .mAttach = true, .mRefnumIndex = 128962, .mRefnumContentFile = 1, .mInitializationData = luaData }
+        );
     }
 
     std::stringstream stream;

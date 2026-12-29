@@ -66,8 +66,7 @@ bool CSMWorld::IdTableProxyModel::filterAcceptsRow(std::int32_t sourceRow, const
 }
 
 CSMWorld::IdTableProxyModel::IdTableProxyModel(QObject* parent)
-    : QSortFilterProxyModel(parent)
-    , mSourceModel(nullptr) {
+    : QSortFilterProxyModel(parent) {
     setSortCaseSensitivity(Qt::CaseInsensitive);
 
     mFilterTimer.setSingleShot(true);

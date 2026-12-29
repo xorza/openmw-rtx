@@ -1,5 +1,6 @@
 #include "class.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -249,7 +250,7 @@ void PickClassDialog::updateClasses() {
 
         items.emplace_back(classInfo.mId, classInfo.mName);
     }
-    std::sort(items.begin(), items.end(), sortClasses);
+    std::ranges::sort(items, sortClasses);
 
     std::int32_t index = 0;
     for (auto& itemPair : items) {
@@ -474,9 +475,7 @@ ClassChoiceDialog::ClassChoiceDialog()
 /* CreateClassDialog */
 
 CreateClassDialog::CreateClassDialog()
-    : WindowModal("openmw_chargen_create_class.layout")
-    , mAffectedAttribute(nullptr)
-    , mAffectedSkill(nullptr) {
+    : WindowModal("openmw_chargen_create_class.layout") {
     // Centre dialog
     center();
 
@@ -808,7 +807,7 @@ SelectSpecializationDialog::SelectSpecializationDialog()
     mControllerButtons.mB = "#{Interface:Cancel}";
 }
 
-SelectSpecializationDialog::~SelectSpecializationDialog() {}
+SelectSpecializationDialog::~SelectSpecializationDialog() = default;
 
 // widget controls
 
@@ -970,7 +969,7 @@ SelectSkillDialog::SelectSkillDialog()
     }
 }
 
-SelectSkillDialog::~SelectSkillDialog() {}
+SelectSkillDialog::~SelectSkillDialog() = default;
 
 // widget controls
 
@@ -1066,7 +1065,7 @@ DescriptionDialog::DescriptionDialog()
     mControllerButtons.mA = "#{Interface:OK}";
 }
 
-DescriptionDialog::~DescriptionDialog() {}
+DescriptionDialog::~DescriptionDialog() = default;
 
 // widget controls
 

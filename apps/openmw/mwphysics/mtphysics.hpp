@@ -121,7 +121,7 @@ private:
     std::unordered_set<const btCollisionObject*> mCollisionObjects;
     float mDefaultPhysicsDt;
     float mPhysicsDt;
-    float mTimeAccum;
+    float mTimeAccum = 0.f;
     btCollisionWorld* mCollisionWorld;
     std::vector<LOSRequest> mLOSCache;
     std::set<std::weak_ptr<PtrHolder>, std::owner_less<std::weak_ptr<PtrHolder>>> mUpdateAabb;
@@ -133,10 +133,10 @@ private:
 
     LockingPolicy mLockingPolicy;
     std::uint32_t mNumThreads;
-    std::int32_t mNumJobs;
-    std::uint32_t mRemainingSteps;
+    std::int32_t mNumJobs = 0;
+    std::uint32_t mRemainingSteps = 0;
     std::int32_t mLOSCacheExpiry;
-    bool mAdvanceSimulation;
+    bool mAdvanceSimulation = false;
     std::atomic<std::int32_t> mNextJob;
     std::atomic<std::int32_t> mNextLOS;
     std::vector<std::thread> mThreads;
@@ -146,13 +146,13 @@ private:
     mutable std::shared_mutex mLOSCacheMutex;
     mutable std::mutex mUpdateAabbMutex;
 
-    std::uint32_t mFrameNumber;
+    std::uint32_t mFrameNumber = 0;
     std::atomic<std::uint32_t> mCollisionFrame{ 0 };
 
-    std::uint32_t mPrevStepCount;
+    std::uint32_t mPrevStepCount = 1;
     Misc::BudgetMeasurement mBudget;
     Misc::BudgetMeasurement mAsyncBudget;
-    std::uint32_t mBudgetCursor;
+    std::uint32_t mBudgetCursor = 0;
     Misc::FrameClock::time_point mAsyncStartTime;
     Misc::FrameClock::time_point mTimeBegin;
     Misc::FrameClock::time_point mTimeEnd;

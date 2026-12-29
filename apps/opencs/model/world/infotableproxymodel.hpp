@@ -21,8 +21,8 @@ class InfoTableProxyModel : public IdTableProxyModel
     UniversalId::Type mType;
     Columns::ColumnId mInfoColumnId;
     ///< Contains ID for Topic or Journal ID
-    std::int32_t mInfoColumnIndex;
-    std::int32_t mLastAddedSourceRow;
+    std::int32_t mInfoColumnIndex = -1;
+    std::int32_t mLastAddedSourceRow = -1;
 
     mutable QHash<QString, std::int32_t> mFirstRowCache;
 

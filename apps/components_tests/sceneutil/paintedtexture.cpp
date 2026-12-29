@@ -23,9 +23,9 @@ osg::ref_ptr<osg::Image> picture() {
 /// Two rectangles join into the smallest one holding both: x from 2 to 7, y from 1 to 11.
 /// An empty one joins as the other.
 TEST(SceneUtilPaintedTextureTest, aJoinIsTheSmallestRegionHoldingBoth) {
-    const ImageRegion a{ 2, 3, 4, 5 };
-    const ImageRegion b{ 5, 1, 2, 10 };
-    const ImageRegion both{ 2, 1, 5, 10 };
+    const ImageRegion a{ .mX = 2, .mY = 3, .mWidth = 4, .mHeight = 5 };
+    const ImageRegion b{ .mX = 5, .mY = 1, .mWidth = 2, .mHeight = 10 };
+    const ImageRegion both{ .mX = 2, .mY = 1, .mWidth = 5, .mHeight = 10 };
 
     EXPECT_EQ(a.joined(b), both);
     EXPECT_EQ(b.joined(a), both);
@@ -44,8 +44,8 @@ TEST(SceneUtilPaintedTextureTest, aReaderIsHandedWhatWasPaintedSinceItsOwnCount)
     EXPECT_TRUE(texture->since(0).mRegion.empty()) << "nothing painted yet";
     EXPECT_EQ(texture->since(0).mPaints, 0u);
 
-    const ImageRegion first{ 1, 1, 2, 2 };
-    const ImageRegion second{ 10, 4, 3, 3 };
+    const ImageRegion first{ .mX = 1, .mY = 1, .mWidth = 2, .mHeight = 2 };
+    const ImageRegion second{ .mX = 10, .mY = 4, .mWidth = 3, .mHeight = 3 };
     texture->paint(first);
     texture->paint(second);
 
@@ -75,7 +75,7 @@ TEST(SceneUtilPaintedTextureTest, aReaderTooFarBehindIsHandedTheWholePicture) {
 
     // Nine one-texel paints along the bottom row, at x = 0 to 8.
     for (std::int32_t x = 0; x < 9; ++x) {
-        texture->paint(ImageRegion{ x, 0, 1, 1 });
+        texture->paint(ImageRegion{ .mX = x, .mY = 0, .mWidth = 1, .mHeight = 1 });
     }
 
     EXPECT_EQ(texture->since(0).mRegion, texture->whole()) << "nine back is past the eight remembered";

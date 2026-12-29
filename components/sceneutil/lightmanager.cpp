@@ -752,13 +752,14 @@ bool LightListCallback::pushLightState(osg::Node* node, osgUtil::CullVisitor* cv
 
         if (mLightList.size() > maxLights) {
             // Sort by proximity to object: prefer closer lights with larger radius
-            std::sort(
-                mLightList.begin(), mLightList.end(),
+            std::ranges::sort(
+                mLightList,
                 [&](const SceneUtil::LightManager::LightSourceViewBound* left,
                     const SceneUtil::LightManager::LightSourceViewBound* right) {
                     const float leftDist = (nodeBound.center() - left->mViewBound.center()).length2();
                     const float rightDist = (nodeBound.center() - right->mViewBound.center()).length2();
-                    // A tricky way to compare normalized distance. This avoids division by near zero
+                    // A tricky way to compare normalized distance. This avoids
+                    // division by near zero
                     return left->mViewBound.radius() * rightDist > right->mViewBound.radius() * leftDist;
                 }
             );

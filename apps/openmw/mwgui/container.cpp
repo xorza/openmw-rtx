@@ -48,12 +48,7 @@ namespace MWGui
 ContainerWindow::ContainerWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTransfer)
     : WindowBase("openmw_container_window.layout")
     , mDragAndDrop(&dragAndDrop)
-    , mItemTransfer(&itemTransfer)
-    , mSortModel(nullptr)
-    , mModel(nullptr)
-    , mSelectedItem(-1)
-    , mUpdateNextFrame(false)
-    , mTreatNextOpenAsLoot(false) {
+    , mItemTransfer(&itemTransfer) {
     getWidget(mDisposeCorpseButton, "DisposeCorpseButton");
     getWidget(mTakeButton, "TakeButton");
     getWidget(mCloseButton, "CloseButton");
@@ -323,7 +318,7 @@ void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/) {
                     if (package->followTargetThroughDoors() && !package->getTarget().isEmpty()) {
                         const auto& summoner = package->getTarget();
                         auto& summons = summoner.getClass().getCreatureStats(summoner).getSummonedCreatureMap();
-                        auto it = std::find_if(summons.begin(), summons.end(), [&](const auto& entry) {
+                        auto it = std::ranges::find_if(summons, [&](const auto& entry) {
                             return entry.second == ptr.getCellRef().getRefNum();
                         });
                         if (it != summons.end()) {

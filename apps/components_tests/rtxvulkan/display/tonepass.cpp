@@ -52,7 +52,7 @@ struct RtxTonePassTest : Testing::DeviceTest
     /// What the pass shows `sGreys` as in an HDR target, red of each: no pyramid, no star sheet and no dither.
     std::vector<float> shown(const Asked& asked) {
         const Device& device = getDevice();
-        const VkExtent2D extent{ static_cast<std::uint32_t>(sGreys.size()), 1 };
+        const VkExtent2D extent{ .width = static_cast<std::uint32_t>(sGreys.size()), .height = 1 };
 
         std::vector<float> pixels;
         for (const float grey : sGreys) {

@@ -93,7 +93,7 @@ struct DetourNavigatorAsyncNavMeshUpdaterTest : Test
     Settings mSettings = makeSettings();
     TileCachedRecastMeshManager mRecastMeshManager{ mSettings.mRecast };
     OffMeshConnectionsManager mOffMeshConnectionsManager{ mSettings.mRecast };
-    const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     const TilePosition mPlayerTile{ 0, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
     const btBoxShape mBox{ btVector3(100, 100, 20) };
@@ -747,12 +747,13 @@ TEST(DetourNavigatorMeshTileTest, should_be_told_by_its_mesh_and_its_position) {
     const auto isSame = [](const MeshTile& lhs, const MeshTile& rhs) { return !(lhs < rhs) && !(rhs < lhs); };
     const auto first = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
     const auto second = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
-    const MeshTile tile{ first, TilePosition(1, 0) };
-    const MeshTile again{ std::weak_ptr<GuardedNavMeshCacheItem>(first), TilePosition(1, 0) };
-    const MeshTile ofSecond{ second, TilePosition(1, 0) };
-    const MeshTile next{ first, TilePosition(2, 0) };
-    const MeshTile ofNone{ {}, TilePosition(1, 0) };
-    const MeshTile ofNoneAgain{ {}, TilePosition(1, 0) };
+    const MeshTile tile{ .mNavMeshCacheItem = first, .mPosition = TilePosition(1, 0) };
+    const MeshTile again{ .mNavMeshCacheItem = std::weak_ptr<GuardedNavMeshCacheItem>(first),
+        .mPosition = TilePosition(1, 0) };
+    const MeshTile ofSecond{ .mNavMeshCacheItem = second, .mPosition = TilePosition(1, 0) };
+    const MeshTile next{ .mNavMeshCacheItem = first, .mPosition = TilePosition(2, 0) };
+    const MeshTile ofNone{ .mNavMeshCacheItem = {}, .mPosition = TilePosition(1, 0) };
+    const MeshTile ofNoneAgain{ .mNavMeshCacheItem = {}, .mPosition = TilePosition(1, 0) };
 
     EXPECT_TRUE(isSame(tile, again));
     EXPECT_FALSE(isSame(tile, ofSecond));
@@ -763,17 +764,17 @@ TEST(DetourNavigatorMeshTileTest, should_be_told_by_its_mesh_and_its_position) {
     EXPECT_FALSE(isSame(tile, ofNone));
 
     auto gone = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
-    const MeshTile ofGone{ gone, TilePosition(1, 0) };
+    const MeshTile ofGone{ .mNavMeshCacheItem = gone, .mPosition = TilePosition(1, 0) };
     gone.reset();
     ASSERT_TRUE(ofGone.mNavMeshCacheItem.expired());
     const auto after = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
-    const MeshTile ofAfter{ after, TilePosition(1, 0) };
+    const MeshTile ofAfter{ .mNavMeshCacheItem = after, .mPosition = TilePosition(1, 0) };
     EXPECT_FALSE(isSame(ofGone, ofAfter));
 }
 
 struct DetourNavigatorSpatialJobQueueTest : Test
 {
-    const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, osg::Vec3f(1, 1, 1) };
+    const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(1, 1, 1) };
     const std::shared_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItemPtr;
     const std::weak_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItem = mNavMeshCacheItemPtr;
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("worldspace");
@@ -947,7 +948,7 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_absent_tiles_within_the_di
 /// frees the mesh a tile to lay; and a tile past the range a change of the player's tile leaves takes its
 /// absent job out with it.
 TEST_F(DetourNavigatorJobQueueTest, pop_should_return_a_tiles_absent_job_before_its_others_and_after_a_removal) {
-    const AgentBounds lacking{ CollisionShapeType::Aabb, osg::Vec3f(2, 2, 2) };
+    const AgentBounds lacking{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(2, 2, 2) };
     std::list<Job> jobs;
     JobQueue queue(5);
     const auto push = [&](const AgentBounds& agent, const TilePosition tile, const ChangeType type, const bool absent) {
@@ -1007,7 +1008,8 @@ TEST_F(DetourNavigatorJobQueueTest, held_job_should_be_taken_by_its_tile_alone) 
 
     EXPECT_FALSE(queue.takeHeld({ mNavMeshCacheItem, TilePosition(2, 0) }).has_value());
     EXPECT_FALSE(queue.takeHeld({ otherMesh, TilePosition(1, 0) }).has_value());
-    const std::optional<JobIt> taken = queue.takeHeld({ mNavMeshCacheItem, TilePosition(1, 0) });
+    const std::optional<JobIt> taken
+        = queue.takeHeld({ .mNavMeshCacheItem = mNavMeshCacheItem, .mPosition = TilePosition(1, 0) });
     ASSERT_TRUE(taken.has_value());
     EXPECT_EQ(*taken, job);
     EXPECT_FALSE(queue.takeHeld({ mNavMeshCacheItem, TilePosition(1, 0) }).has_value());

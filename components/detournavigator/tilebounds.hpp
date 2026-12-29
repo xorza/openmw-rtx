@@ -47,13 +47,13 @@ inline std::optional<TileBounds> getIntersection(const TileBounds& a, const Tile
     if (minY > maxY) {
         return std::nullopt;
     }
-    return TileBounds{ osg::Vec2f(minX, minY), osg::Vec2f(maxX, maxY) };
+    return TileBounds{ .mMin = osg::Vec2f(minX, minY), .mMax = osg::Vec2f(maxX, maxY) };
 }
 
 inline TileBounds maxCellTileBounds(const osg::Vec2i& position, std::int32_t size) {
-    return TileBounds{ osg::Vec2f(static_cast<float>(position.x()), static_cast<float>(position.y()))
-            * static_cast<float>(size),
-        osg::Vec2f(static_cast<float>(position.x() + 1), static_cast<float>(position.y() + 1))
+    return TileBounds{ .mMin
+        = osg::Vec2f(static_cast<float>(position.x()), static_cast<float>(position.y())) * static_cast<float>(size),
+        .mMax = osg::Vec2f(static_cast<float>(position.x() + 1), static_cast<float>(position.y() + 1))
             * static_cast<float>(size) };
 }
 
@@ -61,6 +61,6 @@ inline TileBounds makeObjectTileBounds(const btCollisionShape& shape, const btTr
     btVector3 aabbMin;
     btVector3 aabbMax;
     shape.getAabb(transform, aabbMin, aabbMax);
-    return TileBounds{ Misc::Convert::toOsgXY(aabbMin), Misc::Convert::toOsgXY(aabbMax) };
+    return TileBounds{ .mMin = Misc::Convert::toOsgXY(aabbMin), .mMax = Misc::Convert::toOsgXY(aabbMax) };
 }
 } // namespace DetourNavigator

@@ -138,7 +138,7 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
         for (std::size_t at = 0; at < steps.size();) {
             const std::size_t end = zoneRunEnd(steps, at);
             const std::span<const StageStep> run = steps.subspan(at, end - at);
-            runs.push_back(Run{ rowOf(run.front().mStage).mZone, { run.begin(), run.end() } });
+            runs.push_back(Run{ .mZone = rowOf(run.front().mStage).mZone, .mSteps = { run.begin(), run.end() } });
             at = end;
         }
         return runs;

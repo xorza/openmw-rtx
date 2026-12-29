@@ -120,7 +120,7 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             if (index == 0 || index > numEffects) {
                 return {};
             }
-            return MutableIngredientEffectsListItem{ list.mIngredient, index - 1 };
+            return MutableIngredientEffectsListItem{ .mIngredient = list.mIngredient, .mIndex = index - 1 };
         };
         listType[sol::meta_function::new_index]
             = [](MutableIngredientEffectsList& list, std::uint32_t i, const sol::object& value) {

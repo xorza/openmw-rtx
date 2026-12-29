@@ -6,10 +6,7 @@
 namespace Gui
 {
 
-WindowCaption::WindowCaption()
-    : mLeft(nullptr)
-    , mRight(nullptr)
-    , mClient(nullptr) {}
+WindowCaption::WindowCaption() = default;
 
 void WindowCaption::initialiseOverride() {
     Base::initialiseOverride();

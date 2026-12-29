@@ -33,7 +33,9 @@ public:
         } else if (osg::Geometry* geometry = drawable.asGeometry()) {
             if (osg::ref_ptr<osg::Geometry> morphed = morph(*geometry)) {
                 mReplacements.push_back(
-                    { getNodePath()[getNodePath().size() - 2]->asGroup(), geometry, std::move(morphed) }
+                    { .mParent = getNodePath()[getNodePath().size() - 2]->asGroup(),
+                        .mOld = geometry,
+                        .mNew = std::move(morphed) }
                 );
             }
         }

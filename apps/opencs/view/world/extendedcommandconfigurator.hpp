@@ -39,21 +39,21 @@ public:
     };
 
 private:
-    typedef std::map<QCheckBox*, CSMWorld::UniversalId> CheckBoxMap;
+    using CheckBoxMap = std::map<QCheckBox*, CSMWorld::UniversalId>;
 
     QPushButton* mPerformButton;
     QPushButton* mCancelButton;
     QGroupBox* mTypeGroup;
     CheckBoxMap mTypeCheckBoxes;
-    std::int32_t mNumUsedCheckBoxes;
-    std::int32_t mNumChecked;
+    std::int32_t mNumUsedCheckBoxes = 0;
+    std::int32_t mNumChecked = 0;
 
-    Mode mMode;
+    Mode mMode = Mode_None;
     CSMWorld::CommandDispatcher* mCommandDispatcher;
     CSMWorld::Data& mData;
     std::vector<std::string> mSelectedIds;
 
-    bool mEditLock;
+    bool mEditLock = false;
 
     void setupGroupLayout();
     void setupCheckBoxes(const std::vector<CSMWorld::UniversalId>& types);

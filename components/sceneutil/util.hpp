@@ -59,10 +59,10 @@ private:
     float mDuration;
     float mOriginalDuration; // for recording that this is originally a permanent glow if it is changed to a
                              // temporary one
-    double mStartingTime;
+    double mStartingTime = 0;
     Resource::ResourceSystem* mResourceSystem;
-    bool mColorChanged;
-    bool mDone;
+    bool mColorChanged = false;
+    bool mDone = false;
 };
 
 // Transform a bounding sphere by a matrix

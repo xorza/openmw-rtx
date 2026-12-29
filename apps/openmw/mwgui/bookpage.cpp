@@ -113,7 +113,7 @@ struct BookTypesetter::Style
 
 struct TypesetBookImpl : TypesetBook
 {
-    typedef std::pair<Utf8Stream::Point, Utf8Stream::Point> Range;
+    using Range = std::pair<Utf8Stream::Point, Utf8Stream::Point>;
 
     struct StyleImpl : BookTypesetter::Style
     {
@@ -175,11 +175,11 @@ struct TypesetBookImpl : TypesetBook
         MyGUI::IntRect mRect;
     };
 
-    typedef std::vector<Section> Sections;
+    using Sections = std::vector<Section>;
 
     // Holds "top" and "bottom" vertical coordinates in the source text.
     // A page is basically a "window" into a portion of the source text, similar to a ScrollView.
-    typedef std::pair<std::int32_t, std::int32_t> Page;
+    using Page = std::pair<std::int32_t, std::int32_t>;
 
     std::vector<Page> mPages;
     Sections mSections;
@@ -340,25 +340,20 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
     std::int32_t mPageHeight;
 
     std::shared_ptr<TypesetBookImpl> mBook;
-    Section* mSection;
-    Line* mLine;
-    Run* mRun;
+    Section* mSection = nullptr;
+    Line* mLine = nullptr;
+    Run* mRun = nullptr;
 
     std::vector<Alignment> mSectionAlignment;
     std::vector<PartialText> mPartialWhitespace;
     std::vector<PartialText> mPartialWord;
 
-    TypesetBookImpl::Content const* mCurrentContent;
-    Alignment mCurrentAlignment;
+    TypesetBookImpl::Content const* mCurrentContent = nullptr;
+    Alignment mCurrentAlignment = AlignLeft;
 
     Typesetter(std::int32_t width, std::int32_t height, std::int32_t fontSize)
         : mPageWidth(width)
-        , mPageHeight(height)
-        , mSection(nullptr)
-        , mLine(nullptr)
-        , mRun(nullptr)
-        , mCurrentContent(nullptr)
-        , mCurrentAlignment(AlignLeft) {
+        , mPageHeight(height) {
         mBook = std::make_shared<TypesetBookImpl>(fontSize);
     }
 
@@ -828,7 +823,7 @@ public:
 struct GlyphStream
 {
     float mZ;
-    std::uint32_t mC;
+    std::uint32_t mC = 0;
     MyGUI::IFont* mFont;
     std::int32_t mFontSize;
     MyGUI::FloatPoint mOrigin;
@@ -847,7 +842,6 @@ struct GlyphStream
         RenderXform const& renderXform
     )
         : mZ(z)
-        , mC(0)
         , mFont(font)
         , mFontSize(fontSize)
         , mOrigin(left, top)
@@ -935,16 +929,13 @@ protected:
     struct TextFormat : ISubWidget
     {
         MyGUI::IFont* mFont;
-        std::int32_t mCountVertex;
-        MyGUI::ITexture* mTexture;
-        MyGUI::RenderItem* mRenderItem;
+        std::int32_t mCountVertex = 0;
+        MyGUI::ITexture* mTexture = nullptr;
+        MyGUI::RenderItem* mRenderItem = nullptr;
         PageDisplay* mDisplay;
 
         TextFormat(MyGUI::IFont* id, PageDisplay* display)
             : mFont(id)
-            , mCountVertex(0)
-            , mTexture(nullptr)
-            , mRenderItem(nullptr)
             , mDisplay(display) {}
 
         void createDrawItem(MyGUI::ILayerNode* node) {
@@ -1003,7 +994,7 @@ protected:
     }
 
 public:
-    typedef std::map<MyGUI::IFont*, std::unique_ptr<TextFormat>> ActiveTextFormats;
+    using ActiveTextFormats = std::map<MyGUI::IFont*, std::unique_ptr<TextFormat>>;
 
     std::int32_t mViewTop;
     std::int32_t mViewBottom;
@@ -1368,8 +1359,7 @@ class BookPageImpl final : public BookPage
 {
     MYGUI_RTTI_DERIVED(BookPage)
 public:
-    BookPageImpl()
-        : mPageDisplay(nullptr) {}
+    BookPageImpl() = default;
 
     void showPage(std::shared_ptr<TypesetBook> book, std::size_t page) override { mPageDisplay->showPage(book, page); }
 
@@ -1417,7 +1407,7 @@ protected:
         mPageDisplay->onMouseButtonReleased(left, top, id);
     }
 
-    PageDisplay* mPageDisplay;
+    PageDisplay* mPageDisplay = nullptr;
 };
 
 void BookPage::registerMyGUIComponents(Gui::FontUsers& pages) {

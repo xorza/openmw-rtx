@@ -78,26 +78,26 @@ struct ChannelFormat
 ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
     static constexpr auto sFormats = [] {
         std::array<ChannelFormat, sChannelCount> every{};
-        every[indexOf(Channel::Direct)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::Indirect)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::Albedo)] = { sAlbedo, sReadable };
-        every[indexOf(Channel::Surface)] = { sSurface, sReadable };
-        every[indexOf(Channel::Motion)] = { sMotion, sReadable };
-        every[indexOf(Channel::Backdrop)] = { sBackdrop, sUsage };
-        every[indexOf(Channel::Puffs)] = { sLayer, sUsage };
-        every[indexOf(Channel::Shadowed)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::Specular)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::Pane)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::PaneAlbedo)] = { sAlbedo, sReadable };
-        every[indexOf(Channel::PaneSurface)] = { sSurface, sReadable };
-        every[indexOf(Channel::PaneMotion)] = { sMotion, sReadable };
-        every[indexOf(Channel::UpscaleMasks)] = { sUpscaleMasks, sReadable };
-        every[indexOf(Channel::Fill)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::AmbientAlbedo)] = { sAlbedo, sReadable };
-        every[indexOf(Channel::Lift)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::SpecularAlbedo)] = { sAlbedo, sReadable };
-        every[indexOf(Channel::Lamped)] = { VK_FORMAT_UNDEFINED, sReadable };
-        every[indexOf(Channel::LampedShare)] = { sLampedShare, sReadable };
+        every[indexOf(Channel::Direct)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::Indirect)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::Albedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[indexOf(Channel::Surface)] = { .mFormat = sSurface, .mUsage = sReadable };
+        every[indexOf(Channel::Motion)] = { .mFormat = sMotion, .mUsage = sReadable };
+        every[indexOf(Channel::Backdrop)] = { .mFormat = sBackdrop, .mUsage = sUsage };
+        every[indexOf(Channel::Puffs)] = { .mFormat = sLayer, .mUsage = sUsage };
+        every[indexOf(Channel::Shadowed)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::Specular)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::Pane)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::PaneAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[indexOf(Channel::PaneSurface)] = { .mFormat = sSurface, .mUsage = sReadable };
+        every[indexOf(Channel::PaneMotion)] = { .mFormat = sMotion, .mUsage = sReadable };
+        every[indexOf(Channel::UpscaleMasks)] = { .mFormat = sUpscaleMasks, .mUsage = sReadable };
+        every[indexOf(Channel::Fill)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::AmbientAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[indexOf(Channel::Lift)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::SpecularAlbedo)] = { .mFormat = sAlbedo, .mUsage = sReadable };
+        every[indexOf(Channel::Lamped)] = { .mFormat = VK_FORMAT_UNDEFINED, .mUsage = sReadable };
+        every[indexOf(Channel::LampedShare)] = { .mFormat = sLampedShare, .mUsage = sReadable };
 
         return every;
     }();
@@ -268,8 +268,9 @@ constexpr VkBufferUsageFlags sLampListUsage
 
 /// Who reads a tile list: the stages, which append to it and read its tiles, and the indirect
 /// dispatch, which reads its head.
-constexpr BufferUse sTileReaders{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
-    VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
+constexpr BufferUse sTileReaders{ .mStage
+    = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
+    .mAccess = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
         | VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT };
 
 /// Channel `c` binds at `indexOf(c)` (`gbuffer.h`'s `CHANNEL_*`), the stage images after them
@@ -278,9 +279,12 @@ constexpr BufferUse sTileReaders{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PI
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> sBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> bindings{};
     for (std::uint32_t channel = 0; channel < bindings.size(); ++channel) {
-        bindings[channel] = VkDescriptorSetLayoutBinding{ channel,
-            channel == Shaders::STAGE_TILES ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1,
-            VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR, nullptr };
+        bindings[channel] = VkDescriptorSetLayoutBinding{ .binding = channel,
+            .descriptorType
+            = channel == Shaders::STAGE_TILES ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+            .pImmutableSamplers = nullptr };
     }
 
     return bindings;
@@ -526,7 +530,7 @@ void GBuffer::turn(const std::uint32_t width, const std::uint32_t height) {
     }
     mLampListsNow ^= 1u;
     mLampListsHeld = mLampListsExtent.width == width && mLampListsExtent.height == height;
-    mLampListsExtent = VkExtent2D{ width, height };
+    mLampListsExtent = VkExtent2D{ .width = width, .height = height };
 }
 
 void GBuffer::handToStage(VkCommandBuffer commands) {

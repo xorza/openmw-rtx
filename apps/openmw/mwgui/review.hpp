@@ -52,8 +52,8 @@ public:
     void onFrame(float duration) override;
 
     // Events
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
-    typedef MyGUI::delegates::MultiDelegate<std::int32_t> EventHandle_Int;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
+    using EventHandle_Int = MyGUI::delegates::MultiDelegate<std::int32_t>;
 
     /** Event : Back button clicked.\n
     signature : void method()\n
@@ -115,7 +115,7 @@ private:
     ESM::Class mClass;
     std::vector<MyGUI::Widget*> mSkillWidgets; //< Skills and other information
 
-    bool mUpdateSkillArea;
+    bool mUpdateSkillArea = false;
 
     // 0 = Name, 1 = Race, 2 = Class, 3 = BirthSign, 4 = Back, 5 = OK
     std::vector<MyGUI::Button*> mButtons;

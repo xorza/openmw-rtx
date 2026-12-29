@@ -49,11 +49,11 @@ public:
 
 private:
     // Need a multimap in case multiple shortcuts share the same name
-    typedef std::multimap<std::string, Shortcut*, std::less<>> ShortcutMap;
-    typedef std::map<std::string, QKeySequence, std::less<>> SequenceMap;
-    typedef std::map<std::string, std::int32_t, std::less<>> ModifierMap;
-    typedef std::map<std::int32_t, std::string> NameMap;
-    typedef std::map<std::string, std::int32_t, std::less<>> KeyMap;
+    using ShortcutMap = std::multimap<std::string, Shortcut*, std::less<>>;
+    using SequenceMap = std::map<std::string, QKeySequence, std::less<>>;
+    using ModifierMap = std::map<std::string, std::int32_t, std::less<>>;
+    using NameMap = std::map<std::int32_t, std::string>;
+    using KeyMap = std::map<std::string, std::int32_t, std::less<>>;
 
     ShortcutMap mShortcuts;
     SequenceMap mSequences;

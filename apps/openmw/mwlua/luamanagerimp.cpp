@@ -1,5 +1,6 @@
 #include "luamanagerimp.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -71,11 +72,9 @@ LocalScripts* asLocal(const LuaUtil::ScriptsContainerWeakPtr& ptr) {
 // std::less rather than <: comparing pointers into unrelated objects with < is
 // unspecified, and lower_bound needs an order it can rely on.
 auto findActive(std::vector<LuaUtil::ScriptsContainerWeakPtr>& scripts, const LuaUtil::ScriptsContainer* target) {
-    return std::lower_bound(
-        scripts.begin(), scripts.end(), target,
-        [](const LuaUtil::ScriptsContainerWeakPtr& e, const LuaUtil::ScriptsContainer* t) {
-            return std::less<const LuaUtil::ScriptsContainer*>{}(*e, t);
-        }
+    return std::ranges::lower_bound(
+        scripts, target, std::less<const LuaUtil::ScriptsContainer*>{},
+        [](const LuaUtil::ScriptsContainerWeakPtr& e) -> const LuaUtil::ScriptsContainer* { return *e; }
     );
 }
 
@@ -243,7 +242,7 @@ void LuaManager::sendLocalEvent(
     if (data) {
         binary = LuaUtil::serialize(*data, mLocalSerializer.get());
     }
-    mLuaEvents.addLocalEvent({ getId(target), name, std::move(binary) });
+    mLuaEvents.addLocalEvent({ .mDest = getId(target), .mEventName = name, .mEventData = std::move(binary) });
 }
 
 void LuaManager::update() {
@@ -550,7 +549,7 @@ void LuaManager::actorDied(const MWWorld::Ptr& actor) {
     if (actor.isEmpty()) {
         return;
     }
-    mLuaEvents.addLocalEvent({ getId(actor), "Died", {} });
+    mLuaEvents.addLocalEvent({ .mDest = getId(actor), .mEventName = "Died", .mEventData = {} });
 }
 
 void LuaManager::onDialogueResponse(const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) {
@@ -648,7 +647,9 @@ void LuaManager::magicProjectileHit(
 
 void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force) {
     MWBase::Environment::get().getWorldModel()->registerPtr(object);
-    mEngineEvents.addToQueue(EngineEvents::OnUseItem{ getId(actor), getId(object), force });
+    mEngineEvents.addToQueue(
+        EngineEvents::OnUseItem{ .mActor = getId(actor), .mObject = getId(object), .mForce = force }
+    );
 }
 
 void LuaManager::objectDropped(
@@ -659,8 +660,10 @@ void LuaManager::objectDropped(
 ) {
     MWBase::Environment::get().getWorldModel()->registerPtr(object);
     mEngineEvents.addToQueue(
-        EngineEvents::OnDropped{ getId(object), getId(actor), Misc::Convert::toGlm(position),
-            LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
+        EngineEvents::OnDropped{ .mObject = getId(object),
+            .mActor = getId(actor),
+            .mPosition = Misc::Convert::toGlm(position),
+            .mRotation = LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
     );
 }
 
@@ -672,8 +675,10 @@ void LuaManager::objectPlaced(
 ) {
     MWBase::Environment::get().getWorldModel()->registerPtr(object);
     mEngineEvents.addToQueue(
-        EngineEvents::OnPlaced{ getId(object), getId(actor), Misc::Convert::toGlm(position),
-            LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
+        EngineEvents::OnPlaced{ .mObject = getId(object),
+            .mActor = getId(actor),
+            .mPosition = Misc::Convert::toGlm(position),
+            .mRotation = LuaUtil::asTransform(Misc::Convert::toGlm(rotation)) }
     );
 }
 
@@ -681,7 +686,8 @@ void LuaManager::animationTextKey(const MWWorld::Ptr& actor, const std::string& 
     auto pos = key.find(": ");
     if (pos != std::string::npos) {
         mEngineEvents.addToQueue(
-            EngineEvents::OnAnimationTextKey{ getId(actor), key.substr(0, pos), key.substr(pos + 2) }
+            EngineEvents::OnAnimationTextKey{
+                .mActor = getId(actor), .mGroupname = key.substr(0, pos), .mKey = key.substr(pos + 2) }
         );
     }
 }
@@ -744,23 +750,31 @@ void LuaManager::animationEnded(
     std::string_view stopKey
 ) {
     mEngineEvents.addToQueue(
-        EngineEvents::OnAnimationEnded{
-            getId(actor), std::string(groupname), std::string(startKey), std::string(stopKey), time, completion }
+        EngineEvents::OnAnimationEnded{ .mActor = getId(actor),
+            .mGroupname = std::string(groupname),
+            .mStartKey = std::string(startKey),
+            .mStopKey = std::string(stopKey),
+            .mTime = time,
+            .mCompletion = completion }
     );
 }
 
 void LuaManager::skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, std::int32_t useType, float scale) {
-    mEngineEvents.addToQueue(EngineEvents::OnSkillUse{ getId(actor), skillId.serializeText(), useType, scale });
+    mEngineEvents.addToQueue(
+        EngineEvents::OnSkillUse{
+            .mActor = getId(actor), .mSkill = skillId.serializeText(), .useType = useType, .scale = scale }
+    );
 }
 
 void LuaManager::skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) {
     mEngineEvents.addToQueue(
-        EngineEvents::OnSkillLevelUp{ getId(actor), skillId.serializeText(), std::string(source) }
+        EngineEvents::OnSkillLevelUp{
+            .mActor = getId(actor), .mSkill = skillId.serializeText(), .mSource = std::string(source) }
     );
 }
 
 void LuaManager::jailTimeServed(const MWWorld::Ptr& actor, std::int32_t days) {
-    mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ getId(actor), days });
+    mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ .mActor = getId(actor), .mDays = days });
 }
 
 void LuaManager::onHit(

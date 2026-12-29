@@ -81,8 +81,7 @@ class CameraUpdateGlobalCallback : public SceneUtil::NodeCallback<CameraUpdateGl
 {
 public:
     explicit CameraUpdateGlobalCallback(MWRender::GlMapOverlay* parent)
-        : mRendered(false)
-        , mParent(parent) {}
+        : mParent(parent) {}
 
     void operator()(osg::Camera* node, osg::NodeVisitor* nv) {
         if (mRendered) {
@@ -99,7 +98,7 @@ public:
     }
 
 private:
-    bool mRendered;
+    bool mRendered = false;
     MWRender::GlMapOverlay* mParent;
 };
 
@@ -348,7 +347,7 @@ bool GlMapOverlay::copyResult(osg::Camera* camera, std::uint32_t frame) {
 }
 
 void GlMapOverlay::markForRemoval(osg::Camera* camera) {
-    auto found = std::find(mActiveCameras.begin(), mActiveCameras.end(), camera);
+    auto found = std::ranges::find(mActiveCameras, camera, &osg::ref_ptr<osg::Camera>::get);
     if (found == mActiveCameras.end()) {
         Log(Debug::Error) << "Error: GlobalMap trying to remove an inactive camera";
         return;

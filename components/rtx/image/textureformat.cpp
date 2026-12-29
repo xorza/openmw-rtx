@@ -29,7 +29,7 @@ struct GlFormat
 constexpr GLenum sAnyType = 0;
 
 constexpr GlFormat both(GLenum pixelFormat, GLenum type, TextureFormat format) {
-    return GlFormat{ pixelFormat, type, format, format };
+    return GlFormat{ .mPixelFormat = pixelFormat, .mType = type, .mColour = format, .mData = format };
 }
 
 constexpr std::array sGlFormats{

@@ -17,11 +17,7 @@
 namespace CSVWorld
 {
 LandCreator::LandCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
-    : GenericCreator(worldData, undoStack, id)
-    , mXLabel(nullptr)
-    , mYLabel(nullptr)
-    , mX(nullptr)
-    , mY(nullptr) {
+    : GenericCreator(worldData, undoStack, id) {
     const std::int32_t maxInt = std::numeric_limits<std::int32_t>::max();
     const std::int32_t minInt = std::numeric_limits<std::int32_t>::min();
 

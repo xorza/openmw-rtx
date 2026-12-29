@@ -1,5 +1,6 @@
 #include "spellmodel.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -158,7 +159,7 @@ void SpellModel::update() {
         mSpells.push_back(std::move(newSpell));
     }
 
-    std::stable_sort(mSpells.begin(), mSpells.end(), sortSpells);
+    std::ranges::stable_sort(mSpells, sortSpells);
 }
 
 std::size_t SpellModel::getItemCount() const {

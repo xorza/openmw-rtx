@@ -57,16 +57,16 @@ public:
 
     std::size_t size() const;
 
-    typedef std::multimap<ESM::RefId, ESM::CustomMarker> ContainerType;
+    using ContainerType = std::multimap<ESM::RefId, ESM::CustomMarker>;
 
-    typedef std::pair<ContainerType::const_iterator, ContainerType::const_iterator> RangeType;
+    using RangeType = std::pair<ContainerType::const_iterator, ContainerType::const_iterator>;
 
     ContainerType::const_iterator begin() const;
     ContainerType::const_iterator end() const;
 
     RangeType getMarkers(const ESM::RefId& cellId) const;
 
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
     EventHandle_Void eventMarkersChanged;
 
 private:
@@ -103,19 +103,15 @@ public:
     struct MarkerUserData
     {
         explicit MarkerUserData(MWRender::LocalMap* map)
-            : mLocalMapRender(map)
-            , cellX(0)
-            , cellY(0)
-            , nX(0.f)
-            , nY(0.f) {}
+            : mLocalMapRender(map) {}
 
         bool isPositionExplored() const;
 
         MWRender::LocalMap* mLocalMapRender;
-        std::int32_t cellX;
-        std::int32_t cellY;
-        float nX;
-        float nY;
+        std::int32_t cellX = 0;
+        std::int32_t cellY = 0;
+        float nX = 0.f;
+        float nY = 0.f;
         std::vector<std::string> notes;
         std::string caption;
     };
@@ -141,18 +137,18 @@ protected:
     {
         MapEntry(MyGUI::ImageBox* mapWidget, MyGUI::ImageBox* fogWidget)
             : mMapWidget(mapWidget)
-            , mFogWidget(fogWidget)
-            , mCellX(0)
-            , mCellY(0) {}
+            , mFogWidget(fogWidget) {}
 
         MyGUI::ImageBox* mMapWidget;
         MyGUI::ImageBox* mFogWidget;
-        // Shared with the local map, so the picture outlives a segment dropped or redrawn under it
+        // Shared with the local map, so the picture outlives a segment dropped or
+        // redrawn under it
         std::shared_ptr<MWRender::OffscreenView> mMapView;
-        // nullopt until asked; nullptr where the local map had no fog for this segment
+        // nullopt until asked; nullptr where the local map had no fog for this
+        // segment
         std::optional<std::unique_ptr<MyGUI::ITexture>> mFogTexture;
-        std::int32_t mCellX;
-        std::int32_t mCellY;
+        std::int32_t mCellX = 0;
+        std::int32_t mCellY = 0;
     };
 
     std::vector<MapEntry> mMaps;
@@ -222,7 +218,7 @@ public:
     void setText(const std::string& text);
     std::string getText();
 
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     EventHandle_Void eventDeleteClicked;
     EventHandle_Void eventOkClicked;
@@ -316,10 +312,10 @@ private:
     MyGUI::IntCoord createMarkerCoords(float x, float y, float agregatedWeight) const;
     MyGUI::Widget* createMarker(const std::string& name, float x, float y, float agregatedWeight);
 
-    MyGUI::ScrollView* mGlobalMap;
+    MyGUI::ScrollView* mGlobalMap = nullptr;
     std::unique_ptr<MyGUI::ITexture> mGlobalMapTexture;
-    MyGUI::ImageBox* mGlobalMapImage;
-    MyGUI::ImageBox* mGlobalMapOverlay;
+    MyGUI::ImageBox* mGlobalMapImage = nullptr;
+    MyGUI::ImageBox* mGlobalMapOverlay = nullptr;
     MyGUI::ImageBox* mPlayerArrowLocal{};
     MyGUI::ImageBox* mPlayerArrowGlobal{};
     MyGUI::Button* mButton{};
@@ -328,11 +324,11 @@ private:
     MyGUI::IntCoord mLastScrollWindowCoordinates;
 
     // Markers on global map
-    typedef std::pair<std::int32_t, std::int32_t> CellId;
+    using CellId = std::pair<std::int32_t, std::int32_t>;
     std::set<CellId> mMarkers;
 
-    MyGUI::Button* mEventBoxGlobal;
-    MyGUI::Button* mEventBoxLocal;
+    MyGUI::Button* mEventBoxGlobal = nullptr;
+    MyGUI::Button* mEventBoxLocal = nullptr;
 
     float mGlobalMapZoom = 1.0f;
     std::unique_ptr<MWRender::GlobalMap> mGlobalMapRender;

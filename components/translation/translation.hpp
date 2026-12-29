@@ -26,7 +26,7 @@ public:
     void setEncoder(ToUTF8::Utf8Encoder* encoder);
 
 private:
-    typedef std::map<std::string, std::string, std::less<>> ContainerType;
+    using ContainerType = std::map<std::string, std::string, std::less<>>;
 
     void loadData(
         ContainerType& container,
@@ -37,7 +37,7 @@ private:
 
     void loadDataFromStream(ContainerType& container, std::istream& stream);
 
-    ToUTF8::Utf8Encoder* mEncoder;
+    ToUTF8::Utf8Encoder* mEncoder = nullptr;
     ContainerType mCellNamesTranslations, mKeywords, mPhraseForms;
 };
 } // namespace Translation

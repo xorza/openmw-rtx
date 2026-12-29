@@ -16,14 +16,14 @@ class Enchanting
     MWWorld::Ptr mSoulGemPtr;
     MWWorld::Ptr mEnchanter;
 
-    std::int32_t mCastStyle;
+    std::int32_t mCastStyle = ESM::Enchantment::CastOnce;
 
-    bool mSelfEnchanting;
+    bool mSelfEnchanting = false;
 
     ESM::EffectList mEffectList;
 
     std::string mNewItemName;
-    std::uint32_t mObjectType;
+    std::uint32_t mObjectType = 0;
     ESM::RefId mWeaponType;
 
     const ESM::Enchantment* getRecord(const ESM::Enchantment& toFind) const;

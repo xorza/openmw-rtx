@@ -61,7 +61,7 @@ VertexColour vertexColourOf(SceneUtil::VertexColorModes mode) {
 }
 
 EncodedColour stated(const osg::Vec4f& colour) {
-    return EncodedColour{ colour.r(), colour.g(), colour.b() };
+    return EncodedColour{ .mRed = colour.r(), .mGreen = colour.g(), .mBlue = colour.b() };
 }
 
 /// The role a sampler uniform gives `unit`, or nothing where none names it. The terrain

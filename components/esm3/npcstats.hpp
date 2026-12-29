@@ -23,9 +23,9 @@ struct NpcStats
 {
     struct Faction
     {
-        bool mExpelled;
-        std::int32_t mRank;
-        std::int32_t mReputation;
+        bool mExpelled = false;
+        std::int32_t mRank = -1;
+        std::int32_t mReputation = 0;
 
         Faction();
     };

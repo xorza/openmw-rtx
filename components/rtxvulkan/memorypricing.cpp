@@ -132,11 +132,17 @@ std::vector<CopyRate> measureCopies(Device& device) {
         for (std::uint32_t level = 0; level < levels; ++level) {
             const std::uint32_t texels = std::max(side >> level, 1u);
             regions.push_back(
-                VkImageCopy{ .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                VkImageCopy{ .srcSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                                 .mipLevel = level,
+                                 .baseArrayLayer = 0,
+                                 .layerCount = 1 },
                     .srcOffset = {},
-                    .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .dstSubresource = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                        .mipLevel = level,
+                        .baseArrayLayer = 0,
+                        .layerCount = 1 },
                     .dstOffset = {},
-                    .extent = { texels, texels, 1 } }
+                    .extent = { .width = texels, .height = texels, .depth = 1 } }
             );
         }
 

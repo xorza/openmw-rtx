@@ -25,9 +25,7 @@ ModifierSetting::ModifierSetting(
     const QString& label,
     Settings::Index& index
 )
-    : TypedSetting(parent, mutex, key, label, index)
-    , mButton(nullptr)
-    , mEditorActive(false) {}
+    : TypedSetting(parent, mutex, key, label, index) {}
 
 SettingWidgets ModifierSetting::makeWidgets(QWidget* parent) {
     std::int32_t modifier = 0;

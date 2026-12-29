@@ -60,12 +60,7 @@ namespace MWGui
 {
 std::map<std::string, float> ItemWidget::mScales;
 
-ItemWidget::ItemWidget()
-    : mItem(nullptr)
-    , mItemShadow(nullptr)
-    , mFrame(nullptr)
-    , mControllerBorder(nullptr)
-    , mText(nullptr) {}
+ItemWidget::ItemWidget() = default;
 
 void ItemWidget::registerComponents() {
     MyGUI::FactoryManager::getInstance().registerFactory<ItemWidget>("Widget");

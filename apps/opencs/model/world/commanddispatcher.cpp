@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -103,7 +104,6 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords(bool 
 
 CSMWorld::CommandDispatcher::CommandDispatcher(CSMDoc::Document& document, CSMWorld::UniversalId id, QObject* parent)
     : QObject(parent)
-    , mLocked(false)
     , mDocument(document)
     , mId(std::move(id)) {}
 
@@ -113,7 +113,7 @@ void CSMWorld::CommandDispatcher::setEditLock(bool locked) {
 
 void CSMWorld::CommandDispatcher::setSelection(std::vector<std::string> selection) {
     mSelection = std::move(selection);
-    std::sort(mSelection.begin(), mSelection.end(), Misc::StringUtils::CiComp{});
+    std::ranges::sort(mSelection, Misc::StringUtils::CiComp{});
 }
 
 void CSMWorld::CommandDispatcher::setExtendedTypes(const std::vector<UniversalId>& types) {
@@ -276,7 +276,7 @@ void CSMWorld::CommandDispatcher::executeExtendedDelete() {
                     continue;
                 }
 
-                if (!std::binary_search(mSelection.begin(), mSelection.end(), record.get().mCell)) {
+                if (!std::ranges::binary_search(mSelection, record.get().mCell, std::less<>{})) {
                     continue;
                 }
 
@@ -304,7 +304,7 @@ void CSMWorld::CommandDispatcher::executeExtendedRevert() {
             for (std::int32_t i = size - 1; i >= 0; --i) {
                 const Record<CellRef>& record = collection.getRecord(i);
 
-                if (!std::binary_search(mSelection.begin(), mSelection.end(), record.get().mCell)) {
+                if (!std::ranges::binary_search(mSelection, record.get().mCell, std::less<>{})) {
                     continue;
                 }
 

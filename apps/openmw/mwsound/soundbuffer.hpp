@@ -91,7 +91,7 @@ public:
 
     void use(SoundBuffer& sfx) {
         if (sfx.mUses++ == 0) {
-            const auto it = std::find(mUnusedBuffers.begin(), mUnusedBuffers.end(), &sfx);
+            const auto it = std::ranges::find(mUnusedBuffers, &sfx);
             if (it != mUnusedBuffers.end()) {
                 mUnusedBuffers.erase(it);
             }

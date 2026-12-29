@@ -1,5 +1,6 @@
 #include "importer.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -25,9 +26,7 @@ std::string trim_ws(const std::string& s) {
 }
 } // namespace
 
-MwIniImporter::MwIniImporter()
-    : mVerbose(false)
-    , mEncoding(ToUTF8::WINDOWS_1250) {
+MwIniImporter::MwIniImporter() {
     const char* map[][2] = { { "no-sound", "General:Disable Audio" }, { nullptr, nullptr } };
     const char* fallback[] = {
 
@@ -402,8 +401,8 @@ void MwIniImporter::mergeFallback(multistrmap& cfg, const multistrmap& ini) cons
         if (iniIt != ini.end()) {
             for (const auto& vc : iniIt->second) {
                 std::string value(entry);
-                std::replace(value.begin(), value.end(), ' ', '_');
-                std::replace(value.begin(), value.end(), ':', '_');
+                std::ranges::replace(value, ' ', '_');
+                std::ranges::replace(value, ':', '_');
                 value.append(",").append(vc.substr(0, vc.length()));
                 insertMultistrmap(cfg, "fallback", value);
             }
@@ -454,11 +453,10 @@ void MwIniImporter::dependencySortStep(
     MwIniImporter::dependencyList& source,
     std::vector<std::string>& result
 ) {
-    auto iter = std::find_if(
-        source.begin(), source.end(), [&element](std::pair<std::string, std::vector<std::string>>& sourceElement) {
-            return sourceElement.first == element;
-        }
-    );
+    auto iter
+        = std::ranges::find_if(source, [&element](std::pair<std::string, std::vector<std::string>>& sourceElement) {
+              return sourceElement.first == element;
+          });
     if (iter != source.end()) {
         auto foundElement = std::move(*iter);
         source.erase(iter);
@@ -481,7 +479,7 @@ std::vector<std::string>::iterator MwIniImporter::findString(
     std::vector<std::string>& source,
     const std::string& string
 ) {
-    return std::find_if(source.begin(), source.end(), [&string](const std::string& sourceString) {
+    return std::ranges::find_if(source, [&string](const std::string& sourceString) {
         return Misc::StringUtils::ciEqual(sourceString, string);
     });
 }
@@ -548,7 +546,7 @@ void MwIniImporter::importGameFiles(
     cfg.insert(std::make_pair("content", std::vector<std::string>()));
 
     // sort by timestamp
-    sort(contentFiles.begin(), contentFiles.end());
+    std::ranges::sort(contentFiles);
 
     MwIniImporter::dependencyList unsortedFiles;
 

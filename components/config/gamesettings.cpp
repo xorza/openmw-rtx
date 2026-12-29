@@ -136,7 +136,9 @@ bool Config::GameSettings::readFile(
         QRegularExpressionMatch match = keyRe.match(line);
         if (match.hasMatch()) {
             QString key = match.captured(1).trimmed();
-            SettingValue value{ match.captured(2).trimmed(), value.value, context };
+            SettingValue value{
+                .value = match.captured(2).trimmed(), .originalRepresentation = value.value, .context = context
+            };
 
             // Don't remove composing entries
             if (key != QLatin1String("config") && key != QLatin1String("replace") && key != QLatin1String("data")
@@ -573,7 +575,9 @@ Config::SettingValue Config::GameSettings::processPathSettingValue(const Setting
     std::filesystem::path path = Files::pathFromQString(value.value);
     std::filesystem::path basePath = Files::pathFromQString(value.context.isEmpty() ? getUserContext() : value.context);
     mCfgMgr.processPath(path, basePath);
-    return SettingValue{ Files::pathToQString(path), value.originalRepresentation, value.context };
+    return SettingValue{ .value = Files::pathToQString(path),
+        .originalRepresentation = value.originalRepresentation,
+        .context = value.context };
 }
 
 void Config::GameSettings::clear() {

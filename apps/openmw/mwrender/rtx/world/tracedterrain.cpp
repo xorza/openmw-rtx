@@ -297,8 +297,7 @@ TracedTerrain::CellGrid TracedTerrain::takeGrid() {
 }
 
 TracedTerrain::CellGrid* TracedTerrain::findGrid(const osg::Vec2i& cell) {
-    const auto found
-        = std::find_if(mCells.begin(), mCells.end(), [&](const CellGrid& grid) { return grid.mCell == cell; });
+    const auto found = std::ranges::find_if(mCells, [&](const CellGrid& grid) { return grid.mCell == cell; });
     return found == mCells.end() ? nullptr : &*found;
 }
 

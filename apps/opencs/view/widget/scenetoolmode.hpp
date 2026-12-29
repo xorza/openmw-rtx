@@ -31,8 +31,8 @@ class SceneToolMode : public SceneTool
     std::int32_t mButtonSize;
     std::int32_t mIconSize;
     QString mToolTip;
-    PushButton* mFirst;
-    ModeButton* mCurrent;
+    PushButton* mFirst = nullptr;
+    ModeButton* mCurrent = nullptr;
     SceneToolbar* mToolbar;
 
     void adjustToolTip(const ModeButton* activeMode);

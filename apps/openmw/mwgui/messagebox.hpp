@@ -51,7 +51,7 @@ public:
 
     void setLastButtonPressed(std::int32_t index);
 
-    typedef MyGUI::delegates::MultiDelegate<std::int32_t> EventHandle_Int;
+    using EventHandle_Int = MyGUI::delegates::MultiDelegate<std::int32_t>;
 
     // Note: this delegate unassigns itself after it was fired, i.e. works once.
     EventHandle_Int eventButtonPressed;
@@ -85,8 +85,8 @@ public:
     void update(std::int32_t height);
     void setVisible(bool value) override;
 
-    float mCurrentTime;
-    float mMaxTime;
+    float mCurrentTime = 0;
+    float mMaxTime = 0;
 
 protected:
     MessageBoxManager& mMessageBoxManager;
@@ -125,7 +125,7 @@ private:
     MyGUI::Widget* mButtonsWidget{};
     std::vector<MyGUI::Button*> mButtons;
 
-    std::int32_t mButtonPressed;
+    std::int32_t mButtonPressed = -1;
     std::size_t mDefaultFocus;
     bool mImmediate;
     std::size_t mControllerFocus = 0;

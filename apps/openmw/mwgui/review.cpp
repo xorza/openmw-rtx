@@ -1,5 +1,6 @@
 #include "review.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -35,7 +36,6 @@ namespace MWGui
 {
 ReviewDialog::ReviewDialog()
     : WindowModal("openmw_chargen_review.layout")
-    , mUpdateSkillArea(false)
     , mControllerFocus(5) {
     // Centre dialog
     center();
@@ -239,8 +239,8 @@ void ReviewDialog::configureSkills(const std::vector<ESM::RefId>& major, const s
 
     // Update misc skills with the remaining skills not in major or minor
     std::set<ESM::RefId> skillSet;
-    std::copy(major.begin(), major.end(), std::inserter(skillSet, skillSet.begin()));
-    std::copy(minor.begin(), minor.end(), std::inserter(skillSet, skillSet.begin()));
+    std::ranges::copy(major, std::inserter(skillSet, skillSet.begin()));
+    std::ranges::copy(minor, std::inserter(skillSet, skillSet.begin()));
     mMiscSkills.clear();
     const auto& store = MWBase::Environment::get().getWorld()->getStore().get<ESM::Skill>();
     for (const ESM::Skill& skill : store) {
@@ -430,7 +430,7 @@ void ReviewDialog::updateSkillArea() {
     std::vector<ESM::RefId> selectedSpells = MWMechanics::autoCalcPlayerSpells(mSkillValues, attributes, race);
     for (ESM::RefId& spellId : selectedSpells) {
         const ESM::Spell* spell = spellStore.search(spellId);
-        if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
+        if (spell && std::ranges::find(spells, spell) == spells.end()) {
             spells.push_back(spell);
         }
     }
@@ -438,7 +438,7 @@ void ReviewDialog::updateSkillArea() {
     if (race) {
         for (const ESM::RefId& spellId : race->mPowers.mList) {
             const ESM::Spell* spell = spellStore.search(spellId);
-            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
+            if (spell && std::ranges::find(spells, spell) == spells.end()) {
                 spells.push_back(spell);
             }
         }
@@ -448,7 +448,7 @@ void ReviewDialog::updateSkillArea() {
         const ESM::BirthSign* sign = MWBase::Environment::get().getESMStore()->get<ESM::BirthSign>().find(mBirthSignId);
         for (const auto& spellId : sign->mPowers.mList) {
             const ESM::Spell* spell = spellStore.search(spellId);
-            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
+            if (spell && std::ranges::find(spells, spell) == spells.end()) {
                 spells.push_back(spell);
             }
         }

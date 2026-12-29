@@ -55,10 +55,18 @@ Raised raisedOnThisSystem() {
 }
 
 void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
-    into.push_back({ "abort", "Crash: ", { "SIGABRT" }, {}, true, crashed });
-    // Under an AppImage's keeper: a crash, whose package the run outlasts; a termination the
-    // keeper is sent and passes on; and a process from outside the image, which neither the
-    // keeper waits for nor the monitor, though it inherits what the application lets it.
+    into.push_back(
+        { .mName = "abort",
+            .mHeadline = "Crash: ",
+            .mRaised = { "SIGABRT" },
+            .mFollows = {},
+            .mReports = true,
+            .mMarked = crashed }
+    );
+    // Under an AppImage's keeper: a crash, whose package the run outlasts; a
+    // termination the keeper is sent and passes on; and a process from outside
+    // the image, which neither the keeper waits for nor the monitor, though it
+    // inherits what the application lets it.
     into.push_back(
         { .mName = "kept-abort",
             .mHeadline = "Crash: ",
@@ -77,8 +85,8 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mEndsBy = SIGTERM,
             .mKept = true }
     );
-    // Started with `SIGCHLD` ignored, as a launcher may start it: the keeper still hears its
-    // application end, and ends as it did.
+    // Started with `SIGCHLD` ignored, as a launcher may start it: the keeper
+    // still hears its application end, and ends as it did.
     into.push_back(
         { .mName = "kept-ignoring-children",
             .mHeadline = "",
@@ -87,10 +95,18 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mReports = false,
             .mKept = true }
     );
-    // Under an image with the catcher turned off: nothing is kept, because no monitor starts.
-    into.push_back({ "unkept-disabled", "", {}, "crash-tests lived on", false });
-    // **Reports where the configuration says**, with no folder named and the default one moved under the mode's,
-    // so the run writes nothing into the user's own.
+    // Under an image with the catcher turned off: nothing is kept, because no
+    // monitor starts.
+    into.push_back(
+        { .mName = "unkept-disabled",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false }
+    );
+    // **Reports where the configuration says**, with no folder named and the
+    // default one moved under the mode's, so the run writes nothing into the
+    // user's own.
     into.push_back(
         { .mName = "configured-folder",
             .mHeadline = "",
@@ -107,8 +123,9 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mReports = false,
             .mKept = true }
     );
-    // **A report folder that takes no report**, whose catcher refuses to start and says why:
-    // one that Crashpad cannot open, and one that opens and takes no new report.
+    // **A report folder that takes no report**, whose catcher refuses to start
+    // and says why: one that Crashpad cannot open, and one that opens and takes
+    // no new report.
     into.push_back(
         { .mName = "folder-unopened",
             .mHeadline = "",
@@ -125,11 +142,18 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mReports = false,
             .mRefusal = "its report folder takes no new report" }
     );
-    // **Stopped past the limit by somebody else**, as a shell's Ctrl+Z or a debugger stops it:
-    // no frame for twice the limit, and no hang, because the game was not what stood still.
-    into.push_back({ "stopped-past-limit", "", {}, "crash-tests lived on", false });
-    // **Ended by its monitor**: End answered at once, after the hang's dump, which has to be there.
-    // POSIX alone, where the end is a signal the run says.
+    // **Stopped past the limit by somebody else**, as a shell's Ctrl+Z or a
+    // debugger stops it: no frame for twice the limit, and no hang, because the
+    // game was not what stood still.
+    into.push_back(
+        { .mName = "stopped-past-limit",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false }
+    );
+    // **Ended by its monitor**: End answered at once, after the hang's dump,
+    // which has to be there. POSIX alone, where the end is a signal the run says.
     into.push_back(
         { .mName = "ended-at-once",
             .mHeadline = "Hang: no frame for",
@@ -138,9 +162,10 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mMarked = ", which draws",
             .mEndsBy = SIGKILL }
     );
-    // **A crash whose dump could not be written**: the database's folder for new reports refused
-    // it. The session is packaged all the same, with the log alone, which says so. It ends by any
-    // failure: a sanitizer reports a crash its handler passed on as one of its own.
+    // **A crash whose dump could not be written**: the database's folder for new
+    // reports refused it. The session is packaged all the same, with the log
+    // alone, which says so. It ends by any failure: a sanitizer reports a crash
+    // its handler passed on as one of its own.
     into.push_back(
         { .mName = "dump-unwritten",
             .mHeadline = "Crash: ",
@@ -149,21 +174,30 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mReports = false,
             .mLogAlone = true }
     );
-    // **A monitor gone before the crash**: the crash ends the game at once and says it goes
-    // unreported, where Crashpad would hand it to no one; by any failure, as the one above.
+    // **A monitor gone before the crash**: the crash ends the game at once and
+    // says it goes unreported, where Crashpad would hand it to no one; by any
+    // failure, as the one above.
     into.push_back(
         { .mName = "monitor-killed",
             .mHeadline = "Crash: ",
             .mRaised = {},
-            .mFollows = "Crash: the crash catcher's monitor has ended, and this crash goes unreported: crash-tests "
+            .mFollows = "Crash: the crash catcher's monitor has ended, "
+                        "and this crash goes unreported: crash-tests "
                         "gave up alone",
             .mReports = false }
     );
-    // **A handler another installs after the catcher is said**: the renderer's start logs each
-    // hook `Crash::lostHooks` names, and one that names none, or another, fails the mode.
-    into.push_back({ "hook-lost", "", {}, "crash-tests lost SIGSEGV alone", false });
-    // **Ended from outside**, past every handler, as an out-of-memory kill ends it: only the
-    // missing end word says so.
+    // **A handler another installs after the catcher is said**: the renderer's
+    // start logs each hook `Crash::lostHooks` names, and one that names none, or
+    // another, fails the mode.
+    into.push_back(
+        { .mName = "hook-lost",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lost SIGSEGV alone",
+            .mReports = false }
+    );
+    // **Ended from outside**, past every handler, as an out-of-memory kill ends
+    // it: only the missing end word says so.
     into.push_back(
         { .mName = "killed-from-outside",
             .mHeadline = "",

@@ -392,8 +392,8 @@ private:
     std::unique_ptr<ESM::FogState> mFogState;
 
     MWWorld::Cell mCellVariant;
-    State mState;
-    bool mHasState;
+    State mState = State_Unloaded;
+    bool mHasState = false;
     std::vector<ESM::RefId> mIds;
     float mWaterLevel;
 
@@ -419,7 +419,7 @@ private:
         return static_cast<const CellRefList<T>&>(*mCellRefLists[getTypeIndex<T>()]);
     }
 
-    typedef std::map<LiveCellRefBase*, MWWorld::CellStore*> MovedRefTracker;
+    using MovedRefTracker = std::map<LiveCellRefBase*, MWWorld::CellStore*>;
     // References owned by a different cell that have been moved here.
     // <reference, cell the reference originally came from>
     MovedRefTracker mMovedHere;
@@ -448,10 +448,10 @@ private:
     void updateMergedRefs(bool includeDeleted = false) const;
 
     // (item, max charge)
-    typedef std::vector<std::pair<LiveCellRefBase*, float>> TRechargingItems;
+    using TRechargingItems = std::vector<std::pair<LiveCellRefBase*, float>>;
     TRechargingItems mRechargingItems;
 
-    bool mRechargingItemsUpToDate;
+    bool mRechargingItemsUpToDate = false;
 
     void updateRechargingItems();
     void rechargeItems(float duration);

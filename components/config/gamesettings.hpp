@@ -10,7 +10,7 @@
 
 namespace Files
 {
-typedef std::vector<std::filesystem::path> PathContainer;
+using PathContainer = std::vector<std::filesystem::path>;
 struct ConfigurationManager;
 } // namespace Files
 

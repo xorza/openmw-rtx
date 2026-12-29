@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -167,19 +168,10 @@ SoundManager::SoundManager(const VFS::Manager* vfs, bool useSound)
     , mOutput(std::make_unique<OpenALOutput>(*this))
     , mWaterSoundUpdater(makeWaterSoundUpdaterSettings())
     , mSoundBuffers(*mOutput)
-    , mMusicType(MWSound::MusicType::Normal)
-    , mListenerUnderwater(false)
     , mListenerPos(0, 0, 0)
     , mListenerDir(1, 0, 0)
     , mListenerUp(0, 0, 1)
-    , mListenerVel(0, 0, 0)
-    , mUnderwaterSound(nullptr)
-    , mNearWaterSound(nullptr)
-    , mPlaybackPaused(false)
-    , mTimePassed(0.f)
-    , mLastCell(nullptr)
-    , mCurrentRegionSound(nullptr)
-    , mCurrentAcousticSpace(nullptr) {
+    , mListenerVel(0, 0, 0) {
     if (!useSound) {
         Log(Debug::Info) << "Sound disabled.";
         return;
@@ -475,17 +467,16 @@ Stream* SoundManager::playTrack(const DecoderPtr& decoder, Type type) {
     }
 
     Stream* result = track.get();
-    const auto it = std::lower_bound(mActiveTracks.begin(), mActiveTracks.end(), track);
+    const auto it = std::ranges::lower_bound(mActiveTracks, track);
     mActiveTracks.insert(it, std::move(track));
     return result;
 }
 
 void SoundManager::stopTrack(Stream* stream) {
     mOutput->finishStream(stream);
-    auto iter
-        = std::lower_bound(mActiveTracks.begin(), mActiveTracks.end(), stream, [](const StreamPtr& lhs, Stream* rhs) {
-              return lhs.get() < rhs;
-          });
+    auto iter = std::ranges::lower_bound(mActiveTracks, stream, std::less<>{}, [](const StreamPtr& track) {
+        return track.get();
+    });
     if (iter != mActiveTracks.end() && iter->get() == stream) {
         mActiveTracks.erase(iter);
     }
@@ -1119,7 +1110,7 @@ void SoundManager::updateAmbientSounds() {
 
     // Fade out old ambient loops
     for (auto it = mAmbientLoops.begin(); it != mAmbientLoops.end();) {
-        if (std::find(nextIds.begin(), nextIds.end(), it->first) != nextIds.end()) {
+        if (std::ranges::find(nextIds, it->first) != nextIds.end()) {
             ++it;
             continue;
         }
@@ -1572,6 +1563,6 @@ void SoundManager::clear() {
     mActiveTracks.clear();
     mLastWarmedCell = nullptr;
     mPlaybackPaused = false;
-    std::fill(std::begin(mPausedSoundTypes), std::end(mPausedSoundTypes), 0);
+    std::ranges::fill(mPausedSoundTypes, 0);
 }
 } // namespace MWSound

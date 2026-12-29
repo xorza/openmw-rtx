@@ -23,8 +23,8 @@ public:
 
     bool exit() override;
 
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
-    typedef MyGUI::delegates::MultiDelegate<MWWorld::Ptr> EventHandle_Item;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
+    using EventHandle_Item = MyGUI::delegates::MultiDelegate<MWWorld::Ptr>;
 
     EventHandle_Item eventItemSelected;
     EventHandle_Void eventDialogCanceled;
@@ -37,7 +37,7 @@ public:
 
 private:
     ItemView* mItemView{};
-    SortFilterItemModel* mSortModel;
+    SortFilterItemModel* mSortModel = nullptr;
 
     void onSelectedItem(std::int32_t index);
 

@@ -40,8 +40,9 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 3> sRunBindings{
 /// What each dispatch after the gate does with the kept block: reads its size there, and reads and
 /// writes the block. Ordered after every dispatch before it, since a dispatch writes through the
 /// whole binding as far as a barrier can tell, the sizes the next reads included.
-constexpr BufferUse sIndirectDispatch{ VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-    VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT
+constexpr BufferUse sIndirectDispatch{ .mStage
+    = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+    .mAccess = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT
         | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT };
 
 /// Where image `image` of the frame, as `DigestImages` counts them, stands in the frame's order,

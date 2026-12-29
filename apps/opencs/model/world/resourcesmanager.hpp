@@ -15,7 +15,7 @@ namespace CSMWorld
 class ResourcesManager
 {
     std::map<UniversalId::Type, Resources> mResources;
-    const VFS::Manager* mVFS;
+    const VFS::Manager* mVFS = nullptr;
 
 private:
     void addResources(const Resources& resources);

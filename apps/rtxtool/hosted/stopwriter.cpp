@@ -103,7 +103,7 @@ void StopWriter::write(
     RunRecord& record,
     PictureShelf* const shelf
 ) {
-    const Writing into{ context, report, record, shelf };
+    const Writing into{ .mContext = context, .mReport = report, .mRecord = record, .mShelf = shelf };
 
     if (actions.mCapture.has_value()) {
         writeCapture(into, *actions.mCapture);

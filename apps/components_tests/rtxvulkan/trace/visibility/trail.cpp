@@ -140,7 +140,7 @@ protected:
         // The bar moves toward the high columns, so its trail is on the low ones: the first
         // column where a profile falls through the level half-way into the still shadow.
         const float lit = standing[4];
-        const float middle = 0.5f * (lit + *std::min_element(standing.begin(), standing.end()));
+        const float middle = 0.5f * (lit + *std::ranges::min_element(standing));
         const auto edgeOf = [&](const std::vector<float>& row) {
             for (std::uint32_t x = 1; x < sSize; ++x) {
                 if (row[x] < middle) {
@@ -269,7 +269,7 @@ protected:
 
         const std::vector<float> standingColumns = columnsOf(standing);
         const std::vector<float> movedColumns = columnsOf(moved);
-        const float peak = *std::max_element(standingColumns.begin(), standingColumns.end());
+        const float peak = *std::ranges::max_element(standingColumns);
 
         LampTrail trail;
         for (std::uint32_t x = 0; x < sSize; ++x) {

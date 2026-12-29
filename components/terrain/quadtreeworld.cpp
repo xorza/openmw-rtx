@@ -108,8 +108,7 @@ class RootNode : public QuadTreeNode
 {
 public:
     RootNode(float size, const osg::Vec2f& center)
-        : QuadTreeNode(nullptr, Root, size, center)
-        , mWorld(nullptr) {}
+        : QuadTreeNode(nullptr, Root, size, center) {}
 
     void setWorld(QuadTreeWorld* world) { mWorld = world; }
 
@@ -123,7 +122,7 @@ public:
     }
 
 private:
-    QuadTreeWorld* mWorld;
+    QuadTreeWorld* mWorld = nullptr;
 };
 
 namespace
@@ -133,10 +132,6 @@ class QuadTreeBuilder
 public:
     QuadTreeBuilder(Terrain::Storage* storage, float minSize, ESM::RefId worldspace)
         : mStorage(storage)
-        , mMinX(0.f)
-        , mMaxX(0.f)
-        , mMinY(0.f)
-        , mMaxY(0.f)
         , mMinSize(minSize)
         , mWorldspace(worldspace) {}
 
@@ -146,7 +141,8 @@ public:
         auto origSizeX = static_cast<std::int32_t>(mMaxX - mMinX);
         auto origSizeY = static_cast<std::int32_t>(mMaxY - mMinY);
 
-        // Dividing a quad tree only works well for powers of two, so round up to the nearest one
+        // Dividing a quad tree only works well for powers of two, so round up to
+        // the nearest one
         std::int32_t size = Misc::nextPowerOfTwo(std::max(origSizeX, origSizeY));
 
         float centerX = (mMinX + mMaxX) / 2.f + static_cast<float>((size - origSizeX)) / 2.f;
@@ -252,7 +248,7 @@ public:
 private:
     Terrain::Storage* mStorage;
 
-    float mMinX, mMaxX, mMinY, mMaxY;
+    float mMinX = 0.f, mMaxX = 0.f, mMinY = 0.f, mMaxY = 0.f;
     float mMinSize;
 
     osg::ref_ptr<RootNode> mRootNode;
@@ -331,7 +327,6 @@ QuadTreeWorld::QuadTreeWorld(
           borderMask
       )
     , mViewDataMap(std::make_unique<ViewDataMap>())
-    , mQuadTreeBuilt(false)
     , mLodFactor(lodFactor)
     , mVertexLodMod(vertexLodMod)
     , mViewDistance(std::numeric_limits<float>::max())
@@ -339,7 +334,8 @@ QuadTreeWorld::QuadTreeWorld(
     , mDebugTerrainChunks(debugChunks) {
     mChunkManager->setCompositeMapSize(static_cast<std::uint32_t>(compMapResolution));
     mChunkManager->setCompositeMapLevel(
-        ESM::isEsm4Ext(worldspace) ? compMapLevel * 2 /*because cells are twice smaller*/ : compMapLevel
+        ESM::isEsm4Ext(worldspace) ? compMapLevel * 2 /*because cells are twice smaller*/
+                                   : compMapLevel
     );
     mChunkManager->setMaxCompositeGeometrySize(maxCompGeometrySize);
     mChunkManagers.push_back(mChunkManager.get());
@@ -352,7 +348,7 @@ QuadTreeWorld::QuadTreeWorld(
     }
 }
 
-QuadTreeWorld::~QuadTreeWorld() {}
+QuadTreeWorld::~QuadTreeWorld() = default;
 
 namespace
 {

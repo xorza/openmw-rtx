@@ -467,7 +467,7 @@ private:
     HoldTier mPlaced;
 
     /// Every node until the owner states a mask (`setTraversalMask`).
-    osg::Node::NodeMask mTraversalMask;
+    osg::Node::NodeMask mTraversalMask = ~0u;
 
     /// See `setStampDepth`.
     std::uint32_t mStampDepth = 0;

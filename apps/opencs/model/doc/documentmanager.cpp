@@ -12,8 +12,7 @@
 #include "loader.hpp"
 
 CSMDoc::DocumentManager::DocumentManager(const Files::ConfigurationManager& configuration)
-    : mConfiguration(configuration)
-    , mEncoding(ToUTF8::WINDOWS_1252) {
+    : mConfiguration(configuration) {
     std::filesystem::path projectPath = configuration.getUserDataPath() / "projects";
 
     if (!std::filesystem::is_directory(projectPath)) {
@@ -75,7 +74,7 @@ void CSMDoc::DocumentManager::insertDocument(CSMDoc::Document* document) {
 }
 
 void CSMDoc::DocumentManager::removeDocument(CSMDoc::Document* document) {
-    auto iter = std::find(mDocuments.begin(), mDocuments.end(), document);
+    auto iter = std::ranges::find(mDocuments, document);
 
     if (iter == mDocuments.end()) {
         throw std::runtime_error("removing invalid document");

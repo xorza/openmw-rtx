@@ -83,7 +83,7 @@ private:
 
     std::filesystem::path mUserFile;
 
-    bool mDragDrop;
+    bool mDragDrop = false;
 
     /// Each axis's value as the controls last heard it, at rest until they hear one.
     std::array<Sint16, SDL_GAMEPAD_AXIS_COUNT> mHeardAxes{};

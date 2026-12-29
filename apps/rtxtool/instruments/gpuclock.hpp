@@ -18,7 +18,9 @@ struct ClockRange
     void add(const ClockRange& other);
 
     /// One reading of `mhz`.
-    static ClockRange of(std::uint32_t mhz) { return ClockRange{ mhz, mhz, mhz, 1 }; }
+    static ClockRange of(std::uint32_t mhz) {
+        return ClockRange{ .mLowestMhz = mhz, .mHighestMhz = mhz, .mSumMhz = mhz, .mReadings = 1 };
+    }
 
     /// The mean, or nought where no reading read it.
     std::uint32_t getMeanMhz() const { return mReadings > 0 ? static_cast<std::uint32_t>(mSumMhz / mReadings) : 0; }

@@ -11,9 +11,7 @@
 #include <components/misc/strings/lower.hpp>
 
 CSVDoc::AdjusterWidget::AdjusterWidget(QWidget* parent)
-    : QWidget(parent)
-    , mValid(false)
-    , mAction(ContentAction_Undefined) {
+    : QWidget(parent) {
     auto* layout = new QHBoxLayout(this);
 
     mIcon = new QLabel(this);

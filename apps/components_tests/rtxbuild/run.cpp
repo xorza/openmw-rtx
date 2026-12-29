@@ -40,7 +40,7 @@ Ran runLine(std::vector<std::string> words) {
     }
     std::ostringstream errors;
     const std::int32_t status = run(line, errors);
-    return Ran{ status, errors.str() };
+    return Ran{ .mStatus = status, .mErrors = errors.str() };
 }
 
 std::string readText(const std::filesystem::path& path) {

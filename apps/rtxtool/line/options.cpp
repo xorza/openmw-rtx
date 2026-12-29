@@ -319,7 +319,7 @@ std::string ToolOptions::complainAbout(const bpo::parsed_options& line, const Ve
 
         // A composing option arrives once per time it was written, and a run that named three
         // creatures is not owed three complaints about `--actor`.
-        if (std::find(said.begin(), said.end(), given.string_key) != said.end()) {
+        if (std::ranges::find(said, given.string_key) != said.end()) {
             continue;
         }
 
@@ -333,22 +333,25 @@ std::string ToolOptions::complainAbout(const bpo::parsed_options& line, const Ve
 }
 
 ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
-    ToolOptions result{ bpo::options_description("Options"), {} };
+    ToolOptions result{ .mDescription = bpo::options_description("Options"), .mOwners = {} };
     auto declare = result.mDescription.add_options();
 
-    // Every option says which commands read it, and there is no second door that lets one skip the question:
-    // the record and the help line come from that one statement, so a run that names an option under a command
-    // that does not read it is stopped rather than quietly rendering something else.
+    // Every option says which commands read it, and there is no second door that
+    // lets one skip the question: the record and the help line come from that one
+    // statement, so a run that names an option under a command that does not read
+    // it is stopped rather than quietly rendering something else.
     const auto option
         = [&](VerbSet verbs, const char* name, const bpo::value_semantic* semantic, std::string_view description) {
               result.mOwners.push_back(OptionOwner{ .mName = name, .mVerbs = verbs });
               declare(name, semantic, describeOption(verbs, description).c_str());
           };
 
-    // What a frame is when nobody says, read from one statement rather than restated as a literal beside each
-    // option, which drifted (`--distant-cells` defaulted to five cells where the request and
-    // `settings-default.cfg` said four). The knobs the settings define, the distant cells and the statics on
-    // them, have no default here at all: one not given reads `settings-default.cfg` once the settings are loaded
+    // What a frame is when nobody says, read from one statement rather than
+    // restated as a literal beside each option, which drifted (`--distant-cells`
+    // defaulted to five cells where the request and `settings-default.cfg` said
+    // four). The knobs the settings define, the distant cells and the statics on
+    // them, have no default here at all: one not given reads
+    // `settings-default.cfg` once the settings are loaded
     // (`frameFrom`).
     const Framed byDefault;
 
@@ -358,12 +361,18 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         VerbSet::every(), "validation",
         bpo::value<std::string>()->default_value(std::string(Rtx::sValidationNames.name(validationByDefault))),
         std::format(
-            "which of VK_LAYER_KHRONOS_validation's checks to load: {}. `on` is the core "
-            "checks; `sync` adds synchronization validation, which catches a missing "
-            "barrier; `gpu` adds GPU-assisted validation instead, which instruments every "
-            "shader at about half the frame rate, and which the layer asks not to run "
-            "beside the core checks. `sync` by default outside a Release build and `off` "
-            "in one; a run that names a level and cannot have it fails rather than "
+            "which of VK_LAYER_KHRONOS_validation's checks to load: "
+            "{}. `on` is the core "
+            "checks; `sync` adds synchronization validation, which "
+            "catches a missing "
+            "barrier; `gpu` adds GPU-assisted validation instead, "
+            "which instruments every "
+            "shader at about half the frame rate, and which the layer "
+            "asks not to run "
+            "beside the core checks. `sync` by default outside a "
+            "Release build and `off` "
+            "in one; a run that names a level and cannot have it "
+            "fails rather than "
             "reporting nothing",
             Rtx::sValidationNames.list()
         )
@@ -371,31 +380,42 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         sPlaces, "cell", bpo::value<std::string>()->default_value(""),
-        "cell to read, addressed the way Morrowind does: a pair of integers is an exterior, "
-        "anything else is an interior's name. Write --cell=-2,-9 rather than --cell -2,-9, or "
-        "the leading minus reads as an option. Left out, the default view decides."
+        "cell to read, addressed the way Morrowind does: a pair of integers "
+        "is an exterior, "
+        "anything else is an interior's name. Write --cell=-2,-9 rather than "
+        "--cell -2,-9, or "
+        "the leading minus reads as an option. Left out, the default view "
+        "decides."
     );
 
     option(
         sPlaces, "view", bpo::value<std::string>()->default_value(""),
-        "a named viewpoint from rtxtool/views.cfg, which supplies the cell and usually the "
-        "camera. Overrides --cell. A run of places names them with --views instead."
+        "a named viewpoint from rtxtool/views.cfg, which supplies the cell "
+        "and usually the "
+        "camera. Overrides --cell. A run of places names them with --views "
+        "instead."
     );
 
     option(VerbSet::every(), "list-views", bpo::bool_switch(), "print the named viewpoints and quit");
 
     option(
         { Verb::Info }, "folders", bpo::bool_switch(),
-        "print where the game reads its openmw.cfg and where it keeps its saves, one to a line as "
-        "`config <path>` and `data <path>`, and quit, before any device: the answer `Files` gives "
-        "on this system, which the driver's `setup` and `game` read rather than restating"
+        "print where the game reads its openmw.cfg and where it keeps its "
+        "saves, one to a line as "
+        "`config <path>` and `data <path>`, and quit, before any device: the "
+        "answer `Files` gives "
+        "on this system, which the driver's `setup` and `game` read rather "
+        "than restating"
     );
 
     option(
         { Verb::Info }, "prices", bpo::bool_switch(),
-        "after the device, print what it charges for what content stands in: each kind of memory, what a texture "
-        "of each format and side asks with its whole chain, what a mesh's structure asks by its triangles, and "
-        "how many allocations may stand; the figures content's memory is cut up by; and how fast it copies texture "
+        "after the device, print what it charges for what content stands in: "
+        "each kind of memory, what a texture "
+        "of each format and side asks with its whole chain, what a mesh's "
+        "structure asks by its triangles, and "
+        "how many allocations may stand; the figures content's memory is cut "
+        "up by; and how fast it copies texture "
         "chains on itself, which a frame's share of copies is set from"
     );
 
@@ -404,18 +424,23 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         bpo::value<bool>()
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mDenoise)
             ->implicit_value(true),
-        "run the denoisers over the light. Off shows the raw light, and is what a reference is "
+        "run the denoisers over the light. Off shows the raw light, and is "
+        "what a reference is "
         "made with"
     );
     option(
         { Verb::Shot }, "doll", bpo::value<std::string>()->default_value(""),
-        "also write the inventory doll of this person, by NPC record id -- fargoth, \"caius "
-        "cosades\" -- traced against a scene of their own. They arrive dressed out of their "
-        "own record, which is what the game equips them with. `scene --find=<text>` finds one"
+        "also write the inventory doll of this person, by NPC record id -- "
+        "fargoth, \"caius "
+        "cosades\" -- traced against a scene of their own. They arrive "
+        "dressed out of their "
+        "own record, which is what the game equips them with. `scene "
+        "--find=<text>` finds one"
     );
     option(
         { Verb::Shot }, "map", bpo::bool_switch(),
-        "also write one local-map tile of the place, traced straight down and framed the way "
+        "also write one local-map tile of the place, traced straight down and "
+        "framed the way "
         "the game's own compass frames one"
     );
 
@@ -425,8 +450,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             std::string(Rtx::sUpscaleModeNames.name(byDefault.mSetup.mRun.mProfile.mUpscale))
         ),
         std::format(
-            "how hard the upscaler works: {}. --size is what comes out, and what gets traced "
-            "is --size over the mode's ratio. `{}` by default, `{}` under `tour`. `film` is "
+            "how hard the upscaler works: {}. --size is what comes "
+            "out, and what gets traced "
+            "is --size over the mode's ratio. `{}` by default, `{}` "
+            "under `tour`. `film` is "
             "always `{}`. Nothing under --upscaler=off",
             Rtx::sUpscaleModeNames.list(), Rtx::sUpscaleModeNames.name(sUpscaleByDefault),
             Rtx::sUpscaleModeNames.name(sTourUpscale), Rtx::sUpscaleModeNames.name(sFilmUpscale)
@@ -439,26 +466,35 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             std::string(Rtx::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler))
         ),
         std::format(
-            "which upscaler stands between the trace and the picture: {}. `off` traces every "
-            "pixel under the renderer's denoisers alone. `{}` by default for repeatable measurements",
+            "which upscaler stands between the trace and the picture: {}. `off` "
+            "traces every "
+            "pixel under the renderer's denoisers alone. `{}` by default for "
+            "repeatable measurements",
             Rtx::sUpscalerNames.list(), Rtx::sUpscalerNames.name(byDefault.mSetup.mRun.mProfile.mUpscaler)
         )
     );
 
     option(
         sFramed, "exposure", bpo::value<std::string>()->default_value("auto"),
-        "what to scale the frame by before the display curve: auto measures it off the frame, "
-        "and a number holds it there. A pixel test and a converged reference want it held, "
-        "because a measured exposure makes every value depend on the whole frame"
+        "what to scale the frame by before the display curve: auto measures "
+        "it off the frame, "
+        "and a number holds it there. A pixel test and a converged reference "
+        "want it held, "
+        "because a measured exposure makes every value depend on the whole "
+        "frame"
     );
 
     option(
         sFramed, "show", bpo::value<std::string>()->default_value("shaded"),
         std::format(
-            "what every pixel is painted with: {}. shaded is the light; the rest write one "
-            "input of the surface with no shading over it — the albedo, the shading normal as "
-            "0.5 + 0.5n, the perceptual roughness, the reflectance at normal incidence — which is "
-            "what a texture or a map problem looks like when nothing else is in the way",
+            "what every pixel is painted with: {}. shaded is the "
+            "light; the rest write one "
+            "input of the surface with no shading over it — the "
+            "albedo, the shading normal as "
+            "0.5 + 0.5n, the perceptual roughness, the reflectance at "
+            "normal incidence — which is "
+            "what a texture or a map problem looks like when nothing "
+            "else is in the way",
             Rtx::sSurfaceViewNames.list()
         )
     );
@@ -466,8 +502,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         sOneSky, "weather", bpo::value<std::string>()->default_value(std::string(Rtx::nameOf(sDefaultWeather))),
         std::format(
-            "which weather's sun, sky and precipitation an exterior stands under, named as the "
-            "content files spell it: {}. The ones that drop something drop it here too. Given, "
+            "which weather's sun, sky and precipitation an exterior "
+            "stands under, named as the "
+            "content files spell it: {}. The ones that drop something "
+            "drop it here too. Given, "
             "it beats a weather a view fixes for itself",
             listWeathers()
         )
@@ -476,16 +514,26 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Bench, Verb::Film }, "turn-weather", bpo::value<std::string>()->default_value(""),
         std::format(
-            "turn the sky through these weathers, comma separated and round again — "
-            "--turn-weather=Rain,Foggy. Under `bench`, while each place runs: each crossing takes {} "
-            "seconds of world in place of the weather's own Transition_Delta, a minute for most, "
-            "and the next is asked for as one lands, so the precipitation of the one arriving "
-            "replaces the one leaving halfway through every crossing. **A run under it is not a "
-            "benchmark**: no two places stand under the same sky. It is here because a weather "
-            "turning frees a whole emitter's meshes and textures on an ordinary frame, which is "
-            "the one thing the game does constantly that no other path in this tool could do. "
-            "Under `film`, over the whole film whatever the keys name: each weather stands for "
-            "--weather-hold and crosses into the next in --crossing, while the camera flies the "
+            "turn the sky through these weathers, comma separated and "
+            "round again — "
+            "--turn-weather=Rain,Foggy. Under `bench`, while each "
+            "place runs: each crossing takes {} "
+            "seconds of world in place of the weather's own "
+            "Transition_Delta, a minute for most, "
+            "and the next is asked for as one lands, so the "
+            "precipitation of the one arriving "
+            "replaces the one leaving halfway through every crossing. "
+            "**A run under it is not a "
+            "benchmark**: no two places stand under the same sky. It "
+            "is here because a weather "
+            "turning frees a whole emitter's meshes and textures on "
+            "an ordinary frame, which is "
+            "the one thing the game does constantly that no other "
+            "path in this tool could do. "
+            "Under `film`, over the whole film whatever the keys "
+            "name: each weather stands for "
+            "--weather-hold and crosses into the next in --crossing, "
+            "while the camera flies the "
             "keys at its own pace",
             sTurnSeconds
         )
@@ -493,48 +541,67 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         sOneSky, "hour", number(between(0.0f, 24.0f, true))->default_value(sDefaultHour),
-        "what time an exterior's sun is at, on a twenty-four hour clock. An interior is lit "
-        "by its own lamps and does not care. Given, it beats an hour a view fixes for itself"
+        "what time an exterior's sun is at, on a twenty-four hour clock. An "
+        "interior is lit "
+        "by its own lamps and does not care. Given, it beats an hour a view "
+        "fixes for itself"
     );
 
     option(
         sOneSky, "air", bpo::value<std::string>()->default_value(""),
-        "where the clocks the air runs on stand: the sky's seconds, the deck's scroll, and how far "
-        "the fog was carried east and north, as four numbers separated by commas. What Home "
-        "prints, so the fog a window showed is the fog a picture is taken in; left out, it is "
-        "wherever the run's own frames carried it, and a run started fresh stands in one fog "
-        "whatever the window saw. Given, it beats an air a view fixes for itself"
+        "where the clocks the air runs on stand: the sky's seconds, the "
+        "deck's scroll, and how far "
+        "the fog was carried east and north, as four numbers separated by "
+        "commas. What Home "
+        "prints, so the fog a window showed is the fog a picture is taken in; "
+        "left out, it is "
+        "wherever the run's own frames carried it, and a run started fresh "
+        "stands in one fog "
+        "whatever the window saw. Given, it beats an air a view fixes for "
+        "itself"
     );
 
     option(
         sFramed, "day", number(atLeast(0))->default_value(byDefault.mDay),
-        "which day the world stands on, counted from the one a new game starts — 16 Last Seed, "
-        "where both moons are full. It is the moons this decides and nothing else: their phase "
-        "runs on a three-day cycle and the hour they rise on a twenty-four day one. A film's key "
-        "that names a day of its own keeps it. In a `view`, Insert and Delete step it a day on and "
+        "which day the world stands on, counted from the one a new game "
+        "starts — 16 Last Seed, "
+        "where both moons are full. It is the moons this decides and nothing "
+        "else: their phase "
+        "runs on a three-day cycle and the hour they rise on a twenty-four "
+        "day one. A film's key "
+        "that names a day of its own keeps it. In a `view`, Insert and Delete "
+        "step it a day on and "
         "back"
     );
 
     option(
         { Verb::View, Verb::Bench }, "frames", number(between(0u, BenchSpan::sUntilClosed, true))->default_value(0),
-        "how many frames to run: `view` closes after this many instead of waiting to be "
-        "closed, and `bench` measures this many at each place instead of deriving them from "
+        "how many frames to run: `view` closes after this many instead of "
+        "waiting to be "
+        "closed, and `bench` measures this many at each place instead of "
+        "deriving them from "
         "--seconds"
     );
 
     option(
         { Verb::Bench, Verb::Check, Verb::Noise }, "suite", bpo::value<std::string>()->default_value(""),
-        "which list of places in rtxtool/benches.cfg to visit: [default] for `bench`, "
-        "[check] for `check` and [noise] for `noise` unless named. Overridden by --views"
+        "which list of places in rtxtool/benches.cfg to visit: [default] for "
+        "`bench`, "
+        "[check] for `check` and [noise] for `noise` unless named. Overridden "
+        "by --views"
     );
 
     option(
         { Verb::Noise }, "strafe", number(atLeast(0.0f))->default_value(0.0f),
         std::format(
-            "how many world units to the side the frame starts: it flies into the place over "
-            "the last {} frames, facing it, through a world as still as the reference's, so the "
-            "frame is taken after a history the eye moved through, and held to as many frames "
-            "averaged as that history could hold samples a shown pixel. Nought takes it standing "
+            "how many world units to the side the frame starts: it "
+            "flies into the place over "
+            "the last {} frames, facing it, through a world as still "
+            "as the reference's, so the "
+            "frame is taken after a history the eye moved through, "
+            "and held to as many frames "
+            "averaged as that history could hold samples a shown "
+            "pixel. Nought takes it standing "
             "still",
             sNoiseFlightFrames
         )
@@ -542,160 +609,217 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         { Verb::Noise }, "walk", number(anyNumber<float>())->default_value(0.0f),
-        "how many world units behind the place the frame starts, as --strafe does to the side: it "
-        "walks in along the level of its facing, and a negative distance starts in front and walks "
+        "how many world units behind the place the frame starts, as --strafe "
+        "does to the side: it "
+        "walks in along the level of its facing, and a negative distance "
+        "starts in front and walks "
         "back. Adds to --strafe, which it flies in beside"
     );
 
     option(
         { Verb::Noise }, "cut", number(anyNumber<std::uint32_t>())->default_value(0),
-        "how many frames after the cut a stop begins with the frame is taken, standing: the first "
-        "frames after a door, a load or a teleport, where a history is too short to tell a rare "
-        "bright bounce from the light. The frame holds this many and one more, since the frame the "
-        "cut resets draws the world unmeasured, and is held to as many frames averaged as that "
-        "history could hold samples a shown pixel. Nought takes it after its history converged; not "
+        "how many frames after the cut a stop begins with the frame is taken, "
+        "standing: the first "
+        "frames after a door, a load or a teleport, where a history is too "
+        "short to tell a rare "
+        "bright bounce from the light. The frame holds this many and one "
+        "more, since the frame the "
+        "cut resets draws the world unmeasured, and is held to as many frames "
+        "averaged as that "
+        "history could hold samples a shown pixel. Nought takes it after its "
+        "history converged; not "
         "with --strafe or --walk"
     );
 
     option(
         { Verb::Noise }, "versus", bpo::value<std::string>()->default_value(""),
-        "a second side in the same run: <switch>=<value> takes the frame and its mean again with that "
-        "one switch of the reconstruction changed, at the same draws, and judges both. The bar is "
-        "the first side's where the switch changes nothing an unfiltered frame reads, and the "
-        "reference where it changes nothing the truth traces; each its own where it does. What "
+        "a second side in the same run: <switch>=<value> takes the frame and "
+        "its mean again with that "
+        "one switch of the reconstruction changed, at the same draws, and "
+        "judges both. The bar is "
+        "the first side's where the switch changes nothing an unfiltered "
+        "frame reads, and the "
+        "reference where it changes nothing the truth traces; each its own "
+        "where it does. What "
         "`omw noise --ab` runs"
     );
 
     option(
         sRuns, "views", bpo::value<std::string>()->default_value(""),
-        "which views.cfg views to visit, comma separated, by name rather than by suite. "
-        "--views=all runs every view there is, which with `shot --against` is what says what "
+        "which views.cfg views to visit, comma separated, by name rather than "
+        "by suite. "
+        "--views=all runs every view there is, which with `shot --against` is "
+        "what says what "
         "a change moved"
     );
 
     option(
         { Verb::Bench, Verb::Check }, "seconds", number(atLeast(0.0f, true))->default_value(sSecondsByDefault),
         std::format(
-            "how many seconds of world to run at each place. World and not wall: the world "
-            "steps 1/{} of a second per frame however long the frame took, so the {} seconds "
-            "nobody named are {} frames either way, and two builds render the same frames",
+            "how many seconds of world to run at each place. World "
+            "and not wall: the world "
+            "steps 1/{} of a second per frame however long the frame "
+            "took, so the {} seconds "
+            "nobody named are {} frames either way, and two builds "
+            "render the same frames",
             sStepRate, sSecondsByDefault, sStepRate * sSecondsByDefault
         )
     );
 
     option(
         { Verb::Bench }, "warmup", number(atLeast(0.0f))->default_value(sWarmupByDefault),
-        "how many seconds of world to draw and throw away once the world stands whole, before "
-        "measuring. A card's clock idles low and ramps under load, and a scene's first frames pay "
+        "how many seconds of world to draw and throw away once the world stands "
+        "whole, before "
+        "measuring. A card's clock idles low and ramps under load, and a scene's "
+        "first frames pay "
         "for its residency as well. Every other command waits out its histories "
         "instead, four of the accumulator's lengths"
     );
 
     option(
         sFramed, "spell-hands", bpo::bool_switch(),
-        "ready the saved player's selected spell instead of putting their hands away, at a stop "
+        "ready the saved player's selected spell instead of putting their "
+        "hands away, at a stop "
         "that names no weapon"
     );
     option(
         sFramed, "hud", bpo::value<bool>()->default_value(false)->implicit_value(true),
-        "draw the game's HUD over the picture: the bars, the compass and the cell's name. Off "
-        "unless asked for, and a window's F11 toggles it either way. Off, a command that writes "
-        "a picture draws nothing of the interface at all, so a message or a mod's window a "
-        "script opens stays out of it; a window keeps the game's menus and console"
+        "draw the game's HUD over the picture: the bars, the compass and the "
+        "cell's name. Off "
+        "unless asked for, and a window's F11 toggles it either way. Off, a "
+        "command that writes "
+        "a picture draws nothing of the interface at all, so a message or a "
+        "mod's window a "
+        "script opens stays out of it; a window keeps the game's menus and "
+        "console"
     );
 
     option(
         sFramed, "vanity", bpo::value<bool>()->default_value(false)->implicit_value(true),
-        "let the game's vanity camera orbit the player after thirty idle seconds, as the played "
+        "let the game's vanity camera orbit the player after thirty idle "
+        "seconds, as the played "
         "game does. Off unless asked for: a run is idle by nature"
     );
 
     option(
         sFramed, "night-eye", number(between(0, 100))->default_value(0),
-        "the magnitude of Night-Eye the player wears at every place, as a potion or the Khajiit's "
-        "power puts it on them: the game lifts every lit surface by 0.7 of it over a hundred"
+        "the magnitude of Night-Eye the player wears at every place, as a "
+        "potion or the Khajiit's "
+        "power puts it on them: the game lifts every lit surface by 0.7 of it "
+        "over a hundred"
     );
 
     option(
         sFramed, "memory-budget", number(between<std::uint64_t>(1, std::numeric_limits<std::uint64_t>::max() >> 20)),
-        "run as though the card's video memory budget were this many MiB, where it is more: "
-        "what a smaller card does with the place. Textures and structures stop where they "
-        "would stop there, textures coming down to a smaller side first, and what still does "
-        "not fit is refused and reported as the card would refuse it. What the frame itself "
+        "run as though the card's video memory budget were this many MiB, "
+        "where it is more: "
+        "what a smaller card does with the place. Textures and structures "
+        "stop where they "
+        "would stop there, textures coming down to a smaller side first, and "
+        "what still does "
+        "not fit is refused and reported as the card would refuse it. What "
+        "the frame itself "
         "holds is never refused. Not given, the card's own budget"
     );
 
     option(
         sFramed, "cache-budget", number(between<std::uint64_t>(1, std::numeric_limits<std::uint64_t>::max() >> 20)),
-        "hold the game's resource caches to this many MiB, where the system's memory would leave "
-        "them more: how a machine short of memory loads, its models and images let go and read "
-        "again, on one that is not. Not given, what the system leaves them less a GiB"
+        "hold the game's resource caches to this many MiB, where the system's "
+        "memory would leave "
+        "them more: how a machine short of memory loads, its models and "
+        "images let go and read "
+        "again, on one that is not. Not given, what the system leaves them "
+        "less a GiB"
     );
 
     option(
         sFramed, "hang-seconds", number(between<std::uint32_t>(0, 86400)),
-        "how many seconds without a frame the crash catcher reports as a hang over this run, 0 for "
-        "never, which a run under a tool that holds the game up asks, as `omw heap` does: a heap "
-        "profiler holds it at every allocation. Not given, the profile's `crash hang seconds`"
+        "how many seconds without a frame the crash catcher reports as a hang "
+        "over this run, 0 for "
+        "never, which a run under a tool that holds the game up asks, as `omw "
+        "heap` does: a heap "
+        "profiler holds it at every allocation. Not given, the profile's "
+        "`crash hang seconds`"
     );
 
     option(
         sFramed, "transparent-huge-pages", bpo::value<std::string>()->default_value("system"),
-        "system, or off to take the process off transparent huge pages before it loads anything: what a "
-        "kernel that gives every mapping huge pages adds to the heap's free memory, which a tour's report "
+        "system, or off to take the process off transparent huge pages before "
+        "it loads anything: what a "
+        "kernel that gives every mapping huge pages adds to the heap's free "
+        "memory, which a tour's report "
         "says. Linux alone has them, and elsewhere a run already has none"
     );
 
     option(
         sFramed, "pipeline-code", bpo::value<std::string>()->default_value(""),
-        "write what the driver compiled each pipeline to, as text, to <dir>/<pipeline>.txt, "
+        "write what the driver compiled each pipeline to, as text, to "
+        "<dir>/<pipeline>.txt, "
         "numbered where pipelines share a name: on "
-        "RADV its NIR, its compiler's IR and the instructions the card runs, which a profiler's "
-        "instruction view shows. Every pipeline is then compiled past the driver's cache. "
+        "RADV its NIR, its compiler's IR and the instructions the card runs, "
+        "which a profiler's "
+        "instruction view shows. Every pipeline is then compiled past the "
+        "driver's cache. "
         "NVIDIA's driver gives no such text, and nothing is written"
     );
 
     option(
         sFramed, "content-cache", bpo::value<std::string>()->default_value("game"),
-        "where the content's derived data is found and kept across runs (`ContentStore::Store`): "
-        "game, the store the game keeps under the user's cache directory, so a run reads what the "
-        "game wrote; off, none, so every pass runs; or a directory of the run's own"
+        "where the content's derived data is found and kept across runs "
+        "(`ContentStore::Store`): "
+        "game, the store the game keeps under the user's cache directory, so "
+        "a run reads what the "
+        "game wrote; off, none, so every pass runs; or a directory of the "
+        "run's own"
     );
 
     option(
         { Verb::Bench, Verb::Tour }, "window", bpo::value<bool>()->default_value(true)->implicit_value(true),
         "show the run while it happens. The swapchain is mailbox, so it does not "
-        "pace the loop; --window=false is one fewer thing between the trace and the number. A tour's window "
-        "titles the leg, the cell and the findings so far, and Home marks where the watcher is looking"
+        "pace the loop; --window=false is one fewer thing between the trace and "
+        "the number. A tour's window "
+        "titles the leg, the cell and the findings so far, and Home marks where "
+        "the watcher is looking"
     );
 
     option(
         sFramed, "variants", bpo::value<bool>()->default_value(true)->implicit_value(true),
-        "keep one launch per tuple of the frame's facts, the sun, the moons and the sea; "
-        "--variants=false makes the full tuple's launch alone and traces every frame with it, "
-        "the same picture to a rounding by lib/variants.glsl's argument, for measuring what the "
-        "tuples are worth against the sixteen launches the driver compiles for them"
+        "keep one launch per tuple of the frame's facts, the sun, the moons "
+        "and the sea; "
+        "--variants=false makes the full tuple's launch alone and traces "
+        "every frame with it, "
+        "the same picture to a rounding by lib/variants.glsl's argument, for "
+        "measuring what the "
+        "tuples are worth against the sixteen launches the driver compiles "
+        "for them"
     );
 
     option(
         VerbSet::every(), "shader-source", bpo::value<bool>()->default_value(false)->implicit_value(true),
-        "hand the driver the shaders with their source in them, for a profiler that shows a "
-        "shader's lines. The driver keys its cache on the modules it is handed, so these keep a "
+        "hand the driver the shaders with their source in them, for a "
+        "profiler that shows a "
+        "shader's lines. The driver keys its cache on the modules it is "
+        "handed, so these keep a "
         "cache of their own, apart from the one every other run reads"
     );
 
     option(
         VerbSet::every(), "shaders", bpo::value<std::string>()->default_value(""),
-        "read the shaders from this folder, a set another tree's build wrote (its rtxtool/shaders), in place of "
-        "this build's: a shader candidate is a folder and no build, and its cache is its own. Not with "
-        "--shader-source, and not with a verb that counts what its shaders store, whose set is the census's"
+        "read the shaders from this folder, a set another tree's build wrote "
+        "(its rtxtool/shaders), in place of "
+        "this build's: a shader candidate is a folder and no build, and its "
+        "cache is its own. Not with "
+        "--shader-source, and not with a verb that counts what its shaders "
+        "store, whose set is the census's"
     );
 
     option(
         sFramed, "noise", bpo::value<std::string>()->default_value("auto"),
         std::format(
-            "where the trace's per-pixel draws come from: auto, {}. Auto is the tile, "
-            "which the wavelet is built to read and Ray Reconstruction measured cleaner "
+            "where the trace's per-pixel draws come from: auto, {}. "
+            "Auto is the tile, "
+            "which the wavelet is built to read and Ray "
+            "Reconstruction measured cleaner "
             "on. Naming one is the A/B",
             Rtx::sNoiseSourceNames.list()
         )
@@ -706,8 +830,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         bpo::value<bool>()
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mAntilag)
             ->implicit_value(true),
-        "hold the denoiser's slow mean of the bounce to its fast one, so a change of the light on "
-        "a surface that did not move is followed and not dragged. Off is the A/B"
+        "hold the denoiser's slow mean of the bounce to its fast one, so a "
+        "change of the light on "
+        "a surface that did not move is followed and not dragged. Off is the "
+        "A/B"
     );
 
     option(
@@ -716,8 +842,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mHistoryFix)
             ->implicit_value(true),
         std::format(
-            "rebuild the denoiser's mean of the bounce, where it holds {:g} frames or fewer, from "
-            "the surface around it, so what the eye uncovers shows the light beside it and not one "
+            "rebuild the denoiser's mean of the bounce, where it "
+            "holds {:g} frames or fewer, from "
+            "the surface around it, so what the eye uncovers shows "
+            "the light beside it and not one "
             "bounce spread into blotches. Off is the A/B",
             Rtx::Shaders::ACCUMULATE_FIX_FRAMES
         )
@@ -728,9 +856,12 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         bpo::value<bool>()
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mDualMotion)
             ->implicit_value(true),
-        "where the previous frame did not see a surface, take the denoiser's history of the bounce "
-        "along the motion of what hid it, so what the eye uncovers starts with the history of the "
-        "surface beside it (Zeng et al. 2021's dual motion vector). Off is the A/B"
+        "where the previous frame did not see a surface, take the denoiser's "
+        "history of the bounce "
+        "along the motion of what hid it, so what the eye uncovers starts "
+        "with the history of the "
+        "surface beside it (Zeng et al. 2021's dual motion vector). Off is "
+        "the A/B"
     );
 
     option(
@@ -739,9 +870,12 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mAntiFirefly)
             ->implicit_value(true),
         std::format(
-            "hold each sample of the bounce under {:g} times the frame's white, dropping what it carried "
-            "past that, and the denoiser's mean of the bounce, where it holds {:g} frames or fewer, under "
-            "the light around it, so a bounce that found a small bright thing is not a speck. Off is the "
+            "hold each sample of the bounce under {:g} times the "
+            "frame's white, dropping what it carried "
+            "past that, and the denoiser's mean of the bounce, where "
+            "it holds {:g} frames or fewer, under "
+            "the light around it, so a bounce that found a small "
+            "bright thing is not a speck. Off is the "
             "A/B",
             Rtx::Shaders::ACCUMULATE_FIREFLY_CEILING, Rtx::Shaders::ACCUMULATE_RING_FRAMES
         )
@@ -752,15 +886,18 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         bpo::value<bool>()
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mLampMotion)
             ->implicit_value(true),
-        "drop the denoiser's history of the bounce where a lamp that moved, came or went changed the light, so "
-        "the bounce follows a lamp carried through a room and is not dragged behind it. Off is the A/B"
+        "drop the denoiser's history of the bounce where a lamp that moved, "
+        "came or went changed the light, so "
+        "the bounce follows a lamp carried through a room and is not dragged "
+        "behind it. Off is the A/B"
     );
 
     option(
         sFramed, "history-seconds",
         number(atLeast(0.0f, true))
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mHistorySeconds),
-        "the longest history the denoiser keeps of the bounce, in seconds of the frames' own clock, a frame with "
+        "the longest history the denoiser keeps of the bounce, in seconds of "
+        "the frames' own clock, a frame with "
         "no clock taken at a sixtieth"
     );
 
@@ -768,20 +905,25 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         sFramed, "layer-history-seconds",
         number(atLeast(0.0f, true))
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mLayerHistorySeconds),
-        "the longest history the denoiser keeps of a lobe's reflections and of the see-through layers, in "
+        "the longest history the denoiser keeps of a lobe's reflections and "
+        "of the see-through layers, in "
         "seconds as --history-seconds counts them, and 32 frames at the most"
     );
 
     option(
         sFramed, "level-epsilon", number(anyNumber<float>())->default_value(0.0f),
-        "levels added to the texture level bias past the ratio the upscaler sets, negative for "
-        "sharper. Nought is the ratio alone, and off the upscaler nothing is biased"
+        "levels added to the texture level bias past the ratio the upscaler "
+        "sets, negative for "
+        "sharper. Nought is the ratio alone, and off the upscaler nothing is "
+        "biased"
     );
 
     option(
         sFramed, "shadow-floor", number(between(0.0f, 0.25f))->default_value(Rtx::Shaders::SHADOW_DRAW_FLOOR),
-        "the share of a pixel's light under which a sky source, or the sky against the lamps, is never "
-        "the one its shadow bit is drawn from, and over all but which a bit's own source makes the bit "
+        "the share of a pixel's light under which a sky source, or the sky "
+        "against the lamps, is never "
+        "the one its shadow bit is drawn from, and over all but which a bit's "
+        "own source makes the bit "
         "exact rather than drawn. Its light rides the drawn source's bit"
     );
 
@@ -790,7 +932,8 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         bpo::value<bool>()
             ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mSampling.mIndirect)
             ->implicit_value(true),
-        "trace the bounces, or stand the record's ambient on the surface: the player's "
+        "trace the bounces, or stand the record's ambient on the surface: the "
+        "player's "
         "`[RTX] indirect lighting`"
     );
 
@@ -798,201 +941,290 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         sFramed, "bounce-rays",
         number(between<std::uint32_t>(1, Rtx::Shaders::MAX_BOUNCE_RAYS))
             ->default_value(Rtx::SamplingSwitches{}.mBounceRays),
-        "how many bounce rays the eye's surface traces a frame, each in a direction of its own and "
+        "how many bounce rays the eye's surface traces a frame, each in a "
+        "direction of its own and "
         "worth its share of the bounce: the player's `[RTX] bounce rays`"
     );
 
     option(
         sFramed, "relief", bpo::value<bool>()->default_value(Rtx::SamplingSwitches{}.mRelief)->implicit_value(true),
-        "march an `_nh` map's relief through the heights it holds, or shift it once as the rasterizer does: "
+        "march an `_nh` map's relief through the heights it holds, or shift "
+        "it once as the rasterizer does: "
         "the A/B of the march, which the game always takes"
     );
 
     option(
         sFramed, "soft-edge-dither", bpo::value<std::string>()->default_value("auto"),
-        "meet a soft edge's texels under the cut by their alpha in a world's frames, a draw right only on "
-        "average, or cut them as a picture does: auto, true or false. Auto is what the filter wants: the "
-        "dither under the renderer's, the cut under an upscaler that filters the light itself"
+        "meet a soft edge's texels under the cut by their alpha in a world's "
+        "frames, a draw right only on "
+        "average, or cut them as a picture does: auto, true or false. Auto is "
+        "what the filter wants: the "
+        "dither under the renderer's, the cut under an upscaler that filters "
+        "the light itself"
     );
 
     option(
         sFramed, "water-interleave",
         bpo::value<bool>()->default_value(Rtx::SamplingSwitches{}.mWaterInterleave)->implicit_value(true),
-        "blend a split water pixel half with its four split neighbours, which followed the other path, or "
-        "leave it on its own path at twice its share: the A/B, which the game always takes"
+        "blend a split water pixel half with its four split neighbours, which "
+        "followed the other path, or "
+        "leave it on its own path at twice its share: the A/B, which the game "
+        "always takes"
     );
 
     option(
         sFramed, "lamp-candidates", number(atLeast<std::uint32_t>(0))->default_value(Rtx::Shaders::LAMP_CANDIDATES),
-        "how many lamp candidates a shading point that composes its light — a path's far end, a pane, a "
-        "water leg — draws from its cell where the cell holds more, resampled to the one it traces. "
+        "how many lamp candidates a shading point that composes its light — a "
+        "path's far end, a pane, a "
+        "water leg — draws from its cell where the cell holds more, resampled "
+        "to the one it traces. "
         "Nought walks every lamp, which the eye's own surface always does"
     );
 
     option(
         sFramed, "hold", bpo::value<bool>()->default_value(false)->implicit_value(true),
         std::format(
-            "hold the queue behind the host after every frame's trace, as `check` does: `check` holds "
-            "{} milliseconds unless told --hold=false. The other leg of `repeat` runs under it, and a "
-            "`shot --against` its own unheld pictures is the same question of a still: a picture that "
-            "is a function of the frames alone comes out the same however far the device trails, and "
-            "one that read the clock does not. One hold and not a number: nothing holds the card longer "
-            "than a frame, and a hold of seconds is the desktop frozen for every one of them",
+            "hold the queue behind the host after every frame's "
+            "trace, as `check` does: `check` holds "
+            "{} milliseconds unless told --hold=false. The other leg "
+            "of `repeat` runs under it, and a "
+            "`shot --against` its own unheld pictures is the same "
+            "question of a still: a picture that "
+            "is a function of the frames alone comes out the same "
+            "however far the device trails, and "
+            "one that read the clock does not. One hold and not a "
+            "number: nothing holds the card longer "
+            "than a frame, and a hold of seconds is the desktop "
+            "frozen for every one of them",
             sCheckHoldMs
         )
     );
 
     option(
         { Verb::Bench }, "counters", bpo::value<bool>()->default_value(false)->implicit_value(true),
-        "also read the device's own counters around every zone — instructions run, how busy the "
-        "vector and scalar units were, how the caches hit — and report each zone's median under its "
-        "times: what a profiler shows of a dispatch, where none reads the device. As many as one "
-        "pass reads, which the log names. The queries add work to every zone, and RADV holds the "
-        "card at the kernel's profiling clock while it reads them, so a run with them is not the run "
-        "its times are quoted from. Where the driver offers none, nothing is read"
+        "also read the device's own counters around every zone — instructions "
+        "run, how busy the "
+        "vector and scalar units were, how the caches hit — and report each "
+        "zone's median under its "
+        "times: what a profiler shows of a dispatch, where none reads the "
+        "device. As many as one "
+        "pass reads, which the log names. The queries add work to every zone, "
+        "and RADV holds the "
+        "card at the kernel's profiling clock while it reads them, so a run "
+        "with them is not the run "
+        "its times are quoted from. Where the driver offers none, nothing is "
+        "read"
     );
 
     option(
         { Verb::Bench }, "json", bpo::value<std::string>()->default_value(""),
-        "also write the run to this file as a record, its header and then a line a place (JSON lines), "
+        "also write the run to this file as a record, its header and then a "
+        "line a place (JSON lines), "
         "for comparing against the same run on another commit"
     );
 
     option(
         { Verb::Bench, Verb::Tour }, "frame-times", bpo::value<std::string>()->default_value(""),
-        "also write every measured frame's figures, a frame a line and a row of the report a "
-        "column, to <dir>/<place>.txt, a tour's leg by its name: the series the report "
-        "summarises, for whether a tail is one mode or two, how far apart the frames that make "
+        "also write every measured frame's figures, a frame a line and a row "
+        "of the report a "
+        "column, to <dir>/<place>.txt, a tour's leg by its name: the series "
+        "the report "
+        "summarises, for whether a tail is one mode or two, how far apart the "
+        "frames that make "
         "it are, and which column made them"
     );
 
     option(
         { Verb::Bench }, "perf-control", bpo::value<std::string>()->default_value(""),
         "turn a `perf record --delay=-1 --control=fifo:<path>` on around each "
-        "place's measured frames, so the profile holds those frames and not the cell being "
+        "place's measured frames, so the profile holds those frames and not "
+        "the cell being "
         "loaded either side of them. `omw profile` passes this"
     );
 
     option(
         { Verb::Shot }, "repeat", number(atLeast<std::uint32_t>(1))->default_value(8),
-        "trace the frame this many times, with a frame's noise and jitter each, and keep the last: what the "
-        "picture shows of a history is this many frames deep. Not beside --accumulate, which says how many "
+        "trace the frame this many times, with a frame's noise and jitter "
+        "each, and keep the last: what the "
+        "picture shows of a history is this many frames deep. Not beside "
+        "--accumulate, which says how many "
         "itself"
     );
 
     option(
         { Verb::Scene }, "find", bpo::value<std::string>()->default_value(""),
-        "print where every placement wearing a texture whose path contains this stands. A mesh "
-        "keeps no name of its own once it is a run of triangles, so the material it arrived "
-        "wearing is what it is found by. How the coordinates in a view are found."
+        "print where every placement wearing a texture whose path contains "
+        "this stands. A mesh "
+        "keeps no name of its own once it is a run of triangles, so the "
+        "material it arrived "
+        "wearing is what it is found by. How the coordinates in a view are "
+        "found."
     );
 
     option(
         sFramed, "distant-statics", bpo::value<bool>()->implicit_value(true),
-        "stand on the distant ground what the content files put there — the buildings, trees "
-        "and rocks — as instances of their templates, read ahead of the eye on a thread of the "
-        "renderer's own (`Rtx::CellStreamer`); it is the game's `object paging` setting, which "
-        "this renderer never pages by. **Off is the A/B that says what they cost**: the same "
-        "ground with nothing on it. The ground itself always stands, read off the land records "
-        "by the same ring. Not given, `settings-default.cfg`'s `[Terrain] object paging`, or "
+        "stand on the distant ground what the content files put there — the "
+        "buildings, trees "
+        "and rocks — as instances of their templates, read ahead of the eye "
+        "on a thread of the "
+        "renderer's own (`Rtx::CellStreamer`); it is the game's `object "
+        "paging` setting, which "
+        "this renderer never pages by. **Off is the A/B that says what they "
+        "cost**: the same "
+        "ground with nothing on it. The ground itself always stands, read off "
+        "the land records "
+        "by the same ring. Not given, `settings-default.cfg`'s `[Terrain] "
+        "object paging`, or "
         "the player's own under `view`"
     );
 
     option(
         sFramed, "grass", bpo::value<bool>()->implicit_value(true),
-        "stand the plants the `--groundcover` files place, each an instance of its model, within "
-        "`[Groundcover] rendering distance` of the eye; it is the game's `[Groundcover] enabled`. "
-        "**On is the A/B that says what they cost**: the same world with grass on it. Not given, "
-        "`settings-default.cfg`'s, which is off, or the player's own under `view`"
+        "stand the plants the `--groundcover` files place, each an instance "
+        "of its model, within "
+        "`[Groundcover] rendering distance` of the eye; it is the game's "
+        "`[Groundcover] enabled`. "
+        "**On is the A/B that says what they cost**: the same world with "
+        "grass on it. Not given, "
+        "`settings-default.cfg`'s, which is off, or the player's own under "
+        "`view`"
     );
 
     option(
         sFramed, "gamma", number(atLeast(0.0f, true)),
-        "the player's display gamma over the finished picture, after the display curve: each "
-        "encoded value to the power of one over this, so more than one lifts the darks and black "
-        "and white stay. Not given, `settings-default.cfg`'s `[Video] gamma`, which is one and "
-        "leaves the picture as the curve wrote it, or the player's own under `view`"
+        "the player's display gamma over the finished picture, after the "
+        "display curve: each "
+        "encoded value to the power of one over this, so more than one lifts "
+        "the darks and black "
+        "and white stay. Not given, `settings-default.cfg`'s `[Video] gamma`, "
+        "which is one and "
+        "leaves the picture as the curve wrote it, or the player's own under "
+        "`view`"
     );
 
     option(
         sFramed, "hdr", bpo::value<bool>()->implicit_value(true),
-        "show the picture in HDR10 where the window's display takes it, the game's `[RTX] hdr`; a "
-        "run with no window draws in SDR whatever this says. Not given, off, so that a measured "
-        "frame is the same whatever the desktop shows, or the player's own under `view`"
+        "show the picture in HDR10 where the window's display takes it, the "
+        "game's `[RTX] hdr`; a "
+        "run with no window draws in SDR whatever this says. Not given, off, "
+        "so that a measured "
+        "frame is the same whatever the desktop shows, or the player's own "
+        "under `view`"
     );
 
     option(
         sFramed, "distant-cells", number(between(0.0f, Rtx::LandReach::sMostCells)),
-        "how far out the cell ring stands ground and statics, in cells. Outside the active grid "
-        "a cell's layer stack is flattened into one baked texture, so this is also how many "
-        "cells that path is reached for. Zero hands `viewing distance` back the decision, which "
-        "is 7168 against a cell of 8192 and so barely leaves the active grid. Not given, the suite's "
-        "`reach` where it names one, else `settings-default.cfg`'s `[RTX] distant land cells`, or the "
+        "how far out the cell ring stands ground and statics, in cells. "
+        "Outside the active grid "
+        "a cell's layer stack is flattened into one baked texture, so this is "
+        "also how many "
+        "cells that path is reached for. Zero hands `viewing distance` back "
+        "the decision, which "
+        "is 7168 against a cell of 8192 and so barely leaves the active grid. "
+        "Not given, the suite's "
+        "`reach` where it names one, else `settings-default.cfg`'s `[RTX] "
+        "distant land cells`, or the "
         "player's own under `view`"
     );
 
     option(
         { Verb::Shot, Verb::Bench }, "against", bpo::value<std::string>()->default_value(""),
-        "what to subtract this run from: the directory a previous `shot` or `bench --out` wrote, "
+        "what to subtract this run from: the directory a previous `shot` or "
+        "`bench --out` wrote, "
         "the `hashes.csv` in it, which says which frames of the run now trace "
-        "something else, which frames now draw something else, and which parts of the scene "
-        "moved. The reference is always a run of the previous build on this machine and never "
-        "a corpus in the tree: the picture is a function of the driver and the card as much as "
-        "of the code. The verdict is the trace's own images, what the frame handed the "
-        "reconstruction, and the scene, which two runs of one build compute to the bit; the "
-        "picture is the verdict only where nothing upscaled it, because an upscaler keeps "
-        "a history and the smallest difference handed to it on one frame stays in its picture "
-        "for the rest of the run, so that picture is reported beside the verdict and never as "
-        "one. Under the filter the composed frame is the wavelet's, whose last bit is the "
-        "card's and not the tree's (`docs/architecture.md`): a difference there alone is "
-        "reported beside the verdict, and `shot` holds that picture to within one level of "
-        "255, as it holds every doll and map tile, which are denoised whatever the filter. "
-        "What each of the denoiser's stages left is hashed beside it and reported, never a "
-        "verdict, in the order the frame writes it: the first that moved is where a difference "
+        "something else, which frames now draw something else, and which "
+        "parts of the scene "
+        "moved. The reference is always a run of the previous build on this "
+        "machine and never "
+        "a corpus in the tree: the picture is a function of the driver and "
+        "the card as much as "
+        "of the code. The verdict is the trace's own images, what the frame "
+        "handed the "
+        "reconstruction, and the scene, which two runs of one build compute "
+        "to the bit; the "
+        "picture is the verdict only where nothing upscaled it, because an "
+        "upscaler keeps "
+        "a history and the smallest difference handed to it on one frame "
+        "stays in its picture "
+        "for the rest of the run, so that picture is reported beside the "
+        "verdict and never as "
+        "one. Under the filter the composed frame is the wavelet's, whose "
+        "last bit is the "
+        "card's and not the tree's (`docs/architecture.md`): a difference "
+        "there alone is "
+        "reported beside the verdict, and `shot` holds that picture to within "
+        "one level of "
+        "255, as it holds every doll and map tile, which are denoised "
+        "whatever the filter. "
+        "What each of the denoiser's stages left is hashed beside it and "
+        "reported, never a "
+        "verdict, in the order the frame writes it: the first that moved is "
+        "where a difference "
         "under the composed frame began"
     );
 
     option(
         { Verb::Bench }, "pictures", bpo::bool_switch(),
-        "write every measured frame's picture into --out as <view>-<frame>.png, beside its "
-        "hash, which is what a pair that differed is diffed pixel by pixel from: a hash names "
-        "the frame and never where in it. A PNG a frame on the frame path, some sixty "
-        "milliseconds each, so a run under this is further still from a benchmark"
+        "write every measured frame's picture into --out as "
+        "<view>-<frame>.png, beside its "
+        "hash, which is what a pair that differed is diffed pixel by pixel "
+        "from: a hash names "
+        "the frame and never where in it. A PNG a frame on the frame path, "
+        "some sixty "
+        "milliseconds each, so a run under this is further still from a "
+        "benchmark"
     );
 
     option(
         { Verb::Shot, Verb::Bench, Verb::Check, Verb::Film, Verb::View, Verb::Noise, Verb::Tour }, "out",
         bpo::value<std::string>()->default_value(""),
-        "the directory to write into: a `bench`'s `hashes.csv`, one row a frame — the picture, "
-        "every image the trace wrote, what the frame handed the reconstruction, every image the "
+        "the directory to write into: a `bench`'s `hashes.csv`, one row a "
+        "frame — the picture, "
+        "every image the trace wrote, what the frame handed the "
+        "reconstruction, every image the "
         "denoiser left where its filter ran and every part "
-        "of the scene, each as a hash, the oracle a moving camera has instead of `shot`'s stills "
-        "— which a `bench` writes only where this is named, since reading a frame back waits on "
-        "the device and a run under this or --against is no benchmark; and every picture, as "
+        "of the scene, each as a hash, the oracle a moving camera has instead "
+        "of `shot`'s stills "
+        "— which a `bench` writes only where this is named, since reading a "
+        "frame back waits on "
+        "the device and a run under this or --against is no benchmark; and "
+        "every picture, as "
         "<view>.png beside <view>-doll.png, "
-        "<view>-map.png and <view>-textures.png, a film's frames/000000.png onwards and "
-        "<keys>.mp4, a tour's findings.txt and tour.jsonl after every leg and the pictures its Home marks "
-        "under marks/, the picture of each Home press in a `view` as <view>-<n>.png, with the "
-        "block Home prints inside it as the PNG's Description, or `noise`'s five pictures of a "
-        "place as <view>.png beside <view>-mean.png, <view>-reference.png, <view>-averaged.png "
+        "<view>-map.png and <view>-textures.png, a film's frames/000000.png "
+        "onwards and "
+        "<keys>.mp4, a tour's findings.txt and tour.jsonl after every leg and "
+        "the pictures its Home marks "
+        "under marks/, the picture of each Home press in a `view` as "
+        "<view>-<n>.png, with the "
+        "block Home prints inside it as the PNG's Description, or `noise`'s "
+        "five pictures of a "
+        "place as <view>.png beside <view>-mean.png, <view>-reference.png, "
+        "<view>-averaged.png "
         "and <view>-averaged-limit.png: the verb's own name unless named"
     );
 
     const FilmPacing pacing;
     option(
         { Verb::View, Verb::Film }, "keys", bpo::value<std::string>()->default_value(""),
-        "a film's keys file: `view` appends the key it stands at to it on every Home press, and "
-        "`film` flies through its keys. A key is the block Home prints, so Home output pasted "
-        "into a file is keys too; a key may add `seconds` (how long the flight to it takes), "
-        "`at` (the second of the film it is reached at, which the flights since the key before "
-        "with a time fill at one speed), `hold` (how long the camera rests on it) and `cut` (true "
+        "a film's keys file: `view` appends the key it stands at to it on "
+        "every Home press, and "
+        "`film` flies through its keys. A key is the block Home prints, so "
+        "Home output pasted "
+        "into a file is keys too; a key may add `seconds` (how long the "
+        "flight to it takes), "
+        "`at` (the second of the film it is reached at, which the flights "
+        "since the key before "
+        "with a time fill at one speed), `hold` (how long the camera rests on "
+        "it) and `cut` (true "
         "to cut before it, false to fly to it however far)"
     );
     const TourPacing touring;
     option(
         { Verb::Film, Verb::Tour }, "plan", bpo::bool_switch(),
-        "print what the run would fly, then stop without drawing: a film's takes and the length of every "
-        "segment and why, a tour's legs, rooms and frames, and the minutes they take at --frame-ms"
+        "print what the run would fly, then stop without drawing: a film's "
+        "takes and the length of every "
+        "segment and why, a tour's legs, rooms and frames, and the minutes "
+        "they take at --frame-ms"
     );
     option(
         { Verb::Film }, "fps", number(atLeast(0.0f, true))->default_value(sStepRate),
@@ -1001,11 +1233,16 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Film, Verb::Tour }, "speed", number(atLeast(0.0f, true)),
         std::format(
-            "world units a second the camera flies at. A film's, {:g} unless named, along its path "
-            "through the keys, one speed from the first key to the last, in place of --length: {:.0f} "
-            "metres a second is a drone and not a run; a turn, the clock or a crossing on a flight "
-            "takes the flight's time, and --plan says where one asks for longer. A tour's, {:g} unless "
-            "named, the `streaming` suite's: a cell the flight outran is a finding, and a slower speed "
+            "world units a second the camera flies at. A film's, {:g} "
+            "unless named, along its path "
+            "through the keys, one speed from the first key to the "
+            "last, in place of --length: {:.0f} "
+            "metres a second is a drone and not a run; a turn, the "
+            "clock or a crossing on a flight "
+            "takes the flight's time, and --plan says where one asks "
+            "for longer. A tour's, {:g} unless "
+            "named, the `streaming` suite's: a cell the flight outran "
+            "is a finding, and a slower speed "
             "covers it",
             pacing.mSpeed, pacing.mSpeed / Constants::UnitsPerMeter, touring.mSpeed
         )
@@ -1013,38 +1250,53 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Film }, "length", number(atLeast(0.0f, true)),
         std::format(
-            "the film's length in seconds: every flight after the last key with an `at` at "
-            "the one speed that fills it, which is the path's whole length over what is left once "
-            "the holds, the stills, what stands on the spot and the keys' own seconds are taken "
-            "out. {:g} where neither this nor --speed is named, unless a key names its `at`, "
-            "every flight has its own seconds or the rest leave no frame to fly, where the film "
+            "the film's length in seconds: every flight after the "
+            "last key with an `at` at "
+            "the one speed that fills it, which is the path's whole "
+            "length over what is left once "
+            "the holds, the stills, what stands on the spot and the "
+            "keys' own seconds are taken "
+            "out. {:g} where neither this nor --speed is named, "
+            "unless a key names its `at`, "
+            "every flight has its own seconds or the rest leave no "
+            "frame to fly, where the film "
             "is what the keys and --speed make it",
             FilmPacing::sLengthByDefault
         )
     );
     option(
         { Verb::Film }, "ease", number(atLeast(0.0f))->default_value(pacing.mEase),
-        "seconds the camera takes to reach its speed from a rest and to come back to one: at a "
-        "take's ends, at a hold, and beside a turn on the spot; and to change speed at a key it "
-        "flies through, between a slower flight and a faster one, inside the faster. Nought "
+        "seconds the camera takes to reach its speed from a rest and to come "
+        "back to one: at a "
+        "take's ends, at a hold, and beside a turn on the spot; and to change "
+        "speed at a key it "
+        "flies through, between a slower flight and a faster one, inside the "
+        "faster. Nought "
         "flies at full speed from the first frame to the last"
     );
     option(
         { Verb::Film }, "pan-seconds", number(atLeast(0.0f, true))->default_value(pacing.mPanSeconds),
-        "how long a pan takes to sweep one image width, or a tilt one image height: the "
-        "established limit before judder, which a frame with no motion blur shows sooner"
+        "how long a pan takes to sweep one image width, or a tilt one image "
+        "height: the "
+        "established limit before judder, which a frame with no motion blur "
+        "shows sooner"
     );
     option(
         { Verb::Film }, "hour-seconds", number(atLeast(0.0f, true))->default_value(pacing.mHourSeconds),
-        "seconds of film a game hour takes where two keys' hours differ: the time-lapse's pace. "
-        "The clock runs forward only, so a key at an earlier hour is reached the next day"
+        "seconds of film a game hour takes where two keys' hours differ: the "
+        "time-lapse's pace. "
+        "The clock runs forward only, so a key at an earlier hour is reached "
+        "the next day"
     );
     option(
         { Verb::Film, Verb::Tour }, "crossing", number(atLeast(0.0f, true)),
         std::format(
-            "the least a crossing into another weather takes, {:g} s for a film and {:g} for a tour "
-            "unless named. A film's sky crosses over the whole of the segment between two keys whatever "
-            "it takes, and under --turn-weather each crossing takes this; a tour's circuit of every pair "
+            "the least a crossing into another weather takes, {:g} s "
+            "for a film and {:g} for a tour "
+            "unless named. A film's sky crosses over the whole of the "
+            "segment between two keys whatever "
+            "it takes, and under --turn-weather each crossing takes "
+            "this; a tour's circuit of every pair "
             "of weathers takes this a crossing",
             pacing.mCrossingSeconds, touring.mCrossingSeconds
         )
@@ -1052,11 +1304,16 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Film, Verb::Tour }, "clock", number(atLeast(0.0f)),
         std::format(
-            "run the game clock at this many times the game's own speed — the timescale the session "
-            "starts at, which the ×N the clock keys set in a window multiplies too. A film's over the "
-            "whole film, whatever hours the keys after the first name: a time-lapse the camera flies "
-            "through at its own pace, across cuts, the keys' hours then setting no segment's length, "
-            "and --clock=0 holding the first key's hour. A tour's through every leg, {:g} unless named, "
+            "run the game clock at this many times the game's own speed "
+            "— the timescale the session "
+            "starts at, which the ×N the clock keys set in a window "
+            "multiplies too. A film's over the "
+            "whole film, whatever hours the keys after the first name: a "
+            "time-lapse the camera flies "
+            "through at its own pace, across cuts, the keys' hours then "
+            "setting no segment's length, "
+            "and --clock=0 holding the first key's hour. A tour's "
+            "through every leg, {:g} unless named, "
             "a day in two minutes of world at the game's own timescale",
             touring.mClock
         )
@@ -1064,33 +1321,43 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Film, Verb::Tour }, "weather-hold", number(atLeast(0.0f)),
         std::format(
-            "how long each weather of a film's --turn-weather, {:g} s unless named, or of a tour's "
+            "how long each weather of a film's --turn-weather, {:g} s unless "
+            "named, or of a tour's "
             "circuit, {:g} unless named, stands before it crosses into the next",
             pacing.mWeatherHold, touring.mWeatherHold
         )
     );
     option(
         { Verb::Tour }, "legs", bpo::value<std::string>()->default_value(""),
-        "the legs a tour flies, every one unless named: land, rooms, closing, a leg's number counted from one as "
-        "--plan numbers them, a-b the legs from a to b, a- the legs from a on (the rest after a crash), comma "
-        "separated and taken together; each leg under the hour and the sky the whole tour would have stood it "
+        "the legs a tour flies, every one unless named: land, rooms, closing, "
+        "a leg's number counted from one as "
+        "--plan numbers them, a-b the legs from a to b, a- the legs from a on "
+        "(the rest after a crash), comma "
+        "separated and taken together; each leg under the hour and the sky "
+        "the whole tour would have stood it "
         "under, so it holds against the same leg of a whole tour"
     );
     option(
         { Verb::Tour }, "every", number(anyNumber<std::uint32_t>())->default_value(sEveryLeg),
         std::format(
-            "of the legs --legs names, every Nth land leg and every Nth room flies, the first of each, and "
-            "the closing leg, {} unless named: a sample whose legs' p99 median stood within 3.1 ms and 12% "
-            "of the whole tour's over twelve tours, and which a whole tour's same legs hold exactly. 1 flies "
-            "every leg named, which a release's verdict, a fault's hunt and the rest after a crash ask",
+            "of the legs --legs names, every Nth land leg and every "
+            "Nth room flies, the first of each, and "
+            "the closing leg, {} unless named: a sample whose legs' "
+            "p99 median stood within 3.1 ms and 12% "
+            "of the whole tour's over twelve tours, and which a whole "
+            "tour's same legs hold exactly. 1 flies "
+            "every leg named, which a release's verdict, a fault's "
+            "hunt and the rest after a crash ask",
             sEveryLeg
         )
     );
     option(
         { Verb::Tour }, "rooms", number(anyNumber<std::uint32_t>())->default_value(touring.mRooms),
         std::format(
-            "how many rooms a tour shares out among the content files by the rooms each adds, never "
-            "under {} a file nor over what it has, each file's with the most references",
+            "how many rooms a tour shares out among the content files "
+            "by the rooms each adds, never "
+            "under {} a file nor over what it has, each file's with "
+            "the most references",
             touring.mRoomsLeast
         )
     );
@@ -1100,30 +1367,38 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
     option(
         { Verb::Tour }, "pace", bpo::value<std::string>()->default_value("card"),
-        "card flies a tour as fast as the card draws, the hardest the streaming is driven; real holds every frame "
-        "to the step, so the world's second is the wall's and a slow frame is the limiter's and no finding"
+        "card flies a tour as fast as the card draws, the hardest the "
+        "streaming is driven; real holds every frame "
+        "to the step, so the world's second is the wall's and a slow frame is "
+        "the limiter's and no finding"
     );
     option(
         { Verb::Tour }, "fail-on", bpo::value<std::string>()->default_value(""),
         std::format(
-            "the costs that fail a tour beside its faults, comma separated: {}. A fault always fails it: {}",
+            "the costs that fail a tour beside its faults, comma "
+            "separated: {}. A fault always fails it: {}",
             listFindingKinds(FindingVerdict::Cost), listFindingKinds(FindingVerdict::Fault)
         )
     );
     option(
         { Verb::Tour }, "expected", bpo::value<std::string>()->default_value(""),
-        "the content whose known findings fail no tour, by name: rtxtool/expected/<name>.cfg, sections each naming "
-        "a finding's kind and its detail as the report spells them; a tour says which of them it never met"
+        "the content whose known findings fail no tour, by name: "
+        "rtxtool/expected/<name>.cfg, sections each naming "
+        "a finding's kind and its detail as the report spells them; a tour "
+        "says which of them it never met"
     );
     option(
         { Verb::Film }, "still", number(atLeast(0.0f, true))->default_value(pacing.mStillSeconds),
-        "how long a key with no key either side of it stands, and a segment where nothing changes"
+        "how long a key with no key either side of it stands, and a segment "
+        "where nothing changes"
     );
     option(
         { Verb::Film }, "cut-distance", number(atLeast(0.0f))->default_value(pacing.mCutDistance),
         std::format(
-            "how far apart two keys can be and still be flown between rather than cut: {:g} "
-            "exterior cells by default. A key in another interior, or inside where the last "
+            "how far apart two keys can be and still be flown between "
+            "rather than cut: {:g} "
+            "exterior cells by default. A key in another interior, or "
+            "inside where the last "
             "was out, is always a cut",
             pacing.mCutDistance / static_cast<float>(Constants::CellSizeInUnits)
         )
@@ -1131,7 +1406,8 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Film }, "encode", bpo::value<bool>()->default_value(true)->implicit_value(true),
         std::format(
-            "run ffmpeg over the frames once they are drawn, with {} at CRF {} in {}, which "
+            "run ffmpeg over the frames once they are drawn, with {} at CRF "
+            "{} in {}, which "
             "every player reads. --encode=false prints the command instead",
             sVideoCodec, sVideoQuality, sVideoPixels
         )
@@ -1142,8 +1418,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
             std::format("{}x{}", byDefault.mWindow.mWidth, byDefault.mWindow.mHeight)
         ),
         std::format(
-            "image size, as WIDTHxHEIGHT. `check` draws {}x{} where the line names none: no claim of its "
-            "but `finite` reads a pixel, and no extent of that frame is whole workgroups. `tour` draws "
+            "image size, as WIDTHxHEIGHT. `check` draws {}x{} where the line "
+            "names none: no claim of its "
+            "but `finite` reads a pixel, and no extent of that frame is whole "
+            "workgroups. `tour` draws "
             "{}x{}: its findings are the content's faults, not its figures",
             sCheckFrame.mWidth, sCheckFrame.mHeight, sTourFrame.mWidth, sTourFrame.mHeight
         )
@@ -1154,30 +1432,39 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
     option(
         sPlaces, "pos", bpo::value<std::string>()->default_value(""),
-        "where to put the camera, as x,y,z. Defaults to the view's, and without a view to where the "
-        "game puts a player arriving in the cell, facing where it faces them. Write "
+        "where to put the camera, as x,y,z. Defaults to the view's, and "
+        "without a view to where the "
+        "game puts a player arriving in the cell, facing where it faces them. "
+        "Write "
         "--pos=-100,200,300, or a leading minus reads as an option."
     );
     option(
         sPlaces, "look", bpo::value<std::string>()->default_value(""),
-        "what the camera looks at, as x,y,z, from --pos or the view's eye, and refused without "
+        "what the camera looks at, as x,y,z, from --pos or the view's eye, "
+        "and refused without "
         "either. Defaults to the view's, and without one to due north."
     );
 
     option(
         { Verb::Shot }, "accumulate", number(anyNumber<std::uint32_t>())->default_value(0),
-        "average this many differently-seeded frames into one picture. A converged reference, "
-        "which is the only ground truth a sampled renderer has: error falls as the square root "
-        "of this, so a hundred is a clean picture and a thousand is a reference. Wants "
-        "--upscaler=off, because a denoiser resolves every frame towards its own opinion rather "
+        "average this many differently-seeded frames into one picture. A "
+        "converged reference, "
+        "which is the only ground truth a sampled renderer has: error falls "
+        "as the square root "
+        "of this, so a hundred is a clean picture and a thousand is a "
+        "reference. Wants "
+        "--upscaler=off, because a denoiser resolves every frame towards its "
+        "own opinion rather "
         "than towards the integral"
     );
 
     option(
         sFramed, "jitter",
         bpo::value<bool>()->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mJitter)->implicit_value(true),
-        "sample a different point inside each pixel every frame. Only worth anything to "
-        "something putting several frames together, and forced on whenever anything upscales"
+        "sample a different point inside each pixel every frame. Only worth "
+        "anything to "
+        "something putting several frames together, and forced on whenever "
+        "anything upscales"
     );
 
     option(
@@ -1226,9 +1513,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "fallback values"
     );
 
-    // The engine's own two, because a hosted run starts a real game: a savegame restores the player, the
-    // camera, the hour and every cell the session had loaded, which no pair of coordinates can, and the seed is
-    // what makes two runs of one build the same run.
+    // The engine's own two, because a hosted run starts a real game: a savegame
+    // restores the player, the camera, the hour and every cell the session had
+    // loaded, which no pair of coordinates can, and the seed is what makes two
+    // runs of one build the same run.
     option(
         sFramed, "load-savegame", bpo::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), ""),
         "start from this savegame rather than from a new game"
@@ -1236,7 +1524,8 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         sFramed, "random-seed", number(anyNumber<std::uint32_t>())->default_value(42),
-        "seed the world's random draws, so two runs of one build draw the same world"
+        "seed the world's random draws, so two runs of one build draw the "
+        "same world"
     );
 
     Files::ConfigurationManager::addCommonOptions(result.mDescription);
@@ -1279,12 +1568,14 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
         : verb == Verb::Tour    ? sTourFrame
                                 : parseSize(text("size"));
     frame.mFieldOfView = real("fov");
-    frame.mDay = { variables["day"].as<std::int32_t>(), named("day") };
+    frame.mDay = { .mValue = variables["day"].as<std::int32_t>(), .mNamed = named("day") };
     if (const Result<void, std::string_view> checked = checkDay(frame.mDay.mValue); !checked.isOk()) {
         throw LineRefused(std::format("--day={} {}", frame.mDay.mValue, checked.error()));
     }
-    frame.mUpscale = { valueNamed(Rtx::sUpscaleModeNames, "upscale", text("upscale")), named("upscale") };
-    frame.mUpscaler = { valueNamed(Rtx::sUpscalerNames, "upscaler", text("upscaler")), named("upscaler") };
+    frame.mUpscale
+        = { .mValue = valueNamed(Rtx::sUpscaleModeNames, "upscale", text("upscale")), .mNamed = named("upscale") };
+    frame.mUpscaler
+        = { .mValue = valueNamed(Rtx::sUpscalerNames, "upscaler", text("upscaler")), .mNamed = named("upscaler") };
     if (named("grass")) {
         frame.mGrass = on("grass");
     }
@@ -1326,12 +1617,12 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     }
     frame.mShow = valueNamed(Rtx::sSurfaceViewNames, "show", text("show"));
     frame.mExposure = parseExposure(text("exposure"));
-    frame.mHold = { on("hold"), named("hold") };
+    frame.mHold = { .mValue = on("hold"), .mNamed = named("hold") };
     frame.mVariants = on("variants");
     for (const SwitchReader& reader : sSwitchReaders) {
         reader.mRead(variables[std::string(reader.mName)], frame.mReconstruction);
     }
-    frame.mBouncesNamed = { named("indirect"), named("bounce-rays") };
+    frame.mBouncesNamed = { .mIndirect = named("indirect"), .mBounceRays = named("bounce-rays") };
     refuseReliefOfTheFullTuple(frame.mVariants, frame.mReconstruction);
 
     ToolLine::Places& places = line.mPlaces;

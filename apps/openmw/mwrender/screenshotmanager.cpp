@@ -16,9 +16,7 @@ namespace MWRender
 class NotifyDrawCompletedCallback : public osg::Camera::DrawCallback
 {
 public:
-    NotifyDrawCompletedCallback()
-        : mDone(false)
-        , mFrame(0) {}
+    NotifyDrawCompletedCallback() = default;
 
     void operator()(osg::RenderInfo& renderInfo) const override {
         std::scoped_lock lock(mMutex);
@@ -44,8 +42,8 @@ public:
 
     mutable std::condition_variable mCondition;
     mutable std::mutex mMutex;
-    mutable bool mDone;
-    std::uint32_t mFrame;
+    mutable bool mDone = false;
+    std::uint32_t mFrame = 0;
 };
 
 namespace
@@ -87,7 +85,7 @@ ScreenshotManager::ScreenshotManager(osgViewer::Viewer* viewer)
     : mViewer(viewer)
     , mDrawCompleteCallback(new NotifyDrawCompletedCallback) {}
 
-ScreenshotManager::~ScreenshotManager() {}
+ScreenshotManager::~ScreenshotManager() = default;
 
 void ScreenshotManager::screenshot(osg::Image* image, std::int32_t w, std::int32_t h) {
     osg::Camera* camera = MWBase::Environment::get().getWorld()->getPostProcessor()->getHUDCamera();

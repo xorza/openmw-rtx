@@ -44,8 +44,8 @@ class State : public QObject
     static State* sThis;
 
 public:
-    typedef std::map<std::string, Category> Collection;
-    typedef Collection::iterator Iterator;
+    using Collection = std::map<std::string, Category>;
+    using Iterator = Collection::iterator;
 
 private:
     const std::string mConfigFile;

@@ -224,8 +224,18 @@ public:
         std::vector<Terrain::LayerInfo>& layers,
         ESM::RefId
     ) override {
-        layers.push_back(Terrain::LayerInfo{ VFS::Path::Normalized("ground0.dds"), {}, false, false });
-        layers.push_back(Terrain::LayerInfo{ VFS::Path::Normalized("ground1.dds"), {}, false, false });
+        layers.push_back(
+            Terrain::LayerInfo{ .mDiffuseMap = VFS::Path::Normalized("ground0.dds"),
+                .mNormalMap = {},
+                .mParallax = false,
+                .mSpecular = false }
+        );
+        layers.push_back(
+            Terrain::LayerInfo{ .mDiffuseMap = VFS::Path::Normalized("ground1.dds"),
+                .mNormalMap = {},
+                .mParallax = false,
+                .mSpecular = false }
+        );
         blendmaps.push_back(mAlpha);
         blendmaps.push_back(mRgba);
     }

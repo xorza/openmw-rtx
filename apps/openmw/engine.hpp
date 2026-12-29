@@ -179,7 +179,7 @@ class Engine
     std::unique_ptr<MWLua::Worker> mLuaWorker;
     std::unique_ptr<L10n::Manager> mL10nManager;
     MWBase::Environment mEnvironment;
-    ToUTF8::FromType mEncoding;
+    ToUTF8::FromType mEncoding = ToUTF8::WINDOWS_1252;
     std::unique_ptr<ToUTF8::Utf8Encoder> mEncoder;
     Files::PathContainer mDataDirs;
     std::vector<std::string> mArchives;
@@ -190,23 +190,23 @@ class Engine
     std::vector<std::string> mContentFiles;
     std::vector<std::string> mGroundcoverFiles;
 
-    bool mSkipMenu;
-    bool mUseSound;
-    bool mCompileAll;
-    bool mCompileAllDialogue;
-    std::int32_t mWarningsMode;
+    bool mSkipMenu = false;
+    bool mUseSound = true;
+    bool mCompileAll = false;
+    bool mCompileAllDialogue = false;
+    std::int32_t mWarningsMode = 1;
     std::string mFocusName;
-    bool mScriptConsoleMode;
+    bool mScriptConsoleMode = false;
     std::filesystem::path mStartupScript;
-    std::int32_t mActivationDistanceOverride;
+    std::int32_t mActivationDistanceOverride = -1;
     std::filesystem::path mSaveGameFile;
     // Grab mouse?
-    bool mGrab;
+    bool mGrab = true;
     EngineHost* mHost = nullptr;
     Misc::LoopClock mClock;
 
-    bool mExportFonts;
-    std::uint32_t mRandomSeed;
+    bool mExportFonts = false;
+    std::uint32_t mRandomSeed = 0;
     Debug::Level mMaxRecastLogLevel = Debug::Error;
 
     Compiler::Extensions mExtensions;
@@ -214,7 +214,7 @@ class Engine
 
     Files::Collections mFileCollections;
     Translation::Storage mTranslationDataStorage;
-    bool mNewGame;
+    bool mNewGame = false;
 
     Files::ConfigurationManager& mCfgMgr;
 

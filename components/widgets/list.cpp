@@ -13,10 +13,7 @@
 namespace Gui
 {
 
-MWList::MWList()
-    : mScrollView(nullptr)
-    , mClient(nullptr)
-    , mItemHeight(0) {}
+MWList::MWList() = default;
 
 void MWList::initialiseOverride() {
     Base::initialiseOverride();
@@ -122,13 +119,13 @@ const std::string& MWList::getItemNameAt(std::size_t at) {
 
 void MWList::sort() {
     // A special case for separators is not needed for now
-    std::sort(mItems.begin(), mItems.end(), [](const auto& left, const auto& right) {
+    std::ranges::sort(mItems, [](const auto& left, const auto& right) {
         return Misc::StringUtils::ciLess(left.mName, right.mName);
     });
 }
 
 void MWList::removeItem(const std::string& name) {
-    auto it = std::find_if(mItems.begin(), mItems.end(), [&name](const auto& item) { return item.mName == name; });
+    auto it = std::ranges::find_if(mItems, [&name](const auto& item) { return item.mName == name; });
     assert(it != mItems.end());
     mItems.erase(it);
 }

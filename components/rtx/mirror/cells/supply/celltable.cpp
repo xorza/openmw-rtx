@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <variant>
@@ -224,10 +225,7 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
     const auto meet = [&](const osg::Vec2i& cell) {
         const bool wanted = target.wants(cell);
         const bool grass = target.wantsGrass(cell);
-        const auto record = std::lower_bound(
-            mRecords.begin(), mRecords.end(), cell,
-            [](const CellRecord& held, const osg::Vec2i& asked) { return held.mCell < asked; }
-        );
+        const auto record = std::ranges::lower_bound(mRecords, cell, std::less<>{}, &CellRecord::mCell);
         if (record != mRecords.end() && record->mCell == cell) {
             if (wanted) {
                 want(record->mCellStage);

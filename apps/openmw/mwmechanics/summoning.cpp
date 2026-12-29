@@ -1,5 +1,7 @@
 #include "summoning.hpp"
 
+#include <algorithm>
+
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -48,7 +50,7 @@ bool isSummoningEffect(ESM::RefId effectId) {
         ESM::MagicEffect::SummonCreature04,
         ESM::MagicEffect::SummonCreature05,
     };
-    return (std::find(summonEffects.begin(), summonEffects.end(), effectId) != summonEffects.end());
+    return (std::ranges::find(summonEffects, effectId) != summonEffects.end());
 }
 
 namespace

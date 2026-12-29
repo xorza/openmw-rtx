@@ -256,7 +256,10 @@ def tidy(build: Build, args: list[str]) -> int:
             for file in fixes:
                 if file is not None and file.is_file():
                     file.write_text(plain_paths(file.read_text(encoding="utf-8")), encoding="utf-8")
-            subprocess.run([deps.clang_apply_replacements(), scratch], cwd=ROOT, check=True)
+            # Formatted as they are applied, which takes the comma a removed argument or initializer leaves: the format
+            # below only lays out what is there.
+            subprocess.run([deps.clang_apply_replacements(), "--format", f"--style-config={ROOT}", scratch], cwd=ROOT,
+                           check=True)
 
     tally = Counter(check for finding in seen.values() for check in finding.checks)
     for check, count in tally.most_common():

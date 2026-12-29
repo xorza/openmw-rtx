@@ -14,11 +14,11 @@ class DoubleSetting final : public TypedSetting<double>
 {
     Q_OBJECT
 
-    std::int32_t mPrecision;
-    double mMin;
+    std::int32_t mPrecision = 2;
+    double mMin = 0;
     double mMax;
     std::string mTooltip;
-    QDoubleSpinBox* mWidget;
+    QDoubleSpinBox* mWidget = nullptr;
 
 public:
     explicit DoubleSetting(

@@ -424,12 +424,12 @@ private:
     FrameDescriber mFrame;
 
     osg::Vec4f mAmbientColor;
-    float mNightEyeFactor;
+    float mNightEyeFactor = 0.f;
 
     float mNearClip;
     float mViewDistance;
-    bool mFieldOfViewOverridden;
-    float mFieldOfViewOverride;
+    bool mFieldOfViewOverridden = false;
+    float mFieldOfViewOverride = 0.f;
     float mFieldOfView;
     float mFirstPersonFieldOfView;
     bool mUpdateProjectionMatrix = false;

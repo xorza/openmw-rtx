@@ -168,8 +168,6 @@ void MessageBoxManager::setVisible(bool value) {
 
 MessageBox::MessageBox(MessageBoxManager& parMessageBoxManager, std::string_view message)
     : Layout("openmw_messagebox.layout")
-    , mCurrentTime(0)
-    , mMaxTime(0)
     , mMessageBoxManager(parMessageBoxManager)
     , mMessage(message) {
     // defines
@@ -210,10 +208,8 @@ InteractiveMessageBox::InteractiveMessageBox(
                                                                      : "openmw_interactive_messagebox.layout"
       )
     , mMessageBoxManager(parMessageBoxManager)
-    , mButtonPressed(-1)
     , mDefaultFocus(defaultFocus)
-    , mImmediate(immediate)
-    , mControllerFocus(0) {
+    , mImmediate(immediate) {
     std::int32_t textPadding = 10; // padding between text-widget and main-widget
     std::int32_t textButtonPadding = 10; // padding between the text-widget und the button-widget
     std::int32_t buttonLeftPadding = 10; // padding between the buttons if horizontal
@@ -271,7 +267,8 @@ InteractiveMessageBox::InteractiveMessageBox(
         mDisableGamepadCursor = true;
         mControllerButtons.mA = "#{Interface:OK}";
 
-        // If we have more than one button, we need to set the focus to the first one.
+        // If we have more than one button, we need to set the focus to the first
+        // one.
         if (mButtons.size() > 1) {
             mControllerFocus = 0;
             if (mDefaultFocus < mButtons.size()) {

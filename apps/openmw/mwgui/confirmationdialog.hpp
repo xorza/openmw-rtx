@@ -11,7 +11,7 @@ public:
     void askForConfirmation(const std::string& message);
     bool exit() override;
 
-    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    using EventHandle_Void = MyGUI::delegates::MultiDelegate<>;
 
     /** Event : Ok button was clicked.\n
         signature : void method()\n

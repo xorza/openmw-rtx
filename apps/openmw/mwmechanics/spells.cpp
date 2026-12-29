@@ -1,5 +1,7 @@
 #include "spells.hpp"
 
+#include <algorithm>
+
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/class.hpp>
@@ -22,7 +24,7 @@ const ESM::Spell* getSpell(ESM::RefId id) {
 
 namespace MWMechanics
 {
-Spells::Spells() {}
+Spells::Spells() = default;
 
 Spells::Spells(const Spells& spells)
     : mSpellList(spells.mSpellList)
@@ -57,7 +59,7 @@ bool Spells::hasSpell(const ESM::RefId& spell) const {
 }
 
 bool Spells::hasSpell(const ESM::Spell* spell) const {
-    return std::find(mSpells.begin(), mSpells.end(), spell) != mSpells.end();
+    return std::ranges::find(mSpells, spell) != mSpells.end();
 }
 
 void Spells::add(const ESM::Spell* spell, bool modifyBase) {
@@ -92,7 +94,7 @@ void Spells::remove(const ESM::Spell* spell, bool modifyBase) {
 }
 
 void Spells::removeSpell(const ESM::Spell* spell) {
-    const auto it = std::find(mSpells.begin(), mSpells.end(), spell);
+    const auto it = std::ranges::find(mSpells, spell);
     if (it != mSpells.end()) {
         mSpells.erase(it);
     }
@@ -118,9 +120,7 @@ const ESM::RefId& Spells::getSelectedSpell() const {
 }
 
 bool Spells::hasSpellType(const ESM::Spell::SpellType type) const {
-    auto it = std::find_if(std::begin(mSpells), std::end(mSpells), [=](const ESM::Spell* spell) {
-        return spell->mData.mType == type;
-    });
+    auto it = std::ranges::find_if(mSpells, [=](const ESM::Spell* spell) { return spell->mData.mType == type; });
     return it != std::end(mSpells);
 }
 
@@ -174,15 +174,13 @@ bool Spells::hasCorprusEffect(const ESM::Spell* spell) {
 }
 
 bool Spells::canUsePower(const ESM::Spell* spell) const {
-    const auto it
-        = std::find_if(std::begin(mUsedPowers), std::end(mUsedPowers), [&](auto& pair) { return pair.first == spell; });
+    const auto it = std::ranges::find_if(mUsedPowers, [&](auto& pair) { return pair.first == spell; });
     return it == mUsedPowers.end() || it->second + 24 <= MWBase::Environment::get().getWorld()->getTimeStamp();
 }
 
 void Spells::usePower(const ESM::Spell* spell) {
     // Updates or inserts a new entry with the current timestamp.
-    const auto it
-        = std::find_if(std::begin(mUsedPowers), std::end(mUsedPowers), [&](auto& pair) { return pair.first == spell; });
+    const auto it = std::ranges::find_if(mUsedPowers, [&](auto& pair) { return pair.first == spell; });
     const auto timestamp = MWBase::Environment::get().getWorld()->getTimeStamp();
     if (it == mUsedPowers.end()) {
         mUsedPowers.emplace_back(spell, timestamp);
@@ -207,8 +205,7 @@ void Spells::readState(const ESM::SpellState& state, CreatureStats* creatureStat
     }
     // Add spells from the base record, except those removed from this actor
     for (const ESM::RefId& id : baseSpells) {
-        if (std::find(state.mRemovedBaseSpells.begin(), state.mRemovedBaseSpells.end(), id)
-            != state.mRemovedBaseSpells.end()) {
+        if (std::ranges::find(state.mRemovedBaseSpells, id) != state.mRemovedBaseSpells.end()) {
             continue;
         }
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
@@ -265,7 +262,7 @@ void Spells::writeState(ESM::SpellState& state) const {
     for (const auto spell : mSpells) {
         // Don't save spells and powers stored in the base record
         if ((spell->mData.mType != ESM::Spell::ST_Spell && spell->mData.mType != ESM::Spell::ST_Power)
-            || std::find(baseSpells.begin(), baseSpells.end(), spell->mId) == baseSpells.end()) {
+            || std::ranges::find(baseSpells, spell->mId) == baseSpells.end()) {
             state.mSpells.emplace_back(spell->mId);
         }
     }

@@ -25,7 +25,7 @@ class Literals;
     z - Optional, ignored string or numeric argument. Emits a parser warning when this argument is supplied. <BR>
     j - A piece of junk (either . or a specific keyword)
 **/
-typedef std::string ScriptArgs;
+using ScriptArgs = std::string;
 
 /// Typedef for script return char
 /** The character represents the type of data being returned. <BR>
@@ -33,7 +33,7 @@ typedef std::string ScriptArgs;
     S - String (Cell names) <BR>
     l - Integer
 **/
-typedef char ScriptReturn;
+using ScriptReturn = char;
 
 /// \brief Collection of compiler extensions
 class Extensions
@@ -56,7 +56,7 @@ class Extensions
         std::int32_t mSegment{};
     };
 
-    std::int32_t mNextKeywordIndex;
+    std::int32_t mNextKeywordIndex = -1;
     std::map<std::string, std::int32_t> mKeywords;
     std::map<std::int32_t, Function> mFunctions;
     std::map<std::int32_t, Instruction> mInstructions;

@@ -182,7 +182,7 @@ struct Binned
         const std::span<const std::uint32_t> run
             = getRun(std::size_t{ y / Shaders::SPRITE_TILE } * mAcross + x / Shaders::SPRITE_TILE);
 
-        return std::find(run.begin(), run.end(), sprite) != run.end();
+        return std::ranges::find(run, sprite) != run.end();
     }
 
     /// The `PRESENCE_` bits of the tile `(x, y)` falls in.
@@ -214,9 +214,8 @@ struct Binned
             }
 
             const std::span<const std::uint32_t> run = getRun(tile);
-            EXPECT_TRUE(std::equal(run.begin(), run.end(), expected.begin(), expected.end()))
-                << "tile " << tile << " holds " << run.size() << " entries where its rectangles say "
-                << expected.size();
+            EXPECT_TRUE(std::ranges::equal(run, expected)) << "tile " << tile << " holds " << run.size()
+                                                           << " entries where its rectangles say " << expected.size();
         }
     }
 };
@@ -881,7 +880,7 @@ TEST_F(RtxSpriteBinPassTest, aRoomOfCandleSmokeFillsEveryRunAtTheGamesFrameSize)
 
     for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
         const std::span<const std::uint32_t> run = tiles.getRun(tile);
-        EXPECT_TRUE(std::includes(run.begin(), run.end(), holding.begin(), holding.end())) << "tile " << tile;
+        EXPECT_TRUE(std::ranges::includes(run, holding)) << "tile " << tile;
     }
 }
 
@@ -922,7 +921,7 @@ TEST_F(RtxSpriteBinPassTest, aListTooSmallForItsRunsBinsWhatFitsAndNamesWhatItNe
             ++binned;
             const std::span<const std::uint32_t> run = starved.getRun(tile);
             const std::span<const std::uint32_t> whole = generous.getRun(tile);
-            EXPECT_TRUE(std::equal(run.begin(), run.end(), whole.begin(), whole.end())) << "tile " << tile;
+            EXPECT_TRUE(std::ranges::equal(run, whole)) << "tile " << tile;
         } else {
             ++marked;
             EXPECT_EQ(starved.mList[tile + 1], Shaders::SPRITE_TILE_UNBINNED | layer.mSprites.size())

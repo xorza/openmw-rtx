@@ -16,8 +16,7 @@ CSMPrefs::BoolSetting::BoolSetting(
     const QString& label,
     Settings::Index& index
 )
-    : TypedSetting(parent, mutex, key, label, index)
-    , mWidget(nullptr) {}
+    : TypedSetting(parent, mutex, key, label, index) {}
 
 CSMPrefs::BoolSetting& CSMPrefs::BoolSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;

@@ -83,7 +83,7 @@ struct Lamp
 
 /// A light the record says nothing about burns at exactly what it is.
 TEST(RtxLightBuilderTest, aSteadyLightIsExactlyOne) {
-    const Lamp steady{ SceneUtil::LightController::LT_Normal };
+    const Lamp steady{ .mType = SceneUtil::LightController::LT_Normal };
 
     for (const double seconds : { 0.0, 0.017, 3.5, 1e5 }) {
         EXPECT_EQ(steady.at(seconds), 1.0f);
@@ -97,26 +97,27 @@ TEST(RtxLightBuilderTest, anAnimatedLampStaysInTheGamesBandAndAveragesItsMiddle)
     for (const SceneUtil::LightController::LightType type :
         { SceneUtil::LightController::LT_Flicker, SceneUtil::LightController::LT_FlickerSlow,
             SceneUtil::LightController::LT_Pulse, SceneUtil::LightController::LT_PulseSlow }) {
-        const Lamp lamp{ type };
+        const Lamp lamp{ .mType = type };
         const std::vector<float> run = lamp.run(60000, 0.01);
 
-        EXPECT_GE(*std::min_element(run.begin(), run.end()), 0.25f);
-        EXPECT_LE(*std::max_element(run.begin(), run.end()), 1.0f);
+        EXPECT_GE(*std::ranges::min_element(run), 0.25f);
+        EXPECT_LE(*std::ranges::max_element(run), 1.0f);
 
-        // Ten minutes is at least three hundred turns of the slowest band any of them
-        // carries, so what is left of it here is a thousandth.
+        // Ten minutes is at least three hundred turns of the slowest band any of
+        // them carries, so what is left of it here is a thousandth.
         EXPECT_NEAR(Testing::meanOf(run), 0.625f, 0.001f);
 
-        // And it did move, rather than sitting at its middle and passing the two tests above.
-        EXPECT_GT(*std::max_element(run.begin(), run.end()) - *std::min_element(run.begin(), run.end()), 0.375f);
+        // And it did move, rather than sitting at its middle and passing the two
+        // tests above.
+        EXPECT_GT(*std::ranges::max_element(run) - *std::ranges::min_element(run), 0.375f);
     }
 }
 
 /// The slow flicker is the same flame at the game's slow speed, half the fast one, so at any
 /// instant it stands where the fast one stood at half that time.
 TEST(RtxLightBuilderTest, theSlowFlickerIsTheFlameAtHalfTheSpeed) {
-    const Lamp fast{ SceneUtil::LightController::LT_Flicker };
-    const Lamp slow{ SceneUtil::LightController::LT_FlickerSlow };
+    const Lamp fast{ .mType = SceneUtil::LightController::LT_Flicker };
+    const Lamp slow{ .mType = SceneUtil::LightController::LT_FlickerSlow };
 
     for (const double seconds : { 0.0, 0.1, 0.37, 2.5, 41.25 }) {
         EXPECT_NEAR(slow.at(2.0 * seconds), fast.at(seconds), 1e-5f) << "at " << seconds;
@@ -127,8 +128,8 @@ TEST(RtxLightBuilderTest, theSlowFlickerIsTheFlameAtHalfTheSpeed) {
 /// speed, `0.1 * 15 = 1.5` a second, so a turn is `2 * 0.75 / 1.5 = 1` second, and two at the
 /// slow speed.
 TEST(RtxLightBuilderTest, aPulseIsTheGamesTriangle) {
-    const Lamp fast{ SceneUtil::LightController::LT_Pulse };
-    const Lamp slow{ SceneUtil::LightController::LT_PulseSlow };
+    const Lamp fast{ .mType = SceneUtil::LightController::LT_Pulse };
+    const Lamp slow{ .mType = SceneUtil::LightController::LT_PulseSlow };
 
     for (const double seconds : { 0.0, 0.3, 1.7, 10.5, 123.25 }) {
         EXPECT_NEAR(fast.at(seconds), fast.at(seconds + 1.0), 1e-5f);
@@ -141,8 +142,8 @@ TEST(RtxLightBuilderTest, aPulseIsTheGamesTriangle) {
 
     // It reaches both ends of the band, and between them it moves at the game's speed.
     const std::vector<float> run = fast.run(1000, 0.001);
-    EXPECT_NEAR(*std::min_element(run.begin(), run.end()), 0.25f, 0.0015f);
-    EXPECT_NEAR(*std::max_element(run.begin(), run.end()), 1.0f, 0.0015f);
+    EXPECT_NEAR(*std::ranges::min_element(run), 0.25f, 0.0015f);
+    EXPECT_NEAR(*std::ranges::max_element(run), 1.0f, 0.0015f);
     std::size_t steady = 0;
     for (std::size_t i = 1; i < run.size(); ++i) {
         if (std::abs(std::abs(run[i] - run[i - 1]) - 0.0015f) < 1e-5f) {
@@ -158,7 +159,7 @@ TEST(RtxLightBuilderTest, aPulseIsTheGamesTriangle) {
 /// answer for a frame, at any frame rate, in any order and however many times, so the light is computed
 /// where it is read rather than written once by whichever traversal got there first (the harness runs none).
 TEST(RtxLightBuilderTest, theSameInstantAlwaysGivesTheSameBrightness) {
-    const Lamp lamp{ SceneUtil::LightController::LT_FlickerSlow };
+    const Lamp lamp{ .mType = SceneUtil::LightController::LT_FlickerSlow };
     const std::vector<double> scrambled = { 4.5, 0.25, 91.0, 4.5, 0.25, 17.75, 91.0 };
 
     std::vector<float> first;
@@ -183,7 +184,7 @@ TEST(RtxLightBuilderTest, lampsBuiltTogetherStillFlickerApart) {
     std::vector<float> lit;
     lit.reserve(64);
     for (std::int32_t id = 0; id < 64; ++id) {
-        lit.push_back(Lamp{ SceneUtil::LightController::LT_PulseSlow, id }.at(0.0));
+        lit.push_back(Lamp{ .mType = SceneUtil::LightController::LT_PulseSlow, .mId = id }.at(0.0));
     }
 
     double total = 0.0;

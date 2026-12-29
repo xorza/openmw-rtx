@@ -35,14 +35,14 @@ class Tools : public QObject
 
     CSMDoc::Document& mDocument;
     CSMWorld::Data& mData;
-    CSMDoc::Operation* mVerifierOperation;
-    CSMDoc::OperationHolder* mVerifier;
-    SearchOperation* mSearchOperation;
-    CSMDoc::OperationHolder* mSearch;
-    MergeOperation* mMergeOperation;
-    CSMDoc::OperationHolder* mMerge;
+    CSMDoc::Operation* mVerifierOperation = nullptr;
+    CSMDoc::OperationHolder* mVerifier = nullptr;
+    SearchOperation* mSearchOperation = nullptr;
+    CSMDoc::OperationHolder* mSearch = nullptr;
+    MergeOperation* mMergeOperation = nullptr;
+    CSMDoc::OperationHolder* mMerge = nullptr;
     std::map<std::int32_t, ReportModel*> mReports;
-    std::int32_t mNextReportNumber;
+    std::int32_t mNextReportNumber = 0;
     std::map<std::int32_t, std::int32_t> mActiveReports; // type, report number
     ToUTF8::FromType mEncoding;
 

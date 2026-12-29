@@ -106,7 +106,6 @@ Manager::Manager(osgViewer::Viewer* viewer, bool enableStereo, float near, float
     , mMainCamera(mViewer->getCamera())
     , mUpdateCallback(new StereoUpdateCallback(this))
     , mMasterProjectionMatrix(osg::Matrixd::identity())
-    , mEyeResolutionOverriden(false)
     , mEyeResolutionOverride(0, 0)
     , mNear(near)
     , mFar(far)
@@ -119,7 +118,7 @@ Manager::Manager(osgViewer::Viewer* viewer, bool enableStereo, float near, float
     sStereoEnabled = enableStereo;
 }
 
-Manager::~Manager() {}
+Manager::~Manager() = default;
 
 void Manager::initializeStereo(osg::GraphicsContext* gc, bool enableMultiview, bool sharedShadowMaps) {
     auto ci = gc->getState()->getContextID();

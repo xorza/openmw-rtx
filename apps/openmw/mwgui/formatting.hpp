@@ -16,12 +16,11 @@ struct TextStyle
 {
     TextStyle()
         : mColour(0, 0, 0)
-        , mFont("Journalbook DefaultFont")
-        , mTextSize(16) {}
+        , mFont("Journalbook DefaultFont") {}
 
     MyGUI::Colour mColour;
     std::string mFont;
-    std::int32_t mTextSize;
+    std::int32_t mTextSize = 16;
 };
 
 struct BlockStyle
@@ -35,7 +34,7 @@ struct BlockStyle
 class BookTextParser
 {
 public:
-    typedef std::map<std::string, std::string> Attributes;
+    using Attributes = std::map<std::string, std::string>;
 
     enum Events
     {
@@ -62,15 +61,15 @@ private:
     void flushBuffer();
     void parseTag(std::string tag);
 
-    std::size_t mIndex;
+    std::size_t mIndex = 0;
     std::string mText;
     std::string mReadyText;
 
-    bool mIgnoreNewlineTags;
-    bool mIgnoreLineEndings;
+    bool mIgnoreNewlineTags = true;
+    bool mIgnoreLineEndings = true;
     Attributes mAttributes;
     std::string mTag;
-    bool mClosingTag;
+    bool mClosingTag = false;
     std::map<std::string, Events> mTagTypes;
     std::string mBuffer;
 
@@ -80,15 +79,12 @@ private:
 class Paginator
 {
 public:
-    typedef std::pair<std::int32_t, std::int32_t> Page;
-    typedef std::vector<Page> Pages;
+    using Page = std::pair<std::int32_t, std::int32_t>;
+    using Pages = std::vector<Page>;
 
     Paginator(std::int32_t pageWidth, std::int32_t pageHeight)
-        : mStartTop(0)
-        , mCurrentTop(0)
-        , mPageWidth(pageWidth)
-        , mPageHeight(pageHeight)
-        , mIgnoreLeadingEmptyLines(false) {}
+        : mPageWidth(pageWidth)
+        , mPageHeight(pageHeight) {}
 
     std::int32_t getStartTop() const { return mStartTop; }
 
@@ -114,9 +110,9 @@ public:
     }
 
 private:
-    std::int32_t mStartTop, mCurrentTop;
+    std::int32_t mStartTop = 0, mCurrentTop = 0;
     std::int32_t mPageWidth, mPageHeight;
-    bool mIgnoreLeadingEmptyLines;
+    bool mIgnoreLeadingEmptyLines = false;
     Pages mPages;
 };
 

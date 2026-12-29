@@ -21,7 +21,7 @@ namespace CSMTools
 class RaceCheckStage : public CSMDoc::Stage
 {
     const CSMWorld::IdCollection<ESM::Race>& mRaces;
-    bool mPlayable;
+    bool mPlayable = false;
     bool mIgnoreBaseRecords;
 
     void performPerRecord(std::int32_t stage, CSMDoc::Messages& messages);

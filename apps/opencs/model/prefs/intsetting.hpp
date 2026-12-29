@@ -17,10 +17,10 @@ class IntSetting final : public TypedSetting<std::int32_t>
 {
     Q_OBJECT
 
-    std::int32_t mMin;
+    std::int32_t mMin = 0;
     std::int32_t mMax;
     std::string mTooltip;
-    QSpinBox* mWidget;
+    QSpinBox* mWidget = nullptr;
 
 public:
     explicit IntSetting(

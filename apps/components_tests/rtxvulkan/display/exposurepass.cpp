@@ -39,7 +39,11 @@ struct RtxExposurePassTest : Testing::DeviceTest
             VkClearColorValue colour{};
             const std::array<float, 4> values{ value, value, value, 1.0f };
             std::memcpy(colour.float32, values.data(), sizeof(colour.float32));
-            const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+            const VkImageSubresourceRange whole{ .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1 };
             vkCmdClearColorImage(commands, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
 
             image.transition(commands, Use::sClearWrite, Use::sComputeRead);
@@ -150,7 +154,7 @@ struct RtxExposurePassTest : Testing::DeviceTest
             for (const float luminance : metered.mLuminances) {
                 pixels.insert(pixels.end(), { luminance, luminance, luminance, 1.0f });
             }
-            const Image frame = uploaded(VkExtent2D{ sSide, sSide }, pixels, "test-exposure-frame");
+            const Image frame = uploaded(VkExtent2D{ .width = sSide, .height = sSide }, pixels, "test-exposure-frame");
 
             getPool().submitAndWait([&](VkCommandBuffer commands) {
                 pass.record(
@@ -315,8 +319,8 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
         }
     }
 
-    const Image frameImage = uploaded(VkExtent2D{ shown, shown }, frame, "test-exposure-frame");
-    const Image liftImage = uploaded(VkExtent2D{ liftWidth, traced }, lift, "test-exposure-lift");
+    const Image frameImage = uploaded(VkExtent2D{ .width = shown, .height = shown }, frame, "test-exposure-frame");
+    const Image liftImage = uploaded(VkExtent2D{ .width = liftWidth, .height = traced }, lift, "test-exposure-lift");
     const float even = meter(shown, shown, 0.25f);
     EXPECT_EQ(settle(frameImage, liftImage, VkExtent2D{ traced, traced }, number), even);
     EXPECT_NE(settle(frameImage, liftImage, VkExtent2D{ traced, traced }, number + 1), even)

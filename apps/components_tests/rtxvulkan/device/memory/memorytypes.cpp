@@ -58,10 +58,10 @@ TEST(RtxMemoryTypesTest, theOrderTheDriverListsItsTypesInDecidesNothing) {
 
     VkPhysicalDeviceMemoryProperties shared{};
     shared.memoryHeapCount = 1;
-    shared.memoryHeaps[0] = VkMemoryHeap{ 8589934592ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    shared.memoryHeaps[0] = VkMemoryHeap{ .size = 8589934592ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
     shared.memoryTypeCount = 2;
-    shared.memoryTypes[0] = VkMemoryType{ sVideo | sStaging, 0 };
-    shared.memoryTypes[1] = VkMemoryType{ sVideo | sReadBack, 0 };
+    shared.memoryTypes[0] = VkMemoryType{ .propertyFlags = sVideo | sStaging, .heapIndex = 0 };
+    shared.memoryTypes[1] = VkMemoryType{ .propertyFlags = sVideo | sReadBack, .heapIndex = 0 };
     EXPECT_EQ(memoryTypesFor(shared, sStaging), (1u << 0) | (1u << 1));
     EXPECT_EQ(memoryTypesFor(shared, sReadBack), 1u << 1);
     EXPECT_EQ(memoryTypesFor(shared, sVideo), (1u << 0) | (1u << 1));
@@ -95,9 +95,9 @@ TEST(RtxMemoryTypesTest, contentIsEveryTypeThatIsVideoMemoryAloneOnItsHeap) {
 
     VkPhysicalDeviceMemoryProperties shared{};
     shared.memoryHeapCount = 1;
-    shared.memoryHeaps[0] = VkMemoryHeap{ 8589934592ull, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
+    shared.memoryHeaps[0] = VkMemoryHeap{ .size = 8589934592ull, .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT };
     shared.memoryTypeCount = 1;
-    shared.memoryTypes[0] = VkMemoryType{ sStaging, 0 };
+    shared.memoryTypes[0] = VkMemoryType{ .propertyFlags = sStaging, .heapIndex = 0 };
     EXPECT_THROW(contentTypesOf(shared), Unsupported) << "no type is video memory";
 }
 

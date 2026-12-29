@@ -435,7 +435,7 @@ TEST_F(RtxVisibilityTest, theDeckTurnsAboutTheEyeAndOverheadStaysPut) {
             std::copy_n(colours[(y / 2) * 2 + x / 2].begin(), 4, quadrants.data() + (y * 4 + x) * 4);
         }
     }
-    const MipLevel level{ 0, 4, 4 };
+    const MipLevel level{ .mOffset = 0, .mWidth = 4, .mHeight = 4 };
     const std::array<TextureData, 1> sheets{ TextureData{
         .mFormat = TextureFormat::Rgba8Unorm,
         .mWidth = 4,
@@ -695,7 +695,7 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
         mRenderer.readPixels(pixels);
         requireFrame(pixels, size);
 
-        return Read{ pixels[corner], pixels[corner + 1] };
+        return Read{ .mRed = pixels[corner], .mGreen = pixels[corner + 1] };
     };
 
     const Read open = washed(0.4f, 0.0f, false);
@@ -779,7 +779,7 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
         const Frame frame = shoot(scene, {}, camera, size, shot);
         std::vector<float> lifted;
         mProbe.readChannel(Channel::Lift, lifted);
-        return Read{ lifted[centre], frame.at(centre) };
+        return Read{ .mChannel = lifted[centre], .mComposed = frame.at(centre) };
     };
     // Within a half's rounding, which the channel and the frame are stored at.
     const auto half = [](float value) { return value * 0x1p-10f; };

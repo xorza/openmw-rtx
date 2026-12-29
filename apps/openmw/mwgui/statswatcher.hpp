@@ -46,11 +46,11 @@ class StatsWatcher
     ESM::RefId mWatchedRace;
     ESM::RefId mWatchedClass;
 
-    std::int32_t mWatchedLevel;
+    std::int32_t mWatchedLevel = -1;
 
-    float mWatchedTimeToStartDrowning;
+    float mWatchedTimeToStartDrowning = -1;
 
-    bool mWatchedStatsEmpty;
+    bool mWatchedStatsEmpty = true;
 
     std::set<StatsListener*> mListeners;
 

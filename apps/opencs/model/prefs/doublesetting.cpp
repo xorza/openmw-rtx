@@ -20,10 +20,7 @@ CSMPrefs::DoubleSetting::DoubleSetting(
     Settings::Index& index
 )
     : TypedSetting(parent, mutex, key, label, index)
-    , mPrecision(2)
-    , mMin(0)
-    , mMax(std::numeric_limits<double>::max())
-    , mWidget(nullptr) {}
+    , mMax(std::numeric_limits<double>::max()) {}
 
 CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setPrecision(std::int32_t precision) {
     mPrecision = precision;

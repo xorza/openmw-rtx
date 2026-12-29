@@ -212,7 +212,7 @@ void RefIdDataContainer<RecordT>::save(std::int32_t index, ESM::ESMWriter& write
 class RefIdData
 {
 public:
-    typedef std::pair<std::int32_t, UniversalId::Type> LocalIndex;
+    using LocalIndex = std::pair<std::int32_t, UniversalId::Type>;
 
 private:
     RefIdDataContainer<ESM::Activator> mActivators;

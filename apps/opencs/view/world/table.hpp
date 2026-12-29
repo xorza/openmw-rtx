@@ -66,9 +66,9 @@ class Table : public DragRecordTable
 
     std::vector<CommandDelegate*> mDelegates;
     QAction* mEditAction;
-    QAction* mCreateAction;
-    QAction* mCloneAction;
-    QAction* mTouchAction;
+    QAction* mCreateAction = nullptr;
+    QAction* mCloneAction = nullptr;
+    QAction* mTouchAction = nullptr;
     QAction* mRevertAction;
     QAction* mDeleteAction;
     QAction* mMoveUpAction;
@@ -81,12 +81,12 @@ class Table : public DragRecordTable
     TableEditIdAction* mEditIdAction;
     CSMWorld::IdTableProxyModel* mProxyModel;
     CSMWorld::IdTableBase* mModel;
-    std::int32_t mRecordStatusDisplay;
+    std::int32_t mRecordStatusDisplay = 0;
     CSMWorld::CommandDispatcher* mDispatcher;
     std::map<Qt::KeyboardModifiers, DoubleClickAction> mDoubleClickActions;
-    bool mJumpToAddedRecord;
-    bool mUnselectAfterJump;
-    bool mAutoJump;
+    bool mJumpToAddedRecord = false;
+    bool mUnselectAfterJump = false;
+    bool mAutoJump = false;
 
 private:
     void contextMenuEvent(QContextMenuEvent* event) override;

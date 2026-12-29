@@ -16,14 +16,13 @@ class NumericEditBox final : public MyGUI::EditBox
 
 public:
     NumericEditBox()
-        : mValue(0)
-        , mMinValue(std::numeric_limits<std::int32_t>::min())
+        : mMinValue(std::numeric_limits<std::int32_t>::min())
         , mMaxValue(std::numeric_limits<std::int32_t>::max()) {}
 
     void initialiseOverride() override;
     void shutdownOverride() override;
 
-    typedef MyGUI::delegates::MultiDelegate<std::int32_t> EventHandle_ValueChanged;
+    using EventHandle_ValueChanged = MyGUI::delegates::MultiDelegate<std::int32_t>;
     EventHandle_ValueChanged eventValueChanged;
 
     /// @note Does not trigger eventValueChanged
@@ -38,7 +37,7 @@ private:
     void onKeyLostFocus(MyGUI::Widget* newWidget) override;
     void onKeyButtonPressed(MyGUI::KeyCode key, MyGUI::Char character) override;
 
-    std::int32_t mValue;
+    std::int32_t mValue = 0;
 
     std::int32_t mMinValue;
     std::int32_t mMaxValue;

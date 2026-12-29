@@ -7,8 +7,7 @@
 
 namespace Translation
 {
-Storage::Storage()
-    : mEncoder(nullptr) {}
+Storage::Storage() = default;
 
 void Storage::loadTranslationData(const Files::Collections& dataFileCollections, std::string_view esmFileName) {
     std::string_view esmNameNoExtension = Misc::stemFile(esmFileName);

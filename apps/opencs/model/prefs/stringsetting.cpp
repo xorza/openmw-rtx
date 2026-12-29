@@ -16,8 +16,7 @@ CSMPrefs::StringSetting::StringSetting(
     const QString& label,
     Settings::Index& index
 )
-    : TypedSetting(parent, mutex, key, label, index)
-    , mWidget(nullptr) {}
+    : TypedSetting(parent, mutex, key, label, index) {}
 
 CSMPrefs::StringSetting& CSMPrefs::StringSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;

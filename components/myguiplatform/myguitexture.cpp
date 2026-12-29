@@ -46,7 +46,7 @@ OSGTexture::OSGTexture(osg::Texture2D* texture, osg::StateSet* injectState)
     , mWidth(texture->getTextureWidth())
     , mHeight(texture->getTextureHeight()) {}
 
-OSGTexture::~OSGTexture() {}
+OSGTexture::~OSGTexture() = default;
 
 void OSGTexture::createManual(
     std::int32_t width,

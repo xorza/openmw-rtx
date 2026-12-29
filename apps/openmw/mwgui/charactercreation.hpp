@@ -68,7 +68,7 @@ private:
     ESM::Class mPlayerClass;
 
     // Class generation vars
-    std::uint32_t mGenerateClassStep; // Keeps track of current step in Generate Class dialog
+    std::uint32_t mGenerateClassStep = 0; // Keeps track of current step in Generate Class dialog
     ESM::Class::Specialization mGenerateClassResponses[3]{};
     std::uint32_t mGenerateClassSpecializations[3]{}; // A counter for each specialization which is increased when
                                                       // an answer is chosen

@@ -66,9 +66,7 @@ CreatureWeaponAnimation::CreatureWeaponAnimation(
     Resource::ResourceSystem* resourceSystem,
     bool animated
 )
-    : ActorAnimation(ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), resourceSystem)
-    , mShowWeapons(false)
-    , mShowCarriedLeft(false) {
+    : ActorAnimation(ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), resourceSystem) {
     MWWorld::LiveCellRef<ESM::Creature>* ref = mPtr.get<ESM::Creature>();
 
     if (!model.empty()) {

@@ -310,9 +310,9 @@ constexpr VkClearColorValue sNought{ .float32 = { 0.0f, 0.0f, 0.0f, 0.0f } };
 /// reads what one before it wrote, and several write what one before them read — the SDK's
 /// backend puts a barrier on every resource that changes state, which is every one. The
 /// clears stand ahead of the first pass.
-constexpr BufferUse sPassWork{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_CLEAR_BIT,
-    VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
-        | VK_ACCESS_2_TRANSFER_WRITE_BIT };
+constexpr BufferUse sPassWork{ .mStage = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_CLEAR_BIT,
+    .mAccess = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT
+        | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT | VK_ACCESS_2_TRANSFER_WRITE_BIT };
 
 /// FSR's frame info at a reset: an exposure it has not measured, `-1`, as the SDK clears it, and a log luma of
 /// `1e8`, over `resetAutoExposureAverageSmoothing`, which tells its luma pyramid there is no average to smooth
@@ -404,7 +404,9 @@ ImageDescription descriptionOf(const SharedDeclared& declared, const VkExtent2D 
 
 /// What every pass may do to an image: `sPassWork` in the general layout, which is where the
 /// shared images are laid out at the start of a frame's reconstruction.
-constexpr ImageUse sPassImage{ VK_IMAGE_LAYOUT_GENERAL, sPassWork.mStage, sPassWork.mAccess };
+constexpr ImageUse sPassImage{ .mLayout = VK_IMAGE_LAYOUT_GENERAL,
+    .mStage = sPassWork.mStage,
+    .mAccess = sPassWork.mAccess };
 } // namespace
 
 /// Every image the SDK's context creates, at the extents one resize names, in the SDK's formats,
@@ -433,8 +435,10 @@ struct FsrUpscaler::Targets
         add(mHistory[1], make(output, toVulkanFormat(FSR_HISTORY_FORMAT), "fsr-history-1"));
         add(mLumaHistory[0], make(render, toVulkanFormat(FSR_LUMA_HISTORY_FORMAT), "fsr-luma-history-0"));
         add(mLumaHistory[1], make(render, toVulkanFormat(FSR_LUMA_HISTORY_FORMAT), "fsr-luma-history-1"));
-        add(mSpdAtomic, make(VkExtent2D{ 1, 1 }, toVulkanFormat(FSR_SPD_ATOMIC_FORMAT), "fsr-spd-atomic"));
-        add(mFrameInfo, make(VkExtent2D{ 1, 1 }, toVulkanFormat(FSR_FRAME_INFO_FORMAT), "fsr-frame-info"));
+        add(mSpdAtomic,
+            make(VkExtent2D{ .width = 1, .height = 1 }, toVulkanFormat(FSR_SPD_ATOMIC_FORMAT), "fsr-spd-atomic"));
+        add(mFrameInfo,
+            make(VkExtent2D{ .width = 1, .height = 1 }, toVulkanFormat(FSR_FRAME_INFO_FORMAT), "fsr-frame-info"));
     }
 
     Targets(const Targets&) = delete;
@@ -647,11 +651,17 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
     const auto blockOf = [&](const Bound resource) -> VkDescriptorBufferInfo {
         switch (resource) {
             case R::Constants:
-                return { blocks.getHandle(), Shaders::FSR_BLOCK_CONSTANTS, sizeof(Shaders::FsrConstants) };
+                return { .buffer = blocks.getHandle(),
+                    .offset = Shaders::FSR_BLOCK_CONSTANTS,
+                    .range = sizeof(Shaders::FsrConstants) };
             case R::Pyramid:
-                return { blocks.getHandle(), Shaders::FSR_BLOCK_PYRAMID, sizeof(Shaders::FsrPyramidConstants) };
+                return { .buffer = blocks.getHandle(),
+                    .offset = Shaders::FSR_BLOCK_PYRAMID,
+                    .range = sizeof(Shaders::FsrPyramidConstants) };
             case R::Inputs:
-                return { blocks.getHandle(), Shaders::FSR_BLOCK_INPUTS, sizeof(Shaders::UpscaleInputConstants) };
+                return { .buffer = blocks.getHandle(),
+                    .offset = Shaders::FSR_BLOCK_INPUTS,
+                    .range = sizeof(Shaders::UpscaleInputConstants) };
             default:
                 break;
         }

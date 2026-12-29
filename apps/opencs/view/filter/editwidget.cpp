@@ -27,8 +27,7 @@
 
 CSVFilter::EditWidget::EditWidget(CSMWorld::Data& worldData, QWidget* parent)
     : QLineEdit(parent)
-    , mParser(worldData)
-    , mIsEmpty(true) {
+    , mParser(worldData) {
     mPalette = palette();
     connect(this, &QLineEdit::textChanged, this, &EditWidget::textChanged);
 

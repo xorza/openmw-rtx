@@ -198,7 +198,7 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
 
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::stable_sort(columns.begin(), columns.end(), [&collator](const auto& left, const auto& right) {
+    std::ranges::stable_sort(columns, [&collator](const auto& left, const auto& right) {
         return collator.compare(left.first, right.first) < 0;
     });
 

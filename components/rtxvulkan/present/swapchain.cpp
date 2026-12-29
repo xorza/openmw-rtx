@@ -44,7 +44,7 @@ VkPresentModeKHR chooseFrom(
     std::initializer_list<VkPresentModeKHR> wanted
 ) {
     for (const VkPresentModeKHR mode : wanted) {
-        if (std::find(modes.begin(), modes.end(), mode) != modes.end()) {
+        if (std::ranges::find(modes, mode) != modes.end()) {
             return mode;
         }
     }
@@ -127,14 +127,15 @@ VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display) {
     return VkHdrMetadataEXT{
         .sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT,
         .pNext = nullptr,
-        .displayPrimaryRed = { 0.640f, 0.330f },
-        .displayPrimaryGreen = { 0.300f, 0.600f },
-        .displayPrimaryBlue = { 0.150f, 0.060f },
-        .whitePoint = { 0.3127f, 0.3290f },
+        .displayPrimaryRed = { .x = 0.640f, .y = 0.330f },
+        .displayPrimaryGreen = { .x = 0.300f, .y = 0.600f },
+        .displayPrimaryBlue = { .x = 0.150f, .y = 0.060f },
+        .whitePoint = { .x = 0.3127f, .y = 0.3290f },
         .maxLuminance = display.getPeakNits(),
         .minLuminance = 0.0f,
         .maxContentLightLevel = display.getPeakNits(),
-        // A frame filled with white, a menu's page, is the brightest whole frame there is.
+        // A frame filled with white, a menu's page, is the brightest whole frame
+        // there is.
         .maxFrameAverageLightLevel = display.mWhiteNits,
     };
 }
@@ -190,8 +191,8 @@ bool Swapchain::create(VkExtent2D extent, const std::string_view why) {
         mExtent = capabilities.currentExtent;
     } else {
         mExtent = VkExtent2D{
-            std::clamp(extent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
-            std::clamp(extent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height),
+            .width = std::clamp(extent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
+            .height = std::clamp(extent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height),
         };
     }
 

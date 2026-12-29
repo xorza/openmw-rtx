@@ -21,8 +21,7 @@ OrbitCameraMode::OrbitCameraMode(
     QWidget* parent
 )
     : ModeButton(icon, tooltip, parent)
-    , mWorldspaceWidget(worldspaceWidget)
-    , mCenterOnSelection(nullptr) {
+    , mWorldspaceWidget(worldspaceWidget) {
     mCenterShortcut = new CSMPrefs::Shortcut("orbit-center-selection", worldspaceWidget);
     mCenterShortcut->enable(false);
     connect(mCenterShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraMode::centerSelection);

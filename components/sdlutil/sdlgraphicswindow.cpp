@@ -14,12 +14,7 @@ GraphicsWindowSDL::~GraphicsWindowSDL() {
 }
 
 GraphicsWindowSDL::GraphicsWindowSDL(osg::GraphicsContext::Traits* traits, VSyncMode vsyncMode)
-    : mWindow(nullptr)
-    , mContext(nullptr)
-    , mValid(false)
-    , mRealized(false)
-    , mOwnsWindow(false)
-    , mVSyncMode(vsyncMode) {
+    : mVSyncMode(vsyncMode) {
     _traits = traits;
 
     init();

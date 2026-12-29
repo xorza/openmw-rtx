@@ -117,9 +117,10 @@ void GuiTextures::send(const GuiSlot slot) {
         .bufferOffset = mLentRun.mOffset,
         .bufferRowLength = 0,
         .bufferImageHeight = 0,
-        .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
-        .imageOffset = { static_cast<std::int32_t>(region.mX), static_cast<std::int32_t>(region.mY), 0 },
-        .imageExtent = { region.mWidth, region.mHeight, 1 },
+        .imageSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
+        .imageOffset = { .x = static_cast<std::int32_t>(region.mX), .y = static_cast<std::int32_t>(region.mY), .z = 0 },
+        .imageExtent = { .width = region.mWidth, .height = region.mHeight, .depth = 1 },
     };
     vkCmdCopyBufferToImage(
         commands, mLentRun.mBuffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy

@@ -15,8 +15,7 @@ class RecastTempAllocator
 public:
     explicit RecastTempAllocator(std::size_t capacity)
         : mStack(capacity)
-        , mTop(mStack.data())
-        , mPrev(nullptr) {}
+        , mTop(mStack.data()) {}
 
     void* alloc(std::size_t size) {
         std::size_t space = mStack.size() - getUsedSize();
@@ -52,7 +51,7 @@ public:
 private:
     std::vector<char> mStack;
     void* mTop;
-    void* mPrev;
+    void* mPrev = nullptr;
 
     std::size_t getUsedSize() const { return static_cast<std::size_t>(static_cast<char*>(mTop) - mStack.data()); }
 };

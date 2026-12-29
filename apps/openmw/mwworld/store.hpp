@@ -92,11 +92,11 @@ template <class T>
 class IndexedStore : public StoreBase
 {
 protected:
-    typedef typename std::map<std::int32_t, T> Static;
+    using Static = typename std::map<std::int32_t, T>;
     Static mStatic;
 
 public:
-    typedef typename std::map<std::int32_t, T>::const_iterator iterator;
+    using iterator = typename std::map<std::int32_t, T>::const_iterator;
 
     IndexedStore();
 
@@ -190,13 +190,13 @@ template <class T, class Id = ESM::RefId>
 class TypedDynamicStore : public DynamicStoreBase<Id>
 {
 protected:
-    typedef std::unordered_map<Id, T> Static;
+    using Static = std::unordered_map<Id, T>;
     Static mStatic;
-    /// @par mShared usually preserves the record order as it came from the content files (this
-    /// is relevant for the spell autocalc code and selection order
-    /// for heads/hairs in the character creation)
+    /// @par mShared usually preserves the record order as it came from the
+    /// content files (this is relevant for the spell autocalc code and selection
+    /// order for heads/hairs in the character creation)
     std::vector<T*> mShared;
-    typedef std::unordered_map<Id, T> Dynamic;
+    using Dynamic = std::unordered_map<Id, T>;
     Dynamic mDynamic;
 
     friend class ESMStore;
@@ -207,7 +207,7 @@ public:
     ~TypedDynamicStore() override = default;
     TypedDynamicStore& operator=(const TypedDynamicStore&) = delete;
 
-    typedef SharedIterator<T> iterator;
+    using iterator = SharedIterator<T>;
 
     // setUp needs to be called again after
     void clearDynamic() override;
@@ -350,7 +350,7 @@ class Store<ESM::Land> : public DynamicStore
     Statics mStatic;
 
 public:
-    typedef typename Statics::iterator iterator;
+    using iterator = typename Statics::iterator;
 
     ~Store() override;
 
@@ -359,7 +359,8 @@ public:
     iterator end() const;
 
     // Must be threadsafe! Called from terrain background loading threads.
-    // Not a big deal here, since ESM::Land can never be modified or inserted/erased
+    // Not a big deal here, since ESM::Land can never be modified or
+    // inserted/erased
     const ESM::Land* search(std::int32_t x, std::int32_t y) const;
     const ESM::Land* find(std::int32_t x, std::int32_t y) const;
 
@@ -373,10 +374,10 @@ private:
 template <>
 class Store<ESM::Cell> : public DynamicStore
 {
-    typedef std::unordered_map<std::string, ESM::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>
-        DynamicInt;
+    using DynamicInt
+        = std::unordered_map<std::string, ESM::Cell*, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>;
 
-    typedef std::map<std::pair<std::int32_t, std::int32_t>, ESM::Cell*> DynamicExt;
+    using DynamicExt = std::map<std::pair<std::int32_t, std::int32_t>, ESM::Cell*>;
 
     std::unordered_map<ESM::RefId, ESM::Cell> mCells;
 
@@ -393,7 +394,7 @@ class Store<ESM::Cell> : public DynamicStore
     void handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell);
 
 public:
-    typedef SharedIterator<ESM::Cell> iterator;
+    using iterator = SharedIterator<ESM::Cell>;
 
     const ESM::Cell* search(const ESM::RefId& id) const;
     const ESM::Cell* search(std::string_view name) const;
@@ -435,7 +436,7 @@ class Store<ESM::Pathgrid> : public DynamicStore
 {
 private:
     std::unordered_map<ESM::RefId, ESM::Pathgrid> mStatic;
-    Store<ESM::Cell>* mCells;
+    Store<ESM::Cell>* mCells = nullptr;
 
 public:
     Store();
@@ -492,12 +493,13 @@ public:
 template <>
 class Store<ESM::Dialogue> : public DynamicStore
 {
-    typedef std::unordered_map<ESM::RefId, ESM::Dialogue> Static;
+    using Static = std::unordered_map<ESM::RefId, ESM::Dialogue>;
     Static mStatic;
-    /// @par mShared usually preserves the record order as it came from the content files (this
-    /// is relevant for the spell autocalc code and selection order
-    /// for heads/hairs in the character creation)
-    /// @warning ESM::Dialogue Store currently implements a sorted order for unknown reasons.
+    /// @par mShared usually preserves the record order as it came from the
+    /// content files (this is relevant for the spell autocalc code and selection
+    /// order for heads/hairs in the character creation)
+    /// @warning ESM::Dialogue Store currently implements a sorted order for
+    /// unknown reasons.
     std::vector<ESM::Dialogue*> mShared;
 
     mutable bool mKeywordSearchModFlag{ true };
@@ -505,7 +507,7 @@ class Store<ESM::Dialogue> : public DynamicStore
 public:
     Store();
 
-    typedef SharedIterator<ESM::Dialogue> iterator;
+    using iterator = SharedIterator<ESM::Dialogue>;
 
     void setUp() override;
 

@@ -43,7 +43,7 @@ TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers) {
     // list holds what loaded and not what is installed.
     const std::span<const InsertedLayer> inserted = instance.getLayers().getInserted();
     EXPECT_EQ(instance.getLayers().isHeard(), instance.hasDebugUtils());
-    EXPECT_TRUE(std::none_of(inserted.begin(), inserted.end(), [](const InsertedLayer& layer) {
+    EXPECT_TRUE(std::ranges::none_of(inserted, [](const InsertedLayer& layer) {
         return layer.mName == "VK_LAYER_KHRONOS_validation";
     }));
 }

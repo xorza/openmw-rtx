@@ -119,7 +119,8 @@ Bound boundAt(const osg::StateSet& stateSet, std::uint32_t unit) {
     if (texture == nullptr || texture->getImage(0) == nullptr) {
         return Bound{};
     }
-    return Bound{ texture->getImage(0)->getFileName(), SceneUtil::getTextureType(stateSet, *texture, unit) };
+    return Bound{ .mFile = texture->getImage(0)->getFileName(),
+        .mType = SceneUtil::getTextureType(stateSet, *texture, unit) };
 }
 
 /// **A diffuse map gains its companions at the next free units, typed so a reader knows

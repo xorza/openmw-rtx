@@ -35,7 +35,7 @@ private:
     std::string mId;
     std::unique_ptr<RecordBase> mOld;
 
-    bool mChanged;
+    bool mChanged = false;
 };
 
 /// \brief Adds LandTexture records and modifies texture indices as needed.
@@ -67,7 +67,7 @@ protected:
     IdTable& mLands;
     IdTable& mLtexs;
     DataType mOld;
-    std::int32_t mOldState;
+    std::int32_t mOldState = 0;
     std::vector<std::unique_ptr<RecordBase>> mTouchedTextures;
 };
 
@@ -115,7 +115,7 @@ private:
     std::string mId;
     std::unique_ptr<RecordBase> mOld;
 
-    bool mChanged;
+    bool mChanged = false;
 };
 
 class ModifyCommand : public QUndoCommand
@@ -125,9 +125,9 @@ class ModifyCommand : public QUndoCommand
     QVariant mNew;
     QVariant mOld;
 
-    bool mHasRecordState;
+    bool mHasRecordState = false;
     QModelIndex mRecordStateIndex;
-    CSMWorld::RecordBase::State mOldRecordState;
+    CSMWorld::RecordBase::State mOldRecordState = CSMWorld::RecordBase::State_BaseOnly;
 
 public:
     explicit ModifyCommand(
@@ -152,7 +152,7 @@ class CreateCommand : public QUndoCommand
 protected:
     IdTable& mModel;
     std::string mId;
-    UniversalId::Type mType;
+    UniversalId::Type mType = UniversalId::Type_None;
 
 protected:
     /// Apply modifications set via addValue.

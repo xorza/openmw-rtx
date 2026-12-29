@@ -86,10 +86,10 @@ private:
     std::shared_ptr<CreateMapWorkItem> mWorkItem;
     std::shared_ptr<WritePng> mWritePng;
 
-    std::int32_t mWidth;
-    std::int32_t mHeight;
+    std::int32_t mWidth = 0;
+    std::int32_t mHeight = 0;
 
-    std::int32_t mMinX, mMaxX, mMinY, mMaxY;
+    std::int32_t mMinX = 0, mMaxX = 0, mMinY = 0, mMaxY = 0;
 };
 
 } // namespace MWRender

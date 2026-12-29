@@ -97,15 +97,19 @@ Checks:
   - 'modernize-make-unique'
   - 'modernize-pass-by-value'
   - 'modernize-use-auto'
+  - 'modernize-use-default-member-init'
+  - 'modernize-use-equals-default'
   - 'modernize-use-equals-delete'
   - 'modernize-use-integer-sign-comparison'
   - 'modernize-use-noexcept'
   - 'modernize-use-nullptr'
   - 'modernize-use-override'
+  - 'modernize-use-ranges'
   - 'modernize-use-scoped-lock'
   - 'modernize-use-starts-ends-with'
   - 'modernize-use-std-bit'
   - 'modernize-use-std-numbers'
+  - 'modernize-use-using'
 
   - 'readability-avoid-unconditional-preprocessor-if'
   - 'readability-const-return-type'
@@ -120,6 +124,7 @@ Checks:
   - 'readability-misplaced-array-index'
   - 'readability-non-const-parameter'
   - 'readability-redundant-casting'
+  - 'readability-redundant-control-flow'
   - 'readability-redundant-declaration'
   - 'readability-redundant-string-cstr'
   - 'readability-reference-to-constructed-temporary'
@@ -137,10 +142,7 @@ Checks:
   - '-cppcoreguidelines-use-enum-class'
   - '-misc-const-correctness'
   - '-modernize-avoid-c-arrays'
-  - '-modernize-use-default-member-init'
   - '-modernize-use-emplace'
-  - '-modernize-use-equals-default'
-  - '-modernize-use-using'
   - '-readability-implicit-bool-conversion'
   - '-readability-qualified-auto'
   - '-readability-redundant-member-init'
@@ -162,6 +164,9 @@ Checks:
   - 'readability-redundant-preprocessor'
   - 'readability-static-definition-in-anonymous-namespace'
   # Counted the same day and refused, each for what it finds and not for how many:
+  # Half of its 3115 are a table's rows, whose fields named on each would bury what they say; a struct filled alone
+  # names its fields by hand.
+  - '-modernize-use-designated-initializers'
   # Every one of its 131 a Vulkan handle, an opaque pointer typedef whose `const` is the handle's, as meant.
   - '-misc-misplaced-const'
   # Its 322 narrow an override's visibility, Qt's and MyGUI's own idiom for an event handler.
@@ -211,6 +216,8 @@ CheckOptions:
   misc-include-cleaner.IgnoreHeaders: 'osg[/\\]GL;GL[/\\].*;misc[/\\]windows\.hpp;VC[/\\]Tools[/\\]MSVC[/\\].*;Windows Kits[/\\].*'
   # A source keeps to itself in an unnamed namespace, never `static`, which the fix would write.
   misc-use-internal-linkage.FixMode: None
+  # `int mSize = 0;`, as the tree writes a member's default.
+  modernize-use-default-member-init.UseAssignment: true
   # Only a literal that is the constant to a float's precision: 0.435 is not log10(e), however near.
   modernize-use-std-numbers.DiffThreshold: '0.000001'
   readability-identifier-naming.ConceptCase: CamelCase

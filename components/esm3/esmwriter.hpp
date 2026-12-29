@@ -198,10 +198,10 @@ private:
     std::vector<RecordData> mRecords;
     // Bytes of the outermost open record; endRecord fills in sizes here and writes the record out when it ends.
     std::vector<char> mBuffer;
-    std::ostream* mStream;
+    std::ostream* mStream = nullptr;
     std::streampos mHeaderPos;
-    ToUTF8::Utf8Encoder* mEncoder;
-    std::int32_t mRecordCount;
+    ToUTF8::Utf8Encoder* mEncoder = nullptr;
+    std::int32_t mRecordCount = 0;
 
     Header mHeader;
 

@@ -56,7 +56,7 @@ private:
 
     std::unique_ptr<MyGUI::ITexture> mScreenshotTexture;
     MyGUI::ImageBox* mScreenshot{};
-    bool mSaving;
+    bool mSaving = true;
 
     MyGUI::ComboBox* mCharacterSelection{};
     MyGUI::EditBox* mCellName{};
@@ -67,8 +67,8 @@ private:
     MyGUI::ListBox* mSaveList{};
     MyGUI::EditBox* mSaveNameEdit{};
 
-    const MWState::Character* mCurrentCharacter;
-    const MWState::Slot* mCurrentSlot;
+    const MWState::Character* mCurrentCharacter = nullptr;
+    const MWState::Slot* mCurrentSlot = nullptr;
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     bool mOkButtonFocus = true;

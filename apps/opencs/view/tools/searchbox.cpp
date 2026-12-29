@@ -43,7 +43,6 @@ void CSVTools::SearchBox::updateSearchButtons() {
 CSVTools::SearchBox::SearchBox(QWidget* parent)
     : QWidget(parent)
     , mSearch(tr("Search"))
-    , mSearchEnabled(false)
     , mReplace(tr("Replace All")) {
     mLayout = new QGridLayout(this);
 

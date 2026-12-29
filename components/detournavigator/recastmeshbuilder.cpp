@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <sstream>
 #include <vector>
@@ -64,8 +65,8 @@ Mesh makeMesh(std::vector<RecastMeshTriangle>&& triangles, const osg::Vec3f& shi
         }
     }
 
-    std::sort(uniqueVertices.begin(), uniqueVertices.end());
-    uniqueVertices.erase(std::unique(uniqueVertices.begin(), uniqueVertices.end()), uniqueVertices.end());
+    std::ranges::sort(uniqueVertices, std::less<>{});
+    uniqueVertices.erase(std::ranges::unique(uniqueVertices).begin(), uniqueVertices.end());
 
     std::vector<std::int32_t> indices;
     indices.reserve(3 * triangles.size());
@@ -76,7 +77,7 @@ Mesh makeMesh(std::vector<RecastMeshTriangle>&& triangles, const osg::Vec3f& shi
         areaTypes.push_back(triangle.mAreaType);
 
         for (const osg::Vec3f& vertex : triangle.mVertices) {
-            const auto it = std::lower_bound(uniqueVertices.begin(), uniqueVertices.end(), vertex);
+            const auto it = std::ranges::lower_bound(uniqueVertices, vertex, std::less<>{});
             assert(it != uniqueVertices.end());
             assert(*it == vertex);
             indices.push_back(static_cast<std::int32_t>(it - uniqueVertices.begin()));
@@ -166,7 +167,7 @@ void RecastMeshBuilder::addObject(const btConcaveShape& shape, const btTransform
     return addObject(
         shape, transform, makeProcessTriangleCallback([&](btVector3* vertices, std::int32_t, std::int32_t) {
             RecastMeshTriangle triangle = makeRecastMeshTriangle(vertices, areaType);
-            std::reverse(triangle.mVertices.begin(), triangle.mVertices.end());
+            std::ranges::reverse(triangle.mVertices);
             mTriangles.emplace_back(triangle);
         })
     );
@@ -210,12 +211,14 @@ void RecastMeshBuilder::addObject(const btBoxShape& shape, const btTransform& tr
 }
 
 void RecastMeshBuilder::addWater(const osg::Vec2i& cellPosition, const Water& water) {
-    mWater.push_back(CellWater{ cellPosition, water });
+    mWater.push_back(CellWater{ .mCellPosition = cellPosition, .mWater = water });
 }
 
 void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, float height) {
     if (const auto intersection = getIntersection(mBounds, maxCellTileBounds(cellPosition, cellSize))) {
-        mFlatHeightfields.emplace_back(FlatHeightfield{ cellPosition, cellSize, height });
+        mFlatHeightfields.emplace_back(
+            FlatHeightfield{ .mCellPosition = cellPosition, .mCellSize = cellSize, .mHeight = height }
+        );
     }
 }
 
@@ -272,11 +275,11 @@ void RecastMeshBuilder::addHeightfield(
 }
 
 std::shared_ptr<RecastMesh> RecastMeshBuilder::create(const Version& version) && {
-    mTriangles.erase(std::remove_if(mTriangles.begin(), mTriangles.end(), isNan), mTriangles.end());
-    std::sort(mTriangles.begin(), mTriangles.end());
-    std::sort(mWater.begin(), mWater.end());
-    std::sort(mHeightfields.begin(), mHeightfields.end());
-    std::sort(mFlatHeightfields.begin(), mFlatHeightfields.end());
+    mTriangles.erase(std::ranges::remove_if(mTriangles, isNan).begin(), mTriangles.end());
+    std::ranges::sort(mTriangles, std::less<>{});
+    std::ranges::sort(mWater, std::less<>{});
+    std::ranges::sort(mHeightfields, std::less<>{});
+    std::ranges::sort(mFlatHeightfields, std::less<>{});
     Mesh mesh = makeMesh(std::move(mTriangles));
     return std::make_shared<RecastMesh>(
         version, std::move(mesh), std::move(mWater), std::move(mHeightfields), std::move(mFlatHeightfields), mHoldsMoved

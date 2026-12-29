@@ -1,5 +1,6 @@
 #include "aicombat.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -234,8 +235,7 @@ bool AiCombat::attack(
         const auto& playerFollowersAndEscorters
             = MWBase::Environment::get().getMechanicsManager()->getActorsSidingWith(MWMechanics::getPlayer());
         bool targetSidesWithPlayer
-            = (std::find(playerFollowersAndEscorters.begin(), playerFollowersAndEscorters.end(), target)
-                != playerFollowersAndEscorters.end());
+            = (std::ranges::find(playerFollowersAndEscorters, target) != playerFollowersAndEscorters.end());
         if ((target == MWMechanics::getPlayer() || targetSidesWithPlayer)
             && (hitAttemptMatchesTarget(actor, target) || hitAttemptMatchesTarget(target, actor))) {
             forceFlee = true;
@@ -502,26 +502,10 @@ void AiCombat::writeState(ESM::AiSequence::AiSequence& sequence) const {
 }
 
 AiCombatStorage::AiCombatStorage()
-    : mAttackCooldown(0.0f)
-    , mReaction(MWBase::Environment::get().getWorld()->getPrng())
-    , mTimerCombatMove(0.0f)
-    , mReadyToAttack(false)
-    , mAttack(false)
-    , mAttackRange(0.0f)
-    , mCombatMove(false)
-    , mRotateMove(false)
-    , mCell(nullptr)
+    : mReaction(MWBase::Environment::get().getWorld()->getPrng())
     , mCurrentAction()
-    , mActionCooldown(0.0f)
-    , mStrength()
-    , mForceNoShortcut(false)
     , mShortcutFailPos()
     , mMovement()
-    , mFleeState(FleeState_None)
-    , mLOS(false)
-    , mUpdateLOSTimer(0.0f)
-    , mFleeBlindRunTimer(0.0f)
-    , mUseCustomDestination(false)
     , mCustomDestination() {}
 
 void AiCombatStorage::startCombatMove(

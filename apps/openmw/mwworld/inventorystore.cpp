@@ -70,7 +70,7 @@ void MWWorld::InventoryStore::readEquipmentState(
         if (allowedSlots.first.empty()) {
             return;
         }
-        if (std::find(allowedSlots.first.begin(), allowedSlots.first.end(), slot) == allowedSlots.first.end()) {
+        if (std::ranges::find(allowedSlots.first, slot) == allowedSlots.first.end()) {
             slot = allowedSlots.first.front();
         }
 
@@ -179,7 +179,7 @@ void MWWorld::InventoryStore::equip(std::int32_t slot, const ContainerStoreItera
 
     slots = iterator->getClass().getEquipmentSlots(*iterator);
 
-    if (std::find(slots.first.begin(), slots.first.end(), slot) == slots.first.end()) {
+    if (std::ranges::find(slots.first, slot) == slots.first.end()) {
         throw std::runtime_error("invalid slot");
     }
 

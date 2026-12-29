@@ -134,14 +134,14 @@ private:
 
     std::string mCellId;
     ESM::RefId mBrushTexture;
-    std::int32_t mBrushSize;
-    CSVWidget::BrushShape mBrushShape;
+    std::int32_t mBrushSize = 1;
+    CSVWidget::BrushShape mBrushShape = CSVWidget::BrushShape_Point;
     std::unique_ptr<BrushDraw> mBrushDraw;
     std::vector<std::pair<std::int32_t, std::int32_t>> mCustomBrushShape;
-    CSVWidget::SceneToolTextureBrush* mTextureBrushScenetool;
-    std::int32_t mDragMode;
+    CSVWidget::SceneToolTextureBrush* mTextureBrushScenetool = nullptr;
+    std::int32_t mDragMode = InteractionType_None;
     osg::Group* mParentNode;
-    bool mIsEditing;
+    bool mIsEditing = false;
     std::shared_ptr<TerrainSelection> mTerrainTextureSelection;
 
     const std::int32_t cellSize{ ESM::Land::REAL_SIZE };

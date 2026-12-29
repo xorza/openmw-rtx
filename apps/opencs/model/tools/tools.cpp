@@ -150,13 +150,6 @@ CSMDoc::OperationHolder* CSMTools::Tools::getVerifier() {
 CSMTools::Tools::Tools(CSMDoc::Document& document, ToUTF8::FromType encoding)
     : mDocument(document)
     , mData(document.getData())
-    , mVerifierOperation(nullptr)
-    , mVerifier(nullptr)
-    , mSearchOperation(nullptr)
-    , mSearch(nullptr)
-    , mMergeOperation(nullptr)
-    , mMerge(nullptr)
-    , mNextReportNumber(0)
     , mEncoding(encoding) {
     // index 0: load error log
     mReports.insert(std::make_pair(mNextReportNumber++, new ReportModel));

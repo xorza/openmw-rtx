@@ -415,8 +415,7 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
 
             // Is the user interested in this record type?
             bool interested = true;
-            if (!info.types.empty()
-                && std::find(info.types.begin(), info.types.end(), n.toStringView()) == info.types.end()) {
+            if (!info.types.empty() && std::ranges::find(info.types, n.toStringView()) == info.types.end()) {
                 interested = false;
             }
 

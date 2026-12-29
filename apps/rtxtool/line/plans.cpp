@@ -457,7 +457,7 @@ HostedRun planCheck(const Command& command, Framed framed) {
     Stop& first = stops.front();
     first.mActions.mCapture = Actions::Capture{ .mFile = out / (first.mPlace.mName + ".png") };
     first.mActions.mMapTile = out / (first.mPlace.mName + "-map.png");
-    first.mActions.mDoll = Actions::Doll{ "fargoth", out / (first.mPlace.mName + "-doll.png") };
+    first.mActions.mDoll = Actions::Doll{ .mWho = "fargoth", .mFile = out / (first.mPlace.mName + "-doll.png") };
 
     const std::span<const Check> every = everyCheck();
     for (Stop& stop : stops) {

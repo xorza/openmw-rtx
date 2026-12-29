@@ -23,14 +23,12 @@ class RecordBase
 {
 protected:
     std::string mId;
-    std::uint32_t mFlags;
+    std::uint32_t mFlags = 0;
     ESM::NAME mType{};
-    bool mPrintPlain;
+    bool mPrintPlain = false;
 
 public:
-    RecordBase()
-        : mFlags(0)
-        , mPrintPlain(false) {}
+    RecordBase() = default;
 
     virtual ~RecordBase() = default;
 
@@ -71,11 +69,10 @@ template <class T>
 class Record : public RecordBase
 {
     T mData;
-    bool mIsDeleted;
+    bool mIsDeleted = false;
 
 public:
-    Record()
-        : mIsDeleted(false) {}
+    Record() = default;
 
     std::string getId() const override { return mData.mId.toDebugString(); }
 

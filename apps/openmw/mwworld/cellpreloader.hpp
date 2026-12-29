@@ -113,12 +113,12 @@ private:
     MWRender::LandManager* mLandManager;
     MWRender::Renderer* mRenderer;
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
-    double mExpiryDelay;
+    double mExpiryDelay = 0.0;
     std::size_t mMinCacheSize = 0;
     std::size_t mMaxCacheSize = 0;
-    bool mPreloadInstances;
+    bool mPreloadInstances = true;
 
-    double mLastResourceCacheUpdate;
+    double mLastResourceCacheUpdate = 0.0;
 
     struct PreloadEntry
     {
@@ -133,7 +133,7 @@ private:
         std::shared_ptr<SceneUtil::WorkItem> mWorkItem;
     };
 
-    typedef std::map<const MWWorld::CellStore*, PreloadEntry> PreloadMap;
+    using PreloadMap = std::map<const MWWorld::CellStore*, PreloadEntry>;
 
     // Cells that are currently being preloaded, or have already finished preloading
     PreloadMap mPreloadCells;
@@ -144,7 +144,7 @@ private:
     std::shared_ptr<SceneUtil::WorkItem> mUpdateCacheItem;
 
     std::vector<PositionCellGrid> mLoadedTerrainPositions;
-    double mLoadedTerrainTimestamp;
+    double mLoadedTerrainTimestamp = 0.0;
     std::size_t mEvicted = 0;
     std::size_t mAdded = 0;
     std::size_t mSkipped = 0;

@@ -9,7 +9,7 @@ namespace Gui
 
 class SharedStateButton;
 
-typedef std::vector<SharedStateButton*> ButtonGroup;
+using ButtonGroup = std::vector<SharedStateButton*>;
 
 /// @brief A button that applies its own state changes to other widgets, to do this you define it as part of a
 /// ButtonGroup.
@@ -50,7 +50,7 @@ public:
 private:
     ButtonGroup mSharedWith;
 
-    bool mIsMousePressed;
-    bool mIsMouseFocus;
+    bool mIsMousePressed = false;
+    bool mIsMouseFocus = false;
 };
 } // namespace Gui

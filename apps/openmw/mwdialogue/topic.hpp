@@ -17,8 +17,8 @@ namespace MWDialogue
 class Topic
 {
 public:
-    typedef std::vector<Entry> TEntryContainer;
-    typedef TEntryContainer::const_iterator TEntryIter;
+    using TEntryContainer = std::vector<Entry>;
+    using TEntryIter = TEntryContainer::const_iterator;
 
 protected:
     ESM::RefId mTopic;

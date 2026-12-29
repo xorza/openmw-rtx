@@ -112,7 +112,7 @@ std::string fixDefinesReal(std::string_view text, bool dialogue, Interpreter::Co
                     /* if list of globals is empty, grab it and sort it by descending string length */
                     if (globals.empty()) {
                         globals = context.getGlobals();
-                        sort(globals.begin(), globals.end(), longerStr);
+                        std::ranges::sort(globals, longerStr);
                     }
 
                     for (const std::string& global : globals) {

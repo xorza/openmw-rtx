@@ -9,8 +9,7 @@ QString CSVDoc::FileWidget::getExtension() const {
 }
 
 CSVDoc::FileWidget::FileWidget(QWidget* parent)
-    : QWidget(parent)
-    , mAddon(false) {
+    : QWidget(parent) {
     auto* layout = new QHBoxLayout(this);
 
     mInput = new QLineEdit(this);

@@ -191,18 +191,15 @@ std::string toString(CSMWorld::UniversalId::ArgumentType value) {
 }
 
 CSMWorld::UniversalId::Class getClassByType(CSMWorld::UniversalId::Type type) {
-    if (const auto it
-        = std::find_if(std::begin(sIdArg), std::end(sIdArg), [&](const TypeData& v) { return v.mType == type; });
+    if (const auto it = std::ranges::find_if(sIdArg, [&](const TypeData& v) { return v.mType == type; });
         it != std::end(sIdArg)) {
         return it->mClass;
     }
-    if (const auto it
-        = std::find_if(std::begin(sIndexArg), std::end(sIndexArg), [&](const TypeData& v) { return v.mType == type; });
+    if (const auto it = std::ranges::find_if(sIndexArg, [&](const TypeData& v) { return v.mType == type; });
         it != std::end(sIndexArg)) {
         return it->mClass;
     }
-    if (const auto it
-        = std::find_if(std::begin(sNoArg), std::end(sNoArg), [&](const TypeData& v) { return v.mType == type; });
+    if (const auto it = std::ranges::find_if(sNoArg, [&](const TypeData& v) { return v.mType == type; });
         it != std::end(sNoArg)) {
         return it->mClass;
     }

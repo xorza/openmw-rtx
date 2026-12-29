@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -192,7 +193,7 @@ void FrameHashes::note(
 
 std::optional<FrameHashes::Pictured> FrameHashes::picture(const Rtx::FrameResult& finished) {
     // From the back, because the frame that came back is one of the last few noted.
-    const auto row = std::find_if(mFrames.rbegin(), mFrames.rend(), [&](const Frame& held) {
+    const auto row = std::ranges::find_if(std::views::reverse(mFrames), [&](const Frame& held) {
         return held.mSubmitted == finished.mFrame && !held.mPictured;
     });
     if (row == mFrames.rend()) {
@@ -398,9 +399,8 @@ FrameHashes FrameHashes::parse(std::string text, const std::string_view source) 
 }
 
 std::optional<bool> FrameHashes::probeMoved(const std::string_view view, const Rtx::FrameDigest& probe) const {
-    const auto first = std::find_if(mFrames.begin(), mFrames.end(), [&](const Frame& frame) {
-        return frame.mView == view && frame.mPictured;
-    });
+    const auto first
+        = std::ranges::find_if(mFrames, [&](const Frame& frame) { return frame.mView == view && frame.mPictured; });
     if (first == mFrames.end()) {
         return std::nullopt;
     }
@@ -446,10 +446,9 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
 
     for (const Frame& held : mFrames) {
         if (differences.empty() || differences[current].mView != held.mView) {
-            const auto known
-                = std::find_if(differences.begin(), differences.end(), [&](const ViewDifference& difference) {
-                      return difference.mView == held.mView;
-                  });
+            const auto known = std::ranges::find_if(differences, [&](const ViewDifference& difference) {
+                return difference.mView == held.mView;
+            });
             current = static_cast<std::size_t>(known - differences.begin());
             if (known == differences.end()) {
                 differences.push_back(ViewDifference{ .mView = held.mView });
@@ -646,11 +645,8 @@ std::string describeDifference(const FrameHashes::ViewDifference& difference) {
 
         if (!difference.mTraceDiffering.empty()) {
             const auto both = std::count_if(
-                difference.mTraceDiffering.begin(), difference.mTraceDiffering.end(), [&](const std::uint32_t frame) {
-                    return std::binary_search(
-                        difference.mSceneDiffering.begin(), difference.mSceneDiffering.end(), frame
-                    );
-                }
+                difference.mTraceDiffering.begin(), difference.mTraceDiffering.end(),
+                [&](const std::uint32_t frame) { return std::ranges::binary_search(difference.mSceneDiffering, frame); }
             );
 
             scene += std::format(", {} of them among those the trace differs on", both);

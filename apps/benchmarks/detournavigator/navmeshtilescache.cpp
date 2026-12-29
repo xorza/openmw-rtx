@@ -106,7 +106,7 @@ void setToBoundedNonEmptyCache(benchmark::State& state) {
     std::vector<Key> keys;
     fillCache(std::back_inserter(keys), random, cache);
     generateKeys(std::back_inserter(keys), keys.size() * 2, random);
-    std::reverse(keys.begin(), keys.end());
+    std::ranges::reverse(keys);
     std::size_t n = 0;
 
     while (state.KeepRunning()) {

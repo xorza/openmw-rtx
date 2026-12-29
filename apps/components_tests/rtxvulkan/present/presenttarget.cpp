@@ -42,7 +42,7 @@ struct RtxPresentTargetTest : Testing::DeviceTest
 /// traced into is black.
 TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
     constexpr std::array lights{ 0.0f, 0.18f, 0.5f, 0.75f, 1.0f, 2.0f, 8.0f, 60.0f };
-    constexpr VkExtent2D extent{ static_cast<std::uint32_t>(lights.size()), 1 };
+    constexpr VkExtent2D extent{ .width = static_cast<std::uint32_t>(lights.size()), .height = 1 };
 
     PresentTarget target;
     target.resize(getDevice(), extent, PictureRange::Hdr);
@@ -82,7 +82,7 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
 /// **A target is made again for another extent or another range, and kept otherwise**, and a picture is made
 /// under the headroom its range can hold alone.
 TEST_F(RtxPresentTargetTest, aRangeMakesTheTargetAgain) {
-    constexpr VkExtent2D extent{ 4, 2 };
+    constexpr VkExtent2D extent{ .width = 4, .height = 2 };
     PresentTarget target;
     EXPECT_FALSE(target.isAt(extent, PictureRange::Sdr)) << "a target nobody made";
 

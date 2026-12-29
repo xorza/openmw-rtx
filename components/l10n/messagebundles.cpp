@@ -98,13 +98,12 @@ class GmstFormatParser : public Misc::MessageFormatParser
     std::array<char, 20> mBuffer{};
     std::string& mOut;
     std::span<const std::string> mVariableNames;
-    std::size_t mVariableIndex;
+    std::size_t mVariableIndex = 0;
 
 public:
     GmstFormatParser(std::string& out, std::span<const std::string> variables)
         : mOut(out)
-        , mVariableNames(variables)
-        , mVariableIndex(0) {}
+        , mVariableNames(variables) {}
 
 protected:
     void visitedPlaceholder(Placeholder, std::int32_t, std::int32_t, std::int32_t, Notation) override {

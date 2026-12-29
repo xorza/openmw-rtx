@@ -1,5 +1,6 @@
 #include "element.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -265,10 +266,8 @@ std::map<Element*, std::shared_ptr<Element>> Element::sMenuElements;
 std::map<Element*, std::shared_ptr<Element>> Element::sGameElements;
 
 Element::Element(sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources)
-    : mRoot(nullptr)
-    , mLayout(std::move(layout))
+    : mLayout(std::move(layout))
     , mLayer()
-    , mState(Element::New)
     , mMenu(menu)
     , mResources(resources) {
     if (options.has_value()) {
@@ -329,7 +328,7 @@ void Element::update() {
                 }
             } else {
                 auto children = parent->children();
-                auto it = std::find(children.begin(), children.end(), oldRoot);
+                auto it = std::ranges::find(children, oldRoot);
                 assert(it != children.end());
 
                 destroyRoot(oldRoot);

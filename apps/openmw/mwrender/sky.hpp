@@ -106,12 +106,12 @@ private:
     std::unique_ptr<Moon> mMasser;
     std::unique_ptr<Moon> mSecunda;
 
-    bool mCreated;
+    bool mCreated = false;
 
-    bool mIsStorm;
+    bool mIsStorm = false;
 
     bool mTimescaleClouds;
-    float mCloudAnimationTimer;
+    float mCloudAnimationTimer = 0.f;
 
     osg::Vec3f mStormDirection;
     osg::Vec3f mNextStormDirection;
@@ -121,15 +121,15 @@ private:
     VFS::Path::Normalized mNextClouds;
     VFS::Path::Normalized mCurrentParticleEffect;
     VFS::Path::Normalized mRainEffect;
-    float mCloudBlendFactor;
-    float mCloudSpeed;
-    float mStarsOpacity;
+    float mCloudBlendFactor = 0.f;
+    float mCloudSpeed = 0.f;
+    float mStarsOpacity = 0.f;
     osg::Vec4f mCloudColour;
     osg::Vec4f mSkyColour;
     osg::Vec4f mFogColour;
 
-    bool mEnabled;
-    bool mSunglareEnabled;
+    bool mEnabled = true;
+    bool mSunglareEnabled = true;
 
     osg::Vec4f mMoonScriptColor;
 
@@ -223,7 +223,7 @@ private:
     osg::ref_ptr<RainCounter> mCounter;
     osg::ref_ptr<RainShooter> mRainShooter;
 
-    bool mIsStorm;
+    bool mIsStorm = false;
 
     // particle system rotation is independent of cloud rotation internally
     osg::Vec3f mStormParticleDirection;
@@ -231,15 +231,15 @@ private:
     VFS::Path::Normalized mCurrentParticleEffect;
 
     VFS::Path::Normalized mRainEffect;
-    float mRainSpeed;
-    float mRainDiameter;
-    float mRainMinHeight;
-    float mRainMaxHeight;
-    float mRainEntranceSpeed;
-    std::int32_t mRainMaxRaindrops;
-    float mWindSpeed;
+    float mRainSpeed = 0.f;
+    float mRainDiameter = 0.f;
+    float mRainMinHeight = 0.f;
+    float mRainMaxHeight = 0.f;
+    float mRainEntranceSpeed = 1.f;
+    std::int32_t mRainMaxRaindrops = 0;
+    float mWindSpeed = 0.f;
 
-    float mPrecipitationAlpha;
+    float mPrecipitationAlpha = 0.f;
 
     /// `weather particle occlusion`, read once: the rasterizer compiles the rain's shaders by it.
     bool mShelters;

@@ -414,21 +414,14 @@ Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, 
 PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld)
     : mDefaultPhysicsDt(physicsDt)
     , mPhysicsDt(physicsDt)
-    , mTimeAccum(0.f)
     , mCollisionWorld(collisionWorld)
     , mLockingPolicy(detectLockingPolicy())
     , mNumThreads(getNumThreads(mLockingPolicy))
-    , mNumJobs(0)
-    , mRemainingSteps(0)
     , mLOSCacheExpiry(Settings::physics().mLineofsightKeepInactiveCache)
-    , mAdvanceSimulation(false)
     , mNextJob(0)
     , mNextLOS(0)
-    , mFrameNumber(0)
-    , mPrevStepCount(1)
     , mBudget(physicsDt)
     , mAsyncBudget(0.0f)
-    , mBudgetCursor(0)
     , mWorkersSync(mNumThreads >= 1 ? std::make_unique<WorkersSync>() : nullptr) {
     if (mNumThreads >= 1) {
         Log(Debug::Info) << "Using " << mNumThreads << " async physics threads";
@@ -730,7 +723,7 @@ void PhysicsTaskScheduler::refreshLOSCache() {
 
 void PhysicsTaskScheduler::updateAabbs() {
     MaybeExclusiveLock lock(mUpdateAabbMutex, mLockingPolicy);
-    std::for_each(mUpdateAabb.begin(), mUpdateAabb.end(), [this](const std::weak_ptr<PtrHolder>& ptr) {
+    std::ranges::for_each(mUpdateAabb, [this](const std::weak_ptr<PtrHolder>& ptr) {
         auto p = ptr.lock();
         if (p != nullptr) {
             updatePtrAabb(p);
@@ -762,8 +755,9 @@ void PhysicsTaskScheduler::worker() {
 
 void PhysicsTaskScheduler::updateActorsPositions() {
     const Visitors::UpdatePosition impl{ mCollisionWorld };
-    const Visitors::WithLockedPtr<Visitors::UpdatePosition, MaybeExclusiveLock> vis{ impl, mCollisionWorldMutex,
-        mLockingPolicy };
+    const Visitors::WithLockedPtr<Visitors::UpdatePosition, MaybeExclusiveLock> vis{
+        .mImpl = impl, .mCollisionWorldMutex = mCollisionWorldMutex, .mLockingPolicy = mLockingPolicy
+    };
     for (Simulation& sim : *mSimulations) {
         std::visit(vis, sim);
     }
@@ -795,8 +789,12 @@ void PhysicsTaskScheduler::doSimulation() {
     while (mRemainingSteps) {
         mPreStepBarrier->wait([this] { afterPreStep(); });
         std::int32_t job = 0;
-        const Visitors::Move impl{ mPhysicsDt, mCollisionWorld, *mWorldFrameData };
-        const Visitors::WithLockedPtr<Visitors::Move, MaybeLock> vis{ impl, mCollisionWorldMutex, mLockingPolicy };
+        const Visitors::Move impl{
+            .mPhysicsDt = mPhysicsDt, .mCollisionWorld = mCollisionWorld, .mWorldFrameData = *mWorldFrameData
+        };
+        const Visitors::WithLockedPtr<Visitors::Move, MaybeLock> vis{
+            .mImpl = impl, .mCollisionWorldMutex = mCollisionWorldMutex, .mLockingPolicy = mLockingPolicy
+        };
         while ((job = mNextJob.fetch_add(1, std::memory_order_relaxed)) < mNumJobs) {
             std::visit(vis, (*mSimulations)[static_cast<std::size_t>(job)]);
         }
@@ -858,8 +856,9 @@ void PhysicsTaskScheduler::afterPreStep() {
         return;
     }
     const Visitors::PreStep impl{ mCollisionWorld };
-    const Visitors::WithLockedPtr<Visitors::PreStep, MaybeExclusiveLock> vis{ impl, mCollisionWorldMutex,
-        mLockingPolicy };
+    const Visitors::WithLockedPtr<Visitors::PreStep, MaybeExclusiveLock> vis{
+        .mImpl = impl, .mCollisionWorldMutex = mCollisionWorldMutex, .mLockingPolicy = mLockingPolicy
+    };
     for (auto& sim : *mSimulations) {
         std::visit(vis, sim);
     }
@@ -877,8 +876,7 @@ void PhysicsTaskScheduler::afterPostSim() {
     {
         MaybeExclusiveLock lock(mLOSCacheMutex, mLockingPolicy);
         mLOSCache.erase(
-            std::remove_if(mLOSCache.begin(), mLOSCache.end(), [](const LOSRequest& req) { return req.mStale; }),
-            mLOSCache.end()
+            std::ranges::remove_if(mLOSCache, [](const LOSRequest& req) { return req.mStale; }).begin(), mLOSCache.end()
         );
     }
     mTimeEnd = Misc::FrameClock::now();
@@ -891,7 +889,9 @@ void PhysicsTaskScheduler::syncWithMainThread() {
     if (mSimulations == nullptr) {
         return;
     }
-    const Visitors::Sync vis{ mAdvanceSimulation, mTimeAccum, mPhysicsDt, this };
+    const Visitors::Sync vis{
+        .mAdvanceSimulation = mAdvanceSimulation, .mTimeAccum = mTimeAccum, .mPhysicsDt = mPhysicsDt, .scheduler = this
+    };
     for (auto& sim : *mSimulations) {
         std::visit(vis, sim);
     }

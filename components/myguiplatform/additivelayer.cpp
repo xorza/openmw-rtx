@@ -13,9 +13,8 @@ AdditiveLayer::AdditiveLayer() {
     mStateSet->setAttributeAndModes(new osg::BlendFunc(osg::BlendFunc::SRC_ALPHA, osg::BlendFunc::ONE));
 }
 
-AdditiveLayer::~AdditiveLayer() {
-    // defined in .cpp file since we can't delete incomplete types
-}
+// Defined here, as an incomplete type cannot be deleted.
+AdditiveLayer::~AdditiveLayer() = default;
 
 void AdditiveLayer::renderToTarget(MyGUI::IRenderTarget* target, bool update) {
     auto& renderManager = static_cast<RenderManager&>(MyGUI::RenderManager::getInstance());

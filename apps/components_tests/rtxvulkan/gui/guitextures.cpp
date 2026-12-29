@@ -100,8 +100,9 @@ protected:
         for (const Layer& layer : layers) {
             const std::array<GuiVertex, 6> quad = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, layer.mColour);
             batches.push_back(
-                GuiBatch{ layer.mTexture, static_cast<std::uint32_t>(vertices.size()),
-                    static_cast<std::uint32_t>(quad.size()) }
+                GuiBatch{ .mTexture = layer.mTexture,
+                    .mFirstVertex = static_cast<std::uint32_t>(vertices.size()),
+                    .mVertexCount = static_cast<std::uint32_t>(quad.size()) }
             );
             vertices.insert(vertices.end(), quad.begin(), quad.end());
         }
@@ -160,8 +161,8 @@ TEST_F(RtxGuiDrawTest, aLaterBatchLandsOverAnEarlierOneAndAFrameDrawsItsWholeInt
     const std::array<GuiVertex, 6> over
         = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 128));
     std::array<GuiVertex, 12> both{};
-    std::copy(under.begin(), under.end(), both.begin());
-    std::copy(over.begin(), over.end(), both.begin() + 6);
+    std::ranges::copy(under, both.begin());
+    std::ranges::copy(over, both.begin() + 6);
     const std::array<GuiBatch, 2> batches{ GuiBatch{ white, 0, 6 }, GuiBatch{ white, 6, 6 } };
 
     // Exact: an alpha of 128/255 contributes 255 × 128/255 = 128 and leaves
@@ -396,7 +397,7 @@ TEST_F(RtxGuiDrawTest, stagingLentInOneFrameIsNotLentAgainBeforeItsCopyHasRun) {
 
         const std::array<std::uint8_t, 4> colour = colourOf(frame);
         const std::span<std::uint8_t> into = mRenderer.lendGuiTexture(textures[frame], GuiRegion{ 0, 0, 1, 1 });
-        std::copy(colour.begin(), colour.end(), into.begin());
+        std::ranges::copy(colour, into.begin());
         mRenderer.sendGuiTexture(textures[frame]);
 
         drawQuad(textures[frame], -1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
@@ -437,7 +438,7 @@ TEST_F(RtxGuiDrawTest, aTextureDroppedWithAWritePendingIsLetGoCleanly) {
 /// bytes, past the 8 MiB block, and its far corner lands too.
 TEST_F(RtxGuiDrawTest, lendsOfOneFrameSitEndToEndAndALendPastABlockTakesItsOwn) {
     constexpr std::uint32_t side = 4;
-    const GuiRegion whole{ 0, 0, side, side };
+    const GuiRegion whole{ .mX = 0, .mY = 0, .mWidth = side, .mHeight = side };
     const GuiSlot red = addGuiTexture(side, side);
     const GuiSlot green = addGuiTexture(side, side);
 
@@ -451,12 +452,12 @@ TEST_F(RtxGuiDrawTest, lendsOfOneFrameSitEndToEndAndALendPastABlockTakesItsOwn) 
     }
 
     const std::span<std::uint8_t> first = mRenderer.lendGuiTexture(red, whole);
-    std::copy(redRows.begin(), redRows.end(), first.begin());
+    std::ranges::copy(redRows, first.begin());
     mRenderer.sendGuiTexture(red);
 
     const std::span<std::uint8_t> second = mRenderer.lendGuiTexture(green, whole);
     EXPECT_EQ(second.data(), first.data() + redRows.size()) << "the second region is not after the first";
-    std::copy(greenRows.begin(), greenRows.end(), second.begin());
+    std::ranges::copy(greenRows, second.begin());
     mRenderer.sendGuiTexture(green);
 
     EXPECT_EQ(inTexture(red, side, side - 1, side - 1), (std::array<std::uint8_t, 4>{ 255, 0, 0, 255 }));
@@ -468,9 +469,9 @@ TEST_F(RtxGuiDrawTest, lendsOfOneFrameSitEndToEndAndALendPastABlockTakesItsOwn) 
 
     const std::span<std::uint8_t> big = mRenderer.lendGuiTexture(wide, GuiRegion{ 0, 0, large, large });
     ASSERT_EQ(big.size(), std::size_t{ large } * large * 4);
-    std::fill(big.begin(), big.end(), std::uint8_t{ 0 });
+    std::ranges::fill(big, std::uint8_t{ 0 });
     const std::array<std::uint8_t, 4> blue{ 0, 0, 255, 255 };
-    std::copy(blue.begin(), blue.end(), big.end() - 4);
+    std::ranges::copy(blue, big.end() - 4);
     mRenderer.sendGuiTexture(wide);
 
     EXPECT_EQ(inTexture(wide, large, large - 1, large - 1), blue);
@@ -561,7 +562,10 @@ TEST_F(RtxGuiDrawTest, aViewsRoomIsMadeAsItIsAskedAndCountedWithTheFrame) {
     const RadianceWidth radiance = mRenderer.getProfile().mRadianceWidth;
     const auto chainAt = [&](std::uint32_t width, std::uint32_t height) {
         return PictureTracer::bytesAt(
-            device, PictureTracer::shapeAt(VkExtent2D{ width, height }, radiance, mProbe.getTracePasses().mMasks)
+            device,
+            PictureTracer::shapeAt(
+                VkExtent2D{ .width = width, .height = height }, radiance, mProbe.getTracePasses().mMasks
+            )
         );
     };
 

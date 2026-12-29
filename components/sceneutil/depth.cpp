@@ -53,7 +53,7 @@ bool isDepthFormat(GLenum format) {
         GL_DEPTH24_STENCIL8,
     };
 
-    return std::find(formats.cbegin(), formats.cend(), format) != formats.cend();
+    return std::ranges::find(formats, format) != formats.cend();
 }
 
 bool isDepthStencilFormat(GLenum format) {
@@ -63,7 +63,7 @@ bool isDepthStencilFormat(GLenum format) {
         GL_DEPTH24_STENCIL8,
     };
 
-    return std::find(formats.cbegin(), formats.cend(), format) != formats.cend();
+    return std::ranges::find(formats, format) != formats.cend();
 }
 
 void getDepthFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceFormat, GLenum& sourceType) {
@@ -147,8 +147,7 @@ void SelectDepthFormatOperation::operator()(osg::GraphicsContext* graphicsContex
         SceneUtil::AutoDepth::setDepthFormat(requestedFormats.front());
     } else {
         for (auto requestedFormat : requestedFormats) {
-            if (std::find(mSupportedFormats.cbegin(), mSupportedFormats.cend(), requestedFormat)
-                != mSupportedFormats.cend()) {
+            if (std::ranges::find(mSupportedFormats, requestedFormat) != mSupportedFormats.cend()) {
                 SceneUtil::AutoDepth::setDepthFormat(requestedFormat);
                 break;
             }

@@ -22,7 +22,7 @@ public:
     static sol::table initMenuPackage(LuaUtil::LuaView& view, LuaStorage* globalStorage, LuaStorage* playerStorage);
     static sol::table initLoadPackage(LuaUtil::LuaView& view, LuaStorage* playerStorage);
 
-    explicit LuaStorage() {}
+    explicit LuaStorage() = default;
 
     void clearTemporaryAndRemoveCallbacks();
     void load(lua_State* state, const std::filesystem::path& path);
@@ -64,7 +64,7 @@ private:
     class Value
     {
     public:
-        Value() {}
+        Value() = default;
 
         explicit Value(const sol::object& value)
             : mSerializedValue(serialize(value)) {}

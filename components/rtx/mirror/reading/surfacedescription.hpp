@@ -237,7 +237,7 @@ struct SurfaceDescription
 
     /// What the environment map is tinted by: `envMapColor`, which `NifOsg` sets to white
     /// under a `NiTextureEffect` and `SceneUtil::GlowUpdater` to the enchantment's colour.
-    EncodedColour mEnvironmentColour{ 1.0f, 1.0f, 1.0f };
+    EncodedColour mEnvironmentColour{ .mRed = 1.0f, .mGreen = 1.0f, .mBlue = 1.0f };
 
     /// The ambient light the game overrides for this surface, or nothing. `EffectManager` and
     /// `Animation::addEffect` give a magic effect a white `sun.ambient`, which is what makes
@@ -293,8 +293,8 @@ struct SurfaceDescription
     /// The specular and the glossiness beside them are not read: `NifOsg` sets the specular to
     /// black on every Morrowind NIF, because the game had specular lighting disabled. A surface's
     /// specular is its `SurfaceMap::Specular`, or none.
-    EncodedColour mDiffuseColour{ 1.0f, 1.0f, 1.0f };
-    EncodedColour mAmbientColour{ 1.0f, 1.0f, 1.0f };
+    EncodedColour mDiffuseColour{ .mRed = 1.0f, .mGreen = 1.0f, .mBlue = 1.0f };
+    EncodedColour mAmbientColour{ .mRed = 1.0f, .mGreen = 1.0f, .mBlue = 1.0f };
     EncodedColour mEmissiveColour;
 
     /// How much of the surface is there, before its texture is read. Beside the diffuse colour

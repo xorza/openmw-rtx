@@ -332,7 +332,7 @@ void PipelineCache::sweep() const {
 
     // Oldest first, and this run's own is not among them: it is written after this and is the
     // newest there will be, so the bound counts the others.
-    std::sort(others.begin(), others.end());
+    std::ranges::sort(others);
     for (std::size_t at = 0; at < others.size() - sKeptCaches; ++at) {
         std::error_code ignored;
         std::filesystem::remove(others[at].second, ignored);

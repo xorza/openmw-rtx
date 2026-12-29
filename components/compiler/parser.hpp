@@ -18,8 +18,8 @@ class Parser
 {
     ErrorHandler& mErrorHandler;
     const Context& mContext;
-    bool mOptional;
-    bool mEmpty;
+    bool mOptional = false;
+    bool mEmpty = true;
 
 protected:
     [[noreturn]] void reportSeriousError(const std::string& message, const TokenLoc& loc);

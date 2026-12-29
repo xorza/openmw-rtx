@@ -35,7 +35,7 @@ public:
 
     void setShaderPath(const std::filesystem::path& path);
 
-    typedef std::map<std::string, std::string> DefineMap;
+    using DefineMap = std::map<std::string, std::string>;
 
     /// Create or retrieve a shader instance.
     /// @param templateName The path of the shader template.
@@ -49,7 +49,7 @@ public:
         std::optional<osg::Shader::Type> type = std::nullopt
     );
 
-    typedef std::map<std::string, std::int32_t> SamplerBindingMap;
+    using SamplerBindingMap = std::map<std::string, std::int32_t>;
 
     /// @param samplers Sampler uniforms to bind once per linked program instead of on every stateset.
     osg::ref_ptr<osg::Program> getProgram(
@@ -131,19 +131,19 @@ private:
     DefineMap mGlobalDefines;
 
     // <name, code>
-    typedef std::map<std::string, std::string> TemplateMap;
+    using TemplateMap = std::map<std::string, std::string>;
     TemplateMap mShaderTemplates;
 
-    typedef std::pair<std::string, DefineMap> MapKey;
-    typedef std::map<MapKey, osg::ref_ptr<osg::Shader>> ShaderMap;
+    using MapKey = std::pair<std::string, DefineMap>;
+    using ShaderMap = std::map<MapKey, osg::ref_ptr<osg::Shader>>;
     ShaderMap mShaders;
 
-    typedef std::map<std::pair<osg::ref_ptr<osg::Shader>, osg::ref_ptr<osg::Shader>>, osg::ref_ptr<osg::Program>>
-        ProgramMap;
+    using ProgramMap
+        = std::map<std::pair<osg::ref_ptr<osg::Shader>, osg::ref_ptr<osg::Shader>>, osg::ref_ptr<osg::Program>>;
     ProgramMap mPrograms;
 
-    typedef std::vector<osg::ref_ptr<osg::Shader>> ShaderList;
-    typedef std::map<osg::ref_ptr<osg::Shader>, ShaderList> LinkedShadersMap;
+    using ShaderList = std::vector<osg::ref_ptr<osg::Shader>>;
+    using LinkedShadersMap = std::map<osg::ref_ptr<osg::Shader>, ShaderList>;
     LinkedShadersMap mLinkedShaders;
 
     std::mutex mMutex;

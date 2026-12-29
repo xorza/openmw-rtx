@@ -220,7 +220,7 @@ void beginDrawingOver(
         .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
         .pNext = nullptr,
         .flags = 0,
-        .renderArea = { { 0, 0 }, { target.getWidth(), target.getHeight() } },
+        .renderArea = { .offset = { 0, 0 }, .extent = { target.getWidth(), target.getHeight() } },
         .layerCount = 1,
         .viewMask = 0,
         .colorAttachmentCount = 1,
@@ -242,7 +242,7 @@ void beginDrawingOver(
         .minDepth = 0.0f,
         .maxDepth = 1.0f,
     };
-    const VkRect2D scissor{ { 0, 0 }, { target.getWidth(), target.getHeight() } };
+    const VkRect2D scissor{ .offset = { 0, 0 }, .extent = { target.getWidth(), target.getHeight() } };
 
     vkCmdSetViewport(commands, 0, 1, &viewport);
     vkCmdSetScissor(commands, 0, 1, &scissor);

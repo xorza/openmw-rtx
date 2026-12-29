@@ -46,7 +46,7 @@ CharacterPreview::CharacterPreview(
     mNode = new osg::PositionAttitudeTransform;
     mScene->addChild(mNode);
 
-    OffscreenViewSpec spec{ *mScene };
+    OffscreenViewSpec spec{ .mScene = *mScene };
     spec.mWidth = sizeX;
     spec.mHeight = sizeY;
     spec.mMask = ~Mask_UpdateVisitor;
@@ -248,7 +248,7 @@ RaceSelectionPreview::RaceSelectionPreview(Renderer& renderer, Resource::Resourc
     mCharacter = MWWorld::Ptr(&mRef, nullptr);
 }
 
-RaceSelectionPreview::~RaceSelectionPreview() {}
+RaceSelectionPreview::~RaceSelectionPreview() = default;
 
 void RaceSelectionPreview::setAngle(float angleRadians) {
     mNode->setAttitude(osg::Quat(mPitchRadians, osg::Vec3(1, 0, 0)) * osg::Quat(angleRadians, osg::Vec3(0, 0, 1)));

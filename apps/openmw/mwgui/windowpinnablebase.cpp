@@ -7,8 +7,7 @@
 namespace MWGui
 {
 WindowPinnableBase::WindowPinnableBase(const std::string& parLayout)
-    : WindowBase(parLayout)
-    , mPinned(false) {
+    : WindowBase(parLayout) {
     auto* window = mMainWidget->castType<Window>();
     mPinButton = window->getSkinWidget("Button");
 

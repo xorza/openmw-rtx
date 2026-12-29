@@ -34,12 +34,12 @@ class Journal
 public:
     Journal(const Journal&) = delete;
     Journal& operator=(const Journal&) = delete;
-    typedef std::deque<MWDialogue::StampedJournalEntry> TEntryContainer;
-    typedef std::map<ESM::RefId, MWDialogue::Quest> TQuestContainer; // topic, quest
-    typedef std::map<ESM::RefId, MWDialogue::Topic> TTopicContainer; // topic-id, topic-content
+    using TEntryContainer = std::deque<MWDialogue::StampedJournalEntry>;
+    using TQuestContainer = std::map<ESM::RefId, MWDialogue::Quest>; // topic, quest
+    using TTopicContainer = std::map<ESM::RefId, MWDialogue::Topic>; // topic-id, topic-content
 
 public:
-    Journal() {}
+    Journal() = default;
 
     virtual void clear() = 0;
 

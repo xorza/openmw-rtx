@@ -39,14 +39,14 @@ class LineParser : public Parser
     Locals& mLocals;
     Literals& mLiterals;
     std::vector<Interpreter::Type_Code>& mCode;
-    State mState;
+    State mState = BeginState;
     std::string mName;
     std::string mMemberName;
-    bool mReferenceMember;
+    bool mReferenceMember = false;
     std::vector<std::string> mPotentialButtons;
     std::uint32_t mNumButtons{ 0 };
     std::string mExplicit;
-    char mType;
+    char mType = 0;
     ExprParser mExprParser;
     bool mAllowExpression;
 

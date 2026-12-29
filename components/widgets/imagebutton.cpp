@@ -15,10 +15,6 @@ bool ImageButton::sDefaultNeedKeyFocus = true;
 
 ImageButton::ImageButton()
     : Base()
-    , mMouseFocus(false)
-    , mMousePress(false)
-    , mKeyFocus(false)
-    , mUseWholeTexture(true)
     , mTextureRect(MyGUI::IntCoord(0, 0, 0, 0)) {
     setNeedKeyFocus(sDefaultNeedKeyFocus);
 }

@@ -107,9 +107,9 @@ class WindowManager : public SDLUtil::WindowListener
 public:
     WindowManager(const WindowManager&) = delete;
     WindowManager& operator=(const WindowManager&) = delete;
-    typedef std::vector<std::int32_t> SkillList;
+    using SkillList = std::vector<std::int32_t>;
 
-    WindowManager() {}
+    WindowManager() = default;
 
     ~WindowManager() override = default;
 

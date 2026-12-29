@@ -98,7 +98,7 @@ void Land::load(ESMReader& esm, bool& isDeleted) {
     mContext = esm.getContext();
 
     mLandData = nullptr;
-    std::fill(std::begin(mWnam), std::end(mWnam), 0);
+    std::ranges::fill(mWnam, 0);
 
     // Skip the land data here. Load it when the cell is loaded.
     while (esm.hasMoreSubs()) {

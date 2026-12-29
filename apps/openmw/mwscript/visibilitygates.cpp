@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <ranges>
 #include <sstream>
 #include <string>
@@ -89,7 +90,7 @@ Toggled toggledBy(const Interpreter::Program& program) {
         }
 
         const ESM::RefId name = ESM::RefId::stringRefId(program.mStrings[string]);
-        if (std::find(toggled.mNames.begin(), toggled.mNames.end(), name) == toggled.mNames.end()) {
+        if (std::ranges::find(toggled.mNames, name) == toggled.mNames.end()) {
             toggled.mNames.push_back(name);
         }
     }
@@ -228,8 +229,8 @@ std::vector<double> hourLimitsOf(const Interpreter::Program& program) {
             limits.push_back(static_cast<double>(value));
         }
     }
-    std::sort(limits.begin(), limits.end());
-    limits.erase(std::unique(limits.begin(), limits.end()), limits.end());
+    std::ranges::sort(limits);
+    limits.erase(std::ranges::unique(limits).begin(), limits.end());
     return limits;
 }
 
@@ -317,9 +318,7 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
         wear(record.mId, record.mScript);
     }
 
-    std::sort(mNamedBy.begin(), mNamedBy.end(), [](const NamedBy& left, const NamedBy& right) {
-        return left.mName < right.mName;
-    });
+    std::ranges::sort(mNamedBy, [](const NamedBy& left, const NamedBy& right) { return left.mName < right.mName; });
 
     // **What another script or a dialogue result writes of a gate script's locals.** Lua writes
     // them too (`getLocalScript(obj).variables`), which no text in the content files shows.
@@ -344,8 +343,7 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
             continue;
         }
         const VisibilityLocal local{ .mType = type, .mIndex = script.mLocals.getIndex(write.mLocal) };
-        if (std::find(script.mWrittenOutside.begin(), script.mWrittenOutside.end(), local)
-            == script.mWrittenOutside.end()) {
+        if (std::ranges::find(script.mWrittenOutside, local) == script.mWrittenOutside.end()) {
             script.mWrittenOutside.push_back(local);
         }
     }
@@ -364,10 +362,7 @@ void VisibilityGates::mark(const std::span<Terrain::PagedCellRef> cell) const {
             continue;
         }
 
-        const auto first = std::lower_bound(
-            mNamedBy.begin(), mNamedBy.end(), ref.mRefId,
-            [](const NamedBy& named, const ESM::RefId& name) { return named.mName < name; }
-        );
+        const auto first = std::ranges::lower_bound(mNamedBy, ref.mRefId, std::less<>{}, &NamedBy::mName);
         if (first == mNamedBy.end() || first->mName != ref.mRefId) {
             continue;
         }
@@ -384,7 +379,7 @@ void VisibilityGates::mark(const std::span<Terrain::PagedCellRef> cell) const {
                 const auto worn = mWornBy.find(other.mRefId);
                 return worn != mWornBy.end() && worn->second.mScript == mGates[named->mGate].mScript;
             };
-            if (std::any_of(cell.begin(), cell.end(), wears)) {
+            if (std::ranges::any_of(cell, wears)) {
                 gate = named->mGate;
                 ++namers;
             }
@@ -454,7 +449,7 @@ bool VisibilityGates::hourMoved(const Script& script, const double read, const d
     // Both ends closed: a test `>` changes past a limit the last run stood on, and `>=` on the
     // frame the hour reaches it.
     const auto [low, high] = std::minmax(read, now);
-    const auto first = std::lower_bound(script.mHourLimits.begin(), script.mHourLimits.end(), low);
+    const auto first = std::ranges::lower_bound(script.mHourLimits, low);
     return first != script.mHourLimits.end() && *first <= high;
 }
 
@@ -487,9 +482,7 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         return script.mHourRead.has_value() && hourMoved(script, *script.mHourRead, hour);
     };
     if (!anyMoved) {
-        anyMoved = std::any_of(mHourReaders.begin(), mHourReaders.end(), [&](std::uint32_t reader) {
-            return hourDue(mScripts[reader]);
-        });
+        anyMoved = std::ranges::any_of(mHourReaders, [&](std::uint32_t reader) { return hourDue(mScripts[reader]); });
     }
 
     // What nearly every frame is: nothing read moved, and every script has run.
@@ -501,10 +494,7 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
     bool ran = false;
     for (Script& script : mScripts) {
         const bool due = !script.mRun
-            || std::any_of(
-                script.mWatches.begin(), script.mWatches.end(),
-                [&](std::uint32_t watch) { return mWatched[watch].mMoved; }
-            )
+            || std::ranges::any_of(script.mWatches, [&](std::uint32_t watch) { return mWatched[watch].mMoved; })
             || hourDue(script);
         if (!due) {
             continue;
@@ -526,9 +516,8 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         // is the game's to answer.
         for (std::uint32_t gate = script.mFirstNamed; gate < script.mFirstNamed + script.mNamedCount; ++gate) {
             const ESM::RefId& name = mGates[gate].mName;
-            const auto left = std::find_if(mRunNamed.begin(), mRunNamed.end(), [&](const VisibilityNamed& run) {
-                return run.mName == name;
-            });
+            const auto left
+                = std::ranges::find_if(mRunNamed, [&](const VisibilityNamed& run) { return run.mName == name; });
             settle(gate, left != mRunNamed.end() ? left->mState : Terrain::GateState::Undecided, changes);
         }
     }
@@ -555,9 +544,8 @@ void VisibilityGates::rewatch() {
                 continue;
             }
 
-            const auto same = std::find_if(mWatched.begin(), mWatched.end(), [&](const Watched& watched) {
-                return watched.mInput.reads(input);
-            });
+            const auto same
+                = std::ranges::find_if(mWatched, [&](const Watched& watched) { return watched.mInput.reads(input); });
             if (same == mWatched.end()) {
                 script.mWatches.push_back(static_cast<std::uint32_t>(mWatched.size()));
                 mWatched.push_back(Watched{ .mInput = input, .mMoved = false });

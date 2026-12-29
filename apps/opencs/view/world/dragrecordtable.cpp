@@ -33,8 +33,7 @@ void CSVWorld::DragRecordTable::startDragFromTable(const CSVWorld::DragRecordTab
 
 CSVWorld::DragRecordTable::DragRecordTable(CSMDoc::Document& document, QWidget* parent)
     : QTableView(parent)
-    , mDocument(document)
-    , mEditLock(false) {
+    , mDocument(document) {
     setAcceptDrops(true);
 }
 

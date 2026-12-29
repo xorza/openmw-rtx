@@ -189,7 +189,7 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
             const osg::Vec3f eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
             const double stretch = alpha;
 
-            std::fill(drawn.begin(), drawn.end(), 0.0);
+            std::ranges::fill(drawn, 0.0);
             for (std::uint32_t at = 0; at < samples; ++at) {
                 const float turn = Shaders::TAU * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples);
                 const osg::Vec3f facet = Shaders::visibleNormal(

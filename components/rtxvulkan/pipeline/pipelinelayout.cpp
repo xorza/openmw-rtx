@@ -16,7 +16,7 @@ namespace
 /// `bindings`, and the census after them where `counted`: past every binding a pass numbers.
 BindingTable withCensus(std::span<const VkDescriptorSetLayoutBinding> bindings, const bool counted) {
     std::array<VkDescriptorSetLayoutBinding, BindingTable::sMost> all{};
-    std::copy(bindings.begin(), bindings.end(), all.begin());
+    std::ranges::copy(bindings, all.begin());
     std::size_t count = bindings.size();
     if (counted) {
         assert(count < BindingTable::sMost && "a pass with no room left for the census");

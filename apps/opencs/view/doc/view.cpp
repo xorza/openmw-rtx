@@ -663,8 +663,7 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, std::in
     : mViewManager(viewManager)
     , mDocument(document)
     , mViewIndex(totalViews - 1)
-    , mViewTotal(totalViews)
-    , mScroll(nullptr) {
+    , mViewTotal(totalViews) {
     CSMPrefs::Category& windows = CSMPrefs::State::get()["Windows"];
 
     mStartupWidth = std::max(windows["default-width"].toInt(), 800);
@@ -673,8 +672,9 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, std::in
     setMinimumSize(800, 600);
     resize(mStartupWidth, height);
 
-    // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
-    // the window and makes it blink when the first 3D view (e.g. a preview) is added to it.
+    // A window gets OpenGL composition when it is created with an OpenGL child.
+    // Without that, Qt recreates the window and makes it blink when the first 3D
+    // view (e.g. a preview) is added to it.
     auto* openGLPlaceholder = new QOpenGLWidget(this);
     openGLPlaceholder->hide();
 
@@ -817,7 +817,7 @@ void CSVDoc::View::addSubView(const CSMWorld::UniversalId& id, const std::string
             }
         }
         if (!orderedTopViews.isEmpty()) {
-            std::sort(orderedTopViews.begin(), orderedTopViews.end(), [](auto* a, auto* b) {
+            std::ranges::sort(orderedTopViews, [](auto* a, auto* b) {
                 if (a->x() != b->x()) {
                     return a->x() < b->x();
                 }
@@ -828,7 +828,8 @@ void CSVDoc::View::addSubView(const CSMWorld::UniversalId& id, const std::string
             });
 
             // Split twice to make the new view the leftmost.
-            // If the leftmost view is nested, the new view will be added above it.
+            // If the leftmost view is nested, the new view will be added above
+            // it.
             mSubViewWindow.splitDockWidget(orderedTopViews[0], view, Qt::Orientation::Horizontal);
             mSubViewWindow.splitDockWidget(view, orderedTopViews[0], Qt::Orientation::Horizontal);
         }

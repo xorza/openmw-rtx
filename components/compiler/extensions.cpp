@@ -9,8 +9,7 @@
 
 namespace Compiler
 {
-Extensions::Extensions()
-    : mNextKeywordIndex(-1) {}
+Extensions::Extensions() = default;
 
 std::int32_t Extensions::searchKeyword(const std::string& keyword) const {
     auto iter = mKeywords.find(keyword);

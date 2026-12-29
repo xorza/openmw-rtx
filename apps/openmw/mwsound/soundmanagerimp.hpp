@@ -72,8 +72,8 @@ class SoundManager : public MWBase::SoundManager
 
     Misc::ObjectPool<Stream> mStreams;
 
-    typedef std::pair<SoundPtr, SoundBuffer*> SoundBufferRefPair;
-    typedef std::vector<SoundBufferRefPair> SoundBufferRefPairList;
+    using SoundBufferRefPair = std::pair<SoundPtr, SoundBuffer*>;
+    using SoundBufferRefPairList = std::vector<SoundBufferRefPair>;
 
     struct ActiveSound
     {
@@ -81,7 +81,7 @@ class SoundManager : public MWBase::SoundManager
         SoundBufferRefPairList mList;
     };
 
-    typedef std::map<const MWWorld::LiveCellRefBase*, ActiveSound> SoundMap;
+    using SoundMap = std::map<const MWWorld::LiveCellRefBase*, ActiveSound>;
     SoundMap mActiveSounds;
 
     struct SaySound
@@ -90,17 +90,17 @@ class SoundManager : public MWBase::SoundManager
         StreamPtr mStream;
     };
 
-    typedef std::map<const MWWorld::LiveCellRefBase*, SaySound> SaySoundMap;
+    using SaySoundMap = std::map<const MWWorld::LiveCellRefBase*, SaySound>;
     SaySoundMap mSaySoundsQueue;
     SaySoundMap mActiveSaySounds;
 
-    typedef std::vector<StreamPtr> TrackList;
+    using TrackList = std::vector<StreamPtr>;
     TrackList mActiveTracks;
 
     StreamPtr mMusic;
-    MusicType mMusicType;
+    MusicType mMusicType = MWSound::MusicType::Normal;
 
-    bool mListenerUnderwater;
+    bool mListenerUnderwater = false;
     glm::vec3 mListenerPos;
     glm::vec3 mListenerDir;
     glm::vec3 mListenerUp;
@@ -108,21 +108,21 @@ class SoundManager : public MWBase::SoundManager
 
     std::int32_t mPausedSoundTypes[BlockerType::MaxCount] = {};
 
-    Sound* mUnderwaterSound;
-    Sound* mNearWaterSound;
+    Sound* mUnderwaterSound = nullptr;
+    Sound* mNearWaterSound = nullptr;
 
     VFS::Path::Normalized mNextMusic;
-    bool mPlaybackPaused;
+    bool mPlaybackPaused = false;
 
     RegionSoundSelector mRegionSoundSelector;
 
-    float mTimePassed;
+    float mTimePassed = 0.f;
 
-    const MWWorld::Cell* mLastCell;
+    const MWWorld::Cell* mLastCell = nullptr;
 
-    Sound* mCurrentRegionSound;
+    Sound* mCurrentRegionSound = nullptr;
 
-    const ESM4::AcousticSpace* mCurrentAcousticSpace;
+    const ESM4::AcousticSpace* mCurrentAcousticSpace = nullptr;
     std::vector<std::pair<ESM::FormId, Sound*>> mAmbientLoops;
 
     SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);

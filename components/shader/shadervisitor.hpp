@@ -58,14 +58,14 @@ public:
     void popRequirements();
 
 private:
-    bool mAllowedToModifyStateSets;
+    bool mAllowedToModifyStateSets = true;
 
     AutoMapRules mAutoMaps;
 
-    bool mConvertAlphaTestToAlphaToCoverage;
-    bool mAdjustCoverageForAlphaTest;
+    bool mConvertAlphaTestToAlphaToCoverage = false;
+    bool mAdjustCoverageForAlphaTest = false;
 
-    bool mSupportsNormalsRT;
+    bool mSupportsNormalsRT = false;
     bool mWeatherParticleOcclusion = false;
 
     ShaderManager& mShaderManager;
@@ -79,27 +79,27 @@ private:
         // <texture stage, texture name>
         std::map<std::int32_t, std::string> mTextures;
 
-        bool mAlphaTestOverridden;
-        bool mAlphaBlendOverridden;
+        bool mAlphaTestOverridden = false;
+        bool mAlphaBlendOverridden = false;
 
-        GLenum mAlphaFunc;
-        float mAlphaRef;
-        bool mAlphaBlend;
+        GLenum mAlphaFunc = GL_ALWAYS;
+        float mAlphaRef = 1.0;
+        bool mAlphaBlend = false;
 
-        bool mBlendFuncOverridden;
-        bool mAdditiveBlending;
+        bool mBlendFuncOverridden = false;
+        bool mAdditiveBlending = false;
 
-        bool mDiffuseHeight; // true if diffuse map has height info in alpha channel
-        bool mNormalHeight; // true if normal map has height info in alpha channel
-        bool mReconstructNormalZ; // used for red-green normal maps (e.g. BC5)
+        bool mDiffuseHeight = false; // true if diffuse map has height info in alpha channel
+        bool mNormalHeight = false; // true if normal map has height info in alpha channel
+        bool mReconstructNormalZ = false; // used for red-green normal maps (e.g. BC5)
 
         // -1 == no tangents required
-        std::int32_t mTexStageRequiringTangents;
+        std::int32_t mTexStageRequiringTangents = -1;
 
-        bool mSoftParticles;
+        bool mSoftParticles = false;
 
         // the Node that requested these requirements
-        osg::Node* mNode;
+        osg::Node* mNode = nullptr;
     };
 
     std::vector<ShaderRequirements> mRequirements;

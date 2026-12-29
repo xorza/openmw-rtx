@@ -71,7 +71,7 @@ public:
 };
 
 template <typename ESXRecordT>
-NestedIdCollection<ESXRecordT>::NestedIdCollection() {}
+NestedIdCollection<ESXRecordT>::NestedIdCollection() = default;
 
 template <typename ESXRecordT>
 NestedIdCollection<ESXRecordT>::~NestedIdCollection() {

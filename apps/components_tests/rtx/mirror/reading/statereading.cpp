@@ -654,10 +654,13 @@ TEST(RtxStateReadingTest, aSurfaceEmitsByAnyOfTheFiveThingsTheTraceAddsOfItsOwn)
     const Way ways[] = {
         { "nothing", [](SurfaceDescription&, const osg::Image&) {}, false },
         { "an emissive colour",
-            [](SurfaceDescription& into, const osg::Image&) { into.mEmissiveColour = { 0.5f, 0.0f, 0.0f }; }, true },
+            [](SurfaceDescription& into, const osg::Image&) {
+                into.mEmissiveColour = { .mRed = 0.5f, .mGreen = 0.0f, .mBlue = 0.0f };
+            },
+            true },
         { "an emissive colour at a multiplier of nought",
             [](SurfaceDescription& into, const osg::Image&) {
-                into.mEmissiveColour = { 0.5f, 0.0f, 0.0f };
+                into.mEmissiveColour = { .mRed = 0.5f, .mGreen = 0.0f, .mBlue = 0.0f };
                 into.mEmissiveMult = 0.0f;
             },
             false },
@@ -668,7 +671,7 @@ TEST(RtxStateReadingTest, aSurfaceEmitsByAnyOfTheFiveThingsTheTraceAddsOfItsOwn)
             [](SurfaceDescription& into, const osg::Image&) { into.mVertexColour = VertexColour::Glow; }, true },
         { "an ambient override",
             [](SurfaceDescription& into, const osg::Image&) {
-                into.mAmbientOverride = EncodedColour{ 1.0f, 1.0f, 1.0f };
+                into.mAmbientOverride = EncodedColour{ .mRed = 1.0f, .mGreen = 1.0f, .mBlue = 1.0f };
             },
             true },
         { "an additive blend",
@@ -688,7 +691,7 @@ TEST(RtxStateReadingTest, aSurfaceEmitsByAnyOfTheFiveThingsTheTraceAddsOfItsOwn)
         { "a diffuse map and a tint",
             [](SurfaceDescription& into, const osg::Image& image) {
                 into.setTexture(SurfaceMap::Diffuse, &image);
-                into.mDiffuseColour = { 0.5f, 0.5f, 0.5f };
+                into.mDiffuseColour = { .mRed = 0.5f, .mGreen = 0.5f, .mBlue = 0.5f };
             },
             false },
     };

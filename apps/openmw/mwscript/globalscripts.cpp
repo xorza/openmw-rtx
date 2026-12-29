@@ -93,8 +93,7 @@ struct IdGettingVisitor
 
 namespace MWScript
 {
-GlobalScriptDesc::GlobalScriptDesc()
-    : mRunning(false) {}
+GlobalScriptDesc::GlobalScriptDesc() = default;
 
 const MWWorld::Ptr* GlobalScriptDesc::getPtrIfPresent() const {
     return std::visit(PtrGettingVisitor(), mTarget);

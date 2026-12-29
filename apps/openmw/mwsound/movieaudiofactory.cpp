@@ -44,7 +44,6 @@ class MovieAudioDecoder : public Video::MovieAudioDecoder
 public:
     explicit MovieAudioDecoder(Video::VideoState* videoState)
         : Video::MovieAudioDecoder(videoState)
-        , mAudioTrack(nullptr)
         , mDecoderBridge(std::make_shared<MWSoundDecoderBridge>(this)) {}
 
     std::size_t getSampleOffset() {
@@ -100,7 +99,7 @@ public:
         mDecoderBridge.reset();
     }
 
-    MWBase::SoundStream* mAudioTrack;
+    MWBase::SoundStream* mAudioTrack = nullptr;
     std::shared_ptr<MWSoundDecoderBridge> mDecoderBridge;
 };
 

@@ -46,10 +46,9 @@ void WeaponAnimationTime::updateStartTime() {
     setGroup(mWeaponGroup, mRelativeTime);
 }
 
-WeaponAnimation::WeaponAnimation()
-    : mPitchFactor(0) {}
+WeaponAnimation::WeaponAnimation() = default;
 
-WeaponAnimation::~WeaponAnimation() {}
+WeaponAnimation::~WeaponAnimation() = default;
 
 void WeaponAnimation::attachArrow(const MWWorld::Ptr& actor) {
     const MWWorld::InventoryStore& inv = actor.getClass().getInventoryStore(actor);

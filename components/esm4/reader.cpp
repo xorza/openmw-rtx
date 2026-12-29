@@ -171,15 +171,11 @@ std::unique_ptr<Bsa::MemoryInputStream> decompress(
 } // namespace
 
 ReaderContext::ReaderContext()
-    : modIndex(0)
-    , recHeaderSize(sizeof(RecordHeader))
+    : recHeaderSize(sizeof(RecordHeader))
     , filePos(0)
-    , fileRead(0)
-    , recordRead(0)
-    , currWorld({ 0, 0 })
-    , currCell({ 0, 0 })
-    , currCellGrid(FormId{ 0, 0 })
-    , cellGridValid(false) {
+    , currWorld({ .mIndex = 0, .mContentFile = 0 })
+    , currCell({ .mIndex = 0, .mContentFile = 0 })
+    , currCellGrid(FormId{ .mIndex = 0, .mContentFile = 0 }) {
     recordHeader = {};
     subRecordHeader = {};
 }
@@ -193,7 +189,6 @@ Reader::Reader(
 )
     : mVFS(vfs)
     , mEncoder(encoder)
-    , mFileSize(0)
     , mStream(std::move(esmStream))
     , mIgnoreMissingLocalizedStrings(ignoreMissingLocalizedStrings) {
     // used by ESMReader only?
@@ -417,7 +412,7 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::istream& str
         strings.push_back(string);
     }
 
-    std::sort(strings.begin(), strings.end(), [](const LocalizedString& l, const LocalizedString& r) {
+    std::ranges::sort(strings, [](const LocalizedString& l, const LocalizedString& r) {
         return l.mOffset < r.mOffset;
     });
 

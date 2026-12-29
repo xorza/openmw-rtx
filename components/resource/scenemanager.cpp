@@ -305,8 +305,7 @@ class ColladaDescriptionVisitor : public osg::NodeVisitor
 {
 public:
     ColladaDescriptionVisitor()
-        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-        , mSkeleton(nullptr) {}
+        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 
     osg::AlphaFunc::ComparisonFunction getTestMode(const std::string& mode) {
         if (mode == "ALWAYS") {
@@ -410,7 +409,8 @@ private:
     std::vector<std::string> mDescriptions;
 
 public:
-    osgAnimation::Skeleton* mSkeleton; // pointer is valid only if the model is a bodypart, osg::ref_ptr<Skeleton>
+    osgAnimation::Skeleton* mSkeleton = nullptr; // pointer is valid only if the model is a bodypart,
+                                                 // osg::ref_ptr<Skeleton>
     std::vector<osg::ref_ptr<SceneUtil::RigGeometryHolder>> mRigGeometryHolders;
 };
 
@@ -502,12 +502,9 @@ SceneManager::SceneManager(
     , mImageManager(imageManager)
     , mNifFileManager(nifFileManager)
     , mBgsmFileManager(bgsmFileManager)
-    , mSptFileManager(sptFileManager)
-    , mMinFilter(osg::Texture::LINEAR_MIPMAP_LINEAR)
-    , mMagFilter(osg::Texture::LINEAR)
-    , mMaxAnisotropy(1.f)
-    , mParticleSystemMask(~0u) {
-    // Before any model is read: an .osgt model, the error marker among them, names OpenMW's own classes.
+    , mSptFileManager(sptFileManager) {
+    // Before any model is read: an .osgt model, the error marker among them,
+    // names OpenMW's own classes.
     SceneUtil::registerSerializers();
 }
 
@@ -564,9 +561,8 @@ osg::ref_ptr<osg::Texture> SceneManager::getOpaqueColorTex(std::size_t frame) {
     return mOpaqueColorTex[frame % 2];
 }
 
-SceneManager::~SceneManager() {
-    // this has to be defined in the .cpp file as we can't delete incomplete types
-}
+// Defined here, as an incomplete type cannot be deleted.
+SceneManager::~SceneManager() = default;
 
 Shader::ShaderManager& SceneManager::getShaderManager() {
     return *mShaderManager.get();
@@ -816,7 +812,7 @@ std::vector<std::string> makeSortedReservedNames() {
         result.push_back(std::move(prefixedName));
     }
 
-    std::sort(result.begin(), result.end(), Misc::StringUtils::ciLess);
+    std::ranges::sort(result, Misc::StringUtils::ciLess);
 
     return result;
 }

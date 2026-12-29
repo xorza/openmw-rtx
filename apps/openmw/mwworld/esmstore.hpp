@@ -274,7 +274,7 @@ public:
     ESM::LuaScriptsCfg getLuaScriptsCfg() const;
 
     /// \todo replace with SharedIterator<StoreBase>
-    typedef std::vector<DynamicStore*>::const_iterator iterator;
+    using iterator = std::vector<DynamicStore*>::const_iterator;
 
     iterator begin() const { return mDynamicStores.begin(); }
 

@@ -31,9 +31,9 @@ class NestedTable : public DragRecordTable
 {
     Q_OBJECT
 
-    QAction* mAddNewRowAction;
-    QAction* mRemoveRowAction;
-    TableEditIdAction* mEditIdAction;
+    QAction* mAddNewRowAction = nullptr;
+    QAction* mRemoveRowAction = nullptr;
+    TableEditIdAction* mEditIdAction = nullptr;
     CSMWorld::NestedTableProxyModel* mModel;
     CSMWorld::UniversalId::Type mParentType;
     CSMWorld::CommandDispatcher* mDispatcher;

@@ -138,7 +138,7 @@ RecordId::RecordId(const ESM::RefId& id, bool isDeleted)
     , mIsDeleted(isDeleted) {}
 
 template <typename T>
-IndexedStore<T>::IndexedStore() {}
+IndexedStore<T>::IndexedStore() = default;
 
 template <typename T>
 typename IndexedStore<T>::iterator IndexedStore<T>::begin() const {
@@ -189,7 +189,7 @@ const T* IndexedStore<T>::find(std::int32_t index) const {
 }
 
 template <class T, class Id>
-TypedDynamicStore<T, Id>::TypedDynamicStore() {}
+TypedDynamicStore<T, Id>::TypedDynamicStore() = default;
 
 template <class T, class Id>
 TypedDynamicStore<T, Id>::TypedDynamicStore(const TypedDynamicStore<T, Id>& orig)
@@ -580,9 +580,7 @@ void Store<ESM::Cell>::handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell)
         cell->mMovedRefs.push_back(cMRef);
 
         // But there may be duplicates here!
-        auto iter = std::find_if(
-            cellAlt->mLeasedRefs.begin(), cellAlt->mLeasedRefs.end(), ESM::CellRefTrackerPredicate(ref.mRefNum)
-        );
+        auto iter = std::ranges::find_if(cellAlt->mLeasedRefs, ESM::CellRefTrackerPredicate(ref.mRefNum));
         if (iter == cellAlt->mLeasedRefs.end()) {
             cellAlt->mLeasedRefs.emplace_back(std::move(ref), deleted);
         } else {
@@ -748,13 +746,12 @@ RecordId Store<ESM::Cell>::load(ESM::ESMReader& esm) {
             // merge lists of leased references, use newer data in case of conflict
             for (const auto& movedRef : newMovedRefs) {
                 // remove reference from current leased ref tracker and add it to new cell
-                auto itOld = std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), movedRef.mRefNum);
+                auto itOld = std::ranges::find(cell.mMovedRefs, movedRef.mRefNum, &ESM::MovedCellRef::mRefNum);
                 if (itOld != cell.mMovedRefs.end()) {
                     if (movedRef.mTarget[0] != itOld->mTarget[0] || movedRef.mTarget[1] != itOld->mTarget[1]) {
                         auto* wipecell = const_cast<ESM::Cell*>(search(itOld->mTarget[0], itOld->mTarget[1]));
-                        auto itLease = std::find_if(
-                            wipecell->mLeasedRefs.begin(), wipecell->mLeasedRefs.end(),
-                            ESM::CellRefTrackerPredicate(movedRef.mRefNum)
+                        auto itLease = std::ranges::find_if(
+                            wipecell->mLeasedRefs, ESM::CellRefTrackerPredicate(movedRef.mRefNum)
                         );
                         if (itLease != wipecell->mLeasedRefs.end()) {
                             wipecell->mLeasedRefs.erase(itLease);
@@ -837,8 +834,7 @@ ESM::Cell* Store<ESM::Cell>::insert(const ESM::Cell& cell) {
 // Pathgrid
 //=========================================================================
 
-Store<ESM::Pathgrid>::Store()
-    : mCells(nullptr) {}
+Store<ESM::Pathgrid>::Store() = default;
 
 void Store<ESM::Pathgrid>::setCells(Store<ESM::Cell>& cells) {
     mCells = &cells;
@@ -979,7 +975,7 @@ void Store<ESM::WeaponType>::setUp() {
 // Dialogue
 //=========================================================================
 
-Store<ESM::Dialogue>::Store() {}
+Store<ESM::Dialogue>::Store() = default;
 
 void Store<ESM::Dialogue>::setUp() {
     // DialInfos marked as deleted are kept during the loading phase, so that the linked list
@@ -995,9 +991,7 @@ void Store<ESM::Dialogue>::setUp() {
     }
     // TODO: verify and document this inconsistent behaviour
     // TODO: if we require this behaviour, maybe we should move it to the place that requires it
-    std::sort(mShared.begin(), mShared.end(), [](const ESM::Dialogue* l, const ESM::Dialogue* r) -> bool {
-        return l->mId < r->mId;
-    });
+    std::ranges::sort(mShared, [](const ESM::Dialogue* l, const ESM::Dialogue* r) -> bool { return l->mId < r->mId; });
 
     mKeywordSearchModFlag = true;
 }
@@ -1135,7 +1129,7 @@ void Store<ESM4::Cell>::clearDynamic() {
 // ESM4 Land
 //=========================================================================
 // Needed to avoid include of ESM4::Land in header
-Store<ESM4::Land>::Store() {}
+Store<ESM4::Land>::Store() = default;
 
 void Store<ESM4::Land>::updateLandPositions(const Store<ESM4::Cell>& cells) {
     for (const auto& [id, value] : mStatic) {

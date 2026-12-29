@@ -83,7 +83,8 @@ TEST(ResourceMemoryArbiterTest, aTickDestroysTheEvictedBeforeItReads) {
     BudgetedObjectCache<std::int32_t, std::shared_ptr<const std::string>> cache(budget);
     const auto loadOf = [](std::uint64_t bytes) {
         return [bytes] {
-            return Loaded<std::shared_ptr<const std::string>>{ std::make_shared<const std::string>("loaded"), bytes };
+            return Loaded<std::shared_ptr<const std::string>>{ .mValue = std::make_shared<const std::string>("loaded"),
+                .mBytes = bytes };
         };
     };
     const std::weak_ptr<const std::string> first = cache.getOrLoad(1, loadOf(40));

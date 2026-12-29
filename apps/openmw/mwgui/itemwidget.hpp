@@ -48,11 +48,11 @@ public:
 protected:
     void initialiseOverride() override;
 
-    MyGUI::ImageBox* mItem;
-    MyGUI::ImageBox* mItemShadow;
-    MyGUI::ImageBox* mFrame;
-    MyGUI::ImageBox* mControllerBorder;
-    MyGUI::TextBox* mText;
+    MyGUI::ImageBox* mItem = nullptr;
+    MyGUI::ImageBox* mItemShadow = nullptr;
+    MyGUI::ImageBox* mFrame = nullptr;
+    MyGUI::ImageBox* mControllerBorder = nullptr;
+    MyGUI::TextBox* mText = nullptr;
 
     VFS::Path::Normalized mCurrentIcon;
     std::string mCurrentFrame;

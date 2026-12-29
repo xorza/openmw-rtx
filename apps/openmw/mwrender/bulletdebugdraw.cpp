@@ -155,10 +155,10 @@ void DebugDrawer::showCollisions() {
         }
     }
     mCollisionViews.erase(
-        std::remove_if(
-            mCollisionViews.begin(), mCollisionViews.end(),
+        std::ranges::remove_if(
+            mCollisionViews,
             [&now](const CollisionView& view) { return now - view.mCreated >= std::chrono::seconds(2); }
-        ),
+        ).begin(),
         mCollisionViews.end()
     );
 }

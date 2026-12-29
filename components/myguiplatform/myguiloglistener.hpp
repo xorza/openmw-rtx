@@ -23,7 +23,7 @@ public:
     explicit CustomLogListener(std::filesystem::path name)
         : mFileName(std::move(name)) {}
 
-    ~CustomLogListener() override {}
+    ~CustomLogListener() override = default;
 
     void open() override;
     void close() override;

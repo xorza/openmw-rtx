@@ -69,12 +69,12 @@ private:
     void onIconClicked(MyGUI::Widget* sender);
     void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
 
-    typedef std::vector<Line> Lines;
+    using Lines = std::vector<Line>;
     Lines mLines;
 
     std::unique_ptr<ItemModel> mModel;
-    MyGUI::ScrollView* mScrollView;
-    DisplayMode mDisplayMode;
+    MyGUI::ScrollView* mScrollView = nullptr;
+    DisplayMode mDisplayMode = DisplayMode_Health;
 
     std::size_t mControllerFocus = 0;
     void updateControllerFocus(std::size_t prevFocus, std::size_t newFocus);

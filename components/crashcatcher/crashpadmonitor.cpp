@@ -171,8 +171,13 @@ bool askToEnd(MonitorState& monitor, const AskToEnd& request) {
         { 0, endButton, "End" },
     } };
     const std::string title = monitor.mApplication + " is not responding";
-    const SDL_MessageBoxData box{ SDL_MESSAGEBOX_WARNING, nullptr, title.c_str(), message.c_str(),
-        static_cast<std::int32_t>(buttons.size()), buttons.data(), nullptr };
+    const SDL_MessageBoxData box{ .flags = SDL_MESSAGEBOX_WARNING,
+        .window = nullptr,
+        .title = title.c_str(),
+        .message = message.c_str(),
+        .numbuttons = static_cast<std::int32_t>(buttons.size()),
+        .buttons = buttons.data(),
+        .colorScheme = nullptr };
 
     std::int32_t chosen = waitButton;
     return SDL_ShowMessageBox(&box, &chosen) && chosen == endButton;
@@ -396,8 +401,13 @@ void tellPlayer(
         { 0, reportButton, issues ? "Report the crash" : "Open the folder" },
         { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, closeButton, "Close" },
     } };
-    const SDL_MessageBoxData box{ SDL_MESSAGEBOX_ERROR | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT, nullptr, title.c_str(),
-        message.c_str(), static_cast<std::int32_t>(buttons.size()), buttons.data(), nullptr };
+    const SDL_MessageBoxData box{ .flags = SDL_MESSAGEBOX_ERROR | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT,
+        .window = nullptr,
+        .title = title.c_str(),
+        .message = message.c_str(),
+        .numbuttons = static_cast<std::int32_t>(buttons.size()),
+        .buttons = buttons.data(),
+        .colorScheme = nullptr };
 
     std::int32_t chosen = closeButton;
     if (!SDL_ShowMessageBox(&box, &chosen) || chosen != reportButton) {
@@ -618,7 +628,7 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
     // Once the game is gone, so the box does not stand over a window that no longer draws.
     if (std::holds_alternative<AskThePlayer>(monitor.mAnswering) && told) {
         const LastReport last = session.mLast.mTitle.empty() && unwritten
-            ? LastReport{ "Crash: no dump could be written", {} }
+            ? LastReport{ .mTitle = "Crash: no dump could be written", .mSummary = {} }
             : session.mLast;
         tellPlayer(
             monitor,

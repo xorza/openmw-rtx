@@ -80,7 +80,7 @@ private:
     void resetControllers(osg::Node* node);
     void removeFromSceneImpl();
 
-    typedef std::map<MWWorld::ConstPtr, osg::ref_ptr<SceneUtil::LightSource>> ItemLightMap;
+    using ItemLightMap = std::map<MWWorld::ConstPtr, osg::ref_ptr<SceneUtil::LightSource>>;
     ItemLightMap mItemLights;
 };
 

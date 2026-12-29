@@ -103,8 +103,7 @@ constexpr std::array<Check, sChecks.size()> sEvery = [] {
 static_assert(Rtx::coversFromNought(sEvery), "every Check has one row in sChecks, and the rows are the enumerators");
 
 const CheckRow& rowOf(const Check check) {
-    const auto found
-        = std::find_if(sChecks.begin(), sChecks.end(), [check](const CheckRow& row) { return row.mCheck == check; });
+    const auto found = std::ranges::find_if(sChecks, [check](const CheckRow& row) { return row.mCheck == check; });
     assert(found != sChecks.end() && "a check with no row: sEvery's assertion holds this shut");
     return *found;
 }

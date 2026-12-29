@@ -22,13 +22,13 @@ class Operation : public QObject
     State mType;
     std::vector<std::pair<Stage*, std::int32_t>> mStages; // stage, number of steps
     std::vector<std::pair<Stage*, std::int32_t>>::iterator mCurrentStage;
-    std::int32_t mCurrentStep;
-    std::int32_t mCurrentStepTotal;
-    std::int32_t mTotalSteps;
+    std::int32_t mCurrentStep = 0;
+    std::int32_t mCurrentStepTotal = 0;
+    std::int32_t mTotalSteps = 0;
     bool mFinalAlways;
-    bool mError;
-    bool mPrepared;
-    Message::Severity mDefaultSeverity;
+    bool mError = false;
+    bool mPrepared = false;
+    Message::Severity mDefaultSeverity = Message::Severity_Error;
     std::optional<std::chrono::steady_clock::time_point> mStart;
 
     void prepareStages();

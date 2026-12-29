@@ -11,7 +11,7 @@ class CommandMacro
 {
     QUndoStack& mUndoStack;
     QString mDescription;
-    bool mStarted;
+    bool mStarted = false;
 
     /// not implemented
 

@@ -10,8 +10,7 @@
 CSMDoc::SavingState::SavingState(Operation& operation, std::filesystem::path projectPath, ToUTF8::FromType encoding)
     : mOperation(operation)
     , mEncoder(encoding)
-    , mProjectPath(std::move(projectPath))
-    , mProjectFile(false) {
+    , mProjectPath(std::move(projectPath)) {
     mWriter.setEncoder(&mEncoder);
 }
 

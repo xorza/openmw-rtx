@@ -19,13 +19,7 @@
 namespace MWGui
 {
 
-DragAndDrop::DragAndDrop()
-    : mIsOnDragAndDrop(false)
-    , mDraggedWidget(nullptr)
-    , mSourceModel(nullptr)
-    , mSourceView(nullptr)
-    , mSourceSortModel(nullptr)
-    , mDraggedCount(0) {}
+DragAndDrop::DragAndDrop() = default;
 
 void DragAndDrop::startDrag(
     std::int32_t index,

@@ -20,11 +20,7 @@
 namespace MWGui
 {
 JailScreen::JailScreen()
-    : WindowBase("openmw_jail_screen.layout")
-    , mDays(1)
-    , mDaysServed(0)
-    , mBarProgress(0)
-    , mFadeTimeRemaining(0) {
+    : WindowBase("openmw_jail_screen.layout") {
     getWidget(mProgressBar, "ProgressBar");
 
     mTimeAdvancer.eventProgressChanged += MyGUI::newDelegate(this, &JailScreen::onJailProgressChanged);

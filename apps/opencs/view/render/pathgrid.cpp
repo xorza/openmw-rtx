@@ -88,11 +88,6 @@ Pathgrid::Pathgrid(
     , mPathgridCollection(mData.getPathgrids())
     , mId(ESM::RefId::stringRefId(pathgridId))
     , mCoords(coordinates)
-    , mInterior(false)
-    , mDragOrigin(0)
-    , mChangeGeometry(true)
-    , mRemoveGeometry(false)
-    , mUseOffset(true)
     , mParent(parent)
     , mPathgridGeometry(nullptr)
     , mDragGeometry(nullptr)
@@ -158,7 +153,7 @@ void Pathgrid::selectAll() {
 }
 
 void Pathgrid::toggleSelected(std::uint16_t node) {
-    auto searchResult = std::find(mSelected.begin(), mSelected.end(), node);
+    auto searchResult = std::ranges::find(mSelected, node);
     if (searchResult != mSelected.end()) {
         mSelected.erase(searchResult);
     } else {
@@ -175,7 +170,7 @@ void Pathgrid::invertSelected() {
     const CSMWorld::Pathgrid* source = getPathgridSource();
     if (source) {
         for (std::uint16_t i = 0; i < static_cast<std::uint16_t>(source->mPoints.size()); ++i) {
-            if (std::find(temp.begin(), temp.end(), i) == temp.end()) {
+            if (std::ranges::find(temp, i) == temp.end()) {
                 mSelected.push_back(i);
             }
         }
@@ -368,7 +363,7 @@ void Pathgrid::applyRemoveNodes(CSMWorld::CommandMacro& commands) {
         CSMWorld::IdTree* model = &mData.getTableModel<CSMWorld::IdTree>(CSMWorld::UniversalId::Type_Pathgrids);
 
         // Want to remove nodes from end of list first
-        std::sort(mSelected.begin(), mSelected.end(), std::greater<std::int32_t>());
+        std::ranges::sort(mSelected, std::greater<std::int32_t>());
 
         std::int32_t recordIndex = mPathgridCollection.getIndex(mId);
         std::int32_t parentColumn = mPathgridCollection.findColumnIndex(CSMWorld::Columns::ColumnId_PathgridPoints);

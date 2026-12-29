@@ -17,8 +17,7 @@ CSMPrefs::ColourSetting::ColourSetting(
     const QString& label,
     Settings::Index& index
 )
-    : TypedSetting(parent, mutex, key, label, index)
-    , mWidget(nullptr) {}
+    : TypedSetting(parent, mutex, key, label, index) {}
 
 CSMPrefs::ColourSetting& CSMPrefs::ColourSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;

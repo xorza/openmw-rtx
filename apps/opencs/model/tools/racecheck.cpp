@@ -75,8 +75,7 @@ void CSMTools::RaceCheckStage::performFinal(CSMDoc::Messages& messages) {
 }
 
 CSMTools::RaceCheckStage::RaceCheckStage(const CSMWorld::IdCollection<ESM::Race>& races)
-    : mRaces(races)
-    , mPlayable(false) {
+    : mRaces(races) {
     mIgnoreBaseRecords = false;
 }
 

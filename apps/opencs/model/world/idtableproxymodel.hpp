@@ -38,11 +38,11 @@ class IdTableProxyModel : public QSortFilterProxyModel
 
     // Cache of enum values for enum columns (e.g. Modified, Record Type).
     // Used to speed up comparisons during the sort by such columns.
-    typedef std::map<Columns::ColumnId, std::vector<std::pair<std::int32_t, std::string>>> EnumColumnCache;
+    using EnumColumnCache = std::map<Columns::ColumnId, std::vector<std::pair<std::int32_t, std::string>>>;
     mutable EnumColumnCache mEnumColumnCache;
 
 protected:
-    IdTableBase* mSourceModel;
+    IdTableBase* mSourceModel = nullptr;
 
 private:
     void updateColumnMap();

@@ -65,7 +65,7 @@ private:
 
     bool mFirstAutoEquip = true;
 
-    typedef std::vector<ContainerStoreIterator> TSlots;
+    using TSlots = std::vector<ContainerStoreIterator>;
 
     TSlots mSlots;
 

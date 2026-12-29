@@ -95,7 +95,7 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
         });
     }
 
-    std::sort(out.begin(), out.end(), [](const Match& left, const Match& right) { return left.mBeg < right.mBeg; });
+    std::ranges::sort(out, [](const Match& left, const Match& right) { return left.mBeg < right.mBeg; });
 }
 
 void KeywordSearch::buildTrie(std::string_view keyword, std::string_view topicId, std::size_t depth, Entry& entry) {

@@ -23,9 +23,9 @@ public:
     std::filesystem::path mLocalData;
     QLabel* mMessage;
     QLabel* mIcon;
-    bool mValid;
+    bool mValid = false;
     std::filesystem::path mResultPath;
-    ContentAction mAction;
+    ContentAction mAction = ContentAction_Undefined;
     bool mDoFilenameCheck{};
 
 public:

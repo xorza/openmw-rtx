@@ -596,16 +596,7 @@ std::size_t FFmpegDecoder::getSampleOffset() {
 
 FFmpegDecoder::FFmpegDecoder(const VFS::Manager* vfs, HeadCache* headCache, bool recordHead)
     : SoundDecoder(vfs)
-    , mStream(nullptr)
-    , mFrameSize(0)
-    , mFramePos(0)
-    , mNextPts(0.0)
-    , mSwr(nullptr)
-    , mOutputSampleFormat(AV_SAMPLE_FMT_NONE)
     , mOutputChannelLayout({})
-    , mDataBuf(nullptr)
-    , mFrameData(nullptr)
-    , mDataBufLen(0)
     , mHeadCache(headCache)
     , mRecordHead(recordHead) {
     memset(&mPacket, 0, sizeof(mPacket));

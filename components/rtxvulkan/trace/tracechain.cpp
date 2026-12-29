@@ -293,7 +293,8 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
         commands,
         FogVolume::Passes{ .mKernels = mPasses.mKernels,
             .mTuple = tuple,
-            .mPixels = VkExtent2D{ what.mSampled.mEyes.mWorld.mWidth, what.mSampled.mEyes.mWorld.mHeight },
+            .mPixels
+            = VkExtent2D{ .width = what.mSampled.mEyes.mWorld.mWidth, .height = what.mSampled.mEyes.mWorld.mHeight },
             .mAir = air,
             .mTimer = what.mTimer }
     );

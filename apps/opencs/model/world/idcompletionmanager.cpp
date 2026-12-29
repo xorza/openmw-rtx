@@ -51,7 +51,7 @@ std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type> generateMod
     return types;
 }
 
-typedef std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type>::const_iterator ModelTypeConstIterator;
+using ModelTypeConstIterator = std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type>::const_iterator;
 } // namespace
 
 const std::map<CSMWorld::ColumnBase::Display, CSMWorld::UniversalId::Type>

@@ -59,7 +59,7 @@ public:
             }
             node = parent;
         }
-        if (std::find(mToCopy.begin(), mToCopy.end(), node) == mToCopy.end()) {
+        if (std::ranges::find(mToCopy, node, &osg::ref_ptr<const osg::Node>::get) == mToCopy.end()) {
             mToCopy.emplace_back(node);
         }
     }

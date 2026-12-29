@@ -62,30 +62,28 @@ public:
     class FrameUpdate : public SceneUtil::NodeCallback<FrameUpdate>
     {
     public:
-        FrameUpdate()
-            : mRenderManager(nullptr) {}
+        FrameUpdate() = default;
 
         void setRenderManager(MyGUIPlatform::RenderManager* renderManager) { mRenderManager = renderManager; }
 
         void operator()(osg::Node*, osg::NodeVisitor*) { mRenderManager->update(); }
 
     private:
-        MyGUIPlatform::RenderManager* mRenderManager;
+        MyGUIPlatform::RenderManager* mRenderManager = nullptr;
     };
 
     // Stage 1: collect draw calls. Run during the Cull traversal.
     class CollectDrawCalls : public SceneUtil::NodeCallback<CollectDrawCalls>
     {
     public:
-        CollectDrawCalls()
-            : mRenderManager(nullptr) {}
+        CollectDrawCalls() = default;
 
         void setRenderManager(MyGUIPlatform::RenderManager* renderManager) { mRenderManager = renderManager; }
 
         void operator()(osg::Node*, osg::NodeVisitor*) { mRenderManager->collectDrawCalls(); }
 
     private:
-        MyGUIPlatform::RenderManager* mRenderManager;
+        MyGUIPlatform::RenderManager* mRenderManager = nullptr;
     };
 
     // Stage 2: execute the draw calls. Run during the Draw traversal. May run in parallel with the update traversal
@@ -167,9 +165,7 @@ public:
 
 public:
     explicit Drawable(MyGUIPlatform::RenderManager* parent = nullptr)
-        : mParent(parent)
-        , mWriteTo(0)
-        , mReadFrom(0) {
+        : mParent(parent) {
         setSupportsDisplayList(false);
 
         osg::ref_ptr<CollectDrawCalls> collectDrawCalls = new CollectDrawCalls;
@@ -195,8 +191,6 @@ public:
         : osg::Drawable(copy, copyop)
         , mParent(copy.mParent)
         , mStateSet(copy.mStateSet)
-        , mWriteTo(0)
-        , mReadFrom(0)
         , mDummyTexture(copy.mDummyTexture) {}
 
     ~Drawable() override = default;
@@ -236,8 +230,8 @@ private:
     // double buffering approach, to avoid the need for synchronization with the draw thread
     std::vector<Batch> mBatchVector[sNumBuffers];
 
-    std::int32_t mWriteTo;
-    mutable std::int32_t mReadFrom;
+    std::int32_t mWriteTo = 0;
+    mutable std::int32_t mReadFrom = 0;
 
     osg::ref_ptr<osg::Texture2D> mDummyTexture;
 };
@@ -249,10 +243,10 @@ class OSGVertexBuffer : public MyGUI::IVertexBuffer
     osg::ref_ptr<osg::VertexBufferObject> mBuffer[2];
     osg::ref_ptr<osg::UByteArray> mVertexArray[2];
 
-    std::size_t mNeedVertexCount;
+    std::size_t mNeedVertexCount = 0;
 
-    std::uint32_t mCurrentBuffer;
-    bool mUsed; // has the mCurrentBuffer been submitted to the rendering thread
+    std::uint32_t mCurrentBuffer = 0;
+    bool mUsed = false; // has the mCurrentBuffer been submitted to the rendering thread
 
     void destroy();
     osg::UByteArray* create();
@@ -274,10 +268,7 @@ public:
 };
 } // namespace
 
-OSGVertexBuffer::OSGVertexBuffer()
-    : mNeedVertexCount(0)
-    , mCurrentBuffer(0)
-    , mUsed(false) {}
+OSGVertexBuffer::OSGVertexBuffer() = default;
 
 void OSGVertexBuffer::markUsed() {
     mUsed = true;
@@ -347,10 +338,7 @@ RenderManager::RenderManager(
     : GuiRenderManager(scalingFactor)
     , mViewer(viewer)
     , mSceneRoot(sceneroot)
-    , mImageManager(imageManager)
-    , mUpdate(false)
-    , mIsInitialise(false)
-    , mInjectState(nullptr) {}
+    , mImageManager(imageManager) {}
 
 RenderManager::~RenderManager() {
     // Joined and not formatted, which a destructor may not throw from.

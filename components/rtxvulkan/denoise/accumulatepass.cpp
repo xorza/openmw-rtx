@@ -27,7 +27,7 @@ namespace
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_BINDINGS> sBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_BINDINGS> bindings{};
     const auto images = computeBindings<Shaders::ACCUMULATE_BIND_EXPOSURE>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-    std::copy(images.begin(), images.end(), bindings.begin());
+    std::ranges::copy(images, bindings.begin());
     bindings[Shaders::ACCUMULATE_BIND_EXPOSURE]
         = computeBinding(Shaders::ACCUMULATE_BIND_EXPOSURE, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
     bindings[Shaders::ACCUMULATE_BIND_LAMP_CHANGES]
@@ -41,7 +41,7 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_BINDINGS>
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_CLAMP_BINDINGS> sClampBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_CLAMP_BINDINGS> bindings{};
     const auto images = computeBindings<Shaders::ACCUMULATE_CLAMP_BIND_EXPOSURE>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-    std::copy(images.begin(), images.end(), bindings.begin());
+    std::ranges::copy(images, bindings.begin());
     bindings[Shaders::ACCUMULATE_CLAMP_BIND_EXPOSURE]
         = computeBinding(Shaders::ACCUMULATE_CLAMP_BIND_EXPOSURE, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER);
     return bindings;

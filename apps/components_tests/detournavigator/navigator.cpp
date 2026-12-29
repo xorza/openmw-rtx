@@ -61,7 +61,7 @@ struct DetourNavigatorNavigatorTest : Test
     );
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
-    const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     osg::Vec3f mStart{ 52, 460, 1 };
     osg::Vec3f mEnd{ 460, 52, 1 };
     std::deque<osg::Vec3f> mPath;
@@ -832,7 +832,7 @@ TEST_F(
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    const Version expectedVersion{ 1, 4 };
+    const Version expectedVersion{ .mGeneration = 1, .mRevision = 4 };
 
     const auto navMeshes = mNavigator->getNavMeshes();
     ASSERT_EQ(navMeshes.size(), 1);
@@ -1379,7 +1379,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     settings.mMaxTilesNumber = 5;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     NavigatorImpl navigator(settings, nullptr, budget);
-    const AgentBounds agentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);
@@ -1424,7 +1424,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     NavigatorImpl navigator(settings, nullptr, budget);
-    const AgentBounds agentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);
@@ -1471,7 +1471,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     NavigatorImpl navigator(
         settings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), budget
     );
-    const AgentBounds agentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
+    const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);

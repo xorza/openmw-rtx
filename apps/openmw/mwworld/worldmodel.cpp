@@ -177,9 +177,7 @@ void MWWorld::WorldModel::clear() {
     mInteriors.clear();
     mExteriors.clear();
     mCells.clear();
-    std::fill(
-        mIdCache.begin(), mIdCache.end(), std::make_pair(ESM::RefId(), static_cast<MWWorld::CellStore*>(nullptr))
-    );
+    std::ranges::fill(mIdCache, std::make_pair(ESM::RefId(), static_cast<MWWorld::CellStore*>(nullptr)));
     mIdCacheIndex = 0;
 }
 

@@ -71,7 +71,13 @@ protected:
         bpo::notify(variables);
         mLine = mOptions.read(variables, verb);
         return plan(
-            Command{ mLine, mConfig, mOwnDirectory, Rtx::shippedVulkanShaders(), "shipped", verb, mShipped },
+            Command{ .mLine = mLine,
+                .mConfig = mConfig,
+                .mOwnDirectory = mOwnDirectory,
+                .mShaders = Rtx::shippedVulkanShaders(),
+                .mShadersName = "shipped",
+                .mVerb = verb,
+                .mShipped = mShipped },
             std::move(framed)
         );
     }

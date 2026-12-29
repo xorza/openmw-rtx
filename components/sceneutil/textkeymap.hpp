@@ -37,7 +37,7 @@ public:
     bool empty() const noexcept { return mTextKeyByTime.empty(); }
 
     auto findGroupStart(std::string_view groupName) const {
-        return std::find_if(mTextKeyByTime.begin(), mTextKeyByTime.end(), IsGroupStart{ groupName });
+        return std::ranges::find_if(mTextKeyByTime, IsGroupStart{ groupName });
     }
 
     bool hasGroupStart(std::string_view groupName) const { return mGroups.contains(groupName); }

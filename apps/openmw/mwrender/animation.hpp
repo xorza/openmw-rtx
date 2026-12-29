@@ -59,7 +59,7 @@ using ActiveControllersVector = std::vector<std::pair<osg::ref_ptr<osg::Node>, o
 class EffectAnimationTime : public SceneUtil::ControllerSource
 {
 private:
-    float mTime;
+    float mTime = 0;
 
 public:
     float getValue(osg::NodeVisitor* nv) override;
@@ -68,8 +68,7 @@ public:
     void resetTime(float time);
     float getTime() const;
 
-    EffectAnimationTime()
-        : mTime(0) {}
+    EffectAnimationTime() = default;
 };
 
 /// @brief Detaches the node from its parent when the object goes out of scope.
@@ -128,12 +127,11 @@ public:
 
     virtual bool updateCarriedLeftVisible(ESM::RefId weaptype) const { return false; }
 
-    typedef std::unordered_map<
+    using NodeMap = std::unordered_map<
         std::string,
         osg::ref_ptr<osg::MatrixTransform>,
         Misc::StringUtils::CiHash,
-        Misc::StringUtils::CiEqual>
-        NodeMap;
+        Misc::StringUtils::CiEqual>;
 
 protected:
     class AnimationTime : public SceneUtil::ControllerSource
@@ -191,10 +189,10 @@ protected:
         bool shouldLoop() const { return getTime() >= mLoopStopTime && mLoopingEnabled && mLoopCount > 0; }
     };
 
-    typedef std::map<std::string, AnimState, std::less<>> AnimStateMap;
+    using AnimStateMap = std::map<std::string, AnimState, std::less<>>;
     AnimStateMap mStates;
 
-    typedef std::vector<std::shared_ptr<AnimSource>> AnimSourceList;
+    using AnimSourceList = std::vector<std::shared_ptr<AnimSource>>;
     AnimSourceList mAnimSources;
 
     std::unordered_set<std::string_view> mSupportedAnimations;
@@ -204,7 +202,7 @@ protected:
     std::map<std::int32_t, osg::NodePath> mNifRecordIndexToNodePath;
 
     osg::ref_ptr<osg::Group> mObjectRoot;
-    SceneUtil::Skeleton* mSkeleton;
+    SceneUtil::Skeleton* mSkeleton = nullptr;
 
     // The node expected to accumulate movement during movement animations.
     osg::ref_ptr<osg::Node> mAccumRoot;
@@ -227,7 +225,7 @@ protected:
     std::shared_ptr<AnimationTime> mAnimationTimePtr[sNumBlendMasks];
 
     mutable NodeMap mNodeMap;
-    mutable bool mNodeMapCreated;
+    mutable bool mNodeMapCreated = false;
 
     MWWorld::Ptr mPtr;
 
@@ -235,35 +233,35 @@ protected:
 
     osg::Vec3f mAccumulate;
 
-    TextKeyListener* mTextKeyListener;
+    TextKeyListener* mTextKeyListener = nullptr;
 
     osg::ref_ptr<RotateController> mHeadController;
     osg::ref_ptr<RotateController> mSpineController;
     osg::ref_ptr<RotateController> mRootController;
-    float mHeadYawRadians;
-    float mHeadPitchRadians;
-    float mUpperBodyYawRadians;
-    float mLegsYawRadians;
-    float mBodyPitchRadians;
+    float mHeadYawRadians = 0.f;
+    float mHeadPitchRadians = 0.f;
+    float mUpperBodyYawRadians = 0.f;
+    float mLegsYawRadians = 0.f;
+    float mBodyPitchRadians = 0.f;
 
     osg::ref_ptr<RotateController> addRotateController(std::string_view bone);
 
-    bool mHasMagicEffects;
+    bool mHasMagicEffects = false;
 
     osg::ref_ptr<SceneUtil::LightSource> mGlowLight;
     osg::ref_ptr<SceneUtil::GlowUpdater> mGlowUpdater;
     osg::ref_ptr<TransparencyUpdater> mTransparencyUpdater;
     osg::ref_ptr<SceneUtil::LightSource> mExtraLightSource;
 
-    float mAlpha;
-    float mActorFade;
+    float mAlpha = 1.f;
+    float mActorFade = 1.f;
 
     mutable std::map<std::string, float, std::less<>> mAnimVelocities;
 
     osg::ref_ptr<SceneUtil::LightListCallback> mLightListCallback;
 
-    bool mPlayScriptedOnly;
-    bool mRequiresBoneMap;
+    bool mPlayScriptedOnly = false;
+    bool mRequiresBoneMap = false;
 
     const NodeMap& getNodeMap() const;
 
@@ -597,16 +595,14 @@ class UpdateVfxCallback : public SceneUtil::NodeCallback<UpdateVfxCallback>
 {
 public:
     explicit UpdateVfxCallback(EffectParams& params)
-        : mFinished(false)
-        , mParams(params)
-        , mStartingTime(0) {}
+        : mParams(params) {}
 
-    bool mFinished;
+    bool mFinished = false;
     EffectParams mParams;
 
     void operator()(osg::Node* node, osg::NodeVisitor* nv);
 
 private:
-    double mStartingTime;
+    double mStartingTime = 0;
 };
 } // namespace MWRender

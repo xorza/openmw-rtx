@@ -24,10 +24,7 @@ ShortcutSetting::ShortcutSetting(
     const QString& label,
     Settings::Index& index
 )
-    : TypedSetting(parent, mutex, key, label, index)
-    , mButton(nullptr)
-    , mEditorActive(false)
-    , mEditorPos(0) {
+    : TypedSetting(parent, mutex, key, label, index) {
     for (std::int32_t& mEditorKey : mEditorKeys) {
         mEditorKey = 0;
     }

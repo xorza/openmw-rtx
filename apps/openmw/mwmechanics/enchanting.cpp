@@ -22,10 +22,7 @@
 
 namespace MWMechanics
 {
-Enchanting::Enchanting()
-    : mCastStyle(ESM::Enchantment::CastOnce)
-    , mSelfEnchanting(false)
-    , mObjectType(0) {}
+Enchanting::Enchanting() = default;
 
 void Enchanting::setOldItem(const MWWorld::Ptr& oldItem) {
     mOldItemPtr = oldItem;

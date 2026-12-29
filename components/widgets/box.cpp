@@ -125,10 +125,7 @@ void AutoSizedButton::setPropertyOverride(std::string_view key, std::string_view
     }
 }
 
-Box::Box()
-    : mSpacing(4)
-    , mPadding(0)
-    , mAutoResize(false) {}
+Box::Box() = default;
 
 void Box::notifyChildrenSizeChanged() {
     align();

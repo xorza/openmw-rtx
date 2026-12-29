@@ -13,7 +13,7 @@ namespace MWGui
 class StatsWindow : public WindowPinnableBase, public NoDrop, public StatsListener
 {
 public:
-    typedef std::map<ESM::RefId, std::int32_t> FactionList;
+    using FactionList = std::map<ESM::RefId, std::int32_t>;
 
     /// It would be nice to measure these, but for now they're hardcoded.
     static std::int32_t getIdealHeight() { return 750; }
@@ -22,7 +22,8 @@ public:
 
     explicit StatsWindow(DragAndDrop* drag);
 
-    /// automatically updates all the data in the stats window, but only if it has changed.
+    /// automatically updates all the data in the stats window, but only if it has
+    /// changed.
     void onFrame(float dt) override;
 
     void refitText() override { mChanged = true; }
@@ -91,7 +92,7 @@ private:
     MyGUI::Widget* mLeftPane{};
     MyGUI::Widget* mRightPane{};
 
-    MyGUI::ScrollView* mSkillView;
+    MyGUI::ScrollView* mSkillView = nullptr;
 
     std::vector<ESM::RefId> mMajorSkills, mMinorSkills, mMiscSkills;
     std::map<ESM::RefId, MWMechanics::SkillValue> mSkillValues;
@@ -100,11 +101,11 @@ private:
     std::map<std::string, MyGUI::Widget*> mFactionWidgetMap;
     FactionList mFactions; ///< Stores a list of factions and the current rank
     ESM::RefId mBirthSignId;
-    std::int32_t mReputation, mBounty;
+    std::int32_t mReputation = 0, mBounty = 0;
     std::vector<MyGUI::Widget*> mSkillWidgets; //< Skills and other information
     std::set<ESM::RefId> mExpelled;
 
-    bool mChanged;
+    bool mChanged = true;
     const std::int32_t mMinFullWidth;
 
 protected:

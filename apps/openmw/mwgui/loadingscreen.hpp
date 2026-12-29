@@ -84,18 +84,18 @@ private:
     Resource::ResourceSystem* mResourceSystem;
     MWRender::Renderer& mRenderer;
 
-    double mTargetFrameRate;
+    double mTargetFrameRate = 120.0;
 
-    double mLastWallpaperChangeTime;
-    double mLastRenderTime;
+    double mLastWallpaperChangeTime = 0.0;
+    double mLastRenderTime = 0.0;
     osg::Timer mTimer;
-    double mLoadingOnTime;
+    double mLoadingOnTime = 0.0;
 
-    bool mImportantLabel;
+    bool mImportantLabel = false;
 
-    std::int32_t mNestedLoadingCount;
+    std::int32_t mNestedLoadingCount = 0;
 
-    std::size_t mProgress;
+    std::size_t mProgress = 0;
     std::size_t mProgressRange = 0;
 
     std::vector<Loading::Stage> mStages;
@@ -110,7 +110,7 @@ private:
 
     std::vector<TextBoxParts> mTextBoxParts;
 
-    bool mShowWallpaper;
+    bool mShowWallpaper = true;
 
     MyGUI::Widget* mLoadingBox{};
 

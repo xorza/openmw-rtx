@@ -247,8 +247,7 @@ class SunFlashCallback : public OcclusionCallback,
 {
 public:
     SunFlashCallback(osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
-        : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
-        , mGlareView(1.f) {}
+        : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal)) {}
 
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         float visibleRatio = getVisibleRatio(cv->getCurrentCamera());
@@ -302,7 +301,7 @@ public:
     void setGlareView(float value) { mGlareView = value; }
 
 private:
-    float mGlareView;
+    float mGlareView = 1.f;
 };
 
 /// SunGlareCallback controls a full-screen glare effect depending on occlusion query result and the angle between
@@ -317,16 +316,16 @@ public:
         osg::ref_ptr<osg::PositionAttitudeTransform> sunTransform
     )
         : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
-        , mSunTransform(std::move(sunTransform))
-        , mTimeOfDayFade(1.f)
-        , mGlareView(1.f) {
+        , mSunTransform(std::move(sunTransform)) {
         mColor = Misc::Convert::toOsg(Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color"));
         mSunGlareFaderMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Max");
         mSunGlareFaderAngleMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Angle_Max");
 
-        // Replicating a design flaw in MW. The color was being set on both ambient and emissive properties, which
-        // multiplies the result by two, then finally gets clamped by the fixed function pipeline. With the default
-        // INI settings, only the red component gets clamped, so the resulting color looks more orange than red.
+        // Replicating a design flaw in MW. The color was being set on both ambient
+        // and emissive properties, which multiplies the result by two, then finally
+        // gets clamped by the fixed function pipeline. With the default INI
+        // settings, only the red component gets clamped, so the resulting color
+        // looks more orange than red.
         mColor *= 2;
         for (std::int32_t i = 0; i < 3; ++i) {
             mColor[static_cast<std::uint32_t>(i)] = std::min(1.f, mColor[static_cast<std::uint32_t>(i)]);
@@ -376,8 +375,8 @@ private:
     }
 
     osg::ref_ptr<osg::PositionAttitudeTransform> mSunTransform;
-    float mTimeOfDayFade;
-    float mGlareView;
+    float mTimeOfDayFade = 1.f;
+    float mGlareView = 1.f;
     osg::Vec4f mColor;
     float mSunGlareFaderMax;
     float mSunGlareFaderAngleMax;
@@ -512,8 +511,7 @@ void AtmosphereNightUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* /*
     stateset->getUniform("opacity")->set(mColor.a());
 }
 
-CloudUpdater::CloudUpdater()
-    : mOpacity(0.f) {}
+CloudUpdater::CloudUpdater() = default;
 
 void CloudUpdater::setTexture(const osg::ref_ptr<osg::Texture2D>& texture) {
     mTexture = texture;
@@ -555,7 +553,7 @@ namespace
 class SkyStereoStatesetUpdater : public SceneUtil::StateSetUpdater
 {
 public:
-    SkyStereoStatesetUpdater() {}
+    SkyStereoStatesetUpdater() = default;
 
 protected:
     void setDefaults(osg::StateSet* stateset) override {
@@ -641,9 +639,7 @@ osg::BoundingSphere CameraRelativeTransform::computeBound() const {
 }
 
 UnderwaterSwitchCallback::UnderwaterSwitchCallback(CameraRelativeTransform* cameraRelativeTransform)
-    : mCameraRelativeTransform(cameraRelativeTransform)
-    , mEnabled(true)
-    , mWaterLevel(0.f) {}
+    : mCameraRelativeTransform(cameraRelativeTransform) {}
 
 bool UnderwaterSwitchCallback::isUnderwater() {
     osg::Vec3f viewPoint = mCameraRelativeTransform->getLastViewPoint();
@@ -905,7 +901,6 @@ void Sun::destroySunGlare() {
 Moon::Moon(osg::Group* parentNode, Resource::SceneManager& sceneManager, float scaleFactor, Type type)
     : CelestialBody(parentNode, scaleFactor, 2)
     , mType(type)
-    , mPhase(MoonState::Phase::Unspecified)
     , mUpdater(new MoonUpdater(*sceneManager.getImageManager())) {
     setPhase(MoonState::Phase::Full);
     setVisible(true);
@@ -1013,8 +1008,7 @@ std::int32_t RainCounter::numParticlesToCreate(double dt) const {
     return ConstantRateCounter::numParticlesToCreate(dt);
 }
 
-RainShooter::RainShooter()
-    : mAngle(0.f) {}
+RainShooter::RainShooter() = default;
 
 void RainShooter::shoot(osgParticle::Particle* particle) const {
     particle->setVelocity(mVelocity);

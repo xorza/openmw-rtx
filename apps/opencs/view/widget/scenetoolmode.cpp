@@ -70,8 +70,6 @@ CSVWidget::SceneToolMode::SceneToolMode(SceneToolbar* parent, QString toolTip)
     , mButtonSize(parent->getButtonSize())
     , mIconSize(parent->getIconSize())
     , mToolTip(std::move(toolTip))
-    , mFirst(nullptr)
-    , mCurrent(nullptr)
     , mToolbar(parent) {
     mPanel = new QFrame(this, Qt::Popup);
 

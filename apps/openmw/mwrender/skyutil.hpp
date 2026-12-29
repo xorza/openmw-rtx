@@ -151,7 +151,7 @@ protected:
 private:
     osg::ref_ptr<osg::Texture2D> mTexture;
     osg::Vec4f mEmissionColor;
-    float mOpacity;
+    float mOpacity = 0.f;
     osg::Matrixf mTexMat;
 };
 
@@ -197,8 +197,8 @@ public:
 private:
     /// Not owned: the callback hangs on that transform's children, so a reference would hold it for good.
     CameraRelativeTransform* mCameraRelativeTransform;
-    bool mEnabled;
-    float mWaterLevel;
+    bool mEnabled = true;
+    float mWaterLevel = 0.f;
 };
 
 /// A base class for the sun and moons.
@@ -278,7 +278,7 @@ public:
 
 private:
     Type mType;
-    MoonState::Phase mPhase;
+    MoonState::Phase mPhase = MoonState::Phase::Unspecified;
     osg::ref_ptr<MoonUpdater> mUpdater;
 
     void setPhase(const MoonState::Phase& phase);
@@ -306,7 +306,7 @@ public:
 
 private:
     osg::Vec3f mVelocity;
-    float mAngle;
+    float mAngle = 0.f;
 };
 
 class ModVertexAlphaVisitor : public osg::NodeVisitor

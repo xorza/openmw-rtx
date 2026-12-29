@@ -24,10 +24,9 @@ std::size_t PreparationDispatcher::queue(const ChainNeed& need) {
     mQueuedImages += need.mImageBytes - need.mHeaderBytes;
 
     // The largest scratch first, and of two alike the one queued first.
-    const auto at = std::upper_bound(
-        mQueue.begin(), mQueue.end(), need.mScratch.total(),
-        [&](std::size_t total, std::size_t queued) { return total > mChains[queued].mScratch.total(); }
-    );
+    const auto at = std::ranges::upper_bound(mQueue, need.mScratch.total(), [&](std::size_t total, std::size_t queued) {
+        return total > mChains[queued].mScratch.total();
+    });
     mQueue.insert(at, chain);
     return chain;
 }

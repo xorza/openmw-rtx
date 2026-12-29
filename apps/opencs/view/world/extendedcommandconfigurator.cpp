@@ -21,11 +21,7 @@ CSVWorld::ExtendedCommandConfigurator::ExtendedCommandConfigurator(
     QWidget* parent
 )
     : QWidget(parent)
-    , mNumUsedCheckBoxes(0)
-    , mNumChecked(0)
-    , mMode(Mode_None)
-    , mData(document.getData())
-    , mEditLock(false) {
+    , mData(document.getData()) {
     mCommandDispatcher = new CSMWorld::CommandDispatcher(document, id, this);
 
     connect(&mData, &CSMWorld::Data::idListChanged, this, &ExtendedCommandConfigurator::dataIdListChanged);

@@ -1,5 +1,6 @@
 #include "activespells.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 #include <components/esm/attr.hpp>
@@ -38,7 +39,7 @@ bool isSummon(ESM::RefId effectId) {
         MagicEffect::SummonCreature04,
         MagicEffect::SummonCreature05,
     };
-    return std::find(summonEffects.begin(), summonEffects.end(), effectId) != summonEffects.end();
+    return std::ranges::find(summonEffects, effectId) != summonEffects.end();
 }
 
 bool affectsAttribute(ESM::RefId effectId) {
@@ -49,8 +50,7 @@ bool affectsAttribute(ESM::RefId effectId) {
         MagicEffect::FortifyAttribute,
         MagicEffect::AbsorbAttribute,
     };
-    return std::find(affectsAttributeEffects.begin(), affectsAttributeEffects.end(), effectId)
-        != affectsAttributeEffects.end();
+    return std::ranges::find(affectsAttributeEffects, effectId) != affectsAttributeEffects.end();
 }
 
 bool affectsSkill(ESM::RefId effectId) {
@@ -61,7 +61,7 @@ bool affectsSkill(ESM::RefId effectId) {
         MagicEffect::FortifySkill,
         MagicEffect::AbsorbSkill,
     };
-    return std::find(affectsSkillEffects.begin(), affectsSkillEffects.end(), effectId) != affectsSkillEffects.end();
+    return std::ranges::find(affectsSkillEffects, effectId) != affectsSkillEffects.end();
 }
 
 void saveImpl(ESMWriter& esm, const std::vector<ActiveSpells::ActiveSpellParams>& spells, NAME tag) {

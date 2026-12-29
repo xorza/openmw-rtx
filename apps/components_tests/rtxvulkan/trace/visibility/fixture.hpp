@@ -261,7 +261,7 @@ inline constexpr float sFoggySky = 0.6f;
 inline void paintOpaqueSheet(TestTexture& texture) {
     constexpr std::uint32_t extent = 4;
 
-    texture.mLevels.push_back(MipLevel{ 0, extent, extent });
+    texture.mLevels.push_back(MipLevel{ .mOffset = 0, .mWidth = extent, .mHeight = extent });
     texture.mBytes.assign(std::size_t{ extent } * extent * 4, std::uint8_t{ 255 });
 
     texture.describe(extent, extent, "opaque sheet");

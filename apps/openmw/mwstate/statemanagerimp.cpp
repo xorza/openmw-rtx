@@ -91,11 +91,7 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
 }
 
 MWState::StateManager::StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles)
-    : mQuitRequest(false)
-    , mAskLoadRecent(false)
-    , mState(State_NoGame)
-    , mCharacterManager(saves, contentFiles)
-    , mTimePlayed(0) {}
+    : mCharacterManager(saves, contentFiles) {}
 
 void MWState::StateManager::requestQuit() {
     mQuitRequest = true;

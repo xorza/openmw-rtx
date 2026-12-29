@@ -159,7 +159,7 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
         const osg::Vec3f centroid = sampleOf(t, sPocketSamples[0]);
         const PocketTree::Facing wall = normal != osg::Vec3f()
             ? mTree.firstFacing(t, centroid, nearest, reach, sFacing)
-            : PocketTree::Facing{ std::numeric_limits<float>::infinity(), 0 };
+            : PocketTree::Facing{ .mDistance = std::numeric_limits<float>::infinity(), .mTriangle = 0 };
         if (wall.mDistance <= reach && mTree.windingAt(centroid + normal * (0.5f * wall.mDistance)) < sInsideOut) {
             mPocketSamples[t] = 1;
             mAcross.push_back(wall.mTriangle);

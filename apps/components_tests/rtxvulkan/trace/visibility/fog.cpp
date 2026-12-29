@@ -1297,7 +1297,7 @@ TEST_F(RtxVisibilityTest, theWindCarriesTheFieldAndAnEyeThatWalksWithItSeesItSta
         camera.mFogUniform = 0.0f;
         const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets
             = fogOffsets(osg::Vec2d(blown), static_cast<double>(seconds), SceneOrigin());
-        std::copy(offsets.begin(), offsets.end(), camera.mFogOffsets);
+        std::ranges::copy(offsets, camera.mFogOffsets);
 
         const std::vector<float> luminance = airThrough(camera, size);
         return luminance;

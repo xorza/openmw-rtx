@@ -16,10 +16,9 @@ void MWWorld::Action::setTarget(const MWWorld::Ptr& target) {
 
 MWWorld::Action::Action(bool keepSound, const Ptr& target)
     : mKeepSound(keepSound)
-    , mSoundOffset(0)
     , mTarget(target) {}
 
-MWWorld::Action::~Action() {}
+MWWorld::Action::~Action() = default;
 
 void MWWorld::Action::execute(const Ptr& actor, bool noSound) {
     if (!mSoundId.empty() && !noSound) {

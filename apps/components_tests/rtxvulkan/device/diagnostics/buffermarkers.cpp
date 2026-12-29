@@ -26,7 +26,7 @@ TEST(RtxMarkerRingTest, aMarkerNamesItsCheckpointUntilTheRingComesRound) {
     EXPECT_EQ(ring.find(0), nullptr);
     const auto named = [&](const std::uint32_t marker) {
         const Checkpoint* const found = ring.find(marker);
-        return found != nullptr ? *found : Checkpoint{ "none", 0 };
+        return found != nullptr ? *found : Checkpoint{ .mName = "none", .mFrame = 0 };
     };
     EXPECT_EQ(named(1), zones[0]);
     EXPECT_EQ(named(2), zones[1]);
@@ -50,9 +50,9 @@ TEST(RtxMarkerRingTest, aMarkerNamesItsCheckpointUntilTheRingComesRound) {
 /// what it was set for. Kept by address, the first number named `trace` of picture 8.
 TEST(RtxMarkerRingTest, aMarkerNamesWhatItWasSetForAfterItsSetterReusedItsStorage) {
     MarkerRing ring;
-    Checkpoint reused{ "tlas", sPictureCheckpoint | 7 };
+    Checkpoint reused{ .mName = "tlas", .mFrame = sPictureCheckpoint | 7 };
     const std::uint32_t first = ring.mark(reused);
-    reused = Checkpoint{ "trace", sPictureCheckpoint | 8 };
+    reused = Checkpoint{ .mName = "trace", .mFrame = sPictureCheckpoint | 8 };
     const std::uint32_t second = ring.mark(reused);
 
     ASSERT_NE(ring.find(first), nullptr);

@@ -214,7 +214,7 @@ void addEffectsListBindings(sol::state_view& lua) {
         if (index == 0 || index > effects.mList.size()) {
             return {};
         }
-        return MutableENAMstruct{ list, index - 1 };
+        return MutableENAMstruct{ .mList = list, .mIndex = index - 1 };
     };
     listType[sol::meta_function::new_index] = [](MutableEffectsList& list, std::uint32_t i, const sol::object& value) {
         ESM::EffectList& effects = list.find();

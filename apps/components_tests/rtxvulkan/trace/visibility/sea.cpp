@@ -351,7 +351,7 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
 
     // Two metres down, where a caustic is at its sharpest.
     const std::vector<float> shallow = causticField(140.0f);
-    const auto [dimmest, brightest] = std::minmax_element(shallow.begin(), shallow.end());
+    const auto [dimmest, brightest] = std::ranges::minmax_element(shallow);
     const float mean = meanOf(shallow);
 
     // Measured over this patch: the brightest place on the bed is gathered to 1.32 of what

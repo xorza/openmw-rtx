@@ -10,7 +10,7 @@
 
 namespace Files
 {
-typedef std::vector<std::filesystem::path> PathContainer;
+using PathContainer = std::vector<std::filesystem::path>;
 
 /// \brief File collection across several directories
 ///
@@ -20,8 +20,8 @@ typedef std::vector<std::filesystem::path> PathContainer;
 class MultiDirCollection
 {
 public:
-    typedef std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp> TContainer;
-    typedef TContainer::const_iterator TIter;
+    using TContainer = std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp>;
+    using TIter = TContainer::const_iterator;
 
 private:
     TContainer mFiles;

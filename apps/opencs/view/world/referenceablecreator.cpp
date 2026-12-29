@@ -28,8 +28,7 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     QUndoStack& undoStack,
     const CSMWorld::UniversalId& id
 )
-    : GenericCreator(worldData, undoStack, id)
-    , mFixedType(false) {
+    : GenericCreator(worldData, undoStack, id) {
     mTypeLabel = new QLabel("Type", this);
     insertBeforeButtons(mTypeLabel, false);
 

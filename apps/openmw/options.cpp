@@ -9,7 +9,7 @@
 namespace
 {
 namespace bpo = boost::program_options;
-typedef std::vector<std::string> StringsVector;
+using StringsVector = std::vector<std::string>;
 } // namespace
 
 namespace OpenMW

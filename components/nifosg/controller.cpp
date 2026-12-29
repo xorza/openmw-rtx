@@ -73,7 +73,7 @@ float ControllerFunction::getMaximum() const {
     return mStopTime;
 }
 
-KeyframeController::KeyframeController() {}
+KeyframeController::KeyframeController() = default;
 
 KeyframeController::KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
     : osg::Object(copy, copyop)
@@ -227,7 +227,7 @@ std::uint64_t KeyframeController::getHeldBytes(Resource::SeenBlocks& seen) const
         + mPath.getKeyBytes(seen);
 }
 
-GeomMorpherController::GeomMorpherController() {}
+GeomMorpherController::GeomMorpherController() = default;
 
 GeomMorpherController::GeomMorpherController(const GeomMorpherController& copy, const osg::CopyOp& copyop)
     : Controller(copy)
@@ -352,7 +352,7 @@ VisController::VisController(const Nif::NiVisController* ctrl, std::uint32_t mas
     }
 }
 
-VisController::VisController() {}
+VisController::VisController() = default;
 
 VisController::VisController(const VisController& copy, const osg::CopyOp& copyop)
     : SceneUtil::NodeCallback<VisController>(copy, copyop)
@@ -438,7 +438,7 @@ std::uint64_t RollController::getHeldBytes(Resource::SeenBlocks& seen) const {
     return mData.getKeyBytes(seen);
 }
 
-AlphaController::AlphaController() {}
+AlphaController::AlphaController() = default;
 
 AlphaController::AlphaController(const Nif::NiAlphaController* ctrl) {
     if (!ctrl->mInterpolator.empty()) {
@@ -543,8 +543,7 @@ FlipController::FlipController(
     const Nif::NiFlipController* ctrl,
     const std::vector<osg::ref_ptr<osg::Texture2D>>& textures
 )
-    : mTexSlot(0) // always affects diffuse
-    , mDelta(ctrl->mDelta)
+    : mDelta(ctrl->mDelta)
     , mTextures(textures) {
     if (!ctrl->mInterpolator.empty() && ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator) {
         mData = static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr());

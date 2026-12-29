@@ -50,10 +50,8 @@ void main()
 namespace Fx
 {
 Pass::Pass(Pass::Type type, Pass::Order order, bool ubo)
-    : mCompiled(false)
-    , mType(type)
+    : mType(type)
     , mOrder(order)
-    , mLegacyGLSL(true)
     , mUBO(ubo) {}
 
 std::string Pass::getPassHeader(Technique& technique, std::string_view preamble, bool fragOut) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
@@ -155,7 +156,7 @@ public:
     }
 
     void blank() {
-        std::fill(std::begin(mData), std::end(mData), '\0');
+        std::ranges::fill(mData, '\0');
         mLength = -1;
     }
 
@@ -186,17 +187,17 @@ class Scanner
     TokenLoc mPrevLoc;
     std::istream& mStream;
     const Extensions* mExtensions;
-    PutbackType mPutback;
-    std::int32_t mPutbackCode;
-    std::int32_t mPutbackInteger;
-    float mPutbackFloat;
+    PutbackType mPutback = Putback_None;
+    std::int32_t mPutbackCode = 0;
+    std::int32_t mPutbackInteger = 0;
+    float mPutbackFloat = 0;
     std::string mPutbackName;
     TokenLoc mPutbackLoc;
-    bool mStrictKeywords;
-    bool mTolerantNames;
-    bool mIgnoreNewline;
-    bool mExpectName;
-    bool mIgnoreSpecial;
+    bool mStrictKeywords = false;
+    bool mTolerantNames = false;
+    bool mIgnoreNewline = false;
+    bool mExpectName = false;
+    bool mIgnoreSpecial = true;
 
 public:
     enum Keyword

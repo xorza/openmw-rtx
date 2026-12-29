@@ -106,7 +106,7 @@ private slots:
 
 private:
     QString mIpcServerName;
-    QLocalServer* mServer;
-    QLocalSocket* mClientSocket;
+    QLocalServer* mServer = nullptr;
+    QLocalSocket* mClientSocket = nullptr;
 };
 } // namespace CS

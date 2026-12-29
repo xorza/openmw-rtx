@@ -61,7 +61,7 @@ Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, con
 FrameTimes summarise(std::vector<double>& times) {
     assert(!times.empty() && "a run with no frames in it has no times to summarise");
 
-    std::sort(times.begin(), times.end());
+    std::ranges::sort(times);
 
     return FrameTimes{
         .mMean = std::accumulate(times.begin(), times.end(), 0.0) / static_cast<double>(times.size()),
@@ -205,7 +205,7 @@ std::span<const GpuZone> GpuBreakdown::summariseZones() {
     // order "where did the frame go" is asked in: a pass that runs at a cell crossing is
     // seven milliseconds and a fifth of a per-cent of the run, and sorting it to the top of
     // the row put it above the frame median printed over it.
-    std::sort(mZones.begin(), mZones.end(), [](const GpuZone& a, const GpuZone& b) { return a.mShareMs > b.mShareMs; });
+    std::ranges::sort(mZones, [](const GpuZone& a, const GpuZone& b) { return a.mShareMs > b.mShareMs; });
 
     return mZones;
 }

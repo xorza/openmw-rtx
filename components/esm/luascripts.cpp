@@ -182,7 +182,7 @@ void ESM::LuaScripts::load(ESMReader& esm) {
             timer.mCallbackArgument = loadLuaBinaryData(esm);
             timers.push_back(std::move(timer));
         }
-        mScripts.push_back({ id, std::move(data), std::move(timers) });
+        mScripts.push_back({ .mScriptId = id, .mData = std::move(data), .mTimers = std::move(timers) });
     }
 }
 

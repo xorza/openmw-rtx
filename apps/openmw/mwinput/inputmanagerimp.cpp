@@ -32,8 +32,7 @@ InputManager::InputManager(
     const std::filesystem::path& userControllerBindingsFile,
     const std::filesystem::path& controllerBindingsFile
 )
-    : mControlsDisabled(false)
-    , mInputWrapper(std::move(inputWrapper))
+    : mInputWrapper(std::move(inputWrapper))
     , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
     , mControlSwitch(std::make_unique<ControlSwitch>())
     , mActionManager(std::make_unique<ActionManager>(mBindingsManager.get(), renderer))
@@ -62,7 +61,7 @@ void InputManager::clear() {
     mControlSwitch->clear();
 }
 
-InputManager::~InputManager() {}
+InputManager::~InputManager() = default;
 
 void InputManager::update(float dt, bool disableControls, bool disableEvents) {
     mControlsDisabled = disableControls;

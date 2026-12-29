@@ -15,9 +15,7 @@ FadeOp::FadeOp(ScreenFader* fader, float time, float targetAlpha, float delay)
     , mRemainingTime(time + delay)
     , mTargetTime(time)
     , mTargetAlpha(targetAlpha)
-    , mStartAlpha(0.f)
-    , mDelay(delay)
-    , mRunning(false) {}
+    , mDelay(delay) {}
 
 bool FadeOp::isRunning() {
     return mRunning;
@@ -79,10 +77,7 @@ ScreenFader::ScreenFader(
     const std::string& layout,
     const MyGUI::FloatCoord& texCoordOverride
 )
-    : WindowBase(layout)
-    , mCurrentAlpha(0.f)
-    , mFactor(1.f)
-    , mRepeat(false) {
+    : WindowBase(layout) {
     MyGUI::Gui::getInstance().eventFrameStart += MyGUI::newDelegate(this, &ScreenFader::onFrameStart);
 
     auto* imageBox = mMainWidget->castType<MyGUI::ImageBox>(false);

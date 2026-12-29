@@ -51,7 +51,7 @@ public:
     ItemModel();
     virtual ~ItemModel() = default;
 
-    typedef std::int32_t ModelIndex; // -1 means invalid index
+    using ModelIndex = std::int32_t; // -1 means invalid index
 
     /// Throws for invalid index or out of range index
     virtual ItemStack getItem(ModelIndex index) = 0;

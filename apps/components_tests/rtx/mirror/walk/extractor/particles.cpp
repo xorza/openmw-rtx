@@ -793,7 +793,7 @@ std::vector<float> spriteHeights(const Rtx::SceneDesc& scene) {
         heights.push_back(sprite.mPosition.z());
     }
 
-    std::sort(heights.begin(), heights.end());
+    std::ranges::sort(heights);
     return heights;
 }
 

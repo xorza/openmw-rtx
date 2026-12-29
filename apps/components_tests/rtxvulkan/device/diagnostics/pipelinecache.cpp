@@ -74,7 +74,7 @@ struct RtxPipelineCacheTest : Testing::DeviceTest
             names.push_back(Files::pathToUnicodeString(entry.path().filename()));
         }
 
-        std::sort(names.begin(), names.end());
+        std::ranges::sort(names);
         return names;
     }
 };
@@ -198,7 +198,7 @@ TEST_F(RtxPipelineCacheTest, aBlobThisRunWillNotSeedFromIsRefused) {
     EXPECT_EQ(PipelineCache::accepts({}, properties).error(), "is shorter than a cache header") << "nothing at all";
 
     Misc::ByteBuffer grown(PipelineCache::sMostBytes + 1, std::byte{ 0 });
-    std::copy(blob.begin(), blob.end(), grown.begin());
+    std::ranges::copy(blob, grown.begin());
     EXPECT_EQ(PipelineCache::accepts(grown, properties).error(), "is larger than a cache is kept")
         << "one byte past what is kept";
 
@@ -323,11 +323,10 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
     // second card, the shader tree before the edit — and deleting it made every switch a
     // cold compile.
     EXPECT_EQ(after.size(), 4u) << "the two runs' caches, the stale driver's, and the file that is not ours";
-    EXPECT_NE(std::find(after.begin(), after.end(), first), after.end())
-        << "the cache of the shaders before the edit was swept";
-    EXPECT_NE(std::find(after.begin(), after.end(), "rtx-some-other-driver.pipelinecache"), after.end())
+    EXPECT_NE(std::ranges::find(after, first), after.end()) << "the cache of the shaders before the edit was swept";
+    EXPECT_NE(std::ranges::find(after, "rtx-some-other-driver.pipelinecache"), after.end())
         << "another driver's cache was swept";
-    EXPECT_NE(std::find(after.begin(), after.end(), "keep-me.txt"), after.end())
+    EXPECT_NE(std::ranges::find(after, "keep-me.txt"), after.end())
         << "a file this renderer did not write is left alone";
 
     // **Bounded, because a driver arrives every few weeks.** Enough others to pass the
@@ -351,12 +350,11 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
 
     after = filesIn(cacheDirectory);
     EXPECT_EQ(after.size(), 6u) << "this run's cache, the four kept beside it, and the file that is not ours";
-    EXPECT_EQ(std::find(after.begin(), after.end(), Files::pathToUnicodeString(crashed.filename())), after.end())
+    EXPECT_EQ(std::ranges::find(after, Files::pathToUnicodeString(crashed.filename())), after.end())
         << "a partial write was left for good";
-    EXPECT_NE(std::find(after.begin(), after.end(), "keep-me.txt"), after.end())
+    EXPECT_NE(std::ranges::find(after, "keep-me.txt"), after.end())
         << "a file this renderer did not write is left alone";
-    EXPECT_EQ(std::find(after.begin(), after.end(), "rtx-older-0.pipelinecache"), after.end())
-        << "the oldest cache was kept";
+    EXPECT_EQ(std::ranges::find(after, "rtx-older-0.pipelinecache"), after.end()) << "the oldest cache was kept";
 
     // **And no directory is no cache object**, `PipelineCacheSpec::mDirectory`: a
     // measuring process shares nothing between its compiles, not even an empty object the

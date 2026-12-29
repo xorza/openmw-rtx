@@ -50,7 +50,7 @@ public:
     void accept(osg::NodeVisitor& nv) override;
     void cull(osgUtil::CullVisitor* cv);
 
-    typedef std::vector<osg::ref_ptr<osg::StateSet>> PassVector;
+    using PassVector = std::vector<osg::ref_ptr<osg::StateSet>>;
     void setPasses(const PassVector& passes);
 
     const PassVector& getPasses() const { return mPasses; }

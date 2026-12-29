@@ -21,7 +21,7 @@ namespace Rtx::Testing
 ///
 /// **A constant of static storage, because a description spans its levels rather than holding
 /// them**: a level written beside the call outlives nothing.
-inline constexpr MipLevel sOneTexel{ 0, 1, 1 };
+inline constexpr MipLevel sOneTexel{ .mOffset = 0, .mWidth = 1, .mHeight = 1 };
 
 /// The slot `path` stands in as a colour, under any wrap, or `sNoRow` where no live slot that does not rest holds
 /// it: what a test finds a file's slot by.
@@ -104,7 +104,9 @@ inline void paintMipLadder(TestTexture& texture) {
 
     for (std::uint32_t level = 0; level < levels; ++level) {
         const std::uint32_t side = extent >> level;
-        texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), side, side });
+        texture.mLevels.push_back(
+            MipLevel{ .mOffset = static_cast<std::uint32_t>(texture.mBytes.size()), .mWidth = side, .mHeight = side }
+        );
         texture.mBytes.insert(
             texture.mBytes.end(), std::size_t{ side } * side * 4, static_cast<std::uint8_t>(40 + 30 * level)
         );
@@ -152,7 +154,9 @@ inline void paintLevels(
         const std::uint32_t levelWidth = std::max(width >> level, 1u);
         const std::uint32_t levelHeight = std::max(height >> level, 1u);
         texture.mLevels.push_back(
-            MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), levelWidth, levelHeight }
+            MipLevel{ .mOffset = static_cast<std::uint32_t>(texture.mBytes.size()),
+                .mWidth = levelWidth,
+                .mHeight = levelHeight }
         );
         texture.mBytes.insert(texture.mBytes.end(), std::size_t{ levelWidth } * levelHeight * 4, value);
     }
@@ -168,7 +172,9 @@ inline void addAlphaLevel(
     std::uint32_t height,
     std::initializer_list<std::uint8_t> alphas
 ) {
-    texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), width, height });
+    texture.mLevels.push_back(
+        MipLevel{ .mOffset = static_cast<std::uint32_t>(texture.mBytes.size()), .mWidth = width, .mHeight = height }
+    );
     for (const std::uint8_t alpha : alphas) {
         texture.mBytes.insert(texture.mBytes.end(), 3, std::uint8_t{ 255 });
         texture.mBytes.push_back(alpha);

@@ -194,8 +194,8 @@ Decoded decode(const std::vector<std::uint32_t>& words) {
     decoded.mBound = words.at(3);
     for (std::size_t at = 5; at < words.size();) {
         const std::uint32_t count = words[at] >> spv::WordCountShift;
-        Decoded::Made made{ static_cast<spv::Op>(words[at] & spv::OpCodeMask),
-            std::vector<std::uint32_t>(
+        Decoded::Made made{ .mOp = static_cast<spv::Op>(words[at] & spv::OpCodeMask),
+            .mOperands = std::vector<std::uint32_t>(
                 words.begin() + static_cast<std::ptrdiff_t>(at) + 1,
                 words.begin() + static_cast<std::ptrdiff_t>(at + count)
             ) };

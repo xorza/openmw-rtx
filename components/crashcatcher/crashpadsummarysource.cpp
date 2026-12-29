@@ -205,7 +205,9 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
         text = std::string(unsummarised) + ": " + failure;
         mParts.mLog.write(Debug::Error, { text });
         text += '\n';
-        mParts.mReports.setLast(LastReport{ std::string(unsummarised), { std::string(unsummarised) } });
+        mParts.mReports.setLast(
+            LastReport{ .mTitle = std::string(unsummarised), .mSummary = { std::string(unsummarised) } }
+        );
     }
     return std::make_unique<TextStream>(std::move(text));
 }
@@ -280,7 +282,7 @@ std::string SummarySource::describe(
     std::vector<std::string> shared;
     summarise(facts, shared, anybody);
 
-    mParts.mReports.setLast(LastReport{ title(facts, anybody), std::move(shared) });
+    mParts.mReports.setLast(LastReport{ .mTitle = title(facts, anybody), .mSummary = std::move(shared) });
 
     std::string text;
     for (const std::string& line : lines) {

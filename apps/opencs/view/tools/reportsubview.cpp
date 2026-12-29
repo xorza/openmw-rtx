@@ -8,8 +8,7 @@
 
 CSVTools::ReportSubView::ReportSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : CSVDoc::SubView(id)
-    , mDocument(document)
-    , mRefreshState(0) {
+    , mDocument(document) {
     if (id.getType() == CSMWorld::UniversalId::Type_VerificationResults) {
         mRefreshState = CSMDoc::State_Verifying;
     }

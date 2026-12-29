@@ -45,7 +45,7 @@ ChainShape shapeAt(
     const RadianceWidth radiance,
     const RendererFilter filter = RendererFilter::Runs
 ) {
-    return ChainShape{ .mExtent = VkExtent2D{ width, height },
+    return ChainShape{ .mExtent = VkExtent2D{ .width = width, .height = height },
         .mRadiance = radiance,
         .mPast = TracePast::Dropped,
         .mFilter = filter,
@@ -192,7 +192,7 @@ TEST_F(RtxTraceChainTest, aFirstMoveMovesBothExtentsAndMakesNoChainAgain) {
     RenderProfile profile = mRenderer.getProfile();
     profile.mUpscale = Upscale::Off;
     const FrameTracer::Shape shape
-        = FrameTracer::shapeOf(VkExtent2D{ 48, 32 }, VkExtent2D{ 48, 32 }, profile, upscaler);
+        = FrameTracer::shapeOf(VkExtent2D{ .width = 48, .height = 32 }, VkExtent2D{ 48, 32 }, profile, upscaler);
     EXPECT_EQ(shape.mChain.mExtent.width, 48u);
     EXPECT_EQ(shape.mChain.mExtent.height, 32u);
     EXPECT_EQ(shape.mChain.mPast, TracePast::Kept) << "the world's chain keeps its past";
@@ -271,7 +271,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
                 TraceChain chain(device, mProbe.getTracePasses(), 1);
                 const VkDeviceSize bins = memory.getHeld(heap, MemoryUse::Essential) - essential;
                 const VkDeviceSize arenaHeld = memory.getHeld(heap, MemoryUse::Frame);
-                const ChainShape shape{ .mExtent = VkExtent2D{ 64, 32 },
+                const ChainShape shape{ .mExtent = VkExtent2D{ .width = 64, .height = 32 },
                     .mRadiance = radiance,
                     .mPast = past,
                     .mFilter = filter,
@@ -296,7 +296,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     const auto bytesOf = [&](const std::uint32_t width, const RadianceWidth radiance, const TracePast past) {
         return TraceChain::bytesAt(
             device,
-            ChainShape{ .mExtent = VkExtent2D{ width, 32 },
+            ChainShape{ .mExtent = VkExtent2D{ .width = width, .height = 32 },
                 .mRadiance = radiance,
                 .mPast = past,
                 .mFilter = sRuns,
@@ -327,7 +327,7 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     const auto chainAt = [&](const TracePast past, const RendererFilter filter) {
         return TraceChain::bytesAt(
             device,
-            ChainShape{ .mExtent = VkExtent2D{ 64, 32 },
+            ChainShape{ .mExtent = VkExtent2D{ .width = 64, .height = 32 },
                 .mRadiance = RadianceWidth::Shown,
                 .mPast = past,
                 .mFilter = filter,

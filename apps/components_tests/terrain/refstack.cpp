@@ -17,7 +17,7 @@ namespace
 {
 PagedCellRef at(std::uint32_t index, float x) {
     return PagedCellRef{ .mRefId = ESM::RefId::stringRefId("tree"),
-        .mRefNum = ESM::RefNum{ index, 0 },
+        .mRefNum = ESM::RefNum{ .mIndex = index, .mContentFile = 0 },
         .mPosition = osg::Vec3f(x, 0.0f, 0.0f) };
 }
 
@@ -30,13 +30,13 @@ PagedCellRef at(std::uint32_t index, float x) {
 /// and 5 at 7, sorted by reference number and not by the order they were said in.
 TEST(TerrainRefStackTest, aReferencesLastWordStandsUnlessItDeletes) {
     RefStack stack;
-    stack.assign(ESM::RefNum{ 3, 0 }, at(3, 1.0f));
-    stack.assign(ESM::RefNum{ 1, 0 }, at(1, 0.0f));
-    stack.assign(ESM::RefNum{ 2, 0 }, at(2, 0.0f));
-    stack.erase(ESM::RefNum{ 1, 0 });
-    stack.erase(ESM::RefNum{ 5, 0 });
-    stack.assign(ESM::RefNum{ 3, 0 }, at(3, 2.0f));
-    stack.assign(ESM::RefNum{ 5, 0 }, at(5, 7.0f));
+    stack.assign(ESM::RefNum{ .mIndex = 3, .mContentFile = 0 }, at(3, 1.0f));
+    stack.assign(ESM::RefNum{ .mIndex = 1, .mContentFile = 0 }, at(1, 0.0f));
+    stack.assign(ESM::RefNum{ .mIndex = 2, .mContentFile = 0 }, at(2, 0.0f));
+    stack.erase(ESM::RefNum{ .mIndex = 1, .mContentFile = 0 });
+    stack.erase(ESM::RefNum{ .mIndex = 5, .mContentFile = 0 });
+    stack.assign(ESM::RefNum{ .mIndex = 3, .mContentFile = 0 }, at(3, 2.0f));
+    stack.assign(ESM::RefNum{ .mIndex = 5, .mContentFile = 0 }, at(5, 7.0f));
 
     std::vector<PagedCellRef> into;
     stack.reduceInto(into);

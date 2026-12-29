@@ -39,10 +39,7 @@ PathgridMode::PathgridMode(WorldspaceWidget* worldspaceWidget, QWidget* parent)
           Mask_Pathgrid | Mask_Terrain | Mask_Reference,
           getTooltip(),
           parent
-      )
-    , mDragMode(DragMode::None)
-    , mFromNode(0)
-    , mSelectionMode(nullptr) {}
+      ) {}
 
 QString PathgridMode::getTooltip() {
     return QString(

@@ -170,8 +170,7 @@ MWWorld::ContainerStore::ContainerStore(const MWWorld::ContainerStore& store)
     , mResolutionListener(store.mResolutionListener)
     , mWeightUpToDate(store.mWeightUpToDate)
     , mModified(store.mModified)
-    , mResolved(store.mResolved)
-    , mRechargingItemsUpToDate(false) {
+    , mResolved(store.mResolved) {
     const std::ptrdiff_t distance = store.index(store.mSelectedEnchantItem);
     if (distance != -1) {
         mSelectedEnchantItem = begin();
@@ -190,8 +189,7 @@ MWWorld::ContainerStore::ContainerStore(MWWorld::ContainerStore&& store) noexcep
     , mResolutionListener(std::move(store.mResolutionListener))
     , mWeightUpToDate(store.mWeightUpToDate)
     , mModified(store.mModified)
-    , mResolved(store.mResolved)
-    , mRechargingItemsUpToDate(false) {
+    , mResolved(store.mResolved) {
     const std::ptrdiff_t distance = store.index(store.mSelectedEnchantItem);
     mLists = std::move(store.mLists);
     if (distance != -1) {
@@ -1492,7 +1490,6 @@ const MWWorld::ContainerStore* MWWorld::ContainerStoreIteratorBase<PtrType>::get
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(ContainerStoreType container)
     : mType(-1)
-    , mMask(0)
     , mContainer(container) {}
 
 template <class PtrType>
@@ -1500,8 +1497,7 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
     std::int32_t mask,
     ContainerStoreType container
 )
-    : mType(0)
-    , mMask(mask)
+    : mMask(mask)
     , mContainer(container) {
     nextType();
 

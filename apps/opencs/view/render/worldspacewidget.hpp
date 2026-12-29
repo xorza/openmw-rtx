@@ -70,26 +70,26 @@ class WorldspaceWidget : public SceneWidget
 {
     Q_OBJECT
 
-    CSVWidget::SceneToolToggle2* mSceneElements;
-    CSVWidget::SceneToolRun* mRun;
+    CSVWidget::SceneToolToggle2* mSceneElements = nullptr;
+    CSVWidget::SceneToolRun* mRun = nullptr;
     CSMDoc::Document& mDocument;
-    std::uint32_t mInteractionMask;
-    CSVWidget::SceneToolMode* mEditMode;
+    std::uint32_t mInteractionMask = 0;
+    CSVWidget::SceneToolMode* mEditMode = nullptr;
     CSVWidget::SceneToolMode* mCameraMode{};
-    bool mLocked;
-    std::int32_t mDragMode;
-    bool mDragging;
-    std::int32_t mDragX;
-    std::int32_t mDragY;
-    bool mSpeedMode;
-    double mDragFactor;
-    double mDragWheelFactor;
-    double mDragShiftFactor;
+    bool mLocked = false;
+    std::int32_t mDragMode = InteractionType_None;
+    bool mDragging = false;
+    std::int32_t mDragX = 0;
+    std::int32_t mDragY = 0;
+    bool mSpeedMode = false;
+    double mDragFactor = 0;
+    double mDragWheelFactor = 0;
+    double mDragShiftFactor = 0;
     QTimer mToolTipDelayTimer;
     QPoint mToolTipPos;
-    bool mShowToolTips;
-    std::int32_t mToolTipDelay;
-    std::int32_t mSelectedNavigationMode;
+    bool mShowToolTips = false;
+    std::int32_t mToolTipDelay = 0;
+    std::int32_t mSelectedNavigationMode = 0;
 
 public:
     enum DropType

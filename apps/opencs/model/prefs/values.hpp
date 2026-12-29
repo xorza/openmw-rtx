@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +27,7 @@ public:
 
     std::string apply(const std::string& value) const override {
         const auto hasValue = [&](const EnumValueView& v) { return v.mValue == value; };
-        if (std::find_if(mValues.begin(), mValues.end(), hasValue) == mValues.end()) {
+        if (std::ranges::find_if(mValues, hasValue) == mValues.end()) {
             std::ostringstream message;
             message << "Invalid enum value: " << value;
             throw std::runtime_error(message.str());

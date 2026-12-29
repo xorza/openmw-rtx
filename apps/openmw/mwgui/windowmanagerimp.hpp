@@ -125,8 +125,8 @@ class InventoryTabsOverlay;
 class WindowManager : public MWBase::WindowManager
 {
 public:
-    typedef std::pair<std::string, std::int32_t> Faction;
-    typedef std::vector<Faction> FactionList;
+    using Faction = std::pair<std::string, std::int32_t>;
+    using FactionList = std::vector<Faction>;
 
     WindowManager(
         MWRender::Renderer& renderer,
@@ -153,7 +153,8 @@ public:
     /// (and will continually update the window while doing so)
     void playVideo(std::string_view name, bool allowSkipping, bool overrideSounds = true) override;
 
-    /// Warning: do not use MyGUI::InputManager::setKeyFocusWidget directly. Instead use this.
+    /// Warning: do not use MyGUI::InputManager::setKeyFocusWidget directly.
+    /// Instead use this.
     void setKeyFocusWidget(MyGUI::Widget* widget) override;
 
     void setNewGame(bool newgame) override;
@@ -188,7 +189,8 @@ public:
 
     bool isAllowed(GuiWindow wnd) const override;
 
-    /// \todo investigate, if we really need to expose every single lousy UI element to the outside world
+    /// \todo investigate, if we really need to expose every single lousy UI
+    /// element to the outside world
     MWGui::InventoryWindow* getInventoryWindow() override;
     MWGui::CountDialog* getCountDialog() override;
     MWGui::ConfirmationDialog* getConfirmationDialog() override;
@@ -210,7 +212,8 @@ public:
 
     /// Set time left for the player to start drowning (update the drowning bar)
     /// @param time time left to start drowning
-    /// @param maxTime how long we can be underwater (in total) until drowning starts
+    /// @param maxTime how long we can be underwater (in total) until drowning
+    /// starts
     void setDrowningTimeLeft(float time, float maxTime) override;
 
     void changeCell(const MWWorld::CellStore* cell) override; ///< change the active cell
@@ -244,7 +247,8 @@ public:
 
     /// activate selected quick key
     void activateQuickKey(std::int32_t index) override;
-    /// update activated quick key state (if action executing was delayed for some reason)
+    /// update activated quick key state (if action executing was delayed for some
+    /// reason)
     void updateActivatedQuickKey() override;
 
     const ESM::RefId& getSelectedSpell() override { return mSelectedSpell; }
@@ -460,14 +464,15 @@ public:
     std::vector<std::string_view> getAllowedWindowIds(GuiMode mode) const override;
 
 private:
-    const MWWorld::ESMStore* mStore;
+    const MWWorld::ESMStore* mStore = nullptr;
     Resource::ResourceSystem* mResourceSystem;
     std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
 
     std::unique_ptr<MyGUIPlatform::Platform> mGuiPlatform;
     MWRender::Renderer& mRenderer;
 
-    /// The fonts and every text drawn with them, refitted on each layout (`fitFonts`).
+    /// The fonts and every text drawn with them, refitted on each layout
+    /// (`fitFonts`).
     std::unique_ptr<Gui::InterfaceFonts> mFonts;
     std::unique_ptr<StatsWatcher> mStatsWatcher;
 
@@ -483,44 +488,44 @@ private:
 
     std::vector<WindowModal*> mCurrentModals;
 
-    // Markers placed manually by the player. Must be shared between both map views (the HUD map and the map
-    // window).
+    // Markers placed manually by the player. Must be shared between both map
+    // views (the HUD map and the map window).
     CustomMarkerCollection mCustomMarkers;
 
-    HUD* mHud;
-    MapWindow* mMap;
+    HUD* mHud = nullptr;
+    MapWindow* mMap = nullptr;
     std::unique_ptr<MWRender::LocalMap> mLocalMapRender;
     std::unique_ptr<ToolTips> mToolTips;
-    StatsWindow* mStatsWindow;
+    StatsWindow* mStatsWindow = nullptr;
     std::unique_ptr<MessageBoxManager> mMessageBoxManager;
-    Console* mConsole;
-    DialogueWindow* mDialogueWindow;
+    Console* mConsole = nullptr;
+    DialogueWindow* mDialogueWindow = nullptr;
     std::unique_ptr<DragAndDrop> mDragAndDrop;
     std::unique_ptr<ItemTransfer> mItemTransfer;
-    InventoryWindow* mInventoryWindow;
-    ScrollWindow* mScrollWindow;
-    BookWindow* mBookWindow;
-    CountDialog* mCountDialog;
-    TradeWindow* mTradeWindow;
-    SettingsWindow* mSettingsWindow;
-    ConfirmationDialog* mConfirmationDialog;
-    SpellWindow* mSpellWindow;
-    QuickKeysMenu* mQuickKeysMenu;
-    LoadingScreen* mLoadingScreen;
-    WaitDialog* mWaitDialog;
+    InventoryWindow* mInventoryWindow = nullptr;
+    ScrollWindow* mScrollWindow = nullptr;
+    BookWindow* mBookWindow = nullptr;
+    CountDialog* mCountDialog = nullptr;
+    TradeWindow* mTradeWindow = nullptr;
+    SettingsWindow* mSettingsWindow = nullptr;
+    ConfirmationDialog* mConfirmationDialog = nullptr;
+    SpellWindow* mSpellWindow = nullptr;
+    QuickKeysMenu* mQuickKeysMenu = nullptr;
+    LoadingScreen* mLoadingScreen = nullptr;
+    WaitDialog* mWaitDialog = nullptr;
     std::unique_ptr<SoulgemDialog> mSoulgemDialog;
-    MyGUI::ImageBox* mVideoBackground;
-    VideoWidget* mVideoWidget;
-    ScreenFader* mWerewolfFader;
-    ScreenFader* mBlindnessFader;
-    ScreenFader* mHitFader;
-    ScreenFader* mScreenFader;
-    DebugWindow* mDebugWindow;
-    PostProcessorHud* mPostProcessorHud;
-    JailScreen* mJailScreen;
-    ContainerWindow* mContainerWindow;
-    ControllerButtonsOverlay* mControllerButtonsOverlay;
-    InventoryTabsOverlay* mInventoryTabsOverlay;
+    MyGUI::ImageBox* mVideoBackground = nullptr;
+    VideoWidget* mVideoWidget = nullptr;
+    ScreenFader* mWerewolfFader = nullptr;
+    ScreenFader* mBlindnessFader = nullptr;
+    ScreenFader* mHitFader = nullptr;
+    ScreenFader* mScreenFader = nullptr;
+    DebugWindow* mDebugWindow = nullptr;
+    PostProcessorHud* mPostProcessorHud = nullptr;
+    JailScreen* mJailScreen = nullptr;
+    ContainerWindow* mContainerWindow = nullptr;
+    ControllerButtonsOverlay* mControllerButtonsOverlay = nullptr;
+    InventoryTabsOverlay* mInventoryTabsOverlay = nullptr;
 
     std::vector<std::unique_ptr<WindowBase>> mWindows;
 
@@ -531,14 +536,14 @@ private:
 
     std::unique_ptr<CharacterCreation> mCharGen;
 
-    MyGUI::Widget* mInputBlocker;
+    MyGUI::Widget* mInputBlocker = nullptr;
 
-    bool mHudEnabled;
-    bool mCursorVisible;
-    bool mCursorActive;
-    bool mCursorInteractionEnabled;
+    bool mHudEnabled = true;
+    bool mCursorVisible = true;
+    bool mCursorActive = true;
+    bool mCursorInteractionEnabled = false;
 
-    std::int32_t mPlayerBounty;
+    std::int32_t mPlayerBounty = -1;
 
     void setCursorVisible(bool visible) override;
 
@@ -551,7 +556,7 @@ private:
         explicit GuiModeState(const std::vector<WindowBase*>& windows)
             : mWindows(windows) {}
 
-        GuiModeState() {}
+        GuiModeState() = default;
 
         void update(bool visible);
 
@@ -591,17 +596,17 @@ private:
     std::vector<std::unique_ptr<Layout>> mGarbageDialogs;
     void cleanupGarbage();
 
-    GuiWindow mShown; // Currently shown windows in inventory mode
-    GuiWindow mForceHidden; // Hidden windows (overrides mShown)
+    GuiWindow mShown = GW_ALL; // Currently shown windows in inventory mode
+    GuiWindow mForceHidden = GW_None; // Hidden windows (overrides mShown)
 
     /* Currently ALLOWED windows in inventory mode. This is used at
        the start of the game, when windows are enabled one by one
        through script commands. You can manipulate this through using
        allow() and disableAll().
      */
-    GuiWindow mAllowed;
+    GuiWindow mAllowed = GW_ALL;
     // is the rest window allowed?
-    bool mRestAllowed;
+    bool mRestAllowed = true;
 
     void updateVisible(); // Update visibility of all windows based on mode, shown and allowed settings
 
@@ -611,7 +616,7 @@ private:
 
     std::string mVersionDescription;
 
-    bool mWindowVisible;
+    bool mWindowVisible = true;
     bool mScriptMessageBoxesShown = true;
 
     MWGui::TextColours mTextColours;

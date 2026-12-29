@@ -1,5 +1,6 @@
 #include "npcanimation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -92,16 +93,16 @@ class HeadAnimationTime : public SceneUtil::ControllerSource
 {
 private:
     MWWorld::Ptr mReference;
-    float mTalkStart;
-    float mTalkStop;
-    float mBlinkStart;
-    float mBlinkStop;
+    float mTalkStart = 0;
+    float mTalkStop = 0;
+    float mBlinkStart = 0;
+    float mBlinkStop = 0;
 
     float mBlinkTimer{};
 
-    bool mEnabled;
+    bool mEnabled = true;
 
-    float mValue;
+    float mValue = 0;
 
 private:
     void resetBlinkTimer();
@@ -126,13 +127,7 @@ public:
 // --------------------------------------------------------------------------------------------------------------
 
 HeadAnimationTime::HeadAnimationTime(const MWWorld::Ptr& reference)
-    : mReference(reference)
-    , mTalkStart(0)
-    , mTalkStop(0)
-    , mBlinkStart(0)
-    , mBlinkStop(0)
-    , mEnabled(true)
-    , mValue(0) {
+    : mReference(reference) {
     resetBlinkTimer();
 }
 
@@ -262,13 +257,9 @@ NpcAnimation::NpcAnimation(
 )
     : ActorAnimation(ptr, std::move(parentNode), resourceSystem)
     , mViewMode(viewMode)
-    , mShowWeapons(false)
-    , mShowCarriedLeft(true)
     , mNpcType(getNpcType(ptr))
     , mFirstPersonFieldOfView(firstPersonFieldOfView)
-    , mSoundsDisabled(disableSounds)
-    , mAccurateAiming(false)
-    , mAimingFactor(0.f) {
+    , mSoundsDisabled(disableSounds) {
     mNpc = mPtr.get<ESM::NPC>()->mBase;
 
     mHeadAnimationTime = std::make_shared<HeadAnimationTime>(mPtr);
@@ -279,7 +270,7 @@ NpcAnimation::NpcAnimation(
         mPartPriorities[i] = 0;
     }
 
-    std::fill(mSounds.begin(), mSounds.end(), nullptr);
+    std::ranges::fill(mSounds, nullptr);
 
     updateNpcBase();
 }
@@ -438,7 +429,7 @@ std::int32_t NpcAnimation::getSlot(const osg::NodePath& path) const {
         if (part == nullptr) {
             continue;
         }
-        if (std::find(path.begin(), path.end(), part->getNode().get()) != path.end()) {
+        if (std::ranges::find(path, part->getNode().get()) != path.end()) {
             return mPartslots[i];
         }
     }
@@ -1135,7 +1126,7 @@ void NpcAnimation::updatePtr(const MWWorld::Ptr& updated) {
 }
 
 // Remember body parts so we only have to search through the store once for each race/gender/viewmode combination
-typedef std::map<std::pair<ESM::RefId, std::int32_t>, std::vector<const ESM::BodyPart*>> RaceMapping;
+using RaceMapping = std::map<std::pair<ESM::RefId, std::int32_t>, std::vector<const ESM::BodyPart*>>;
 
 namespace
 {
@@ -1165,7 +1156,7 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
     }
     std::vector<const ESM::BodyPart*>& parts = sRaceMapping[std::make_pair(race, flags)];
 
-    typedef std::multimap<ESM::BodyPart::MeshPart, ESM::PartReferenceType> BodyPartMapType;
+    using BodyPartMapType = std::multimap<ESM::BodyPart::MeshPart, ESM::PartReferenceType>;
     static const BodyPartMapType sBodyPartMap
         = { { ESM::BodyPart::MP_Neck, ESM::PRT_Neck }, { ESM::BodyPart::MP_Chest, ESM::PRT_Cuirass },
               { ESM::BodyPart::MP_Groin, ESM::PRT_Groin }, { ESM::BodyPart::MP_Hand, ESM::PRT_RHand },

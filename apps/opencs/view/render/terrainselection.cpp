@@ -177,7 +177,7 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
 
             // Draw edges (check all sides, draw lines between vertices, +1 height to keep lines above ground)
             // Check adjancent selections, draw lines only to edges of the selection
-            const auto north = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x, y + 1));
+            const auto north = std::ranges::find(mSelection, std::make_pair(x, y + 1));
             if (north == mSelection.end()) {
                 for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousX = CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x)
@@ -203,7 +203,7 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                 }
             }
 
-            const auto south = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x, y - 1));
+            const auto south = std::ranges::find(mSelection, std::make_pair(x, y - 1));
             if (south == mSelection.end()) {
                 for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousX = CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x)
@@ -229,7 +229,7 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                 }
             }
 
-            const auto east = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x + 1, y));
+            const auto east = std::ranges::find(mSelection, std::make_pair(x + 1, y));
             if (east == mSelection.end()) {
                 for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousY = CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y)
@@ -255,7 +255,7 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                 }
             }
 
-            const auto west = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x - 1, y));
+            const auto west = std::ranges::find(mSelection, std::make_pair(x - 1, y));
             if (west == mSelection.end()) {
                 for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousY = CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y)
@@ -289,7 +289,7 @@ void CSVRender::TerrainSelection::handleSelection(
     SelectionMethod selectionMethod
 ) {
     for (auto const& localPos : localPositions) {
-        const auto iter = std::find(mSelection.begin(), mSelection.end(), localPos);
+        const auto iter = std::ranges::find(mSelection, localPos);
 
         switch (selectionMethod) {
             case SelectionMethod::OnlySelect:
@@ -308,7 +308,7 @@ void CSVRender::TerrainSelection::handleSelection(
                 break;
 
             case SelectionMethod::ToggleSelect: {
-                const auto iterTemp = std::find(mTemporarySelection.begin(), mTemporarySelection.end(), localPos);
+                const auto iterTemp = std::ranges::find(mTemporarySelection, localPos);
                 if (iterTemp == mTemporarySelection.end()) {
                     if (iter == mSelection.end()) {
                         mSelection.emplace_back(localPos);

@@ -21,9 +21,7 @@ namespace MWGui
 {
 
 ScrollWindow::ScrollWindow()
-    : BookWindowBase("openmw_scroll.layout")
-    , mTakeButtonShow(true)
-    , mTakeButtonAllowed(true) {
+    : BookWindowBase("openmw_scroll.layout") {
     getWidget(mTextView, "TextView");
 
     getWidget(mCloseButton, "CloseButton");

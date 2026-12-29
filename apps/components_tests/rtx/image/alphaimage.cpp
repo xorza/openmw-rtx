@@ -182,7 +182,7 @@ TEST(RtxAlphaImageTest, theUncompressedSpellingsTakeAlphaFromTheFourthByte) {
             bytes[texel * 4 + 3] = std::byte{ static_cast<std::uint8_t>(texel * 16) };
         }
 
-        const MipLevel level{ 0, 4, 4 };
+        const MipLevel level{ .mOffset = 0, .mWidth = 4, .mHeight = 4 };
         const TextureData texture{
             .mFormat = format,
             .mWidth = 4,

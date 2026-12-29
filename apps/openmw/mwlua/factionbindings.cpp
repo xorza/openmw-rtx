@@ -252,7 +252,9 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
         }
     );
     rankT["attributeValues"] = sol::property(
-        [](const MutableFactionRank& rec) { return MutableFactionRankAttributes{ rec.mFaction, rec.mIndex }; },
+        [](const MutableFactionRank& rec) {
+            return MutableFactionRankAttributes{ .mFaction = rec.mFaction, .mIndex = rec.mIndex };
+        },
         [](MutableFactionRank& rec, const sol::object& value) {
             ESM::RankData& data = rec.mFaction.find().mData.mRankData[rec.mIndex];
             setFromTable(data.mAttribute1, data.mAttribute2, value);
@@ -268,7 +270,7 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
         if (index == 0 || index > faction.mRanks.size()) {
             return {};
         }
-        return MutableFactionRank{ ranks.mFaction, index - 1 };
+        return MutableFactionRank{ .mFaction = ranks.mFaction, .mIndex = index - 1 };
     };
     ranksT[sol::meta_function::new_index] = [](MutableFactionRanks& ranks, std::uint32_t i, const sol::object& value) {
         ESM::Faction& faction = ranks.mFaction.find();

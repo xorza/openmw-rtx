@@ -65,7 +65,7 @@ public:
     /// The half grid the shading change is found on, which a side of one rounds up to one texel
     /// and not down to none, so the pass that writes it covers what reactivity reads.
     static constexpr VkExtent2D halfOf(const VkExtent2D render) {
-        return VkExtent2D{ std::max(render.width / 2, 1u), std::max(render.height / 2, 1u) };
+        return VkExtent2D{ .width = std::max(render.width / 2, 1u), .height = std::max(render.height / 2, 1u) };
     }
 
     /// Whether the frame `advance` last stepped to reads the first of each pair of histories

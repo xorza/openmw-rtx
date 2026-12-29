@@ -103,7 +103,7 @@ class CommandDelegate : public QStyledItemDelegate
 {
     Q_OBJECT
 
-    bool mEditLock;
+    bool mEditLock = false;
     CSMWorld::CommandDispatcher* mCommandDispatcher;
     CSMDoc::Document& mDocument;
 

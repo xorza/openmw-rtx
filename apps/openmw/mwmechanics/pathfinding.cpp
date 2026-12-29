@@ -1,5 +1,6 @@
 #include "pathfinding.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -249,7 +250,7 @@ void PathFinder::buildPathByPathgridImpl(
         }
 
         // convert supplied path to world coordinates
-        std::transform(path.begin(), path.end(), out, [&](ESM::Pathgrid::Point& point) {
+        std::ranges::transform(path, out, [&](ESM::Pathgrid::Point& point) {
             converter.toWorld(point);
             return Misc::Convert::makeOsgVec3f(point);
         });
@@ -314,8 +315,9 @@ void PathFinder::update(
         mPath.pop_front();
     }
 
-    const IsValidShortcut isValidShortcut{ MWBase::Environment::get().getWorld()->getNavigator(), agentBounds,
-        pathFlags };
+    const IsValidShortcut isValidShortcut{ .mNavigator = MWBase::Environment::get().getWorld()->getNavigator(),
+        .mAgentBounds = agentBounds,
+        .mFlags = pathFlags };
 
     if ((updateFlags & UpdateFlag_ShortenIfAlmostStraight) != 0) {
         while (mPath.size() > 2 && isAlmostStraight(mPath[0], mPath[1], mPath[2], pointTolerance)

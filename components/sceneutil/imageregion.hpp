@@ -30,7 +30,7 @@ struct ImageRegion
         const std::int32_t bottom = std::min(mY, other.mY);
         const std::int32_t right = std::max(mX + mWidth, other.mX + other.mWidth);
         const std::int32_t top = std::max(mY + mHeight, other.mY + other.mHeight);
-        return ImageRegion{ left, bottom, right - left, top - bottom };
+        return ImageRegion{ .mX = left, .mY = bottom, .mWidth = right - left, .mHeight = top - bottom };
     }
 
     bool operator==(const ImageRegion&) const = default;

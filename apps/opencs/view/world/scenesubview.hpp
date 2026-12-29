@@ -39,10 +39,10 @@ class SceneSubView : public CSVDoc::SubView
     Q_OBJECT
 
     TableBottomBox* mBottom;
-    CSVRender::WorldspaceWidget* mScene;
+    CSVRender::WorldspaceWidget* mScene = nullptr;
     QHBoxLayout* mLayout;
     CSMDoc::Document& mDocument;
-    CSVWidget::SceneToolbar* mToolbar;
+    CSVWidget::SceneToolbar* mToolbar = nullptr;
     std::string mTitle;
 
 public:

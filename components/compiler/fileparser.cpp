@@ -11,8 +11,7 @@ namespace Compiler
 {
 FileParser::FileParser(ErrorHandler& errorHandler, Context& context)
     : Parser(errorHandler, context)
-    , mScriptParser(errorHandler, context, mLocals, true)
-    , mState(BeginState) {}
+    , mScriptParser(errorHandler, context, mLocals, true) {}
 
 Interpreter::Program FileParser::getProgram() const {
     return mScriptParser.getProgram();

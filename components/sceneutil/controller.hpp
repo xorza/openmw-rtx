@@ -115,7 +115,7 @@ public:
     float getMaxLength() const;
 
 private:
-    float mMaxLength;
+    float mMaxLength = 0;
 };
 
 } // namespace SceneUtil

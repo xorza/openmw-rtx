@@ -22,7 +22,7 @@ sol::object push(sol::state_view& lua, const T& value) {
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalObjects) {
     LuaUtil::LuaState state{ nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
-    const ObjectId id{ 42, 0 };
+    const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
     const sol::object first = push(lua, LObject(id));
     const sol::object second = push(lua, LObject(id));
@@ -33,7 +33,7 @@ TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalObjects) {
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedGlobalObjects) {
     LuaUtil::LuaState state{ nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
-    const ObjectId id{ 42, 0 };
+    const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
     const sol::object first = push(lua, GObject(id));
     const sol::object second = push(lua, GObject(id));
@@ -45,8 +45,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForDifferentObjectIds) {
     LuaUtil::LuaState state{ nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
 
-    const sol::object first = push(lua, LObject(ObjectId{ 42, 0 }));
-    const sol::object second = push(lua, LObject(ObjectId{ 43, 0 }));
+    const sol::object first = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = 0 }));
+    const sol::object second = push(lua, LObject(ObjectId{ .mIndex = 43, .mContentFile = 0 }));
 
     EXPECT_NE(first.pointer(), second.pointer());
 }
@@ -55,8 +55,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForIdsDifferingOnlyInConte
     LuaUtil::LuaState state{ nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
 
-    const sol::object first = push(lua, LObject(ObjectId{ 42, -1 }));
-    const sol::object second = push(lua, LObject(ObjectId{ 42, 0 }));
+    const sol::object first = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = -1 }));
+    const sol::object second = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = 0 }));
 
     EXPECT_NE(first.pointer(), second.pointer());
 }
@@ -64,7 +64,7 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForIdsDifferingOnlyInConte
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForALocalAndAGlobalObjectWithOneId) {
     LuaUtil::LuaState state{ nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
-    const ObjectId id{ 42, 0 };
+    const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
     const sol::object local = push(lua, LObject(id));
     const sol::object global = push(lua, GObject(id));
@@ -134,7 +134,7 @@ TEST(MWLuaObjectCacheTest, shouldNotClearTheCacheOfAnotherLuaState) {
     LuaUtil::LuaState keptState{ nullptr, nullptr };
     sol::state_view cleared = clearedState.unsafeState();
     sol::state_view kept = keptState.unsafeState();
-    const ObjectId id{ 42, 0 };
+    const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
     const sol::object clearedBefore = push(cleared, LObject(id));
     const sol::object keptBefore = push(kept, LObject(id));
@@ -153,7 +153,7 @@ TEST(MWLuaObjectCacheTest, shouldNotKeepAnUnreferencedObjectAlive) {
     sol::table probe = lua.create_table();
     probe[sol::metatable_key] = lua.create_table_with("__mode", "v");
 
-    probe[1] = push(lua, LObject(ObjectId{ 42, 0 }));
+    probe[1] = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = 0 }));
     lua.collect_garbage();
     lua.collect_garbage();
 

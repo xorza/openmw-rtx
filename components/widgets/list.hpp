@@ -17,8 +17,8 @@ class MWList : public MyGUI::Widget
 public:
     MWList();
 
-    typedef MyGUI::delegates::MultiDelegate<const std::string&> EventHandle_String;
-    typedef MyGUI::delegates::MultiDelegate<MyGUI::Widget*> EventHandle_Widget;
+    using EventHandle_String = MyGUI::delegates::MultiDelegate<const std::string&>;
+    using EventHandle_Widget = MyGUI::delegates::MultiDelegate<MyGUI::Widget*>;
 
     /**
      * Event: Item selected with the mouse.
@@ -64,8 +64,8 @@ protected:
     void onItemSelected(MyGUI::Widget* sender);
 
 private:
-    MyGUI::ScrollView* mScrollView;
-    MyGUI::Widget* mClient;
+    MyGUI::ScrollView* mScrollView = nullptr;
+    MyGUI::Widget* mClient = nullptr;
     std::string mListItemSkin;
 
     struct ListItemData
@@ -80,6 +80,6 @@ private:
 
     std::vector<ListItemData> mItems;
 
-    std::int32_t mItemHeight; // height of all items
+    std::int32_t mItemHeight = 0; // height of all items
 };
 } // namespace Gui

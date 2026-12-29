@@ -18,20 +18,17 @@ struct Spell
         Type_EnchantedItem
     };
 
-    Type mType;
+    Type mType = Type_Spell;
     std::string mName;
     std::string mCostColumn; // Cost/chance or Cost/charge
     ESM::RefId mId; // Item ID or spell ID
     MWWorld::Ptr mItem; // Only for Type_EnchantedItem
-    std::int32_t mCount; // Only for Type_EnchantedItem
-    bool mSelected; // Is this the currently selected spell/item (only one can be selected at a time)
-    bool mActive; // (Items only) is the item equipped?
+    std::int32_t mCount = 0; // Only for Type_EnchantedItem
+    bool mSelected = false; // Is this the currently selected spell/item (only
+                            // one can be selected at a time)
+    bool mActive = false; // (Items only) is the item equipped?
 
-    Spell()
-        : mType(Type_Spell)
-        , mCount(0)
-        , mSelected(false)
-        , mActive(false) {}
+    Spell() = default;
 };
 
 ///@brief Model that lists all usable powers, spells and enchanted items for an actor.
@@ -41,7 +38,7 @@ public:
     SpellModel(const MWWorld::Ptr& actor, std::string filter);
     explicit SpellModel(const MWWorld::Ptr& actor);
 
-    typedef std::int32_t ModelIndex;
+    using ModelIndex = std::int32_t;
 
     void update();
 

@@ -71,7 +71,7 @@ private:
     static_assert(std::has_unique_object_representations_v<ScriptedCollisionState>);
 
     std::shared_ptr<Resource::BulletShapeInstance> mShapeInstance;
-    bool mSolid;
+    bool mSolid = true;
     btVector3 mScale;
     osg::Vec3d mPosition;
     osg::Quat mRotation;

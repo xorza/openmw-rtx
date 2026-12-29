@@ -834,9 +834,7 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
         };
         wanted = cell.mHiddenAt < threshold2 && threshold2 <= cell.mShownAt
             ? cell.mShown
-            : static_cast<std::size_t>(
-                  std::partition_point(placements.begin(), placements.end(), clears) - placements.begin()
-              );
+            : static_cast<std::size_t>(std::ranges::partition_point(placements, clears) - placements.begin());
     }
 
     if (wanted != cell.mShown) {

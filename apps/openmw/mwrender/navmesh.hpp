@@ -72,7 +72,6 @@ private:
         osg::ref_ptr<osg::Group> mGroup;
     };
 
-    struct LessByTilePosition;
     struct CreateNavMeshTileGroups;
     struct DeallocateCreateNavMeshTileGroups;
 

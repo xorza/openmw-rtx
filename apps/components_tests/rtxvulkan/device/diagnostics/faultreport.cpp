@@ -37,8 +37,8 @@ TEST(RtxFaultReportTest, aFaultAndItsCheckpointsAreSaidLineForLine) {
     EXPECT_EQ(describeDeviceFault(std::string_view("short\0ends here", 15), {}, {}), "\ndevice fault: short")
         << "the driver's text ends at its terminator";
 
-    const Checkpoint frame{ "tlas", 83 };
-    const Checkpoint picture{ "shade", sPictureCheckpoint | 4 };
+    const Checkpoint frame{ .mName = "tlas", .mFrame = 83 };
+    const Checkpoint picture{ .mName = "shade", .mFrame = sPictureCheckpoint | 4 };
     EXPECT_EQ(
         describePassedStage(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, &frame),
         "\n  the top of the pipe last passed `tlas` of frame 83"

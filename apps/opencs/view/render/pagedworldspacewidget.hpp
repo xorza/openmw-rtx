@@ -54,8 +54,8 @@ class PagedWorldspaceWidget : public WorldspaceWidget
     CSMWorld::CellSelection mSelection;
     std::map<CSMWorld::CellCoordinates, Cell*> mCells;
     std::string mWorldspace;
-    CSVWidget::SceneToolToggle2* mControlElements;
-    bool mDisplayCellCoord;
+    CSVWidget::SceneToolToggle2* mControlElements = nullptr;
+    bool mDisplayCellCoord = true;
 
 private:
     std::pair<std::int32_t, std::int32_t> getCoordinatesFromId(const std::string& record) const;

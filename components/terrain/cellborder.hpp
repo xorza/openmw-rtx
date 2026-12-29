@@ -23,7 +23,7 @@ class World;
 class CellBorder
 {
 public:
-    typedef std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::Node>> CellGrid;
+    using CellGrid = std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::Node>>;
 
     CellBorder(Terrain::World* world, osg::Group* root, std::int32_t borderMask, Resource::SceneManager* sceneManager);
 

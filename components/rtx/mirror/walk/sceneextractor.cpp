@@ -617,11 +617,10 @@ SceneExtractor::SceneExtractor(SceneDesc& scene, WalkContext& context, const Ext
     : mScene(scene)
     , mWalk(std::make_unique<Traversal>(*this, mKinds))
     , mContext(context)
-    , mPlaced(placed)
-    , mTraversalMask(~0u) {
-    // Reserved once, so no frame rehashes a map. A cell's drawables arriving grow every
-    // identity map on that frame, and a table that grows past its room moves every entry on the
-    // insert that did it.
+    , mPlaced(placed) {
+    // Reserved once, so no frame rehashes a map. A cell's drawables arriving grow
+    // every identity map on that frame, and a table that grows past its room
+    // moves every entry on the insert that did it.
     mPlacements.reserve(room.mPlacements);
     mFrozen.reserve(room.mFrozen);
     mMeshes.reserve(room.mMeshes, room.mDeformers);

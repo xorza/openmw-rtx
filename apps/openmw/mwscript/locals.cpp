@@ -25,8 +25,7 @@ void Locals::ensure(const ESM::RefId& scriptName) {
     }
 }
 
-Locals::Locals()
-    : mInitialised(false) {}
+Locals::Locals() = default;
 
 bool Locals::configure(const ESM::Script& script) {
     if (mInitialised) {

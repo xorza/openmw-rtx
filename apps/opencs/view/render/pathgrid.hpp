@@ -52,7 +52,7 @@ private:
 class Pathgrid
 {
 public:
-    typedef std::vector<std::uint16_t> NodeList;
+    using NodeList = std::vector<std::uint16_t>;
 
     Pathgrid(
         CSMWorld::Data& data,
@@ -101,15 +101,15 @@ private:
     CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& mPathgridCollection;
     ESM::RefId mId;
     CSMWorld::CellCoordinates mCoords;
-    bool mInterior;
+    bool mInterior = false;
 
     NodeList mSelected;
     osg::Vec3d mMoveOffset;
-    std::uint16_t mDragOrigin;
+    std::uint16_t mDragOrigin = 0;
 
-    bool mChangeGeometry;
-    bool mRemoveGeometry;
-    bool mUseOffset;
+    bool mChangeGeometry = true;
+    bool mRemoveGeometry = false;
+    bool mUseOffset = true;
 
     osg::Group* mParent;
     osg::ref_ptr<osg::PositionAttitudeTransform> mBaseNode;

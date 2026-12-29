@@ -114,7 +114,7 @@ void LevelupDialog::setAttributeValues() {
 
     for (const ESM::Attribute& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>()) {
         auto val = static_cast<std::int32_t>(creatureStats.getAttribute(attribute.mId).getBase());
-        if (std::find(mSpentAttributes.begin(), mSpentAttributes.end(), attribute.mId) != mSpentAttributes.end()) {
+        if (std::ranges::find(mSpentAttributes, attribute.mId) != mSpentAttributes.end()) {
             val += pcStats.getLevelupAttributeMultiplier(attribute.mId);
         }
 
@@ -264,7 +264,7 @@ void LevelupDialog::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
 void LevelupDialog::onAttributeClicked(MyGUI::Widget* sender) {
     auto attribute = *sender->getUserData<ESM::RefId>();
 
-    auto found = std::find(mSpentAttributes.begin(), mSpentAttributes.end(), attribute);
+    auto found = std::ranges::find(mSpentAttributes, attribute);
     if (found != mSpentAttributes.end()) {
         mSpentAttributes.erase(found);
     } else {

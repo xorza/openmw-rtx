@@ -477,7 +477,7 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
             = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
 
         // check if the effect was already added
-        if (std::find(addedEffects.begin(), addedEffects.end(), castStaticModel) != addedEffects.end()) {
+        if (std::ranges::find(addedEffects, castStaticModel) != addedEffects.end()) {
             continue;
         }
 

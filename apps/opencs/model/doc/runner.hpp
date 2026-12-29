@@ -22,11 +22,11 @@ class Runner : public QObject
     Q_OBJECT
 
     QProcess mProcess;
-    bool mRunning;
+    bool mRunning = false;
     ESM::DebugProfile mProfile;
     std::vector<std::filesystem::path> mContentFiles;
     std::string mStartupInstruction;
-    QTemporaryFile* mStartup;
+    QTemporaryFile* mStartup = nullptr;
     QTextDocument mLog;
     std::filesystem::path mProjectPath;
 

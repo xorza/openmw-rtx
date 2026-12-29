@@ -36,13 +36,7 @@ MouseManager::MouseManager(
     , mGuiCursor(
           static_cast<float>(mRenderer.getPresentation().mFrame.x()) / 2.f,
           static_cast<float>(mRenderer.getPresentation().mFrame.y()) / 2.f
-      )
-    , mMouseWheel(0)
-    , mMouseLookEnabled(false)
-    , mGuiCursorEnabled(true)
-    , mCursorMode(MWBase::CursorMode::Free)
-    , mMouseMoveX(0)
-    , mMouseMoveY(0) {}
+      ) {}
 
 osg::Vec2f MouseManager::cursorInInterface() const {
     return mGuiCursor / MWBase::Environment::get().getWindowManager()->getScalingFactor();
@@ -150,7 +144,7 @@ void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id) {
     }
 
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::MouseButtonReleased, arg.button }
+        { .mType = MWBase::LuaManager::InputEvent::MouseButtonReleased, .mValue = arg.button }
     );
 }
 
@@ -162,8 +156,8 @@ void MouseManager::mouseWheelMoved(const SDL_MouseWheelEvent& arg) {
 
     input->setJoystickLastUsed(false);
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::MouseWheel,
-            MWBase::LuaManager::InputEvent::WheelChange{ arg.integer_x, arg.integer_y } }
+        { .mType = MWBase::LuaManager::InputEvent::MouseWheel,
+            .mValue = MWBase::LuaManager::InputEvent::WheelChange{ arg.integer_x, arg.integer_y } }
     );
 
     if (mGuiCursorEnabled) {
@@ -205,7 +199,7 @@ void MouseManager::mousePressed(const SDL_MouseButtonEvent& arg, Uint8 id) {
         mBindingsManager->mousePressed(arg, id);
     }
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button }
+        { .mType = MWBase::LuaManager::InputEvent::MouseButtonPressed, .mValue = arg.button }
     );
 }
 

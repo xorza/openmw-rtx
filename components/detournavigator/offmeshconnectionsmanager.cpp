@@ -1,6 +1,7 @@
 #include "offmeshconnectionsmanager.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 #include <vector>
 
@@ -88,7 +89,7 @@ std::vector<OffMeshConnection> OffMeshConnectionsManager::get(const TilePosition
         });
     });
 
-    std::sort(result.begin(), result.end());
+    std::ranges::sort(result, std::less<>{});
 
     return result;
 }

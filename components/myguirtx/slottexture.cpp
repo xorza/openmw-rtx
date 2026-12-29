@@ -42,21 +42,21 @@ struct ByteLayout
 std::optional<ByteLayout> byteLayoutOf(const Rtx::TextureFormat format) {
     switch (format) {
         case Rtx::TextureFormat::Rgba8Srgb:
-            return ByteLayout{ 4, { 0, 1, 2, 3 } };
+            return ByteLayout{ .mBytes = 4, .mFrom = { 0, 1, 2, 3 } };
         case Rtx::TextureFormat::Bgra8Srgb:
-            return ByteLayout{ 4, { 2, 1, 0, 3 } };
+            return ByteLayout{ .mBytes = 4, .mFrom = { 2, 1, 0, 3 } };
         case Rtx::TextureFormat::Xbgr8:
-            return ByteLayout{ 4, { 0, 1, 2, -1 } };
+            return ByteLayout{ .mBytes = 4, .mFrom = { 0, 1, 2, -1 } };
         case Rtx::TextureFormat::Xrgb8:
-            return ByteLayout{ 4, { 2, 1, 0, -1 } };
+            return ByteLayout{ .mBytes = 4, .mFrom = { 2, 1, 0, -1 } };
         case Rtx::TextureFormat::Rgb8:
-            return ByteLayout{ 3, { 0, 1, 2, -1 } };
+            return ByteLayout{ .mBytes = 3, .mFrom = { 0, 1, 2, -1 } };
         case Rtx::TextureFormat::Bgr8:
-            return ByteLayout{ 3, { 2, 1, 0, -1 } };
+            return ByteLayout{ .mBytes = 3, .mFrom = { 2, 1, 0, -1 } };
         case Rtx::TextureFormat::Luminance:
-            return ByteLayout{ 1, { 0, 0, 0, -1 } };
+            return ByteLayout{ .mBytes = 1, .mFrom = { 0, 0, 0, -1 } };
         case Rtx::TextureFormat::LuminanceAlpha:
-            return ByteLayout{ 2, { 0, 0, 0, 1 } };
+            return ByteLayout{ .mBytes = 2, .mFrom = { 0, 0, 0, 1 } };
         default:
             return std::nullopt;
     }
@@ -90,7 +90,9 @@ void SlotTexture::drop() {
 }
 
 Rtx::GuiRegion SlotTexture::whole() const {
-    return Rtx::GuiRegion{ 0, 0, static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight) };
+    return Rtx::GuiRegion{
+        .mX = 0, .mY = 0, .mWidth = static_cast<std::uint32_t>(mWidth), .mHeight = static_cast<std::uint32_t>(mHeight)
+    };
 }
 
 void SlotTexture::sendImage(const osg::Image& image) {

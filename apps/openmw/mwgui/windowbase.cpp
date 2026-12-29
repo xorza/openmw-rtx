@@ -162,8 +162,7 @@ void WindowModal::onClose() {
 
 NoDrop::NoDrop(DragAndDrop* drag, MyGUI::Widget* widget)
     : mWidget(widget)
-    , mDrag(drag)
-    , mTransparent(false) {}
+    , mDrag(drag) {}
 
 void NoDrop::onFrame(float dt) {
     if (!mWidget) {

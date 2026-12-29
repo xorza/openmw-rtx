@@ -74,7 +74,7 @@ class PathgridGraph::Builder
             {
                 recursiveStrongConnect(w); // recurse
                 mSCCPoint[v].second = std::min(mSCCPoint[v].second, mSCCPoint[w].second);
-            } else if (std::find(mSCCStack.begin(), mSCCStack.end(), w) != mSCCStack.end()) {
+            } else if (std::ranges::find(mSCCStack, w) != mSCCStack.end()) {
                 mSCCPoint[v].second = std::min(mSCCPoint[v].second, mSCCPoint[w].first);
             }
         }
@@ -261,7 +261,7 @@ std::deque<ESM::Pathgrid::Point> PathgridGraph::aStarSearch(const std::size_t st
                 // not in closedset - i.e. have not traversed this edge destination
                 std::size_t dest = edge.index;
                 float tentativeG = gScore[current] + edge.cost;
-                bool isInOpenSet = std::find(openset.begin(), openset.end(), dest) != openset.end();
+                bool isInOpenSet = std::ranges::find(openset, dest) != openset.end();
                 if (!isInOpenSet || tentativeG < gScore[dest]) {
                     graphParent[dest] = current;
                     gScore[dest] = tentativeG;

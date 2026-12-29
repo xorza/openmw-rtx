@@ -550,9 +550,7 @@ void CSMFilter::Parser::error() {
 }
 
 CSMFilter::Parser::Parser(const CSMWorld::Data& data)
-    : mIndex(0)
-    , mError(false)
-    , mData(data) {}
+    : mData(data) {}
 
 bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined) {
     // reset

@@ -20,10 +20,7 @@ namespace MWGui
 {
 
 BookWindow::BookWindow()
-    : BookWindowBase("openmw_book.layout")
-    , mCurrentPage(0)
-    , mTakeButtonShow(true)
-    , mTakeButtonAllowed(true) {
+    : BookWindowBase("openmw_book.layout") {
     getWidget(mCloseButton, "CloseButton");
     mCloseButton->eventMouseButtonClick += MyGUI::newDelegate(this, &BookWindow::onCloseButtonClicked);
 

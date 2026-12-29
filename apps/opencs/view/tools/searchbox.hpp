@@ -30,7 +30,7 @@ class SearchBox : public QWidget
     QPushButton mSearch;
     QGridLayout* mLayout;
     QComboBox mMode;
-    bool mSearchEnabled;
+    bool mSearchEnabled = false;
     bool mAllowReplace{ false };
     QStackedWidget mReplaceInput;
     QLineEdit mReplaceText;

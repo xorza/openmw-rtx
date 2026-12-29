@@ -155,7 +155,7 @@ class InheritViewPointCallback
     : public SceneUtil::NodeCallback<InheritViewPointCallback, osg::Node*, osgUtil::CullVisitor*>
 {
 public:
-    InheritViewPointCallback() {}
+    InheritViewPointCallback() = default;
 
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         osg::ref_ptr<osg::RefMatrix> modelViewMatrix = new osg::RefMatrix(*cv->getModelViewMatrix());
@@ -342,12 +342,6 @@ Water::Water(
     , mParent(parent)
     , mSceneRoot(sceneRoot)
     , mResourceSystem(resourceSystem)
-    , mEnabled(true)
-    , mToggled(true)
-    , mTop(0)
-    , mInterior(false)
-    , mShowWorld(true)
-    , mCullCallback(nullptr)
     , mShaderWaterStateSetUpdater(nullptr) {
     mSimulation = std::make_unique<RippleSimulation>(mSceneRoot, resourceSystem);
 

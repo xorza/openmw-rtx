@@ -39,7 +39,9 @@ public:
     void fail(TextureIndex texture) { mFailing.push_back(texture); }
 
     /// The next `times` requests of this texture to arrive are deferred, and those after them made.
-    void defer(TextureIndex texture, std::uint32_t times) { mDeferring.push_back(Deferring{ texture, times }); }
+    void defer(TextureIndex texture, std::uint32_t times) {
+        mDeferring.push_back(Deferring{ .mTexture = texture, .mTimesLeft = times });
+    }
 
     /// Every request of this texture is made in `shape`, where it is made in the shape asked: a file a chain was
     /// made of anew, or widened.

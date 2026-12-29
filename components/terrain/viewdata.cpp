@@ -9,14 +9,9 @@
 namespace Terrain
 {
 
-ViewData::ViewData()
-    : mNumEntries(0)
-    , mLastUsageTimeStamp(0.0)
-    , mChanged(false)
-    , mHasViewPoint(false)
-    , mWorldUpdateRevision(0) {}
+ViewData::ViewData() = default;
 
-ViewData::~ViewData() {}
+ViewData::~ViewData() = default;
 
 void ViewData::copyFrom(const ViewData& other) {
     mNumEntries = other.mNumEntries;
@@ -78,7 +73,7 @@ bool ViewData::suitableToUse(const osg::Vec4i& activeGrid) const {
 }
 
 bool ViewData::contains(const QuadTreeNode* node) const {
-    return std::binary_search(mNodes.begin(), mNodes.end(), node);
+    return std::ranges::binary_search(mNodes, node);
 }
 
 void ViewData::buildNodeIndex() {
@@ -93,20 +88,18 @@ void ViewData::buildNodeIndex() {
         }
     }
 
-    std::sort(mNodes.begin(), mNodes.end());
+    std::ranges::sort(mNodes);
 }
 
 void ViewData::removeNodeFromIndex(const QuadTreeNode* node) {
-    const auto it = std::lower_bound(mNodes.begin(), mNodes.end(), node);
+    const auto it = std::ranges::lower_bound(mNodes, node);
     if (it == mNodes.end() || *it != node) {
         return;
     }
     mNodes.erase(it);
 }
 
-ViewDataEntry::ViewDataEntry()
-    : mNode(nullptr)
-    , mLodFlags(0) {}
+ViewDataEntry::ViewDataEntry() = default;
 
 bool ViewDataEntry::set(QuadTreeNode* node) {
     if (node == mNode) {

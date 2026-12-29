@@ -104,7 +104,7 @@ osg::ref_ptr<osg::Image> frameImage(
     // row covers, each read along its length, into one row of sums the width of the image.
     std::vector<double> sums(static_cast<std::size_t>(width) * bytes);
     for (std::int32_t y = 0; y < height; ++y) {
-        std::fill(sums.begin(), sums.end(), 0.0);
+        std::ranges::fill(sums, 0.0);
         forEachCover(crop.mSize.y(), height, y, [&](std::int32_t row, double down) {
             const std::uint8_t* const line = frame.mPixels.data()
                 + (static_cast<std::size_t>(crop.mOrigin.y() + row) * static_cast<std::size_t>(wide)

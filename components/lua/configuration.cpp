@@ -119,12 +119,14 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
         }
         for (const ESM::LuaScriptCfg::PerRecordCfg& r : s.mRecords) {
             std::string_view data = r.mInitializationData.empty() ? s.mInitializationData : r.mInitializationData;
-            mScriptsPerRecordId[r.mRecordId].push_back(DetailedConf{ i, r.mAttach, data });
+            mScriptsPerRecordId[r.mRecordId].push_back(
+                DetailedConf{ .mScriptId = i, .mAttach = r.mAttach, .mInitializationData = data }
+            );
         }
         for (const ESM::LuaScriptCfg::PerRefCfg& r : s.mRefs) {
             std::string_view data = r.mInitializationData.empty() ? s.mInitializationData : r.mInitializationData;
-            mScriptsPerRefNum[ESM::RefNum{ r.mRefnumIndex, r.mRefnumContentFile }].push_back(
-                DetailedConf{ i, r.mAttach, data }
+            mScriptsPerRefNum[ESM::RefNum{ .mIndex = r.mRefnumIndex, .mContentFile = r.mRefnumContentFile }].push_back(
+                DetailedConf{ .mScriptId = i, .mAttach = r.mAttach, .mInitializationData = data }
             );
         }
     }

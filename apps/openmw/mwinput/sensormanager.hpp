@@ -48,9 +48,9 @@ private:
 
     osg::Matrixf mRotation;
     osg::Vec3f mGyroValues;
-    float mGyroUpdateTimer;
+    float mGyroUpdateTimer = 0.f;
 
-    SDL_Sensor* mGyroscope;
+    SDL_Sensor* mGyroscope = nullptr;
     SDL_Window* mWindow;
 };
 } // namespace MWInput

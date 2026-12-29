@@ -270,7 +270,7 @@ void addRefIdsTypes(EsmData& content) {
     addRefIdsTypes(content.mDoors, content.mRefIdTypes);
     addRefIdsTypes(content.mStatics, content.mRefIdTypes);
 
-    std::sort(content.mRefIdTypes.begin(), content.mRefIdTypes.end(), LessById{});
+    std::ranges::sort(content.mRefIdTypes, LessById{});
 }
 
 std::vector<ESM::Cell> prepareCellRecords(Records<ESM::Cell>& records) {

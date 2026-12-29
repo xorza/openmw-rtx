@@ -47,10 +47,10 @@ private:
 
     static constexpr std::int32_t MaxKeys = 4;
 
-    QPushButton* mButton;
+    QPushButton* mButton = nullptr;
 
-    bool mEditorActive;
-    std::int32_t mEditorPos;
+    bool mEditorActive = false;
+    std::int32_t mEditorPos = 0;
     std::int32_t mEditorKeys[MaxKeys]{};
 
 private slots:

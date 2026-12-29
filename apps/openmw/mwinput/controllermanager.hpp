@@ -74,12 +74,12 @@ private:
     MouseManager* mMouseManager;
     SDL_Window* mWindow;
 
-    bool mGyroAvailable;
-    bool mGamepadGuiCursorEnabled;
-    bool mGuiCursorEnabled;
-    bool mJoystickLastUsed;
-    bool mGamepadMousePressed;
-    bool mLeftTriggerGuiPressed;
-    bool mRightTriggerGuiPressed;
+    bool mGyroAvailable = false;
+    bool mGamepadGuiCursorEnabled = true;
+    bool mGuiCursorEnabled = true;
+    bool mJoystickLastUsed = false;
+    bool mGamepadMousePressed = false;
+    bool mLeftTriggerGuiPressed = false;
+    bool mRightTriggerGuiPressed = false;
 };
 } // namespace MWInput

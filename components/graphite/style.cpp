@@ -149,15 +149,15 @@ Chrome buttonChrome(const QStyleOption& option, bool isDefault) {
     Chrome chrome = [&]() -> Chrome {
         if (isDefault) {
             const QRgb fill = pressed ? accentPressed(p) : hovered ? accentHovered(p) : p.mAccent;
-            return { fill, fill };
+            return { .mFill = fill, .mEdge = fill };
         }
         if (pressed) {
             return { p.mElementStrong, p.mBorderFocused };
         }
-        return { hovered ? p.mElementStrong : p.mElementMid, borderSoft(p) };
+        return { .mFill = hovered ? p.mElementStrong : p.mElementMid, .mEdge = borderSoft(p) };
     }();
     if (keyboardFocused(option)) {
-        chrome = { chrome.mFill, isDefault ? p.mOnAccent : p.mBorderFocused, sLine };
+        chrome = { .mFill = chrome.mFill, .mEdge = isDefault ? p.mOnAccent : p.mBorderFocused, .mEdgeWidth = sLine };
     }
     return chrome;
 }
@@ -177,7 +177,7 @@ Chrome subtleChrome(const QStyleOption& option) {
     if (has(option, QStyle::State_MouseOver) || has(option, QStyle::State_On)) {
         return { p.mElementMid, edge, width };
     }
-    return { sNone, edge, width };
+    return { .mFill = sNone, .mEdge = edge, .mEdgeWidth = width };
 }
 
 /// A field, palantir's `TextEditTheme`: `mElementMid` with a soft edge that turns the focused one
@@ -187,7 +187,7 @@ Chrome fieldChrome(const QStyleOption& option) {
     if (!has(option, QStyle::State_Enabled)) {
         return { p.mElement, borderSoft(p) };
     }
-    return { p.mElementMid, has(option, QStyle::State_HasFocus) ? p.mBorderFocused : borderSoft(p) };
+    return { .mFill = p.mElementMid, .mEdge = has(option, QStyle::State_HasFocus) ? p.mBorderFocused : borderSoft(p) };
 }
 
 /// A check box's or a radio's box, palantir's `ToggleTheme`: off on `mElementMid` behind the
@@ -200,7 +200,7 @@ Chrome toggleChrome(const QStyleOption& option, bool on) {
         if (!enabled) {
             return { withAlpha(p.mAccent, 115), sNone };
         }
-        return { p.mAccent, emphasised ? p.mBorderFocused : p.mAccent };
+        return { .mFill = p.mAccent, .mEdge = emphasised ? p.mBorderFocused : p.mAccent };
     }
     if (!enabled) {
         return { p.mElement, borderSoft(p) };
@@ -208,7 +208,8 @@ Chrome toggleChrome(const QStyleOption& option, bool on) {
     if (emphasised) {
         return { p.mElementStrong, p.mBorderFocused };
     }
-    return { has(option, QStyle::State_MouseOver) ? p.mElementStrong : p.mElementMid, borderStrong(p) };
+    return { .mFill = has(option, QStyle::State_MouseOver) ? p.mElementStrong : p.mElementMid,
+        .mEdge = borderStrong(p) };
 }
 
 /// The ink a glyph on a control is drawn in.

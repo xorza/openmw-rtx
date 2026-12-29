@@ -60,7 +60,7 @@ public:
 class InverseWorldMatrix : public SceneUtil::NodeCallback<InverseWorldMatrix, osg::MatrixTransform*>
 {
 public:
-    InverseWorldMatrix() {}
+    InverseWorldMatrix() = default;
 
     InverseWorldMatrix(const InverseWorldMatrix& copy, const osg::CopyOp& copyop)
         : osg::Object(copy, copyop)
@@ -270,7 +270,7 @@ public:
 
     void applyNode(osg::Node& searchNode);
 
-    osg::Group* mFound;
+    osg::Group* mFound = nullptr;
     osg::NodePath mFoundPath;
 
 private:

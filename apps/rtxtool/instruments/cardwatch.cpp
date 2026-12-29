@@ -21,9 +21,7 @@ void CardTally::take(const std::uint32_t pid, const std::string_view name) {
 
     ++mOthers;
 
-    const auto known = std::find_if(mHolders.begin(), mHolders.end(), [pid](const CardHolder& holder) {
-        return holder.mPid == pid;
-    });
+    const auto known = std::ranges::find_if(mHolders, [pid](const CardHolder& holder) { return holder.mPid == pid; });
     if (known != mHolders.end()) {
         ++known->mSamples;
         return;
@@ -33,9 +31,8 @@ void CardTally::take(const std::uint32_t pid, const std::string_view name) {
 }
 
 bool CardTally::needsName(const std::uint32_t pid) const {
-    return pid != mSelf && std::none_of(mHolders.begin(), mHolders.end(), [pid](const CardHolder& holder) {
-        return holder.mPid == pid;
-    });
+    return pid != mSelf
+        && std::ranges::none_of(mHolders, [pid](const CardHolder& holder) { return holder.mPid == pid; });
 }
 
 void CardTally::clear() {
@@ -54,7 +51,7 @@ CardShare CardTally::summarise(const double seconds) const {
     };
 
     // Most samples first, and by name among equals, so two runs print the same line.
-    std::sort(share.mHolders.begin(), share.mHolders.end(), [](const CardHolder& left, const CardHolder& right) {
+    std::ranges::sort(share.mHolders, [](const CardHolder& left, const CardHolder& right) {
         if (left.mSamples != right.mSamples) {
             return left.mSamples > right.mSamples;
         }

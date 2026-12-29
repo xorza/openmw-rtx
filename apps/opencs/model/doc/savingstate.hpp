@@ -25,7 +25,7 @@ class SavingState
     std::ofstream mStream;
     ESM::ESMWriter mWriter;
     std::filesystem::path mProjectPath;
-    bool mProjectFile;
+    bool mProjectFile = false;
     std::map<ESM::RefId, std::deque<std::int32_t>> mSubRecords; // record ID, list of subrecords
 
 public:

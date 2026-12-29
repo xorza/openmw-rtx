@@ -1,5 +1,6 @@
 #include "spellbuyingwindow.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -25,9 +26,7 @@
 namespace MWGui
 {
 SpellBuyingWindow::SpellBuyingWindow()
-    : WindowBase("openmw_spell_buying_window.layout")
-    , mCurrentY(0)
-    , mControllerFocus(0) {
+    : WindowBase("openmw_spell_buying_window.layout") {
     getWidget(mCancelButton, "CancelButton");
     getWidget(mPlayerGold, "PlayerGold");
     getWidget(mSpellsView, "SpellsView");
@@ -134,7 +133,7 @@ void SpellBuyingWindow::setPtr(const MWWorld::Ptr& actor, std::int32_t startOffs
         spellsToSort.push_back(spell);
     }
 
-    std::stable_sort(spellsToSort.begin(), spellsToSort.end(), sortSpells);
+    std::ranges::stable_sort(spellsToSort, sortSpells);
 
     for (const ESM::Spell* spell : spellsToSort) {
         addSpell(*spell);

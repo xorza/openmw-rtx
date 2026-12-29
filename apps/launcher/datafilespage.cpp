@@ -89,9 +89,9 @@ QList<QPair<std::int32_t, QListWidgetItem*>> sortedSelectedItems(QListWidget* li
     }
 
     if (reverse) {
-        std::sort(sortedItems.begin(), sortedItems.end(), [](auto a, auto b) { return a.first > b.first; });
+        std::ranges::sort(sortedItems, [](auto a, auto b) { return a.first > b.first; });
     } else {
-        std::sort(sortedItems.begin(), sortedItems.end(), [](auto a, auto b) { return a.first < b.first; });
+        std::ranges::sort(sortedItems, [](auto a, auto b) { return a.first < b.first; });
     }
 
     return sortedItems;
@@ -110,19 +110,25 @@ struct HandleNavMeshToolMessage
     std::int32_t mProgress;
 
     HandleNavMeshToolMessage operator()(NavMeshTool::ExpectedCells&& message) const {
-        return HandleNavMeshToolMessage{ static_cast<std::int32_t>(message.mCount), mExpectedMaxProgress,
-            static_cast<std::int32_t>(message.mCount) * 100, mProgress };
+        return HandleNavMeshToolMessage{ .mCellsCount = static_cast<std::int32_t>(message.mCount),
+            .mExpectedMaxProgress = mExpectedMaxProgress,
+            .mMaxProgress = static_cast<std::int32_t>(message.mCount) * 100,
+            .mProgress = mProgress };
     }
 
     HandleNavMeshToolMessage operator()(NavMeshTool::ProcessedCells&& message) const {
-        return HandleNavMeshToolMessage{ mCellsCount, mExpectedMaxProgress, mMaxProgress,
-            std::max(mProgress, static_cast<std::int32_t>(message.mCount)) };
+        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
+            .mExpectedMaxProgress = mExpectedMaxProgress,
+            .mMaxProgress = mMaxProgress,
+            .mProgress = std::max(mProgress, static_cast<std::int32_t>(message.mCount)) };
     }
 
     HandleNavMeshToolMessage operator()(NavMeshTool::ExpectedTiles&& message) const {
         const std::int32_t expectedMaxProgress = mCellsCount + static_cast<std::int32_t>(message.mCount);
-        return HandleNavMeshToolMessage{ mCellsCount, expectedMaxProgress, std::max(mMaxProgress, expectedMaxProgress),
-            mProgress };
+        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
+            .mExpectedMaxProgress = expectedMaxProgress,
+            .mMaxProgress = std::max(mMaxProgress, expectedMaxProgress),
+            .mProgress = mProgress };
     }
 
     HandleNavMeshToolMessage operator()(NavMeshTool::GeneratedTiles&& message) const {
@@ -133,8 +139,10 @@ struct HandleNavMeshToolMessage
                 * (static_cast<float>(progress) / static_cast<float>(mExpectedMaxProgress))
             ));
         }
-        return HandleNavMeshToolMessage{ mCellsCount, mExpectedMaxProgress, mMaxProgress,
-            std::max(mProgress, progress) };
+        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
+            .mExpectedMaxProgress = mExpectedMaxProgress,
+            .mMaxProgress = mMaxProgress,
+            .mProgress = std::max(mProgress, progress) };
     }
 };
 } // namespace
@@ -382,14 +390,13 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
     QStringList contentModelDirectories = mLauncherSettings.getDataDirectoryList(contentModelName);
     if (!contentModelDirectories.isEmpty()) {
         directories.erase(
-            std::remove_if(
-                directories.begin(), directories.end(),
-                [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
-            ),
+            std::ranges::remove_if(
+                directories, [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
+            ).begin(),
             directories.end()
         );
         for (const auto& dir : contentModelDirectories) {
-            directories.push_back(mGameSettings.processPathSettingValue({ dir }));
+            directories.push_back(mGameSettings.processPathSettingValue({ .value = dir }));
         }
     }
 
@@ -480,14 +487,13 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
     QStringList contentModelSelectedArchives = mLauncherSettings.getArchiveList(contentModelName);
     if (!contentModelSelectedArchives.isEmpty()) {
         selectedArchives.erase(
-            std::remove_if(
-                selectedArchives.begin(), selectedArchives.end(),
-                [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
-            ),
+            std::ranges::remove_if(
+                selectedArchives, [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
+            ).begin(),
             selectedArchives.end()
         );
         for (const auto& dir : contentModelSelectedArchives) {
-            selectedArchives.push_back({ dir });
+            selectedArchives.push_back({ .value = dir });
         }
     }
 
@@ -833,7 +839,7 @@ void Launcher::DataFilesPage::addSubdirectories(bool append) {
         }
         ui.directoryListWidget->insertItem(selectedRow, rootPath);
         auto* item = ui.directoryListWidget->item(selectedRow);
-        item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ rootPath }));
+        item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ .value = rootPath }));
         mNewDataDirs.push_back(rootPath);
         refreshDataFilesView();
         return;
@@ -858,7 +864,7 @@ void Launcher::DataFilesPage::addSubdirectories(bool append) {
         if (dir->checkState() == Qt::Checked) {
             ui.directoryListWidget->insertItem(selectedRow, dir->text());
             auto* item = ui.directoryListWidget->item(selectedRow);
-            item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ dir->text() }));
+            item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ .value = dir->text() }));
             mNewDataDirs.push_back(dir->text());
             ++selectedRow;
         }
@@ -946,7 +952,7 @@ void Launcher::DataFilesPage::addArchive(const QString& name, Qt::CheckState sel
     }
     ui.archiveListWidget->insertItem(row, name);
     ui.archiveListWidget->item(row)->setCheckState(selected);
-    ui.archiveListWidget->item(row)->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ name }));
+    ui.archiveListWidget->item(row)->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ .value = name }));
     if (mKnownArchives.filter(name).isEmpty()) // XXX why contains doesn't work here ???
     {
         auto item = ui.archiveListWidget->item(row);
@@ -1057,7 +1063,7 @@ void Launcher::DataFilesPage::reloadCells() {
             CellNameLoader cellNameLoader;
             QSet<QString> set = cellNameLoader.getCellNames(selectedFiles);
             QStringList cellNamesList(set.begin(), set.end());
-            std::sort(cellNamesList.begin(), cellNamesList.end());
+            std::ranges::sort(cellNamesList);
 
             emit signalLoadedCellsChanged(std::move(cellNamesList));
         }
@@ -1107,10 +1113,10 @@ void Launcher::DataFilesPage::updateNavMeshProgress(std::int32_t minDataSize) {
     const std::byte* const end = begin + mNavMeshToolProgress.mMessagesData.size();
     const std::byte* position = begin;
     HandleNavMeshToolMessage handle{
-        mNavMeshToolProgress.mCellsCount,
-        mNavMeshToolProgress.mExpectedMaxProgress,
-        ui.navMeshProgressBar->maximum(),
-        ui.navMeshProgressBar->value(),
+        .mCellsCount = mNavMeshToolProgress.mCellsCount,
+        .mExpectedMaxProgress = mNavMeshToolProgress.mExpectedMaxProgress,
+        .mMaxProgress = ui.navMeshProgressBar->maximum(),
+        .mProgress = ui.navMeshProgressBar->value(),
     };
     try {
         while (true) {
@@ -1216,7 +1222,7 @@ bool Launcher::DataFilesPage::eventFilter(QObject* obj, QEvent* event) {
                 for (const QString& dirPath : droppedDirs) {
                     ui.directoryListWidget->addItem(dirPath);
                     auto* item = ui.directoryListWidget->item(ui.directoryListWidget->count() - 1);
-                    item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ dirPath }));
+                    item->setData(Qt::UserRole, QVariant::fromValue(Config::SettingValue{ .value = dirPath }));
                     mNewDataDirs.push_back(dirPath);
                 }
 

@@ -89,12 +89,7 @@ CSVWorld::TableBottomBox::TableBottomBox(
     const CSMWorld::UniversalId& id,
     QWidget* parent
 )
-    : QWidget(parent)
-    , mShowStatusBar(false)
-    , mEditMode(EditMode_None)
-    , mHasPosition(false)
-    , mRow(0)
-    , mColumn(0) {
+    : QWidget(parent) {
     for (std::int32_t& i : mStatusCount) {
         i = 0;
     }

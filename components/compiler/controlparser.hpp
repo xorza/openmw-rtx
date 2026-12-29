@@ -34,8 +34,8 @@ class ControlParser : public Parser
         IfElseJunkState
     };
 
-    typedef std::vector<Interpreter::Type_Code> Codes;
-    typedef std::vector<std::pair<Codes, Codes>> IfCodes;
+    using Codes = std::vector<Interpreter::Type_Code>;
+    using IfCodes = std::vector<std::pair<Codes, Codes>>;
 
     Locals& mLocals;
     Literals& mLiterals;
@@ -44,7 +44,7 @@ class ControlParser : public Parser
     IfCodes mIfCode; // condition, body
     LineParser mLineParser;
     ExprParser mExprParser;
-    State mState;
+    State mState = StartState;
 
     bool parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner);
 

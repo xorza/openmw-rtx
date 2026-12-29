@@ -45,10 +45,10 @@ protected:
     std::string mImageNormal;
     std::string mImagePushed;
 
-    bool mMouseFocus;
-    bool mMousePress;
-    bool mKeyFocus;
-    bool mUseWholeTexture;
+    bool mMouseFocus = false;
+    bool mMousePress = false;
+    bool mKeyFocus = false;
+    bool mUseWholeTexture = true;
 
     MyGUI::IntCoord mTextureRect;
 };

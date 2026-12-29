@@ -1,5 +1,6 @@
 #include "technique.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -100,9 +101,7 @@ std::string Technique::getBlockWithLineDirective() {
 }
 
 Technique::UniformMap::iterator Technique::findUniform(std::string_view name) {
-    return std::find_if(mDefinedUniforms.begin(), mDefinedUniforms.end(), [name](const auto& uniform) {
-        return uniform->mName == name;
-    });
+    return std::ranges::find_if(mDefinedUniforms, [name](const auto& uniform) { return uniform->mName == name; });
 }
 
 bool Technique::compile() {

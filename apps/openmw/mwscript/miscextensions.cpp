@@ -1,5 +1,6 @@
 #include "miscextensions.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -1095,7 +1096,7 @@ class OpShowVars : public Interpreter::Opcode0
         auto& context = runtime.getContext();
         std::vector<std::string> names = context.getGlobals();
 
-        std::sort(names.begin(), names.end(), ::Misc::StringUtils::ciLess);
+        std::ranges::sort(names, ::Misc::StringUtils::ciLess);
 
         auto printVariable = [&str, &context](const std::string& name, char type) {
             str << "\n " << name << " = ";

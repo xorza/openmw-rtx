@@ -757,11 +757,6 @@ MapWindow::MapWindow(
     : WindowPinnableBase("openmw_map_window.layout")
     , LocalMapBase(customMarkers, localMapRender, true)
     , NoDrop(drag, mMainWidget)
-    , mGlobalMap(nullptr)
-    , mGlobalMapImage(nullptr)
-    , mGlobalMapOverlay(nullptr)
-    , mEventBoxGlobal(nullptr)
-    , mEventBoxLocal(nullptr)
     , mGlobalMapRender(std::make_unique<MWRender::GlobalMap>(localMapRender->getRenderer(), workQueue))
     , mEditNoteDialog() {
     [[maybe_unused]] static const bool registered = [] {
@@ -1072,13 +1067,13 @@ void MapWindow::addVisitedLocation(const std::string& name, std::int32_t x, std:
     cell.second = y;
     if (mMarkers.insert(cell).second) {
         const osg::Vec2f pos(static_cast<float>(x), static_cast<float>(y));
-        MapMarkerType mapMarkerWidget = { pos, createMarker(name, pos.x(), pos.y(), 0) };
+        MapMarkerType mapMarkerWidget = { .position = pos, .widget = createMarker(name, pos.x(), pos.y(), 0) };
         mGlobalMapMarkers.emplace(mapMarkerWidget, std::vector<MapMarkerType>());
 
         const std::string markerName = name.substr(0, name.find(','));
         auto& entry = mGlobalMapMarkersByName[markerName];
         if (!entry.widget) {
-            entry = { pos, entry.widget }; // update the coords
+            entry = { .position = pos, .widget = entry.widget }; // update the coords
 
             entry.widget = createMarker(markerName, entry.position.x(), entry.position.y(), 1);
             mGlobalMapMarkers.emplace(entry, std::vector<MapMarkerType>{ entry });

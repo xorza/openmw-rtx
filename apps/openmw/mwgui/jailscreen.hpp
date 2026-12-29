@@ -20,11 +20,11 @@ public:
     std::string_view getWindowIdForLua() const override { return "JailScreen"; }
 
 private:
-    std::int32_t mDays;
-    std::int32_t mDaysServed;
+    std::int32_t mDays = 1;
+    std::int32_t mDaysServed = 0;
 
-    float mBarProgress;
-    float mFadeTimeRemaining;
+    float mBarProgress = 0;
+    float mFadeTimeRemaining = 0;
 
     MyGUI::ScrollBar* mProgressBar{};
 

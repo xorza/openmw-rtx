@@ -10,8 +10,6 @@ namespace MWInput
 SensorManager::SensorManager(SDL_Window* window)
     : mRotation()
     , mGyroValues()
-    , mGyroUpdateTimer(0.f)
-    , mGyroscope(nullptr)
     , mWindow(window) {
     init();
 }

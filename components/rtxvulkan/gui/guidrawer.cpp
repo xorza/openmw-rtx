@@ -84,8 +84,11 @@ void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const Gui
         // A slot nothing holds would be a null descriptor, which is undefined and not blank.
         assert(mTextures.holds(batch.mTexture) && "a batch names a texture this renderer does not hold");
         mDraws.push_back(
-            GuiDraw{ mTextures.getView(batch.mTexture), first + batch.mFirstVertex, batch.mVertexCount,
-                batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over, mTextures.alphaOf(batch.mTexture) }
+            GuiDraw{ .mTexture = mTextures.getView(batch.mTexture),
+                .mFirstVertex = first + batch.mFirstVertex,
+                .mVertexCount = batch.mVertexCount,
+                .mBlend = batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over,
+                .mSource = mTextures.alphaOf(batch.mTexture) }
         );
     }
 

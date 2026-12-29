@@ -64,8 +64,8 @@ class ObjectsWindowSubView : public TableSubViewBase
     CSMDoc::Document& mDocument;
     CSMWorld::IdTableBase* mModel;
     bool mSorting;
-    bool mEditLock;
-    bool mShowStatusBar;
+    bool mEditLock = false;
+    bool mShowStatusBar = false;
     std::shared_ptr<CSMFilter::Node> mRecordFilter;
     QString mIdFilterText;
     std::map<CSMWorld::UniversalId::Type, Page> mPages;
@@ -76,7 +76,7 @@ class ObjectsWindowSubView : public TableSubViewBase
     QWidget* mNavigationPanel;
     QSplitter* mSplitter;
     QWidget* mBottomRow;
-    QStatusBar* mStatusBar;
+    QStatusBar* mStatusBar = nullptr;
     ElidedLabel* mStatus;
 
     void buildNavigation();

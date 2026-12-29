@@ -35,19 +35,19 @@ class TableBottomBox : public QWidget
         EditMode_ExtendedConfig
     };
 
-    bool mShowStatusBar;
+    bool mShowStatusBar = false;
     QLabel* mStatus;
     QStatusBar* mStatusBar;
     std::int32_t mStatusCount[4]{};
 
-    EditMode mEditMode;
+    EditMode mEditMode = EditMode_None;
     Creator* mCreator;
     ExtendedCommandConfigurator* mExtendedConfigurator;
 
     QStackedLayout* mLayout;
-    bool mHasPosition;
-    std::int32_t mRow;
-    std::int32_t mColumn;
+    bool mHasPosition = false;
+    std::int32_t mRow = 0;
+    std::int32_t mColumn = 0;
     QString mStatusMessage;
 
 private:

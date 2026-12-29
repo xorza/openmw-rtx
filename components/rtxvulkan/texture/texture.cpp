@@ -88,7 +88,9 @@ static_assert(std::uint64_t{ Shaders::TEXTURE_SIDE_MOST } * Shaders::TEXTURE_SID
 
 /// `sampler` as a sampler descriptor takes it.
 constexpr VkDescriptorImageInfo describeSampler(const VkSampler sampler) {
-    return VkDescriptorImageInfo{ sampler, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED };
+    return VkDescriptorImageInfo{
+        .sampler = sampler, .imageView = VK_NULL_HANDLE, .imageLayout = VK_IMAGE_LAYOUT_UNDEFINED
+    };
 }
 
 /// One footprint sampler per `TextureWrap`, indexed by it, filtering by `anisotropy`.
@@ -680,10 +682,9 @@ bool TextureArray::bakeComposites(
 
     // A chunk's two images next to each other, so the one sum writes both: they arrive as two
     // textures, in one hand-over or in two.
-    std::sort(
-        mPendingComposites.begin(), mPendingComposites.end(),
-        [](const PendingComposite& a, const PendingComposite& b) { return a.mMaterial < b.mMaterial; }
-    );
+    std::ranges::sort(mPendingComposites, [](const PendingComposite& a, const PendingComposite& b) {
+        return a.mMaterial < b.mMaterial;
+    });
 
     bool baked = false;
     const VkDescriptorSet set = getSet(slot);

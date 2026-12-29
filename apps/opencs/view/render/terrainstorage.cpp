@@ -5,10 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iterator>
 #include <memory>
 #include <stdexcept>
-#include <string>
 
 #include <osg/Vec4ub>
 
@@ -65,7 +63,7 @@ void TerrainStorage::setAlteredHeight(std::int32_t inCellX, std::int32_t inCellY
 }
 
 void TerrainStorage::resetHeights() {
-    std::fill(std::begin(mAlteredHeight), std::end(mAlteredHeight), 0);
+    std::ranges::fill(mAlteredHeight, 0);
 }
 
 float TerrainStorage::getSumOfAlteredAndTrueHeight(

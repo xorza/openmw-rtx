@@ -12,12 +12,12 @@ namespace SDLUtil
 
 class GraphicsWindowSDL : public osgViewer::GraphicsWindow
 {
-    SDL_Window* mWindow;
-    SDL_GLContext mContext;
+    SDL_Window* mWindow = nullptr;
+    SDL_GLContext mContext = nullptr;
 
-    bool mValid;
-    bool mRealized;
-    bool mOwnsWindow;
+    bool mValid = false;
+    bool mRealized = false;
+    bool mOwnsWindow = false;
     VSyncMode mVSyncMode;
 
     void init();

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <iterator>
 #include <optional>
 #include <span>
@@ -255,8 +256,6 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     : WindowBase("openmw_settings_window.layout")
     , mRenderer(renderer)
     , mUpscalers(renderer.getUpscalers())
-    , mKeyboardMode(true)
-    , mCurrentPage(static_cast<std::size_t>(-1))
     , mCfgMgr(cfgMgr) {
     // One cell to a step, over the range the setting's own category states
     MyGUI::ScrollBar* distantLand = nullptr;
@@ -307,8 +306,9 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     mRayTracingUpscale->eventComboChangePosition
         += MyGUI::newDelegate(this, &SettingsWindow::onRayTracingUpscaleChanged);
 
-    // Each offered choice by its own label, looked up and not read by position: the renderer offers what this
-    // machine runs, which need not be the menu's first entries.
+    // Each offered choice by its own label, looked up and not read by position:
+    // the renderer offers what this machine runs, which need not be the menu's
+    // first entries.
     for (const Rtx::UpscalerChoice offered : mUpscalers) {
         const auto label = std::ranges::find(sUpscalerLabels, offered, &Rtx::MenuLabel<Rtx::UpscalerChoice>::mValue);
         assert(label != sUpscalerLabels.end() && "an upscaler offered with no label");
@@ -342,7 +342,8 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
 
     mResetControlsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &SettingsWindow::onResetDefaultBindings);
 
-    // Native, the window's own size, then the display's modes: the frame's resolution in any window
+    // Native, the window's own size, then the display's modes: the frame's
+    // resolution in any window
     mResolutionList->addItem(
         MyGUI::LanguageManager::getInstance().replaceTags("#{OMWEngine:ResolutionNative}"), std::pair(0, 0)
     );
@@ -376,14 +377,13 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
             if (localeName == "gmst") {
                 continue; // fake locale to get gmst strings from content files
             }
-            if (std::find(availableLanguages.begin(), availableLanguages.end(), localeName)
-                == availableLanguages.end()) {
+            if (std::ranges::find(availableLanguages, localeName) == availableLanguages.end()) {
                 availableLanguages.emplace_back(localeName);
             }
         }
     }
 
-    std::sort(availableLanguages.begin(), availableLanguages.end());
+    std::ranges::sort(availableLanguages);
 
     std::vector<std::string> currentLocales = Settings::general().mPreferredLocales;
     if (currentLocales.empty()) {
@@ -855,10 +855,12 @@ void SettingsWindow::renderScriptSettings() {
         std::size_t nameWeight = weightedSearch(page.mName, patternArray);
         std::size_t hintWeight = weightedSearch(page.mSearchHints, patternArray);
         if ((nameWeight + hintWeight) > 0) {
-            weightedPages.push_back({ i, page.mName, nameWeight, hintWeight });
+            weightedPages.push_back(
+                { .mIndex = i, .mName = page.mName, .mNameWeight = nameWeight, .mHintWeight = hintWeight }
+            );
         }
     }
-    std::sort(weightedPages.begin(), weightedPages.end());
+    std::ranges::sort(weightedPages, std::less<>{});
     for (const WeightedPage& weightedPage : weightedPages) {
         mScriptList->addItem(weightedPage.mName, weightedPage.mIndex);
     }

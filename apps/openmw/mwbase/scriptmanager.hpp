@@ -40,9 +40,9 @@ public:
     ScriptManager(const ScriptManager&) = delete;
     ScriptManager& operator=(const ScriptManager&) = delete;
 
-    ScriptManager() {}
+    ScriptManager() = default;
 
-    virtual ~ScriptManager() {}
+    virtual ~ScriptManager() = default;
 
     virtual void clear() = 0;
 

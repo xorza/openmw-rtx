@@ -199,6 +199,7 @@ std::optional<FrameResult> NullRenderer::finishFrame() {
     }
 
     const FrameResult result = resultOf(mUnreported[0]);
+    // NOLINTNEXTLINE(modernize-use-ranges): `std::ranges::shift_left` is C++23's
     std::shift_left(mUnreported.begin(), mUnreported.end(), 1);
     --mUnreportedCount;
     return result;

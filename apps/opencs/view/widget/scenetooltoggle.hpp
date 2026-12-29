@@ -37,7 +37,7 @@ class SceneToolToggle : public SceneTool
     std::int32_t mButtonSize;
     std::int32_t mIconSize;
     QString mToolTip;
-    PushButton* mFirst;
+    PushButton* mFirst = nullptr;
 
     void adjustToolTip();
 

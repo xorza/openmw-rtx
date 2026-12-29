@@ -78,12 +78,7 @@ CSVRender::TerrainTextureMode::TerrainTextureMode(
           getTooltip(),
           parent
       )
-    , mBrushSize(1)
-    , mBrushShape(CSVWidget::BrushShape_Point)
-    , mTextureBrushScenetool(nullptr)
-    , mDragMode(InteractionType_None)
-    , mParentNode(parentNode)
-    , mIsEditing(false) {}
+    , mParentNode(parentNode) {}
 
 QString CSVRender::TerrainTextureMode::getTooltip() {
     return QString(
@@ -415,7 +410,7 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event) {
 
     const auto hitCoords = CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos);
     auto targets = mTerrainTextureSelection->getTerrainSelection();
-    if (std::find(targets.begin(), targets.end(), hitCoords) == targets.end()) {
+    if (std::ranges::find(targets, hitCoords) == targets.end()) {
         targets = { hitCoords };
     }
 
@@ -905,10 +900,10 @@ void CSVRender::TerrainTextureMode::removeCellFromSelection(const CSMWorld::Cell
 
     auto selection = mTerrainTextureSelection->getTerrainSelection();
     const std::string removedCellId = CSMWorld::CellCoordinates::generateId(coordinates.getX(), coordinates.getY());
-    const auto newEnd = std::remove_if(selection.begin(), selection.end(), [&removedCellId](const auto& position) {
+    const auto newEnd = std::ranges::remove_if(selection, [&removedCellId](const auto& position) {
         auto selectedCellId = CSMWorld::CellCoordinates::textureGlobalToCellId(position);
         return selectedCellId == removedCellId;
-    });
+    }).begin();
 
     if (newEnd == selection.end()) {
         return;

@@ -34,10 +34,10 @@ public:
     }
 
 private:
-    float mDuration;
+    float mDuration = 1;
     const MWWorld::ConstPtr mDoorPtr;
     osg::Vec3f mLastPos;
-    std::int32_t mDirection;
+    std::int32_t mDirection = 0;
 
     bool isStuck(const osg::Vec3f& actorPos) const;
 

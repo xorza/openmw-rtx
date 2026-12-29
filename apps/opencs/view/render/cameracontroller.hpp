@@ -59,12 +59,12 @@ protected:
     void addShortcut(CSMPrefs::Shortcut* shortcut);
 
 private:
-    bool mActive, mInverted;
-    double mCameraSensitivity;
-    double mSecondaryMoveMult;
-    double mWheelMoveMult;
+    bool mActive = false, mInverted = false;
+    double mCameraSensitivity = 1 / 650.f;
+    double mSecondaryMoveMult = 50;
+    double mWheelMoveMult = 8;
 
-    osg::Camera* mCamera;
+    osg::Camera* mCamera = nullptr;
 
     std::vector<CSMPrefs::Shortcut*> mShortcuts;
 };
@@ -100,15 +100,15 @@ private:
 
     void stabilize();
 
-    bool mLockUpright, mModified;
-    bool mNaviPrimary, mNaviSecondary;
-    bool mFast, mFastAlternate;
-    bool mLeft, mRight, mForward, mBackward, mRollLeft, mRollRight;
+    bool mLockUpright = false, mModified = false;
+    bool mNaviPrimary = false, mNaviSecondary = false;
+    bool mFast = false, mFastAlternate = false;
+    bool mLeft = false, mRight = false, mForward = false, mBackward = false, mRollLeft = false, mRollRight = false;
     osg::Vec3d mUp;
 
-    double mLinSpeed;
+    double mLinSpeed = 1000;
     double mRotSpeed;
-    double mSpeedMult;
+    double mSpeedMult = 8;
 
 private slots:
 
@@ -160,18 +160,18 @@ private:
     void translate(const osg::Vec3d& offset);
     void zoom(double value);
 
-    bool mInitialized;
-    bool mNaviPrimary, mNaviSecondary;
-    bool mFast, mFastAlternate;
-    bool mLeft, mRight, mUp, mDown, mRollLeft, mRollRight;
-    std::uint32_t mPickingMask;
+    bool mInitialized = false;
+    bool mNaviPrimary = false, mNaviSecondary = false;
+    bool mFast = false, mFastAlternate = false;
+    bool mLeft = false, mRight = false, mUp = false, mDown = false, mRollLeft = false, mRollRight = false;
+    std::uint32_t mPickingMask = ~0u;
     osg::Vec3d mCenter;
-    double mDistance;
+    double mDistance = 0;
 
     double mOrbitSpeed;
-    double mOrbitSpeedMult;
+    double mOrbitSpeedMult = 4;
 
-    bool mConstRoll;
+    bool mConstRoll = false;
 
 private slots:
 

@@ -22,7 +22,7 @@ class FileParser : public Parser
     };
 
     ScriptParser mScriptParser;
-    State mState;
+    State mState = BeginState;
     std::string mName;
     Locals mLocals;
 

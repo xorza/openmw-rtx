@@ -36,10 +36,10 @@ TEST(MWGuiWeightedSearchTests, generatePatternArrayBasicSplittingTest) {
     std::vector<std::string> expected = { "x", "y", "z" };
 
     std::vector<std::string> output1 = generatePatternArray(std::string("x y z"));
-    std::sort(output1.begin(), output1.end());
+    std::ranges::sort(output1);
 
     std::vector<std::string> output2 = generatePatternArray(std::string("  x  y  z  "));
-    std::sort(output2.begin(), output2.end());
+    std::ranges::sort(output2);
 
     EXPECT_EQ(output1, expected);
     EXPECT_EQ(output2, expected);

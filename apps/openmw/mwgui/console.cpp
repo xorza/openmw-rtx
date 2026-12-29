@@ -1,5 +1,6 @@
 #include "console.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -137,17 +138,15 @@ void Console::listNames() {
         }
 
         // sort
-        std::sort(mNames.begin(), mNames.end());
+        std::ranges::sort(mNames);
 
         // remove duplicates
-        mNames.erase(std::unique(mNames.begin(), mNames.end()), mNames.end());
+        mNames.erase(std::ranges::unique(mNames).begin(), mNames.end());
     }
 }
 
 Console::Console(std::int32_t w, std::int32_t h, bool consoleOnlyScripts, Files::ConfigurationManager& cfgMgr)
     : WindowBase("openmw_console.layout")
-    , mCaseSensitiveSearch(false)
-    , mRegExSearch(false)
     , mCompilerContext(MWScript::CompilerContext::Type_Console)
     , mConsoleOnlyScripts(consoleOnlyScripts)
     , mCfgMgr(cfgMgr) {

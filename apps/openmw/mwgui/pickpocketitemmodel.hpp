@@ -25,7 +25,7 @@ public:
 
 protected:
     MWWorld::Ptr mActor;
-    bool mPickpocketDetected;
+    bool mPickpocketDetected = false;
     bool stealItem(const MWWorld::Ptr& item, std::int32_t count);
 
 private:

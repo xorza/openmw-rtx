@@ -32,7 +32,7 @@ TEST_F(RtxFogVolumeTest, aTraceFillsTheColumnsItsPixelsReadHeldToTheGrid) {
     ASSERT_EQ(volume.getRows(), 86u);
 
     const auto traced = [&](std::uint32_t width, std::uint32_t height) {
-        const VkExtent2D filled = volume.tracedFor(VkExtent2D{ width, height });
+        const VkExtent2D filled = volume.tracedFor(VkExtent2D{ .width = width, .height = height });
         return std::pair(filled.width, filled.height);
     };
     EXPECT_EQ(traced(256, 256), std::pair(24u, 24u)) << "a map tile";

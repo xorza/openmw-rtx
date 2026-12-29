@@ -532,9 +532,7 @@ void CSVRender::PagedWorldspaceWidget::addCellToSceneFromCamera(std::int32_t off
 CSVRender::PagedWorldspaceWidget::PagedWorldspaceWidget(QWidget* parent, CSMDoc::Document& document)
     : WorldspaceWidget(document, parent)
     , mDocument(document)
-    , mWorldspace("std::default")
-    , mControlElements(nullptr)
-    , mDisplayCellCoord(true) {
+    , mWorldspace("std::default") {
     QAbstractItemModel* cells = document.getData().getTableModel(CSMWorld::UniversalId::Type_Cells);
 
     connect(cells, &QAbstractItemModel::dataChanged, this, &PagedWorldspaceWidget::cellDataChanged);

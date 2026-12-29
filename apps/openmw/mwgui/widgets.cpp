@@ -26,9 +26,7 @@ namespace MWGui::Widgets
 {
 /* MWSkill */
 
-MWSkill::MWSkill()
-    : mSkillNameWidget(nullptr)
-    , mSkillValueWidget(nullptr) {}
+MWSkill::MWSkill() = default;
 
 void MWSkill::setSkillId(ESM::RefId skill) {
     mSkillId = skill;
@@ -71,7 +69,7 @@ void MWSkill::onClicked(MyGUI::Widget* /*sender*/) {
     eventClicked(this);
 }
 
-MWSkill::~MWSkill() {}
+MWSkill::~MWSkill() = default;
 
 void MWSkill::initialiseOverride() {
     Base::initialiseOverride();
@@ -96,9 +94,7 @@ void MWSkill::initialiseOverride() {
 
 /* MWAttribute */
 
-MWAttribute::MWAttribute()
-    : mAttributeNameWidget(nullptr)
-    , mAttributeValueWidget(nullptr) {}
+MWAttribute::MWAttribute() = default;
 
 void MWAttribute::setAttributeId(ESM::RefId attributeId) {
     mId = attributeId;
@@ -165,8 +161,7 @@ void MWAttribute::initialiseOverride() {
 
 /* MWSpell */
 
-MWSpell::MWSpell()
-    : mSpellNameWidget(nullptr) {}
+MWSpell::MWSpell() = default;
 
 void MWSpell::setSpellId(const ESM::RefId& spellId) {
     mId = spellId;
@@ -228,7 +223,7 @@ void MWSpell::initialiseOverride() {
     assignWidget(mSpellNameWidget, "StatName");
 }
 
-MWSpell::~MWSpell() {}
+MWSpell::~MWSpell() = default;
 
 /* MWEffectList */
 
@@ -286,7 +281,7 @@ void MWEffectList::initialiseOverride() {
     Base::initialiseOverride();
 }
 
-MWEffectList::~MWEffectList() {}
+MWEffectList::~MWEffectList() = default;
 
 SpellEffectList MWEffectList::effectListFromESM(const ESM::EffectList* effects) {
     SpellEffectList result;
@@ -307,10 +302,7 @@ SpellEffectList MWEffectList::effectListFromESM(const ESM::EffectList* effects) 
 
 /* MWSpellEffect */
 
-MWSpellEffect::MWSpellEffect()
-    : mImageWidget(nullptr)
-    , mTextWidget(nullptr)
-    , mRequestedWidth(0) {}
+MWSpellEffect::MWSpellEffect() = default;
 
 void MWSpellEffect::setSpellEffect(const SpellEffectParams& params) {
     mEffectParams = params;
@@ -435,7 +427,7 @@ void MWSpellEffect::updateWidgets() {
     );
 }
 
-MWSpellEffect::~MWSpellEffect() {}
+MWSpellEffect::~MWSpellEffect() = default;
 
 void MWSpellEffect::setStateSelected(bool selected) {
     const TextColours& textColours{ MWBase::Environment::get().getWindowManager()->getTextColours() };
@@ -451,12 +443,7 @@ void MWSpellEffect::initialiseOverride() {
 
 /* MWDynamicStat */
 
-MWDynamicStat::MWDynamicStat()
-    : mValue(0)
-    , mMax(1)
-    , mTextWidget(nullptr)
-    , mBarWidget(nullptr)
-    , mBarTextWidget(nullptr) {}
+MWDynamicStat::MWDynamicStat() = default;
 
 void MWDynamicStat::setValue(std::int32_t cur, std::int32_t max) {
     mValue = cur;
@@ -480,7 +467,7 @@ void MWDynamicStat::setTitle(std::string_view text) {
     }
 }
 
-MWDynamicStat::~MWDynamicStat() {}
+MWDynamicStat::~MWDynamicStat() = default;
 
 void MWDynamicStat::initialiseOverride() {
     Base::initialiseOverride();

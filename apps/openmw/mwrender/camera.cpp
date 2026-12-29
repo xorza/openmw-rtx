@@ -44,32 +44,14 @@ namespace MWRender
 {
 
 Camera::Camera(osg::Camera* camera)
-    : mHeightScale(1.f)
-    , mCollisionType(
+    : mCollisionType(
           (MWPhysics::CollisionType::CollisionType_Default & ~MWPhysics::CollisionType::CollisionType_Actor)
           | MWPhysics::CollisionType_CameraOnly
       )
     , mCamera(camera)
-    , mAnimation(nullptr)
-    , mFirstPersonView(true)
-    , mMode(Mode::FirstPerson)
-    , mVanityAllowed(true)
-    , mDeferredRotationAllowed(true)
-    , mProcessViewChange(false)
-    , mHeight(124.f)
-    , mPitch(0.f)
-    , mYaw(0.f)
-    , mRoll(0.f)
-    , mCameraDistance(0.f)
-    , mPreferredCameraDistance(0.f)
     , mFocalPointCurrentOffset(osg::Vec2d())
     , mFocalPointTargetOffset(osg::Vec2d())
-    , mFocalPointTransitionSpeedCoef(1.f)
-    , mSkipFocalPointTransition(true)
-    , mPreviousTransitionInfluence(0.f)
-    , mShowCrosshair(false)
-    , mDeferredRotation(osg::Vec3f())
-    , mDeferredRotationDisabled(false) {
+    , mDeferredRotation(osg::Vec3f()) {
     mUpdateCallback = new UpdateRenderCameraCallback(this);
     mCamera->addUpdateCallback(mUpdateCallback);
 }

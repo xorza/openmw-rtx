@@ -107,8 +107,7 @@ CSVWorld::ScriptHighlighter::ScriptHighlighter(const CSMWorld::Data& data, Mode 
     : QSyntaxHighlighter(parent)
     , Compiler::Parser(mErrorHandler, mContext)
     , mContext(data)
-    , mMode(mode)
-    , mMarkOccurrences(false) {
+    , mMode(mode) {
     QColor color("black");
     QTextCharFormat format;
     format.setForeground(color);

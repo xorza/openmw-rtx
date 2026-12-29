@@ -52,8 +52,8 @@ private:
     osg::ref_ptr<osg::StateSet> mStateSet;
     osg::Vec3f mShift;
     float mRecastInvertedScaleFactor;
-    osg::PrimitiveSet::Mode mMode;
-    float mSize;
+    osg::PrimitiveSet::Mode mMode = osg::PrimitiveSet::POINTS;
+    float mSize = 1.0f;
     osg::ref_ptr<osg::Vec3Array> mVertices;
     osg::ref_ptr<osg::Vec4Array> mColors;
 

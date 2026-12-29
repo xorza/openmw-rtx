@@ -14,18 +14,15 @@ struct AnimationState
 {
     struct ScriptedAnimation
     {
-        ScriptedAnimation()
-            : mTime(0.f)
-            , mAbsolute(false)
-            , mLoopCount(0) {}
+        ScriptedAnimation() = default;
 
         std::string mGroup;
-        float mTime;
-        bool mAbsolute;
-        std::uint64_t mLoopCount;
+        float mTime = 0.f;
+        bool mAbsolute = false;
+        std::uint64_t mLoopCount = 0;
     };
 
-    typedef std::vector<ScriptedAnimation> ScriptedAnimations;
+    using ScriptedAnimations = std::vector<ScriptedAnimation>;
     ScriptedAnimations mScriptedAnims;
 
     bool empty() const;

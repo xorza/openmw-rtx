@@ -26,8 +26,9 @@ btScalar ContactTestResultCallback::addSingleResult(
     auto* holder = static_cast<PtrHolder*>(collisionObject->getUserPointer());
     if (holder) {
         mResult.emplace_back(
-            ContactPoint{ holder->getPtr(), Misc::Convert::toOsg(cp.m_positionWorldOnB),
-                Misc::Convert::toOsg(cp.m_normalWorldOnB) }
+            ContactPoint{ .mObject = holder->getPtr(),
+                .mPoint = Misc::Convert::toOsg(cp.m_positionWorldOnB),
+                .mNormal = Misc::Convert::toOsg(cp.m_normalWorldOnB) }
         );
     }
     return 0.f;

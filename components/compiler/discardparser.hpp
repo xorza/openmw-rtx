@@ -16,7 +16,7 @@ class DiscardParser : public Parser
         MinusState
     };
 
-    State mState;
+    State mState = StartState;
     TokenLoc mTokenLoc;
 
 public:

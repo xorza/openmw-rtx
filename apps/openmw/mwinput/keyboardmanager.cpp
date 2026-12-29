@@ -57,7 +57,9 @@ void KeyboardManager::keyPressed(const SDL_KeyboardEvent& arg) {
     }
 
     if (!consumed) {
-        MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::KeyPressed, arg });
+        MWBase::Environment::get().getLuaManager()->inputEvent(
+            { .mType = MWBase::LuaManager::InputEvent::KeyPressed, .mValue = arg }
+        );
     }
 
     input->setJoystickLastUsed(false);
@@ -71,6 +73,8 @@ void KeyboardManager::keyReleased(const SDL_KeyboardEvent& arg) {
         mBindingsManager->setPlayerControlsEnabled(!MyGUI::InputManager::getInstance().injectKeyRelease(kc));
     }
     mBindingsManager->keyReleased(arg);
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::KeyReleased, arg });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { .mType = MWBase::LuaManager::InputEvent::KeyReleased, .mValue = arg }
+    );
 }
 } // namespace MWInput

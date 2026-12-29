@@ -30,12 +30,12 @@ class FileDialog : public QDialog
     Q_OBJECT
 
 private:
-    ContentSelectorView::ContentSelector* mSelector;
+    ContentSelectorView::ContentSelector* mSelector = nullptr;
     std::unique_ptr<Ui::FileDialog> ui;
-    ContentAction mAction;
-    FileWidget* mFileWidget;
-    AdjusterWidget* mAdjusterWidget;
-    bool mDialogBuilt;
+    ContentAction mAction = ContentAction_Undefined;
+    FileWidget* mFileWidget = nullptr;
+    AdjusterWidget* mAdjusterWidget = nullptr;
+    bool mDialogBuilt = false;
 
 public:
     explicit FileDialog(QWidget* parent = nullptr);

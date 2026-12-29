@@ -172,7 +172,7 @@ RegionWeather::RegionWeather(const ESM::RegionWeatherState& state)
     , mChances(state.mChances) {}
 
 RegionWeather::operator ESM::RegionWeatherState() const {
-    ESM::RegionWeatherState state = { mWeather, mChances };
+    ESM::RegionWeatherState state = { .mWeather = mWeather, .mChances = mChances };
 
     return state;
 }
@@ -308,7 +308,7 @@ void MoonModel::buildCycle() {
         float handover = handoverHour(currentRiseHour, nextRiseHour);
 
         if (day >= 1) {
-            mCycle[dayOfCycle(day)] = { currentRiseHour, handover };
+            mCycle[dayOfCycle(day)] = { .mRiseHour = currentRiseHour, .mHandoverHour = handover };
         }
 
         if (handover < 24.0f) {
@@ -324,10 +324,14 @@ MWRender::MoonState MoonModel::calculateState(const TimeStamp& gameTime) const {
     float rotationFromHorizon = angle(gameTime.getHour(), currentRiseHour);
 
     const float daylightFade = hourlyAlpha(gameTime.getHour());
-    return { rotationFromHorizon,
-        mAxisOffset, // Reverse engineered from Morrowind's scene graph rotation matrices.
-        phase(gameTime.getDay(), postHandover), shadowBlend(rotationFromHorizon),
-        earlyMoonShadowAlpha(rotationFromHorizon) * daylightFade, daylightFade, phaseEighths(gameTime) };
+    return { .mRotationFromHorizon = rotationFromHorizon,
+        .mRotationFromNorth = mAxisOffset, // Reverse engineered from Morrowind's scene graph
+                                           // rotation matrices.
+        .mPhase = phase(gameTime.getDay(), postHandover),
+        .mShadowBlend = shadowBlend(rotationFromHorizon),
+        .mMoonAlpha = earlyMoonShadowAlpha(rotationFromHorizon) * daylightFade,
+        .mDaylightFade = daylightFade,
+        .mPhaseEighths = phaseEighths(gameTime) };
 }
 
 inline float MoonModel::hoursUntilVisible() const {
@@ -616,7 +620,10 @@ void WeatherStore::eraseStatic(ESM::RefId id) {
 std::vector<Moon> WeatherManager::getCurrentMoons(const TimeStamp& time) const {
     const auto makeMoon = [](std::string_view name, const MoonModel& model, const TimeStamp& timestamp) {
         const MWRender::MoonState state = model.calculateState(timestamp);
-        return Moon{ name, state.mPhase, MWRender::MoonState::phaseToInt(state.mPhase), state.mMoonAlpha };
+        return Moon{ .mName = name,
+            .mPhase = state.mPhase,
+            .mPhaseValue = MWRender::MoonState::phaseToInt(state.mPhase),
+            .mAlpha = state.mMoonAlpha };
     };
 
     return { makeMoon("Masser", mMasser, time), makeMoon("Secunda", mSecunda, time) };
@@ -652,17 +659,8 @@ WeatherManager::WeatherManager(
     , mWeatherStore(&weatherStore)
     , mMasser("Masser")
     , mSecunda("Secunda")
-    , mWindSpeed(0.f)
-    , mCurrentWindSpeed(0.f)
-    , mNextWindSpeed(0.f)
-    , mIsStorm(false)
-    , mUseTorches(true)
     , mCurrentRegion()
-    , mTimePassed(0)
-    , mFastForward(false)
     , mWeatherUpdateTime(mHoursBetweenWeatherChanges)
-    , mTransitionFactor(0)
-    , mNightDayMode(Default)
     , mRegions() {
     mTimeSettings.mNightStart = mSunsetTime + mSunsetDuration;
     mTimeSettings.mNightEnd = mSunriseTime;
@@ -680,9 +678,10 @@ WeatherManager::WeatherManager(
     mTimeSettings.mStarsPreSunriseFinish = Fallback::Map::getFloat("Weather_Stars_Pre-Sunrise_Finish");
     mTimeSettings.mStarsFadingDuration = Fallback::Map::getFloat("Weather_Stars_Fading_Duration");
 
-    Sky::WeatherSetting starSetting = { mTimeSettings.mStarsPreSunriseFinish,
-        mTimeSettings.mStarsFadingDuration - mTimeSettings.mStarsPreSunriseFinish, mTimeSettings.mStarsPostSunsetStart,
-        mTimeSettings.mStarsFadingDuration - mTimeSettings.mStarsPostSunsetStart };
+    Sky::WeatherSetting starSetting = { .mPreSunriseTime = mTimeSettings.mStarsPreSunriseFinish,
+        .mPostSunriseTime = mTimeSettings.mStarsFadingDuration - mTimeSettings.mStarsPreSunriseFinish,
+        .mPreSunsetTime = mTimeSettings.mStarsPostSunsetStart,
+        .mPostSunsetTime = mTimeSettings.mStarsFadingDuration - mTimeSettings.mStarsPostSunsetStart };
 
     mTimeSettings.mSunriseTransitions["Stars"] = starSetting;
 

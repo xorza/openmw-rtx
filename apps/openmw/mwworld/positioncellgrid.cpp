@@ -27,7 +27,7 @@ std::vector<PositionCellGrid> terrainPreloadPositions(
             std::floor(cameraPos.x() / quantum) * quantum, std::floor(cameraPos.y() / quantum) * quantum,
             std::floor(cameraPos.z() / quantum) * quantum
         );
-        positions.push_back(PositionCellGrid{ snapped, grid });
+        positions.push_back(PositionCellGrid{ .mPosition = snapped, .mCellBounds = grid });
     }
     return positions;
 }

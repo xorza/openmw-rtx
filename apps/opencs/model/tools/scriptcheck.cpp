@@ -59,9 +59,7 @@ void CSMTools::ScriptCheckStage::report(const std::string& message, Type type) {
 
 CSMTools::ScriptCheckStage::ScriptCheckStage(const CSMDoc::Document& document)
     : mDocument(document)
-    , mContext(document.getData())
-    , mMessages(nullptr)
-    , mWarningMode(Mode_Ignore) {
+    , mContext(document.getData()) {
     /// \todo add an option to configure warning mode
     setWarningsMode(0);
 

@@ -122,11 +122,11 @@ class Data : public QObject
     std::vector<QAbstractItemModel*> mModels;
     std::map<UniversalId::Type, QAbstractItemModel*> mModelIndex;
     ESM::ReadersCache mReaders;
-    const ESM::Dialogue* mDialogue; // last loaded dialogue
+    const ESM::Dialogue* mDialogue = nullptr; // last loaded dialogue
     bool mBase{};
     bool mProject{};
     std::map<ESM::RefId, std::map<ESM::RefNum, std::uint32_t>> mRefLoadCache;
-    std::size_t mReaderIndex;
+    std::size_t mReaderIndex = 0;
 
     Files::PathContainer mDataPaths;
     std::vector<std::string> mArchives;

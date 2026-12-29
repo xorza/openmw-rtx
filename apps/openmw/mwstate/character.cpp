@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <sstream>
 #include <string_view>
 #include <tuple>
@@ -124,7 +125,7 @@ MWState::Character::Character(std::filesystem::path saves, const std::string& ga
             }
         }
 
-        std::sort(mSlots.begin(), mSlots.end());
+        std::ranges::sort(mSlots, std::less<>{});
     }
 }
 
@@ -198,7 +199,7 @@ const ESM::SavedGame& MWState::Character::getSignature() const {
     const auto lessByPlayerLevelAndTimeStamp
         = [&](const Slot& l, const Slot& r) { return tiePlayerLevelAndTimeStamp(l) < tiePlayerLevelAndTimeStamp(r); };
 
-    return std::max_element(mSlots.begin(), mSlots.end(), lessByPlayerLevelAndTimeStamp)->mProfile;
+    return std::ranges::max_element(mSlots, lessByPlayerLevelAndTimeStamp)->mProfile;
 }
 
 const std::filesystem::path& MWState::Character::getPath() const {

@@ -20,9 +20,9 @@ class Sound;
 class Stream;
 
 // An opaque handle for the implementation's sound buffers.
-typedef void* Sound_Handle;
+using Sound_Handle = void*;
 // An opaque handle for the implementation's sound instances.
-typedef void* Sound_Instance;
+using Sound_Instance = void*;
 
 enum Environment
 {
@@ -78,17 +78,16 @@ class SoundOutput
     virtual void resumeActiveDevice() = 0;
 
 protected:
-    bool mInitialized;
+    bool mInitialized = false;
 
     explicit SoundOutput(SoundManager& mgr)
-        : mManager(mgr)
-        , mInitialized(false) {}
+        : mManager(mgr) {}
 
 public:
     SoundOutput& operator=(const SoundOutput& rhs) = delete;
     SoundOutput(const SoundOutput& rhs) = delete;
 
-    virtual ~SoundOutput() {}
+    virtual ~SoundOutput() = default;
 
     bool isInitialized() const { return mInitialized; }
 

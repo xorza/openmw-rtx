@@ -1,6 +1,7 @@
 
 #include "objectmarker.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -74,8 +75,7 @@ ObjectMarkerTag::ObjectMarkerTag(Object* object, std::int32_t axis)
 ObjectMarker::ObjectMarker(WorldspaceWidget* worldspaceWidget, Resource::ResourceSystem* resourceSystem)
     : mWorldspaceWidget(worldspaceWidget)
     , mResourceSystem(resourceSystem)
-    , mMarkerScale(static_cast<float>(CSMPrefs::get()["Rendering"]["object-marker-scale"].toDouble()))
-    , mSubMode(Object::Mode_None) {
+    , mMarkerScale(static_cast<float>(CSMPrefs::get()["Rendering"]["object-marker-scale"].toDouble())) {
     mBaseNode = new osg::PositionAttitudeTransform;
     mBaseNode->setNodeMask(Mask_Reference);
     mBaseNode->setScale(osg::Vec3f(mMarkerScale, mMarkerScale, mMarkerScale));
@@ -203,9 +203,7 @@ void ObjectMarker::detachMarker() {
 
 void ObjectMarker::addToSelectionHistory(const std::string& refId, bool update) {
     auto foundObject
-        = std::find_if(mSelectionHistory.begin(), mSelectionHistory.end(), [&refId](const std::string& objId) {
-              return objId == refId;
-          });
+        = std::ranges::find_if(mSelectionHistory, [&refId](const std::string& objId) { return objId == refId; });
 
     if (foundObject == mSelectionHistory.end()) {
         mSelectionHistory.push_back(refId);
@@ -220,10 +218,9 @@ void ObjectMarker::addToSelectionHistory(const std::string& refId, bool update) 
 
 void ObjectMarker::removeFromSelectionHistory(const std::string& refId) {
     mSelectionHistory.erase(
-        std::remove_if(
-            mSelectionHistory.begin(), mSelectionHistory.end(),
-            [&refId](const std::string& objId) { return objId == refId; }
-        ),
+        std::ranges::remove_if(
+            mSelectionHistory, [&refId](const std::string& objId) { return objId == refId; }
+        ).begin(),
         mSelectionHistory.end()
     );
 }

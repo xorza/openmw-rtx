@@ -168,8 +168,8 @@ protected:
 
     virtual const std::vector<std::string_view>& allUsedProperties() const;
 
-    bool mForcePosition;
-    bool mForceSize;
+    bool mForcePosition = false;
+    bool mForceSize = false;
     // offsets the position and size, used only in C++ widget code
     MyGUI::IntCoord mForcedCoord;
     // position and size in pixels
@@ -181,13 +181,13 @@ protected:
     MyGUI::FloatSize mAnchor;
     Padding mPadding;
 
-    bool mPropagateEvents;
-    bool mVisible; // used to implement updateVisible
+    bool mPropagateEvents = true;
+    bool mVisible = true; // used to implement updateVisible
 
 private:
     // use lua_State* instead of sol::state_view because MyGUI requires a default constructor
-    lua_State* mLua;
-    MyGUI::Widget* mWidget;
+    lua_State* mLua = nullptr;
+    MyGUI::Widget* mWidget = nullptr;
     std::vector<WidgetExtension*> mChildren;
     std::vector<WidgetExtension*> mTemplateChildren;
     WidgetExtension* mSlot;
@@ -196,14 +196,14 @@ private:
     sol::main_object mProperties;
     sol::main_object mTemplateProperties;
     sol::main_object mExternal;
-    WidgetExtension* mParent;
-    bool mTemplateChild;
-    bool mElementRoot;
-    MyGUI::Widget* mContentWidget;
+    WidgetExtension* mParent = nullptr;
+    bool mTemplateChild = false;
+    bool mElementRoot = false;
+    MyGUI::Widget* mContentWidget = nullptr;
     std::string mCursor;
     bool mMenu = false;
     ResourceManager* mResources = nullptr;
-    bool mHasCursor;
+    bool mHasCursor = false;
 
     void attach(WidgetExtension* ext);
     void attachTemplate(WidgetExtension* ext);

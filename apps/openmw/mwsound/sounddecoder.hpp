@@ -57,7 +57,7 @@ public:
     explicit SoundDecoder(const VFS::Manager* resourceMgr)
         : mResourceMgr(resourceMgr) {}
 
-    virtual ~SoundDecoder() {}
+    virtual ~SoundDecoder() = default;
 
 private:
 };

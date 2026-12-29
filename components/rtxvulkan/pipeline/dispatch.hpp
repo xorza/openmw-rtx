@@ -68,7 +68,11 @@ struct Groups
 
 /// One binding of set zero, visible to the compute stage.
 constexpr VkDescriptorSetLayoutBinding computeBinding(std::uint32_t slot, VkDescriptorType type) {
-    return VkDescriptorSetLayoutBinding{ slot, type, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    return VkDescriptorSetLayoutBinding{ .binding = slot,
+        .descriptorType = type,
+        .descriptorCount = 1,
+        .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+        .pImmutableSamplers = nullptr };
 }
 
 /// `Count` bindings of one type, numbered from zero. A pass that mixes descriptor types builds

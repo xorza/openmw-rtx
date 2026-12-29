@@ -414,7 +414,7 @@ std::size_t ContentPreparation::jobOf(const std::size_t next) const {
 }
 
 void ContentPreparation::meet(Hand& hand, const osg::Image& image) {
-    if (std::find(hand.mMet.begin(), hand.mMet.end(), &image) != hand.mMet.end()) {
+    if (std::ranges::find(hand.mMet, &image) != hand.mMet.end()) {
         return;
     }
     hand.mMet.push_back(&image);
@@ -457,10 +457,8 @@ void ContentPreparation::walkJob(Hand& hand, const std::size_t at) {
     assert(!hand.mFiles.empty() && "a job walked that filed no file, its own first");
     std::sort(hand.mFiles.begin() + 1, hand.mFiles.end());
     hand.mFiles.erase(std::unique(hand.mFiles.begin() + 1, hand.mFiles.end()), hand.mFiles.end());
-    std::sort(hand.mKeys.begin(), hand.mKeys.end(), [](const StoredKey& a, const StoredKey& b) {
-        return a.mKey.mHash < b.mKey.mHash;
-    });
-    hand.mKeys.erase(std::unique(hand.mKeys.begin(), hand.mKeys.end()), hand.mKeys.end());
+    std::ranges::sort(hand.mKeys, [](const StoredKey& a, const StoredKey& b) { return a.mKey.mHash < b.mKey.mHash; });
+    hand.mKeys.erase(std::ranges::unique(hand.mKeys).begin(), hand.mKeys.end());
     mWalked[at] = PreparationManifest::Entry{
         .mDigest = PreparationManifest::digestOf(hand.mFiles, mStamps),
         .mFiles = hand.mFiles,

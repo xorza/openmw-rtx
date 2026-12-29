@@ -234,7 +234,7 @@ public:
         while (mBuffer.size() >= mCapacity) {
             mBuffer.pop_front();
         }
-        mBuffer.push_back(Record{ std::string(str, static_cast<std::size_t>(size)), debugLevel });
+        mBuffer.push_back(Record{ .mValue = std::string(str, static_cast<std::size_t>(size)), .mLevel = debugLevel });
     }
 
 private:

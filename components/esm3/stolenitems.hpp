@@ -14,7 +14,7 @@ class ESMWriter;
 // format 0, saved games only
 struct StolenItems
 {
-    typedef std::map<ESM::RefId, std::map<std::pair<ESM::RefId, bool>, std::int32_t>> StolenItemsMap;
+    using StolenItemsMap = std::map<ESM::RefId, std::map<std::pair<ESM::RefId, bool>, std::int32_t>>;
     StolenItemsMap mStolenItems;
 
     void load(ESMReader& esm);

@@ -20,9 +20,9 @@ struct ViewDataEntry
 
     bool set(QuadTreeNode* node);
 
-    QuadTreeNode* mNode;
+    QuadTreeNode* mNode = nullptr;
 
-    std::uint32_t mLodFlags;
+    std::uint32_t mLodFlags = 0;
     osg::ref_ptr<osg::Node> mRenderingNode;
 };
 
@@ -89,25 +89,19 @@ public:
 private:
     std::vector<ViewDataEntry> mEntries;
     std::vector<const QuadTreeNode*> mNodes;
-    std::uint32_t mNumEntries;
-    double mLastUsageTimeStamp;
-    bool mChanged;
+    std::uint32_t mNumEntries = 0;
+    double mLastUsageTimeStamp = 0.0;
+    bool mChanged = false;
     osg::Vec3f mViewPoint;
-    bool mHasViewPoint;
+    bool mHasViewPoint = false;
     osg::Vec4i mActiveGrid;
-    std::uint32_t mWorldUpdateRevision;
+    std::uint32_t mWorldUpdateRevision = 0;
 };
 
 class ViewDataMap
 {
 public:
-    ViewDataMap()
-        : mReuseDistance(150) // large value should be safe because the visibility of each node is still updated
-                              // individually for each camera even if the base view was reused. this value also serves
-                              // as a threshold for when a newly loaded LOD gets unloaded again so that if you hover
-                              // around an LOD transition point the LODs won't keep loading and unloading all the time.
-        , mExpiryDelay(1.f)
-        , mWorldUpdateRevision(0) {}
+    ViewDataMap() = default;
 
     ViewData* getViewData(
         osg::Object* viewer,
@@ -127,13 +121,13 @@ public:
 private:
     std::list<ViewData> mViewVector;
 
-    typedef std::map<osg::ref_ptr<osg::Object>, ViewData*> ViewerMap;
+    using ViewerMap = std::map<osg::ref_ptr<osg::Object>, ViewData*>;
     ViewerMap mViewers;
 
-    float mReuseDistance;
-    float mExpiryDelay; // time in seconds for unused view to be removed
+    float mReuseDistance = 150;
+    float mExpiryDelay = 1.f; // time in seconds for unused view to be removed
 
-    std::uint32_t mWorldUpdateRevision;
+    std::uint32_t mWorldUpdateRevision = 0;
 
     std::deque<ViewData*> mUsedViews;
     std::deque<ViewData*> mUnusedViews;

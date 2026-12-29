@@ -51,8 +51,7 @@ struct ActorStore
 
     explicit ActorStore(const sol::object& actor)
         : mActor(actor)
-        , mIterator()
-        , mIndex(0) {
+        , mIterator() {
         if (!isActor()) {
             throw std::runtime_error("Actor expected");
         }
@@ -91,7 +90,7 @@ struct ActorStore
 
     ObjectVariant mActor;
     Iterator mIterator;
-    std::int32_t mIndex;
+    std::int32_t mIndex = 0;
 };
 } // namespace
 
@@ -763,7 +762,7 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
         if (auto* store = activeSpells.getStore()) {
             auto it = store->getActiveSpellById(ESM::RefId::deserializeText(idStr));
             if (it != store->end()) {
-                return ActiveSpell{ activeSpells.mActor, *it };
+                return ActiveSpell{ .mActor = activeSpells.mActor, .mParams = *it };
             }
         }
         return sol::nullopt;
@@ -893,7 +892,7 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
                     self.advance();
                     continue;
                 }
-                auto effect = ActiveEffect{ self.mIterator->first, self.mIterator->second };
+                auto effect = ActiveEffect{ .key = self.mIterator->first, .param = self.mIterator->second };
                 auto result = sol::make_object(lua, effect);
 
                 auto key = sol::make_object(lua, self.mIterator->first.toString());
@@ -940,10 +939,10 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
 
         if (auto* store = effects.getStore()) {
             if (auto effect = store->get(key)) {
-                return ActiveEffect{ key, effect.value() };
+                return ActiveEffect{ .key = key, .param = effect.value() };
             }
         }
-        return ActiveEffect{ key, MWMechanics::EffectParam() };
+        return ActiveEffect{ .key = key, .param = MWMechanics::EffectParam() };
     };
 
     // types.Actor.activeEffects(o):removeEffect(id, ?arg)

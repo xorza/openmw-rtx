@@ -43,10 +43,10 @@ private:
 
     std::map<std::int32_t, MyGUI::Widget*> mKeyFocus;
 
-    MyGUI::Widget* mCurrentFocus;
-    MyGUI::Widget* mModalWindow;
+    MyGUI::Widget* mCurrentFocus = nullptr;
+    MyGUI::Widget* mModalWindow = nullptr;
 
-    bool mEnabled;
+    bool mEnabled = true;
 };
 
 } // namespace MWGui

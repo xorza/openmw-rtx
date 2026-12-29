@@ -163,7 +163,7 @@ bool ShortcutEventHandler::activate(QWidget* widget, QKeyCombination keyCombinat
 
     // Only activate the best match; in exact conflicts, this will favor the first shortcut added.
     if (!potentials.empty()) {
-        std::stable_sort(potentials.begin(), potentials.end(), ShortcutEventHandler::sort);
+        std::ranges::stable_sort(potentials, ShortcutEventHandler::sort);
         Shortcut* shortcut = potentials.front().second;
 
         if (shortcut->getModifierStatus() && shortcut->getSecondaryMode() == Shortcut::SM_Replace) {

@@ -14,8 +14,8 @@ class Subcategory;
 class Category
 {
 public:
-    typedef std::vector<Setting*> Container;
-    typedef Container::iterator Iterator;
+    using Container = std::vector<Setting*>;
+    using Iterator = Container::iterator;
 
 private:
     State* mParent;

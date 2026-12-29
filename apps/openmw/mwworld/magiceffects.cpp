@@ -175,10 +175,9 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
         }
     }
     for (const auto& spell : creatureStats.mCorprusSpells) {
-        auto it = std::find_if(
-            creatureStats.mActiveSpells.mSpells.begin(), creatureStats.mActiveSpells.mSpells.end(),
-            [&](const auto& params) { return params.mSourceSpellId == spell.first; }
-        );
+        auto it = std::ranges::find_if(creatureStats.mActiveSpells.mSpells, [&](const auto& params) {
+            return params.mSourceSpellId == spell.first;
+        });
         if (it != creatureStats.mActiveSpells.mSpells.end()) {
             it->mNextWorsening = spell.second.mNextWorsening;
             std::int32_t worsenings = 0;
@@ -246,10 +245,9 @@ void convertEnchantmentSlots(ESM::CreatureStats& creatureStats, ESM::InventorySt
         }
         if (activeSpell.mFlags & ESM::ActiveSpells::Flag_Equipment) {
             std::int64_t slotIndex = activeSpell.mItem.mIndex;
-            auto slot = std::find_if(
-                inventory.mEquipmentSlots.begin(), inventory.mEquipmentSlots.end(),
-                [=](const auto& entry) { return entry.second == slotIndex; }
-            );
+            auto slot = std::ranges::find_if(inventory.mEquipmentSlots, [=](const auto& entry) {
+                return entry.second == slotIndex;
+            });
             if (slot != inventory.mEquipmentSlots.end() && slot->first < inventory.mItems.size()) {
                 ESM::CellRef& ref = inventory.mItems[slot->first].mRef;
                 MWBase::Environment::get().getWorldModel()->assignSaveFileRefNum(ref);

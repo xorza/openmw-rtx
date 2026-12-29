@@ -37,7 +37,7 @@ public:
 
     void newEffect(const ESM::MagicEffect* effect);
     void editEffect(ESM::ENAMstruct effect);
-    typedef MyGUI::delegates::MultiDelegate<ESM::ENAMstruct> EventHandle_Effect;
+    using EventHandle_Effect = MyGUI::delegates::MultiDelegate<ESM::ENAMstruct>;
 
     EventHandle_Effect eventEffectAdded;
     EventHandle_Effect eventEffectModified;
@@ -69,7 +69,7 @@ protected:
     MyGUI::ImageBox* mEffectImage{};
     MyGUI::TextBox* mEffectName{};
 
-    bool mEditing;
+    bool mEditing = false;
 
 protected:
     void onRangeButtonClicked(MyGUI::Widget* sender);
@@ -89,9 +89,9 @@ private:
     ESM::ENAMstruct mEffect;
     ESM::ENAMstruct mOldEffect;
 
-    const ESM::MagicEffect* mMagicEffect;
+    const ESM::MagicEffect* mMagicEffect = nullptr;
 
-    bool mConstantEffect;
+    bool mConstantEffect = false;
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     void updateControllerFocus(std::int32_t prevFocus, std::int32_t newFocus);
@@ -114,17 +114,17 @@ public:
     void setConstantEffect(bool constant);
 
 protected:
-    Gui::MWList* mAvailableEffectsList;
-    MyGUI::ScrollView* mUsedEffectsView;
+    Gui::MWList* mAvailableEffectsList = nullptr;
+    MyGUI::ScrollView* mUsedEffectsView = nullptr;
 
     EditEffectDialog mAddEffectDialog;
     std::unique_ptr<SelectAttributeDialog> mSelectAttributeDialog;
     std::unique_ptr<SelectSkillDialog> mSelectSkillDialog;
 
-    std::int32_t mSelectedEffect;
+    std::int32_t mSelectedEffect = 0;
     ESM::RefId mSelectedKnownEffectId;
 
-    bool mConstantEffect;
+    bool mConstantEffect = false;
 
     std::vector<ESM::ENAMstruct> mEffects;
 

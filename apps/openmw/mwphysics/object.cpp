@@ -25,7 +25,6 @@ Object::Object(
 )
     : PtrHolder(ptr, Misc::WorldPosition())
     , mShapeInstance(std::move(shapeInstance))
-    , mSolid(true)
     , mScale(ptr.getCellRef().getScale(), ptr.getCellRef().getScale(), ptr.getCellRef().getScale())
     , mPosition(ptr.getRefData().getWorldPosition().fromOrigin())
     , mRotation(rotation)
@@ -169,7 +168,7 @@ void Object::addCollision(ScriptedCollisionType type) {
         if (state.mFrame == frame && state.mFlags == flags) {
             return;
         }
-        const ScriptedCollisionState next{ frame, flags };
+        const ScriptedCollisionState next{ .mFrame = frame, .mFlags = flags };
         if (mScriptedCollisions.compare_exchange_weak(
                 state, next, std::memory_order_release, std::memory_order_acquire
             )) {

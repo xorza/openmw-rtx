@@ -33,7 +33,7 @@ public:
     void operator()(osg::MatrixTransform* node, osg::NodeVisitor* nv);
 
 protected:
-    bool mEnabled;
+    bool mEnabled = true;
     osg::Vec3f mOffset;
     osg::Quat mRotate;
     osg::Node* mRelativeTo;

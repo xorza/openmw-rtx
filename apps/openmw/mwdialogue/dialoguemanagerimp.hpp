@@ -36,7 +36,7 @@ class DialogueManager : public MWBase::DialogueManager
     std::set<ESM::RefId> mKnownTopics; // Those are the topics the player knows.
 
     // Modified faction reactions. <Faction1, <Faction2, Difference> >
-    typedef std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> ModFactionReactionMap;
+    using ModFactionReactionMap = std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>>;
     ModFactionReactionMap mChangedFactionReaction;
 
     std::map<ESM::RefId, ActorKnownTopicInfo> mActorKnownTopics;
@@ -49,7 +49,7 @@ class DialogueManager : public MWBase::DialogueManager
     Compiler::StreamErrorHandler mErrorHandler;
 
     MWWorld::Ptr mActor;
-    bool mTalkedTo;
+    bool mTalkedTo = false;
 
     std::int32_t mChoice;
     ESM::RefId mLastTopic; // last topic ID, lowercase
@@ -58,9 +58,9 @@ class DialogueManager : public MWBase::DialogueManager
 
     std::vector<std::pair<std::string, std::int32_t>> mChoices;
 
-    std::int32_t mOriginalDisposition;
-    std::int32_t mCurrentDisposition;
-    std::int32_t mPermanentDispositionChange;
+    std::int32_t mOriginalDisposition = 0;
+    std::int32_t mCurrentDisposition = 0;
+    std::int32_t mPermanentDispositionChange = 0;
 
     const MWDialogue::KeywordSearch& getKeywordSearch() const;
     std::vector<ESM::RefId> parseTopicIdsFromText(const std::string& text) const;

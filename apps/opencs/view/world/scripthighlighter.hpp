@@ -61,7 +61,7 @@ private:
     CSMWorld::ScriptContext mContext;
     std::map<Type, QTextCharFormat> mScheme;
     Mode mMode;
-    bool mMarkOccurrences;
+    bool mMarkOccurrences = false;
     std::string mMarkedWord;
 
 private:

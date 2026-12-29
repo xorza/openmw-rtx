@@ -92,7 +92,7 @@ float getSpellDuration(const MWWorld::Ptr& actor, const ESM::RefId& spellId) {
 bool isSpellActive(const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const ESM::RefId& id) {
     ESM::RefNum actor = caster.getCellRef().getRefNum();
     const auto& active = target.getClass().getCreatureStats(target).getActiveSpells();
-    return std::find_if(active.begin(), active.end(), [&](const auto& spell) {
+    return std::ranges::find_if(active, [&](const auto& spell) {
         return spell.getCaster() == actor && spell.getSourceSpellId() == id;
     }) != active.end();
 }

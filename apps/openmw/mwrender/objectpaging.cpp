@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
@@ -417,12 +418,11 @@ class AnalyzeVisitor : public osg::NodeVisitor
 {
 public:
     explicit AnalyzeVisitor(osg::Node::NodeMask analyzeMask)
-        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-        , mCurrentStateSet(nullptr) {
+        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {
         setTraversalMask(analyzeMask);
     }
 
-    typedef std::unordered_map<osg::StateSet*, std::uint32_t> StateSetCounter;
+    using StateSetCounter = std::unordered_map<osg::StateSet*, std::uint32_t>;
 
     struct Result
     {
@@ -494,7 +494,7 @@ public:
     }
 
     Result mResult;
-    osg::StateSet* mCurrentStateSet;
+    osg::StateSet* mCurrentStateSet = nullptr;
     StateSetCounter mGlobalStateSetCounter;
     LODRange mDistances = { 0.f, 0.f };
 };
@@ -550,8 +550,7 @@ ObjectPaging::ObjectPaging(Resource::SceneManager* sceneManager, ESM::RefId worl
     , mMergeFactor(Settings::terrain().mObjectPagingMergeFactor)
     , mMinSize(Settings::terrain().mObjectPagingMinSize)
     , mMinSizeMergeFactor(Settings::terrain().mObjectPagingMinSizeMergeFactor)
-    , mMinSizeCostMultiplier(Settings::terrain().mObjectPagingMinSizeCostMultiplier)
-    , mRefTrackerLocked(false) {}
+    , mMinSizeCostMultiplier(Settings::terrain().mObjectPagingMinSizeCostMultiplier) {}
 
 namespace
 {
@@ -657,7 +656,7 @@ void visitESM3References(
                             continue;
                         }
 
-                        if (std::find(cell->mMovedRefs.begin(), cell->mMovedRefs.end(), ref.mRefNum)
+                        if (std::ranges::find(cell->mMovedRefs, ref.mRefNum, &ESM::MovedCellRef::mRefNum)
                             != cell->mMovedRefs.end()) {
                             continue;
                         }
@@ -749,8 +748,8 @@ void visitESM4References(
                         MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj))
                     );
                 }
-                pagedRef.mIsLargeRef = world != nullptr
-                    && std::binary_search(world->mLargeReferences.begin(), world->mLargeReferences.end(), ref4->mId);
+                pagedRef.mIsLargeRef
+                    = world != nullptr && std::ranges::binary_search(world->mLargeReferences, ref4->mId, std::less<>{});
                 refs.assign(ref4->mId, pagedRef);
             }
         }
@@ -829,7 +828,7 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
         bool mNeedCompile = false;
     };
 
-    typedef std::map<osg::ref_ptr<const osg::Node>, InstanceList> NodeMap;
+    using NodeMap = std::map<osg::ref_ptr<const osg::Node>, InstanceList>;
     NodeMap nodes;
     std::vector<ESM::RefNum> refnums;
 
@@ -1114,8 +1113,8 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
     group->getBound();
     group->setNodeMask(Mask_Static);
     if (activeGrid) {
-        std::sort(refnums.begin(), refnums.end());
-        refnums.erase(std::unique(refnums.begin(), refnums.end()), refnums.end());
+        std::ranges::sort(refnums, std::less<>{});
+        refnums.erase(std::ranges::unique(refnums).begin(), refnums.end());
         SceneUtil::addUserData(*group, std::move(refnums));
         group->addCullCallback(new SceneUtil::LightListCallback);
     }
@@ -1299,8 +1298,8 @@ void ObjectPaging::getPagedRefnums(const osg::Vec4i& activeGrid, std::vector<ESM
     GetRefnumsFunctor grf(out);
     grf.mActiveGrid = activeGrid;
     mCache->call(grf);
-    std::sort(out.begin(), out.end());
-    out.erase(std::unique(out.begin(), out.end()), out.end());
+    std::ranges::sort(out, std::less<>{});
+    out.erase(std::ranges::unique(out).begin(), out.end());
 }
 
 void ObjectPaging::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {

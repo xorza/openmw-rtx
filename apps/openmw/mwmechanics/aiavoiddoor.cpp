@@ -16,9 +16,7 @@
 static const std::int32_t MAX_DIRECTIONS = 4;
 
 MWMechanics::AiAvoidDoor::AiAvoidDoor(const MWWorld::ConstPtr& doorPtr)
-    : mDuration(1)
-    , mDoorPtr(doorPtr)
-    , mDirection(0) {}
+    : mDoorPtr(doorPtr) {}
 
 bool MWMechanics::AiAvoidDoor::execute(
     const MWWorld::Ptr& actor,

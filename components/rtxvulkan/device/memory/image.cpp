@@ -45,7 +45,7 @@ public:
                 : VkImageCreateFlags{},
             .imageType = description.mDepth > 1 ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D,
             .format = description.mFormat,
-            .extent = { description.mWidth, description.mHeight, description.mDepth },
+            .extent = { .width = description.mWidth, .height = description.mHeight, .depth = description.mDepth },
             .mipLevels = description.mMipLevels,
             .arrayLayers = 1,
             .samples = VK_SAMPLE_COUNT_1_BIT,
@@ -142,7 +142,11 @@ void Image::bind(Graveyard& graveyard, const VkDeviceMemory memory, const VkDevi
         .viewType = volume ? VK_IMAGE_VIEW_TYPE_3D : VK_IMAGE_VIEW_TYPE_2D,
         .format = mDescription->mFormat,
         .components = {},
-        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 },
+        .subresourceRange = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .baseMipLevel = 0,
+            .levelCount = mDescription->mMipLevels,
+            .baseArrayLayer = 0,
+            .layerCount = 1 },
     };
     mView = Owned<VkImageView, vkDestroyImageView>::make(graveyard, vkCreateImageView, view, "vkCreateImageView");
 
@@ -178,7 +182,9 @@ void Image::addTransition(Barriers& barriers, const ImageUse& from, const ImageU
     // from nothing, and the writes ordered over everything, which no image barrier names.
     if (from.mLayout == VK_IMAGE_LAYOUT_UNDEFINED && from.mAccess != 0) {
         barriers.add(describeLevels(0, mDescription->mMipLevels, ImageUse{ from.mLayout, from.mStage, 0 }, to));
-        barriers.add(memoryBarrier(BufferUse{ from.mStage, from.mAccess }, BufferUse{ to.mStage, to.mAccess }));
+        barriers.add(memoryBarrier(
+            BufferUse{ .mStage = from.mStage, .mAccess = from.mAccess }, BufferUse{ to.mStage, to.mAccess }
+        ));
         return;
     }
 
@@ -189,7 +195,9 @@ void Image::addTransition(Barriers& barriers, const ImageUse& from, const ImageU
 
     // Named as `describeLevels` names it, because the barrier is this image's use whatever
     // form it takes.
-    barriers.add(memoryBarrier(BufferUse{ from.mStage, from.mAccess }, BufferUse{ to.mStage, to.mAccess }));
+    barriers.add(
+        memoryBarrier(BufferUse{ .mStage = from.mStage, .mAccess = from.mAccess }, BufferUse{ to.mStage, to.mAccess })
+    );
 }
 
 void Image::clear(
@@ -206,7 +214,11 @@ void Image::clear(
 
     transition(commands, from, Use::sClearWrite);
 
-    const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 };
+    const VkImageSubresourceRange whole{ .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+        .baseMipLevel = 0,
+        .levelCount = mDescription->mMipLevels,
+        .baseArrayLayer = 0,
+        .layerCount = 1 };
     vkCmdClearColorImage(commands, mHandle.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
 
     transition(commands, Use::sClearWrite, to);
@@ -217,7 +229,11 @@ void Image::clearInGeneral(VkCommandBuffer commands, const VkClearColorValue& co
     assert(
         (mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written"
     );
-    const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 };
+    const VkImageSubresourceRange whole{ .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+        .baseMipLevel = 0,
+        .levelCount = mDescription->mMipLevels,
+        .baseArrayLayer = 0,
+        .layerCount = 1 };
     vkCmdClearColorImage(commands, mHandle.get(), VK_IMAGE_LAYOUT_GENERAL, &colour, 1, &whole);
 }
 
@@ -237,11 +253,13 @@ void Image::copyTo(
     );
 
     const VkImageCopy region{
-        .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .srcSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
         .srcOffset = {},
-        .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .dstSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 },
         .dstOffset = {},
-        .extent = { extent.width, extent.height, 1 },
+        .extent = { .width = extent.width, .height = extent.height, .depth = 1 },
     };
     vkCmdCopyImage(commands, mHandle.get(), layout, into.getHandle(), intoLayout, 1, &region);
 }
@@ -270,7 +288,8 @@ VkBufferImageCopy wholeLevel(const VkDeviceSize offset, const std::uint32_t leve
         .bufferOffset = offset,
         .bufferRowLength = 0,
         .bufferImageHeight = 0,
-        .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+        .imageSubresource
+        = { .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = level, .baseArrayLayer = 0, .layerCount = 1 },
         .imageOffset = {},
         .imageExtent = extent,
     };

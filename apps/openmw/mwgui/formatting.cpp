@@ -24,13 +24,10 @@ namespace MWGui::Formatting
 {
 /* BookTextParser */
 BookTextParser::BookTextParser(std::string text, bool shrinkTextAtLastTag)
-    : mIndex(0)
-    , mText(std::move(text))
-    , mIgnoreNewlineTags(true)
-    , mIgnoreLineEndings(true)
-    , mClosingTag(false) {
+    : mText(std::move(text)) {
     MWScript::InterpreterContext interpreterContext(
-        nullptr, MWWorld::Ptr()
+        nullptr,
+        MWWorld::Ptr()
     ); // empty arguments, because there is no locals or actor
     mText = Interpreter::fixDefinesBook(mText, interpreterContext);
 

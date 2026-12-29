@@ -53,13 +53,7 @@ CSMDoc::Operation::Operation(State type, bool finalAlways)
     : mType(type)
     , mStages(std::vector<std::pair<Stage*, std::int32_t>>())
     , mCurrentStage(mStages.begin())
-    , mCurrentStep(0)
-    , mCurrentStepTotal(0)
-    , mTotalSteps(0)
-    , mFinalAlways(finalAlways)
-    , mError(false)
-    , mPrepared(false)
-    , mDefaultSeverity(Message::Severity_Error) {}
+    , mFinalAlways(finalAlways) {}
 
 CSMDoc::Operation::~Operation() {
     for (auto& [stage, _] : mStages) {

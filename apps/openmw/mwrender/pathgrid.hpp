@@ -28,18 +28,18 @@ namespace MWRender
 {
 class Pathgrid
 {
-    bool mPathgridEnabled;
+    bool mPathgridEnabled = false;
 
     void togglePathgrid();
 
-    typedef std::vector<const MWWorld::CellStore*> CellList;
+    using CellList = std::vector<const MWWorld::CellStore*>;
     CellList mActiveCells;
 
     osg::ref_ptr<osg::Group> mRootNode;
 
     osg::ref_ptr<osg::Group> mPathGridRoot;
 
-    typedef std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::Group>> ExteriorPathgridNodes;
+    using ExteriorPathgridNodes = std::map<std::pair<std::int32_t, std::int32_t>, osg::ref_ptr<osg::Group>>;
     ExteriorPathgridNodes mExteriorPathgridNodes;
     osg::ref_ptr<osg::Group> mInteriorPathgridNode;
 

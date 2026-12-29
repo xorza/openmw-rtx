@@ -283,11 +283,8 @@ CSMDoc::Document::Document(
     , mData(encoding, dataPaths, archives, resDir)
     , mTools(*this, encoding)
     , mProjectPath((configuration.getUserDataPath() / "projects") / (savePath.filename().u8string() + u8".project"))
-    , mSavingOperation(nullptr)
-    , mSaving(nullptr)
     , mResDir(resDir)
     , mRunner(mProjectPath)
-    , mDirty(false)
     , mIdCompletionManager(mData) {
     if (mContentFiles.empty()) {
         throw std::runtime_error("Empty content file sequence");

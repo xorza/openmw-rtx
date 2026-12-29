@@ -17,8 +17,8 @@ class StartupDialogue : public QWidget
     Q_OBJECT
 
 private:
-    std::int32_t mWidth;
-    std::int32_t mColumn;
+    std::int32_t mWidth = 0;
+    std::int32_t mColumn = 2;
     QGridLayout* mLayout{};
 
     QPushButton* addButton(const QString& label, const QString& icon);

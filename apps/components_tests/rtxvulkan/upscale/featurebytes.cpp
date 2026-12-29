@@ -14,10 +14,10 @@ namespace
 /// again at the same extents replaces the first; and one at another output drops every one before it, whose
 /// extents no mode traces at now.
 TEST(RtxFeatureBytesTest, aFeaturesBytesAreItsOwnMeasuredOrTheMostAnyHeld) {
-    constexpr VkExtent2D output{ 3840, 2160 };
-    constexpr VkExtent2D quality{ 2560, 1440 };
-    constexpr VkExtent2D performance{ 1920, 1080 };
-    constexpr VkExtent2D native{ 3840, 2160 };
+    constexpr VkExtent2D output{ .width = 3840, .height = 2160 };
+    constexpr VkExtent2D quality{ .width = 2560, .height = 1440 };
+    constexpr VkExtent2D performance{ .width = 1920, .height = 1080 };
+    constexpr VkExtent2D native{ .width = 3840, .height = 2160 };
 
     FeatureBytes bytes;
     EXPECT_FALSE(bytes.holds(quality, output));
@@ -35,7 +35,7 @@ TEST(RtxFeatureBytesTest, aFeaturesBytesAreItsOwnMeasuredOrTheMostAnyHeld) {
     EXPECT_EQ(bytes.at(quality, output), 450u);
     EXPECT_EQ(bytes.at(native, output), 450u);
 
-    constexpr VkExtent2D wider{ 5120, 2160 };
+    constexpr VkExtent2D wider{ .width = 5120, .height = 2160 };
     EXPECT_FALSE(bytes.holds(quality, wider)) << "the render extent alone names no measurement";
     EXPECT_EQ(bytes.at(quality, wider), 450u);
     bytes.remember(quality, wider, 700);

@@ -158,7 +158,7 @@ struct AiSequence
     ActorIdConverter* mActorIdConverter = nullptr;
     std::int32_t mLastAiPackage = -1;
 
-    AiSequence() {}
+    AiSequence() = default;
 
     AiSequence(const AiSequence&) = delete;
     AiSequence& operator=(const AiSequence&) = delete;

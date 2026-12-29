@@ -19,22 +19,17 @@ namespace MWGui
 struct ToolTipInfo
 {
 public:
-    ToolTipInfo()
-        : imageSize(32)
-        , remainingEnchantCharge(-1)
-        , isPotion(false)
-        , isIngredient(false)
-        , wordWrap(true) {}
+    ToolTipInfo() = default;
 
     std::string caption;
     std::string text;
     std::string extra;
     std::string icon;
-    std::int32_t imageSize;
+    std::int32_t imageSize = 32;
 
     // enchantment (for cloth, armor, weapons)
     ESM::RefId enchant;
-    std::int32_t remainingEnchantCharge;
+    std::int32_t remainingEnchantCharge = -1;
 
     // effects (for potions, ingredients)
     Widgets::SpellEffectList effects;
@@ -42,9 +37,9 @@ public:
     // local map notes
     std::vector<std::string> notes;
 
-    bool isPotion; // potions do not show target in the tooltip
-    bool isIngredient; // ingredients have no effect magnitude
-    bool wordWrap;
+    bool isPotion = false; // potions do not show target in the tooltip
+    bool isIngredient = false; // ingredients have no effect magnitude
+    bool wordWrap = true;
 };
 
 class ToolTips : public Layout
@@ -114,23 +109,23 @@ private:
     ///< @return requested tooltip size
     /// @param isFocusObject Is the object this tooltips originates from mFocusObject?
 
-    float mFocusToolTipX;
-    float mFocusToolTipY;
+    float mFocusToolTipX = 0.0;
+    float mFocusToolTipY = 0.0;
 
     /// Adjust position for a tooltip so that it doesn't leave the screen and does not obscure the mouse cursor
     void position(MyGUI::IntPoint& position, MyGUI::IntSize size, MyGUI::IntSize viewportSize);
 
-    std::int32_t mHorizontalScrollIndex;
+    std::int32_t mHorizontalScrollIndex = 0;
 
     float mRemainingDelay; // remaining time until tooltip will show
 
-    std::int32_t mLastMouseX;
-    std::int32_t mLastMouseY;
+    std::int32_t mLastMouseX = 0;
+    std::int32_t mLastMouseY = 0;
 
-    bool mEnabled;
+    bool mEnabled = true;
 
-    bool mFullHelp;
+    bool mFullHelp = false;
 
-    float mFrameDuration;
+    float mFrameDuration = 0.f;
 };
 } // namespace MWGui

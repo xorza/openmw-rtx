@@ -105,7 +105,7 @@ private:
 
     osg::ref_ptr<osg::Group> mRoot;
 
-    typedef std::vector<osg::ref_ptr<osg::Camera>> CameraVector;
+    using CameraVector = std::vector<osg::ref_ptr<osg::Camera>>;
     CameraVector mActiveCameras;
 
     CameraVector mCamerasPendingRemoval;
@@ -118,7 +118,7 @@ private:
         std::uint32_t mFrameDone = 0;
     };
 
-    typedef std::map<osg::ref_ptr<osg::Camera>, ImageDest> ImageDestMap;
+    using ImageDestMap = std::map<osg::ref_ptr<osg::Camera>, ImageDest>;
 
     ImageDestMap mPendingImageDest;
 

@@ -5,9 +5,7 @@
 namespace Gui
 {
 
-SharedStateButton::SharedStateButton()
-    : mIsMousePressed(false)
-    , mIsMouseFocus(false) {}
+SharedStateButton::SharedStateButton() = default;
 
 void SharedStateButton::shutdownOverride() {
     ButtonGroup group = mSharedWith; // make a copy so that we don't nuke the vector during iteration

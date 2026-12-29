@@ -56,7 +56,7 @@ private:
     CSMWorld::ActorAdapter::ActorDataPtr mActorData;
 
     osg::ref_ptr<osg::PositionAttitudeTransform> mBaseNode;
-    SceneUtil::Skeleton* mSkeleton;
+    SceneUtil::Skeleton* mSkeleton = nullptr;
     SceneUtil::NodeMap mNodeMap;
 };
 } // namespace CSVRender

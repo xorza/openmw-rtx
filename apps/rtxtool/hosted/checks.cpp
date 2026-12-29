@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <span>
@@ -180,9 +181,9 @@ bool checkHolds(
 
             // `osg::Vec3f` orders lexicographically already, which is what a sort for
             // duplicates needs and what its own `operator<` promises.
-            std::sort(where.begin(), where.end());
+            std::ranges::sort(where, std::less<>{});
 
-            const auto doubled = std::adjacent_find(where.begin(), where.end());
+            const auto doubled = std::ranges::adjacent_find(where);
             found = std::format(
                 "{} lights, {}", where.size(), doubled == where.end() ? "no two at one point" : "two at one point"
             );
@@ -287,7 +288,7 @@ bool checkHolds(
         }
 
         case Check::QueueHeld: {
-            const auto zone = std::find_if(facts.mZones.begin(), facts.mZones.end(), [](const GpuZone& held) {
+            const auto zone = std::ranges::find_if(facts.mZones, [](const GpuZone& held) {
                 return held.mZone == Rtx::FrameZone::Stress;
             });
             if (zone == facts.mZones.end() || zone->mFrames == 0) {

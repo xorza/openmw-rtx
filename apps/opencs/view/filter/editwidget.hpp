@@ -65,7 +65,7 @@ class EditWidget : public QLineEdit
 
     CSMFilter::Parser mParser;
     QPalette mPalette;
-    bool mIsEmpty;
+    bool mIsEmpty = true;
     std::int32_t mStateColumnIndex;
     std::int32_t mDescColumnIndex;
     QAction* mHelpAction;

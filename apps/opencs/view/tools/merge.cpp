@@ -27,7 +27,6 @@ void CSVTools::Merge::keyPressEvent(QKeyEvent* event) {
 
 CSVTools::Merge::Merge(CSMDoc::DocumentManager& documentManager, QWidget* parent)
     : QWidget(parent)
-    , mDocument(nullptr)
     , mDocumentManager(documentManager) {
     setWindowTitle("Merge Content Files into a new Game File");
 

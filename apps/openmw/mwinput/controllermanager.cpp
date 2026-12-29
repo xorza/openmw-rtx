@@ -34,14 +34,7 @@ ControllerManager::ControllerManager(
 )
     : mBindingsManager(bindingsManager)
     , mMouseManager(mouseManager)
-    , mWindow(window)
-    , mGyroAvailable(false)
-    , mGamepadGuiCursorEnabled(true)
-    , mGuiCursorEnabled(true)
-    , mJoystickLastUsed(false)
-    , mGamepadMousePressed(false)
-    , mLeftTriggerGuiPressed(false)
-    , mRightTriggerGuiPressed(false) {
+    , mWindow(window) {
     if (!controllerBindingsFile.empty()) {
         const std::int32_t result
             = SDL_AddGamepadMappingsFromFile(Files::pathToUnicodeString(controllerBindingsFile).c_str());
@@ -134,7 +127,7 @@ void ControllerManager::buttonPressed(std::int32_t deviceID, const SDL_GamepadBu
     }
 
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::ControllerPressed, arg.button }
+        { .mType = MWBase::LuaManager::InputEvent::ControllerPressed, .mValue = arg.button }
     );
 
     mJoystickLastUsed = true;
@@ -180,7 +173,7 @@ void ControllerManager::buttonReleased(std::int32_t deviceID, const SDL_GamepadB
 
     if (Settings::input().mEnableController) {
         MWBase::Environment::get().getLuaManager()->inputEvent(
-            { MWBase::LuaManager::InputEvent::ControllerReleased, arg.button }
+            { .mType = MWBase::LuaManager::InputEvent::ControllerReleased, .mValue = arg.button }
         );
     }
 
@@ -606,14 +599,20 @@ std::string ControllerManager::getControllerAxisIcon(std::int32_t axis) {
 }
 
 void ControllerManager::touchpadMoved(std::int32_t deviceId, const SDLUtil::TouchEvent& arg) {
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::TouchMoved, arg });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { .mType = MWBase::LuaManager::InputEvent::TouchMoved, .mValue = arg }
+    );
 }
 
 void ControllerManager::touchpadPressed(std::int32_t deviceId, const SDLUtil::TouchEvent& arg) {
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::TouchPressed, arg });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { .mType = MWBase::LuaManager::InputEvent::TouchPressed, .mValue = arg }
+    );
 }
 
 void ControllerManager::touchpadReleased(std::int32_t deviceId, const SDLUtil::TouchEvent& arg) {
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::TouchReleased, arg });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { .mType = MWBase::LuaManager::InputEvent::TouchReleased, .mValue = arg }
+    );
 }
 } // namespace MWInput

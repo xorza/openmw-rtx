@@ -33,8 +33,8 @@ class ReportModel : public QAbstractTableModel
 
     // Configurable columns
     std::int32_t mColumnDescription;
-    std::int32_t mColumnField;
-    std::int32_t mColumnSeverity;
+    std::int32_t mColumnField = -1;
+    std::int32_t mColumnSeverity = -1;
 
 public:
     explicit ReportModel(bool fieldColumn = false, bool severityColumn = true);

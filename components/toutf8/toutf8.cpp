@@ -50,7 +50,7 @@ using namespace ToUTF8;
 namespace
 {
 std::string_view::iterator skipAscii(std::string_view input) {
-    return std::find_if(input.begin(), input.end(), [](std::uint8_t v) { return v == 0 || v >= 128; });
+    return std::ranges::find_if(input, [](std::uint8_t v) { return v == 0 || v >= 128; });
 }
 
 std::span<const std::int8_t> getTranslationArray(FromType sourceEncoding) {

@@ -26,7 +26,7 @@ class ReferenceableCreator : public GenericCreator
 
     QLabel* mTypeLabel;
     QComboBox* mType;
-    bool mFixedType;
+    bool mFixedType = false;
 
 private:
     void configureCreateCommand(CSMWorld::CreateCommand& command) const override;

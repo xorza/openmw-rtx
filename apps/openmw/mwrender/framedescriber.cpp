@@ -33,10 +33,12 @@ WorldState FrameDescriber::describeWorld(const FrameSources& sources, const Fram
 
     described.mWater = mWater;
     described.mUnderwater = mWater.isUnderwater(sources.mEyePosition.z());
-    described.mAir
-        = { sources.mFog.getFogColor(false), sources.mFog.getFogStart(false), sources.mFog.getFogEnd(false) };
-    described.mWaterFog
-        = { sources.mFog.getFogColor(true), sources.mFog.getFogStart(true), sources.mFog.getFogEnd(true) };
+    described.mAir = { .mColour = sources.mFog.getFogColor(false),
+        .mStart = sources.mFog.getFogStart(false),
+        .mEnd = sources.mFog.getFogEnd(false) };
+    described.mWaterFog = { .mColour = sources.mFog.getFogColor(true),
+        .mStart = sources.mFog.getFogStart(true),
+        .mEnd = sources.mFog.getFogEnd(true) };
 
     const SimulationFacts& simulation = sources.mSimulation;
     described.mPlayerPosition = simulation.mPlayerPosition;

@@ -50,9 +50,7 @@ std::string Parser::toLower(const std::string& name) {
 
 Parser::Parser(ErrorHandler& errorHandler, const Context& context)
     : mErrorHandler(errorHandler)
-    , mContext(context)
-    , mOptional(false)
-    , mEmpty(true) {}
+    , mContext(context) {}
 
 // destructor
 

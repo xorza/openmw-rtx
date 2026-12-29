@@ -48,7 +48,7 @@ TEST(ResourceBudgetedObjectCacheTest, getOrLoadLoadsAKeyOnceForEveryThreadAsking
     const auto load = [&] {
         ++loads;
         EXPECT_TRUE(awaitWithin([&] { return cache.getStats().mCoalesced == 7; }));
-        return LoadedString{ std::make_shared<const std::string>("loaded") };
+        return LoadedString{ .mValue = std::make_shared<const std::string>("loaded") };
     };
 
     std::vector<std::shared_ptr<const std::string>> got(8);
@@ -135,7 +135,7 @@ TEST(ResourceBudgetedObjectCacheTest, getOrLoadLoadsTwoKeysInParallel) {
     const auto load = [&] {
         ++started;
         EXPECT_TRUE(awaitWithin([&] { return started == 2; })) << "one key's load waited on the other's";
-        return LoadedString{ std::make_shared<const std::string>("loaded") };
+        return LoadedString{ .mValue = std::make_shared<const std::string>("loaded") };
     };
     std::jthread first([&] { cache.getOrLoad(1, load); });
     std::jthread second([&] { cache.getOrLoad(2, load); });
@@ -151,7 +151,8 @@ TEST(ResourceBudgetedObjectCacheTest, getOrLoadLoadsTwoKeysInParallel) {
 TEST(ResourceBudgetedObjectCacheTest, aKeyLoadedAgainAfterItWentIsAReload) {
     CacheBudget budget(CacheBudget::sUnbounded);
     SharedCache cache(budget);
-    const auto load = [] { return LoadedString{ std::make_shared<const std::string>("loaded"), 1 }; };
+    const auto load
+        = [] { return LoadedString{ .mValue = std::make_shared<const std::string>("loaded"), .mBytes = 1 }; };
     cache.getOrLoad(1, load);
     cache.getOrLoad(2, load);
     cache.getOrLoad(3, load);
@@ -184,7 +185,7 @@ TEST(ResourceBudgetedObjectCacheTest, aKeyLoadedAgainAfterItWentIsAReload) {
 
 /// A load of `bytes` that answers "loaded".
 auto loadOf(std::uint64_t bytes) {
-    return [bytes] { return LoadedString{ std::make_shared<const std::string>("loaded"), bytes }; };
+    return [bytes] { return LoadedString{ .mValue = std::make_shared<const std::string>("loaded"), .mBytes = bytes }; };
 }
 
 /// **Past its budget, a cache lets go of the least recently used entry nothing holds first**, as many as

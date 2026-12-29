@@ -85,8 +85,7 @@ class BindingsListener : public ICS::ChannelListener, public ICS::DetectingBindi
 public:
     BindingsListener(ICS::InputControlSystem* inputBinder, BindingsManager* bindingsManager)
         : mInputBinder(inputBinder)
-        , mBindingsManager(bindingsManager)
-        , mDetectingKeyboard(false) {}
+        , mBindingsManager(bindingsManager) {}
 
     ~BindingsListener() override = default;
 
@@ -136,7 +135,6 @@ public:
         ICS::Control::ControlChangingDirection /*direction*/
     ) override {
         // we don't want mouse movement bindings
-        return;
     }
 
     void mouseButtonBindingDetected(
@@ -212,12 +210,11 @@ public:
 private:
     ICS::InputControlSystem* mInputBinder;
     BindingsManager* mBindingsManager;
-    bool mDetectingKeyboard;
+    bool mDetectingKeyboard = false;
 };
 
 BindingsManager::BindingsManager(const std::filesystem::path& userFile, bool userFileExists)
-    : mUserFile(userFile)
-    , mDragDrop(false) {
+    : mUserFile(userFile) {
     const auto file = userFileExists ? userFile : std::filesystem::path();
     mInputBinder = std::make_unique<InputControlSystem>(file);
     mListener = std::make_unique<BindingsListener>(mInputBinder.get(), this);

@@ -36,7 +36,7 @@ protected:
     void onMouseWheel(MyGUI::Widget* sender, std::int32_t rel);
     void addDestination(const ESM::RefId& name, const ESM::Position& pos, bool interior);
     void clearDestinations();
-    std::int32_t mCurrentY;
+    std::int32_t mCurrentY = 0;
 
     void updateLabels();
 

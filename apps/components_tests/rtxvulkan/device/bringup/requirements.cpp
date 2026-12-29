@@ -175,9 +175,7 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
     for (const OptionalExtensions& option : options) {
         for (const char* const name : option.mExtensions) {
             EXPECT_EQ(
-                std::find_if(
-                    required.begin(), required.end(), [&](const char* held) { return std::string_view(held) == name; }
-                ),
+                std::ranges::find_if(required, [&](const char* held) { return std::string_view(held) == name; }),
                 required.end()
             ) << name
               << " is both required and optional";

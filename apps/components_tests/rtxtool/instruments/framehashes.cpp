@@ -95,7 +95,7 @@ void add(
     const Rtx::Upscale upscale = Rtx::Upscale::Off
 ) {
     run.note("somewhere", frame, frame, parts);
-    run.picture(Finished{ frame, pixels, digest, upscale }.result());
+    run.picture(Finished{ .mFrame = frame, .mPixels = pixels, .mDigest = digest, .mUpscale = upscale }.result());
 }
 
 FrameHashes runOf(
@@ -185,7 +185,7 @@ TEST(RtxFrameHashesTest, aViewOnlyTheReferenceDrewIsNamedAsNotDrawn) {
     std::uint64_t submitted = 0;
     const auto draw = [&](FrameHashes& run, const std::string_view view, const std::uint32_t frame) {
         run.note(view, frame, ++submitted, partsOf(100));
-        run.picture(Finished{ submitted, sPixels, digestOf(100) }.result());
+        run.picture(Finished{ .mFrame = submitted, .mPixels = sPixels, .mDigest = digestOf(100) }.result());
     };
 
     FrameHashes reference;
@@ -418,7 +418,7 @@ TEST(RtxFrameHashesTest, aStillsProbeMovedWhereItsSurfaceOrMotionDiffersFromTheF
     // first frame is still frame 1.
     FrameHashes elsewhereFirst;
     elsewhereFirst.note("elsewhere", 1, 50, partsOf(100));
-    elsewhereFirst.picture(Finished{ 50, sPixels, deeper }.result());
+    elsewhereFirst.picture(Finished{ .mFrame = 50, .mPixels = sPixels, .mDigest = deeper }.result());
     add(elsewhereFirst, 1, sPixels, partsOf(100));
     EXPECT_EQ(elsewhereFirst.probeMoved("somewhere", digestOf(100)), false);
     EXPECT_EQ(elsewhereFirst.probeMoved("elsewhere", deeper), false);
@@ -543,11 +543,11 @@ TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
     EXPECT_EQ(run.frameCount(), 2u);
     EXPECT_EQ(run.countUnpictured(), 2u);
 
-    run.picture(Finished{ 99, sPixels, digestOf(100) }.result());
+    run.picture(Finished{ .mFrame = 99, .mPixels = sPixels, .mDigest = digestOf(100) }.result());
     EXPECT_EQ(run.countUnpictured(), 2u) << "a picture for a frame nobody noted made a row";
 
-    run.picture(Finished{ 100, sPixels, digestOf(100) }.result());
-    run.picture(Finished{ 101, sOtherPixels, digestOf(100) }.result());
+    run.picture(Finished{ .mFrame = 100, .mPixels = sPixels, .mDigest = digestOf(100) }.result());
+    run.picture(Finished{ .mFrame = 101, .mPixels = sOtherPixels, .mDigest = digestOf(100) }.result());
     EXPECT_EQ(run.countUnpictured(), 0u);
 
     FrameHashes plain;
@@ -561,12 +561,12 @@ TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
     // view's count too. The differing frame is still frame 2 of `somewhere`.
     FrameHashes elsewhereFirst;
     elsewhereFirst.note("elsewhere", 1, 50, partsOf(100));
-    elsewhereFirst.picture(Finished{ 50, sPixels, digestOf(100) }.result());
+    elsewhereFirst.picture(Finished{ .mFrame = 50, .mPixels = sPixels, .mDigest = digestOf(100) }.result());
     add(elsewhereFirst, 1, sPixels, partsOf(100));
     add(elsewhereFirst, 2, sPixels, partsOf(100));
     add(elsewhereFirst, 3, sPixels, partsOf(100));
     run.note("somewhere", 4, 102, partsOf(100));
-    run.picture(Finished{ 102, sPixels, digestOf(100) }.result());
+    run.picture(Finished{ .mFrame = 102, .mPixels = sPixels, .mDigest = digestOf(100) }.result());
 
     const std::vector<FrameHashes::ViewDifference> reordered = run.against(elsewhereFirst);
     ASSERT_EQ(reordered.size(), 2u);

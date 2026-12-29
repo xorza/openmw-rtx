@@ -145,21 +145,21 @@ void SpellList::clear() {
 }
 
 void SpellList::addListener(Spells* spells) {
-    if (std::find(mListeners.begin(), mListeners.end(), spells) != mListeners.end()) {
+    if (std::ranges::find(mListeners, spells) != mListeners.end()) {
         return;
     }
     mListeners.push_back(spells);
 }
 
 void SpellList::removeListener(Spells* spells) {
-    const auto it = std::find(mListeners.begin(), mListeners.end(), spells);
+    const auto it = std::ranges::find(mListeners, spells);
     if (it != mListeners.end()) {
         mListeners.erase(it);
     }
 }
 
 void SpellList::updateListener(Spells* before, Spells* after) {
-    const auto it = std::find(mListeners.begin(), mListeners.end(), before);
+    const auto it = std::ranges::find(mListeners, before);
     if (it == mListeners.end()) {
         return mListeners.push_back(after);
     }

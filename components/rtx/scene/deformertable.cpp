@@ -106,10 +106,10 @@ DeformerIndex DeformerTable::addRig(const RigSpec& rig) {
 
     assert(!runs.empty());
     assert(rig.mBones > 0);
-    assert(std::all_of(runs.begin(), runs.end(), [&](std::uint32_t run) {
+    assert(std::ranges::all_of(runs, [&](std::uint32_t run) {
         return Shaders::runFirst(run) + Shaders::runCount(run) <= influences.size();
     }) && "a run past the influences it was handed");
-    assert(std::all_of(influences.begin(), influences.end(), [&](const Shaders::GpuInfluence& influence) {
+    assert(std::ranges::all_of(influences, [&](const Shaders::GpuInfluence& influence) {
         return influence.mBone < rig.mBones;
     }) && "an influence naming a bone the rig has not got");
 
@@ -145,7 +145,7 @@ bool DeformerTable::pose(const DeformedBy& mesh, const std::span<const PoseWord>
         return false;
     }
 
-    std::copy(words.begin(), words.end(), held.begin());
+    std::ranges::copy(words, held.begin());
     return true;
 }
 

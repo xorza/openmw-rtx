@@ -78,18 +78,9 @@ InventoryWindow::InventoryWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTra
     : WindowPinnableBase("openmw_inventory_window.layout")
     , mDragAndDrop(&dragAndDrop)
     , mItemTransfer(&itemTransfer)
-    , mSelectedItem(-1)
-    , mSortModel(nullptr)
-    , mTradeModel(nullptr)
-    , mGuiMode(GM_Inventory)
-    , mLastXSize(0)
-    , mLastYSize(0)
     , mPreview(
           MWBase::Environment::get().getWorld()->getRenderingManager()->createInventoryPreview(MWMechanics::getPlayer())
-      )
-    , mTrading(false)
-    , mUpdateNextFrame(false)
-    , mPendingControllerAction(ControllerAction::None) {
+      ) {
     mPreview->rebuild();
 
     mMainWidget->castType<MyGUI::Window>()->eventWindowChangeCoord

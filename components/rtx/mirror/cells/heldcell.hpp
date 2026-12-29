@@ -253,14 +253,11 @@ struct HeldCell
         // Nothing may stand: a spare that still stood would stand twice on the next adopt.
         // `CellPlacer::dropSlots` is what every caller runs first.
         assert(
-            std::none_of(
-                mPlacements.begin(), mPlacements.end(),
-                [](const Placement& placement) { return placement.mStood.isStanding(); }
-            )
+            std::ranges::none_of(mPlacements, [](const Placement& placement) { return placement.mStood.isStanding(); })
             && !mGround.mStood.isStanding() && "a cell reused with something still standing"
         );
 
-        assert(std::none_of(mAsks.begin(), mAsks.end(), [](const RingAsk& ask) {
+        assert(std::ranges::none_of(mAsks, [](const RingAsk& ask) {
             return !ask.mAsk.empty();
         }) && "a cell reused with its asks still standing");
         reuseKeeping(

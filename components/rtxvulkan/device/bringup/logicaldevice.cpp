@@ -63,19 +63,17 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
     // what a device may enable: a present fence is offered to a device with no window, and rests on a
     // swapchain it has none of.
     for (const OptionalExtensions& option : getOptionalExtensions()) {
-        mTaken[static_cast<std::size_t>(option.mOption)]
-            = std::all_of(option.mExtensions.begin(), option.mExtensions.end(), [&](const char* const name) {
-                  return mPhysicalDevice.hasOptionalExtension(name);
-              });
+        mTaken[static_cast<std::size_t>(option.mOption)] = std::ranges::all_of(
+            option.mExtensions, [&](const char* const name) { return mPhysicalDevice.hasOptionalExtension(name); }
+        );
     }
     mTaken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= report.mCounters;
     mTaken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mBreadcrumbs;
     const auto settle = [&] {
         settleOptions(getOptionalExtensions(), mTaken, [&](const char* const name) {
-            return instance.hasExtension(name)
-                || std::any_of(extensions.begin(), extensions.end(), [&](const char* const held) {
-                       return std::string_view(held) == name;
-                   });
+            return instance.hasExtension(name) || std::ranges::any_of(extensions, [&](const char* const held) {
+                return std::string_view(held) == name;
+            });
         });
     };
     settle();

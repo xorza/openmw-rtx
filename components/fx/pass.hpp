@@ -56,7 +56,7 @@ public:
 private:
     std::string getPassHeader(Technique& technique, std::string_view preamble, bool fragOut = false);
 
-    bool mCompiled;
+    bool mCompiled = false;
 
     osg::ref_ptr<osg::Shader> mVertex;
     osg::ref_ptr<osg::Shader> mFragment;
@@ -65,7 +65,7 @@ private:
     Type mType;
     Order mOrder;
     std::string mName;
-    bool mLegacyGLSL;
+    bool mLegacyGLSL = true;
     bool mUBO;
 
     std::array<std::string, 3> mRenderTargets;

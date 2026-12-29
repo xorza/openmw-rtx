@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -13,7 +14,6 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esmloader/esmdata.hpp>
-#include <components/esmloader/lessbyid.hpp>
 #include <components/esmloader/record.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/vfs/manager.hpp>
@@ -41,8 +41,7 @@ struct CellRef
 };
 
 ESM::RecNameInts getType(const EsmLoader::EsmData& esmData, const ESM::RefId& refId) {
-    const auto it
-        = std::lower_bound(esmData.mRefIdTypes.begin(), esmData.mRefIdTypes.end(), refId, EsmLoader::LessById{});
+    const auto it = std::ranges::lower_bound(esmData.mRefIdTypes, refId, std::less<>{}, &EsmLoader::RefIdWithType::mId);
     if (it == esmData.mRefIdTypes.end() || it->mId != refId) {
         return {};
     }
@@ -123,7 +122,7 @@ void forEachObject(
             case ESM::REC_CONT:
             case ESM::REC_DOOR:
             case ESM::REC_STAT:
-                f(BulletObject{ std::move(shape), cellRef.mPos, cellRef.mScale });
+                f(BulletObject{ .mShape = std::move(shape), .mPosition = cellRef.mPos, .mScale = cellRef.mScale });
                 break;
             default:
                 break;

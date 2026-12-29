@@ -41,7 +41,7 @@ enum class MusicType
 class Sound;
 class Stream;
 struct SoundDecoder;
-typedef std::shared_ptr<SoundDecoder> DecoderPtr;
+using DecoderPtr = std::shared_ptr<SoundDecoder>;
 
 /* These must all fit together */
 enum class PlayMode
@@ -105,9 +105,9 @@ public:
     SoundManager(const SoundManager&) = delete;
     SoundManager& operator=(const SoundManager&) = delete;
 
-    SoundManager() {}
+    SoundManager() = default;
 
-    virtual ~SoundManager() {}
+    virtual ~SoundManager() = default;
 
     virtual void processChangedSettings(const std::set<std::pair<std::string, std::string>>& settings) = 0;
 

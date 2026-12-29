@@ -86,7 +86,7 @@ void EffectList::load(ESMReader& esm) {
 void EffectList::populate(const std::vector<ENAMstruct>& effects) {
     mList.clear();
     for (std::size_t i = 0; i < effects.size(); i++) {
-        mList.push_back({ effects[i], static_cast<std::uint32_t>(i) });
+        mList.push_back({ .mData = effects[i], .mIndex = static_cast<std::uint32_t>(i) });
     }
 }
 
@@ -110,7 +110,7 @@ void EffectList::add(ESMReader& esm) {
         s.mSkill = esm.getHNORefId("ENSK");
         s.mAttribute = esm.getHNORefId("ENAT");
     }
-    mList.push_back({ s, static_cast<std::uint32_t>(mList.size()) });
+    mList.push_back({ .mData = s, .mIndex = static_cast<std::uint32_t>(mList.size()) });
 }
 
 void EffectList::save(ESMWriter& esm) const {

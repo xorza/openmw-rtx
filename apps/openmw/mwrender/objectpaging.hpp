@@ -15,7 +15,7 @@ class SceneManager;
 namespace MWRender
 {
 
-typedef std::tuple<osg::Vec2f, float, bool> ChunkId; // Center, Size, ActiveGrid
+using ChunkId = std::tuple<osg::Vec2f, float, bool>; // Center, Size, ActiveGrid
 
 class ObjectPaging : public Resource::NodeResourceManager<ChunkId>, public Terrain::QuadTreeWorld::ChunkManager
 {
@@ -89,18 +89,18 @@ private:
 
     RefTracker mRefTracker;
     RefTracker mRefTrackerNew;
-    bool mRefTrackerLocked;
+    bool mRefTrackerLocked = false;
 
     const RefTracker& getRefTracker() const { return mRefTracker; }
 
     RefTracker& getWritableRefTracker() { return mRefTrackerLocked ? mRefTrackerNew : mRefTracker; }
 
     std::mutex mSizeCacheMutex;
-    typedef std::map<ESM::RefNum, float> SizeCache;
+    using SizeCache = std::map<ESM::RefNum, float>;
     SizeCache mSizeCache;
 
     std::mutex mLODNameCacheMutex;
-    typedef std::pair<std::string, std::uint8_t> LODNameCacheKey; // Key: mesh name, lod level
+    using LODNameCacheKey = std::pair<std::string, std::uint8_t>; // Key: mesh name, lod level
     using LODNameCache = std::map<LODNameCacheKey, VFS::Path::Normalized>; // Cache: key, mesh name to use
     LODNameCache mLODNameCache;
 };

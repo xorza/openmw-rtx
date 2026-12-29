@@ -81,34 +81,55 @@ constexpr auto sStorage = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 /// the trace writes are `GBuffer`'s set.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT> sBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT> declared{};
-    declared[Shaders::BIND_SCENE] = VkDescriptorSetLayoutBinding{ Shaders::BIND_SCENE,
-        VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1, sStages, nullptr };
+    declared[Shaders::BIND_SCENE] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_SCENE,
+        .descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
 
     // The two storage buffers left: every table the shader reads travels as an address in
     // the frame block, and neither the hit counter — a harness facility — nor the glare
     // fader's query has a table to ride in.
-    declared[Shaders::BIND_COUNTS]
-        = VkDescriptorSetLayoutBinding{ Shaders::BIND_COUNTS, sStorage, 1, sStages, nullptr };
-    declared[Shaders::BIND_SUN_GLARE]
-        = VkDescriptorSetLayoutBinding{ Shaders::BIND_SUN_GLARE, sStorage, 1, sStages, nullptr };
+    declared[Shaders::BIND_COUNTS] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_COUNTS,
+        .descriptorType = sStorage,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
+    declared[Shaders::BIND_SUN_GLARE] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_SUN_GLARE,
+        .descriptorType = sStorage,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
 
-    declared[Shaders::BIND_FRAME]
-        = VkDescriptorSetLayoutBinding{ Shaders::BIND_FRAME, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, sStages, nullptr };
+    declared[Shaders::BIND_FRAME] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_FRAME,
+        .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
 
     for (const std::uint32_t binding : { Shaders::BIND_WAVE_SURFACE, Shaders::BIND_WAVE_CURVATURE }) {
-        declared[binding] = VkDescriptorSetLayoutBinding{ binding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-            Shaders::WAVE_CASCADES, sStages, nullptr };
+        declared[binding] = VkDescriptorSetLayoutBinding{ .binding = binding,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = Shaders::WAVE_CASCADES,
+            .stageFlags = sStages,
+            .pImmutableSamplers = nullptr };
     }
 
     for (const std::uint32_t binding : { Shaders::BIND_RIPPLE_SURFACE, Shaders::BIND_RIPPLE_CURVATURE }) {
-        declared[binding]
-            = VkDescriptorSetLayoutBinding{ binding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, sStages, nullptr };
+        declared[binding] = VkDescriptorSetLayoutBinding{ .binding = binding,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = sStages,
+            .pImmutableSamplers = nullptr };
     }
 
     // One volume rather than a cascade of tiles: the air has no near band and no far one, it
     // has a field read at three scales.
-    declared[Shaders::BIND_FOG_FIELD] = VkDescriptorSetLayoutBinding{ Shaders::BIND_FOG_FIELD,
-        VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, sStages, nullptr };
+    declared[Shaders::BIND_FOG_FIELD] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_FOG_FIELD,
+        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
 
     return declared;
 }();
@@ -119,8 +140,11 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT> sBinding
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT + 1> sCompositeBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT + 1> declared{};
     std::ranges::copy(sBindings, declared.begin());
-    declared[Shaders::BIND_SHOWN]
-        = VkDescriptorSetLayoutBinding{ Shaders::BIND_SHOWN, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, sStages, nullptr };
+    declared[Shaders::BIND_SHOWN] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_SHOWN,
+        .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+        .descriptorCount = 1,
+        .stageFlags = sStages,
+        .pImmutableSamplers = nullptr };
     return declared;
 }();
 
@@ -220,8 +244,9 @@ void TraceInputs::write(
     // And how many froxels stand in front of the camera, off the volume that holds them, so the
     // three shaders that divide by it stop asking the driver for a number the host already has.
     described.mFogColumns = Shaders::uvec2(inputs.mFogVolume.getColumns(), inputs.mFogVolume.getRows());
-    const VkExtent2D traced
-        = inputs.mFogVolume.tracedFor(VkExtent2D{ described.mEyes.mWorld.mWidth, described.mEyes.mWorld.mHeight });
+    const VkExtent2D traced = inputs.mFogVolume.tracedFor(
+        VkExtent2D{ .width = described.mEyes.mWorld.mWidth, .height = described.mEyes.mWorld.mHeight }
+    );
     described.mFogTraced = Shaders::uvec2(traced.width, traced.height);
 
     // And where every table is. Every address read here names a buffer that is alive when the

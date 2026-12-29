@@ -123,7 +123,7 @@ struct RtxDigestPassTest : Testing::DeviceTest
                 image->transition(batch.getCommands(), from, Use::sComputeRead);
             }
         }
-        const VkExtent2D extent{ images.front()->getWidth(), images.front()->getHeight() };
+        const VkExtent2D extent{ .width = images.front()->getWidth(), .height = images.front()->getHeight() };
         const DigestImages bound(digested, 0, denoiser, extent);
         read.mFrame.mDenoiserTaken = bound.getDenoiserTaken();
         pass.record(batch.getCommands(), bound, frame, lanes, nullptr);

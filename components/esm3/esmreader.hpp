@@ -385,16 +385,16 @@ private:
 
     ESM_Context mCtx;
 
-    std::uint32_t mRecordFlags;
+    std::uint32_t mRecordFlags = 0;
 
     // Buffer for ESM strings
     std::vector<char> mBuffer;
 
     Header mHeader;
 
-    ToUTF8::Utf8Encoder* mEncoder;
+    ToUTF8::Utf8Encoder* mEncoder = nullptr;
 
-    std::size_t mFileSize;
+    std::size_t mFileSize = 0;
 
     const std::map<std::int32_t, std::int32_t>* mContentFileMapping = nullptr;
 

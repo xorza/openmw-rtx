@@ -437,18 +437,18 @@ private:
     MoonModel mMasser;
     MoonModel mSecunda;
 
-    float mWindSpeed;
-    float mCurrentWindSpeed;
-    float mNextWindSpeed;
-    bool mIsStorm;
-    bool mUseTorches;
+    float mWindSpeed = 0.f;
+    float mCurrentWindSpeed = 0.f;
+    float mNextWindSpeed = 0.f;
+    bool mIsStorm = false;
+    bool mUseTorches = true;
 
     ESM::RefId mCurrentRegion;
-    float mTimePassed;
-    bool mFastForward;
+    float mTimePassed = 0;
+    bool mFastForward = false;
     float mWeatherUpdateTime;
-    float mTransitionFactor;
-    NightDayMode mNightDayMode;
+    float mTransitionFactor = 0;
+    NightDayMode mNightDayMode = Default;
     ESM::RefId mCurrentWeather;
     ESM::RefId mNextWeather;
     ESM::RefId mQueuedWeather;

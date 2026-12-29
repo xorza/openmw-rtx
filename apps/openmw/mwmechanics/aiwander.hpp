@@ -48,24 +48,24 @@ struct AiWanderStorage : AiTemporaryBase
         Wander_Walking
     };
 
-    WanderState mState;
+    WanderState mState = Wander_ChooseAction;
 
-    bool mIsWanderingManually;
-    bool mCanWanderAlongPathGrid;
+    bool mIsWanderingManually = false;
+    bool mCanWanderAlongPathGrid = true;
 
-    std::uint16_t mIdleAnimation;
+    std::uint16_t mIdleAnimation = 0;
     std::vector<std::uint16_t> mBadIdles; // Idle animations that when called cause errors
 
-    bool mPopulateAvailablePositions;
+    bool mPopulateAvailablePositions = true;
 
     // allowed destination positions based on mDistance from the spawn point
     std::vector<osg::Vec3f> mAllowedPositions;
 
     osg::Vec3f mCurrentPosition;
-    bool mTrimCurrentPosition;
+    bool mTrimCurrentPosition = false;
 
-    float mCheckIdlePositionTimer;
-    std::int32_t mStuckCount;
+    float mCheckIdlePositionTimer = 0;
+    std::int32_t mStuckCount = 0;
 
     bool mGreeting{ false };
 

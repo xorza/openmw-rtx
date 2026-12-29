@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <tuple>
 
@@ -55,12 +56,14 @@ Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
         std::array<Corner, 3> corners;
         for (std::size_t corner = 0; corner < 3; ++corner) {
             const std::uint32_t vertex = indices[at + corner];
-            corners[corner] = Corner{ geometry.mPositions[vertex], geometry.mNormals[vertex],
-                geometry.mTexCoords[vertex], { geometry.mColours[vertex].mRedGreen, geometry.mColours[vertex].mBlue },
-                geometry.mTangents[vertex] };
+            corners[corner] = Corner{ .mPosition = geometry.mPositions[vertex],
+                .mNormal = geometry.mNormals[vertex],
+                .mTexCoord = geometry.mTexCoords[vertex],
+                .mColour = { geometry.mColours[vertex].mRedGreen, geometry.mColours[vertex].mBlue },
+                .mTangent = geometry.mTangents[vertex] };
         }
 
-        const auto least = static_cast<std::size_t>(std::min_element(corners.begin(), corners.end()) - corners.begin());
+        const auto least = static_cast<std::size_t>(std::ranges::min_element(corners, std::less<>{}) - corners.begin());
 
         Misc::HashState triangle;
         for (std::size_t corner = 0; corner < 3; ++corner) {

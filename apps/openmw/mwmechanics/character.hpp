@@ -141,7 +141,7 @@ class CharacterController : public MWRender::Animation::TextKeyListener
         float mSpeed{};
     };
 
-    typedef std::deque<AnimationQueueEntry> AnimationQueue;
+    using AnimationQueue = std::deque<AnimationQueueEntry>;
     AnimationQueue mAnimQueue;
     bool mLuaAnimations{ false };
 

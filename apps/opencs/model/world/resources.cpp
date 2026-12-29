@@ -89,7 +89,7 @@ std::int32_t CSMWorld::Resources::getIndex(const std::string& id) const {
 std::int32_t CSMWorld::Resources::searchId(std::string_view id) const {
     std::string id2 = Misc::StringUtils::lowerCase(id);
 
-    std::replace(id2.begin(), id2.end(), '\\', '/');
+    std::ranges::replace(id2, '\\', '/');
 
     auto iter = mIndex.find(id2);
 

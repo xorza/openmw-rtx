@@ -20,9 +20,7 @@
 namespace MWGui
 {
 
-ItemView::ItemView()
-    : mScrollView(nullptr)
-    , mControllerActiveWindow(false) {}
+ItemView::ItemView() = default;
 
 void ItemView::setModel(std::unique_ptr<ItemModel> model) {
     mModel = std::move(model);

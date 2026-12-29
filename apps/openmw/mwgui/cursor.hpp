@@ -36,8 +36,8 @@ public:
 private:
     MyGUI::IntPoint mPoint;
     MyGUI::IntSize mSize;
-    MyGUI::ResourceImageSetPtr mImageSet;
-    std::int32_t mRotation; // rotation in degrees
+    MyGUI::ResourceImageSetPtr mImageSet = nullptr;
+    std::int32_t mRotation = 0; // rotation in degrees
 };
 
 } // namespace MWGui

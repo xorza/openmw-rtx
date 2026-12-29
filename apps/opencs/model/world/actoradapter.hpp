@@ -77,7 +77,8 @@ public:
         /// Clears parts and dependencies
         void reset_data(
             const ESM::RefId& raceId,
-            const WeightsHeights& raceStats = { { 1.f, 1.f }, { 1.f, 1.f } },
+            const WeightsHeights& raceStats
+            = { .mMaleWeightHeight = { 1.f, 1.f }, .mFemaleWeightHeight = { 1.f, 1.f } },
             bool isBeast = false
         );
 

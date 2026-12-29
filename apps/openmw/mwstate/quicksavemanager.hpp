@@ -11,8 +11,8 @@ class QuickSaveManager
 {
     std::string mSaveName;
     std::uint32_t mMaxSaves;
-    std::uint32_t mSlotsVisited;
-    const Slot* mOldestSlotVisited;
+    std::uint32_t mSlotsVisited = 0;
+    const Slot* mOldestSlotVisited = nullptr;
 
 private:
     bool shouldCreateNewSlot() const;

@@ -49,7 +49,9 @@ private:
             std::vector<ESM::RefNum> buf;
             buf.reserve(objList->size());
             for (ESM::RefNum v : *objList) {
-                buf.push_back({ Misc::toLittleEndian(v.mIndex), Misc::toLittleEndian(v.mContentFile) });
+                buf.push_back(
+                    { .mIndex = Misc::toLittleEndian(v.mIndex), .mContentFile = Misc::toLittleEndian(v.mContentFile) }
+                );
             }
             append(out, sObjListTypeName, buf.data(), buf.size() * sizeof(ESM::RefNum));
         }

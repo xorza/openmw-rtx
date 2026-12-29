@@ -25,9 +25,9 @@ public:
     void addSetting(CSMPrefs::Setting* setting);
 
 private:
-    QStackedLayout* mStackedLayout;
-    QGridLayout* mPageLayout;
-    QComboBox* mPageSelector;
+    QStackedLayout* mStackedLayout = nullptr;
+    QGridLayout* mPageLayout = nullptr;
+    QComboBox* mPageSelector = nullptr;
 
 private slots:
 

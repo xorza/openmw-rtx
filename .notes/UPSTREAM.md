@@ -386,8 +386,9 @@ rewrites both sides of a merge first, so a conflict stays where the edits overla
   file; upstream's `.clang-tidy` is replaced, its naming kept. Past the mechanical: members and enums given a zero
   (`ESM::AI_None`, `ESM::ActiveSpells::Flag_None`), flag enums typed `std::uint32_t`, `pthread_sigmask` for
   `sigprocmask`, `Platform::userHome` for `getpwuid`, `openmw-iniimporter` without its own `wmain`, and
-  `Misc::ScalableIcon`'s copy registered as the original is. Cost: also upstream code a merge brings that the checks
-  refuse, which `omw tidy` names.
+  `Misc::ScalableIcon`'s copy registered as the original is; and for `std::ranges`, whose algorithms take a projection,
+  the comparators of one use gone (`LessByXY`, `NavMesh::LessByTilePosition`, `LessById`'s by text). Cost: also upstream
+  code a merge brings that the checks refuse, which `omw tidy` names.
 - Every header guarded by `#pragma once`, but those GLSL reads (`portable.h`), written by `omw format` and held by `omw
   lint pragmas`. Cost: also a header upstream adds with a guard of another shape, which the lint names.
 - Every conditional the pinned set and the compiler floors decide, unwrapped or deleted: older FFmpeg, Bullet, Qt and

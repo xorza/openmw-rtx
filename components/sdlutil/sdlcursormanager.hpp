@@ -72,12 +72,12 @@ public:
 private:
     void _setGUICursor(std::string_view name);
 
-    typedef std::map<std::string, SDL_Cursor*, std::less<>> CursorMap;
+    using CursorMap = std::map<std::string, SDL_Cursor*, std::less<>>;
     CursorMap mCursorMap;
 
     std::string mCurrentCursor;
-    bool mEnabled;
-    bool mInitialized;
+    bool mEnabled = false;
+    bool mInitialized = false;
     CursorScaling mScaling;
 };
 } // namespace SDLUtil

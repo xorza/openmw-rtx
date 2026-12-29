@@ -65,7 +65,7 @@ TEST_F(RtxDeviceTest, aWaitForAValueNoSubmitSignalsIsAContractBroken) {
 /// else, NVIDIA's checkpoints being asked only of a lost device.
 TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     const Device& device = *mHarness.mDevice;
-    const Checkpoint checkpoint{ "probe", 9 };
+    const Checkpoint checkpoint{ .mName = "probe", .mFrame = 9 };
     getPool().submitAndWait([&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, checkpoint); });
     const bool marks
         = device.getLogical().getPhysicalDevice().hasOptionalExtension(VK_AMD_BUFFER_MARKER_EXTENSION_NAME);
@@ -88,7 +88,7 @@ TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     );
 
     // A picture's checkpoint names the picture, and not a frame.
-    const Checkpoint picture{ "probe", sPictureCheckpoint | 4 };
+    const Checkpoint picture{ .mName = "probe", .mFrame = sPictureCheckpoint | 4 };
     getPool().submitAndWait([&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, picture); });
     if (marks) {
         Testing::expectDies(
@@ -166,7 +166,7 @@ TEST_F(RtxDeviceTest, theDeviceHasAQueueAndEveryExtensionEntryPoint) {
     ASSERT_EQ(vkEnumerateDeviceExtensionProperties(physical.getHandle(), nullptr, &count, nullptr), VK_SUCCESS);
     std::vector<VkExtensionProperties> listed(count);
     ASSERT_EQ(vkEnumerateDeviceExtensionProperties(physical.getHandle(), nullptr, &count, listed.data()), VK_SUCCESS);
-    const bool listsBus = std::any_of(listed.begin(), listed.end(), [](const VkExtensionProperties& extension) {
+    const bool listsBus = std::ranges::any_of(listed, [](const VkExtensionProperties& extension) {
         return std::string_view(extension.extensionName) == VK_EXT_PCI_BUS_INFO_EXTENSION_NAME;
     });
     EXPECT_EQ(address.mPci.has_value(), listsBus);
@@ -212,7 +212,7 @@ TEST_F(RtxDeviceTest, aModulesCensusWordIsItsPlaceInTheSortedSet) {
             modules.push_back(Files::pathToUnicodeString(entry.path().filename()));
         }
     }
-    std::sort(modules.begin(), modules.end());
+    std::ranges::sort(modules);
     ASSERT_FALSE(modules.empty());
 
     for (std::uint32_t at = 0; at < modules.size(); ++at) {

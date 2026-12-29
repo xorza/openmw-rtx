@@ -64,7 +64,7 @@ bool takeRun(std::span<const std::byte>& from, std::vector<T>& values) {
     // `std::copy` and not `memcpy`, which an empty run hands two null pointers.
     values.resize(count);
     const std::span<const std::byte> run = from.first(std::size_t{ count } * sizeof(T));
-    std::copy(run.begin(), run.end(), reinterpret_cast<std::byte*>(values.data()));
+    std::ranges::copy(run, reinterpret_cast<std::byte*>(values.data()));
     from = from.subspan(run.size());
     return true;
 }

@@ -18,8 +18,8 @@ class DeclarationParser : public Parser
     };
 
     Locals& mLocals;
-    State mState;
-    char mType;
+    State mState = State_Begin;
+    char mType = 0;
 
 public:
     DeclarationParser(ErrorHandler& errorHandler, const Context& context, Locals& locals);

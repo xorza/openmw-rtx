@@ -178,7 +178,7 @@ WorldOptions describeWorld(
     const osg::Vec2f heading(constants.mClouds.mBearing.y(), constants.mClouds.mBearing.x());
     drift.advance(heading, air.mWind, reading.mSkySeconds);
     const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets = fogOffsets(drift.get(), reading.mSkySeconds, origin);
-    std::copy(offsets.begin(), offsets.end(), constants.mFogOffsets);
+    std::ranges::copy(offsets, constants.mFogOffsets);
 
     constants.mFogEdge = air.mEdge;
 

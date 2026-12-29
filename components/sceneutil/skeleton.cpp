@@ -16,7 +16,7 @@ namespace
 class InitBoneCacheVisitor : public osg::NodeVisitor
 {
 public:
-    typedef std::vector<osg::MatrixTransform*> TransformPath;
+    using TransformPath = std::vector<osg::MatrixTransform*>;
 
     explicit InitBoneCacheVisitor(std::unordered_map<std::string, TransformPath>& cache)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
@@ -70,9 +70,8 @@ Bone* Skeleton::getBone(const std::string& name) {
 
     Bone* bone = mRootBone.get();
     for (osg::MatrixTransform* matrixTransform : found->second) {
-        const auto it = std::find_if(bone->mChildren.begin(), bone->mChildren.end(), [&](const auto& v) {
-            return v->mNode == matrixTransform;
-        });
+        const auto it
+            = std::ranges::find_if(bone->mChildren, [&](const auto& v) { return v->mNode == matrixTransform; });
 
         if (it == bone->mChildren.end()) {
             bone = bone->mChildren.emplace_back(std::make_unique<Bone>()).get();
@@ -142,8 +141,7 @@ void Skeleton::childRemoved(std::uint32_t, std::uint32_t) {
     markDirty();
 }
 
-Bone::Bone()
-    : mNode(nullptr) {}
+Bone::Bone() = default;
 
 void Bone::update(const osg::Matrixf* parentMatrixInSkeletonSpace) {
     if (!mNode) {

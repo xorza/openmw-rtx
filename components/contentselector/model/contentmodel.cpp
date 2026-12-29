@@ -35,7 +35,6 @@ ContentSelectorModel::ContentModel::ContentModel(
     , mShowOMWScripts(showOMWScripts)
     , mMimeType("application/omwcontent")
     , mMimeTypes(QStringList() << mMimeType)
-    , mColumnCount(1)
     , mDropActions(Qt::MoveAction) {
     setEncoding("win1252");
     uncheckAll();

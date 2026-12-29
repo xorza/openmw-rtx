@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <sstream>
 
 #include <components/compiler/nullerrorhandler.hpp>
@@ -20,8 +21,7 @@
 #include "variantconversion.hpp"
 
 CSMWorld::ScriptContext::ScriptContext(const Data& data)
-    : mData(data)
-    , mIdsUpdated(false) {}
+    : mData(data) {}
 
 bool CSMWorld::ScriptContext::canDeclareLocals() const {
     return true;
@@ -96,12 +96,12 @@ bool CSMWorld::ScriptContext::isId(const ESM::RefId& name) const {
     if (!mIdsUpdated) {
         mIds = mData.getIds();
 
-        std::sort(mIds.begin(), mIds.end());
+        std::ranges::sort(mIds, std::less<>{});
 
         mIdsUpdated = true;
     }
 
-    return std::binary_search(mIds.begin(), mIds.end(), name);
+    return std::ranges::binary_search(mIds, name, std::less<>{});
 }
 
 void CSMWorld::ScriptContext::invalidateIds() {

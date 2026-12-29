@@ -511,7 +511,7 @@ TEST_F(RtxVisibilityTest, aPaneIsReprojectedByItsOwnMotionAndNotTheSurfacesBehin
     const std::size_t centre = centreOf(sSize);
     std::vector<float> masks;
     mProbe.readChannel(Channel::UpscaleMasks, masks);
-    EXPECT_EQ(*std::max_element(masks.begin(), masks.end()), 0.0f) << "an eye standing still moves nothing apart";
+    EXPECT_EQ(*std::ranges::max_element(masks), 0.0f) << "an eye standing still moves nothing apart";
 
     const Frame filtered = shoot(scene, {}, after, sSize, { .mFilter = true, .mSetScene = false });
     mProbe.readChannel(Channel::UpscaleMasks, masks);

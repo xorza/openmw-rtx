@@ -98,7 +98,7 @@ void CSMTools::PathgridCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
         for (std::size_t j = 0; j != i; ++j) {
             if (pathgrid.mPoints[i].mX == pathgrid.mPoints[j].mX && pathgrid.mPoints[i].mY == pathgrid.mPoints[j].mY
                 && pathgrid.mPoints[i].mZ == pathgrid.mPoints[j].mZ) {
-                auto it = std::find(duplList.begin(), duplList.end(), i);
+                auto it = std::ranges::find(duplList, i);
                 if (it == duplList.end()) {
                     std::ostringstream ss;
                     ss << "Point #" << i << " duplicates point #" << j << " (" << pathgrid.mPoints[i].mX << ", "

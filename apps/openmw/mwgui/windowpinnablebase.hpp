@@ -23,6 +23,6 @@ protected:
     virtual void onPinToggled() = 0;
 
     MyGUI::Widget* mPinButton;
-    bool mPinned;
+    bool mPinned = false;
 };
 } // namespace MWGui

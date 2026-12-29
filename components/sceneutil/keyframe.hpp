@@ -14,7 +14,7 @@ namespace SceneUtil
 class KeyframeController : public SceneUtil::Controller, public virtual osg::Object
 {
 public:
-    KeyframeController() {}
+    KeyframeController() = default;
 
     KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
         : SceneUtil::Controller(copy) {}

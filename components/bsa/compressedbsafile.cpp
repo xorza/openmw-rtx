@@ -206,7 +206,9 @@ void CompressedBSAFile::readHeader(std::istream& input) {
             fileMap[file.mHash] = std::move(file);
         }
 
-        mFolders[folder.mHash] = FolderRecord{ folder.mCount, folder.mOffset, folder.mName, std::move(fileMap) };
+        mFolders[folder.mHash] = FolderRecord{
+            .mCount = folder.mCount, .mOffset = folder.mOffset, .mName = folder.mName, .mFiles = std::move(fileMap)
+        };
     }
 
     for (auto& [folderHash, folderRecord] : mFolders) {

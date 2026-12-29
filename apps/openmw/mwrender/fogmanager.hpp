@@ -29,9 +29,9 @@ public:
     float getFogEnd(bool isUnderwater) const;
 
 private:
-    float mLandFogStart;
+    float mLandFogStart = 0.f;
     float mLandFogEnd;
-    float mUnderwaterFogStart;
+    float mUnderwaterFogStart = 0.f;
     float mUnderwaterFogEnd;
     osg::Vec4f mFogColor;
     osg::Vec4f mUnderwaterColor;

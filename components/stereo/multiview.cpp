@@ -576,5 +576,5 @@ void MultiviewFramebufferResolve::setupLayers() {
 InitialFrustumCallback::InitialFrustumCallback(osg::Camera* camera)
     : mCamera(camera) {}
 
-InitialFrustumCallback::~InitialFrustumCallback() {}
+InitialFrustumCallback::~InitialFrustumCallback() = default;
 } // namespace Stereo

@@ -59,7 +59,7 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     FsrFrame state;
     EXPECT_TRUE(state.isFresh()) << "a new context has no history";
     const Shaders::FsrConstants& first
-        = state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(0.25f, -0.125f)));
+        = state.advance(frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(0.25f, -0.125f)));
     EXPECT_FALSE(state.isFresh()) << "the first frame spends the freshness";
 
     EXPECT_EQ(first.mRenderSize, Shaders::ivec2(1280, 720));
@@ -83,8 +83,9 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     // The next frame carries this one's extents as the previous ones and the jitter the
     // frame's sampling says came before it, negated, counts one, and turns to the other of
     // each pair.
-    const Shaders::FsrConstants& second
-        = state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(-0.5f, 0.5f), osg::Vec2f(0.25f, -0.125f)));
+    const Shaders::FsrConstants& second = state.advance(
+        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(-0.5f, 0.5f), osg::Vec2f(0.25f, -0.125f))
+    );
     EXPECT_EQ(second.mPreviousJitter, osg::Vec2f(-0.25f, 0.125f));
     EXPECT_EQ(second.mJitter, osg::Vec2f(0.5f, -0.5f));
     EXPECT_EQ(second.mPreviousRenderSize, Shaders::ivec2(1280, 720));
@@ -94,8 +95,9 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     // A reset starts the count again and keeps what it carries, for one frame only.
     state.reset();
     EXPECT_TRUE(state.isFresh());
-    const Shaders::FsrConstants& reset
-        = state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(0.0f, 0.0f), osg::Vec2f(-0.5f, 0.5f)));
+    const Shaders::FsrConstants& reset = state.advance(
+        frameAt({ .width = 1280, .height = 720 }, { 1920, 1080 }, osg::Vec2f(0.0f, 0.0f), osg::Vec2f(-0.5f, 0.5f))
+    );
     EXPECT_EQ(reset.mFrameIndex, 0.0f);
     EXPECT_EQ(reset.mPreviousJitter, osg::Vec2f(0.5f, -0.5f));
     EXPECT_EQ(reset.mPreviousRenderSize, Shaders::ivec2(1280, 720));
@@ -107,7 +109,7 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
     state.restart();
     EXPECT_TRUE(state.isFresh());
     const Shaders::FsrConstants& restarted
-        = state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(0.25f, 0.25f)));
+        = state.advance(frameAt({ .width = 960, .height = 540 }, { 1920, 1080 }, osg::Vec2f(0.25f, 0.25f)));
     EXPECT_EQ(restarted.mFrameIndex, 0.0f);
     EXPECT_EQ(restarted.mPreviousJitter, osg::Vec2f(0.0f, 0.0f));
     EXPECT_EQ(restarted.mPreviousRenderSize, Shaders::ivec2(0, 0));
@@ -121,7 +123,8 @@ TEST(RtxFsrFrameTest, aFrameIsTheTracesOwnNumbersInFsrsTerms) {
 /// error of `z * FLT_EPSILON / near` at most, 2.4e-3 at twenty thousand units.
 TEST(RtxFsrFrameTest, theDepthTheCallbacksWriteIsTheViewDepthFsrReadsBack) {
     FsrFrame state;
-    const Shaders::FsrConstants& constants = state.advance(frameAt({ 1920, 1080 }, { 1920, 1080 }, osg::Vec2f()));
+    const Shaders::FsrConstants& constants
+        = state.advance(frameAt({ .width = 1920, .height = 1080 }, { 1920, 1080 }, osg::Vec2f()));
 
     for (const float z : { 1.0f, 30.0f, 700.0f, 20000.0f }) {
         const float device = sUpscaleNear / z;
@@ -156,7 +159,7 @@ TEST(RtxFsrFrameTest, aNewPhaseCountIsWalkedToUnlessTheHistoryIsReset) {
 /// 64-pixel tile: 1920 / 64 = 30 across and 1080 / 64 = 16.9, so 17 down, 510 in all; as many
 /// levels as the longer side halves in whole, floor(log2 1920) = 10.
 TEST(RtxFsrFrameTest, thePyramidsCoverTheFrameInSixtyFourPixelTiles) {
-    const FsrFrame::Pyramid pyramid = FsrFrame::pyramidFor({ 1920, 1080 });
+    const FsrFrame::Pyramid pyramid = FsrFrame::pyramidFor({ .width = 1920, .height = 1080 });
     EXPECT_EQ(pyramid.mGroupsX, 30u);
     EXPECT_EQ(pyramid.mGroupsY, 17u);
     EXPECT_EQ(pyramid.mConstants.mWorkGroups, 510u);
@@ -169,7 +172,7 @@ TEST(RtxFsrFrameTest, thePyramidsCoverTheFrameInSixtyFourPixelTiles) {
 /// rounds up to one, as does either side alone.
 TEST(RtxFsrFrameTest, theHalfGridKeepsATexelWhereASideHalvesToNone) {
     const auto half = [](std::uint32_t width, std::uint32_t height) {
-        const VkExtent2D extent = FsrFrame::halfOf({ width, height });
+        const VkExtent2D extent = FsrFrame::halfOf({ .width = width, .height = height });
         return std::pair(extent.width, extent.height);
     };
     EXPECT_EQ(half(1921, 1081), std::pair(960u, 540u));

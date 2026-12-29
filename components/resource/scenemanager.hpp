@@ -274,13 +274,13 @@ private:
     mutable osg::ref_ptr<osg::Node> mErrorMarker;
     mutable std::once_flag mErrorMarkerFlag;
 
-    osg::Texture::FilterMode mMinFilter;
-    osg::Texture::FilterMode mMagFilter;
-    float mMaxAnisotropy;
+    osg::Texture::FilterMode mMinFilter = osg::Texture::LINEAR_MIPMAP_LINEAR;
+    osg::Texture::FilterMode mMagFilter = osg::Texture::LINEAR;
+    float mMaxAnisotropy = 1.f;
 
     BlacklistModelSet mOptimizerBlacklist;
 
-    std::uint32_t mParticleSystemMask;
+    std::uint32_t mParticleSystemMask = ~0u;
     bool mSupportsClusteredLighting = false;
     bool mConvertAlphaTestToAlphaToCoverage = false;
     bool mAdjustCoverageForAlphaTest = false;

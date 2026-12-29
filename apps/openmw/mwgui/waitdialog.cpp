@@ -47,11 +47,6 @@ void WaitDialogProgressBar::setProgress(std::int32_t cur, std::int32_t total) {
 
 WaitDialog::WaitDialog()
     : WindowBase("openmw_wait_dialog.layout")
-    , mSleeping(false)
-    , mHours(1)
-    , mManualHours(1)
-    , mFadeTimeRemaining(0)
-    , mInterruptAt(-1)
     , mProgressBar() {
     getWidget(mDateTimeText, "DateTimeText");
     getWidget(mRestText, "RestText");

@@ -52,11 +52,7 @@ ChunkManager::ChunkManager(
     , mStorage(storage)
     , mSceneManager(sceneMgr)
     , mTextureManager(textureManager)
-    , mCompositeMapRenderer(renderer)
-    , mNodeMask(0)
-    , mCompositeMapSize(512)
-    , mCompositeMapLevel(1.f)
-    , mMaxCompGeometrySize(1.f) {
+    , mCompositeMapRenderer(renderer) {
     mMultiPassRoot = new osg::StateSet;
     mMultiPassRoot->setRenderingHint(osg::StateSet::OPAQUE_BIN);
     osg::ref_ptr<SceneUtil::Material> material(

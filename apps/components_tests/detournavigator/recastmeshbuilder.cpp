@@ -52,7 +52,7 @@ using namespace DetourNavigator;
 struct DetourNavigatorRecastMeshBuilderTest : Test
 {
     TileBounds mBounds;
-    const Version mVersion{ 0, 0 };
+    const Version mVersion{ .mGeneration = 0, .mRevision = 0 };
 
     DetourNavigatorRecastMeshBuilderTest() {
         mBounds.mMin = osg::Vec2f(

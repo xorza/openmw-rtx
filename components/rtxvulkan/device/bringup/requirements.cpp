@@ -343,8 +343,9 @@ constexpr std::array<RequiredFormat, sOptionalStorageCount> sRequiredFormats = [
         if (row.mSupport != StorageSupport::Optional) {
             continue;
         }
-        required.at(at) = RequiredFormat{ row.mVulkan, VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
-            std::string_view(sStoredFor.at(at).mChars.data(), sStoredFor.at(at).mLength) };
+        required.at(at) = RequiredFormat{ .mFormat = row.mVulkan,
+            .mFeatures = VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
+            .mFor = std::string_view(sStoredFor.at(at).mChars.data(), sStoredFor.at(at).mLength) };
         ++at;
     }
     return required;
@@ -363,7 +364,9 @@ std::span<const RequiredImage> getRequiredTextureImages() {
                 return image.mFormat == format && image.mUsage == usage && image.mFlags == flags;
             });
             if (!held) {
-                made.push_back(RequiredImage{ format, usage, flags, std::move(what) });
+                made.push_back(
+                    RequiredImage{ .mFormat = format, .mUsage = usage, .mFlags = flags, .mFor = std::move(what) }
+                );
             }
         };
 

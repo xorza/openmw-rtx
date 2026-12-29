@@ -190,23 +190,10 @@ World::World(
     , mWorldModel(mStore, mReaders)
     , mWeatherStore(std::make_unique<MWWorld::WeatherStore>())
     , mTimeManager(std::make_unique<DateTimeManager>())
-    , mSky(true)
-    , mGodMode(false)
-    , mScriptsEnabled(true)
-    , mDiscardMovements(true)
     , mUserDataPath(std::move(userDataPath))
     , mCachePath(std::move(cachePath))
     , mActivationDistanceOverride(activationDistanceOverride)
-    , mStartCell(std::move(startCell))
-    , mSwimHeightScale(0.f)
-    , mDistanceToFocusObject(-1.f)
-    , mTeleportEnabled(true)
-    , mLevitationEnabled(true)
-    , mGoToJail(false)
-    , mDaysInPrison(0)
-    , mPlayerTraveling(false)
-    , mPlayerInJail(false)
-    , mSpellPreloadTimer(0.f) {}
+    , mStartCell(std::move(startCell)) {}
 
 void World::loadData(
     const Files::Collections& fileCollections,
@@ -1725,7 +1712,10 @@ MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer) {
     } else {
         mDistanceToFocusObject = -1;
     }
-    mFocusRay = { rayToObject.mHit, rayToObject.mHitPointWorld, rayToObject.mHitNormalWorld, focusObject };
+    mFocusRay = { .mHit = rayToObject.mHit,
+        .mHitPos = rayToObject.mHitPointWorld,
+        .mHitNormal = rayToObject.mHitNormalWorld,
+        .mHitObject = focusObject };
     return focusObject;
 }
 
@@ -2574,7 +2564,7 @@ std::optional<ESM::Position> searchDoorDestInCell(const CellStore& cellStore) {
     }
 
     // Sort teleporting doors alphabetically, first by ID, then by destination cell to make search consistent
-    std::sort(sortedDoors.begin(), sortedDoors.end(), [](const MWWorld::CellRef* lhs, const MWWorld::CellRef* rhs) {
+    std::ranges::sort(sortedDoors, [](const MWWorld::CellRef* lhs, const MWWorld::CellRef* rhs) {
         if (lhs->getRefId() != rhs->getRefId()) {
             return lhs->getRefId() < rhs->getRefId();
         }
@@ -2935,8 +2925,9 @@ void World::castSpell(const Ptr& actor, bool scriptedSpell) {
 
         // We need to check that we have a target, that it is an actor with physics to prevent aiming at (0, 0, 0)
         if (!boltTarget.isEmpty() && boltTarget.getClass().isActor() && mPhysics->getActor(boltTarget) != nullptr) {
-            cast.mMovingTarget = MWMechanics::MovingTarget{ mPhysics->getCollisionObjectPosition(boltTarget),
-                getActorVelocity(*mPhysics, boltTarget) };
+            cast.mMovingTarget
+                = MWMechanics::MovingTarget{ .mPosition = mPhysics->getCollisionObjectPosition(boltTarget),
+                      .mVelocity = getActorVelocity(*mPhysics, boltTarget) };
         }
     }
 
@@ -3201,7 +3192,7 @@ MWWorld::ConstPtr World::getClosestMarkerFromExteriorPosition(const osg::Vec3f& 
                 validMarkers.clear();
                 minGridSize = gridSize;
             }
-            validMarkers.push_back({ marker, gridSize / 2 + deltaX, gridSize / 2 + deltaY });
+            validMarkers.push_back({ .mPtr = marker, .mColumn = gridSize / 2 + deltaX, .mRow = gridSize / 2 + deltaY });
         }
     }
 
@@ -3390,7 +3381,9 @@ void World::listDetectedReferences(const Ptr& ptr, std::vector<Ptr>& out, Detect
 
     dist = feetToGameUnits(dist);
 
-    AddDetectedReferenceVisitor visitor{ out, ptr, dist * dist, type, mStore };
+    AddDetectedReferenceVisitor visitor{
+        .mOut = out, .mDetector = ptr, .mSquaredDist = dist * dist, .mType = type, .mStore = mStore
+    };
 
     for (CellStore* cellStore : mWorldScene->getActiveCells()) {
         cellStore->forEach(visitor);
@@ -3676,10 +3669,11 @@ void World::setNavMeshNumberToRender(const std::size_t value) {
 DetourNavigator::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
     const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
     if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior()) {
-        return DetourNavigator::AgentBounds{ Settings::game().mActorCollisionShapeType,
-            Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
+        return DetourNavigator::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
+            .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
     }
-    return DetourNavigator::AgentBounds{ physicsActor->getCollisionShapeType(), physicsActor->getHalfExtents() };
+    return DetourNavigator::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
+        .mHalfExtents = physicsActor->getHalfExtents() };
 }
 
 bool World::hasCollisionWithDoor(

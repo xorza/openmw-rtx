@@ -283,24 +283,24 @@ class CollectLowestTransformsVisitor : public BaseOptimizerVisitor
 
         struct TransformStruct
         {
-            typedef std::set<osg::Object*> ObjectSet;
+            using ObjectSet = std::set<osg::Object*>;
 
-            TransformStruct():_canBeApplied(true) {}
+            TransformStruct() = default;
 
             void add(osg::Object* obj)
             {
                 _objectSet.insert(obj);
             }
 
-            bool        _canBeApplied;
+            bool        _canBeApplied = true;
             ObjectSet   _objectSet;
         };
 
         struct ObjectStruct
         {
-            typedef std::set<osg::Transform*> TransformSet;
+            using TransformSet = std::set<osg::Transform*>;
 
-            ObjectStruct():_canBeApplied(true),_moreThanOneMatrixRequired(false) {}
+            ObjectStruct() = default;
 
             inline const osg::Matrix& getMatrix(osg::MatrixTransform* transform)
             {
@@ -343,8 +343,8 @@ class CollectLowestTransformsVisitor : public BaseOptimizerVisitor
                 _transformSet.insert(transform);
             }
 
-            bool            _canBeApplied;
-            bool            _moreThanOneMatrixRequired;
+            bool            _canBeApplied = true;
+            bool            _moreThanOneMatrixRequired = false;
             osg::Matrix     _firstMatrix;
             TransformSet    _transformSet;
         };
@@ -358,9 +358,9 @@ class CollectLowestTransformsVisitor : public BaseOptimizerVisitor
             }
         }
 
-        typedef std::map<osg::Transform*,TransformStruct>   TransformMap;
-        typedef std::map<osg::Object*,ObjectStruct>         ObjectMap;
-        typedef std::vector<osg::Object*>                   ObjectList;
+        using TransformMap = std::map<osg::Transform*,TransformStruct>;
+        using ObjectMap = std::map<osg::Object*,ObjectStruct>;
+        using ObjectList = std::vector<osg::Object*>;
 
         void disableObject(osg::Object* object)
         {
@@ -1278,17 +1278,17 @@ bool Optimizer::MergeGeometryVisitor::mergeGroup(osg::Group& group)
     if (group.getNumChildren()>=2)
     {
 
-        typedef std::vector< osg::ref_ptr<osg::Geometry> >                          DuplicateList;
-        typedef std::vector< osg::ref_ptr<osg::Node> >                              Nodes;
+        using DuplicateList = std::vector< osg::ref_ptr<osg::Geometry> >;
+        using Nodes = std::vector< osg::ref_ptr<osg::Node> >;
 
-        typedef std::vector<DuplicateList> MergeList;
+        using MergeList = std::vector<DuplicateList>;
 
         // Grouped through the map but merged in child order: LessGeometry orders on the state set's address,
         // which made the merged index buffer differ between processes. A ray tracer builds its acceleration
         // structures over that buffer and hashes it, so two runs of one build have to merge in one order. The
         // rasterizer drew from whichever order the addresses gave; this is one of those orders every time, and
         // no picture of its changes but a tie it already drew differently from run to run.
-        typedef std::map< osg::ref_ptr<osg::Geometry>, std::size_t, LessGeometry>   GeometryGroupMap;
+        using GeometryGroupMap = std::map< osg::ref_ptr<osg::Geometry>, std::size_t, LessGeometry>;
 
         GeometryGroupMap geometryGroups;
         MergeList geometryDuplicates;
@@ -1339,7 +1339,7 @@ bool Optimizer::MergeGeometryVisitor::mergeGroup(osg::Group& group)
             }
 
             // Stable, so that geometries of one primitive type keep the child order
-            std::stable_sort(duplicates.begin(),duplicates.end(),LessGeometryPrimitiveType());
+            std::ranges::stable_sort(duplicates,LessGeometryPrimitiveType());
 
             // initialize the temporary list by pushing the first geometry
             MergeList mergeListTmp;
@@ -1440,7 +1440,7 @@ bool Optimizer::MergeGeometryVisitor::mergeGroup(osg::Group& group)
                         lgvp._viewPoint = _viewPoint;
 
                         // Stable, so that geometries at one distance keep the child order
-                        std::stable_sort(duplicateList.begin(), duplicateList.end(), lgvp);
+                        std::ranges::stable_sort(duplicateList, lgvp);
                     }
                     auto ditr = duplicateList.begin();
                     osg::ref_ptr<osg::Geometry> lhs = *ditr++;
@@ -1627,10 +1627,9 @@ namespace
 class MergeArrayVisitor : public osg::ArrayVisitor
 {
     protected:
-        osg::Array* _lhs;
+        osg::Array* _lhs = nullptr;
     public:
-        MergeArrayVisitor() :
-            _lhs(nullptr) {}
+        MergeArrayVisitor() = default;
 
 
         /// try to merge the content of two arrays.
@@ -1825,7 +1824,7 @@ bool Optimizer::MergeGeometryVisitor::mergeGeometry(osg::Geometry& lhs, osg::Geo
                     auto* new_primitive = new osg::DrawElementsUInt(primitive->getMode());
                     if (!ebo) ebo = new osg::ElementBufferObject;
                     new_primitive->setElementBufferObject(ebo);
-                    std::copy(primitiveUByte->begin(),primitiveUByte->end(),std::back_inserter(*new_primitive));
+                    std::ranges::copy(*primitiveUByte,std::back_inserter(*new_primitive));
                     new_primitive->offsetIndices(static_cast<std::int32_t>(base));
                     (*primItr) = new_primitive;
                 } else if ((base+currentMaximum)>=256)
@@ -1834,7 +1833,7 @@ bool Optimizer::MergeGeometryVisitor::mergeGeometry(osg::Geometry& lhs, osg::Geo
                     auto* new_primitive = new osg::DrawElementsUShort(primitive->getMode());
                     if (!ebo) ebo = new osg::ElementBufferObject;
                     new_primitive->setElementBufferObject(ebo);
-                    std::copy(primitiveUByte->begin(),primitiveUByte->end(),std::back_inserter(*new_primitive));
+                    std::ranges::copy(*primitiveUByte,std::back_inserter(*new_primitive));
                     new_primitive->offsetIndices(static_cast<std::int32_t>(base));
                     (*primItr) = new_primitive;
                 }
@@ -1860,7 +1859,7 @@ bool Optimizer::MergeGeometryVisitor::mergeGeometry(osg::Geometry& lhs, osg::Geo
                     auto* new_primitive = new osg::DrawElementsUInt(primitive->getMode());
                     if (!ebo) ebo = new osg::ElementBufferObject;
                     new_primitive->setElementBufferObject(ebo);
-                    std::copy(primitiveUShort->begin(),primitiveUShort->end(),std::back_inserter(*new_primitive));
+                    std::ranges::copy(*primitiveUShort,std::back_inserter(*new_primitive));
                     new_primitive->offsetIndices(static_cast<std::int32_t>(base));
                     (*primItr) = new_primitive;
                 }
@@ -1974,7 +1973,7 @@ void Optimizer::MergeGroupsVisitor::apply(osg::Group &group)
     {
         // Which group survives and the order its new children arrive in is the child order, not the address
         // order a std::set<osg::Group*> gave, which differed between processes.
-        typedef std::map<osg::StateSet*, std::size_t, LessStateContent> GroupMap;
+        using GroupMap = std::map<osg::StateSet*, std::size_t, LessStateContent>;
         GroupMap groupIndex;
         std::vector<std::vector<osg::Group*> > childOrder;
         std::set<osg::Group*> named;

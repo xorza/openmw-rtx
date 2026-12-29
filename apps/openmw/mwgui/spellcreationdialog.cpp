@@ -1,5 +1,6 @@
 #include "spellcreationdialog.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -52,10 +53,7 @@ namespace MWGui
 {
 
 EditEffectDialog::EditEffectDialog()
-    : WindowModal("openmw_edit_effect.layout")
-    , mEditing(false)
-    , mMagicEffect(nullptr)
-    , mConstantEffect(false) {
+    : WindowModal("openmw_edit_effect.layout") {
     init(mEffect);
     init(mOldEffect);
 
@@ -683,12 +681,8 @@ bool SpellCreationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& 
 // ------------------------------------------------------------------------------------------------
 
 EffectEditorBase::EffectEditorBase(Type type)
-    : mAvailableEffectsList(nullptr)
-    , mUsedEffectsView(nullptr)
-    , mAddEffectDialog()
-    , mSelectedEffect(0)
+    : mAddEffectDialog()
     , mSelectedKnownEffectId(ESM::RefId())
-    , mConstantEffect(false)
     , mType(type) {
     mAddEffectDialog.eventEffectAdded += MyGUI::newDelegate(this, &EffectEditorBase::onEffectAdded);
     mAddEffectDialog.eventEffectModified += MyGUI::newDelegate(this, &EffectEditorBase::onEffectModified);
@@ -729,13 +723,13 @@ void EffectEditorBase::startEditing() {
                 continue;
             }
 
-            if (std::find(knownEffects.begin(), knownEffects.end(), effect) == knownEffects.end()) {
+            if (std::ranges::find(knownEffects, effect) == knownEffects.end()) {
                 knownEffects.push_back(effect);
             }
         }
     }
 
-    std::sort(knownEffects.begin(), knownEffects.end(), sortMagicEffects);
+    std::ranges::sort(knownEffects, sortMagicEffects);
 
     mAvailableEffectsList->clear();
 

@@ -15,14 +15,12 @@ class WeaponAnimationTime : public SceneUtil::ControllerSource
 private:
     Animation* mAnimation;
     std::string mWeaponGroup;
-    float mStartTime;
-    bool mRelativeTime;
+    float mStartTime = 0;
+    bool mRelativeTime = false;
 
 public:
     explicit WeaponAnimationTime(Animation* animation)
-        : mAnimation(animation)
-        , mStartTime(0)
-        , mRelativeTime(false) {}
+        : mAnimation(animation) {}
 
     void setGroup(const std::string& group, bool relativeTime);
     void updateStartTime();
@@ -73,7 +71,7 @@ protected:
 
     /// A relative factor (0-1) that decides if and how much the skeleton should be pitched
     /// to indicate the facing orientation of the character, for ranged weapon aiming.
-    float mPitchFactor;
+    float mPitchFactor = 0;
 };
 
 } // namespace MWRender

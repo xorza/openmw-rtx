@@ -20,10 +20,7 @@
 namespace CSVPrefs
 {
 KeyBindingPage::KeyBindingPage(CSMPrefs::Category& category, QWidget* parent)
-    : PageBase(category, parent)
-    , mStackedLayout(nullptr)
-    , mPageLayout(nullptr)
-    , mPageSelector(nullptr) {
+    : PageBase(category, parent) {
     // Need one widget for scroll area
     auto* topWidget = new QWidget();
     auto* topLayout = new QVBoxLayout(topWidget);

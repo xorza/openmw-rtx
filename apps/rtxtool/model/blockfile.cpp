@@ -145,9 +145,8 @@ BlockFile::BlockFile(std::istream& in, std::string source)
         // whichever reader read it, and a typo would be a quiet choice.
         Block& block = mBlocks.back();
         const std::string_view name = trimmed(text.substr(0, equals));
-        const auto set = std::find_if(block.mFields.begin(), block.mFields.end(), [&](const BlockField& field) {
-            return field.mName == name;
-        });
+        const auto set
+            = std::ranges::find_if(block.mFields, [&](const BlockField& field) { return field.mName == name; });
         if (set != block.mFields.end()) {
             refuse(
                 number,

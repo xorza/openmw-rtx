@@ -17,7 +17,7 @@ class ScriptContext : public Compiler::Context
 {
     const Data& mData;
     mutable std::vector<ESM::RefId> mIds;
-    mutable bool mIdsUpdated;
+    mutable bool mIdsUpdated = false;
     mutable std::map<ESM::RefId, Compiler::Locals, std::less<>> mLocals;
 
 public:

@@ -53,7 +53,7 @@ bool isColorFormat(GLenum format) {
         GL_RGBA32UI,
     };
 
-    return std::find(formats.cbegin(), formats.cend(), format) != formats.cend();
+    return std::ranges::find(formats, format) != formats.cend();
 }
 
 bool isFloatingPointColorFormat(GLenum format) {
@@ -65,7 +65,7 @@ bool isFloatingPointColorFormat(GLenum format) {
         GL_RGBA32F,
     };
 
-    return std::find(formats.cbegin(), formats.cend(), format) != formats.cend();
+    return std::ranges::find(formats, format) != formats.cend();
 }
 
 std::int32_t getColorFormatChannelCount(GLenum format) {
@@ -92,7 +92,7 @@ std::int32_t getColorFormatChannelCount(GLenum format) {
         GL_RGBA32I,
         GL_RGBA32UI,
     };
-    if (std::find(formats.cbegin(), formats.cend(), format) != formats.cend()) {
+    if (std::ranges::find(formats, format) != formats.cend()) {
         return 4;
     }
     return 3;

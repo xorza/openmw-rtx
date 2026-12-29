@@ -19,13 +19,13 @@ private:
         bool mBypass;
     };
 
-    bool mQuitRequest;
-    bool mAskLoadRecent;
+    bool mQuitRequest = false;
+    bool mAskLoadRecent = false;
     std::optional<NewGameRequest> mNewGameRequest;
     std::optional<std::pair<const Character*, std::filesystem::path>> mLoadRequest;
-    State mState;
+    State mState = State_NoGame;
     CharacterManager mCharacterManager;
-    double mTimePlayed;
+    double mTimePlayed = 0;
     std::filesystem::path mLastSavegame;
 
     void cleanup(bool force = false);

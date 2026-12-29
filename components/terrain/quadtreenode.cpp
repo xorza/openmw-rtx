@@ -80,7 +80,6 @@ QuadTreeNode* searchNeighbour(QuadTreeNode* currentNode, Direction dir) {
 QuadTreeNode::QuadTreeNode(QuadTreeNode* parent, ChildDirection direction, float size, const osg::Vec2f& center)
     : mParent(parent)
     , mDirection(direction)
-    , mValidBounds(false)
     , mSize(size)
     , mCenter(center) {
     for (auto& neighbour : mNeighbours) {
@@ -88,7 +87,7 @@ QuadTreeNode::QuadTreeNode(QuadTreeNode* parent, ChildDirection direction, float
     }
 }
 
-QuadTreeNode::~QuadTreeNode() {}
+QuadTreeNode::~QuadTreeNode() = default;
 
 QuadTreeNode* QuadTreeNode::getNeighbour(Direction dir) {
     return mNeighbours[dir];

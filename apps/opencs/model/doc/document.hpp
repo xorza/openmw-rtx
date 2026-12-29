@@ -55,11 +55,11 @@ private:
     CSMWorld::Data mData;
     CSMTools::Tools mTools;
     std::filesystem::path mProjectPath;
-    Saving* mSavingOperation;
-    OperationHolder* mSaving;
+    Saving* mSavingOperation = nullptr;
+    OperationHolder* mSaving = nullptr;
     std::filesystem::path mResDir;
     Runner mRunner;
-    bool mDirty;
+    bool mDirty = false;
 
     CSMWorld::IdCompletionManager mIdCompletionManager;
 

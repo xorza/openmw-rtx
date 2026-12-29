@@ -70,7 +70,7 @@ const dtMeshTile* getTile(const dtNavMesh& navMesh, const TilePosition& position
 }
 
 NavMeshCacheItem::NavMeshCacheItem(std::size_t generation, const Settings& settings)
-    : mVersion{ generation, 0 } {
+    : mVersion{ .mGeneration = generation, .mRevision = 0 } {
     initEmptyNavMesh(settings, mImpl);
 
     if (const dtStatus status = mQuery.init(&mImpl, settings.mDetour.mMaxNavMeshQueryNodes); !dtStatusSucceed(status)) {

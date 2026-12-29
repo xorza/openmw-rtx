@@ -10,7 +10,6 @@
 
 MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles)
     : mPath(std::move(saves))
-    , mCurrent(nullptr)
     , mGame(getFirstGameFile(contentFiles)) {
     if (!std::filesystem::is_directory(mPath)) {
         std::filesystem::create_directories(mPath);

@@ -45,8 +45,8 @@ public:
 bool operator==(const MovedCellRef& ref, const RefNum& refNum);
 bool operator==(const CellRef& ref, const RefNum& refNum);
 
-typedef std::list<MovedCellRef> MovedCellRefTracker;
-typedef std::list<std::pair<CellRef, bool>> CellRefTracker;
+using MovedCellRefTracker = std::list<MovedCellRef>;
+using CellRefTracker = std::list<std::pair<CellRef, bool>>;
 
 struct CellRefTrackerPredicate
 {
@@ -107,12 +107,7 @@ struct Cell
 
     Cell()
         : mName("")
-        , mRegion(ESM::RefId())
-        , mHasAmbi(true)
-        , mWater(0)
-        , mHasWaterHeightSub(false)
-        , mMapColor(0)
-        , mRefNumCounter(0) {}
+        , mRegion(ESM::RefId()) {}
 
     ESM::RefId mId;
     // Interior cells are indexed by this (it's the 'id'), for exterior
@@ -126,15 +121,15 @@ struct Cell
     DATAstruct mData;
 
     AMBIstruct mAmbi;
-    bool mHasAmbi;
+    bool mHasAmbi = true;
 
-    float mWater; // Water level
-    bool mHasWaterHeightSub;
-    std::int32_t mMapColor;
+    float mWater = 0; // Water level
+    bool mHasWaterHeightSub = false;
+    std::int32_t mMapColor = 0;
     // Counter for RefNums. This is only used during content file editing and has no impact on gameplay.
     // It prevents overwriting previous refNums, even if they were deleted.
     // as that would collide with refs when a content file is upgraded.
-    std::int32_t mRefNumCounter;
+    std::int32_t mRefNumCounter = 0;
 
     // References "leased" from another cell (i.e. a different cell
     //  introduced this ref, and it has been moved here by a plugin)

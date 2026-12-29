@@ -19,14 +19,14 @@ class ExprParser : public Parser
     Literals& mLiterals;
     std::vector<char> mOperands;
     std::vector<char> mOperators;
-    bool mNextOperand;
+    bool mNextOperand = true;
     TokenLoc mTokenLoc;
     std::vector<Interpreter::Type_Code> mCode;
-    bool mFirst;
+    bool mFirst = true;
     bool mArgument;
     std::string mExplicit;
-    bool mRefOp;
-    bool mMemberOp;
+    bool mRefOp = false;
+    bool mMemberOp = false;
 
     static std::int32_t getPriority(char op);
 

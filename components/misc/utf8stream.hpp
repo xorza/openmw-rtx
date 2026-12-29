@@ -10,8 +10,8 @@
 class Utf8Stream
 {
 public:
-    typedef std::uint32_t UnicodeChar;
-    typedef std::uint8_t const* Point;
+    using UnicodeChar = std::uint32_t;
+    using Point = std::uint8_t const*;
 
     // static const unicode_char sBadChar = 0xFFFFFFFF; gcc can't handle this
     static UnicodeChar sBadChar() { return static_cast<UnicodeChar>(0xFFFFFFFF); }

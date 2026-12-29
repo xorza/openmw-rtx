@@ -55,7 +55,7 @@ class ReportTable : public CSVWorld::DragRecordTable
     QAction* mShowAction;
     QAction* mRemoveAction;
     QAction* mReplaceAction;
-    QAction* mRefreshAction;
+    QAction* mRefreshAction = nullptr;
     std::map<Qt::KeyboardModifiers, DoubleClickAction> mDoubleClickActions;
     std::int32_t mRefreshState;
 

@@ -155,7 +155,7 @@ public:
             buttons.emplace_back(runtime.getStringLiteral(index));
         }
 
-        std::reverse(buttons.begin(), buttons.end());
+        std::ranges::reverse(buttons);
 
         // handle additional parameters
         std::string formattedMessage = formatMessage(message, runtime);

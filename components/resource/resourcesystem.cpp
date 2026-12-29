@@ -1,5 +1,6 @@
 #include "resourcesystem.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <stop_token>
 
@@ -123,7 +124,7 @@ void ResourceSystem::addResourceManager(BaseResourceManager* resourceMgr) {
 }
 
 void ResourceSystem::removeResourceManager(BaseResourceManager* resourceMgr) {
-    auto found = std::find(mResourceManagers.begin(), mResourceManagers.end(), resourceMgr);
+    auto found = std::ranges::find(mResourceManagers, resourceMgr);
     if (found != mResourceManagers.end()) {
         mResourceManagers.erase(found);
     }

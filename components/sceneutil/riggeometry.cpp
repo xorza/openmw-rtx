@@ -1,5 +1,6 @@
 #include "riggeometry.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -292,7 +293,7 @@ void RigGeometry::updateSkinToSkelMatrix(const osg::NodePath& nodePath) {
     if (mSkinToSkelMatrix) {
         mSkinToSkelMatrix->makeIdentity();
     }
-    auto skeletonRoot = std::find(nodePath.begin(), nodePath.end(), mSkeleton);
+    auto skeletonRoot = std::ranges::find(nodePath, mSkeleton);
     if (skeletonRoot == nodePath.end()) {
         return;
     }

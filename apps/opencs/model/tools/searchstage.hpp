@@ -24,7 +24,7 @@ class SearchStage : public CSMDoc::Stage
 {
     const CSMWorld::IdTableBase* mModel;
     Search mSearch;
-    const SearchOperation* mOperation;
+    const SearchOperation* mOperation = nullptr;
 
 public:
     explicit SearchStage(const CSMWorld::IdTableBase* model);

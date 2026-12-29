@@ -19,7 +19,7 @@ ScriptSettingsPage parse(const sol::table& options) {
     if (name.empty()) {
         Log(Debug::Warning) << "A script settings page has an empty name";
     }
-    return { std::move(name), std::move(searchHints), std::move(element) };
+    return { .mName = std::move(name), .mSearchHints = std::move(searchHints), .mElement = std::move(element) };
 }
 } // namespace
 

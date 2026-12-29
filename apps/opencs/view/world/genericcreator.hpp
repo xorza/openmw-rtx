@@ -41,16 +41,16 @@ class GenericCreator : public Creator
     QLineEdit* mId;
     std::string mErrors;
     QHBoxLayout* mLayout;
-    bool mLocked;
+    bool mLocked = false;
     std::string mClonedId;
-    CSMWorld::UniversalId::Type mClonedType;
-    std::uint32_t mScopes;
-    QComboBox* mScope;
-    QLabel* mScopeLabel;
+    CSMWorld::UniversalId::Type mClonedType = CSMWorld::UniversalId::Type_None;
+    std::uint32_t mScopes = CSMWorld::Scope_Content;
+    QComboBox* mScope = nullptr;
+    QLabel* mScopeLabel = nullptr;
     IdValidator* mValidator;
 
 protected:
-    bool mCloneMode;
+    bool mCloneMode = false;
 
 protected:
     // Hides the base's member on purpose: it is called through the derived type.

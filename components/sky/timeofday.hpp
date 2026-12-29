@@ -41,14 +41,14 @@ struct TimeOfDaySettings
         if (it != mSunriseTransitions.end()) {
             return it->second;
         }
-        return { 1.f, 1.f, 1.f, 1.f };
+        return { .mPreSunriseTime = 1.f, .mPostSunriseTime = 1.f, .mPreSunsetTime = 1.f, .mPostSunsetTime = 1.f };
     }
 
     void addSetting(const std::string& type) {
-        WeatherSetting setting = { Fallback::Map::getFloat("Weather_" + type + "_Pre-Sunrise_Time"),
-            Fallback::Map::getFloat("Weather_" + type + "_Post-Sunrise_Time"),
-            Fallback::Map::getFloat("Weather_" + type + "_Pre-Sunset_Time"),
-            Fallback::Map::getFloat("Weather_" + type + "_Post-Sunset_Time") };
+        WeatherSetting setting = { .mPreSunriseTime = Fallback::Map::getFloat("Weather_" + type + "_Pre-Sunrise_Time"),
+            .mPostSunriseTime = Fallback::Map::getFloat("Weather_" + type + "_Post-Sunrise_Time"),
+            .mPreSunsetTime = Fallback::Map::getFloat("Weather_" + type + "_Pre-Sunset_Time"),
+            .mPostSunsetTime = Fallback::Map::getFloat("Weather_" + type + "_Post-Sunset_Time") };
 
         mSunriseTransitions[type] = setting;
     }

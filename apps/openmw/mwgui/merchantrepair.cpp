@@ -1,5 +1,6 @@
 #include "merchantrepair.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -88,7 +89,7 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
         }
     }
 
-    std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) {
+    std::ranges::stable_sort(items, [](const auto& a, const auto& b) {
         return Misc::StringUtils::ciLess(std::get<0>(a), std::get<0>(b));
     });
 

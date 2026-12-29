@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 
@@ -81,7 +82,7 @@ public:
             mFiles.emplace_back(getUtf8(file.name(), buffer));
         }
 
-        std::sort(mFiles.begin(), mFiles.end());
+        std::ranges::sort(mFiles, std::less<>{});
     }
 
     void listResources(FileMap& out) override {
@@ -93,7 +94,7 @@ public:
     }
 
     bool contains(Path::NormalizedView file) const override {
-        return std::binary_search(mFiles.begin(), mFiles.end(), file);
+        return std::ranges::binary_search(mFiles, file, std::less<>{});
     }
 
     std::string getDescription() const override { return std::string{ "BSA: " } + mFile->getFilename(); }

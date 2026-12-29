@@ -45,11 +45,11 @@ public:
         virtual void addResponse(std::string_view title, std::string_view text) = 0;
     };
 
-    DialogueManager() {}
+    DialogueManager() = default;
 
     virtual void clear() = 0;
 
-    virtual ~DialogueManager() {}
+    virtual ~DialogueManager() = default;
 
     virtual bool isInChoice() const = 0;
 
