@@ -8,37 +8,33 @@
 
 namespace
 {
-    void read(Config::LauncherSettings& settings, QString text, bool missingOnly = false)
-    {
-        QTextStream stream(&text);
-        settings.readFile(stream, missingOnly);
-    }
+void read(Config::LauncherSettings& settings, QString text, bool missingOnly = false) {
+    QTextStream stream(&text);
+    settings.readFile(stream, missingOnly);
+}
 
-    Config::LauncherSettings restore(const QString& main, const QString& backup)
-    {
-        Config::LauncherSettings settings;
-        read(settings, main);
-        read(settings, backup, true);
-        return settings;
-    }
+Config::LauncherSettings restore(const QString& main, const QString& backup) {
+    Config::LauncherSettings settings;
+    read(settings, main);
+    read(settings, backup, true);
+    return settings;
+}
 
-    Config::LauncherSettings parse(const QString& text)
-    {
-        Config::LauncherSettings settings;
-        read(settings, text);
-        return settings;
-    }
+Config::LauncherSettings parse(const QString& text) {
+    Config::LauncherSettings settings;
+    read(settings, text);
+    return settings;
+}
 
-    QString write(const Config::LauncherSettings& settings)
-    {
-        QString out;
-        QTextStream stream(&out);
-        settings.writeFile(stream);
-        stream.flush();
-        return out;
-    }
+QString write(const Config::LauncherSettings& settings) {
+    QString out;
+    QTextStream stream(&out);
+    settings.writeFile(stream);
+    stream.flush();
+    return out;
+}
 
-    constexpr char sConfig[] = R"([Profiles]
+constexpr char sConfig[] = R"([Profiles]
 currentprofile=Default
 Default/fallback-archive=Morrowind.bsa
 Default/data=/games/morrowind/Data Files
@@ -46,9 +42,8 @@ Default/content=Morrowind.esm
 Default/content=Tribunal.esm
 )";
 
-    TEST(LauncherSettingsTest, shouldKeepUnknownKeysAndSectionsOnWrite)
-    {
-        const Config::LauncherSettings settings = parse(R"([Settings]
+TEST(LauncherSettingsTest, shouldKeepUnknownKeysAndSectionsOnWrite) {
+    const Config::LauncherSettings settings = parse(R"([Settings]
 language=en
 future=1
 
@@ -69,7 +64,7 @@ future=4
 thing=5
 )");
 
-        EXPECT_EQ(write(settings).toStdString(), R"(
+    EXPECT_EQ(write(settings).toStdString(), R"(
 [Settings]
 language=en
 watchdog=true
@@ -96,179 +91,164 @@ future=4
 [Future]
 thing=5
 )");
-    }
+}
 
-    TEST(LauncherSettingsTest, shouldClearUnknownKeys)
-    {
-        const QString text = QString::fromUtf8(sConfig) + "Default/future=yes\n";
-        Config::LauncherSettings settings;
-        read(settings, text);
-        settings.clear();
-        read(settings, text);
+TEST(LauncherSettingsTest, shouldClearUnknownKeys) {
+    const QString text = QString::fromUtf8(sConfig) + "Default/future=yes\n";
+    Config::LauncherSettings settings;
+    read(settings, text);
+    settings.clear();
+    read(settings, text);
 
-        EXPECT_EQ(write(settings).count("Default/future=yes\n"), 1);
-    }
+    EXPECT_EQ(write(settings).count("Default/future=yes\n"), 1);
+}
 
-    TEST(LauncherSettingsTest, shouldNotKeepKnownKeyWithInvalidValue)
-    {
-        const QString written = write(parse("[General]\nfirstrun=maybe\n"));
+TEST(LauncherSettingsTest, shouldNotKeepKnownKeyWithInvalidValue) {
+    const QString written = write(parse("[General]\nfirstrun=maybe\n"));
 
-        EXPECT_EQ(written.count("firstrun="), 1);
-        EXPECT_TRUE(written.contains("firstrun=true\n"));
-    }
+    EXPECT_EQ(written.count("firstrun="), 1);
+    EXPECT_TRUE(written.contains("firstrun=true\n"));
+}
 
-    TEST(LauncherSettingsTest, shouldMatchProfileKeyOnExactSuffix)
-    {
-        const Config::LauncherSettings settings
-            = parse(QString::fromUtf8(sConfig) + "Default/metadata=elsewhere\nDefault/mycontent=Other.esp\n");
+TEST(LauncherSettingsTest, shouldMatchProfileKeyOnExactSuffix) {
+    const Config::LauncherSettings settings
+        = parse(QString::fromUtf8(sConfig) + "Default/metadata=elsewhere\nDefault/mycontent=Other.esp\n");
 
-        const QString written = write(settings);
+    const QString written = write(settings);
 
-        EXPECT_TRUE(written.contains("Default/metadata=elsewhere\n"));
-        EXPECT_TRUE(written.contains("Default/mycontent=Other.esp\n"));
-        EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
-        EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
-    }
+    EXPECT_TRUE(written.contains("Default/metadata=elsewhere\n"));
+    EXPECT_TRUE(written.contains("Default/mycontent=Other.esp\n"));
+    EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
+    EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
+}
 
-    TEST(LauncherSettingsTest, shouldDropUnknownKeysOfRemovedContentList)
-    {
-        Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig)
-            + "Default/future=yes\nOther/content=Bloodmoon.esm\nOther/future=no\nDefault/Extra/future=maybe\n");
+TEST(LauncherSettingsTest, shouldDropUnknownKeysOfRemovedContentList) {
+    Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig)
+        + "Default/future=yes\nOther/content=Bloodmoon.esm\nOther/future=no\nDefault/Extra/future=maybe\n");
 
-        settings.removeContentList("Default");
-        const QString written = write(settings);
+    settings.removeContentList("Default");
+    const QString written = write(settings);
 
-        EXPECT_FALSE(written.contains("Default/content="));
-        EXPECT_FALSE(written.contains("Default/future="));
-        EXPECT_TRUE(written.contains("Other/future=no\n"));
-        EXPECT_TRUE(written.contains("Default/Extra/future=maybe\n"));
-    }
+    EXPECT_FALSE(written.contains("Default/content="));
+    EXPECT_FALSE(written.contains("Default/future="));
+    EXPECT_TRUE(written.contains("Other/future=no\n"));
+    EXPECT_TRUE(written.contains("Default/Extra/future=maybe\n"));
+}
 
-    TEST(LauncherSettingsTest, shouldWriteSameOutputOnRewrite)
-    {
-        const QString once = write(parse(QString::fromUtf8(sConfig) + "Default/future=yes\n\n[Future]\nthing=2\n"));
+TEST(LauncherSettingsTest, shouldWriteSameOutputOnRewrite) {
+    const QString once = write(parse(QString::fromUtf8(sConfig) + "Default/future=yes\n\n[Future]\nthing=2\n"));
 
-        EXPECT_EQ(write(parse(once)), once);
-    }
+    EXPECT_EQ(write(parse(once)), once);
+}
 
-    TEST(LauncherSettingsTest, shouldKeepOrderOfRepeatedUnknownKeys)
-    {
-        const Config::LauncherSettings settings
-            = parse(QString::fromUtf8(sConfig) + "Default/future=one\nDefault/future=two\nDefault/future=three\n");
+TEST(LauncherSettingsTest, shouldKeepOrderOfRepeatedUnknownKeys) {
+    const Config::LauncherSettings settings
+        = parse(QString::fromUtf8(sConfig) + "Default/future=one\nDefault/future=two\nDefault/future=three\n");
 
-        EXPECT_TRUE(write(settings).contains("Default/future=one\nDefault/future=two\nDefault/future=three\n"));
-    }
+    EXPECT_TRUE(write(settings).contains("Default/future=one\nDefault/future=two\nDefault/future=three\n"));
+}
 
-    TEST(LauncherSettingsTest, contentOrderSurvivesAWriteAndRead)
-    {
-        Config::LauncherSettings settings;
-        settings.setContentList("Default", { "/games/morrowind/Data Files" }, { "Morrowind.bsa" },
-            { "Morrowind.esm", "Tribunal.esm" }, { "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" });
+TEST(LauncherSettingsTest, contentOrderSurvivesAWriteAndRead) {
+    Config::LauncherSettings settings;
+    settings.setContentList("Default", { "/games/morrowind/Data Files" }, { "Morrowind.bsa" },
+        { "Morrowind.esm", "Tribunal.esm" }, { "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" });
 
-        const Config::LauncherSettings reread = parse(write(settings));
+    const Config::LauncherSettings reread = parse(write(settings));
 
-        EXPECT_EQ(reread.getUserFilesInOrder("Default"),
-            QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
-        EXPECT_EQ(reread.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
-    }
+    EXPECT_EQ(reread.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(reread.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
+}
 
-    TEST(LauncherSettingsTest, launcherConfigWrittenBeforeTheOrderKeyStillLoads)
-    {
-        const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig));
+TEST(LauncherSettingsTest, launcherConfigWrittenBeforeTheOrderKeyStillLoads) {
+    const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig));
 
-        EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
-        EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
-        EXPECT_TRUE(settings.getUserFilesInOrder("Default").isEmpty());
-    }
+    EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
+    EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
+    EXPECT_TRUE(settings.getUserFilesInOrder("Default").isEmpty());
+}
 
-    TEST(LauncherSettingsTest, orderKeyDoesNotLeakIntoTheOtherProfileLists)
-    {
-        const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig)
+TEST(LauncherSettingsTest, orderKeyDoesNotLeakIntoTheOtherProfileLists) {
+    const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig)
             + "Default/order=Morrowind.esm\n"
               "Default/order=SomethingDisabled.esp\n"
               "Default/order=Tribunal.esm\n");
 
-        EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-            QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
-        EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
-        EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
-        EXPECT_EQ(settings.getArchiveList("Default"), QStringList({ "Morrowind.bsa" }));
-    }
-
-    TEST(LauncherSettingsTest, watchdogRestoreShouldAddMissingKeysAndMaintainFileOrder)
-    {
-        const QString current = QString::fromUtf8(sConfig);
-        const QString backup = QString::fromUtf8(sConfig) +
-              "Default/order=Morrowind.esm\n"
-              "Default/order=SomethingDisabled.esp\n"
-              "Default/order=Tribunal.esm\n";
-
-        const Config::LauncherSettings settings = restore(current, backup);
-
-        EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-            QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
-        EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
-    }
-
-    TEST(LauncherSettingsTest, watchdogRestoreShouldMaintainExistingKeyValues)
-    {
-        const QString current = QString::fromUtf8(sConfig) +
-              "Default/order=Morrowind.esm\n"
-              "Default/order=SomethingDisabled.esp\n"
-              "Default/order=Tribunal.esm\n";
-        const QString backup = QString::fromUtf8(sConfig) +
-              "Default/order=SomethingDisabled.esp\n"
-              "Default/order=Morrowind.esm\n"
-              "Default/order=Tribunal.esm\n";
-
-        const Config::LauncherSettings settings = restore(current, backup);
-
-        EXPECT_EQ(settings.getCurrentContentListName(), "Default");
-        EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-            QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
-    }
-
-    TEST(LauncherSettingsTest, watchdogShouldBeUnsetByDefault)
-    {
-        const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig));
-
-        EXPECT_FALSE(settings.getWatchdog());
-    }
-
-    TEST(LauncherSettingsTest, watchdogShouldBeSetOnSuccessfulWrite)
-    {
-        const QString written = write(parse("[Settings]\nlanguage=English\n"));
-
-        EXPECT_EQ(written.count("watchdog="), 1);
-        EXPECT_TRUE(written.contains("watchdog=true\n"));
-    }
-
-    TEST(LauncherSettingsTest, aLanguageReadsTheEncodingOfItsContent)
-    {
-        EXPECT_EQ(Config::encodingOfLanguage("Polish"), "win1250");
-        EXPECT_EQ(Config::encodingOfLanguage("Russian"), "win1251");
-        EXPECT_EQ(Config::encodingOfLanguage("English"), "win1252");
-        EXPECT_EQ(Config::encodingOfLanguage("French"), "win1252");
-        EXPECT_EQ(Config::encodingOfLanguage(""), "win1252");
-    }
-
-    /// The launcher shows the language the game's encoding reads: a Russian profile with no `launcher.cfg`
-    /// of its own, or one naming English, kept win1251 only where the box opens on Russian.
-    TEST(LauncherSettingsTest, theShownLanguageReadsTheGamesEncoding)
-    {
-        const QStringList languages{ "English", "French", "Polish", "Russian" };
-
-        EXPECT_EQ(Config::languageForEncoding(languages, "Russian", "win1251"), "Russian");
-        EXPECT_EQ(Config::languageForEncoding(languages, "English", "win1251"), "Russian");
-        EXPECT_EQ(Config::languageForEncoding(languages, "", "win1251"), "Russian");
-        EXPECT_EQ(Config::languageForEncoding(languages, "Russian", "win1250"), "Polish");
-
-        // A stored language that reads the encoding stands over the first that does.
-        EXPECT_EQ(Config::languageForEncoding(languages, "French", "win1252"), "French");
-        EXPECT_EQ(Config::languageForEncoding(languages, "", "win1252"), "English");
-        EXPECT_EQ(Config::languageForEncoding(languages, "Klingon", "win1252"), "English");
-
-        // An encoding no language reads leaves the stored language as it is.
-        EXPECT_EQ(Config::languageForEncoding(languages, "Polish", "utf8"), "Polish");
-    }
+    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
+    EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
+    EXPECT_EQ(settings.getArchiveList("Default"), QStringList({ "Morrowind.bsa" }));
 }
+
+TEST(LauncherSettingsTest, watchdogRestoreShouldAddMissingKeysAndMaintainFileOrder) {
+    const QString current = QString::fromUtf8(sConfig);
+    const QString backup = QString::fromUtf8(sConfig) +
+              "Default/order=Morrowind.esm\n"
+              "Default/order=SomethingDisabled.esp\n"
+              "Default/order=Tribunal.esm\n";
+
+    const Config::LauncherSettings settings = restore(current, backup);
+
+    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
+}
+
+TEST(LauncherSettingsTest, watchdogRestoreShouldMaintainExistingKeyValues) {
+    const QString current = QString::fromUtf8(sConfig) +
+              "Default/order=Morrowind.esm\n"
+              "Default/order=SomethingDisabled.esp\n"
+              "Default/order=Tribunal.esm\n";
+    const QString backup = QString::fromUtf8(sConfig) +
+              "Default/order=SomethingDisabled.esp\n"
+              "Default/order=Morrowind.esm\n"
+              "Default/order=Tribunal.esm\n";
+
+    const Config::LauncherSettings settings = restore(current, backup);
+
+    EXPECT_EQ(settings.getCurrentContentListName(), "Default");
+    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+}
+
+TEST(LauncherSettingsTest, watchdogShouldBeUnsetByDefault) {
+    const Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig));
+
+    EXPECT_FALSE(settings.getWatchdog());
+}
+
+TEST(LauncherSettingsTest, watchdogShouldBeSetOnSuccessfulWrite) {
+    const QString written = write(parse("[Settings]\nlanguage=English\n"));
+
+    EXPECT_EQ(written.count("watchdog="), 1);
+    EXPECT_TRUE(written.contains("watchdog=true\n"));
+}
+
+TEST(LauncherSettingsTest, aLanguageReadsTheEncodingOfItsContent) {
+    EXPECT_EQ(Config::encodingOfLanguage("Polish"), "win1250");
+    EXPECT_EQ(Config::encodingOfLanguage("Russian"), "win1251");
+    EXPECT_EQ(Config::encodingOfLanguage("English"), "win1252");
+    EXPECT_EQ(Config::encodingOfLanguage("French"), "win1252");
+    EXPECT_EQ(Config::encodingOfLanguage(""), "win1252");
+}
+
+/// The launcher shows the language the game's encoding reads: a Russian profile with no `launcher.cfg`
+/// of its own, or one naming English, kept win1251 only where the box opens on Russian.
+TEST(LauncherSettingsTest, theShownLanguageReadsTheGamesEncoding) {
+    const QStringList languages{ "English", "French", "Polish", "Russian" };
+
+    EXPECT_EQ(Config::languageForEncoding(languages, "Russian", "win1251"), "Russian");
+    EXPECT_EQ(Config::languageForEncoding(languages, "English", "win1251"), "Russian");
+    EXPECT_EQ(Config::languageForEncoding(languages, "", "win1251"), "Russian");
+    EXPECT_EQ(Config::languageForEncoding(languages, "Russian", "win1250"), "Polish");
+
+    // A stored language that reads the encoding stands over the first that does.
+    EXPECT_EQ(Config::languageForEncoding(languages, "French", "win1252"), "French");
+    EXPECT_EQ(Config::languageForEncoding(languages, "", "win1252"), "English");
+    EXPECT_EQ(Config::languageForEncoding(languages, "Klingon", "win1252"), "English");
+
+    // An encoding no language reads leaves the stored language as it is.
+    EXPECT_EQ(Config::languageForEncoding(languages, "Polish", "utf8"), "Polish");
+}
+} // namespace

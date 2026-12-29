@@ -9,38 +9,38 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct SavedGame
-    {
-        constexpr static RecNameInts sRecordId = REC_SAVE;
+struct SavedGame
+{
+    constexpr static RecNameInts sRecordId = REC_SAVE;
 
-        std::vector<std::string> mContentFiles;
-        std::string mPlayerName;
-        std::int32_t mPlayerLevel{};
+    std::vector<std::string> mContentFiles;
+    std::string mPlayerName;
+    std::int32_t mPlayerLevel{};
 
-        // ID of class
-        ESM::RefId mPlayerClassId;
-        // Name of the class. When using a custom class, the ID is not really meaningful prior
-        // to loading the savegame, so the name is stored separately.
-        std::string mPlayerClassName;
-        // Name of the cell. Note that this is not an ID.
-        std::string mPlayerCellName;
-        EpochTimeStamp mInGameTime{};
-        double mTimePlayed{};
-        std::string mDescription;
-        std::vector<char> mScreenshot; // raw jpg-encoded data
+    // ID of class
+    ESM::RefId mPlayerClassId;
+    // Name of the class. When using a custom class, the ID is not really meaningful prior
+    // to loading the savegame, so the name is stored separately.
+    std::string mPlayerClassName;
+    // Name of the cell. Note that this is not an ID.
+    std::string mPlayerCellName;
+    EpochTimeStamp mInGameTime{};
+    double mTimePlayed{};
+    std::string mDescription;
+    std::vector<char> mScreenshot; // raw jpg-encoded data
 
-        std::int32_t mCurrentDay = 0;
-        float mCurrentHealth = 0;
-        float mMaximumHealth = 0;
+    std::int32_t mCurrentDay = 0;
+    float mCurrentHealth = 0;
+    float mMaximumHealth = 0;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
 
-        std::vector<std::string_view> getMissingContentFiles(const std::vector<std::string>& allContentFiles) const;
-    };
-}
+    std::vector<std::string_view> getMissingContentFiles(const std::vector<std::string>& allContentFiles) const;
+};
+} // namespace ESM

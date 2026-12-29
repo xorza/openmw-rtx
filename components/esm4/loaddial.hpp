@@ -38,31 +38,31 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Dialogue
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct Dialogue
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::vector<ESM::FormId> mQuests;
-        std::vector<ESM::FormId> mQuestsRemoved; // FNV only?
-        std::string mTopicName;
+    std::string mEditorId;
+    std::vector<ESM::FormId> mQuests;
+    std::vector<ESM::FormId> mQuestsRemoved; // FNV only?
+    std::string mTopicName;
 
-        std::string mTextDumb; // FIXME: temp name
+    std::string mTextDumb; // FIXME: temp name
 
-        bool mDoAllBeforeRepeat{}; // TES5 only
-        std::uint8_t mDialType{}; // DialType
-        std::uint8_t mDialFlags{}; // FO3/FNV: 0x1 rumours, 0x2 top-level
+    bool mDoAllBeforeRepeat{}; // TES5 only
+    std::uint8_t mDialType{}; // DialType
+    std::uint8_t mDialFlags{}; // FO3/FNV: 0x1 rumours, 0x2 top-level
 
-        float mPriority{};
+    float mPriority{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DIAL4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DIAL4;
+};
+} // namespace ESM4

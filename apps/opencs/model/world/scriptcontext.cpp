@@ -21,23 +21,17 @@
 
 CSMWorld::ScriptContext::ScriptContext(const Data& data)
     : mData(data)
-    , mIdsUpdated(false)
-{
-}
+    , mIdsUpdated(false) {}
 
-bool CSMWorld::ScriptContext::canDeclareLocals() const
-{
+bool CSMWorld::ScriptContext::canDeclareLocals() const {
     return true;
 }
 
-char CSMWorld::ScriptContext::getGlobalType(const std::string& name) const
-{
+char CSMWorld::ScriptContext::getGlobalType(const std::string& name) const {
     const std::int32_t index = mData.getGlobals().searchId(ESM::RefId::stringRefId(name));
 
-    if (index != -1)
-    {
-        switch (mData.getGlobals().getRecord(index).get().mValue.getType())
-        {
+    if (index != -1) {
+        switch (mData.getGlobals().getRecord(index).get().mValue.getType()) {
             case ESM::VT_Short:
                 return 's';
             case ESM::VT_Long:
@@ -53,27 +47,23 @@ char CSMWorld::ScriptContext::getGlobalType(const std::string& name) const
     return ' ';
 }
 
-std::pair<char, bool> CSMWorld::ScriptContext::getMemberType(const std::string& name, const ESM::RefId& id) const
-{
+std::pair<char, bool> CSMWorld::ScriptContext::getMemberType(const std::string& name, const ESM::RefId& id) const {
     ESM::RefId id2 = id;
 
     std::int32_t index = mData.getScripts().searchId(id2);
     bool reference = false;
 
-    if (index == -1)
-    {
+    if (index == -1) {
         // ID is not a script ID. Search for a matching referenceable instead.
         index = mData.getReferenceables().searchId(id2);
 
-        if (index != -1)
-        {
+        if (index != -1) {
             // Referenceable found.
             std::int32_t columnIndex = mData.getReferenceables().findColumnIndex(Columns::ColumnId_Script);
 
             id2 = getRefId(mData.getReferenceables().getData(index, columnIndex));
 
-            if (!id2.empty())
-            {
+            if (!id2.empty()) {
                 // Referenceable has a script -> use it.
                 index = mData.getScripts().searchId(id2);
                 reference = true;
@@ -86,8 +76,7 @@ std::pair<char, bool> CSMWorld::ScriptContext::getMemberType(const std::string& 
 
     auto iter = mLocals.find(id2);
 
-    if (iter == mLocals.end())
-    {
+    if (iter == mLocals.end()) {
         Compiler::Locals locals;
 
         Compiler::NullErrorHandler errorHandler;
@@ -102,10 +91,8 @@ std::pair<char, bool> CSMWorld::ScriptContext::getMemberType(const std::string& 
     return std::make_pair(iter->second.getType(Misc::StringUtils::lowerCase(name)), reference);
 }
 
-bool CSMWorld::ScriptContext::isId(const ESM::RefId& name) const
-{
-    if (!mIdsUpdated)
-    {
+bool CSMWorld::ScriptContext::isId(const ESM::RefId& name) const {
+    if (!mIdsUpdated) {
         mIds = mData.getIds();
 
         std::sort(mIds.begin(), mIds.end());
@@ -116,24 +103,20 @@ bool CSMWorld::ScriptContext::isId(const ESM::RefId& name) const
     return std::binary_search(mIds.begin(), mIds.end(), name);
 }
 
-void CSMWorld::ScriptContext::invalidateIds()
-{
+void CSMWorld::ScriptContext::invalidateIds() {
     mIdsUpdated = false;
 }
 
-void CSMWorld::ScriptContext::clear()
-{
+void CSMWorld::ScriptContext::clear() {
     mIds.clear();
     mIdsUpdated = false;
     mLocals.clear();
 }
 
-bool CSMWorld::ScriptContext::clearLocals(const std::string& script)
-{
+bool CSMWorld::ScriptContext::clearLocals(const std::string& script) {
     const auto iter = mLocals.find(script);
 
-    if (iter != mLocals.end())
-    {
+    if (iter != mLocals.end()) {
         mLocals.erase(iter);
         mIdsUpdated = false;
         return true;

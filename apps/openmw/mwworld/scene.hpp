@@ -18,199 +18,198 @@
 
 namespace osg
 {
-    class Vec3f;
+class Vec3f;
 }
 
 namespace Misc
 {
-    class FrameStats;
+class FrameStats;
 }
 
 namespace ESM
 {
-    struct Position;
+struct Position;
 }
 
 namespace Files
 {
-    class Collections;
+class Collections;
 }
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 }
 
 namespace DetourNavigator
 {
-    struct Navigator;
-    class UpdateGuard;
-}
+struct Navigator;
+class UpdateGuard;
+} // namespace DetourNavigator
 
 namespace MWRender
 {
-    class SkyManager;
-    class RenderingManager;
-}
+class SkyManager;
+class RenderingManager;
+} // namespace MWRender
 
 namespace MWPhysics
 {
-    class Object;
-    class PhysicsSystem;
-}
+class Object;
+class PhysicsSystem;
+} // namespace MWPhysics
 
 namespace SceneUtil
 {
-    class WorkItem;
+class WorkItem;
 }
 
 namespace MWWorld
 {
-    class Player;
-    class CellStore;
-    class CellPreloader;
-    class World;
+class Player;
+class CellStore;
+class CellPreloader;
+class World;
 
-    enum class RotationOrder
+enum class RotationOrder
+{
+    direct,
+    inverse
+};
+
+class Scene
+{
+public:
+    /// In the order the cells loaded, so every walk over them — the unloads a cell change makes among them — runs
+    /// in one order from run to run, where a set of pointers runs in the order of their addresses.
+    using CellStoreCollection = std::vector<CellStore*>;
+
+private:
+    struct ChangeCellGridRequest
     {
-        direct,
-        inverse
+        osg::Vec3f mPosition;
+        ESM::ExteriorCellLocation mCellIndex;
+        bool mChangeEvent;
     };
 
-    class Scene
-    {
-    public:
-        /// In the order the cells loaded, so every walk over them — the unloads a cell change makes among them — runs
-        /// in one order from run to run, where a set of pointers runs in the order of their addresses.
-        using CellStoreCollection = std::vector<CellStore*>;
+    CellStore* mCurrentCell; // the cell the player is in
+    CellStoreCollection mActiveCells;
+    bool mCellChanged;
+    bool mCellLoaded = false;
+    MWWorld::World& mWorld;
+    MWPhysics::PhysicsSystem* mPhysics;
+    MWRender::RenderingManager& mRendering;
+    DetourNavigator::Navigator& mNavigator;
+    std::unique_ptr<CellPreloader> mPreloader;
+    float mCellLoadingThreshold;
+    float mPreloadDistance;
+    bool mPreloadEnabled;
 
-    private:
-        struct ChangeCellGridRequest
-        {
-            osg::Vec3f mPosition;
-            ESM::ExteriorCellLocation mCellIndex;
-            bool mChangeEvent;
-        };
+    bool mPreloadExteriorGrid;
+    bool mPreloadDoors;
+    bool mPreloadFastTravel;
+    float mPredictionTime;
+    LowestPoints mLowestPoints;
 
-        CellStore* mCurrentCell; // the cell the player is in
-        CellStoreCollection mActiveCells;
-        bool mCellChanged;
-        bool mCellLoaded = false;
-        MWWorld::World& mWorld;
-        MWPhysics::PhysicsSystem* mPhysics;
-        MWRender::RenderingManager& mRendering;
-        DetourNavigator::Navigator& mNavigator;
-        std::unique_ptr<CellPreloader> mPreloader;
-        float mCellLoadingThreshold;
-        float mPreloadDistance;
-        bool mPreloadEnabled;
+    std::int32_t mHalfGridSize = Constants::CellGridRadius;
 
-        bool mPreloadExteriorGrid;
-        bool mPreloadDoors;
-        bool mPreloadFastTravel;
-        float mPredictionTime;
-        LowestPoints mLowestPoints;
+    osg::Vec3f mLastPlayerPos;
 
-        std::int32_t mHalfGridSize = Constants::CellGridRadius;
+    std::vector<ESM::RefNum> mPagedRefs;
 
-        osg::Vec3f mLastPlayerPos;
+    std::vector<std::shared_ptr<SceneUtil::WorkItem>> mWorkItems;
 
-        std::vector<ESM::RefNum> mPagedRefs;
+    std::optional<ChangeCellGridRequest> mChangeCellGridRequest;
 
-        std::vector<std::shared_ptr<SceneUtil::WorkItem>> mWorkItems;
+    void insertCell(
+        CellStore& cell, Loading::Listener* loadingListener, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
 
-        std::optional<ChangeCellGridRequest> mChangeCellGridRequest;
+    osg::Vec2i mCurrentGridCenter;
 
-        void insertCell(CellStore& cell, Loading::Listener* loadingListener,
-            const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+    // Load and unload cells as necessary to create a cell grid with "X" and "Y" in the center
+    void changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation playerCellIndex, bool changeEvent = true);
 
-        osg::Vec2i mCurrentGridCenter;
+    void requestChangeCellGrid(const osg::Vec3f& position, const osg::Vec2i& cell, bool changeEvent = true);
 
-        // Load and unload cells as necessary to create a cell grid with "X" and "Y" in the center
-        void changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation playerCellIndex, bool changeEvent = true);
+    void preloadCells(float dt);
+    void preloadTeleportDoorDestinations(const osg::Vec3f& playerPos, const osg::Vec3f& predictedPos);
+    void preloadExteriorGrid(const osg::Vec3f& playerPos, const osg::Vec3f& predictedPos);
+    void preloadFastTravelDestinations(const osg::Vec3f& playerPos, std::vector<PositionCellGrid>& exteriorPositions);
+    void preloadCellWithSurroundings(MWWorld::CellStore& cell);
+    void preloadCell(MWWorld::CellStore& cell);
+    void preloadTerrain(const osg::Vec3f& pos, ESM::RefId worldspace, bool sync = false);
 
-        void requestChangeCellGrid(const osg::Vec3f& position, const osg::Vec2i& cell, bool changeEvent = true);
+    osg::Vec4i gridCenterToBounds(const osg::Vec2i& centerCell) const;
+    osg::Vec2i getNewGridCenter(const osg::Vec3f& pos, const osg::Vec2i* currentGridCenter = nullptr) const;
 
-        void preloadCells(float dt);
-        void preloadTeleportDoorDestinations(const osg::Vec3f& playerPos, const osg::Vec3f& predictedPos);
-        void preloadExteriorGrid(const osg::Vec3f& playerPos, const osg::Vec3f& predictedPos);
-        void preloadFastTravelDestinations(
-            const osg::Vec3f& playerPos, std::vector<PositionCellGrid>& exteriorPositions);
-        void preloadCellWithSurroundings(MWWorld::CellStore& cell);
-        void preloadCell(MWWorld::CellStore& cell);
-        void preloadTerrain(const osg::Vec3f& pos, ESM::RefId worldspace, bool sync = false);
+    void unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+    void loadCell(CellStore& cell, Loading::Listener* loadingListener, bool respawn, const osg::Vec3f& position,
+        const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
 
-        osg::Vec4i gridCenterToBounds(const osg::Vec2i& centerCell) const;
-        osg::Vec2i getNewGridCenter(const osg::Vec3f& pos, const osg::Vec2i* currentGridCenter = nullptr) const;
+public:
+    Scene(MWWorld::World& world, MWRender::RenderingManager& rendering, MWPhysics::PhysicsSystem* physics,
+        DetourNavigator::Navigator& navigator);
 
-        void unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
-        void loadCell(CellStore& cell, Loading::Listener* loadingListener, bool respawn, const osg::Vec3f& position,
-            const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+    ~Scene();
 
-    public:
-        Scene(MWWorld::World& world, MWRender::RenderingManager& rendering, MWPhysics::PhysicsSystem* physics,
-            DetourNavigator::Navigator& navigator);
+    void reloadTerrain();
 
-        ~Scene();
+    void playerMoved(const osg::Vec3f& pos);
 
-        void reloadTerrain();
+    void changePlayerCell(CellStore& newCell, const ESM::Position& position, bool adjustPlayerPos);
 
-        void playerMoved(const osg::Vec3f& pos);
+    CellStore* getCurrentCell();
 
-        void changePlayerCell(CellStore& newCell, const ESM::Position& position, bool adjustPlayerPos);
+    const CellStoreCollection& getActiveCells() const;
 
-        CellStore* getCurrentCell();
+    bool hasCellChanged() const;
+    ///< Has the set of active cells changed, since the last frame?
 
-        const CellStoreCollection& getActiveCells() const;
+    bool hasCellLoaded() const { return mCellLoaded; }
 
-        bool hasCellChanged() const;
-        ///< Has the set of active cells changed, since the last frame?
+    void resetCellLoaded() { mCellLoaded = false; }
 
-        bool hasCellLoaded() const { return mCellLoaded; }
+    void changeToInteriorCell(
+        std::string_view cellName, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
+    ///< Move to interior cell.
+    /// @param changeEvent Set cellChanged flag?
 
-        void resetCellLoaded() { mCellLoaded = false; }
+    void changeToExteriorCell(
+        const ESM::RefId& extCellId, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
+    ///< Move to exterior cell.
+    /// @param changeEvent Set cellChanged flag?
 
-        void changeToInteriorCell(
-            std::string_view cellName, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
-        ///< Move to interior cell.
-        /// @param changeEvent Set cellChanged flag?
+    void clear();
+    ///< Change into a void
 
-        void changeToExteriorCell(
-            const ESM::RefId& extCellId, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
-        ///< Move to exterior cell.
-        /// @param changeEvent Set cellChanged flag?
+    void markCellAsUnchanged();
 
-        void clear();
-        ///< Change into a void
+    void update(float duration);
 
-        void markCellAsUnchanged();
+    void addObjectToScene(const Ptr& ptr);
+    ///< Add an object that already exists in the world model to the scene.
 
-        void update(float duration);
+    void removeObjectFromScene(const Ptr& ptr, bool keepActive = false);
+    ///< Remove an object from the scene, but not from the world model.
 
-        void addObjectToScene(const Ptr& ptr);
-        ///< Add an object that already exists in the world model to the scene.
+    void updateLowestPoint(const MWPhysics::Object& object);
 
-        void removeObjectFromScene(const Ptr& ptr, bool keepActive = false);
-        ///< Remove an object from the scene, but not from the world model.
+    void addPostponedPhysicsObjects(const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr);
 
-        void updateLowestPoint(const MWPhysics::Object& object);
+    void removeFromPagedRefs(const Ptr& ptr);
 
-        void addPostponedPhysicsObjects(const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr);
+    bool isPagedRef(const Ptr& ptr) const;
 
-        void removeFromPagedRefs(const Ptr& ptr);
+    void updateObjectRotation(const Ptr& ptr, RotationOrder order);
+    void updateObjectScale(const Ptr& ptr);
 
-        bool isPagedRef(const Ptr& ptr) const;
+    bool isCellActive(const CellStore& cell);
 
-        void updateObjectRotation(const Ptr& ptr, RotationOrder order);
-        void updateObjectScale(const Ptr& ptr);
+    void preload(const std::string& mesh, bool useAnim = false);
 
-        bool isCellActive(const CellStore& cell);
+    void testExteriorCells();
+    void testInteriorCells();
 
-        void preload(const std::string& mesh, bool useAnim = false);
-
-        void testExteriorCells();
-        void testInteriorCells();
-
-        void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
-    };
-}
+    void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
+};
+} // namespace MWWorld

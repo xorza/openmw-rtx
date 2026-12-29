@@ -5,17 +5,16 @@
 
 namespace
 {
-    struct KeywordSearchTest : public ::testing::Test
-    {
-    protected:
-        void SetUp() override {}
-
-        void TearDown() override {}
-    };
-}
-
-TEST_F(KeywordSearchTest, keyword_test_conflict_resolution)
+struct KeywordSearchTest : public ::testing::Test
 {
+protected:
+    void SetUp() override {}
+
+    void TearDown() override {}
+};
+} // namespace
+
+TEST_F(KeywordSearchTest, keyword_test_conflict_resolution) {
     // test to make sure the longest keyword in a chain of conflicting keywords gets chosen
     MWDialogue::KeywordSearch search;
     search.seed("foo bar", {});
@@ -33,8 +32,7 @@ TEST_F(KeywordSearchTest, keyword_test_conflict_resolution)
     EXPECT_EQ(std::string(matches.rbegin()->mBeg, matches.rbegin()->mEnd), "lock switch");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_conflict_resolution2)
-{
+TEST_F(KeywordSearchTest, keyword_test_conflict_resolution2) {
     MWDialogue::KeywordSearch search;
     search.seed("the dwemer", {});
     search.seed("dwemer language", {});
@@ -48,8 +46,7 @@ TEST_F(KeywordSearchTest, keyword_test_conflict_resolution2)
     EXPECT_EQ(std::string(matches.front().mBeg, matches.front().mEnd), "dwemer language");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_conflict_resolution3)
-{
+TEST_F(KeywordSearchTest, keyword_test_conflict_resolution3) {
     // Test that the longest keyword is chosen, rather than maximizing the
     // amount of highlighted characters by highlighting the first and last keyword
     MWDialogue::KeywordSearch search;
@@ -66,8 +63,7 @@ TEST_F(KeywordSearchTest, keyword_test_conflict_resolution3)
     EXPECT_EQ(std::string(matches.front().mBeg, matches.front().mEnd), "bar lock");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_utf8_word_begin)
-{
+TEST_F(KeywordSearchTest, keyword_test_utf8_word_begin) {
     // Make sure that the search works well on UTF-8 strings containing some non-ASCII (French)
     MWDialogue::KeywordSearch search;
     search.seed("états", {});
@@ -88,8 +84,7 @@ TEST_F(KeywordSearchTest, keyword_test_utf8_word_begin)
     EXPECT_EQ(std::string(matches[2].mBeg, matches[2].mEnd), "ça nous déçois");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_non_alpha_non_whitespace_word_begin)
-{
+TEST_F(KeywordSearchTest, keyword_test_non_alpha_non_whitespace_word_begin) {
     // Make sure that the search works well even if the separator is not whitespace
     MWDialogue::KeywordSearch search;
     search.seed("Report to caius cosades", {});
@@ -103,8 +98,7 @@ TEST_F(KeywordSearchTest, keyword_test_non_alpha_non_whitespace_word_begin)
     EXPECT_EQ(std::string(matches[0].mBeg, matches[0].mEnd), "Report to Caius Cosades");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_russian_ascii_before)
-{
+TEST_F(KeywordSearchTest, keyword_test_russian_ascii_before) {
     // Make sure that the search works well even if the separator is not whitespace with Russian chars
     MWDialogue::KeywordSearch search;
     search.seed("Доложить Каю Косадесу", {});
@@ -119,8 +113,7 @@ TEST_F(KeywordSearchTest, keyword_test_russian_ascii_before)
     EXPECT_EQ(std::string(matches[0].mBeg, matches[0].mEnd), "Доложить Каю Косадесу");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_substrings_without_word_separators)
-{
+TEST_F(KeywordSearchTest, keyword_test_substrings_without_word_separators) {
     // Make sure that the search does not highlight substrings within words
     // i.e. "Force" does not contain "orc"
     // and "bring" does not contain "ring"
@@ -136,8 +129,7 @@ TEST_F(KeywordSearchTest, keyword_test_substrings_without_word_separators)
     EXPECT_EQ(matches.size(), 0);
 }
 
-TEST_F(KeywordSearchTest, keyword_test_initial_substrings_match)
-{
+TEST_F(KeywordSearchTest, keyword_test_initial_substrings_match) {
     // Make sure that the search highlights prefix substrings
     // "Orcs" should match "orc"
     // "ring" is not matched because "-" is not a word separator
@@ -154,8 +146,7 @@ TEST_F(KeywordSearchTest, keyword_test_initial_substrings_match)
     EXPECT_EQ(std::string(matches[0].mBeg, matches[0].mEnd), "Orc");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_polish_word_separators)
-{
+TEST_F(KeywordSearchTest, keyword_test_polish_word_separators) {
     // The Polish version supports ( and [ as word separators. The English version doesn't, but refuses to highlight
     // topics starting with those characters anyway
     MWDialogue::KeywordSearch search;
@@ -174,8 +165,7 @@ TEST_F(KeywordSearchTest, keyword_test_polish_word_separators)
     EXPECT_EQ(std::string(matches[1].mBeg, matches[1].mEnd), "gildia wojowników");
 }
 
-TEST_F(KeywordSearchTest, keyword_test_french_substrings)
-{
+TEST_F(KeywordSearchTest, keyword_test_french_substrings) {
     // Substrings within words should not match
     MWDialogue::KeywordSearch search;
     search.seed("ages", {});
@@ -189,8 +179,7 @@ TEST_F(KeywordSearchTest, keyword_test_french_substrings)
     EXPECT_EQ(matches.size(), 0);
 }
 
-TEST_F(KeywordSearchTest, keyword_test_single_char_strings)
-{
+TEST_F(KeywordSearchTest, keyword_test_single_char_strings) {
     // It should be possible to match a single character
     MWDialogue::KeywordSearch search;
     search.seed("AB", {});
@@ -206,8 +195,7 @@ TEST_F(KeywordSearchTest, keyword_test_single_char_strings)
     EXPECT_EQ(std::string(matches[1].mBeg, matches[1].mEnd), "ab");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_explicit_links)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_explicit_links) {
     // Verify that @...# sequences are parsed as explicit links
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -224,8 +212,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_explicit_links)
     EXPECT_EQ(matchedText, "@Balmora#");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_mixed_implicit_and_explicit)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_mixed_implicit_and_explicit) {
     // Verify that explicit links and seeded keywords are both returned
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -245,8 +232,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_mixed_implicit_and_explicit)
     EXPECT_EQ(matches[1].mTopicId, "mages guild");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_keywords_ignored_inside_explicit)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_keywords_ignored_inside_explicit) {
     // Verify that a seeded keyword is NOT detected if it sits inside an explicit tag
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -261,8 +247,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_keywords_ignored_inside_explicit)
     EXPECT_EQ(matches[0].mTopicId, "test");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_broken_tags)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_broken_tags) {
     // Verify behavior when tags are malformed
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -278,8 +263,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_broken_tags)
     EXPECT_EQ(matches[0].mTopicId, "text_id");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_translation)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_translation) {
     // Verify that standard form conversion works
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -295,8 +279,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_translation)
     EXPECT_EQ(matches[0].mTopicId, "Балмора");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_pseudo_asterisk_and_translation)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_pseudo_asterisk_and_translation) {
     // Verify that alternative forms are properly used
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -313,8 +296,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_explicit_with_pseudo_asterisk_and_tran
     EXPECT_EQ(matches[0].mTopicId, "mages guild");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_explicit_pseudo_asterisks_only)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_explicit_pseudo_asterisks_only) {
     // Verify the behavior of a link that *only* contains pseudo-asterisks
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -329,8 +311,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_explicit_pseudo_asterisks_only)
     EXPECT_EQ(matches[0].mTopicId, "tier two swear word");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_preserve_untranslated_links)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_preserve_untranslated_links) {
     // Verify that explicit hyperlinks without a standard form are preserved
     MWDialogue::KeywordSearch search;
     Translation::Storage storage;
@@ -348,8 +329,7 @@ TEST_F(KeywordSearchTest, parse_hypertext_preserve_untranslated_links)
     EXPECT_EQ(matches[1].mTopicId, "данмеры");
 }
 
-TEST_F(KeywordSearchTest, parse_hypertext_mark_file_overrides_keyword)
-{
+TEST_F(KeywordSearchTest, parse_hypertext_mark_file_overrides_keyword) {
     // The infamous Bloodmoon test case
     // The mark file overrides the keyword that matches the убит topic
     MWDialogue::KeywordSearch search;

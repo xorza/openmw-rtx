@@ -28,275 +28,253 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
-            VkDescriptorSetLayoutBinding{ Shaders::PINNING_BIND_CASES, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1,
-                VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
-            VkDescriptorSetLayoutBinding{ Shaders::PINNING_BIND_RESULTS, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1,
-                VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
-        };
+namespace
+{
+constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
+    VkDescriptorSetLayoutBinding{
+        Shaders::PINNING_BIND_CASES, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+    VkDescriptorSetLayoutBinding{
+        Shaders::PINNING_BIND_RESULTS, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+};
 
-        constexpr std::uint32_t sCount = 4096;
+constexpr std::uint32_t sCount = 4096;
 
-        using Vec3 = std::array<float, 3>;
+using Vec3 = std::array<float, 3>;
 
-        /// **The order `spirvpin.hpp` states, one rounding a step.** A plain operator here is one
-        /// rounding: the tree compiles as ISO C++, which leaves `-ffp-contract` off, and targets no
-        /// processor with a fused multiply-add for a compiler to contract into.
-        struct Pinned
-        {
-            static float dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+/// **The order `spirvpin.hpp` states, one rounding a step.** A plain operator here is one
+/// rounding: the tree compiles as ISO C++, which leaves `-ffp-contract` off, and targets no
+/// processor with a fused multiply-add for a compiler to contract into.
+struct Pinned
+{
+    static float dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-            static float dot4(const osg::Vec4f& a, const osg::Vec4f& b)
-            {
-                return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-            }
-
-            static Vec3 cross(const Vec3& a, const Vec3& b)
-            {
-                return { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
-            }
-
-            static Vec3 mix(const Vec3& x, const Vec3& y, float a)
-            {
-                Vec3 mixed{};
-                for (std::size_t at = 0; at < 3; ++at)
-                    mixed[at] = x[at] * (1.0f - a) + y[at] * a;
-                return mixed;
-            }
-
-            /// The matrix whose columns are `a`, `b` and `c`, times `v`.
-            static Vec3 turn(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& v)
-            {
-                Vec3 turned{};
-                for (std::size_t row = 0; row < 3; ++row)
-                    turned[row] = a[row] * v[0] + b[row] * v[1] + c[row] * v[2];
-                return turned;
-            }
-
-            static Vec3 reflect(const Vec3& incident, const Vec3& normal)
-            {
-                const float twice = 2.0f * dot(normal, incident);
-                Vec3 reflected{};
-                for (std::size_t at = 0; at < 3; ++at)
-                    reflected[at] = incident[at] - twice * normal[at];
-                return reflected;
-            }
-
-            /// `v` scaled by the device's own inverse square root of `dot(v, v)`.
-            static Vec3 normalize(const Vec3& v, float inverseLength)
-            {
-                return { v[0] * inverseLength, v[1] * inverseLength, v[2] * inverseLength };
-            }
-
-            /// From the device's own `(x - e0) / (e1 - e0)`.
-            static float smoothstep(float along)
-            {
-                const float t = std::clamp(along, 0.0f, 1.0f);
-                return (t * t) * (3.0f - 2.0f * t);
-            }
-
-            /// With the device's own square root of what `k` comes to, held at nought.
-            static Vec3 refract(const Vec3& incident, const Vec3& normal, float eta, float root)
-            {
-                const float cosine = dot(normal, incident);
-                const float k = 1.0f - (eta * eta) * (1.0f - cosine * cosine);
-                if (k < 0.0f)
-                    return { 0.0f, 0.0f, 0.0f };
-                const float bend = eta * cosine + root;
-                Vec3 refracted{};
-                for (std::size_t at = 0; at < 3; ++at)
-                    refracted[at] = eta * incident[at] - bend * normal[at];
-                return refracted;
-            }
-
-            /// From the device's own `floor(x / y)`.
-            static float mod(float x, float y, float whole) { return x - y * whole; }
-
-            static Vec3 faceforward(const Vec3& normal, const Vec3& incident, const Vec3& reference)
-            {
-                const bool facing = dot(reference, incident) < 0.0f;
-                return facing ? normal : Vec3{ -normal[0], -normal[1], -normal[2] };
-            }
-        };
-
-        Vec3 xyz(const osg::Vec4f& v)
-        {
-            return { v.x(), v.y(), v.z() };
-        }
-
-        /// What the probe has to write for `one`, in `pinning.comp`'s order, around the cores the
-        /// device wrote in `device`: those four are the device's own and are taken as they are.
-        std::array<float, Shaders::PINNING_RESULTS> expected(
-            const Shaders::PinningCase& one, std::span<const float, Shaders::PINNING_RESULTS> device)
-        {
-            const Vec3 a = xyz(one.mA);
-            const Vec3 b = xyz(one.mB);
-            const Vec3 c = xyz(one.mC);
-
-            std::array<float, Shaders::PINNING_RESULTS> results{};
-            results[Shaders::PINNING_DOT] = Pinned::dot(a, b);
-            results[Shaders::PINNING_DOT_OF_FOUR] = Pinned::dot4(one.mA, one.mB);
-            const Vec3 crossed = Pinned::cross(a, b);
-            const Vec3 mixed = Pinned::mix(a, b, one.mC.w());
-            const Vec3 turned = Pinned::turn(a, b, c, { one.mA.w(), one.mB.w(), one.mC.w() });
-            const Vec3 reflected = Pinned::reflect(a, b);
-            const Vec3 facing = Pinned::faceforward(a, b, c);
-            for (std::size_t axis = 0; axis < 3; ++axis)
-            {
-                results[Shaders::PINNING_CROSS + axis] = crossed[axis];
-                results[Shaders::PINNING_MIX + axis] = mixed[axis];
-                results[Shaders::PINNING_MATRIX + axis] = turned[axis];
-                results[Shaders::PINNING_REFLECT + axis] = reflected[axis];
-                results[Shaders::PINNING_FACEFORWARD + axis] = facing[axis];
-            }
-            results[Shaders::PINNING_PRODUCT_AND_SUM] = one.mA.x() * one.mB.x() + one.mC.x();
-
-            const Vec3 normalized = Pinned::normalize(a, device[Shaders::PINNING_INVERSE_LENGTH]);
-            const Vec3 refracted = Pinned::refract(a, b, one.mC.w(), device[Shaders::PINNING_ROOT]);
-            for (std::size_t axis = 0; axis < 3; ++axis)
-            {
-                results[Shaders::PINNING_NORMALIZE + axis] = normalized[axis];
-                results[Shaders::PINNING_REFRACT + axis] = refracted[axis];
-            }
-            results[Shaders::PINNING_INVERSE_LENGTH] = device[Shaders::PINNING_INVERSE_LENGTH];
-            results[Shaders::PINNING_SMOOTHSTEP] = Pinned::smoothstep(device[Shaders::PINNING_QUOTIENT]);
-            results[Shaders::PINNING_QUOTIENT] = device[Shaders::PINNING_QUOTIENT];
-            results[Shaders::PINNING_ROOT] = device[Shaders::PINNING_ROOT];
-            results[Shaders::PINNING_MOD] = Pinned::mod(one.mA.y(), one.mB.y(), device[Shaders::PINNING_FLOOR]);
-            results[Shaders::PINNING_FLOOR] = device[Shaders::PINNING_FLOOR];
-            return results;
-        }
-
-        /// Cases whose every component is a whole number of 2^-18 below 4 in magnitude: exact as a float, so both
-        /// sides start from the same bits, and with 21 significant bits, so a product has 42 and every order rounds
-        /// differently somewhere, and so does a fusion. Never a denormal, which the device may flush and the host
-        /// keeps. Drawn off a fixed linear congruential sequence, since a distribution's algorithm is the standard
-        /// library's own. A case whose `smoothstep` edges or `mod` divisor come out equal to each other or to nought
-        /// is drawn again, because it divides by nothing.
-        std::vector<Shaders::PinningCase> makeCases()
-        {
-            std::uint64_t state = 0x9E3779B97F4A7C15ull;
-            const auto draw = [&] {
-                state = state * 6364136223846793005ull + 1442695040888963407ull;
-                const auto whole = static_cast<std::int32_t>(state >> 43) - (1 << 20);
-                return static_cast<float>(whole) / static_cast<float>(1 << 18);
-            };
-            const auto vector = [&] { return osg::Vec4f(draw(), draw(), draw(), draw()); };
-
-            std::vector<Shaders::PinningCase> cases;
-            cases.reserve(sCount);
-            while (cases.size() < sCount)
-            {
-                const Shaders::PinningCase one{ .mA = vector(), .mB = vector(), .mC = vector() };
-                if (one.mA.x() != one.mB.x() && one.mB.y() != 0.0f)
-                    cases.push_back(one);
-            }
-            return cases;
-        }
-
-        struct RtxPinningTest : Testing::DeviceTest
-        {
-        };
-
-        /// **What the build pins, the device computes to the bit**: every result of every case the same as the host's,
-        /// which keeps the stated order with one rounding a step, around the device's own inverse square root,
-        /// quotient, root and floor where an operation has one (`pinning.h`). A compile that reordered a sum or fused
-        /// a step would differ somewhere in the 106,496 results.
-        ///
-        /// **And the cases can tell those apart.** Summed from the far end, or with each product fused into the sum
-        /// that reads it, the dot product comes out otherwise on some cases, so an agreement is the order and the
-        /// rounding and not cases too easy to disagree on.
-        TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit)
-        {
-            const Device& device = getDevice();
-            const PipelineLayout layout = computeLayout<Shaders::PinningConstants>(device, sBindings);
-            const ComputePipeline<Shaders::PinningConstants> pipeline(
-                device, { .mLayout = layout, .mModule = "pinning.comp.spv", .mName = "pinning" });
-            CommandPool& pool = getPool();
-
-            const std::vector<Shaders::PinningCase> cases = makeCases();
-            const Buffer source = Testing::hostWritten(
-                pool, std::span<const Shaders::PinningCase>(cases), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-            const Buffer written = Buffer::readBack(device.getMakers(),
-                sizeof(float) * sCount * Shaders::PINNING_RESULTS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
-
-            DescriptorWrites writes(pipeline);
-            writes.buffer(Shaders::PINNING_BIND_CASES, VkDescriptorBufferInfo{ source.getHandle(), 0, VK_WHOLE_SIZE });
-            writes.buffer(
-                Shaders::PINNING_BIND_RESULTS, VkDescriptorBufferInfo{ written.getHandle(), 0, VK_WHOLE_SIZE });
-
-            pool.submitAndWait([&](VkCommandBuffer commands) {
-                dispatch(commands, pipeline, writes, Shaders::PinningConstants{ .mCount = sCount },
-                    Groups::along(sCount, Shaders::PINNING_WORKGROUP));
-                Barriers done(commands);
-                done.add(written.describeBarrier(Use::sBufferComputeWrite, Use::sBufferHostRead));
-                done.flush();
-            });
-
-            std::vector<float> results(static_cast<std::size_t>(sCount) * Shaders::PINNING_RESULTS);
-            std::memcpy(results.data(), written.map(), results.size() * sizeof(float));
-
-            // By slot, so a slot moved in `pinning.h` keeps its name.
-            std::array<std::string, Shaders::PINNING_RESULTS> names;
-            names[Shaders::PINNING_DOT] = "dot";
-            names[Shaders::PINNING_DOT_OF_FOUR] = "dot of four";
-            names[Shaders::PINNING_PRODUCT_AND_SUM] = "a product and a sum";
-            names[Shaders::PINNING_INVERSE_LENGTH] = "the device's inverse length";
-            names[Shaders::PINNING_SMOOTHSTEP] = "smoothstep";
-            names[Shaders::PINNING_QUOTIENT] = "the device's quotient";
-            names[Shaders::PINNING_ROOT] = "the device's root";
-            names[Shaders::PINNING_MOD] = "mod";
-            names[Shaders::PINNING_FLOOR] = "the device's floor";
-            for (const auto& [slot, vector] :
-                { std::pair{ Shaders::PINNING_CROSS, "cross" }, std::pair{ Shaders::PINNING_MIX, "mix" },
-                    std::pair{ Shaders::PINNING_MATRIX, "matrix" }, std::pair{ Shaders::PINNING_REFLECT, "reflect" },
-                    std::pair{ Shaders::PINNING_FACEFORWARD, "faceforward" },
-                    std::pair{ Shaders::PINNING_NORMALIZE, "normalize" },
-                    std::pair{ Shaders::PINNING_REFRACT, "refract" } })
-                for (std::uint32_t axis = 0; axis < 3; ++axis)
-                    names[slot + axis] = std::string(vector) + "." + "xyz"[axis];
-            for (std::uint32_t slot = 0; slot < Shaders::PINNING_RESULTS; ++slot)
-                ASSERT_FALSE(names[slot].empty()) << "slot " << slot << " has no name";
-
-            // Counted, with the first few named: a device that differs at all differs on thousands.
-            constexpr std::size_t sNamed = 8;
-            std::size_t differing = 0;
-            std::size_t reversed = 0;
-            std::size_t fused = 0;
-            std::size_t bent = 0;
-            for (std::uint32_t at = 0; at < sCount; ++at)
-            {
-                const std::array<float, Shaders::PINNING_RESULTS> want = expected(cases[at],
-                    std::span<const float, Shaders::PINNING_RESULTS>(
-                        results.data() + static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS,
-                        Shaders::PINNING_RESULTS));
-                for (std::uint32_t result = 0; result < Shaders::PINNING_RESULTS; ++result)
-                {
-                    const float got = results[at * Shaders::PINNING_RESULTS + result];
-                    if (std::bit_cast<std::uint32_t>(got) == std::bit_cast<std::uint32_t>(want[result]))
-                        continue;
-                    if (++differing <= sNamed)
-                        ADD_FAILURE() << names[result] << " of case " << at << ": the device wrote " << got
-                                      << " and the pinned order " << want[result];
-                }
-
-                const Vec3 a = xyz(cases[at].mA);
-                const Vec3 b = xyz(cases[at].mB);
-                if (a[2] * b[2] + a[1] * b[1] + a[0] * b[0] != want[0])
-                    ++reversed;
-                if (std::fma(a[2], b[2], std::fma(a[1], b[1], a[0] * b[0])) != want[0])
-                    ++fused;
-                if (results[static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS + Shaders::PINNING_ROOT] > 0.0f)
-                    ++bent;
-            }
-
-            EXPECT_EQ(differing, 0u) << "results the device computed otherwise than the pinned order";
-            EXPECT_GT(reversed, 0u) << "no case tells the far end's order from the pinned one";
-            EXPECT_GT(fused, 0u) << "no case tells rounded products from fused ones";
-            EXPECT_GT(bent, 0u) << "no case refracts";
-            EXPECT_LT(bent, static_cast<std::size_t>(sCount)) << "no case reflects wholly, which refracts nothing";
-        }
+    static float dot4(const osg::Vec4f& a, const osg::Vec4f& b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
     }
+
+    static Vec3 cross(const Vec3& a, const Vec3& b) {
+        return { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
+    }
+
+    static Vec3 mix(const Vec3& x, const Vec3& y, float a) {
+        Vec3 mixed{};
+        for (std::size_t at = 0; at < 3; ++at)
+            mixed[at] = x[at] * (1.0f - a) + y[at] * a;
+        return mixed;
+    }
+
+    /// The matrix whose columns are `a`, `b` and `c`, times `v`.
+    static Vec3 turn(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& v) {
+        Vec3 turned{};
+        for (std::size_t row = 0; row < 3; ++row)
+            turned[row] = a[row] * v[0] + b[row] * v[1] + c[row] * v[2];
+        return turned;
+    }
+
+    static Vec3 reflect(const Vec3& incident, const Vec3& normal) {
+        const float twice = 2.0f * dot(normal, incident);
+        Vec3 reflected{};
+        for (std::size_t at = 0; at < 3; ++at)
+            reflected[at] = incident[at] - twice * normal[at];
+        return reflected;
+    }
+
+    /// `v` scaled by the device's own inverse square root of `dot(v, v)`.
+    static Vec3 normalize(const Vec3& v, float inverseLength) {
+        return { v[0] * inverseLength, v[1] * inverseLength, v[2] * inverseLength };
+    }
+
+    /// From the device's own `(x - e0) / (e1 - e0)`.
+    static float smoothstep(float along) {
+        const float t = std::clamp(along, 0.0f, 1.0f);
+        return (t * t) * (3.0f - 2.0f * t);
+    }
+
+    /// With the device's own square root of what `k` comes to, held at nought.
+    static Vec3 refract(const Vec3& incident, const Vec3& normal, float eta, float root) {
+        const float cosine = dot(normal, incident);
+        const float k = 1.0f - (eta * eta) * (1.0f - cosine * cosine);
+        if (k < 0.0f)
+            return { 0.0f, 0.0f, 0.0f };
+        const float bend = eta * cosine + root;
+        Vec3 refracted{};
+        for (std::size_t at = 0; at < 3; ++at)
+            refracted[at] = eta * incident[at] - bend * normal[at];
+        return refracted;
+    }
+
+    /// From the device's own `floor(x / y)`.
+    static float mod(float x, float y, float whole) { return x - y * whole; }
+
+    static Vec3 faceforward(const Vec3& normal, const Vec3& incident, const Vec3& reference) {
+        const bool facing = dot(reference, incident) < 0.0f;
+        return facing ? normal : Vec3{ -normal[0], -normal[1], -normal[2] };
+    }
+};
+
+Vec3 xyz(const osg::Vec4f& v) {
+    return { v.x(), v.y(), v.z() };
 }
+
+/// What the probe has to write for `one`, in `pinning.comp`'s order, around the cores the
+/// device wrote in `device`: those four are the device's own and are taken as they are.
+std::array<float, Shaders::PINNING_RESULTS> expected(
+    const Shaders::PinningCase& one, std::span<const float, Shaders::PINNING_RESULTS> device) {
+    const Vec3 a = xyz(one.mA);
+    const Vec3 b = xyz(one.mB);
+    const Vec3 c = xyz(one.mC);
+
+    std::array<float, Shaders::PINNING_RESULTS> results{};
+    results[Shaders::PINNING_DOT] = Pinned::dot(a, b);
+    results[Shaders::PINNING_DOT_OF_FOUR] = Pinned::dot4(one.mA, one.mB);
+    const Vec3 crossed = Pinned::cross(a, b);
+    const Vec3 mixed = Pinned::mix(a, b, one.mC.w());
+    const Vec3 turned = Pinned::turn(a, b, c, { one.mA.w(), one.mB.w(), one.mC.w() });
+    const Vec3 reflected = Pinned::reflect(a, b);
+    const Vec3 facing = Pinned::faceforward(a, b, c);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        results[Shaders::PINNING_CROSS + axis] = crossed[axis];
+        results[Shaders::PINNING_MIX + axis] = mixed[axis];
+        results[Shaders::PINNING_MATRIX + axis] = turned[axis];
+        results[Shaders::PINNING_REFLECT + axis] = reflected[axis];
+        results[Shaders::PINNING_FACEFORWARD + axis] = facing[axis];
+    }
+    results[Shaders::PINNING_PRODUCT_AND_SUM] = one.mA.x() * one.mB.x() + one.mC.x();
+
+    const Vec3 normalized = Pinned::normalize(a, device[Shaders::PINNING_INVERSE_LENGTH]);
+    const Vec3 refracted = Pinned::refract(a, b, one.mC.w(), device[Shaders::PINNING_ROOT]);
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        results[Shaders::PINNING_NORMALIZE + axis] = normalized[axis];
+        results[Shaders::PINNING_REFRACT + axis] = refracted[axis];
+    }
+    results[Shaders::PINNING_INVERSE_LENGTH] = device[Shaders::PINNING_INVERSE_LENGTH];
+    results[Shaders::PINNING_SMOOTHSTEP] = Pinned::smoothstep(device[Shaders::PINNING_QUOTIENT]);
+    results[Shaders::PINNING_QUOTIENT] = device[Shaders::PINNING_QUOTIENT];
+    results[Shaders::PINNING_ROOT] = device[Shaders::PINNING_ROOT];
+    results[Shaders::PINNING_MOD] = Pinned::mod(one.mA.y(), one.mB.y(), device[Shaders::PINNING_FLOOR]);
+    results[Shaders::PINNING_FLOOR] = device[Shaders::PINNING_FLOOR];
+    return results;
+}
+
+/// Cases whose every component is a whole number of 2^-18 below 4 in magnitude: exact as a float, so both
+/// sides start from the same bits, and with 21 significant bits, so a product has 42 and every order rounds
+/// differently somewhere, and so does a fusion. Never a denormal, which the device may flush and the host
+/// keeps. Drawn off a fixed linear congruential sequence, since a distribution's algorithm is the standard
+/// library's own. A case whose `smoothstep` edges or `mod` divisor come out equal to each other or to nought
+/// is drawn again, because it divides by nothing.
+std::vector<Shaders::PinningCase> makeCases() {
+    std::uint64_t state = 0x9E3779B97F4A7C15ull;
+    const auto draw = [&] {
+        state = state * 6364136223846793005ull + 1442695040888963407ull;
+        const auto whole = static_cast<std::int32_t>(state >> 43) - (1 << 20);
+        return static_cast<float>(whole) / static_cast<float>(1 << 18);
+    };
+    const auto vector = [&] { return osg::Vec4f(draw(), draw(), draw(), draw()); };
+
+    std::vector<Shaders::PinningCase> cases;
+    cases.reserve(sCount);
+    while (cases.size() < sCount) {
+        const Shaders::PinningCase one{ .mA = vector(), .mB = vector(), .mC = vector() };
+        if (one.mA.x() != one.mB.x() && one.mB.y() != 0.0f)
+            cases.push_back(one);
+    }
+    return cases;
+}
+
+struct RtxPinningTest : Testing::DeviceTest
+{
+};
+
+/// **What the build pins, the device computes to the bit**: every result of every case the same as the host's,
+/// which keeps the stated order with one rounding a step, around the device's own inverse square root,
+/// quotient, root and floor where an operation has one (`pinning.h`). A compile that reordered a sum or fused
+/// a step would differ somewhere in the 106,496 results.
+///
+/// **And the cases can tell those apart.** Summed from the far end, or with each product fused into the sum
+/// that reads it, the dot product comes out otherwise on some cases, so an agreement is the order and the
+/// rounding and not cases too easy to disagree on.
+TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
+    const Device& device = getDevice();
+    const PipelineLayout layout = computeLayout<Shaders::PinningConstants>(device, sBindings);
+    const ComputePipeline<Shaders::PinningConstants> pipeline(
+        device, { .mLayout = layout, .mModule = "pinning.comp.spv", .mName = "pinning" });
+    CommandPool& pool = getPool();
+
+    const std::vector<Shaders::PinningCase> cases = makeCases();
+    const Buffer source
+        = Testing::hostWritten(pool, std::span<const Shaders::PinningCase>(cases), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+    const Buffer written = Buffer::readBack(device.getMakers(), sizeof(float) * sCount * Shaders::PINNING_RESULTS,
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+
+    DescriptorWrites writes(pipeline);
+    writes.buffer(Shaders::PINNING_BIND_CASES, VkDescriptorBufferInfo{ source.getHandle(), 0, VK_WHOLE_SIZE });
+    writes.buffer(Shaders::PINNING_BIND_RESULTS, VkDescriptorBufferInfo{ written.getHandle(), 0, VK_WHOLE_SIZE });
+
+    pool.submitAndWait([&](VkCommandBuffer commands) {
+        dispatch(commands, pipeline, writes, Shaders::PinningConstants{ .mCount = sCount },
+            Groups::along(sCount, Shaders::PINNING_WORKGROUP));
+        Barriers done(commands);
+        done.add(written.describeBarrier(Use::sBufferComputeWrite, Use::sBufferHostRead));
+        done.flush();
+    });
+
+    std::vector<float> results(static_cast<std::size_t>(sCount) * Shaders::PINNING_RESULTS);
+    std::memcpy(results.data(), written.map(), results.size() * sizeof(float));
+
+    // By slot, so a slot moved in `pinning.h` keeps its name.
+    std::array<std::string, Shaders::PINNING_RESULTS> names;
+    names[Shaders::PINNING_DOT] = "dot";
+    names[Shaders::PINNING_DOT_OF_FOUR] = "dot of four";
+    names[Shaders::PINNING_PRODUCT_AND_SUM] = "a product and a sum";
+    names[Shaders::PINNING_INVERSE_LENGTH] = "the device's inverse length";
+    names[Shaders::PINNING_SMOOTHSTEP] = "smoothstep";
+    names[Shaders::PINNING_QUOTIENT] = "the device's quotient";
+    names[Shaders::PINNING_ROOT] = "the device's root";
+    names[Shaders::PINNING_MOD] = "mod";
+    names[Shaders::PINNING_FLOOR] = "the device's floor";
+    for (const auto& [slot, vector] : { std::pair{ Shaders::PINNING_CROSS, "cross" },
+             std::pair{ Shaders::PINNING_MIX, "mix" }, std::pair{ Shaders::PINNING_MATRIX, "matrix" },
+             std::pair{ Shaders::PINNING_REFLECT, "reflect" }, std::pair{ Shaders::PINNING_FACEFORWARD, "faceforward" },
+             std::pair{ Shaders::PINNING_NORMALIZE, "normalize" }, std::pair{ Shaders::PINNING_REFRACT, "refract" } })
+        for (std::uint32_t axis = 0; axis < 3; ++axis)
+            names[slot + axis] = std::string(vector) + "." + "xyz"[axis];
+    for (std::uint32_t slot = 0; slot < Shaders::PINNING_RESULTS; ++slot)
+        ASSERT_FALSE(names[slot].empty()) << "slot " << slot << " has no name";
+
+    // Counted, with the first few named: a device that differs at all differs on thousands.
+    constexpr std::size_t sNamed = 8;
+    std::size_t differing = 0;
+    std::size_t reversed = 0;
+    std::size_t fused = 0;
+    std::size_t bent = 0;
+    for (std::uint32_t at = 0; at < sCount; ++at) {
+        const std::array<float, Shaders::PINNING_RESULTS> want = expected(cases[at],
+            std::span<const float, Shaders::PINNING_RESULTS>(
+                results.data() + static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS, Shaders::PINNING_RESULTS));
+        for (std::uint32_t result = 0; result < Shaders::PINNING_RESULTS; ++result) {
+            const float got = results[at * Shaders::PINNING_RESULTS + result];
+            if (std::bit_cast<std::uint32_t>(got) == std::bit_cast<std::uint32_t>(want[result]))
+                continue;
+            if (++differing <= sNamed)
+                ADD_FAILURE() << names[result] << " of case " << at << ": the device wrote " << got
+                              << " and the pinned order " << want[result];
+        }
+
+        const Vec3 a = xyz(cases[at].mA);
+        const Vec3 b = xyz(cases[at].mB);
+        if (a[2] * b[2] + a[1] * b[1] + a[0] * b[0] != want[0])
+            ++reversed;
+        if (std::fma(a[2], b[2], std::fma(a[1], b[1], a[0] * b[0])) != want[0])
+            ++fused;
+        if (results[static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS + Shaders::PINNING_ROOT] > 0.0f)
+            ++bent;
+    }
+
+    EXPECT_EQ(differing, 0u) << "results the device computed otherwise than the pinned order";
+    EXPECT_GT(reversed, 0u) << "no case tells the far end's order from the pinned one";
+    EXPECT_GT(fused, 0u) << "no case tells rounded products from fused ones";
+    EXPECT_GT(bent, 0u) << "no case refracts";
+    EXPECT_LT(bent, static_cast<std::size_t>(sCount)) << "no case reflects wholly, which refracts nothing";
+}
+} // namespace
+} // namespace Rtx

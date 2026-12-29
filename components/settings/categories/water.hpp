@@ -9,20 +9,18 @@
 
 namespace Settings
 {
-    struct WaterCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct WaterCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<bool> mShader{ mIndex, "Water", "shader" };
-        SettingValue<std::int32_t> mRttSize{ mIndex, "Water", "rtt size", makeMaxSanitizerInt(1) };
-        SettingValue<bool> mRefraction{ mIndex, "Water", "refraction" };
-        SettingValue<std::int32_t> mReflectionDetail{ mIndex, "Water", "reflection detail",
-            makeClampSanitizerInt(0, 5) };
-        SettingValue<std::int32_t> mRainRippleDetail{ mIndex, "Water", "rain ripple detail",
-            makeClampSanitizerInt(0, 2) };
-        SettingValue<float> mSmallFeatureCullingPixelSize{ mIndex, "Water", "small feature culling pixel size",
-            makeMaxStrictSanitizerFloat(0) };
-        SettingValue<bool> mSunlightScattering{ mIndex, "Water", "sunlight scattering" };
-        SettingValue<bool> mWobblyShores{ mIndex, "Water", "wobbly shores" };
-    };
-}
+    SettingValue<bool> mShader{ mIndex, "Water", "shader" };
+    SettingValue<std::int32_t> mRttSize{ mIndex, "Water", "rtt size", makeMaxSanitizerInt(1) };
+    SettingValue<bool> mRefraction{ mIndex, "Water", "refraction" };
+    SettingValue<std::int32_t> mReflectionDetail{ mIndex, "Water", "reflection detail", makeClampSanitizerInt(0, 5) };
+    SettingValue<std::int32_t> mRainRippleDetail{ mIndex, "Water", "rain ripple detail", makeClampSanitizerInt(0, 2) };
+    SettingValue<float> mSmallFeatureCullingPixelSize{ mIndex, "Water", "small feature culling pixel size",
+        makeMaxStrictSanitizerFloat(0) };
+    SettingValue<bool> mSunlightScattering{ mIndex, "Water", "sunlight scattering" };
+    SettingValue<bool> mWobblyShores{ mIndex, "Water", "wobbly shores" };
+};
+} // namespace Settings

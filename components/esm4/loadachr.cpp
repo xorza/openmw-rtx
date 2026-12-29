@@ -34,17 +34,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::ActorCharacter::load(ESM4::Reader& reader)
-{
+void ESM4::ActorCharacter::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mParent = reader.currCell();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -60,15 +57,12 @@ void ESM4::ActorCharacter::load(ESM4::Reader& reader)
             case ESM::fourCC("XSCL"):
                 reader.get(mScale);
                 break;
-            case ESM::fourCC("XOWN"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("XOWN"): {
+                switch (subHdr.dataSize) {
                     case 4:
                         reader.getFormId(mOwner);
                         break;
-                    case 12:
-                    {
+                    case 12: {
                         reader.getFormId(mOwner);
                         std::uint32_t dummy = 0;
                         reader.get(dummy); // Unknown
@@ -85,8 +79,7 @@ void ESM4::ActorCharacter::load(ESM4::Reader& reader)
                 reader.getFormId(mEsp.parent);
                 reader.get(mEsp.flags);
                 break;
-            case ESM::fourCC("XCNT"):
-            {
+            case ESM::fourCC("XCNT"): {
                 reader.get(mCount);
                 break;
             }

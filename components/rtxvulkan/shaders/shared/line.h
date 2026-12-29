@@ -20,35 +20,35 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// The traced surface channel the fragment stage tests each line's depth against — the pass's
-    /// one binding, `bindings.h`'s rule.
-    const uint LINE_BIND_SURFACE = 0;
+/// The traced surface channel the fragment stage tests each line's depth against — the pass's
+/// one binding, `bindings.h`'s rule.
+const uint LINE_BIND_SURFACE = 0;
 
-    /// Where the vertex module reads each of a vertex's attributes, and the pass describes them.
-    const uint LINE_ATTRIBUTE_POSITION = 0u;
-    const uint LINE_ATTRIBUTE_COLOUR = 1u;
+/// Where the vertex module reads each of a vertex's attributes, and the pass describes them.
+const uint LINE_ATTRIBUTE_POSITION = 0u;
+const uint LINE_ATTRIBUTE_COLOUR = 1u;
 
-    /// What both stages are told: the frame's eye read the other way (`screenOf`) and the picture's
-    /// own extent, where the eye stands, the near plane a vertex is clipped at, and the traced extent
-    /// the surface channel is read over.
-    struct LineConstants
-    {
-        ScreenBasis mScreen;
-        uvec2 mExtent;
-        vec3 mOrigin;
-        float mNear;
-        uvec2 mTraced;
+/// What both stages are told: the frame's eye read the other way (`screenOf`) and the picture's
+/// own extent, where the eye stands, the near plane a vertex is clipped at, and the traced extent
+/// the surface channel is read over.
+struct LineConstants
+{
+    ScreenBasis mScreen;
+    uvec2 mExtent;
+    vec3 mOrigin;
+    float mNear;
+    uvec2 mTraced;
 
-        /// One over the player's gamma, `ToneConstants::mInverseGamma`: the lines are part of the
-        /// picture, which the rasterizer raises whole and the curve raises before they are drawn.
-        float mInverseGamma;
+    /// One over the player's gamma, `ToneConstants::mInverseGamma`: the lines are part of the
+    /// picture, which the rasterizer raises whole and the curve raises before they are drawn.
+    float mInverseGamma;
 
-        /// The frame's number, which says how the surface channel's fields lie (`fieldSwapOf`).
-        uint mFrame;
-    };
+    /// The frame's number, which says how the surface channel's fields lie (`fieldSwapOf`).
+    uint mFrame;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(LineConstants) == 84, "LineConstants must be scalar-packed on every side");
+static_assert(sizeof(LineConstants) == 84, "LineConstants must be scalar-packed on every side");
 }
 #endif
 

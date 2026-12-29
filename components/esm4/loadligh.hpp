@@ -38,78 +38,78 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Light
+struct Light
+{
+    enum Flag
     {
-        enum Flag
-        {
-            Dynamic = 0x01,
-            Carryable = 0x02,
-            Negative = 0x04,
-            Flicker = 0x08,
-            OffDefault = 0x020,
-            FlickerSlow = 0x040,
-            Pulse = 0x080,
-            PulseSlow = 0x100,
-            SpotLight = 0x200,
-            SpotShadow = 0x400,
-        };
-
-        struct Data
-        {
-            std::int32_t time = 0;
-            std::uint32_t radius = 0;
-            std::uint32_t colour = 0; // RGBA
-            // flags:
-            // 0x00000001 = Dynamic
-            // 0x00000002 = Can be Carried
-            // 0x00000004 = Negative
-            // 0x00000008 = Flicker
-            // 0x00000020 = Off By Default
-            // 0x00000040 = Flicker Slow
-            // 0x00000080 = Pulse
-            // 0x00000100 = Pulse Slow
-            // 0x00000200 = Spot Light
-            // 0x00000400 = Spot Shadow
-            std::int32_t flags = 0;
-            float falloff = 1.f;
-            float FOV = 90; // FIXME: FOV in degrees or radians?
-            float nearClip = 0.f; // TES5+
-            float frequency = 0.f; // TES5+
-            float intensityAmplitude = 0.f; // TES5+
-            float movementAmplitude = 0.f; // TES5+
-            float constant = 0.f; // FO4
-            float scalar = 0.f; // FO4
-            float exponent = 0.f; // FO4
-            float godRaysNearClip = 0.f; // FO4
-            std::uint32_t value = 0; // gold
-            float weight = 0.f;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mIcon;
-
-        float mBoundRadius{};
-
-        ESM::FormId mScriptId;
-        ESM::FormId mSound;
-
-        float mFade{};
-
-        Data mData;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_LIGH4;
-
-        // void blank();
+        Dynamic = 0x01,
+        Carryable = 0x02,
+        Negative = 0x04,
+        Flicker = 0x08,
+        OffDefault = 0x020,
+        FlickerSlow = 0x040,
+        Pulse = 0x080,
+        PulseSlow = 0x100,
+        SpotLight = 0x200,
+        SpotShadow = 0x400,
     };
-}
+
+    struct Data
+    {
+        std::int32_t time = 0;
+        std::uint32_t radius = 0;
+        std::uint32_t colour = 0; // RGBA
+        // flags:
+        // 0x00000001 = Dynamic
+        // 0x00000002 = Can be Carried
+        // 0x00000004 = Negative
+        // 0x00000008 = Flicker
+        // 0x00000020 = Off By Default
+        // 0x00000040 = Flicker Slow
+        // 0x00000080 = Pulse
+        // 0x00000100 = Pulse Slow
+        // 0x00000200 = Spot Light
+        // 0x00000400 = Spot Shadow
+        std::int32_t flags = 0;
+        float falloff = 1.f;
+        float FOV = 90; // FIXME: FOV in degrees or radians?
+        float nearClip = 0.f; // TES5+
+        float frequency = 0.f; // TES5+
+        float intensityAmplitude = 0.f; // TES5+
+        float movementAmplitude = 0.f; // TES5+
+        float constant = 0.f; // FO4
+        float scalar = 0.f; // FO4
+        float exponent = 0.f; // FO4
+        float godRaysNearClip = 0.f; // FO4
+        std::uint32_t value = 0; // gold
+        float weight = 0.f;
+    };
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mIcon;
+
+    float mBoundRadius{};
+
+    ESM::FormId mScriptId;
+    ESM::FormId mSound;
+
+    float mFade{};
+
+    Data mData;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_LIGH4;
+
+    // void blank();
+};
+} // namespace ESM4

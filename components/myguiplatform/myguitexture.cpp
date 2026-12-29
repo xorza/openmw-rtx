@@ -27,194 +27,178 @@
 namespace MyGUIPlatform
 {
 
-    OSGTexture::OSGTexture(std::string name, Resource::ImageManager* imageManager)
-        : mName(std::move(name))
-        , mImageManager(imageManager)
-        , mFormat(MyGUI::PixelFormat::Unknow)
-        , mUsage(MyGUI::TextureUsage::Default)
-        , mNumElemBytes(0)
-        , mWidth(0)
-        , mHeight(0)
-    {
+OSGTexture::OSGTexture(std::string name, Resource::ImageManager* imageManager)
+    : mName(std::move(name))
+    , mImageManager(imageManager)
+    , mFormat(MyGUI::PixelFormat::Unknow)
+    , mUsage(MyGUI::TextureUsage::Default)
+    , mNumElemBytes(0)
+    , mWidth(0)
+    , mHeight(0) {}
+
+OSGTexture::OSGTexture(osg::Texture2D* texture, osg::StateSet* injectState)
+    : mImageManager(nullptr)
+    , mTexture(texture)
+    , mInjectState(injectState)
+    , mFormat(MyGUI::PixelFormat::Unknow)
+    , mUsage(MyGUI::TextureUsage::Default)
+    , mNumElemBytes(0)
+    , mWidth(texture->getTextureWidth())
+    , mHeight(texture->getTextureHeight()) {}
+
+OSGTexture::~OSGTexture() {}
+
+void OSGTexture::createManual(
+    std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) {
+    GLenum glfmt = GL_NONE;
+    std::size_t numelems = 0;
+    switch (format.getValue()) {
+        case MyGUI::PixelFormat::L8:
+            glfmt = GL_LUMINANCE;
+            numelems = 1;
+            break;
+        case MyGUI::PixelFormat::L8A8:
+            glfmt = GL_LUMINANCE_ALPHA;
+            numelems = 2;
+            break;
+        case MyGUI::PixelFormat::R8G8B8:
+            glfmt = GL_RGB;
+            numelems = 3;
+            break;
+        case MyGUI::PixelFormat::R8G8B8A8:
+            glfmt = GL_RGBA;
+            numelems = 4;
+            break;
+        default:
+            break;
     }
+    if (glfmt == GL_NONE)
+        throw std::runtime_error("Texture format not supported");
 
-    OSGTexture::OSGTexture(osg::Texture2D* texture, osg::StateSet* injectState)
-        : mImageManager(nullptr)
-        , mTexture(texture)
-        , mInjectState(injectState)
-        , mFormat(MyGUI::PixelFormat::Unknow)
-        , mUsage(MyGUI::TextureUsage::Default)
-        , mNumElemBytes(0)
-        , mWidth(texture->getTextureWidth())
-        , mHeight(texture->getTextureHeight())
-    {
-    }
+    mTexture = new osg::Texture2D();
+    mTexture->setTextureSize(width, height);
+    mTexture->setSourceFormat(glfmt);
+    mTexture->setSourceType(GL_UNSIGNED_BYTE);
 
-    OSGTexture::~OSGTexture() {}
+    mWidth = width;
+    mHeight = height;
 
-    void OSGTexture::createManual(
-        std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format)
-    {
-        GLenum glfmt = GL_NONE;
-        std::size_t numelems = 0;
-        switch (format.getValue())
-        {
-            case MyGUI::PixelFormat::L8:
-                glfmt = GL_LUMINANCE;
-                numelems = 1;
-                break;
-            case MyGUI::PixelFormat::L8A8:
-                glfmt = GL_LUMINANCE_ALPHA;
-                numelems = 2;
-                break;
-            case MyGUI::PixelFormat::R8G8B8:
-                glfmt = GL_RGB;
-                numelems = 3;
-                break;
-            case MyGUI::PixelFormat::R8G8B8A8:
-                glfmt = GL_RGBA;
-                numelems = 4;
-                break;
-            default:
-                break;
-        }
-        if (glfmt == GL_NONE)
-            throw std::runtime_error("Texture format not supported");
+    mTexture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
+    mTexture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+    mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+    mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
 
-        mTexture = new osg::Texture2D();
-        mTexture->setTextureSize(width, height);
-        mTexture->setSourceFormat(glfmt);
-        mTexture->setSourceType(GL_UNSIGNED_BYTE);
+    mFormat = format;
+    mUsage = usage;
+    mNumElemBytes = numelems;
+}
 
-        mWidth = width;
-        mHeight = height;
+void OSGTexture::destroy() {
+    mTexture = nullptr;
+    mFormat = MyGUI::PixelFormat::Unknow;
+    mUsage = MyGUI::TextureUsage::Default;
+    mNumElemBytes = 0;
+    mWidth = 0;
+    mHeight = 0;
+}
 
-        mTexture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
-        mTexture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
-        mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-        mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+void OSGTexture::loadFromFile(const std::string& fname) {
+    if (!mImageManager)
+        throw std::runtime_error("No imagemanager set");
 
-        mFormat = format;
-        mUsage = usage;
-        mNumElemBytes = numelems;
-    }
+    osg::ref_ptr<osg::Image> image(mImageManager->getImage(VFS::Path::Normalized(fname)));
+    mTexture = new osg::Texture2D(image);
+    mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+    mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+    mTexture->setTextureWidth(image->s());
+    mTexture->setTextureHeight(image->t());
+    // disable mip-maps
+    mTexture->setFilter(osg::Texture2D::MIN_FILTER, osg::Texture2D::LINEAR);
 
-    void OSGTexture::destroy()
-    {
-        mTexture = nullptr;
-        mFormat = MyGUI::PixelFormat::Unknow;
-        mUsage = MyGUI::TextureUsage::Default;
-        mNumElemBytes = 0;
-        mWidth = 0;
-        mHeight = 0;
-    }
+    mWidth = image->s();
+    mHeight = image->t();
 
-    void OSGTexture::loadFromFile(const std::string& fname)
-    {
-        if (!mImageManager)
-            throw std::runtime_error("No imagemanager set");
+    mUsage = MyGUI::TextureUsage::Static;
+}
 
-        osg::ref_ptr<osg::Image> image(mImageManager->getImage(VFS::Path::Normalized(fname)));
-        mTexture = new osg::Texture2D(image);
-        mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-        mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-        mTexture->setTextureWidth(image->s());
-        mTexture->setTextureHeight(image->t());
-        // disable mip-maps
-        mTexture->setFilter(osg::Texture2D::MIN_FILTER, osg::Texture2D::LINEAR);
+void OSGTexture::saveToFile(const std::string& fname) {
+    Log(Debug::Warning) << "Would save image to file " << fname;
+}
 
-        mWidth = image->s();
-        mHeight = image->t();
+void* OSGTexture::lock(MyGUI::TextureUsage /*access*/) {
+    if (!mTexture.valid())
+        throw std::runtime_error("Texture is not created");
+    if (mLockedImage.valid())
+        throw std::runtime_error("Texture already locked");
 
-        mUsage = MyGUI::TextureUsage::Static;
-    }
+    mLockedImage = new osg::Image();
+    mLockedImage->allocateImage(mTexture->getTextureWidth(), mTexture->getTextureHeight(), mTexture->getTextureDepth(),
+        mTexture->getSourceFormat(), mTexture->getSourceType());
 
-    void OSGTexture::saveToFile(const std::string& fname)
-    {
-        Log(Debug::Warning) << "Would save image to file " << fname;
-    }
+    return mLockedImage->data();
+}
 
-    void* OSGTexture::lock(MyGUI::TextureUsage /*access*/)
-    {
-        if (!mTexture.valid())
-            throw std::runtime_error("Texture is not created");
-        if (mLockedImage.valid())
-            throw std::runtime_error("Texture already locked");
+void OSGTexture::unlock() {
+    if (!mLockedImage.valid())
+        throw std::runtime_error("Texture not locked");
 
-        mLockedImage = new osg::Image();
-        mLockedImage->allocateImage(mTexture->getTextureWidth(), mTexture->getTextureHeight(),
-            mTexture->getTextureDepth(), mTexture->getSourceFormat(), mTexture->getSourceType());
+    // mTexture might be in use by the draw thread, so create a new texture instead and use that.
+    osg::ref_ptr<osg::Texture2D> newTexture = new osg::Texture2D;
+    newTexture->setTextureSize(getWidth(), getHeight());
+    newTexture->setSourceFormat(mTexture->getSourceFormat());
+    newTexture->setSourceType(mTexture->getSourceType());
+    newTexture->setFilter(osg::Texture::MIN_FILTER, mTexture->getFilter(osg::Texture::MIN_FILTER));
+    newTexture->setFilter(osg::Texture::MAG_FILTER, mTexture->getFilter(osg::Texture::MAG_FILTER));
+    newTexture->setWrap(osg::Texture::WRAP_S, mTexture->getWrap(osg::Texture::WRAP_S));
+    newTexture->setWrap(osg::Texture::WRAP_T, mTexture->getWrap(osg::Texture::WRAP_T));
+    newTexture->setImage(mLockedImage.get());
+    // Tell the texture it can get rid of the image for static textures (since
+    // they aren't expected to update much at all).
+    newTexture->setUnRefImageDataAfterApply(mUsage.isValue(MyGUI::TextureUsage::Static) ? true : false);
 
-        return mLockedImage->data();
-    }
+    mTexture = newTexture;
 
-    void OSGTexture::unlock()
-    {
-        if (!mLockedImage.valid())
-            throw std::runtime_error("Texture not locked");
+    mLockedImage = nullptr;
+}
 
-        // mTexture might be in use by the draw thread, so create a new texture instead and use that.
-        osg::ref_ptr<osg::Texture2D> newTexture = new osg::Texture2D;
-        newTexture->setTextureSize(getWidth(), getHeight());
-        newTexture->setSourceFormat(mTexture->getSourceFormat());
-        newTexture->setSourceType(mTexture->getSourceType());
-        newTexture->setFilter(osg::Texture::MIN_FILTER, mTexture->getFilter(osg::Texture::MIN_FILTER));
-        newTexture->setFilter(osg::Texture::MAG_FILTER, mTexture->getFilter(osg::Texture::MAG_FILTER));
-        newTexture->setWrap(osg::Texture::WRAP_S, mTexture->getWrap(osg::Texture::WRAP_S));
-        newTexture->setWrap(osg::Texture::WRAP_T, mTexture->getWrap(osg::Texture::WRAP_T));
-        newTexture->setImage(mLockedImage.get());
-        // Tell the texture it can get rid of the image for static textures (since
-        // they aren't expected to update much at all).
-        newTexture->setUnRefImageDataAfterApply(mUsage.isValue(MyGUI::TextureUsage::Static) ? true : false);
+// Render-to-texture not currently implemented.
+MyGUI::IRenderTarget* OSGTexture::getRenderTarget() {
+    return nullptr;
+}
 
-        mTexture = newTexture;
+void OSGTexture::setShader(const std::string& /*shaderName*/) {
+    Log(Debug::Warning) << "OSGTexture::setShader is not implemented";
+}
 
-        mLockedImage = nullptr;
-    }
+std::unique_ptr<MyGUI::ITexture> createTextureFromJpeg(std::span<const char> data) {
+    Files::IMemStream instream(data.data(), data.size());
 
-    // Render-to-texture not currently implemented.
-    MyGUI::IRenderTarget* OSGTexture::getRenderTarget()
-    {
+    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("jpg");
+    if (!readerwriter) {
+        Log(Debug::Error) << "Can't decode JPEG image, no jpg readerwriter found";
         return nullptr;
     }
 
-    void OSGTexture::setShader(const std::string& /*shaderName*/)
-    {
-        Log(Debug::Warning) << "OSGTexture::setShader is not implemented";
+    osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(instream);
+    if (!result.success()) {
+        Log(Debug::Error) << "Failed to decode JPEG image: " << result.message() << " code " << result.status();
+        return nullptr;
     }
 
-    std::unique_ptr<MyGUI::ITexture> createTextureFromJpeg(std::span<const char> data)
-    {
-        Files::IMemStream instream(data.data(), data.size());
+    osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D);
+    texture->setImage(result.getImage());
+    texture->setInternalFormat(GL_RGB);
+    texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+    texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+    texture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
+    texture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+    texture->setResizeNonPowerOfTwoHint(false);
+    texture->setUnRefImageDataAfterApply(true);
 
-        osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("jpg");
-        if (!readerwriter)
-        {
-            Log(Debug::Error) << "Can't decode JPEG image, no jpg readerwriter found";
-            return nullptr;
-        }
-
-        osgDB::ReaderWriter::ReadResult result = readerwriter->readImage(instream);
-        if (!result.success())
-        {
-            Log(Debug::Error) << "Failed to decode JPEG image: " << result.message() << " code " << result.status();
-            return nullptr;
-        }
-
-        osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D);
-        texture->setImage(result.getImage());
-        texture->setInternalFormat(GL_RGB);
-        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-        texture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
-        texture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
-        texture->setResizeNonPowerOfTwoHint(false);
-        texture->setUnRefImageDataAfterApply(true);
-
-        // Through whichever render manager is up, and not an `OSGTexture` outright: a backend that
-        // never opens a GL context mirrors the image instead, and the caller asks for a picture and
-        // not for one backend's texture. The decoded texture has no other owner, so what comes back
-        // holds the only reference to it.
-        return shareTexture(*texture);
-    }
+    // Through whichever render manager is up, and not an `OSGTexture` outright: a backend that
+    // never opens a GL context mirrors the image instead, and the caller asks for a picture and
+    // not for one backend's texture. The decoded texture has no other owner, so what comes back
+    // holds the only reference to it.
+    return shareTexture(*texture);
 }
+} // namespace MyGUIPlatform

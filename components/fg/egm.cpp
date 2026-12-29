@@ -36,40 +36,37 @@
 
 namespace Fg
 {
-    Egm readEgm(Files::IStreamPtr&& stream)
-    {
-        Stream egm(std::move(stream));
+Egm readEgm(Files::IStreamPtr&& stream) {
+    Stream egm(std::move(stream));
 
-        if (egm.readFileType() != FileType::Egm)
-            throw std::runtime_error("Fg::readEgm: not a known EGM file type");
+    if (egm.readFileType() != FileType::Egm)
+        throw std::runtime_error("Fg::readEgm: not a known EGM file type");
 
-        Egm result;
-        result.mNumVertices = egm.read<std::uint32_t>();
-        const std::size_t numSymMorphModes = egm.read<std::uint32_t>();
-        const std::size_t numAsymMorphModes = egm.read<std::uint32_t>();
-        result.mGeometryBasisVersion = egm.read<std::uint32_t>();
+    Egm result;
+    result.mNumVertices = egm.read<std::uint32_t>();
+    const std::size_t numSymMorphModes = egm.read<std::uint32_t>();
+    const std::size_t numAsymMorphModes = egm.read<std::uint32_t>();
+    result.mGeometryBasisVersion = egm.read<std::uint32_t>();
 
-        egm.skipChecked(40); // Reserved
+    egm.skipChecked(40); // Reserved
 
-        const std::size_t modeSize = result.mNumVertices * sizeof(osg::Vec3s);
-        const auto readModes = [&](std::size_t numModes, std::vector<std::vector<osg::Vec3f>>& modes) {
-            modes.reserve(numModes);
-            for (std::size_t j = 0; j < numModes; ++j)
-            {
-                const auto scale = egm.read<float>();
-                std::vector<osg::Vec3f>& mode = modes.emplace_back();
-                mode.reserve(result.mNumVertices);
-                for (std::size_t v = 0; v < result.mNumVertices; ++v)
-                {
-                    const auto value = egm.read<osg::Vec3s>();
-                    mode.push_back(osg::Vec3f(value.x(), value.y(), value.z()) * scale);
-                }
+    const std::size_t modeSize = result.mNumVertices * sizeof(osg::Vec3s);
+    const auto readModes = [&](std::size_t numModes, std::vector<std::vector<osg::Vec3f>>& modes) {
+        modes.reserve(numModes);
+        for (std::size_t j = 0; j < numModes; ++j) {
+            const auto scale = egm.read<float>();
+            std::vector<osg::Vec3f>& mode = modes.emplace_back();
+            mode.reserve(result.mNumVertices);
+            for (std::size_t v = 0; v < result.mNumVertices; ++v) {
+                const auto value = egm.read<osg::Vec3s>();
+                mode.push_back(osg::Vec3f(value.x(), value.y(), value.z()) * scale);
             }
-        };
-        egm.checkRead((numSymMorphModes + numAsymMorphModes) * (sizeof(float) + modeSize));
-        readModes(numSymMorphModes, result.mSymMorphModes);
-        readModes(numAsymMorphModes, result.mAsymMorphModes);
+        }
+    };
+    egm.checkRead((numSymMorphModes + numAsymMorphModes) * (sizeof(float) + modeSize));
+    readModes(numSymMorphModes, result.mSymMorphModes);
+    readModes(numAsymMorphModes, result.mAsymMorphModes);
 
-        return result;
-    }
+    return result;
 }
+} // namespace Fg

@@ -19,59 +19,59 @@ class QVariant;
 
 namespace CSMWorld
 {
-    class RefIdColumn;
-    class RefIdData;
-    struct RecordBase;
-    struct NestedTableWrapperBase;
+class RefIdColumn;
+class RefIdData;
+struct RecordBase;
+struct NestedTableWrapperBase;
 
-    class RefIdAdapter
-    {
-    public:
-        RefIdAdapter() = default;
-        RefIdAdapter(const RefIdAdapter&) = delete;
-        RefIdAdapter& operator=(const RefIdAdapter&) = delete;
-        virtual ~RefIdAdapter() = default;
+class RefIdAdapter
+{
+public:
+    RefIdAdapter() = default;
+    RefIdAdapter(const RefIdAdapter&) = delete;
+    RefIdAdapter& operator=(const RefIdAdapter&) = delete;
+    virtual ~RefIdAdapter() = default;
 
-        virtual QVariant getData(const RefIdColumn* column, const RefIdData& data, std::int32_t idnex) const = 0;
-        ///< If called on the nest column, should return QVariant(true).
+    virtual QVariant getData(const RefIdColumn* column, const RefIdData& data, std::int32_t idnex) const = 0;
+    ///< If called on the nest column, should return QVariant(true).
 
-        virtual void setData(
-            const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const = 0;
-        ///< If the data type does not match an exception is thrown.
+    virtual void setData(const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const
+        = 0;
+    ///< If the data type does not match an exception is thrown.
 
-        virtual ESM::RefId getId(const RecordBase& record) const = 0;
+    virtual ESM::RefId getId(const RecordBase& record) const = 0;
 
-        virtual void setId(RecordBase& record, const std::string& id) = 0; // used by RefIdCollection::cloneRecord()
-    };
+    virtual void setId(RecordBase& record, const std::string& id) = 0; // used by RefIdCollection::cloneRecord()
+};
 
-    class NestedRefIdAdapterBase
-    {
-    public:
-        NestedRefIdAdapterBase() = default;
+class NestedRefIdAdapterBase
+{
+public:
+    NestedRefIdAdapterBase() = default;
 
-        virtual ~NestedRefIdAdapterBase() = default;
+    virtual ~NestedRefIdAdapterBase() = default;
 
-        virtual void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-            std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
+    virtual void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
+        std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
 
-        virtual QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-            std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
+    virtual QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
+        std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
 
-        virtual std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const = 0;
+    virtual std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const = 0;
 
-        virtual std::int32_t getNestedRowsCount(
-            const RefIdColumn* column, const RefIdData& data, std::int32_t index) const = 0;
+    virtual std::int32_t getNestedRowsCount(const RefIdColumn* column, const RefIdData& data, std::int32_t index) const
+        = 0;
 
-        virtual void removeNestedRow(
-            const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const = 0;
+    virtual void removeNestedRow(
+        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const = 0;
 
-        virtual void addNestedRow(
-            const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const = 0;
+    virtual void addNestedRow(
+        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const = 0;
 
-        virtual void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-            const NestedTableWrapperBase& nestedTable) const = 0;
+    virtual void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
+        const NestedTableWrapperBase& nestedTable) const = 0;
 
-        virtual NestedTableWrapperBase* nestedTable(
-            const RefIdColumn* column, const RefIdData& data, std::int32_t index) const = 0;
-    };
-}
+    virtual NestedTableWrapperBase* nestedTable(
+        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const = 0;
+};
+} // namespace CSMWorld

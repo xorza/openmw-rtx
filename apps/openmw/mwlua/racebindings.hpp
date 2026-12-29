@@ -4,14 +4,14 @@
 
 namespace ESM
 {
-    struct Race;
+struct Race;
 }
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initRaceRecordBindings(const Context& context);
-    void addMutableRaceType(sol::state_view& lua);
-    ESM::Race tableToRace(const sol::table& rec);
-}
+sol::table initRaceRecordBindings(const Context& context);
+void addMutableRaceType(sol::state_view& lua);
+ESM::Race tableToRace(const sol::table& rec);
+} // namespace MWLua

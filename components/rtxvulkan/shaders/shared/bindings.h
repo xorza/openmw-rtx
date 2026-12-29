@@ -26,36 +26,36 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// The top-level structure every ray is traced against.
-    const uint BIND_SCENE = 0;
+/// The top-level structure every ray is traced against.
+const uint BIND_SCENE = 0;
 
-    /// The frame's counts, `counts.h`: the atomic a specialized trace counts its hits into, and
-    /// the word the hold leaves its reading in.
-    const uint BIND_COUNTS = 1;
+/// The frame's counts, `counts.h`: the atomic a specialized trace counts its hits into, and
+/// the word the hold leaves its reading in.
+const uint BIND_COUNTS = 1;
 
-    /// The one uniform: everything the frame itself says, and where every table is.
-    const uint BIND_FRAME = 2;
+/// The one uniform: everything the frame itself says, and where every table is.
+const uint BIND_FRAME = 2;
 
-    /// The sea's cascades and the fog's field, which are sampled rather than read.
-    const uint BIND_WAVE_SURFACE = 3;
-    const uint BIND_WAVE_CURVATURE = 4;
-    const uint BIND_FOG_FIELD = 5;
+/// The sea's cascades and the fog's field, which are sampled rather than read.
+const uint BIND_WAVE_SURFACE = 3;
+const uint BIND_WAVE_CURVATURE = 4;
+const uint BIND_FOG_FIELD = 5;
 
-    /// What walked through the water, as one more tile of the sea: its slopes and its curvatures,
-    /// world-anchored where the wave tiles repeat. `ripple.h` says whose field it is.
-    const uint BIND_RIPPLE_SURFACE = 6;
-    const uint BIND_RIPPLE_CURVATURE = 7;
+/// What walked through the water, as one more tile of the sea: its slopes and its curvatures,
+/// world-anchored where the wave tiles repeat. `ripple.h` says whose field it is.
+const uint BIND_RIPPLE_SURFACE = 6;
+const uint BIND_RIPPLE_CURVATURE = 7;
 
-    /// The two counts the eye's rays take of the sun's quad, for the glare fader — `glare.h`.
-    const uint BIND_SUN_GLARE = 8;
+/// The two counts the eye's rays take of the sun's quad, for the glare fader — `glare.h`.
+const uint BIND_SUN_GLARE = 8;
 
-    /// How many every launch's set declares, which is the last of them and one more.
-    const uint BIND_COUNT = 9;
+/// How many every launch's set declares, which is the last of them and one more.
+const uint BIND_COUNT = 9;
 
-    /// The frame as it will be shown, at the output's own extent: what `spritecomposite.rgen`
-    /// composites the puffs over, in place. Past the others, because that launch's set alone
-    /// declares it: the trace runs before anything decides which image is shown.
-    const uint BIND_SHOWN = BIND_COUNT;
+/// The frame as it will be shown, at the output's own extent: what `spritecomposite.rgen`
+/// composites the puffs over, in place. Past the others, because that launch's set alone
+/// declares it: the trace runs before anything decides which image is shown.
+const uint BIND_SHOWN = BIND_COUNT;
 
 #ifdef RTX_HOST
 }

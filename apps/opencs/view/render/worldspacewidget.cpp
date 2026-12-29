@@ -65,8 +65,7 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
     , mShowToolTips(false)
     , mToolTipDelay(0)
     , mSelectedNavigationMode(0)
-    , mSelectionMarker(ObjectMarker::create(this, document.getData().getResourceSystem().get()))
-{
+    , mSelectionMarker(ObjectMarker::create(this, document.getData().getResourceSystem().get())) {
     setAcceptDrops(true);
 
     QAbstractItemModel* referenceables = document.getData().getTableModel(CSMWorld::UniversalId::Type_Referenceables);
@@ -145,8 +144,7 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
         [this]() { mSelectionMarker->toggleVisibility(); });
 }
 
-void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* setting)
-{
+void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* setting) {
     if (*setting == "3D Scene Input/drag-factor")
         mDragFactor = setting->toDouble();
     else if (*setting == "3D Scene Input/drag-wheel-factor")
@@ -165,26 +163,21 @@ void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* settin
 
 void CSVRender::WorldspaceWidget::useViewHint(const std::string& hint) {}
 
-void CSVRender::WorldspaceWidget::selectDefaultNavigationMode()
-{
+void CSVRender::WorldspaceWidget::selectDefaultNavigationMode() {
     selectNavigationMode("1st");
 }
 
-void CSVRender::WorldspaceWidget::centerOrbitCameraOnSelection()
-{
+void CSVRender::WorldspaceWidget::centerOrbitCameraOnSelection() {
     std::vector<osg::ref_ptr<TagBase>> selection = getSelection(Mask_Reference);
 
-    for (auto& selectedTag : selection)
-    {
-        if (auto* objectTag = static_cast<CSVRender::ObjectTag*>(selectedTag.get()))
-        {
+    for (auto& selectedTag : selection) {
+        if (auto* objectTag = static_cast<CSVRender::ObjectTag*>(selectedTag.get())) {
             mOrbitCamControl->setCenter(objectTag->mObject->getPosition().asVec3());
         }
     }
 }
 
-CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CSVWidget::SceneToolbar* parent)
-{
+CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CSVWidget::SceneToolbar* parent) {
     auto* tool = new CSVWidget::SceneToolMode(parent, "Camera Mode");
 
     /// \todo replace icons
@@ -229,8 +222,7 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
     return mCameraMode;
 }
 
-CSVWidget::SceneToolToggle2* CSVRender::WorldspaceWidget::makeSceneVisibilitySelector(CSVWidget::SceneToolbar* parent)
-{
+CSVWidget::SceneToolToggle2* CSVRender::WorldspaceWidget::makeSceneVisibilitySelector(CSVWidget::SceneToolbar* parent) {
     mSceneElements = new CSVWidget::SceneToolToggle2(
         parent, "Scene Element Visibility", ":scenetoolbar/scene-view-c", ":scenetoolbar/scene-view-");
 
@@ -244,8 +236,7 @@ CSVWidget::SceneToolToggle2* CSVRender::WorldspaceWidget::makeSceneVisibilitySel
     return mSceneElements;
 }
 
-CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::SceneToolbar* parent)
-{
+CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::SceneToolbar* parent) {
     CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
         *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
 
@@ -257,8 +248,7 @@ CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::Sce
     return mRun;
 }
 
-CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeEditModeSelector(CSVWidget::SceneToolbar* parent)
-{
+CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeEditModeSelector(CSVWidget::SceneToolbar* parent) {
     mEditMode = new CSVWidget::SceneToolMode(parent, "Edit Mode");
 
     addEditModeSelectorButtons(mEditMode);
@@ -269,20 +259,16 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeEditModeSelector(CSVW
 }
 
 CSVRender::WorldspaceWidget::DropType CSVRender::WorldspaceWidget::getDropType(
-    const std::vector<CSMWorld::UniversalId>& data)
-{
+    const std::vector<CSMWorld::UniversalId>& data) {
     DropType output = Type_Other;
 
-    for (auto iter(data.cbegin()); iter != data.end(); ++iter)
-    {
+    for (auto iter(data.cbegin()); iter != data.end(); ++iter) {
         DropType type = Type_Other;
 
         if (iter->getType() == CSMWorld::UniversalId::Type_Cell
-            || iter->getType() == CSMWorld::UniversalId::Type_Cell_Missing)
-        {
+            || iter->getType() == CSMWorld::UniversalId::Type_Cell_Missing) {
             type = iter->getId()[0] == '#' ? Type_CellsExterior : Type_CellsInterior;
-        }
-        else if (iter->getType() == CSMWorld::UniversalId::Type_DebugProfile)
+        } else if (iter->getType() == CSMWorld::UniversalId::Type_DebugProfile)
             type = Type_DebugProfile;
 
         if (iter == data.begin())
@@ -294,20 +280,16 @@ CSVRender::WorldspaceWidget::DropType CSVRender::WorldspaceWidget::getDropType(
     return output;
 }
 
-CSVRender::WorldspaceWidget::DropRequirements CSVRender::WorldspaceWidget::getDropRequirements(DropType type) const
-{
+CSVRender::WorldspaceWidget::DropRequirements CSVRender::WorldspaceWidget::getDropRequirements(DropType type) const {
     if (type == Type_DebugProfile)
         return canHandle;
 
     return ignored;
 }
 
-bool CSVRender::WorldspaceWidget::handleDrop(const std::vector<CSMWorld::UniversalId>& universalIdData, DropType type)
-{
-    if (type == Type_DebugProfile)
-    {
-        if (mRun)
-        {
+bool CSVRender::WorldspaceWidget::handleDrop(const std::vector<CSMWorld::UniversalId>& universalIdData, DropType type) {
+    if (type == Type_DebugProfile) {
+        if (mRun) {
             for (const auto& universalId : universalIdData)
                 mRun->addProfile(universalId.getId());
         }
@@ -318,61 +300,49 @@ bool CSVRender::WorldspaceWidget::handleDrop(const std::vector<CSMWorld::Univers
     return false;
 }
 
-std::uint32_t CSVRender::WorldspaceWidget::getVisibilityMask() const
-{
+std::uint32_t CSVRender::WorldspaceWidget::getVisibilityMask() const {
     return mSceneElements->getSelectionMask();
 }
 
-void CSVRender::WorldspaceWidget::setInteractionMask(std::uint32_t mask)
-{
+void CSVRender::WorldspaceWidget::setInteractionMask(std::uint32_t mask) {
     mInteractionMask = mask | Mask_CellMarker | Mask_CellArrow;
 }
 
-std::uint32_t CSVRender::WorldspaceWidget::getInteractionMask() const
-{
+std::uint32_t CSVRender::WorldspaceWidget::getInteractionMask() const {
     return mInteractionMask & getVisibilityMask();
 }
 
-void CSVRender::WorldspaceWidget::setEditLock(bool locked)
-{
+void CSVRender::WorldspaceWidget::setEditLock(bool locked) {
     dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent()).setEditLock(locked);
 }
 
-void CSVRender::WorldspaceWidget::addVisibilitySelectorButtons(CSVWidget::SceneToolToggle2* tool)
-{
+void CSVRender::WorldspaceWidget::addVisibilitySelectorButtons(CSVWidget::SceneToolToggle2* tool) {
     tool->addButton(Button_Reference, Mask_Reference, "Instances");
     tool->addButton(Button_Water, Mask_Water, "Water");
     tool->addButton(Button_Pathgrid, Mask_Pathgrid, "Pathgrid");
 }
 
-void CSVRender::WorldspaceWidget::addEditModeSelectorButtons(CSVWidget::SceneToolMode* tool)
-{
+void CSVRender::WorldspaceWidget::addEditModeSelectorButtons(CSVWidget::SceneToolMode* tool) {
     /// \todo replace EditMode with suitable subclasses
     tool->addButton(new InstanceMode(this, mRootNode, tool), "object");
     tool->addButton(new PathgridMode(this, tool), "pathgrid");
 }
 
-CSMDoc::Document& CSVRender::WorldspaceWidget::getDocument()
-{
+CSMDoc::Document& CSVRender::WorldspaceWidget::getDocument() {
     return mDocument;
 }
 
-const CSMDoc::Document& CSVRender::WorldspaceWidget::getDocument() const
-{
+const CSMDoc::Document& CSVRender::WorldspaceWidget::getDocument() const {
     return mDocument;
 }
 
 template <typename Tag>
 std::optional<CSVRender::WorldspaceHitResult> CSVRender::WorldspaceWidget::checkTag(
-    const osgUtil::LineSegmentIntersector::Intersection& intersection) const
-{
-    for (auto* node : intersection.nodePath)
-    {
-        if (auto* tag = dynamic_cast<Tag*>(node->getUserData()))
-        {
+    const osgUtil::LineSegmentIntersector::Intersection& intersection) const {
+    for (auto* node : intersection.nodePath) {
+        if (auto* tag = dynamic_cast<Tag*>(node->getUserData())) {
             WorldspaceHitResult hit = { true, tag, 0, 0, 0, intersection.getWorldIntersectPoint() };
-            if (intersection.indexList.size() >= 3)
-            {
+            if (intersection.indexList.size() >= 3) {
                 hit.index0 = intersection.indexList[0];
                 hit.index1 = intersection.indexList[1];
                 hit.index2 = intersection.indexList[2];
@@ -384,8 +354,7 @@ std::optional<CSVRender::WorldspaceHitResult> CSVRender::WorldspaceWidget::check
 }
 
 std::tuple<osg::Vec3d, osg::Vec3d, osg::Vec3d> CSVRender::WorldspaceWidget::getStartEndDirection(
-    std::int32_t pointX, std::int32_t pointY) const
-{
+    std::int32_t pointX, std::int32_t pointY) const {
     // (0,0) is considered the lower left corner of an OpenGL window
     auto x = static_cast<std::int32_t>(pointX * devicePixelRatio());
     auto y = static_cast<std::int32_t>(height() * devicePixelRatio() - pointY * devicePixelRatio());
@@ -404,8 +373,7 @@ std::tuple<osg::Vec3d, osg::Vec3d, osg::Vec3d> CSVRender::WorldspaceWidget::getS
 }
 
 CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
-    const QPoint& localPos, std::uint32_t interactionMask) const
-{
+    const QPoint& localPos, std::uint32_t interactionMask) const {
     auto [start, end, direction] = getStartEndDirection(localPos.x(), localPos.y());
 
     // Get intersection
@@ -441,8 +409,7 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     const auto& firstHit = validIntersections.front();
 
     for (const auto& hit : validIntersections)
-        if (const auto& markerHit = checkTag<ObjectMarkerTag>(hit))
-        {
+        if (const auto& markerHit = checkTag<ObjectMarkerTag>(hit)) {
             if (mSelectionMarker->hitBehindMarker(markerHit->worldPos, mView->getCamera()))
                 return WorldspaceHitResult{ false, nullptr, 0, 0, 0, start + direction };
             else
@@ -453,8 +420,7 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
 
     // Something untagged, probably terrain
     WorldspaceHitResult hit = { true, nullptr, 0, 0, 0, firstHit.getWorldIntersectPoint() };
-    if (firstHit.indexList.size() >= 3)
-    {
+    if (firstHit.indexList.size() >= 3) {
         hit.index0 = firstHit.indexList[0];
         hit.index1 = firstHit.indexList[1];
         hit.index2 = firstHit.indexList[2];
@@ -462,15 +428,12 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
     return hit;
 }
 
-CSVRender::EditMode* CSVRender::WorldspaceWidget::getEditMode()
-{
+CSVRender::EditMode* CSVRender::WorldspaceWidget::getEditMode() {
     return dynamic_cast<CSVRender::EditMode*>(mEditMode->getCurrent());
 }
 
-void CSVRender::WorldspaceWidget::abortDrag()
-{
-    if (mDragging)
-    {
+void CSVRender::WorldspaceWidget::abortDrag() {
+    if (mDragging) {
         auto& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
 
         editMode.dragAborted();
@@ -478,105 +441,85 @@ void CSVRender::WorldspaceWidget::abortDrag()
     }
 }
 
-void CSVRender::WorldspaceWidget::dragEnterEvent(QDragEnterEvent* event)
-{
+void CSVRender::WorldspaceWidget::dragEnterEvent(QDragEnterEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
 
-    if (mime->fromDocument(mDocument))
-    {
+    if (mime->fromDocument(mDocument)) {
         if (mime->holdsType(CSMWorld::UniversalId::Type_Cell)
             || mime->holdsType(CSMWorld::UniversalId::Type_Cell_Missing)
-            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile))
-        {
+            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile)) {
             // These drops are handled through the subview object.
             event->accept();
-        }
-        else
+        } else
             dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dragEnterEvent(event);
     }
 }
 
-void CSVRender::WorldspaceWidget::dragMoveEvent(QDragMoveEvent* event)
-{
+void CSVRender::WorldspaceWidget::dragMoveEvent(QDragMoveEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
 
-    if (mime->fromDocument(mDocument))
-    {
+    if (mime->fromDocument(mDocument)) {
         if (mime->holdsType(CSMWorld::UniversalId::Type_Cell)
             || mime->holdsType(CSMWorld::UniversalId::Type_Cell_Missing)
-            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile))
-        {
+            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile)) {
             // These drops are handled through the subview object.
             event->accept();
-        }
-        else
+        } else
             dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dragMoveEvent(event);
     }
 }
 
-void CSVRender::WorldspaceWidget::dropEvent(QDropEvent* event)
-{
+void CSVRender::WorldspaceWidget::dropEvent(QDropEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
 
-    if (mime->fromDocument(mDocument))
-    {
+    if (mime->fromDocument(mDocument)) {
         if (mime->holdsType(CSMWorld::UniversalId::Type_Cell)
             || mime->holdsType(CSMWorld::UniversalId::Type_Cell_Missing)
-            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile))
-        {
+            || mime->holdsType(CSMWorld::UniversalId::Type_DebugProfile)) {
             emit dataDropped(mime->getData());
-        }
-        else
+        } else
             dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dropEvent(event);
     }
 }
 
-void CSVRender::WorldspaceWidget::dragLeaveEvent(QDragLeaveEvent* event)
-{
+void CSVRender::WorldspaceWidget::dragLeaveEvent(QDragLeaveEvent* event) {
     dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dragLeaveEvent(event);
 }
 
-void CSVRender::WorldspaceWidget::runRequest(const std::string& profile)
-{
+void CSVRender::WorldspaceWidget::runRequest(const std::string& profile) {
     mDocument.startRunning(profile, getStartupInstruction());
 }
 
-void CSVRender::WorldspaceWidget::updateDebugProfiles()
-{
+void CSVRender::WorldspaceWidget::updateDebugProfiles() {
     if (mRun)
         mRun->updateProfiles();
 }
 
-void CSVRender::WorldspaceWidget::editModeChanged(const std::string& id)
-{
+void CSVRender::WorldspaceWidget::editModeChanged(const std::string& id) {
     dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent()).setEditLock(mLocked);
     mDragging = false;
     mDragMode = InteractionType_None;
 }
 
-void CSVRender::WorldspaceWidget::showToolTip()
-{
-    if (mShowToolTips)
-    {
+void CSVRender::WorldspaceWidget::showToolTip() {
+    if (mShowToolTips) {
         QPoint pos = QCursor::pos();
 
         WorldspaceHitResult hit = mousePick(mapFromGlobal(pos), getInteractionMask());
-        if (hit.tag)
-        {
+        if (hit.tag) {
             bool hideBasics = CSMPrefs::get()["Tooltips"]["scene-hide-basic"].isTrue();
             QToolTip::showText(pos, hit.tag->getToolTip(hideBasics, hit), this);
         }
     }
 }
 
-void CSVRender::WorldspaceWidget::elementSelectionChanged()
-{
+void CSVRender::WorldspaceWidget::elementSelectionChanged() {
     setVisibilityMask(getVisibilityMask());
     flagAsModified();
     updateOverlay();
@@ -584,8 +527,7 @@ void CSVRender::WorldspaceWidget::elementSelectionChanged()
 
 void CSVRender::WorldspaceWidget::updateOverlay() {}
 
-void CSVRender::WorldspaceWidget::handleMarkerHighlight(const std::int32_t x, const std::int32_t y)
-{
+void CSVRender::WorldspaceWidget::handleMarkerHighlight(const std::int32_t x, const std::int32_t y) {
     auto [start, end, _] = getStartEndDirection(x, y);
 
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
@@ -599,15 +541,12 @@ void CSVRender::WorldspaceWidget::handleMarkerHighlight(const std::int32_t x, co
     mView->getCamera()->accept(visitor);
 
     bool hitMarker = false;
-    for (const auto& intersection : intersector->getIntersections())
-    {
+    for (const auto& intersection : intersector->getIntersections()) {
         if (mSelectionMarker->hitBehindMarker(intersection.getWorldIntersectPoint(), mView->getCamera()))
             continue;
 
-        for (const auto& node : intersection.nodePath)
-        {
-            if (const auto& marker = dynamic_cast<ObjectMarkerTag*>(node->getUserData()))
-            {
+        for (const auto& node : intersection.nodePath) {
+            if (const auto& marker = dynamic_cast<ObjectMarkerTag*>(node->getUserData())) {
                 hitMarker = true;
                 mSelectionMarker->updateMarkerHighlight(node->getName(), marker->mAxis);
                 break;
@@ -619,12 +558,10 @@ void CSVRender::WorldspaceWidget::handleMarkerHighlight(const std::int32_t x, co
         mSelectionMarker->resetMarkerHighlight();
 }
 
-void CSVRender::WorldspaceWidget::mouseMoveEvent(QMouseEvent* event)
-{
+void CSVRender::WorldspaceWidget::mouseMoveEvent(QMouseEvent* event) {
     dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent()).mouseMoveEvent(event);
 
-    if (mDragging)
-    {
+    if (mDragging) {
         QPoint pos = event->position().toPoint();
         std::int32_t diffX = pos.x() - mDragX;
         std::int32_t diffY = (height() - pos.y()) - mDragY;
@@ -640,9 +577,7 @@ void CSVRender::WorldspaceWidget::mouseMoveEvent(QMouseEvent* event)
         auto& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
 
         editMode.drag(event->position().toPoint(), diffX, diffY, factor);
-    }
-    else if (mDragMode != InteractionType_None)
-    {
+    } else if (mDragMode != InteractionType_None) {
         auto& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
 
         if (mDragMode == InteractionType_PrimaryEdit)
@@ -654,20 +589,15 @@ void CSVRender::WorldspaceWidget::mouseMoveEvent(QMouseEvent* event)
         else if (mDragMode == InteractionType_SecondarySelect)
             mDragging = editMode.secondarySelectStartDrag(event->position().toPoint());
 
-        if (mDragging)
-        {
+        if (mDragging) {
             mDragX = static_cast<std::int32_t>(event->position().x());
             mDragY = static_cast<std::int32_t>(height() - event->position().y());
         }
-    }
-    else
-    {
-        if (event->globalPosition().toPoint() != mToolTipPos)
-        {
+    } else {
+        if (event->globalPosition().toPoint() != mToolTipPos) {
             mToolTipPos = event->globalPosition().toPoint();
 
-            if (mShowToolTips)
-            {
+            if (mShowToolTips) {
                 QToolTip::hideText();
                 mToolTipDelayTimer.start(mToolTipDelay);
             }
@@ -679,10 +609,8 @@ void CSVRender::WorldspaceWidget::mouseMoveEvent(QMouseEvent* event)
     }
 }
 
-void CSVRender::WorldspaceWidget::wheelEvent(QWheelEvent* event)
-{
-    if (mDragging)
-    {
+void CSVRender::WorldspaceWidget::wheelEvent(QWheelEvent* event) {
+    if (mDragging) {
         double factor = mDragWheelFactor;
 
         if (mSpeedMode)
@@ -690,13 +618,11 @@ void CSVRender::WorldspaceWidget::wheelEvent(QWheelEvent* event)
 
         auto& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
         editMode.dragWheel(event->angleDelta().y(), factor);
-    }
-    else
+    } else
         SceneWidget::wheelEvent(event);
 }
 
-void CSVRender::WorldspaceWidget::handleInteractionPress(const WorldspaceHitResult& hit, InteractionType type)
-{
+void CSVRender::WorldspaceWidget::handleInteractionPress(const WorldspaceHitResult& hit, InteractionType type) {
     auto& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
 
     if (type == InteractionType_PrimaryEdit)
@@ -713,43 +639,35 @@ void CSVRender::WorldspaceWidget::handleInteractionPress(const WorldspaceHitResu
         editMode.primaryOpenPressed(hit);
 }
 
-void CSVRender::WorldspaceWidget::primaryOpen(bool activate)
-{
+void CSVRender::WorldspaceWidget::primaryOpen(bool activate) {
     handleInteraction(InteractionType_PrimaryOpen, activate);
 }
 
-void CSVRender::WorldspaceWidget::primaryEdit(bool activate)
-{
+void CSVRender::WorldspaceWidget::primaryEdit(bool activate) {
     handleInteraction(InteractionType_PrimaryEdit, activate);
 }
 
-void CSVRender::WorldspaceWidget::secondaryEdit(bool activate)
-{
+void CSVRender::WorldspaceWidget::secondaryEdit(bool activate) {
     handleInteraction(InteractionType_SecondaryEdit, activate);
 }
 
-void CSVRender::WorldspaceWidget::primarySelect(bool activate)
-{
+void CSVRender::WorldspaceWidget::primarySelect(bool activate) {
     handleInteraction(InteractionType_PrimarySelect, activate);
 }
 
-void CSVRender::WorldspaceWidget::secondarySelect(bool activate)
-{
+void CSVRender::WorldspaceWidget::secondarySelect(bool activate) {
     handleInteraction(InteractionType_SecondarySelect, activate);
 }
 
-void CSVRender::WorldspaceWidget::tertiarySelect(bool activate)
-{
+void CSVRender::WorldspaceWidget::tertiarySelect(bool activate) {
     handleInteraction(InteractionType_TertiarySelect, activate);
 }
 
-void CSVRender::WorldspaceWidget::speedMode(bool activate)
-{
+void CSVRender::WorldspaceWidget::speedMode(bool activate) {
     mSpeedMode = activate;
 }
 
-void CSVRender::WorldspaceWidget::toggleHiddenInstances()
-{
+void CSVRender::WorldspaceWidget::toggleHiddenInstances() {
     const std::vector<osg::ref_ptr<TagBase>> selection = getSelection(Mask_Reference);
 
     if (selection.empty())
@@ -766,10 +684,8 @@ void CSVRender::WorldspaceWidget::toggleHiddenInstances()
             objectTag->mObject->getRootNode()->setNodeMask(firstMask);
 }
 
-void CSVRender::WorldspaceWidget::cycleNavigationMode()
-{
-    switch (++mSelectedNavigationMode)
-    {
+void CSVRender::WorldspaceWidget::cycleNavigationMode() {
+    switch (++mSelectedNavigationMode) {
         case (CameraMode::FirstPerson):
             mCameraMode->setButton("1st");
             break;
@@ -786,25 +702,18 @@ void CSVRender::WorldspaceWidget::cycleNavigationMode()
     }
 }
 
-void CSVRender::WorldspaceWidget::handleInteraction(InteractionType type, bool activate)
-{
-    if (activate)
-    {
+void CSVRender::WorldspaceWidget::handleInteraction(InteractionType type, bool activate) {
+    if (activate) {
         if (!mDragging)
             mDragMode = type;
-    }
-    else
-    {
+    } else {
         mDragMode = InteractionType_None;
 
-        if (mDragging)
-        {
+        if (mDragging) {
             EditMode* editMode = getEditMode();
             editMode->dragCompleted(mapFromGlobal(QCursor::pos()));
             mDragging = false;
-        }
-        else
-        {
+        } else {
             WorldspaceHitResult hit = mousePick(mapFromGlobal(QCursor::pos()), getInteractionMask());
             handleInteractionPress(hit, type);
         }

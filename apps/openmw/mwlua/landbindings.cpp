@@ -25,118 +25,115 @@
 
 namespace
 {
-    // Takes in a corrected world pos to match the visuals.
-    ESMTerrain::UniqueTextureId getTextureAt(const std::span<const std::uint16_t> landData, const std::int32_t plugin,
-        const osg::Vec3f& correctedWorldPos, const float cellSize)
-    {
-        auto cellX = static_cast<std::int32_t>(std::floor(correctedWorldPos.x() / cellSize));
-        auto cellY = static_cast<std::int32_t>(std::floor(correctedWorldPos.y() / cellSize));
+// Takes in a corrected world pos to match the visuals.
+ESMTerrain::UniqueTextureId getTextureAt(const std::span<const std::uint16_t> landData, const std::int32_t plugin,
+    const osg::Vec3f& correctedWorldPos, const float cellSize) {
+    auto cellX = static_cast<std::int32_t>(std::floor(correctedWorldPos.x() / cellSize));
+    auto cellY = static_cast<std::int32_t>(std::floor(correctedWorldPos.y() / cellSize));
 
-        // Normalized position in the cell
-        float nX = (correctedWorldPos.x() - (static_cast<float>(cellX) * cellSize)) / cellSize;
-        float nY = (correctedWorldPos.y() - (static_cast<float>(cellY) * cellSize)) / cellSize;
+    // Normalized position in the cell
+    float nX = (correctedWorldPos.x() - (static_cast<float>(cellX) * cellSize)) / cellSize;
+    float nY = (correctedWorldPos.y() - (static_cast<float>(cellY) * cellSize)) / cellSize;
 
-        auto startX = static_cast<std::int32_t>(nX * ESM::Land::LAND_TEXTURE_SIZE);
-        auto startY = static_cast<std::int32_t>(nY * ESM::Land::LAND_TEXTURE_SIZE);
+    auto startX = static_cast<std::int32_t>(nX * ESM::Land::LAND_TEXTURE_SIZE);
+    auto startY = static_cast<std::int32_t>(nY * ESM::Land::LAND_TEXTURE_SIZE);
 
-        assert(startX < ESM::Land::LAND_TEXTURE_SIZE);
-        assert(startY < ESM::Land::LAND_TEXTURE_SIZE);
+    assert(startX < ESM::Land::LAND_TEXTURE_SIZE);
+    assert(startY < ESM::Land::LAND_TEXTURE_SIZE);
 
-        const std::uint16_t tex = landData[static_cast<std::size_t>(startY) * ESM::Land::LAND_TEXTURE_SIZE
-            + static_cast<std::size_t>(startX)];
-        if (tex == 0)
-            return { 0, 0 }; // vtex 0 is always the base texture, regardless of plugin
+    const std::uint16_t tex
+        = landData[static_cast<std::size_t>(startY) * ESM::Land::LAND_TEXTURE_SIZE + static_cast<std::size_t>(startX)];
+    if (tex == 0)
+        return { 0, 0 }; // vtex 0 is always the base texture, regardless of plugin
 
-        return { tex, plugin };
-    }
-
-    ESM::RefId worldspaceAt(const sol::object& cellOrId)
-    {
-        const MWWorld::Cell* cell = nullptr;
-        if (cellOrId.is<MWLua::GCell>())
-            cell = cellOrId.as<MWLua::GCell>().mStore->getCell();
-        else if (cellOrId.is<MWLua::LCell>())
-            cell = cellOrId.as<MWLua::LCell>().mStore->getCell();
-        else if (cellOrId.is<std::string_view>() && !cellOrId.as<std::string_view>().empty())
-            cell = MWBase::Environment::get()
-                       .getWorldModel()
-                       ->getCell(ESM::RefId::deserializeText(cellOrId.as<std::string_view>()))
-                       .getCell();
-        if (cell == nullptr)
-            throw std::runtime_error("Invalid cell");
-        else if (!cell->isExterior())
-            throw std::runtime_error("Cell cannot be interior");
-
-        return cell->getWorldSpace();
-    }
+    return { tex, plugin };
 }
+
+ESM::RefId worldspaceAt(const sol::object& cellOrId) {
+    const MWWorld::Cell* cell = nullptr;
+    if (cellOrId.is<MWLua::GCell>())
+        cell = cellOrId.as<MWLua::GCell>().mStore->getCell();
+    else if (cellOrId.is<MWLua::LCell>())
+        cell = cellOrId.as<MWLua::LCell>().mStore->getCell();
+    else if (cellOrId.is<std::string_view>() && !cellOrId.as<std::string_view>().empty())
+        cell = MWBase::Environment::get()
+                   .getWorldModel()
+                   ->getCell(ESM::RefId::deserializeText(cellOrId.as<std::string_view>()))
+                   .getCell();
+    if (cell == nullptr)
+        throw std::runtime_error("Invalid cell");
+    else if (!cell->isExterior())
+        throw std::runtime_error("Cell cannot be interior");
+
+    return cell->getWorldSpace();
+}
+} // namespace
 
 namespace MWLua
 {
-    sol::table initCoreLandBindings(const Context& context)
-    {
-        sol::state_view lua = context.sol();
-        sol::table landApi(lua, sol::create);
+sol::table initCoreLandBindings(const Context& context) {
+    sol::state_view lua = context.sol();
+    sol::table landApi(lua, sol::create);
 
-        landApi["getHeightAt"] = [](const glm::vec3& pos, const sol::object& cellOrId) {
-            ESM::RefId worldspace = worldspaceAt(cellOrId);
-            return MWBase::Environment::get().getWorld()->getTerrainHeightAt(Misc::Convert::toOsg(pos), worldspace);
-        };
+    landApi["getHeightAt"] = [](const glm::vec3& pos, const sol::object& cellOrId) {
+        ESM::RefId worldspace = worldspaceAt(cellOrId);
+        return MWBase::Environment::get().getWorld()->getTerrainHeightAt(Misc::Convert::toOsg(pos), worldspace);
+    };
 
-        landApi["getTextureAt"] = [lua = lua](const glm::vec3& posIn, const sol::object& cellOrId) {
-            const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
-            sol::variadic_results values;
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            const MWWorld::Store<ESM::Land>& landStore = store.get<ESM::Land>();
-            ESM::RefId worldspace = worldspaceAt(cellOrId);
+    landApi["getTextureAt"] = [lua = lua](const glm::vec3& posIn, const sol::object& cellOrId) {
+        const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
+        sol::variadic_results values;
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const MWWorld::Store<ESM::Land>& landStore = store.get<ESM::Land>();
+        ESM::RefId worldspace = worldspaceAt(cellOrId);
 
-            if (worldspace != ESM::Cell::sDefaultWorldspaceId)
-                return values;
-
-            const std::int32_t cellSize = ESM::getCellSize(worldspace);
-            // A whole-number division on purpose.
-            const std::uint32_t unitsPerTexel
-                = static_cast<std::uint32_t>(cellSize) / ESM::LandRecordData::sLandTextureSize;
-            const float offset = static_cast<float>(unitsPerTexel) * 0.25f;
-            const osg::Vec3f correctedPos = pos + osg::Vec3f{ -offset, +offset, 0.0f };
-
-            const ESM::Land* land = nullptr;
-            const ESM::Land::LandData* landData = nullptr;
-
-            auto cellX = static_cast<std::int32_t>(std::floor(correctedPos.x() / static_cast<float>(cellSize)));
-            auto cellY = static_cast<std::int32_t>(std::floor(correctedPos.y() / static_cast<float>(cellSize)));
-
-            land = landStore.search(cellX, cellY);
-
-            if (land != nullptr)
-                landData = land->getLandData(ESM::Land::DATA_VTEX);
-
-            // If we fail to preload land data, return, we need to be able to get *any* land to know how to correct
-            // the position used to sample terrain
-            if (landData == nullptr)
-                return values;
-
-            const ESMTerrain::UniqueTextureId textureId
-                = getTextureAt(landData->mTextures, land->getPlugin(), correctedPos, static_cast<float>(cellSize));
-
-            // Need to check for 0, 0 so that we can safely subtract 1 later, as per documentation on UniqueTextureId
-            if (textureId.first == 0)
-                return values;
-
-            const ESM::Path* const texturePath
-                = store.get<ESM::LandTexture>().search(textureId.first - 1, textureId.second);
-            if (texturePath == nullptr)
-                return values;
-
-            values.push_back(sol::make_object<std::string>(lua, texturePath->getOriginal()));
-            const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
-            if (textureId.second >= 0 && static_cast<std::size_t>(textureId.second) < contentList.size())
-                values.push_back(
-                    sol::make_object<std::string>(lua, contentList[static_cast<std::size_t>(textureId.second)]));
-
+        if (worldspace != ESM::Cell::sDefaultWorldspaceId)
             return values;
-        };
 
-        return LuaUtil::makeReadOnly(landApi);
-    }
+        const std::int32_t cellSize = ESM::getCellSize(worldspace);
+        // A whole-number division on purpose.
+        const std::uint32_t unitsPerTexel
+            = static_cast<std::uint32_t>(cellSize) / ESM::LandRecordData::sLandTextureSize;
+        const float offset = static_cast<float>(unitsPerTexel) * 0.25f;
+        const osg::Vec3f correctedPos = pos + osg::Vec3f{ -offset, +offset, 0.0f };
+
+        const ESM::Land* land = nullptr;
+        const ESM::Land::LandData* landData = nullptr;
+
+        auto cellX = static_cast<std::int32_t>(std::floor(correctedPos.x() / static_cast<float>(cellSize)));
+        auto cellY = static_cast<std::int32_t>(std::floor(correctedPos.y() / static_cast<float>(cellSize)));
+
+        land = landStore.search(cellX, cellY);
+
+        if (land != nullptr)
+            landData = land->getLandData(ESM::Land::DATA_VTEX);
+
+        // If we fail to preload land data, return, we need to be able to get *any* land to know how to correct
+        // the position used to sample terrain
+        if (landData == nullptr)
+            return values;
+
+        const ESMTerrain::UniqueTextureId textureId
+            = getTextureAt(landData->mTextures, land->getPlugin(), correctedPos, static_cast<float>(cellSize));
+
+        // Need to check for 0, 0 so that we can safely subtract 1 later, as per documentation on UniqueTextureId
+        if (textureId.first == 0)
+            return values;
+
+        const ESM::Path* const texturePath
+            = store.get<ESM::LandTexture>().search(textureId.first - 1, textureId.second);
+        if (texturePath == nullptr)
+            return values;
+
+        values.push_back(sol::make_object<std::string>(lua, texturePath->getOriginal()));
+        const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
+        if (textureId.second >= 0 && static_cast<std::size_t>(textureId.second) < contentList.size())
+            values.push_back(
+                sol::make_object<std::string>(lua, contentList[static_cast<std::size_t>(textureId.second)]));
+
+        return values;
+    };
+
+    return LuaUtil::makeReadOnly(landApi);
 }
+} // namespace MWLua

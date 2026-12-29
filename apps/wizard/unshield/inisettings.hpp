@@ -11,35 +11,34 @@
 namespace Wizard
 {
 
-    typedef QHash<QString, QVariant> SettingsMap;
+typedef QHash<QString, QVariant> SettingsMap;
 
-    class IniSettings
-    {
-    public:
-        explicit IniSettings() = default;
+class IniSettings
+{
+public:
+    explicit IniSettings() = default;
 
-        inline QVariant value(const QString& key, const QVariant& defaultValue = QVariant()) const
-        {
-            return mSettings.value(key, defaultValue);
-        }
+    inline QVariant value(const QString& key, const QVariant& defaultValue = QVariant()) const {
+        return mSettings.value(key, defaultValue);
+    }
 
-        inline QList<QVariant> values() const { return mSettings.values(); }
+    inline QList<QVariant> values() const { return mSettings.values(); }
 
-        inline void setValue(const QString& key, const QVariant& value) { mSettings.insert(key, value); }
+    inline void setValue(const QString& key, const QVariant& value) { mSettings.insert(key, value); }
 
-        inline void remove(const QString& key) { mSettings.remove(key); }
+    inline void remove(const QString& key) { mSettings.remove(key); }
 
-        QStringList findKeys(const QString& text);
+    QStringList findKeys(const QString& text);
 
-        bool readFile(std::ifstream& stream, ToUTF8::FromType encoding);
-        bool writeFile(const QString& path, std::ifstream& stream, ToUTF8::FromType encoding);
+    bool readFile(std::ifstream& stream, ToUTF8::FromType encoding);
+    bool writeFile(const QString& path, std::ifstream& stream, ToUTF8::FromType encoding);
 
-        bool parseInx(const QString& path);
+    bool parseInx(const QString& path);
 
-    private:
-        std::int32_t getLastNewline(const QString& buffer, std::int32_t from);
+private:
+    std::int32_t getLastNewline(const QString& buffer, std::int32_t from);
 
-        SettingsMap mSettings;
-    };
+    SettingsMap mSettings;
+};
 
-}
+} // namespace Wizard

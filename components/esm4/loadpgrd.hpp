@@ -38,58 +38,58 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Pathgrid
-    {
+struct Pathgrid
+{
 #pragma pack(push, 1)
-        struct PGRP
-        {
-            float x;
-            float y;
-            float z;
-            std::uint8_t numLinks;
-            std::uint8_t priority; // probably padding, repurposing
-            std::uint16_t unknown; // probably padding
-        };
+    struct PGRP
+    {
+        float x;
+        float y;
+        float z;
+        std::uint8_t numLinks;
+        std::uint8_t priority; // probably padding, repurposing
+        std::uint16_t unknown; // probably padding
+    };
 
-        struct PGRR
-        {
-            std::int16_t startNode;
-            std::int16_t endNode;
-        };
+    struct PGRR
+    {
+        std::int16_t startNode;
+        std::int16_t endNode;
+    };
 
-        struct PGRI
-        {
-            std::int32_t localNode;
-            float x; // foreign
-            float y; // foreign
-            float z; // foreign
-        };
+    struct PGRI
+    {
+        std::int32_t localNode;
+        float x; // foreign
+        float y; // foreign
+        float z; // foreign
+    };
 #pragma pack(pop)
 
-        struct PGRL
-        {
-            ESM::FormId object;
-            std::vector<std::int32_t> linkedNodes;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId; // FIXME: no such record for PGRD, but keep here to avoid extra work for now
-
-        std::int16_t mData{}; // number of nodes
-        std::vector<PGRP> mNodes;
-        std::vector<PGRR> mLinks;
-        std::vector<PGRI> mForeign;
-        std::vector<PGRL> mObjects;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_PGRD4;
+    struct PGRL
+    {
+        ESM::FormId object;
+        std::vector<std::int32_t> linkedNodes;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId; // FIXME: no such record for PGRD, but keep here to avoid extra work for now
+
+    std::int16_t mData{}; // number of nodes
+    std::vector<PGRP> mNodes;
+    std::vector<PGRR> mLinks;
+    std::vector<PGRI> mForeign;
+    std::vector<PGRL> mObjects;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_PGRD4;
+};
+} // namespace ESM4

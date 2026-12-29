@@ -8,32 +8,32 @@
 
 namespace ESM
 {
-    struct ControlsState;
-    class ESMReader;
-    class ESMWriter;
-}
+struct ControlsState;
+class ESMReader;
+class ESMWriter;
+} // namespace ESM
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 }
 
 namespace MWInput
 {
-    class ControlSwitch
-    {
-    public:
-        ControlSwitch();
+class ControlSwitch
+{
+public:
+    ControlSwitch();
 
-        bool get(std::string_view key);
-        void set(std::string_view key, bool value);
-        void clear();
+    bool get(std::string_view key);
+    void set(std::string_view key, bool value);
+    void clear();
 
-        void write(ESM::ESMWriter& writer, Loading::Listener& progress);
-        void readRecord(ESM::ESMReader& reader, std::uint32_t type);
-        std::size_t countSavedGameRecords() const;
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress);
+    void readRecord(ESM::ESMReader& reader, std::uint32_t type);
+    std::size_t countSavedGameRecords() const;
 
-    private:
-        std::map<std::string, bool, std::less<>> mSwitches;
-    };
-}
+private:
+    std::map<std::string, bool, std::less<>> mSwitches;
+};
+} // namespace MWInput

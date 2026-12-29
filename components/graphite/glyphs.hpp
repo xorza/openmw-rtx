@@ -5,15 +5,15 @@
 
 namespace Graphite
 {
-    /// The glyphs the look draws where a style is asked for a stock icon, Lucide's line icons.
-    enum class Glyph
-    {
-        Question,
-        Information,
-        Warning,
-        Critical,
-    };
+/// The glyphs the look draws where a style is asked for a stock icon, Lucide's line icons.
+enum class Glyph
+{
+    Question,
+    Information,
+    Warning,
+    Critical,
+};
 
-    /// `glyph` drawn in `ink` at any size and scale, in the disabled ink when disabled.
-    QIcon glyphIcon(Glyph glyph, QRgb ink);
-}
+/// `glyph` drawn in `ink` at any size and scale, in the disabled ink when disabled.
+QIcon glyphIcon(Glyph glyph, QRgb ink);
+} // namespace Graphite

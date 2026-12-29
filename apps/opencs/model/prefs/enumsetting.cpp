@@ -17,24 +17,19 @@ CSMPrefs::EnumSetting::EnumSetting(Category* parent, QMutex* mutex, std::string_
     std::span<const EnumValueView> values, Settings::Index& index)
     : TypedSetting(parent, mutex, key, label, index)
     , mValues(values)
-    , mWidget(nullptr)
-{
-}
+    , mWidget(nullptr) {}
 
-CSMPrefs::EnumSetting& CSMPrefs::EnumSetting::setTooltip(const std::string& tooltip)
-{
+CSMPrefs::EnumSetting& CSMPrefs::EnumSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
     return *this;
 }
 
-CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent)
-{
+CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent) {
     auto* label = new QLabel(getLabel(), parent);
 
     mWidget = new QComboBox(parent);
 
-    for (std::size_t i = 0; i < mValues.size(); ++i)
-    {
+    for (std::size_t i = 0; i < mValues.size(); ++i) {
         const EnumValueView& v = mValues[i];
 
         mWidget->addItem(QString::fromUtf8(v.mValue.data(), static_cast<std::int32_t>(v.mValue.size())));
@@ -51,8 +46,7 @@ CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent)
 
     mWidget->setCurrentIndex(static_cast<std::int32_t>(index));
 
-    if (!mTooltip.empty())
-    {
+    if (!mTooltip.empty()) {
         QString tooltip = QString::fromUtf8(mTooltip.c_str());
         label->setToolTip(tooltip);
     }
@@ -62,14 +56,12 @@ CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent)
     return SettingWidgets{ .mLabel = label, .mInput = mWidget };
 }
 
-void CSMPrefs::EnumSetting::updateWidget()
-{
+void CSMPrefs::EnumSetting::updateWidget() {
     if (mWidget)
         mWidget->setCurrentIndex(mWidget->findText(QString::fromStdString(getValue())));
 }
 
-void CSMPrefs::EnumSetting::valueChanged(std::int32_t value)
-{
+void CSMPrefs::EnumSetting::valueChanged(std::int32_t value) {
     if (value < 0 || static_cast<std::size_t>(value) >= mValues.size())
         throw std::logic_error("Invalid enum setting \"" + getKey() + "\" value index: " + std::to_string(value));
 

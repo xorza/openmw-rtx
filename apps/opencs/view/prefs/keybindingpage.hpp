@@ -9,28 +9,28 @@ class QWidget;
 
 namespace CSMPrefs
 {
-    class Setting;
-    class Category;
-}
+class Setting;
+class Category;
+} // namespace CSMPrefs
 
 namespace CSVPrefs
 {
-    class KeyBindingPage : public PageBase
-    {
-        Q_OBJECT
+class KeyBindingPage : public PageBase
+{
+    Q_OBJECT
 
-    public:
-        KeyBindingPage(CSMPrefs::Category& category, QWidget* parent);
+public:
+    KeyBindingPage(CSMPrefs::Category& category, QWidget* parent);
 
-        void addSetting(CSMPrefs::Setting* setting);
+    void addSetting(CSMPrefs::Setting* setting);
 
-    private:
-        QStackedLayout* mStackedLayout;
-        QGridLayout* mPageLayout;
-        QComboBox* mPageSelector;
+private:
+    QStackedLayout* mStackedLayout;
+    QGridLayout* mPageLayout;
+    QComboBox* mPageSelector;
 
-    private slots:
+private slots:
 
-        void resetKeyBindings();
-    };
-}
+    void resetKeyBindings();
+};
+} // namespace CSVPrefs

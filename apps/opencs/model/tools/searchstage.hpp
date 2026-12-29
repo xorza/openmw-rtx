@@ -8,33 +8,33 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class IdTableBase;
+class IdTableBase;
 }
 
 namespace CSMTools
 {
-    class SearchOperation;
+class SearchOperation;
 
-    class SearchStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdTableBase* mModel;
-        Search mSearch;
-        const SearchOperation* mOperation;
+class SearchStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdTableBase* mModel;
+    Search mSearch;
+    const SearchOperation* mOperation;
 
-    public:
-        explicit SearchStage(const CSMWorld::IdTableBase* model);
+public:
+    explicit SearchStage(const CSMWorld::IdTableBase* model);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this stage will be appended to \a messages.
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this stage will be appended to \a messages.
 
-        void setOperation(const SearchOperation* operation);
-    };
-}
+    void setOperation(const SearchOperation* operation);
+};
+} // namespace CSMTools

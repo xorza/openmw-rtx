@@ -31,56 +31,52 @@
 
 namespace Rtx::Shaders
 {
-    using vec2 = osg::Vec2f;
-    using vec3 = osg::Vec3f;
-    using vec4 = osg::Vec4f;
-    using ivec2 = osg::Vec2i;
-    using uvec2 = osg::Vec2ui;
-    using uvec3 = osg::Vec3ui;
-    using uint = std::uint32_t;
-    using uint64 = std::uint64_t;
+using vec2 = osg::Vec2f;
+using vec3 = osg::Vec3f;
+using vec4 = osg::Vec4f;
+using ivec2 = osg::Vec2i;
+using uvec2 = osg::Vec2ui;
+using uvec3 = osg::Vec3ui;
+using uint = std::uint32_t;
+using uint64 = std::uint64_t;
 
-    // **The builtins a shared scalar curve spells**, so that a curve a test has to call reads on
-    // this side as it does in the shader: GLSL's `abs`, `atan(y_over_x)`, `clamp(x, lo, hi)`,
-    // `exp2`, `floor`, `log2`, `max`, `min`, `pow`, `sin` and `sqrt` are the standard library's
-    // under the same names and the same argument order.
-    using std::abs;
-    using std::atan;
-    using std::clamp;
-    using std::exp2;
-    using std::floor;
-    using std::log2;
-    using std::max;
-    using std::min;
-    using std::pow;
-    using std::sin;
-    using std::sqrt;
+// **The builtins a shared scalar curve spells**, so that a curve a test has to call reads on
+// this side as it does in the shader: GLSL's `abs`, `atan(y_over_x)`, `clamp(x, lo, hi)`,
+// `exp2`, `floor`, `log2`, `max`, `min`, `pow`, `sin` and `sqrt` are the standard library's
+// under the same names and the same argument order.
+using std::abs;
+using std::atan;
+using std::clamp;
+using std::exp2;
+using std::floor;
+using std::log2;
+using std::max;
+using std::min;
+using std::pow;
+using std::sin;
+using std::sqrt;
 
-    /// GLSL's `normalize`, which OpenSceneGraph spells as a member that changes its vector: a
-    /// shared function that draws a direction reads its components as `v[i]` on both sides and
-    /// calls this.
-    inline vec3 normalize(const vec3& v)
-    {
-        return v * (1.0f / std::sqrt(v * v));
-    }
-
-    inline vec2 normalize(const vec2& v)
-    {
-        return v * (1.0f / std::sqrt(v * v));
-    }
-
-    /// GLSL's `mix`, in the order the device's pinning rounds it (`spirvpin.hpp`):
-    /// `x (1 - a) + y a`.
-    inline float mix(float x, float y, float a)
-    {
-        return x * (1.0f - a) + y * a;
-    }
-
-    inline vec3 mix(const vec3& x, const vec3& y, float a)
-    {
-        return vec3(mix(x[0], y[0], a), mix(x[1], y[1], a), mix(x[2], y[2], a));
-    }
+/// GLSL's `normalize`, which OpenSceneGraph spells as a member that changes its vector: a
+/// shared function that draws a direction reads its components as `v[i]` on both sides and
+/// calls this.
+inline vec3 normalize(const vec3& v) {
+    return v * (1.0f / std::sqrt(v * v));
 }
+
+inline vec2 normalize(const vec2& v) {
+    return v * (1.0f / std::sqrt(v * v));
+}
+
+/// GLSL's `mix`, in the order the device's pinning rounds it (`spirvpin.hpp`):
+/// `x (1 - a) + y a`.
+inline float mix(float x, float y, float a) {
+    return x * (1.0f - a) + y * a;
+}
+
+inline vec3 mix(const vec3& x, const vec3& y, float a) {
+    return vec3(mix(x[0], y[0], a), mix(x[1], y[1], a), mix(x[2], y[2], a));
+}
+} // namespace Rtx::Shaders
 
 #else
 

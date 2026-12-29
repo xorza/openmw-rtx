@@ -5,19 +5,17 @@
 
 namespace Compiler
 {
-    /// \brief Location of a token in a source file
+/// \brief Location of a token in a source file
 
-    struct TokenLoc
-    {
-        std::int32_t mColumn;
-        std::int32_t mLine;
-        std::string mLiteral;
+struct TokenLoc
+{
+    std::int32_t mColumn;
+    std::int32_t mLine;
+    std::string mLiteral;
 
-        TokenLoc()
-            : mColumn(0)
-            , mLine(0)
-            , mLiteral()
-        {
-        }
-    };
-}
+    TokenLoc()
+        : mColumn(0)
+        , mLine(0)
+        , mLiteral() {}
+};
+} // namespace Compiler

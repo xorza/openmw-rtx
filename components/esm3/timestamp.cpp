@@ -4,8 +4,7 @@
 
 namespace ESM
 {
-    void TimeStamp::load(ESMReader& esm, NAME name)
-    {
-        esm.getHNT(name, mHour, mDay);
-    }
+void TimeStamp::load(ESMReader& esm, NAME name) {
+    esm.getHNT(name, mHour, mDay);
 }
+} // namespace ESM

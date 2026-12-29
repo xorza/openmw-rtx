@@ -18,43 +18,35 @@ CSMPrefs::DoubleSetting::DoubleSetting(
     , mPrecision(2)
     , mMin(0)
     , mMax(std::numeric_limits<double>::max())
-    , mWidget(nullptr)
-{
-}
+    , mWidget(nullptr) {}
 
-CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setPrecision(std::int32_t precision)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setPrecision(std::int32_t precision) {
     mPrecision = precision;
     return *this;
 }
 
-CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setRange(double min, double max)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setRange(double min, double max) {
     mMin = min;
     mMax = max;
     return *this;
 }
 
-CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setMin(double min)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setMin(double min) {
     mMin = min;
     return *this;
 }
 
-CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setMax(double max)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setMax(double max) {
     mMax = max;
     return *this;
 }
 
-CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setTooltip(const std::string& tooltip)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::DoubleSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
     return *this;
 }
 
-CSMPrefs::SettingWidgets CSMPrefs::DoubleSetting::makeWidgets(QWidget* parent)
-{
+CSMPrefs::SettingWidgets CSMPrefs::DoubleSetting::makeWidgets(QWidget* parent) {
     auto* label = new QLabel(getLabel(), parent);
 
     mWidget = new QDoubleSpinBox(parent);
@@ -62,8 +54,7 @@ CSMPrefs::SettingWidgets CSMPrefs::DoubleSetting::makeWidgets(QWidget* parent)
     mWidget->setRange(mMin, mMax);
     mWidget->setValue(getValue());
 
-    if (!mTooltip.empty())
-    {
+    if (!mTooltip.empty()) {
         QString tooltip = QString::fromUtf8(mTooltip.c_str());
         label->setToolTip(tooltip);
         mWidget->setToolTip(tooltip);
@@ -74,14 +65,12 @@ CSMPrefs::SettingWidgets CSMPrefs::DoubleSetting::makeWidgets(QWidget* parent)
     return SettingWidgets{ .mLabel = label, .mInput = mWidget };
 }
 
-void CSMPrefs::DoubleSetting::updateWidget()
-{
+void CSMPrefs::DoubleSetting::updateWidget() {
     if (mWidget)
         mWidget->setValue(getValue());
 }
 
-void CSMPrefs::DoubleSetting::valueChanged(double value)
-{
+void CSMPrefs::DoubleSetting::valueChanged(double value) {
     setValue(value);
     getParent()->getState()->update(*this);
 }

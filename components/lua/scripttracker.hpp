@@ -10,18 +10,18 @@
 
 namespace LuaUtil
 {
-    class ScriptTracker
-    {
-        using Frame = std::uint32_t;
-        using TrackedScriptContainer = std::pair<ScriptsContainerWeakPtr, Frame>;
-        std::queue<TrackedScriptContainer> mLoadedScripts;
-        Frame mFrame = 0;
+class ScriptTracker
+{
+    using Frame = std::uint32_t;
+    using TrackedScriptContainer = std::pair<ScriptsContainerWeakPtr, Frame>;
+    std::queue<TrackedScriptContainer> mLoadedScripts;
+    Frame mFrame = 0;
 
-    public:
-        void unloadInactiveScripts(LuaView& lua);
+public:
+    void unloadInactiveScripts(LuaView& lua);
 
-        void onLoad(ScriptsContainer& container);
+    void onLoad(ScriptsContainer& container);
 
-        std::size_t size() const { return mLoadedScripts.size(); }
-    };
-}
+    std::size_t size() const { return mLoadedScripts.size(); }
+};
+} // namespace LuaUtil

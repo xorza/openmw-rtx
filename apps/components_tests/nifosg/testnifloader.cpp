@@ -31,61 +31,57 @@
 
 namespace
 {
-    using namespace testing;
-    using namespace NifOsg;
-    using namespace Nif::Testing;
+using namespace testing;
+using namespace NifOsg;
+using namespace Nif::Testing;
 
-    constexpr VFS::Path::NormalizedView testNif("test.nif");
+constexpr VFS::Path::NormalizedView testNif("test.nif");
 
-    struct BaseNifOsgLoaderTest
-    {
-        VFS::Manager mVfs;
-        Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-        Resource::ImageManager mImageManager{ &mVfs, mBudget };
-        Resource::BgsmFileManager mMaterialManager{ &mVfs, 0 };
-        const osgDB::ReaderWriter* mReaderWriter = osgDB::Registry::instance()->getReaderWriterForExtension("osgt");
-        osg::ref_ptr<osgDB::Options> mOptions = new osgDB::Options;
+struct BaseNifOsgLoaderTest
+{
+    VFS::Manager mVfs;
+    Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
+    Resource::ImageManager mImageManager{ &mVfs, mBudget };
+    Resource::BgsmFileManager mMaterialManager{ &mVfs, 0 };
+    const osgDB::ReaderWriter* mReaderWriter = osgDB::Registry::instance()->getReaderWriterForExtension("osgt");
+    osg::ref_ptr<osgDB::Options> mOptions = new osgDB::Options;
 
-        BaseNifOsgLoaderTest()
-        {
-            SceneUtil::registerSerializers();
+    BaseNifOsgLoaderTest() {
+        SceneUtil::registerSerializers();
 
-            if (mReaderWriter == nullptr)
-                throw std::runtime_error("osgt reader writer is not found");
+        if (mReaderWriter == nullptr)
+            throw std::runtime_error("osgt reader writer is not found");
 
-            mOptions->setPluginStringData("fileType", "Ascii");
-            mOptions->setPluginStringData("WriteImageHint", "UseExternal");
+        mOptions->setPluginStringData("fileType", "Ascii");
+        mOptions->setPluginStringData("WriteImageHint", "UseExternal");
+    }
+
+    std::string serialize(const osg::Node& node) const {
+        std::stringstream stream;
+        mReaderWriter->writeNode(node, stream, mOptions);
+        std::string result;
+        for (std::string line; std::getline(stream, line);) {
+            if (line.starts_with('#'))
+                continue;
+            line.erase(line.find_last_not_of(" \t\n\r\f\v") + 1);
+            result += line;
+            result += '\n';
         }
+        return result;
+    }
+};
 
-        std::string serialize(const osg::Node& node) const
-        {
-            std::stringstream stream;
-            mReaderWriter->writeNode(node, stream, mOptions);
-            std::string result;
-            for (std::string line; std::getline(stream, line);)
-            {
-                if (line.starts_with('#'))
-                    continue;
-                line.erase(line.find_last_not_of(" \t\n\r\f\v") + 1);
-                result += line;
-                result += '\n';
-            }
-            return result;
-        }
-    };
+struct NifOsgLoaderTest : Test, BaseNifOsgLoaderTest
+{
+};
 
-    struct NifOsgLoaderTest : Test, BaseNifOsgLoaderTest
-    {
-    };
-
-    TEST_F(NifOsgLoaderTest, shouldLoadFileWithDefaultNode)
-    {
-        Nif::NiAVObject node;
-        init(node);
-        Nif::NIFFile file(testNif);
-        file.mRoots.push_back(&node);
-        auto result = Loader::load(file, &mImageManager, &mMaterialManager);
-        EXPECT_EQ(serialize(*result), R"(
+TEST_F(NifOsgLoaderTest, shouldLoadFileWithDefaultNode) {
+    Nif::NiAVObject node;
+    init(node);
+    Nif::NIFFile file(testNif);
+    file.mRoots.push_back(&node);
+    auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+    EXPECT_EQ(serialize(*result), R"(
 osg::Group {
   UniqueID 1
   DataVariance STATIC
@@ -120,12 +116,11 @@ osg::Group {
   }
 }
 )");
-    }
+}
 
-    std::string formatOsgNodeForBSShaderProperty(std::string_view shaderPrefix)
-    {
-        std::ostringstream oss;
-        oss << R"(
+std::string formatOsgNodeForBSShaderProperty(std::string_view shaderPrefix) {
+    std::ostringstream oss;
+    oss << R"(
 osg::Group {
   UniqueID 1
   DataVariance STATIC
@@ -157,7 +152,7 @@ osg::Group {
               UniqueID 7
               Name "shaderPrefix"
               Value ")"
-            << shaderPrefix << R"("
+        << shaderPrefix << R"("
             }
           }
         }
@@ -171,13 +166,12 @@ osg::Group {
   }
 }
 )";
-        return oss.str();
-    }
+    return oss.str();
+}
 
-    std::string formatOsgNodeForBSLightingShaderProperty(std::string_view shaderPrefix)
-    {
-        std::ostringstream oss;
-        oss << R"(
+std::string formatOsgNodeForBSLightingShaderProperty(std::string_view shaderPrefix) {
+    std::ostringstream oss;
+    oss << R"(
 osg::Group {
   UniqueID 1
   DataVariance STATIC
@@ -209,7 +203,7 @@ osg::Group {
               UniqueID 7
               Name "shaderPrefix"
               Value ")"
-            << shaderPrefix << R"("
+        << shaderPrefix << R"("
             }
           }
         }
@@ -233,251 +227,241 @@ osg::Group {
   }
 }
 )";
-        return oss.str();
-    }
+    return oss.str();
+}
 
-    struct ShaderPrefixParams
-    {
-        std::uint32_t mShaderType;
-        std::string_view mExpectedShaderPrefix;
+struct ShaderPrefixParams
+{
+    std::uint32_t mShaderType;
+    std::string_view mExpectedShaderPrefix;
+};
+
+struct NifOsgLoaderBSShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
+{
+    static constexpr std::array sParams = {
+        ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_Default), "bs/default" },
+        ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_NoLighting), "bs/nolighting" },
+        ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_Tile), "bs/default" },
+        ShaderPrefixParams{ std::numeric_limits<std::uint32_t>::max(), "bs/default" },
     };
+};
 
-    struct NifOsgLoaderBSShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
-    {
-        static constexpr std::array sParams = {
-            ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_Default), "bs/default" },
-            ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_NoLighting), "bs/nolighting" },
-            ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSShaderType::ShaderType_Tile), "bs/default" },
-            ShaderPrefixParams{ std::numeric_limits<std::uint32_t>::max(), "bs/default" },
-        };
+TEST_P(NifOsgLoaderBSShaderPrefixTest, shouldAddShaderPrefix) {
+    Nif::NiAVObject node;
+    init(node);
+    Nif::BSShaderPPLightingProperty property;
+    property.mRecordType = Nif::RC_BSShaderPPLightingProperty;
+    property.mTextureSet = nullptr;
+    property.mController = nullptr;
+    property.mType = GetParam().mShaderType;
+    node.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&property));
+    Nif::NIFFile file(testNif);
+    file.mRoots.push_back(&node);
+    auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+    EXPECT_EQ(serialize(*result), formatOsgNodeForBSShaderProperty(GetParam().mExpectedShaderPrefix));
+}
+
+INSTANTIATE_TEST_SUITE_P(Params, NifOsgLoaderBSShaderPrefixTest, ValuesIn(NifOsgLoaderBSShaderPrefixTest::sParams));
+
+struct NifOsgLoaderBSLightingShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
+{
+    static constexpr std::array sParams = {
+        ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Default), "bs/default" },
+        ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Cloud), "bs/default" },
+        ShaderPrefixParams{ std::numeric_limits<std::uint32_t>::max(), "bs/default" },
     };
+};
 
-    TEST_P(NifOsgLoaderBSShaderPrefixTest, shouldAddShaderPrefix)
-    {
-        Nif::NiAVObject node;
-        init(node);
-        Nif::BSShaderPPLightingProperty property;
-        property.mRecordType = Nif::RC_BSShaderPPLightingProperty;
-        property.mTextureSet = nullptr;
-        property.mController = nullptr;
-        property.mType = GetParam().mShaderType;
-        node.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&property));
-        Nif::NIFFile file(testNif);
-        file.mRoots.push_back(&node);
-        auto result = Loader::load(file, &mImageManager, &mMaterialManager);
-        EXPECT_EQ(serialize(*result), formatOsgNodeForBSShaderProperty(GetParam().mExpectedShaderPrefix));
-    }
+TEST_P(NifOsgLoaderBSLightingShaderPrefixTest, shouldAddShaderPrefix) {
+    Nif::NiAVObject node;
+    init(node);
+    Nif::BSLightingShaderProperty property;
+    property.mRecordType = Nif::RC_BSLightingShaderProperty;
+    property.mTextureSet = nullptr;
+    property.mController = nullptr;
+    property.mType = GetParam().mShaderType;
+    property.mShaderFlags1 |= Nif::BSShaderFlags1::BSSFlag1_DepthTest;
+    property.mShaderFlags2 |= Nif::BSShaderFlags2::BSSFlag2_DepthWrite;
+    node.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&property));
+    Nif::NIFFile file(testNif);
+    file.mRoots.push_back(&node);
+    auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+    EXPECT_EQ(serialize(*result), formatOsgNodeForBSLightingShaderProperty(GetParam().mExpectedShaderPrefix));
+}
 
-    INSTANTIATE_TEST_SUITE_P(Params, NifOsgLoaderBSShaderPrefixTest, ValuesIn(NifOsgLoaderBSShaderPrefixTest::sParams));
+INSTANTIATE_TEST_SUITE_P(
+    Params, NifOsgLoaderBSLightingShaderPrefixTest, ValuesIn(NifOsgLoaderBSLightingShaderPrefixTest::sParams));
 
-    struct NifOsgLoaderBSLightingShaderPrefixTest : TestWithParam<ShaderPrefixParams>, BaseNifOsgLoaderTest
-    {
-        static constexpr std::array sParams = {
-            ShaderPrefixParams{
-                static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Default), "bs/default" },
-            ShaderPrefixParams{ static_cast<std::uint32_t>(Nif::BSLightingShaderType::ShaderType_Cloud), "bs/default" },
-            ShaderPrefixParams{ std::numeric_limits<std::uint32_t>::max(), "bs/default" },
-        };
-    };
+TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad) {
+    Nif::NiColorData colorData;
+    colorData.mKeyMap = std::make_shared<Nif::Vector4KeyMap>();
+    colorData.mKeyMap->mInterpolationType = Nif::InterpolationType_Linear;
+    colorData.mKeyMap->mKeys.push_back({ 0.f, { osg::Vec4f(1.f, 1.f, 1.f, 1.f), {}, {} } });
+    colorData.mKeyMap->mKeys.push_back({ 1.f, { osg::Vec4f(0.2f, 0.2f, 0.2f, 0.f), {}, {} } });
 
-    TEST_P(NifOsgLoaderBSLightingShaderPrefixTest, shouldAddShaderPrefix)
-    {
-        Nif::NiAVObject node;
-        init(node);
-        Nif::BSLightingShaderProperty property;
-        property.mRecordType = Nif::RC_BSLightingShaderProperty;
-        property.mTextureSet = nullptr;
-        property.mController = nullptr;
-        property.mType = GetParam().mShaderType;
-        property.mShaderFlags1 |= Nif::BSShaderFlags1::BSSFlag1_DepthTest;
-        property.mShaderFlags2 |= Nif::BSShaderFlags2::BSSFlag2_DepthWrite;
-        node.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&property));
-        Nif::NIFFile file(testNif);
-        file.mRoots.push_back(&node);
-        auto result = Loader::load(file, &mImageManager, &mMaterialManager);
-        EXPECT_EQ(serialize(*result), formatOsgNodeForBSLightingShaderProperty(GetParam().mExpectedShaderPrefix));
-    }
+    Nif::NiParticleColorModifier color;
+    color.mRecordType = Nif::RC_NiParticleColorModifier;
+    color.mNext = nullptr;
+    color.mController = nullptr;
+    color.mData = &colorData;
 
-    INSTANTIATE_TEST_SUITE_P(
-        Params, NifOsgLoaderBSLightingShaderPrefixTest, ValuesIn(NifOsgLoaderBSLightingShaderPrefixTest::sParams));
+    Nif::NiParticleGrowFade growFade;
+    growFade.mRecordType = Nif::RC_NiParticleGrowFade;
+    growFade.mNext = &color;
+    growFade.mController = nullptr;
+    growFade.mGrowTime = 1.f;
+    growFade.mFadeTime = 0.f;
 
-    TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad)
-    {
-        Nif::NiColorData colorData;
-        colorData.mKeyMap = std::make_shared<Nif::Vector4KeyMap>();
-        colorData.mKeyMap->mInterpolationType = Nif::InterpolationType_Linear;
-        colorData.mKeyMap->mKeys.push_back({ 0.f, { osg::Vec4f(1.f, 1.f, 1.f, 1.f), {}, {} } });
-        colorData.mKeyMap->mKeys.push_back({ 1.f, { osg::Vec4f(0.2f, 0.2f, 0.2f, 0.f), {}, {} } });
+    Nif::NiParticlesData data;
+    data.mNumParticles = 2;
+    data.mActiveCount = 2;
+    data.mVertices = { osg::Vec3f(0.f, 0.f, 0.f), osg::Vec3f(10.f, 0.f, 0.f) };
+    data.mBoundingSphere = osg::BoundingSpheref(osg::Vec3f(), 10.f);
 
-        Nif::NiParticleColorModifier color;
-        color.mRecordType = Nif::RC_NiParticleColorModifier;
-        color.mNext = nullptr;
-        color.mController = nullptr;
-        color.mData = &colorData;
+    for (const bool emits : { true, false }) {
+        SCOPED_TRACE(emits ? "emits" : "emits nothing");
 
-        Nif::NiParticleGrowFade growFade;
-        growFade.mRecordType = Nif::RC_NiParticleGrowFade;
-        growFade.mNext = &color;
-        growFade.mController = nullptr;
-        growFade.mGrowTime = 1.f;
-        growFade.mFadeTime = 0.f;
+        Nif::NiNode root;
+        init(root);
+        root.mRecordType = Nif::RC_NiNode;
+        root.mRecordIndex = 0;
 
-        Nif::NiParticlesData data;
-        data.mNumParticles = 2;
-        data.mActiveCount = 2;
-        data.mVertices = { osg::Vec3f(0.f, 0.f, 0.f), osg::Vec3f(10.f, 0.f, 0.f) };
-        data.mBoundingSphere = osg::BoundingSpheref(osg::Vec3f(), 10.f);
-
-        for (const bool emits : { true, false })
-        {
-            SCOPED_TRACE(emits ? "emits" : "emits nothing");
-
-            Nif::NiNode root;
-            init(root);
-            root.mRecordType = Nif::RC_NiNode;
-            root.mRecordIndex = 0;
-
-            Nif::NiParticleSystemController controller{};
-            init(controller);
-            controller.mRecordType = Nif::RC_NiParticleSystemController;
-            controller.mFlags = Nif::NiTimeController::Flag_Active;
-            controller.mInitialColor = osg::Vec4f(1.f, 1.f, 1.f, 1.f);
-            controller.mInitialSize = 4.f;
-            controller.mEmitter = emits ? &root : nullptr;
-            controller.mModifier = &growFade;
-            controller.mCollider = nullptr;
-            for (const float age : { 0.5f, 1.5f })
-            {
-                Nif::NiParticleInfo& info = controller.mParticles.emplace_back();
-                info.mAge = age;
-                info.mLifespan = 2.f;
-                info.mCode = static_cast<std::uint16_t>(controller.mParticles.size() - 1);
-            }
-
-            Nif::NiParticles particles;
-            init(particles);
-            particles.mRecordType = Nif::RC_NiParticles;
-            particles.mRecordIndex = 1;
-            particles.mData = Nif::NiGeometryDataPtr(&data);
-            particles.mController = &controller;
-            root.mChildren.push_back(Nif::NiAVObjectPtr(&particles));
-
-            Nif::NIFFile file(testNif);
-            file.mRoots.push_back(&root);
-            auto result = Loader::load(file, &mImageManager, &mMaterialManager);
-
-            SceneUtil::FindByClassVisitor find("ParticleSystem");
-            result->accept(find);
-            ASSERT_EQ(find.mFoundNodes.size(), 1u);
-            const auto& system = static_cast<const osgParticle::ParticleSystem&>(*find.mFoundNodes.front());
-            ASSERT_EQ(system.numParticles(), 2);
-
-            // Age 0.5 of 2: colour 1 - 0.8 * 0.25 = 0.8, alpha 0.75, size 4 * 0.5 / 1 = 2
-            const osgParticle::Particle& young = *system.getParticle(0);
-            EXPECT_FLOAT_EQ(young.getCurrentColor().r(), 0.8f);
-            EXPECT_FLOAT_EQ(young.getCurrentAlpha(), 0.75f);
-            EXPECT_FLOAT_EQ(young.getCurrentSize(), 2.f);
-
-            // Age 1.5 of 2: colour 1 - 0.8 * 0.75 = 0.4, alpha 0.25, fully grown so size 4
-            const osgParticle::Particle& old = *system.getParticle(1);
-            EXPECT_FLOAT_EQ(old.getCurrentColor().r(), 0.4f);
-            EXPECT_FLOAT_EQ(old.getCurrentAlpha(), 0.25f);
-            EXPECT_FLOAT_EQ(old.getCurrentSize(), 4.f);
+        Nif::NiParticleSystemController controller{};
+        init(controller);
+        controller.mRecordType = Nif::RC_NiParticleSystemController;
+        controller.mFlags = Nif::NiTimeController::Flag_Active;
+        controller.mInitialColor = osg::Vec4f(1.f, 1.f, 1.f, 1.f);
+        controller.mInitialSize = 4.f;
+        controller.mEmitter = emits ? &root : nullptr;
+        controller.mModifier = &growFade;
+        controller.mCollider = nullptr;
+        for (const float age : { 0.5f, 1.5f }) {
+            Nif::NiParticleInfo& info = controller.mParticles.emplace_back();
+            info.mAge = age;
+            info.mLifespan = 2.f;
+            info.mCode = static_cast<std::uint16_t>(controller.mParticles.size() - 1);
         }
-    }
 
-    struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
-    {
-        TestingOpenMW::VFSTestFile mTexture{ "" };
-        std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS({
-            { VFS::Path::NormalizedView("textures/plain.dds"), &mTexture },
-            { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
-            { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
-        });
-        Resource::ImageManager mTextureManager{ mTextures.get(), mBudget };
+        Nif::NiParticles particles;
+        init(particles);
+        particles.mRecordType = Nif::RC_NiParticles;
+        particles.mRecordIndex = 1;
+        particles.mData = Nif::NiGeometryDataPtr(&data);
+        particles.mController = &controller;
+        root.mChildren.push_back(Nif::NiAVObjectPtr(&particles));
 
-        osg::ref_ptr<const SceneUtil::Material> loadMaterial(
-            const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11)
-        {
-            Nif::NiMaterialProperty material;
-            material.mRecordType = Nif::RC_NiMaterialProperty;
-            material.mController = nullptr;
-            material.mAmbient = osg::Vec3f(0.f, 0.f, 0.f);
-            material.mDiffuse = osg::Vec3f(0.f, 0.f, 0.f);
-            material.mSpecular = osg::Vec3f(1.f, 0.f, 0.f);
-            material.mEmissive = osg::Vec3f(0.f, 1.f, 0.f);
-            material.mGlossiness = 30.f;
-            material.mAlpha = 0.5f;
+        Nif::NIFFile file(testNif);
+        file.mRoots.push_back(&root);
+        auto result = Loader::load(file, &mImageManager, &mMaterialManager);
 
-            Nif::NiSourceTexture source;
-            source.mRecordType = Nif::RC_NiSourceTexture;
-            source.mExternal = true;
-            source.mFile = texture;
+        SceneUtil::FindByClassVisitor find("ParticleSystem");
+        result->accept(find);
+        ASSERT_EQ(find.mFoundNodes.size(), 1u);
+        const auto& system = static_cast<const osgParticle::ParticleSystem&>(*find.mFoundNodes.front());
+        ASSERT_EQ(system.numParticles(), 2);
 
-            Nif::NiTexturingProperty texturing;
-            texturing.mRecordType = Nif::RC_NiTexturingProperty;
-            texturing.mController = nullptr;
-            texturing.mTextures.resize(1);
-            texturing.mTextures[0].mEnabled = true;
-            texturing.mTextures[0].mSourceTexture = Nif::NiSourceTexturePtr(&source);
-            texturing.mTextures[0].mClamp = 3;
-            texturing.mTextures[0].mUVSet = 0;
+        // Age 0.5 of 2: colour 1 - 0.8 * 0.25 = 0.8, alpha 0.75, size 4 * 0.5 / 1 = 2
+        const osgParticle::Particle& young = *system.getParticle(0);
+        EXPECT_FLOAT_EQ(young.getCurrentColor().r(), 0.8f);
+        EXPECT_FLOAT_EQ(young.getCurrentAlpha(), 0.75f);
+        EXPECT_FLOAT_EQ(young.getCurrentSize(), 2.f);
 
-            Nif::NiTriShapeData data;
-            data.mRecordType = Nif::RC_NiTriShapeData;
-            data.mVertices = { osg::Vec3f(0, 0, 0), osg::Vec3f(1, 0, 0), osg::Vec3f(0, 1, 0) };
-            data.mNumTriangles = 1;
-            data.mTriangles = { 0, 1, 2 };
-
-            Nif::NiTriShape shape;
-            init(shape);
-            shape.mShaderProperty = Nif::BSShaderPropertyPtr(nullptr);
-            shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
-            shape.mData = Nif::NiGeometryDataPtr(&data);
-            shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&material));
-            shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&texturing));
-
-            Nif::NIFFile file(testNif);
-            file.mVersion = Nif::NIFFile::VER_OB;
-            file.mUserVersion = userVersion;
-            file.mBethVersion = bethVersion;
-            file.mRoots.push_back(&shape);
-            auto result = Loader::load(file, &mTextureManager, &mMaterialManager);
-
-            const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
-            if (stateSet == nullptr)
-                return nullptr;
-            return static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
-        }
-    };
-
-    TEST_F(NifOsgLoaderMaterialTest, oblivionShouldOnlyUseEmissiveGlossinessAndAlphaWithNormalMap)
-    {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\Bumpy.dds");
-        ASSERT_NE(material, nullptr);
-        EXPECT_EQ(material->getAmbient(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
-        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(1.f, 1.f, 1.f, 0.5f));
-        EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
-        EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
-        EXPECT_EQ(material->getShininess(), 30.f);
-    }
-
-    TEST_F(NifOsgLoaderMaterialTest, oblivionShouldUseAmbientAndDiffuseButNoSpecularWithoutNormalMap)
-    {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\plain.dds");
-        ASSERT_NE(material, nullptr);
-        EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
-        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
-        EXPECT_EQ(material->getSpecular(), osg::Vec4f(0.f, 0.f, 0.f, 0.f));
-        EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
-    }
-
-    TEST_F(NifOsgLoaderMaterialTest, plainGamebryoFileShouldUseItsMaterialWithNormalMap)
-    {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\bumpy.dds", 0, 0);
-        ASSERT_NE(material, nullptr);
-        EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
-        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
-        EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 0.f, 0.f, 1.f));
+        // Age 1.5 of 2: colour 1 - 0.8 * 0.75 = 0.4, alpha 0.25, fully grown so size 4
+        const osgParticle::Particle& old = *system.getParticle(1);
+        EXPECT_FLOAT_EQ(old.getCurrentColor().r(), 0.4f);
+        EXPECT_FLOAT_EQ(old.getCurrentAlpha(), 0.25f);
+        EXPECT_FLOAT_EQ(old.getCurrentSize(), 4.f);
     }
 }
+
+struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
+{
+    TestingOpenMW::VFSTestFile mTexture{ "" };
+    std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS({
+        { VFS::Path::NormalizedView("textures/plain.dds"), &mTexture },
+        { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
+        { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
+    });
+    Resource::ImageManager mTextureManager{ mTextures.get(), mBudget };
+
+    osg::ref_ptr<const SceneUtil::Material> loadMaterial(
+        const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11) {
+        Nif::NiMaterialProperty material;
+        material.mRecordType = Nif::RC_NiMaterialProperty;
+        material.mController = nullptr;
+        material.mAmbient = osg::Vec3f(0.f, 0.f, 0.f);
+        material.mDiffuse = osg::Vec3f(0.f, 0.f, 0.f);
+        material.mSpecular = osg::Vec3f(1.f, 0.f, 0.f);
+        material.mEmissive = osg::Vec3f(0.f, 1.f, 0.f);
+        material.mGlossiness = 30.f;
+        material.mAlpha = 0.5f;
+
+        Nif::NiSourceTexture source;
+        source.mRecordType = Nif::RC_NiSourceTexture;
+        source.mExternal = true;
+        source.mFile = texture;
+
+        Nif::NiTexturingProperty texturing;
+        texturing.mRecordType = Nif::RC_NiTexturingProperty;
+        texturing.mController = nullptr;
+        texturing.mTextures.resize(1);
+        texturing.mTextures[0].mEnabled = true;
+        texturing.mTextures[0].mSourceTexture = Nif::NiSourceTexturePtr(&source);
+        texturing.mTextures[0].mClamp = 3;
+        texturing.mTextures[0].mUVSet = 0;
+
+        Nif::NiTriShapeData data;
+        data.mRecordType = Nif::RC_NiTriShapeData;
+        data.mVertices = { osg::Vec3f(0, 0, 0), osg::Vec3f(1, 0, 0), osg::Vec3f(0, 1, 0) };
+        data.mNumTriangles = 1;
+        data.mTriangles = { 0, 1, 2 };
+
+        Nif::NiTriShape shape;
+        init(shape);
+        shape.mShaderProperty = Nif::BSShaderPropertyPtr(nullptr);
+        shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
+        shape.mData = Nif::NiGeometryDataPtr(&data);
+        shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&material));
+        shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&texturing));
+
+        Nif::NIFFile file(testNif);
+        file.mVersion = Nif::NIFFile::VER_OB;
+        file.mUserVersion = userVersion;
+        file.mBethVersion = bethVersion;
+        file.mRoots.push_back(&shape);
+        auto result = Loader::load(file, &mTextureManager, &mMaterialManager);
+
+        const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
+        if (stateSet == nullptr)
+            return nullptr;
+        return static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
+    }
+};
+
+TEST_F(NifOsgLoaderMaterialTest, oblivionShouldOnlyUseEmissiveGlossinessAndAlphaWithNormalMap) {
+    const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\Bumpy.dds");
+    ASSERT_NE(material, nullptr);
+    EXPECT_EQ(material->getAmbient(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+    EXPECT_EQ(material->getDiffuse(), osg::Vec4f(1.f, 1.f, 1.f, 0.5f));
+    EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+    EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
+    EXPECT_EQ(material->getShininess(), 30.f);
+}
+
+TEST_F(NifOsgLoaderMaterialTest, oblivionShouldUseAmbientAndDiffuseButNoSpecularWithoutNormalMap) {
+    const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\plain.dds");
+    ASSERT_NE(material, nullptr);
+    EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+    EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
+    EXPECT_EQ(material->getSpecular(), osg::Vec4f(0.f, 0.f, 0.f, 0.f));
+    EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
+}
+
+TEST_F(NifOsgLoaderMaterialTest, plainGamebryoFileShouldUseItsMaterialWithNormalMap) {
+    const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\bumpy.dds", 0, 0);
+    ASSERT_NE(material, nullptr);
+    EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+    EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
+    EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 0.f, 0.f, 1.f));
+}
+} // namespace

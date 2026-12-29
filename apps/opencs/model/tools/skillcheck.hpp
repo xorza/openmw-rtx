@@ -7,29 +7,29 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace ESM
 {
-    struct Skill;
+struct Skill;
 }
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that skill records are internally consistent
-    class SkillCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::Skill>& mSkills;
-        bool mIgnoreBaseRecords;
+/// \brief VerifyStage: make sure that skill records are internally consistent
+class SkillCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::Skill>& mSkills;
+    bool mIgnoreBaseRecords;
 
-    public:
-        explicit SkillCheckStage(const CSMWorld::IdCollection<ESM::Skill>& skills);
+public:
+    explicit SkillCheckStage(const CSMWorld::IdCollection<ESM::Skill>& skills);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

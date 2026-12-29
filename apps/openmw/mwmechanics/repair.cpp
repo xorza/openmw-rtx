@@ -17,99 +17,92 @@
 namespace MWMechanics
 {
 
-    void Repair::repair(const MWWorld::Ptr& itemToRepair)
-    {
-        MWWorld::Ptr player = getPlayer();
-        MWWorld::LiveCellRef<ESM::Repair>* ref = mTool.get<ESM::Repair>();
+void Repair::repair(const MWWorld::Ptr& itemToRepair) {
+    MWWorld::Ptr player = getPlayer();
+    MWWorld::LiveCellRef<ESM::Repair>* ref = mTool.get<ESM::Repair>();
 
-        MWBase::Environment::get().getWorld()->breakInvisibility(player);
+    MWBase::Environment::get().getWorld()->breakInvisibility(player);
 
-        // unstack tool if required
-        player.getClass().getContainerStore(player).unstack(mTool);
+    // unstack tool if required
+    player.getClass().getContainerStore(player).unstack(mTool);
 
-        // reduce number of uses left
-        std::int32_t uses = mTool.getClass().getItemHealth(mTool);
-        uses -= std::min(uses, 1);
-        mTool.getCellRef().setCharge(uses);
+    // reduce number of uses left
+    std::int32_t uses = mTool.getClass().getItemHealth(mTool);
+    uses -= std::min(uses, 1);
+    mTool.getCellRef().setCharge(uses);
 
-        MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
+    MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
 
-        float fatigueTerm = stats.getFatigueTerm();
-        float pcStrength = stats.getAttribute(ESM::Attribute::Strength).getModified();
-        float pcLuck = stats.getAttribute(ESM::Attribute::Luck).getModified();
-        float armorerSkill = player.getClass().getSkill(player, ESM::Skill::Armorer);
+    float fatigueTerm = stats.getFatigueTerm();
+    float pcStrength = stats.getAttribute(ESM::Attribute::Strength).getModified();
+    float pcLuck = stats.getAttribute(ESM::Attribute::Luck).getModified();
+    float armorerSkill = player.getClass().getSkill(player, ESM::Skill::Armorer);
 
-        float fRepairAmountMult = MWBase::Environment::get()
-                                      .getESMStore()
-                                      ->get<ESM::GameSetting>()
-                                      .find("fRepairAmountMult")
-                                      ->mValue.getFloat();
+    float fRepairAmountMult = MWBase::Environment::get()
+                                  .getESMStore()
+                                  ->get<ESM::GameSetting>()
+                                  .find("fRepairAmountMult")
+                                  ->mValue.getFloat();
 
-        float toolQuality = ref->mBase->mData.mQuality;
+    float toolQuality = ref->mBase->mData.mQuality;
 
-        float x = (0.1f * pcStrength + 0.1f * pcLuck + armorerSkill) * fatigueTerm;
+    float x = (0.1f * pcStrength + 0.1f * pcLuck + armorerSkill) * fatigueTerm;
 
-        auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        std::int32_t roll = Misc::Rng::roll0to99(prng);
-        if (static_cast<float>(roll) <= x)
-        {
-            auto y = static_cast<std::int32_t>(fRepairAmountMult * toolQuality * static_cast<float>(roll));
-            y = std::max(1, y);
+    auto& prng = MWBase::Environment::get().getWorld()->getPrng();
+    std::int32_t roll = Misc::Rng::roll0to99(prng);
+    if (static_cast<float>(roll) <= x) {
+        auto y = static_cast<std::int32_t>(fRepairAmountMult * toolQuality * static_cast<float>(roll));
+        y = std::max(1, y);
 
-            // repair by 'y' points
-            std::int32_t charge = itemToRepair.getClass().getItemHealth(itemToRepair);
-            charge = std::min(charge + y, itemToRepair.getClass().getItemMaxHealth(itemToRepair));
-            itemToRepair.getCellRef().setCharge(charge);
+        // repair by 'y' points
+        std::int32_t charge = itemToRepair.getClass().getItemHealth(itemToRepair);
+        charge = std::min(charge + y, itemToRepair.getClass().getItemMaxHealth(itemToRepair));
+        itemToRepair.getCellRef().setCharge(charge);
 
-            // attempt to re-stack item, in case it was fully repaired
-            MWWorld::ContainerStoreIterator stacked = player.getClass().getContainerStore(player).restack(itemToRepair);
+        // attempt to re-stack item, in case it was fully repaired
+        MWWorld::ContainerStoreIterator stacked = player.getClass().getContainerStore(player).restack(itemToRepair);
 
-            // set the OnPCRepair variable on the item's script
-            const ESM::RefId& script = stacked->getClass().getScript(itemToRepair);
-            if (!script.empty())
-                stacked->getRefData().getLocals().setVarByInt(script, "onpcrepair", 1);
+        // set the OnPCRepair variable on the item's script
+        const ESM::RefId& script = stacked->getClass().getScript(itemToRepair);
+        if (!script.empty())
+            stacked->getRefData().getLocals().setVarByInt(script, "onpcrepair", 1);
 
-            // increase skill
-            player.getClass().skillUsageSucceeded(player, ESM::Skill::Armorer, ESM::Skill::Armorer_Repair);
+        // increase skill
+        player.getClass().skillUsageSucceeded(player, ESM::Skill::Armorer, ESM::Skill::Armorer_Repair);
 
-            MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Repair"));
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairSuccess}");
-        }
-        else
-        {
-            MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Repair Fail"));
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairFailed}");
-        }
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Repair"));
+        MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairSuccess}");
+    } else {
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Repair Fail"));
+        MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairFailed}");
+    }
 
-        // tool used up?
-        if (mTool.getCellRef().getCharge() == 0)
-        {
-            MWWorld::ContainerStore& store = player.getClass().getContainerStore(player);
+    // tool used up?
+    if (mTool.getCellRef().getCharge() == 0) {
+        MWWorld::ContainerStore& store = player.getClass().getContainerStore(player);
 
-            store.remove(mTool, 1);
+        store.remove(mTool, 1);
 
-            std::string message = MWBase::Environment::get()
-                                      .getESMStore()
-                                      ->get<ESM::GameSetting>()
-                                      .find("sNotifyMessage51")
-                                      ->mValue.getString();
-            message = Misc::StringUtils::format(message, mTool.getClass().getName(mTool));
+        std::string message = MWBase::Environment::get()
+                                  .getESMStore()
+                                  ->get<ESM::GameSetting>()
+                                  .find("sNotifyMessage51")
+                                  ->mValue.getString();
+        message = Misc::StringUtils::format(message, mTool.getClass().getName(mTool));
 
-            MWBase::Environment::get().getWindowManager()->messageBox(message);
+        MWBase::Environment::get().getWindowManager()->messageBox(message);
 
-            // try to find a new tool of the same ID
-            for (MWWorld::ContainerStoreIterator iter(store.begin()); iter != store.end(); ++iter)
-            {
-                if (iter->getCellRef().getRefId() == mTool.getCellRef().getRefId())
-                {
-                    mTool = *iter;
+        // try to find a new tool of the same ID
+        for (MWWorld::ContainerStoreIterator iter(store.begin()); iter != store.end(); ++iter) {
+            if (iter->getCellRef().getRefId() == mTool.getCellRef().getRefId()) {
+                mTool = *iter;
 
-                    MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Item Repair Up"));
+                MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Item Repair Up"));
 
-                    break;
-                }
+                break;
             }
         }
     }
-
 }
+
+} // namespace MWMechanics

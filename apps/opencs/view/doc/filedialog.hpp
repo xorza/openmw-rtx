@@ -13,65 +13,65 @@ class QModelIndex;
 
 namespace ContentSelectorView
 {
-    class ContentSelector;
+class ContentSelector;
 }
 
 namespace Ui
 {
-    class FileDialog;
+class FileDialog;
 }
 
 namespace CSVDoc
 {
-    class FileWidget;
+class FileWidget;
 
-    class FileDialog : public QDialog
-    {
-        Q_OBJECT
+class FileDialog : public QDialog
+{
+    Q_OBJECT
 
-    private:
-        ContentSelectorView::ContentSelector* mSelector;
-        std::unique_ptr<Ui::FileDialog> ui;
-        ContentAction mAction;
-        FileWidget* mFileWidget;
-        AdjusterWidget* mAdjusterWidget;
-        bool mDialogBuilt;
+private:
+    ContentSelectorView::ContentSelector* mSelector;
+    std::unique_ptr<Ui::FileDialog> ui;
+    ContentAction mAction;
+    FileWidget* mFileWidget;
+    AdjusterWidget* mAdjusterWidget;
+    bool mDialogBuilt;
 
-    public:
-        explicit FileDialog(QWidget* parent = nullptr);
+public:
+    explicit FileDialog(QWidget* parent = nullptr);
 
-        ~FileDialog() override;
+    ~FileDialog() override;
 
-        void showDialog(ContentAction action);
+    void showDialog(ContentAction action);
 
-        void addFiles(const std::vector<std::filesystem::path>& dataDirs);
-        void setEncoding(const QString& encoding);
-        void clearFiles();
-        void setContentList(const QStringList& fileList, bool orderOnly = false);
+    void addFiles(const std::vector<std::filesystem::path>& dataDirs);
+    void setEncoding(const QString& encoding);
+    void clearFiles();
+    void setContentList(const QStringList& fileList, bool orderOnly = false);
 
-        QString filename() const;
-        QStringList selectedFilePaths();
+    QString filename() const;
+    QStringList selectedFilePaths();
 
-        void setLocalData(const std::filesystem::path& localData);
+    void setLocalData(const std::filesystem::path& localData);
 
-    private:
-        void buildNewFileView();
-        void buildOpenFileView();
+private:
+    void buildNewFileView();
+    void buildOpenFileView();
 
-    signals:
+signals:
 
-        void signalOpenFiles(const std::filesystem::path& path);
-        void signalCreateNewFile(const std::filesystem::path& path);
+    void signalOpenFiles(const std::filesystem::path& path);
+    void signalCreateNewFile(const std::filesystem::path& path);
 
-        void signalUpdateAcceptButton(bool, std::int32_t);
+    void signalUpdateAcceptButton(bool, std::int32_t);
 
-    private slots:
+private slots:
 
-        void slotNewFile();
-        void slotOpenFile();
-        void slotUpdateAcceptButton(std::int32_t);
-        void slotUpdateAcceptButton(const QString&, bool);
-        void slotRejected();
-        void slotAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright);
-    };
-}
+    void slotNewFile();
+    void slotOpenFile();
+    void slotUpdateAcceptButton(std::int32_t);
+    void slotUpdateAcceptButton(const QString&, bool);
+    void slotRejected();
+    void slotAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright);
+};
+} // namespace CSVDoc

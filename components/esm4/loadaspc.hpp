@@ -38,28 +38,28 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct AcousticSpace
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct AcousticSpace
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
+    std::string mEditorId;
 
-        std::uint32_t mEnvironmentType{};
+    std::uint32_t mEnvironmentType{};
 
-        // 0 Dawn (5:00 start), 1 Afternoon (8:00), 2 Dusk (18:00), 3 Night (20:00)
-        std::vector<ESM::FormId> mAmbientLoopSounds;
-        ESM::FormId mRegion;
+    // 0 Dawn (5:00 start), 1 Afternoon (8:00), 2 Dusk (18:00), 3 Night (20:00)
+    std::vector<ESM::FormId> mAmbientLoopSounds;
+    ESM::FormId mRegion;
 
-        std::uint32_t mIsInterior{}; // if true only use mAmbientLoopSounds[0]
+    std::uint32_t mIsInterior{}; // if true only use mAmbientLoopSounds[0]
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ASPC4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ASPC4;
+};
+} // namespace ESM4

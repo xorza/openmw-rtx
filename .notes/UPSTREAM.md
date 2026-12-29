@@ -378,7 +378,9 @@ rewrites both sides of a merge first, so a conflict stays where the edits overla
 - One set of warnings on every compiler (`cmake/Checks.cmake`), with the hunks that keep upstream's code clean, the
   `extern/sol3` patches included: each implicit conversion is a `static_cast`, and each case that fell into `default`
   ends in a `break`.
-- clang-format with upstream's `.clang-format`, C++ LF on every clone; every CMake file laid out by gersemi.
+- clang-format with upstream's `.clang-format`, but for the include blocks, no indent inside a namespace, its name at
+  its end, and the braces of a function and a control statement on its line, C++ LF on every clone; every CMake file
+  laid out by gersemi.
 - `.clang-tidy` (`omw tidy`) over upstream's code as over the fork's, each check whole or refused with its reason in the
   file; upstream's `.clang-tidy` is replaced, its naming kept. Past the mechanical: members and enums given a zero
   (`ESM::AI_None`, `ESM::ActiveSpells::Flag_None`), flag enums typed `std::uint32_t`, `pthread_sigmask` for

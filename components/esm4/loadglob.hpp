@@ -37,24 +37,24 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct GlobalVariable
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        std::uint64_t mExtraFlags2{};
+struct GlobalVariable
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    std::uint64_t mExtraFlags2{};
 
-        std::string mEditorId;
+    std::string mEditorId;
 
-        std::uint8_t mType{};
-        float mValue{};
+    std::uint8_t mType{};
+    float mValue{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GLOB4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GLOB4;
+};
+} // namespace ESM4

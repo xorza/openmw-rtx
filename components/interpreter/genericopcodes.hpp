@@ -7,75 +7,69 @@
 
 namespace Interpreter
 {
-    class OpPushInt : public Opcode1
-    {
-    public:
-        void execute(Runtime& runtime, std::uint32_t arg0) override { runtime.push(static_cast<Type_Integer>(arg0)); }
-    };
+class OpPushInt : public Opcode1
+{
+public:
+    void execute(Runtime& runtime, std::uint32_t arg0) override { runtime.push(static_cast<Type_Integer>(arg0)); }
+};
 
-    class OpIntToFloat : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Integer data = runtime[0].mInteger;
-            auto floatValue = static_cast<Type_Float>(data);
-            runtime[0].mFloat = floatValue;
-        }
-    };
+class OpIntToFloat : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Integer data = runtime[0].mInteger;
+        auto floatValue = static_cast<Type_Float>(data);
+        runtime[0].mFloat = floatValue;
+    }
+};
 
-    class OpFloatToInt : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Float data = runtime[0].mFloat;
-            auto integerValue = static_cast<Type_Integer>(data);
-            runtime[0].mInteger = integerValue;
-        }
-    };
+class OpFloatToInt : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Float data = runtime[0].mFloat;
+        auto integerValue = static_cast<Type_Integer>(data);
+        runtime[0].mInteger = integerValue;
+    }
+};
 
-    class OpNegateInt : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Integer data = runtime[0].mInteger;
-            data = -data;
-            runtime[0].mInteger = data;
-        }
-    };
+class OpNegateInt : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Integer data = runtime[0].mInteger;
+        data = -data;
+        runtime[0].mInteger = data;
+    }
+};
 
-    class OpNegateFloat : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Float data = runtime[0].mFloat;
-            data = -data;
-            runtime[0].mFloat = data;
-        }
-    };
+class OpNegateFloat : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Float data = runtime[0].mFloat;
+        data = -data;
+        runtime[0].mFloat = data;
+    }
+};
 
-    class OpIntToFloat1 : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Integer data = runtime[1].mInteger;
-            auto floatValue = static_cast<Type_Float>(data);
-            runtime[1].mFloat = floatValue;
-        }
-    };
+class OpIntToFloat1 : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Integer data = runtime[1].mInteger;
+        auto floatValue = static_cast<Type_Float>(data);
+        runtime[1].mFloat = floatValue;
+    }
+};
 
-    class OpFloatToInt1 : public Opcode0
-    {
-    public:
-        void execute(Runtime& runtime) override
-        {
-            Type_Float data = runtime[1].mFloat;
-            auto integerValue = static_cast<Type_Integer>(data);
-            runtime[1].mInteger = integerValue;
-        }
-    };
-}
+class OpFloatToInt1 : public Opcode0
+{
+public:
+    void execute(Runtime& runtime) override {
+        Type_Float data = runtime[1].mFloat;
+        auto integerValue = static_cast<Type_Integer>(data);
+        runtime[1].mInteger = integerValue;
+    }
+};
+} // namespace Interpreter

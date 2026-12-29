@@ -24,69 +24,58 @@ MWMechanics::NpcStats::NpcStats()
     , mWerewolfKills(0)
     , mLevelProgress(0)
     , mTimeToStartDrowning(-1.0) // set breath to special value, it will be replaced during actor update
-    , mIsWerewolf(false)
-{
+    , mIsWerewolf(false) {
     mSpecIncreases.resize(3, 0);
     for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>())
         mSkills.emplace(skill.mId, SkillValue{});
 }
 
-std::int32_t MWMechanics::NpcStats::getBaseDisposition() const
-{
+std::int32_t MWMechanics::NpcStats::getBaseDisposition() const {
     return mDisposition;
 }
 
-void MWMechanics::NpcStats::setBaseDisposition(std::int32_t disposition)
-{
+void MWMechanics::NpcStats::setBaseDisposition(std::int32_t disposition) {
     mDisposition = disposition;
 }
 
-std::int32_t MWMechanics::NpcStats::getCrimeDispositionModifier() const
-{
+std::int32_t MWMechanics::NpcStats::getCrimeDispositionModifier() const {
     return mCrimeDispositionModifier;
 }
 
-void MWMechanics::NpcStats::setCrimeDispositionModifier(std::int32_t value)
-{
+void MWMechanics::NpcStats::setCrimeDispositionModifier(std::int32_t value) {
     mCrimeDispositionModifier = value;
 }
 
-void MWMechanics::NpcStats::modCrimeDispositionModifier(std::int32_t value)
-{
+void MWMechanics::NpcStats::modCrimeDispositionModifier(std::int32_t value) {
     mCrimeDispositionModifier += value;
 }
 
-const MWMechanics::SkillValue& MWMechanics::NpcStats::getSkill(ESM::RefId id) const
-{
+const MWMechanics::SkillValue& MWMechanics::NpcStats::getSkill(ESM::RefId id) const {
     auto it = mSkills.find(id);
     if (it == mSkills.end())
         throw std::runtime_error("skill not found");
     return it->second;
 }
 
-MWMechanics::SkillValue& MWMechanics::NpcStats::getSkill(ESM::RefId id)
-{
+MWMechanics::SkillValue& MWMechanics::NpcStats::getSkill(ESM::RefId id) {
     auto it = mSkills.find(id);
     if (it == mSkills.end())
         throw std::runtime_error("skill not found");
     return it->second;
 }
 
-void MWMechanics::NpcStats::setSkill(ESM::RefId id, const MWMechanics::SkillValue& value)
-{
+void MWMechanics::NpcStats::setSkill(ESM::RefId id, const MWMechanics::SkillValue& value) {
     auto it = mSkills.find(id);
     if (it == mSkills.end())
         throw std::runtime_error("skill not found");
     it->second = value;
 }
 
-const std::map<ESM::RefId, std::int32_t>& MWMechanics::NpcStats::getFactionRanks() const
-{
+const std::map<ESM::RefId, std::int32_t>& MWMechanics::NpcStats::getFactionRanks() const {
     return mFactionRank;
 }
 
-std::int32_t MWMechanics::NpcStats::getFactionRank(const ESM::RefId& faction) const
-{
+std::int32_t MWMechanics::NpcStats::getFactionRank(const ESM::RefId& faction) const {
     auto it = mFactionRank.find(faction);
     if (it != mFactionRank.end())
         return it->second;
@@ -94,25 +83,20 @@ std::int32_t MWMechanics::NpcStats::getFactionRank(const ESM::RefId& faction) co
     return -1;
 }
 
-void MWMechanics::NpcStats::joinFaction(const ESM::RefId& faction)
-{
+void MWMechanics::NpcStats::joinFaction(const ESM::RefId& faction) {
     auto it = mFactionRank.find(faction);
     if (it == mFactionRank.end())
         mFactionRank[faction] = 0;
 }
 
-void MWMechanics::NpcStats::setFactionRank(const ESM::RefId& faction, std::int32_t newRank)
-{
+void MWMechanics::NpcStats::setFactionRank(const ESM::RefId& faction, std::int32_t newRank) {
     auto it = mFactionRank.find(faction);
-    if (it != mFactionRank.end())
-    {
+    if (it != mFactionRank.end()) {
         const ESM::Faction* factionPtr = MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction);
-        if (newRank < 0)
-        {
+        if (newRank < 0) {
             mFactionRank.erase(it);
             mExpelled.erase(faction);
-        }
-        else if (std::cmp_less(newRank, factionPtr->mData.mRankData.size()))
+        } else if (std::cmp_less(newRank, factionPtr->mData.mRankData.size()))
             do
                 it->second = newRank;
             // Does the new rank exist?
@@ -122,15 +106,12 @@ void MWMechanics::NpcStats::setFactionRank(const ESM::RefId& faction, std::int32
     }
 }
 
-bool MWMechanics::NpcStats::getExpelled(const ESM::RefId& factionID) const
-{
+bool MWMechanics::NpcStats::getExpelled(const ESM::RefId& factionID) const {
     return mExpelled.contains(factionID);
 }
 
-void MWMechanics::NpcStats::expell(const ESM::RefId& factionID, bool printMessage)
-{
-    if (!mExpelled.contains(factionID))
-    {
+void MWMechanics::NpcStats::expell(const ESM::RefId& factionID, bool printMessage) {
+    if (!mExpelled.contains(factionID)) {
         mExpelled.insert(factionID);
         if (!printMessage)
             return;
@@ -141,18 +122,15 @@ void MWMechanics::NpcStats::expell(const ESM::RefId& factionID, bool printMessag
     }
 }
 
-void MWMechanics::NpcStats::clearExpelled(const ESM::RefId& factionID)
-{
+void MWMechanics::NpcStats::clearExpelled(const ESM::RefId& factionID) {
     mExpelled.erase(factionID);
 }
 
-bool MWMechanics::NpcStats::isInFaction(const ESM::RefId& faction) const
-{
+bool MWMechanics::NpcStats::isInFaction(const ESM::RefId& faction) const {
     return (mFactionRank.contains(faction));
 }
 
-std::int32_t MWMechanics::NpcStats::getFactionReputation(const ESM::RefId& faction) const
-{
+std::int32_t MWMechanics::NpcStats::getFactionReputation(const ESM::RefId& faction) const {
     auto iter = mFactionReputation.find(faction);
 
     if (iter == mFactionReputation.end())
@@ -161,32 +139,27 @@ std::int32_t MWMechanics::NpcStats::getFactionReputation(const ESM::RefId& facti
     return iter->second;
 }
 
-void MWMechanics::NpcStats::setFactionReputation(const ESM::RefId& faction, std::int32_t value)
-{
+void MWMechanics::NpcStats::setFactionReputation(const ESM::RefId& faction, std::int32_t value) {
     mFactionReputation[faction] = value;
 }
 
 namespace
 {
-    float getTypeFactor(ESM::RefId id, const ESM::Class& npcClass)
-    {
-        const auto& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
-        for (const auto& skill : npcClass.mData.mMinorSkills)
-        {
-            if (skill == id)
-                return gmst.find("fMinorSkillBonus")->mValue.getFloat();
-        }
-        for (const auto& skill : npcClass.mData.mMajorSkills)
-        {
-            if (skill == id)
-                return gmst.find("fMajorSkillBonus")->mValue.getFloat();
-        }
-        return gmst.find("fMiscSkillBonus")->mValue.getFloat();
+float getTypeFactor(ESM::RefId id, const ESM::Class& npcClass) {
+    const auto& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
+    for (const auto& skill : npcClass.mData.mMinorSkills) {
+        if (skill == id)
+            return gmst.find("fMinorSkillBonus")->mValue.getFloat();
     }
+    for (const auto& skill : npcClass.mData.mMajorSkills) {
+        if (skill == id)
+            return gmst.find("fMajorSkillBonus")->mValue.getFloat();
+    }
+    return gmst.find("fMiscSkillBonus")->mValue.getFloat();
 }
+} // namespace
 
-float MWMechanics::NpcStats::getSkillProgressRequirement(ESM::RefId id, const ESM::Class& npcClass) const
-{
+float MWMechanics::NpcStats::getSkillProgressRequirement(ESM::RefId id, const ESM::Class& npcClass) const {
     float progressRequirement = 1.f + getSkill(id).getBase();
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
@@ -201,8 +174,7 @@ float MWMechanics::NpcStats::getSkillProgressRequirement(ESM::RefId id, const ES
 
     float specialisationFactor = 1;
 
-    if (skill->mData.mSpecialization == npcClass.mData.mSpecialization)
-    {
+    if (skill->mData.mSpecialization == npcClass.mData.mSpecialization) {
         specialisationFactor = gmst.find("fSpecialSkillBonus")->mValue.getFloat();
 
         if (specialisationFactor <= 0)
@@ -213,18 +185,15 @@ float MWMechanics::NpcStats::getSkillProgressRequirement(ESM::RefId id, const ES
     return progressRequirement;
 }
 
-std::int32_t MWMechanics::NpcStats::getLevelProgress() const
-{
+std::int32_t MWMechanics::NpcStats::getLevelProgress() const {
     return mLevelProgress;
 }
 
-void MWMechanics::NpcStats::setLevelProgress(std::int32_t progress)
-{
+void MWMechanics::NpcStats::setLevelProgress(std::int32_t progress) {
     mLevelProgress = progress;
 }
 
-void MWMechanics::NpcStats::levelUp()
-{
+void MWMechanics::NpcStats::levelUp() {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     mLevelProgress -= gmst.find("iLevelUpTotal")->mValue.getInteger();
@@ -247,16 +216,14 @@ void MWMechanics::NpcStats::levelUp()
     setLevel(getLevel() + 1);
 }
 
-void MWMechanics::NpcStats::updateHealth()
-{
+void MWMechanics::NpcStats::updateHealth() {
     const float endurance = getAttribute(ESM::Attribute::Endurance).getBase();
     const float strength = getAttribute(ESM::Attribute::Strength).getBase();
 
     setHealth(std::floor(0.5f * (strength + endurance)));
 }
 
-std::int32_t MWMechanics::NpcStats::getLevelupAttributeMultiplier(ESM::RefId attribute) const
-{
+std::int32_t MWMechanics::NpcStats::getLevelupAttributeMultiplier(ESM::RefId attribute) const {
     const auto it = mSkillIncreases.find(attribute);
     if (it == mSkillIncreases.end())
         return 1;
@@ -272,84 +239,71 @@ std::int32_t MWMechanics::NpcStats::getLevelupAttributeMultiplier(ESM::RefId att
     return 1;
 }
 
-std::int32_t MWMechanics::NpcStats::getSkillIncreasesForAttribute(ESM::RefId attribute) const
-{
+std::int32_t MWMechanics::NpcStats::getSkillIncreasesForAttribute(ESM::RefId attribute) const {
     auto it = mSkillIncreases.find(attribute);
     if (it == mSkillIncreases.end())
         return 0;
     return it->second;
 }
 
-void MWMechanics::NpcStats::setSkillIncreasesForAttribute(ESM::RefId attribute, std::int32_t increases)
-{
+void MWMechanics::NpcStats::setSkillIncreasesForAttribute(ESM::RefId attribute, std::int32_t increases) {
     if (increases == 0)
         mSkillIncreases.erase(attribute);
     else
         mSkillIncreases[attribute] = increases;
 }
 
-std::int32_t MWMechanics::NpcStats::getSkillIncreasesForSpecialization(ESM::Class::Specialization spec) const
-{
+std::int32_t MWMechanics::NpcStats::getSkillIncreasesForSpecialization(ESM::Class::Specialization spec) const {
     return mSpecIncreases[spec];
 }
 
-void MWMechanics::NpcStats::setSkillIncreasesForSpecialization(ESM::Class::Specialization spec, std::int32_t increases)
-{
+void MWMechanics::NpcStats::setSkillIncreasesForSpecialization(
+    ESM::Class::Specialization spec, std::int32_t increases) {
     assert(spec >= 0 && spec < 3);
     mSpecIncreases[spec] = increases;
 }
 
-void MWMechanics::NpcStats::flagAsUsed(const ESM::RefId& id)
-{
+void MWMechanics::NpcStats::flagAsUsed(const ESM::RefId& id) {
     mUsedIds.insert(id);
 }
 
-bool MWMechanics::NpcStats::hasBeenUsed(const ESM::RefId& id) const
-{
+bool MWMechanics::NpcStats::hasBeenUsed(const ESM::RefId& id) const {
     return mUsedIds.contains(id);
 }
 
-std::int32_t MWMechanics::NpcStats::getBounty() const
-{
+std::int32_t MWMechanics::NpcStats::getBounty() const {
     return mBounty;
 }
 
-void MWMechanics::NpcStats::setBounty(std::int32_t bounty)
-{
+void MWMechanics::NpcStats::setBounty(std::int32_t bounty) {
     mBounty = bounty;
 }
 
-std::int32_t MWMechanics::NpcStats::getReputation() const
-{
+std::int32_t MWMechanics::NpcStats::getReputation() const {
     return mReputation;
 }
 
-void MWMechanics::NpcStats::setReputation(std::int32_t reputation)
-{
+void MWMechanics::NpcStats::setReputation(std::int32_t reputation) {
     // Reputation is capped in original engine
     mReputation = std::clamp(reputation, 0, 255);
 }
 
-std::int32_t MWMechanics::NpcStats::getCrimeId() const
-{
+std::int32_t MWMechanics::NpcStats::getCrimeId() const {
     return mCrimeId;
 }
 
-void MWMechanics::NpcStats::setCrimeId(std::int32_t id)
-{
+void MWMechanics::NpcStats::setCrimeId(std::int32_t id) {
     mCrimeId = id;
 }
 
-bool MWMechanics::NpcStats::hasSkillsForRank(const ESM::RefId& factionId, std::int32_t rank) const
-{
+bool MWMechanics::NpcStats::hasSkillsForRank(const ESM::RefId& factionId, std::int32_t rank) const {
     const ESM::Faction& faction = *MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(factionId);
 
     const ESM::RankData& rankData = faction.mData.mRankData.at(static_cast<std::size_t>(rank));
 
     std::vector<std::int32_t> skills;
 
-    for (const ESM::RefId& id : faction.mData.mSkills)
-    {
+    for (const ESM::RefId& id : faction.mData.mSkills) {
         if (!id.empty())
             skills.push_back(static_cast<std::int32_t>(getSkill(id).getBase()));
     }
@@ -381,50 +335,41 @@ bool MWMechanics::NpcStats::hasSkillsForRank(const ESM::RefId& factionId, std::i
     return true;
 }
 
-bool MWMechanics::NpcStats::isWerewolf() const
-{
+bool MWMechanics::NpcStats::isWerewolf() const {
     return mIsWerewolf;
 }
 
-void MWMechanics::NpcStats::setWerewolf(bool set)
-{
+void MWMechanics::NpcStats::setWerewolf(bool set) {
     if (mIsWerewolf == set)
         return;
 
-    if (set != false)
-    {
+    if (set != false) {
         mWerewolfKills = 0;
     }
     mIsWerewolf = set;
 }
 
-std::int32_t MWMechanics::NpcStats::getWerewolfKills() const
-{
+std::int32_t MWMechanics::NpcStats::getWerewolfKills() const {
     return mWerewolfKills;
 }
 
-void MWMechanics::NpcStats::addWerewolfKill()
-{
+void MWMechanics::NpcStats::addWerewolfKill() {
     ++mWerewolfKills;
 }
 
-float MWMechanics::NpcStats::getTimeToStartDrowning() const
-{
+float MWMechanics::NpcStats::getTimeToStartDrowning() const {
     return mTimeToStartDrowning;
 }
 
-void MWMechanics::NpcStats::setTimeToStartDrowning(float time)
-{
+void MWMechanics::NpcStats::setTimeToStartDrowning(float time) {
     mTimeToStartDrowning = time;
 }
 
-void MWMechanics::NpcStats::writeState(ESM::CreatureStats& state) const
-{
+void MWMechanics::NpcStats::writeState(ESM::CreatureStats& state) const {
     CreatureStats::writeState(state);
 }
 
-void MWMechanics::NpcStats::writeState(ESM::NpcStats& state) const
-{
+void MWMechanics::NpcStats::writeState(ESM::NpcStats& state) const {
     for (const auto& entry : mFactionRank)
         state.mFactions[entry.first].mRank = entry.second;
 
@@ -459,18 +404,15 @@ void MWMechanics::NpcStats::writeState(ESM::NpcStats& state) const
 
     state.mTimeToStartDrowning = mTimeToStartDrowning;
 }
-void MWMechanics::NpcStats::readState(const ESM::CreatureStats& state)
-{
+void MWMechanics::NpcStats::readState(const ESM::CreatureStats& state) {
     CreatureStats::readState(state);
 }
 
-void MWMechanics::NpcStats::readState(const ESM::NpcStats& state)
-{
+void MWMechanics::NpcStats::readState(const ESM::NpcStats& state) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
     for (const auto& faction : state.mFactions)
-        if (store.get<ESM::Faction>().search(faction.first))
-        {
+        if (store.get<ESM::Faction>().search(faction.first)) {
             if (faction.second.mExpelled)
                 mExpelled.insert(faction.first);
 

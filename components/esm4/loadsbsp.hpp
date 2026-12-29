@@ -37,27 +37,27 @@
 
 namespace ESM4
 {
-    class Reader;
+class Reader;
 
-    struct SubSpace
+struct SubSpace
+{
+    struct Dimension
     {
-        struct Dimension
-        {
-            float x;
-            float y;
-            float z;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        Dimension mDimension{};
-
-        void load(Reader& reader);
-        // void save(Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SBSP4;
+        float x;
+        float y;
+        float z;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    Dimension mDimension{};
+
+    void load(Reader& reader);
+    // void save(Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SBSP4;
+};
+} // namespace ESM4

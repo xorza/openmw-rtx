@@ -40,27 +40,27 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct IdleMarker
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+struct IdleMarker
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        std::string mEditorId;
-        ESM::Path mModel;
+    std::string mEditorId;
+    ESM::Path mModel;
 
-        std::uint8_t mIdleFlags{};
-        std::uint8_t mIdleCount{};
-        float mIdleTimer{};
-        std::vector<ESM::FormId> mIdleAnim;
+    std::uint8_t mIdleFlags{};
+    std::uint8_t mIdleCount{};
+    float mIdleTimer{};
+    std::vector<ESM::FormId> mIdleAnim;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_IDLM4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_IDLM4;
+};
+} // namespace ESM4

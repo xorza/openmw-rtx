@@ -14,33 +14,33 @@ class QWidget;
 
 namespace CSVWidget
 {
-    class ColorEditor;
+class ColorEditor;
 }
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 
-    class ColourSetting final : public TypedSetting<std::string>
-    {
-        Q_OBJECT
+class ColourSetting final : public TypedSetting<std::string>
+{
+    Q_OBJECT
 
-        std::string mTooltip;
-        CSVWidget::ColorEditor* mWidget;
+    std::string mTooltip;
+    CSVWidget::ColorEditor* mWidget;
 
-    public:
-        explicit ColourSetting(
-            Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+public:
+    explicit ColourSetting(
+        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
 
-        ColourSetting& setTooltip(const std::string& tooltip);
+    ColourSetting& setTooltip(const std::string& tooltip);
 
-        /// Return label, input widget.
-        SettingWidgets makeWidgets(QWidget* parent) override;
+    /// Return label, input widget.
+    SettingWidgets makeWidgets(QWidget* parent) override;
 
-        void updateWidget() override;
+    void updateWidget() override;
 
-    private slots:
+private slots:
 
-        void valueChanged();
-    };
-}
+    void valueChanged();
+};
+} // namespace CSMPrefs

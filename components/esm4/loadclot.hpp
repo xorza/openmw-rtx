@@ -38,46 +38,46 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Clothing
-    {
+struct Clothing
+{
 #pragma pack(push, 1)
-        struct Data
-        {
-            std::uint32_t value; // gold
-            float weight;
-        };
+    struct Data
+    {
+        std::uint32_t value; // gold
+        float weight;
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModelMale;
-        ESM::Path mModelMaleWorld;
-        ESM::Path mModelFemale;
-        ESM::Path mModelFemaleWorld;
-        std::string mIconMale; // texture
-        std::string mIconFemale; // texture
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModelMale;
+    ESM::Path mModelMaleWorld;
+    ESM::Path mModelFemale;
+    ESM::Path mModelFemaleWorld;
+    std::string mIconMale; // texture
+    std::string mIconFemale; // texture
 
-        ESM::Path mModel; // FIXME: for OpenCS
+    ESM::Path mModel; // FIXME: for OpenCS
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        std::uint32_t mClothingFlags{}; // see Armor::ArmorFlags enums for the values
-        ESM::FormId mScriptId;
-        std::uint16_t mEnchantmentPoints{};
-        ESM::FormId mEnchantment;
+    std::uint32_t mClothingFlags{}; // see Armor::ArmorFlags enums for the values
+    ESM::FormId mScriptId;
+    std::uint16_t mEnchantmentPoints{};
+    ESM::FormId mEnchantment;
 
-        Data mData{};
+    Data mData{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_CLOT4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_CLOT4;
+};
+} // namespace ESM4

@@ -9,79 +9,79 @@
 namespace SceneUtil
 {
 
-    /// @brief Defines a Bone hierarchy, used for updating of skeleton-space bone matrices.
-    /// @note To prevent unnecessary updates, only bones that are used for skinning will be added to this hierarchy.
-    class Bone
+/// @brief Defines a Bone hierarchy, used for updating of skeleton-space bone matrices.
+/// @note To prevent unnecessary updates, only bones that are used for skinning will be added to this hierarchy.
+class Bone
+{
+public:
+    Bone();
+
+    osg::Matrixf mMatrixInSkeletonSpace;
+
+    osg::MatrixTransform* mNode;
+
+    std::vector<std::unique_ptr<Bone>> mChildren;
+
+    /// Update the skeleton-space matrix of this bone and all its children.
+    void update(const osg::Matrixf* parentMatrixInSkeletonSpace);
+};
+
+/// @brief Handles the bone matrices for any number of child RigGeometries.
+/// @par Bones should be created as osg::MatrixTransform children of the skeleton.
+/// To be a referenced by a RigGeometry, a bone needs to have a unique name.
+class Skeleton : public osg::Group
+{
+public:
+    Skeleton();
+    Skeleton(const Skeleton& copy, const osg::CopyOp& copyop);
+
+    META_Node(SceneUtil, Skeleton)
+
+    /// Retrieve a bone by name.
+    Bone* getBone(const std::string& name);
+
+    /// Request an update of bone matrices. May be a no-op if already updated in this frame.
+    void updateBoneMatrices(std::uint32_t traversalNumber);
+
+    enum ActiveType
     {
-    public:
-        Bone();
-
-        osg::Matrixf mMatrixInSkeletonSpace;
-
-        osg::MatrixTransform* mNode;
-
-        std::vector<std::unique_ptr<Bone>> mChildren;
-
-        /// Update the skeleton-space matrix of this bone and all its children.
-        void update(const osg::Matrixf* parentMatrixInSkeletonSpace);
+        Inactive = 0,
+        SemiActive, /// Like Active, but don't bother with Update (including new bounding box) if we're off-screen
+        Active
     };
 
-    /// @brief Handles the bone matrices for any number of child RigGeometries.
-    /// @par Bones should be created as osg::MatrixTransform children of the skeleton.
-    /// To be a referenced by a RigGeometry, a bone needs to have a unique name.
-    class Skeleton : public osg::Group
-    {
-    public:
-        Skeleton();
-        Skeleton(const Skeleton& copy, const osg::CopyOp& copyop);
+    /// Set the skinning active flag. Inactive skeletons will not have their child rigs updated.
+    /// You should set this flag to false if you know that bones are not currently moving.
+    void setActive(ActiveType active);
 
-        META_Node(SceneUtil, Skeleton)
+    bool getActive() const;
 
-        /// Retrieve a bone by name.
-        Bone* getBone(const std::string& name);
+    void traverse(osg::NodeVisitor& nv) override;
 
-        /// Request an update of bone matrices. May be a no-op if already updated in this frame.
-        void updateBoneMatrices(std::uint32_t traversalNumber);
+    /// Says that something which draws this reached it on this frame, which is what keeps a SemiActive
+    /// skeleton animating. A cull is one caller; a renderer that culls nothing calls it itself.
+    void markReached(std::uint32_t updateTraversalNumber) { mLastCullFrameNumber = updateTraversalNumber; }
 
-        enum ActiveType
-        {
-            Inactive = 0,
-            SemiActive, /// Like Active, but don't bother with Update (including new bounding box) if we're off-screen
-            Active
-        };
+    void markDirty();
 
-        /// Set the skinning active flag. Inactive skeletons will not have their child rigs updated.
-        /// You should set this flag to false if you know that bones are not currently moving.
-        void setActive(ActiveType active);
+    void childInserted(std::uint32_t) override;
+    void childRemoved(std::uint32_t, std::uint32_t) override;
 
-        bool getActive() const;
+private:
+    // The root bone is not a "real" bone, it has no corresponding node in the scene graph.
+    // As far as the scene graph goes we support multiple root bones.
+    std::unique_ptr<Bone> mRootBone;
 
-        void traverse(osg::NodeVisitor& nv) override;
+    typedef std::unordered_map<std::string, std::vector<osg::MatrixTransform*>> BoneCache;
+    BoneCache mBoneCache;
+    bool mBoneCacheInit;
 
-        /// Says that something which draws this reached it on this frame, which is what keeps a SemiActive
-        /// skeleton animating. A cull is one caller; a renderer that culls nothing calls it itself.
-        void markReached(std::uint32_t updateTraversalNumber) { mLastCullFrameNumber = updateTraversalNumber; }
+    bool mNeedToUpdateBoneMatrices;
 
-        void markDirty();
+    ActiveType mActive;
 
-        void childInserted(std::uint32_t) override;
-        void childRemoved(std::uint32_t, std::uint32_t) override;
+    std::uint32_t mLastFrameNumber;
+    std::uint32_t mLastCullFrameNumber;
+};
 
-    private:
-        // The root bone is not a "real" bone, it has no corresponding node in the scene graph.
-        // As far as the scene graph goes we support multiple root bones.
-        std::unique_ptr<Bone> mRootBone;
-
-        typedef std::unordered_map<std::string, std::vector<osg::MatrixTransform*>> BoneCache;
-        BoneCache mBoneCache;
-        bool mBoneCacheInit;
-
-        bool mNeedToUpdateBoneMatrices;
-
-        ActiveType mActive;
-
-        std::uint32_t mLastFrameNumber;
-        std::uint32_t mLastCullFrameNumber;
-    };
-
-}
+} // namespace SceneUtil

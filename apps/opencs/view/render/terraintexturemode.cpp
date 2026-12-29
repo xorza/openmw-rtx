@@ -47,24 +47,22 @@
 
 namespace
 {
-    bool isSingleLandTextureDrag(const QMimeData* mimeData)
-    {
-        const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(mimeData);
+bool isSingleLandTextureDrag(const QMimeData* mimeData) {
+    const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(mimeData);
 
-        if (mime == nullptr || mime->getData().size() != 1)
-            return false;
+    if (mime == nullptr || mime->getData().size() != 1)
+        return false;
 
-        return mime->holdsType(CSMWorld::UniversalId::Type_LandTexture);
-    }
-
-    void pushCommand(QUndoStack& undoStack, CSMWorld::CommandMacro* macro, QUndoCommand* command)
-    {
-        if (macro)
-            macro->push(command);
-        else
-            undoStack.push(command);
-    }
+    return mime->holdsType(CSMWorld::UniversalId::Type_LandTexture);
 }
+
+void pushCommand(QUndoStack& undoStack, CSMWorld::CommandMacro* macro, QUndoCommand* command) {
+    if (macro)
+        macro->push(command);
+    else
+        undoStack.push(command);
+}
+} // namespace
 
 CSVRender::TerrainTextureMode::TerrainTextureMode(
     WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
@@ -75,12 +73,9 @@ CSVRender::TerrainTextureMode::TerrainTextureMode(
     , mTextureBrushScenetool(nullptr)
     , mDragMode(InteractionType_None)
     , mParentNode(parentNode)
-    , mIsEditing(false)
-{
-}
+    , mIsEditing(false) {}
 
-QString CSVRender::TerrainTextureMode::getTooltip()
-{
+QString CSVRender::TerrainTextureMode::getTooltip() {
     return QString(
         "Terrain texture editing"
         "<ul><li>Press {scene-edit-primary} to paint terrain textures</li>"
@@ -90,10 +85,8 @@ QString CSVRender::TerrainTextureMode::getTooltip()
         "<li>Drag records from the Land Textures table to the brush button to apply texture to the brush</li></ul>");
 }
 
-void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar)
-{
-    if (!mTextureBrushScenetool)
-    {
+void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar) {
+    if (!mTextureBrushScenetool) {
         mTextureBrushScenetool = new CSVWidget::SceneToolTextureBrush(
             toolbar, "scenetooltexturebrush", getWorldspaceWidget().getDocument());
         connect(mTextureBrushScenetool, &CSVWidget::SceneTool::clicked, mTextureBrushScenetool,
@@ -117,8 +110,7 @@ void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar)
             &CSVWidget::SceneToolTextureBrush::updateBrushHistory);
     }
 
-    if (!mTerrainTextureSelection)
-    {
+    if (!mTerrainTextureSelection) {
         mTerrainTextureSelection
             = std::make_shared<TerrainSelection>(mParentNode, &getWorldspaceWidget(), TerrainSelectionType::Texture);
     }
@@ -130,17 +122,14 @@ void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar)
     toolbar->addTool(mTextureBrushScenetool);
 }
 
-void CSVRender::TerrainTextureMode::deactivate(CSVWidget::SceneToolbar* toolbar)
-{
-    if (mTextureBrushScenetool)
-    {
+void CSVRender::TerrainTextureMode::deactivate(CSVWidget::SceneToolbar* toolbar) {
+    if (mTextureBrushScenetool) {
         toolbar->removeTool(mTextureBrushScenetool);
         delete mTextureBrushScenetool;
         mTextureBrushScenetool = nullptr;
     }
 
-    if (mTerrainTextureSelection)
-    {
+    if (mTerrainTextureSelection) {
         mTerrainTextureSelection.reset();
     }
 
@@ -151,8 +140,7 @@ void CSVRender::TerrainTextureMode::deactivate(CSVWidget::SceneToolbar* toolbar)
 }
 
 void CSVRender::TerrainTextureMode::primaryOpenPressed(const WorldspaceHitResult& hit) // Apply changes here
-{
-}
+{}
 
 void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult& hit) // Apply changes here
 {
@@ -168,11 +156,9 @@ void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult
     const bool validBrushTexture
         = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-    if (validBrushTexture && hit.hit && hit.tag == nullptr)
-    {
+    if (validBrushTexture && hit.hit && hit.tag == nullptr) {
         undoStack.beginMacro("Edit texture records");
-        if (allowLandTextureEditing(mCellId))
-        {
+        if (allowLandTextureEditing(mCellId)) {
             undoStack.push(new CSMWorld::TouchLandCommand(landTable, ltexTable, mCellId));
             editTerrainTextureGrid(hit);
         }
@@ -180,8 +166,7 @@ void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult
     }
 }
 
-void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResult& hit)
-{
+void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResult& hit) {
     if (!hit.hit || hit.tag != nullptr)
         return;
 
@@ -194,8 +179,7 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
 
     const auto& land = worldData.getLand().getRecord(landIndex).get();
     const auto* landData = land.getLandData(ESM::Land::DATA_VTEX);
-    if (landData == nullptr)
-    {
+    if (landData == nullptr) {
         emit passBrushTexture(ESM::RefId{});
         return;
     }
@@ -205,8 +189,7 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
     const std::int32_t y = (coords.second % size + size) % size;
     const std::size_t cell = static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x);
     const std::uint16_t textureIndex = landData->mTextures[cell];
-    if (textureIndex == 0)
-    {
+    if (textureIndex == 0) {
         emit passBrushTexture(ESM::RefId{});
         return;
     }
@@ -216,26 +199,21 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
         emit passBrushTexture(texture->get().mId);
 }
 
-void CSVRender::TerrainTextureMode::primarySelectPressed(const WorldspaceHitResult& hit)
-{
-    if (hit.hit && hit.tag == nullptr)
-    {
+void CSVRender::TerrainTextureMode::primarySelectPressed(const WorldspaceHitResult& hit) {
+    if (hit.hit && hit.tag == nullptr) {
         selectTerrainTextures(CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos), 0);
         mTerrainTextureSelection->clearTemporarySelection();
     }
 }
 
-void CSVRender::TerrainTextureMode::secondarySelectPressed(const WorldspaceHitResult& hit)
-{
-    if (hit.hit && hit.tag == nullptr)
-    {
+void CSVRender::TerrainTextureMode::secondarySelectPressed(const WorldspaceHitResult& hit) {
+    if (hit.hit && hit.tag == nullptr) {
         selectTerrainTextures(CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos), 1);
         mTerrainTextureSelection->clearTemporarySelection();
     }
 }
 
-bool CSVRender::TerrainTextureMode::primaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainTextureMode::primaryEditStartDrag(const QPoint& pos) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
 
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
@@ -253,12 +231,10 @@ bool CSVRender::TerrainTextureMode::primaryEditStartDrag(const QPoint& pos)
     const bool validBrushTexture
         = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-    if (validBrushTexture && hit.hit && hit.tag == nullptr)
-    {
+    if (validBrushTexture && hit.hit && hit.tag == nullptr) {
         undoStack.beginMacro("Edit texture records");
         mIsEditing = true;
-        if (allowLandTextureEditing(mCellId))
-        {
+        if (allowLandTextureEditing(mCellId)) {
             undoStack.push(new CSMWorld::TouchLandCommand(landTable, ltexTable, mCellId));
             editTerrainTextureGrid(hit);
         }
@@ -267,17 +243,14 @@ bool CSVRender::TerrainTextureMode::primaryEditStartDrag(const QPoint& pos)
     return true;
 }
 
-bool CSVRender::TerrainTextureMode::secondaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainTextureMode::secondaryEditStartDrag(const QPoint& pos) {
     return false;
 }
 
-bool CSVRender::TerrainTextureMode::primarySelectStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainTextureMode::primarySelectStartDrag(const QPoint& pos) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
     mDragMode = InteractionType_PrimarySelect;
-    if (!hit.hit || hit.tag != nullptr)
-    {
+    if (!hit.hit || hit.tag != nullptr) {
         mDragMode = InteractionType_None;
         return false;
     }
@@ -285,12 +258,10 @@ bool CSVRender::TerrainTextureMode::primarySelectStartDrag(const QPoint& pos)
     return true;
 }
 
-bool CSVRender::TerrainTextureMode::secondarySelectStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainTextureMode::secondarySelectStartDrag(const QPoint& pos) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
     mDragMode = InteractionType_SecondarySelect;
-    if (!hit.hit || hit.tag != nullptr)
-    {
+    if (!hit.hit || hit.tag != nullptr) {
         mDragMode = InteractionType_None;
         return false;
     }
@@ -298,10 +269,9 @@ bool CSVRender::TerrainTextureMode::secondarySelectStartDrag(const QPoint& pos)
     return true;
 }
 
-void CSVRender::TerrainTextureMode::drag(const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor)
-{
-    if (mDragMode == InteractionType_PrimaryEdit)
-    {
+void CSVRender::TerrainTextureMode::drag(
+    const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
+    if (mDragMode == InteractionType_PrimaryEdit) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
 
@@ -310,31 +280,26 @@ void CSVRender::TerrainTextureMode::drag(const QPoint& pos, std::int32_t diffX, 
         const bool validBrushTexture
             = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-        if (validBrushTexture && hit.hit && hit.tag == nullptr)
-        {
+        if (validBrushTexture && hit.hit && hit.tag == nullptr) {
             editTerrainTextureGrid(hit);
         }
     }
 
-    if (mDragMode == InteractionType_PrimarySelect)
-    {
+    if (mDragMode == InteractionType_PrimarySelect) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         if (hit.hit && hit.tag == nullptr)
             selectTerrainTextures(CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos), 0);
     }
 
-    if (mDragMode == InteractionType_SecondarySelect)
-    {
+    if (mDragMode == InteractionType_SecondarySelect) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         if (hit.hit && hit.tag == nullptr)
             selectTerrainTextures(CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos), 1);
     }
 }
 
-void CSVRender::TerrainTextureMode::dragCompleted(const QPoint& pos)
-{
-    if (mDragMode == InteractionType_PrimaryEdit && mIsEditing)
-    {
+void CSVRender::TerrainTextureMode::dragCompleted(const QPoint& pos) {
+    if (mDragMode == InteractionType_PrimaryEdit && mIsEditing) {
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
         QUndoStack& undoStack = document.getUndoStack();
 
@@ -343,8 +308,7 @@ void CSVRender::TerrainTextureMode::dragCompleted(const QPoint& pos)
         const bool validBrushTexture
             = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-        if (validBrushTexture)
-        {
+        if (validBrushTexture) {
             undoStack.endMacro();
             mIsEditing = false;
         }
@@ -357,27 +321,23 @@ void CSVRender::TerrainTextureMode::dragAborted() {}
 
 void CSVRender::TerrainTextureMode::dragWheel(std::int32_t diff, double speedFactor) {}
 
-void CSVRender::TerrainTextureMode::handleDropEvent(QDropEvent* event)
-{
+void CSVRender::TerrainTextureMode::handleDropEvent(QDropEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
 
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
 
-    if (mime->holdsType(CSMWorld::UniversalId::Type_LandTexture))
-    {
+    if (mime->holdsType(CSMWorld::UniversalId::Type_LandTexture)) {
         const std::vector<CSMWorld::UniversalId> ids = mime->getData();
 
-        for (const CSMWorld::UniversalId& uid : ids)
-        {
+        for (const CSMWorld::UniversalId& uid : ids) {
             mBrushTexture = ESM::RefId::stringRefId(uid.getId());
             emit passBrushTexture(mBrushTexture);
         }
     }
 }
 
-void CSVRender::TerrainTextureMode::dragEnterEvent(QDragEnterEvent* event)
-{
+void CSVRender::TerrainTextureMode::dragEnterEvent(QDragEnterEvent* event) {
     dragMoveEvent(event);
 
     // Keep the drag active when the pointer enters the widget outside terrain.
@@ -385,8 +345,7 @@ void CSVRender::TerrainTextureMode::dragEnterEvent(QDragEnterEvent* event)
         event->accept();
 }
 
-void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
-{
+void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event) {
     if (!isSingleLandTextureDrag(event->mimeData()))
         return;
 
@@ -413,8 +372,7 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
         targets = { hitCoords };
 
     std::map<std::string, std::vector<std::pair<std::int32_t, std::int32_t>>> targetsByCell;
-    for (const auto& target : targets)
-    {
+    for (const auto& target : targets) {
         auto cellId = CSMWorld::CellCoordinates::textureGlobalToCellId(target);
         targetsByCell[cellId].emplace_back(target);
     }
@@ -426,13 +384,11 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
     CSMWorld::CommandMacro macro(document.getUndoStack(), "Drop land texture");
     bool textureIsModified = landTextures.getRecord(textureIndex).isModified();
 
-    for (const auto& [cellId, cellTargets] : targetsByCell)
-    {
+    for (const auto& [cellId, cellTargets] : targetsByCell) {
         if (!allowLandTextureEditing(cellId, &macro))
             continue;
 
-        if (!textureIsModified)
-        {
+        if (!textureIsModified) {
             macro.push(new CSMWorld::TouchCommand(ltexTable, textureId.getRefIdString()));
             textureIsModified = true;
         }
@@ -444,8 +400,7 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
         const auto cellCoordinates = CSMWorld::CellCoordinates::fromId(cellId).first;
         const auto texture = static_cast<std::uint16_t>(landTextures.getRecord(textureId).get().mIndex + 1);
 
-        for (const auto& [tileX, tileY] : cellTargets)
-        {
+        for (const auto& [tileX, tileY] : cellTargets) {
             const std::int32_t x = tileX - cellCoordinates.getX() * landTextureSize;
             const std::int32_t y = tileY - cellCoordinates.getY() * landTextureSize;
             newTerrain[y * landTextureSize + x] = texture;
@@ -459,14 +414,12 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
     event->accept();
 }
 
-void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitResult& hit)
-{
+void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitResult& hit) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
 
     mCellId = getWorldspaceWidget().getCellId(hit.worldPos);
-    if (allowLandTextureEditing(mCellId))
-    {
+    if (allowLandTextureEditing(mCellId)) {
     }
 
     std::pair<CSMWorld::CellCoordinates, bool> cellCoordinatesPair = CSMWorld::CellCoordinates::fromId(mCellId);
@@ -479,20 +432,17 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
         static_cast<float>(((hit.worldPos.x() - (cellX * cellSize)) * landTextureSize / cellSize) - 0.25)));
     auto yHitInCell(static_cast<std::int32_t>(
         static_cast<float>(((hit.worldPos.y() - (cellY * cellSize)) * landTextureSize / cellSize) + 0.25)));
-    if (xHitInCell < 0)
-    {
+    if (xHitInCell < 0) {
         xHitInCell = xHitInCell + landTextureSize;
         cellX = cellX - 1;
     }
-    if (yHitInCell > 15)
-    {
+    if (yHitInCell > 15) {
         yHitInCell = yHitInCell - landTextureSize;
         cellY = cellY + 1;
     }
 
     mCellId = CSMWorld::CellCoordinates::generateId(cellX, cellY);
-    if (allowLandTextureEditing(mCellId))
-    {
+    if (allowLandTextureEditing(mCellId)) {
     }
 
     std::string iteratedCellId;
@@ -505,20 +455,17 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
 
     auto r = static_cast<std::int32_t>(static_cast<float>(mBrushSize) / 2);
 
-    if (mBrushShape == CSVWidget::BrushShape_Point)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Point) {
         auto newTerrain = landTable.data(landTable.getModelIndex(mCellId, textureColumn))
                               .value<CSMWorld::LandTexturesColumn::DataType>();
 
-        if (allowLandTextureEditing(mCellId))
-        {
+        if (allowLandTextureEditing(mCellId)) {
             newTerrain[yHitInCell * landTextureSize + xHitInCell] = static_cast<std::uint16_t>(brushInt);
             pushEditToCommand(newTerrain, document, landTable, mCellId);
         }
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Square)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Square) {
         auto upperLeftCellX = static_cast<std::int32_t>(cellX - std::floor(r / landTextureSize));
         auto upperLeftCellY = static_cast<std::int32_t>(cellY - std::floor(r / landTextureSize));
         if (xHitInCell - (r % landTextureSize) < 0)
@@ -533,26 +480,19 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
         if (yHitInCell + (r % landTextureSize) > landTextureSize - 1)
             lowerrightCellY++;
 
-        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++)
-        {
-            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++)
-            {
+        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++) {
+            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++) {
                 iteratedCellId = CSMWorld::CellCoordinates::generateId(iCell, jCell);
-                if (allowLandTextureEditing(iteratedCellId))
-                {
+                if (allowLandTextureEditing(iteratedCellId)) {
                     auto newTerrain = landTable.data(landTable.getModelIndex(iteratedCellId, textureColumn))
                                           .value<CSMWorld::LandTexturesColumn::DataType>();
-                    for (std::int32_t i = 0; i < landTextureSize; i++)
-                    {
-                        for (std::int32_t j = 0; j < landTextureSize; j++)
-                        {
+                    for (std::int32_t i = 0; i < landTextureSize; i++) {
+                        for (std::int32_t j = 0; j < landTextureSize; j++) {
 
-                            if (iCell == cellX && jCell == cellY && abs(i - xHitInCell) < r && abs(j - yHitInCell) < r)
-                            {
+                            if (iCell == cellX && jCell == cellY && abs(i - xHitInCell) < r
+                                && abs(j - yHitInCell) < r) {
                                 newTerrain[j * landTextureSize + i] = static_cast<std::uint16_t>(brushInt);
-                            }
-                            else
-                            {
+                            } else {
                                 std::int32_t distanceX(0);
                                 std::int32_t distanceY(0);
                                 if (iCell < cellX)
@@ -578,8 +518,7 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
         }
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Circle)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Circle) {
         auto upperLeftCellX = static_cast<std::int32_t>(cellX - std::floor(r / landTextureSize));
         auto upperLeftCellY = static_cast<std::int32_t>(cellY - std::floor(r / landTextureSize));
         if (xHitInCell - (r % landTextureSize) < 0)
@@ -594,21 +533,16 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
         if (yHitInCell + (r % landTextureSize) > landTextureSize - 1)
             lowerrightCellY++;
 
-        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++)
-        {
-            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++)
-            {
+        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++) {
+            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++) {
                 iteratedCellId = CSMWorld::CellCoordinates::generateId(iCell, jCell);
-                if (allowLandTextureEditing(iteratedCellId))
-                {
+                if (allowLandTextureEditing(iteratedCellId)) {
                     auto newTerrain = landTable.data(landTable.getModelIndex(iteratedCellId, textureColumn))
                                           .value<CSMWorld::LandTexturesColumn::DataType>();
-                    for (std::int32_t i = 0; i < landTextureSize; i++)
-                    {
-                        for (std::int32_t j = 0; j < landTextureSize; j++)
-                        {
-                            if (iCell == cellX && jCell == cellY && abs(i - xHitInCell) < r && abs(j - yHitInCell) < r)
-                            {
+                    for (std::int32_t i = 0; i < landTextureSize; i++) {
+                        for (std::int32_t j = 0; j < landTextureSize; j++) {
+                            if (iCell == cellX && jCell == cellY && abs(i - xHitInCell) < r
+                                && abs(j - yHitInCell) < r) {
                                 std::int32_t distanceX = abs(i - xHitInCell);
                                 std::int32_t distanceY = abs(j - yHitInCell);
                                 auto distance
@@ -616,9 +550,7 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
                                 float rf = static_cast<float>(mBrushSize) / 2;
                                 if (distance < rf)
                                     newTerrain[j * landTextureSize + i] = static_cast<std::uint16_t>(brushInt);
-                            }
-                            else
-                            {
+                            } else {
                                 std::int32_t distanceX(0);
                                 std::int32_t distanceY(0);
                                 if (iCell < cellX)
@@ -647,23 +579,17 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
         }
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Custom)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Custom) {
         auto newTerrain = landTable.data(landTable.getModelIndex(mCellId, textureColumn))
                               .value<CSMWorld::LandTexturesColumn::DataType>();
 
-        if (allowLandTextureEditing(mCellId) && !mCustomBrushShape.empty())
-        {
-            for (auto const& value : mCustomBrushShape)
-            {
+        if (allowLandTextureEditing(mCellId) && !mCustomBrushShape.empty()) {
+            for (auto const& value : mCustomBrushShape) {
                 if (yHitInCell + value.second >= 0 && yHitInCell + value.second <= 15 && xHitInCell + value.first >= 0
-                    && xHitInCell + value.first <= 15)
-                {
+                    && xHitInCell + value.first <= 15) {
                     newTerrain[(yHitInCell + value.second) * landTextureSize + xHitInCell + value.first]
                         = static_cast<std::uint16_t>(brushInt);
-                }
-                else
-                {
+                } else {
                     auto cellXDifference = static_cast<std::int32_t>(std::floor(
                         1.0f * static_cast<float>((xHitInCell + value.first)) / static_cast<float>(landTextureSize)));
                     auto cellYDifference = static_cast<std::int32_t>(std::floor(
@@ -673,8 +599,7 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
 
                     std::string cellId
                         = CSMWorld::CellCoordinates::generateId(cellX + cellXDifference, cellY + cellYDifference);
-                    if (allowLandTextureEditing(cellId))
-                    {
+                    if (allowLandTextureEditing(cellId)) {
                         auto newTerrainOtherCell = landTable.data(landTable.getModelIndex(cellId, textureColumn))
                                                        .value<CSMWorld::LandTexturesColumn::DataType>();
                         newTerrainOtherCell[yInOtherCell * landTextureSize + xInOtherCell]
@@ -688,10 +613,8 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
     }
 }
 
-bool CSVRender::TerrainTextureMode::isInCellSelection(std::int32_t globalSelectionX, std::int32_t globalSelectionY)
-{
-    if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget()))
-    {
+bool CSVRender::TerrainTextureMode::isInCellSelection(std::int32_t globalSelectionX, std::int32_t globalSelectionY) {
+    if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget())) {
         std::pair<std::int32_t, std::int32_t> textureCoords = std::make_pair(globalSelectionX, globalSelectionY);
         std::string cellId = CSMWorld::CellCoordinates::textureGlobalToCellId(textureCoords);
         return paged->getCellSelection().has(CSMWorld::CellCoordinates::fromId(cellId).first);
@@ -700,47 +623,36 @@ bool CSVRender::TerrainTextureMode::isInCellSelection(std::int32_t globalSelecti
 }
 
 void CSVRender::TerrainTextureMode::selectTerrainTextures(
-    const std::pair<std::int32_t, std::int32_t>& texCoords, std::uint8_t selectMode)
-{
+    const std::pair<std::int32_t, std::int32_t>& texCoords, std::uint8_t selectMode) {
     std::int32_t r = mBrushSize / 2;
     std::vector<std::pair<std::int32_t, std::int32_t>> selections;
 
-    if (mBrushShape == CSVWidget::BrushShape_Point)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Point) {
         if (isInCellSelection(texCoords.first, texCoords.second))
             selections.emplace_back(texCoords);
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Square)
-    {
-        for (std::int32_t i = -r; i <= r; i++)
-        {
-            for (std::int32_t j = -r; j <= r; j++)
-            {
+    if (mBrushShape == CSVWidget::BrushShape_Square) {
+        for (std::int32_t i = -r; i <= r; i++) {
+            for (std::int32_t j = -r; j <= r; j++) {
                 std::int32_t x = i + texCoords.first;
                 std::int32_t y = j + texCoords.second;
-                if (isInCellSelection(x, y))
-                {
+                if (isInCellSelection(x, y)) {
                     selections.emplace_back(x, y);
                 }
             }
         }
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Circle)
-    {
-        for (std::int32_t i = -r; i <= r; i++)
-        {
-            for (std::int32_t j = -r; j <= r; j++)
-            {
+    if (mBrushShape == CSVWidget::BrushShape_Circle) {
+        for (std::int32_t i = -r; i <= r; i++) {
+            for (std::int32_t j = -r; j <= r; j++) {
                 osg::Vec2f coords(static_cast<float>(i), static_cast<float>(j));
                 float rf = static_cast<float>(mBrushSize) / 2;
-                if (std::round(coords.length()) < rf)
-                {
+                if (std::round(coords.length()) < rf) {
                     std::int32_t x = i + texCoords.first;
                     std::int32_t y = j + texCoords.second;
-                    if (isInCellSelection(x, y))
-                    {
+                    if (isInCellSelection(x, y)) {
                         selections.emplace_back(x, y);
                     }
                 }
@@ -748,16 +660,12 @@ void CSVRender::TerrainTextureMode::selectTerrainTextures(
         }
     }
 
-    if (mBrushShape == CSVWidget::BrushShape_Custom)
-    {
-        if (!mCustomBrushShape.empty())
-        {
-            for (auto const& value : mCustomBrushShape)
-            {
+    if (mBrushShape == CSVWidget::BrushShape_Custom) {
+        if (!mCustomBrushShape.empty()) {
+            for (auto const& value : mCustomBrushShape) {
                 std::int32_t x = texCoords.first + value.first;
                 std::int32_t y = texCoords.second + value.second;
-                if (isInCellSelection(x, y))
-                {
+                if (isInCellSelection(x, y)) {
                     selections.emplace_back(x, y);
                 }
             }
@@ -782,8 +690,7 @@ void CSVRender::TerrainTextureMode::selectTerrainTextures(
 }
 
 void CSVRender::TerrainTextureMode::pushEditToCommand(CSMWorld::LandTexturesColumn::DataType& newLandGrid,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId)
-{
+    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
     auto& ltexTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_LandTextures);
 
     QVariant changedLand;
@@ -797,8 +704,7 @@ void CSVRender::TerrainTextureMode::pushEditToCommand(CSMWorld::LandTexturesColu
     undoStack.push(new CSMWorld::TouchLandCommand(landTable, ltexTable, cellId));
 }
 
-bool CSVRender::TerrainTextureMode::allowLandTextureEditing(const std::string& cellId, CSMWorld::CommandMacro* macro)
-{
+bool CSVRender::TerrainTextureMode::allowLandTextureEditing(const std::string& cellId, CSMWorld::CommandMacro* macro) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
     auto& cellTable = document.getData().getTableModel<CSMWorld::IdTree>(CSMWorld::UniversalId::Type_Cells);
@@ -807,59 +713,50 @@ bool CSVRender::TerrainTextureMode::allowLandTextureEditing(const std::string& c
     const bool noCell = document.getData().getCells().searchId(cellRefId) == -1;
     const bool noLand = document.getData().getLand().searchId(cellRefId) == -1;
 
-    if (noCell)
-    {
+    if (noCell) {
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
         if (mode == "Discard")
             return false;
 
-        if (mode == "Create cell and land, then edit")
-        {
+        if (mode == "Create cell and land, then edit") {
             auto createCommand = std::make_unique<CSMWorld::CreateCommand>(cellTable, cellId);
             std::int32_t parentIndex = cellTable.findColumnIndex(CSMWorld::Columns::ColumnId_Cell);
             std::int32_t index = cellTable.findNestedColumnIndex(parentIndex, CSMWorld::Columns::ColumnId_Interior);
             createCommand->addNestedValue(parentIndex, index, false);
             pushCommand(document.getUndoStack(), macro, createCommand.release());
 
-            if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget()))
-            {
+            if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget())) {
                 CSMWorld::CellSelection selection = paged->getCellSelection();
                 selection.add(CSMWorld::CellCoordinates::fromId(cellId).first);
                 paged->setCellSelection(selection);
             }
         }
-    }
-    else if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget()))
-    {
+    } else if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget())) {
         CSMWorld::CellSelection selection = paged->getCellSelection();
-        if (!selection.has(CSMWorld::CellCoordinates::fromId(cellId).first))
-        {
+        if (!selection.has(CSMWorld::CellCoordinates::fromId(cellId).first)) {
             // target cell exists, but is not shown
             std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-visible-landedit"].toString();
 
             if (mode == "Discard")
                 return false;
 
-            if (mode == "Show cell and edit")
-            {
+            if (mode == "Show cell and edit") {
                 selection.add(CSMWorld::CellCoordinates::fromId(cellId).first);
                 paged->setCellSelection(selection);
             }
         }
     }
 
-    if (noLand)
-    {
+    if (noLand) {
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
         if (mode == "Discard")
             return false;
 
-        if (mode == "Create cell and land, then edit")
-        {
+        if (mode == "Create cell and land, then edit") {
             pushCommand(document.getUndoStack(), macro, new CSMWorld::CreateCommand(landTable, cellId));
         }
     }
@@ -867,21 +764,17 @@ bool CSVRender::TerrainTextureMode::allowLandTextureEditing(const std::string& c
     return true;
 }
 
-void CSVRender::TerrainTextureMode::dragMoveEvent(QDragMoveEvent* event)
-{
+void CSVRender::TerrainTextureMode::dragMoveEvent(QDragMoveEvent* event) {
     if (!isSingleLandTextureDrag(event->mimeData()))
         return;
 
     const WorldspaceHitResult hit = getWorldspaceWidget().mousePick(event->position().toPoint(), Mask_Terrain);
-    if (hit.hit && hit.tag == nullptr)
-    {
+    if (hit.hit && hit.tag == nullptr) {
         if (mBrushDraw)
             mBrushDraw->update(hit.worldPos, 1, CSVWidget::BrushShape_Point);
 
         event->accept();
-    }
-    else
-    {
+    } else {
         if (mBrushDraw)
             mBrushDraw->hide();
 
@@ -889,14 +782,12 @@ void CSVRender::TerrainTextureMode::dragMoveEvent(QDragMoveEvent* event)
     }
 }
 
-void CSVRender::TerrainTextureMode::dragLeaveEvent(QDragLeaveEvent* event)
-{
+void CSVRender::TerrainTextureMode::dragLeaveEvent(QDragLeaveEvent* event) {
     if (mBrushDraw)
         mBrushDraw->hide();
 }
 
-void CSVRender::TerrainTextureMode::mouseMoveEvent(QMouseEvent* event)
-{
+void CSVRender::TerrainTextureMode::mouseMoveEvent(QMouseEvent* event) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(event->position().toPoint(), getInteractionMask());
     if (hit.hit && mBrushDraw)
         mBrushDraw->update(hit.worldPos, mBrushSize, mBrushShape);
@@ -904,13 +795,11 @@ void CSVRender::TerrainTextureMode::mouseMoveEvent(QMouseEvent* event)
         mBrushDraw->hide();
 }
 
-std::shared_ptr<CSVRender::TerrainSelection> CSVRender::TerrainTextureMode::getTerrainSelection()
-{
+std::shared_ptr<CSVRender::TerrainSelection> CSVRender::TerrainTextureMode::getTerrainSelection() {
     return mTerrainTextureSelection;
 }
 
-void CSVRender::TerrainTextureMode::removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates)
-{
+void CSVRender::TerrainTextureMode::removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates) {
     if (!mTerrainTextureSelection)
         return;
 
@@ -929,32 +818,27 @@ void CSVRender::TerrainTextureMode::removeCellFromSelection(const CSMWorld::Cell
     mTerrainTextureSelection->clearTemporarySelection();
 }
 
-void CSVRender::TerrainTextureMode::setBrushSize(std::int32_t brushSize)
-{
+void CSVRender::TerrainTextureMode::setBrushSize(std::int32_t brushSize) {
     mBrushSize = brushSize;
 }
 
-void CSVRender::TerrainTextureMode::setBrushShape(CSVWidget::BrushShape brushShape)
-{
+void CSVRender::TerrainTextureMode::setBrushShape(CSVWidget::BrushShape brushShape) {
     mBrushShape = brushShape;
 
     // Set custom brush shape
-    if (mBrushShape == CSVWidget::BrushShape_Custom && !mTerrainTextureSelection->getTerrainSelection().empty())
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Custom && !mTerrainTextureSelection->getTerrainSelection().empty()) {
         auto terrainSelection = mTerrainTextureSelection->getTerrainSelection();
         std::int32_t selectionCenterX = 0;
         std::int32_t selectionCenterY = 0;
         std::int32_t selectionAmount = 0;
 
-        for (auto const& value : terrainSelection)
-        {
+        for (auto const& value : terrainSelection) {
             selectionCenterX += value.first;
             selectionCenterY += value.second;
             ++selectionAmount;
         }
 
-        if (selectionAmount != 0)
-        {
+        if (selectionAmount != 0) {
             selectionCenterX /= selectionAmount;
             selectionCenterY /= selectionAmount;
         }
@@ -965,7 +849,6 @@ void CSVRender::TerrainTextureMode::setBrushShape(CSVWidget::BrushShape brushSha
     }
 }
 
-void CSVRender::TerrainTextureMode::setBrushTexture(ESM::RefId brushTexture)
-{
+void CSVRender::TerrainTextureMode::setBrushTexture(ESM::RefId brushTexture) {
     mBrushTexture = brushTexture;
 }

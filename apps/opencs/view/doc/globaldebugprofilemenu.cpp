@@ -15,8 +15,7 @@
 
 class QWidget;
 
-void CSVDoc::GlobalDebugProfileMenu::rebuild()
-{
+void CSVDoc::GlobalDebugProfileMenu::rebuild() {
     clear();
 
     delete mActions;
@@ -31,13 +30,11 @@ void CSVDoc::GlobalDebugProfileMenu::rebuild()
 
     QMap<QString, QString> profiles;
 
-    for (std::int32_t i = 0; i < size; ++i)
-    {
+    for (std::int32_t i = 0; i < size; ++i) {
         std::int32_t state = mDebugProfiles->getData(i, stateColumn).toInt();
         bool global = mDebugProfiles->getData(i, globalColumn).toInt();
 
-        if (state != CSMWorld::RecordBase::State_Deleted && global)
-        {
+        if (state != CSMWorld::RecordBase::State_Deleted && global) {
             QString profileId = mDebugProfiles->getData(i, idColumn).toString();
             QString profileDescription = mDebugProfiles->getData(i, descriptionColumn).toString();
 
@@ -51,8 +48,7 @@ void CSVDoc::GlobalDebugProfileMenu::rebuild()
 
     menuAction()->setEnabled(!profiles.empty());
 
-    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it)
-    {
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
         QAction* action = mActions->addAction(addAction(it.key()));
         action->setToolTip(it.value());
         action->setIcon(Misc::ScalableIcon::load(":debug-profile"));
@@ -63,8 +59,7 @@ CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugP
     : QMenu(parent)
     , mDebugProfiles(debugProfiles)
     , mActions(nullptr)
-    , mRunning(false)
-{
+    , mRunning(false) {
     setToolTipsVisible(true);
     rebuild();
 
@@ -77,29 +72,24 @@ CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugP
     connect(mDebugProfiles, &CSMWorld::IdTable::dataChanged, this, &GlobalDebugProfileMenu::profileChanged);
 }
 
-void CSVDoc::GlobalDebugProfileMenu::updateActions(bool running)
-{
+void CSVDoc::GlobalDebugProfileMenu::updateActions(bool running) {
     mRunning = running;
     if (mActions)
         mActions->setEnabled(!running);
 }
 
-void CSVDoc::GlobalDebugProfileMenu::profileRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSVDoc::GlobalDebugProfileMenu::profileRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     rebuild();
 }
 
-void CSVDoc::GlobalDebugProfileMenu::profileInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSVDoc::GlobalDebugProfileMenu::profileInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     rebuild();
 }
 
-void CSVDoc::GlobalDebugProfileMenu::profileChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+void CSVDoc::GlobalDebugProfileMenu::profileChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     rebuild();
 }
 
-void CSVDoc::GlobalDebugProfileMenu::actionTriggered(QAction* action)
-{
+void CSVDoc::GlobalDebugProfileMenu::actionTriggered(QAction* action) {
     emit triggered(std::string(action->text().toUtf8().constData()));
 }

@@ -2,12 +2,12 @@
 
 namespace MWMechanics
 {
-    enum class AttackType
-    {
-        NoAttack,
-        Any,
-        Chop,
-        Slash,
-        Thrust
-    };
-}
+enum class AttackType
+{
+    NoAttack,
+    Any,
+    Chop,
+    Slash,
+    Thrust
+};
+} // namespace MWMechanics

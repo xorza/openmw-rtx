@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Ammunition::load(ESM4::Reader& reader)
-{
+void ESM4::Ammunition::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -51,8 +48,7 @@ void ESM4::Ammunition::load(ESM4::Reader& reader)
                 reader.getLocalizedString(mFullName);
                 break;
             case ESM::fourCC("DATA"):
-                switch (subHdr.dataSize)
-                {
+                switch (subHdr.dataSize) {
                     case 18: // TES4
                     case 13: // FO3/FNV
                     {
@@ -62,8 +58,7 @@ void ESM4::Ammunition::load(ESM4::Reader& reader)
                         reader.get(mData.mValue);
                         if (subHdr.dataSize == 13)
                             reader.get(mData.mClipRounds);
-                        else
-                        {
+                        else {
                             reader.get(mData.mWeight);
                             std::uint16_t damageInt = 0;
                             reader.get(damageInt);
@@ -90,16 +85,13 @@ void ESM4::Ammunition::load(ESM4::Reader& reader)
                 }
                 break;
             case ESM::fourCC("DAT2"):
-                if (subHdr.dataSize == 20)
-                {
+                if (subHdr.dataSize == 20) {
                     reader.get(mData.mProjPerShot);
                     reader.getFormId(mData.mProjectile);
                     reader.get(mData.mWeight);
                     reader.getFormId(mData.mConsumedAmmo);
                     reader.get(mData.mConsumedPercentage);
-                }
-                else
-                {
+                } else {
                     reader.skipSubRecordData();
                 }
                 break;

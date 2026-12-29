@@ -36,20 +36,20 @@
 namespace ESM4
 {
 #pragma pack(push, 1)
-    // LVLC, LVLI
-    struct LVLO
-    {
-        std::int16_t level;
-        std::uint16_t unknown; // sometimes missing
-        ESM::FormId32 item;
-        std::int16_t count;
-        std::uint16_t unknown2; // sometimes missing
-    };
+// LVLC, LVLI
+struct LVLO
+{
+    std::int16_t level;
+    std::uint16_t unknown; // sometimes missing
+    ESM::FormId32 item;
+    std::int16_t count;
+    std::uint16_t unknown2; // sometimes missing
+};
 
-    struct InventoryItem // NPC_, CREA, CONT
-    {
-        ESM::FormId32 item;
-        std::uint32_t count;
-    };
+struct InventoryItem // NPC_, CREA, CONT
+{
+    ESM::FormId32 item;
+    std::uint32_t count;
+};
 #pragma pack(pop)
-}
+} // namespace ESM4

@@ -42,90 +42,90 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct World
-    {
-        enum WorldFlags // TES4                 TES5
-        { // -------------------- -----------------
-            WLD_Small = 0x01, // Small World          Small World
-            WLD_NoFastTravel = 0x02, // Can't Fast Travel    Can't Fast Travel
-            WLD_Oblivion = 0x04, // Oblivion worldspace
-            WLD_NoLODWater = 0x08, //                      No LOD Water
-            WLD_NoLandscpe = 0x10, // No LOD Water         No Landscape
-            WLD_NoSky = 0x20, //                      No Sky
-            wLD_FixedDimension = 0x40, //                      Fixed Dimensions
-            WLD_NoGrass = 0x80 //                      No Grass
-        };
-
-        enum UseFlags
-        {
-            UseFlag_Land = 0x01,
-            UseFlag_LOD = 0x02,
-            UseFlag_Map = 0x04,
-            UseFlag_Water = 0x08,
-            UseFlag_Climate = 0x10,
-            UseFlag_Imagespace = 0x20, // Unused in TES5
-            UseFlag_SkyCell = 0x40,
-            // cc9cii: 0x80 == needs water adjustment? Set for WastelandNV
-        };
-
-        // Map size struct, either 16 (old format) or 28 (new format) byte structure
-        struct Map
-        {
-            std::uint32_t width; // usable width of the map
-            std::uint32_t height; // usable height of the map
-            std::int16_t NWcellX;
-            std::int16_t NWcellY;
-            std::int16_t SEcellX;
-            std::int16_t SEcellY;
-            float minHeight; // Camera Data (default 50000), new as of Skyrim 1.8, purpose is not yet known.
-            float maxHeight; // Camera Data (default 80000)
-            float initialPitch;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::FormId mParent; // parent worldspace formid
-        std::uint8_t mWorldFlags{};
-        ESM::FormId mClimate;
-        ESM::FormId mWater;
-        float mLandLevel{};
-        float mWaterLevel{};
-
-        Map mMap{};
-
-        std::int32_t mMinX{};
-        std::int32_t mMinY{};
-        std::int32_t mMaxX{};
-        std::int32_t mMaxY{};
-
-        // ------ TES4 only -----
-
-        MusicType mMusicType = MusicType::MusicType_Default; // TES4
-        std::string mMapFile;
-
-        // ------ TES5 only -----
-
-        Grid mCenterCell{};
-        std::vector<ESM::FormId> mLargeReferences; // refs kept at full LOD for a longer distance
-
-        // ----------------------
-        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
-
-        std::uint16_t mParentUseFlags{ 0 };
-
-        // cache formId's of children (e.g. CELL, ROAD)
-        std::vector<ESM::FormId> mCells;
-        std::vector<ESM::FormId> mRoads;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_WRLD4;
+struct World
+{
+    enum WorldFlags // TES4                 TES5
+    { // -------------------- -----------------
+        WLD_Small = 0x01, // Small World          Small World
+        WLD_NoFastTravel = 0x02, // Can't Fast Travel    Can't Fast Travel
+        WLD_Oblivion = 0x04, // Oblivion worldspace
+        WLD_NoLODWater = 0x08, //                      No LOD Water
+        WLD_NoLandscpe = 0x10, // No LOD Water         No Landscape
+        WLD_NoSky = 0x20, //                      No Sky
+        wLD_FixedDimension = 0x40, //                      Fixed Dimensions
+        WLD_NoGrass = 0x80 //                      No Grass
     };
-}
+
+    enum UseFlags
+    {
+        UseFlag_Land = 0x01,
+        UseFlag_LOD = 0x02,
+        UseFlag_Map = 0x04,
+        UseFlag_Water = 0x08,
+        UseFlag_Climate = 0x10,
+        UseFlag_Imagespace = 0x20, // Unused in TES5
+        UseFlag_SkyCell = 0x40,
+        // cc9cii: 0x80 == needs water adjustment? Set for WastelandNV
+    };
+
+    // Map size struct, either 16 (old format) or 28 (new format) byte structure
+    struct Map
+    {
+        std::uint32_t width; // usable width of the map
+        std::uint32_t height; // usable height of the map
+        std::int16_t NWcellX;
+        std::int16_t NWcellY;
+        std::int16_t SEcellX;
+        std::int16_t SEcellY;
+        float minHeight; // Camera Data (default 50000), new as of Skyrim 1.8, purpose is not yet known.
+        float maxHeight; // Camera Data (default 80000)
+        float initialPitch;
+    };
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::FormId mParent; // parent worldspace formid
+    std::uint8_t mWorldFlags{};
+    ESM::FormId mClimate;
+    ESM::FormId mWater;
+    float mLandLevel{};
+    float mWaterLevel{};
+
+    Map mMap{};
+
+    std::int32_t mMinX{};
+    std::int32_t mMinY{};
+    std::int32_t mMaxX{};
+    std::int32_t mMaxY{};
+
+    // ------ TES4 only -----
+
+    MusicType mMusicType = MusicType::MusicType_Default; // TES4
+    std::string mMapFile;
+
+    // ------ TES5 only -----
+
+    Grid mCenterCell{};
+    std::vector<ESM::FormId> mLargeReferences; // refs kept at full LOD for a longer distance
+
+    // ----------------------
+    ESM::FormId mMusic; // FO3/FNV/TES5/FO4
+
+    std::uint16_t mParentUseFlags{ 0 };
+
+    // cache formId's of children (e.g. CELL, ROAD)
+    std::vector<ESM::FormId> mCells;
+    std::vector<ESM::FormId> mRoads;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_WRLD4;
+};
+} // namespace ESM4

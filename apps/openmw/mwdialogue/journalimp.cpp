@@ -16,242 +16,211 @@
 
 namespace MWDialogue
 {
-    Quest& Journal::getOrStartQuest(const ESM::RefId& id)
-    {
-        auto iter = mQuests.find(id);
+Quest& Journal::getOrStartQuest(const ESM::RefId& id) {
+    auto iter = mQuests.find(id);
 
-        if (iter == mQuests.end())
-            iter = mQuests.emplace(id, Quest(id)).first;
+    if (iter == mQuests.end())
+        iter = mQuests.emplace(id, Quest(id)).first;
 
-        return iter->second;
+    return iter->second;
+}
+
+Quest* Journal::getQuestOrNull(const ESM::RefId& id) {
+    auto iter = mQuests.find(id);
+    if (iter == mQuests.end()) {
+        return nullptr;
     }
 
-    Quest* Journal::getQuestOrNull(const ESM::RefId& id)
-    {
-        auto iter = mQuests.find(id);
-        if (iter == mQuests.end())
-        {
-            return nullptr;
-        }
+    return &(iter->second);
+}
 
-        return &(iter->second);
+Topic& Journal::getTopic(const ESM::RefId& id) {
+    auto iter = mTopics.find(id);
+
+    if (iter == mTopics.end()) {
+        std::pair<TTopicContainer::iterator, bool> result = mTopics.insert(std::make_pair(id, Topic(id)));
+
+        iter = result.first;
     }
 
-    Topic& Journal::getTopic(const ESM::RefId& id)
-    {
-        auto iter = mTopics.find(id);
+    return iter->second;
+}
 
-        if (iter == mTopics.end())
-        {
-            std::pair<TTopicContainer::iterator, bool> result = mTopics.insert(std::make_pair(id, Topic(id)));
+bool Journal::isThere(const ESM::RefId& topicId, const ESM::RefId& infoId) const {
+    if (const ESM::Dialogue* dialogue
+        = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(topicId)) {
+        if (infoId.empty())
+            return true;
 
-            iter = result.first;
-        }
-
-        return iter->second;
-    }
-
-    bool Journal::isThere(const ESM::RefId& topicId, const ESM::RefId& infoId) const
-    {
-        if (const ESM::Dialogue* dialogue
-            = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(topicId))
-        {
-            if (infoId.empty())
+        for (const ESM::DialInfo& info : dialogue->mInfo)
+            if (info.mId == infoId)
                 return true;
-
-            for (const ESM::DialInfo& info : dialogue->mInfo)
-                if (info.mId == infoId)
-                    return true;
-        }
-
-        return false;
     }
 
-    Journal::Journal() {}
+    return false;
+}
 
-    void Journal::clear()
-    {
-        mJournal.clear();
-        mQuests.clear();
-        mTopics.clear();
-    }
+Journal::Journal() {}
 
-    void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::Ptr& actor)
-    {
-        // bail out if we already have heard this...
-        const ESM::RefId& infoId = JournalEntry::idFromIndex(id, index);
-        for (const JournalEntry& entry : mJournal)
-            if (entry.mTopic == id && entry.mInfoId == infoId)
-            {
-                if (getJournalIndex(id) < index)
-                {
-                    setJournalIndex(id, index);
-                    MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
-                }
-                return;
+void Journal::clear() {
+    mJournal.clear();
+    mQuests.clear();
+    mTopics.clear();
+}
+
+void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::Ptr& actor) {
+    // bail out if we already have heard this...
+    const ESM::RefId& infoId = JournalEntry::idFromIndex(id, index);
+    for (const JournalEntry& entry : mJournal)
+        if (entry.mTopic == id && entry.mInfoId == infoId) {
+            if (getJournalIndex(id) < index) {
+                setJournalIndex(id, index);
+                MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
             }
-
-        StampedJournalEntry entry = StampedJournalEntry::makeFromQuest(id, index, actor);
-
-        Quest& quest = getOrStartQuest(id);
-        if (quest.addEntry(entry)) // we are doing slicing on purpose here
-        {
-            // Restart all "other" quests with the same name as well
-            std::string_view name = quest.getName();
-            for (auto& it : mQuests)
-            {
-                if (it.second.isFinished() && Misc::StringUtils::ciEqual(it.second.getName(), name))
-                    it.second.setFinished(false);
-            }
+            return;
         }
 
-        // there is no need to show empty entries in journal
-        if (!entry.getText().empty())
-        {
-            mJournal.push_back(std::move(entry));
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
+    StampedJournalEntry entry = StampedJournalEntry::makeFromQuest(id, index, actor);
+
+    Quest& quest = getOrStartQuest(id);
+    if (quest.addEntry(entry)) // we are doing slicing on purpose here
+    {
+        // Restart all "other" quests with the same name as well
+        std::string_view name = quest.getName();
+        for (auto& it : mQuests) {
+            if (it.second.isFinished() && Misc::StringUtils::ciEqual(it.second.getName(), name))
+                it.second.setFinished(false);
         }
     }
 
-    void Journal::setJournalIndex(const ESM::RefId& id, std::int32_t index)
-    {
-        Quest& quest = getOrStartQuest(id);
-
-        quest.setIndex(index);
+    // there is no need to show empty entries in journal
+    if (!entry.getText().empty()) {
+        mJournal.push_back(std::move(entry));
+        MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
     }
+}
 
-    void Journal::addTopic(const ESM::RefId& topicId, const ESM::RefId& infoId, const MWWorld::Ptr& actor)
-    {
-        Topic& topic = getTopic(topicId);
+void Journal::setJournalIndex(const ESM::RefId& id, std::int32_t index) {
+    Quest& quest = getOrStartQuest(id);
 
-        JournalEntry entry(topicId, infoId, actor);
-        entry.mActorName = actor.getClass().getName(actor);
-        topic.addEntry(entry);
-    }
+    quest.setIndex(index);
+}
 
-    void Journal::removeLastAddedTopicResponse(const ESM::RefId& topicId, std::string_view actorName)
-    {
-        Topic& topic = getTopic(topicId);
+void Journal::addTopic(const ESM::RefId& topicId, const ESM::RefId& infoId, const MWWorld::Ptr& actor) {
+    Topic& topic = getTopic(topicId);
 
-        topic.removeLastAddedResponse(actorName);
+    JournalEntry entry(topicId, infoId, actor);
+    entry.mActorName = actor.getClass().getName(actor);
+    topic.addEntry(entry);
+}
 
-        if (topic.begin() == topic.end())
-            mTopics.erase(mTopics.find(topicId)); // All responses removed -> remove topic
-    }
+void Journal::removeLastAddedTopicResponse(const ESM::RefId& topicId, std::string_view actorName) {
+    Topic& topic = getTopic(topicId);
 
-    std::int32_t Journal::getJournalIndex(const ESM::RefId& id) const
-    {
-        auto iter = mQuests.find(id);
+    topic.removeLastAddedResponse(actorName);
 
-        if (iter == mQuests.end())
-            return 0;
+    if (topic.begin() == topic.end())
+        mTopics.erase(mTopics.find(topicId)); // All responses removed -> remove topic
+}
 
-        return iter->second.getIndex();
-    }
+std::int32_t Journal::getJournalIndex(const ESM::RefId& id) const {
+    auto iter = mQuests.find(id);
 
-    std::size_t Journal::countSavedGameRecords() const
-    {
-        std::size_t count = mQuests.size();
+    if (iter == mQuests.end())
+        return 0;
 
-        for (const auto& [_, quest] : mQuests)
-            count += quest.size();
+    return iter->second.getIndex();
+}
 
-        count += mJournal.size();
+std::size_t Journal::countSavedGameRecords() const {
+    std::size_t count = mQuests.size();
 
-        for (const auto& [_, topic] : mTopics)
-            count += topic.size();
+    for (const auto& [_, quest] : mQuests)
+        count += quest.size();
 
-        return count;
-    }
+    count += mJournal.size();
 
-    void Journal::write(ESM::ESMWriter& writer, Loading::Listener& progress) const
-    {
-        for (const auto& [_, quest] : mQuests)
-        {
-            ESM::QuestState state;
-            quest.write(state);
-            writer.startRecord(ESM::REC_QUES);
-            state.save(writer);
-            writer.endRecord(ESM::REC_QUES);
+    for (const auto& [_, topic] : mTopics)
+        count += topic.size();
 
-            for (const Entry& questEntry : quest)
-            {
-                ESM::JournalEntry entry;
-                entry.mType = ESM::JournalEntry::Type_Quest;
-                entry.mTopic = quest.getTopic();
-                questEntry.write(entry);
-                writer.startRecord(ESM::REC_JOUR);
-                entry.save(writer);
-                writer.endRecord(ESM::REC_JOUR);
-            }
-        }
+    return count;
+}
 
-        for (const StampedJournalEntry& journalEntry : mJournal)
-        {
+void Journal::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
+    for (const auto& [_, quest] : mQuests) {
+        ESM::QuestState state;
+        quest.write(state);
+        writer.startRecord(ESM::REC_QUES);
+        state.save(writer);
+        writer.endRecord(ESM::REC_QUES);
+
+        for (const Entry& questEntry : quest) {
             ESM::JournalEntry entry;
-            entry.mType = ESM::JournalEntry::Type_Journal;
-            journalEntry.write(entry);
+            entry.mType = ESM::JournalEntry::Type_Quest;
+            entry.mTopic = quest.getTopic();
+            questEntry.write(entry);
             writer.startRecord(ESM::REC_JOUR);
             entry.save(writer);
             writer.endRecord(ESM::REC_JOUR);
         }
-
-        for (const auto& [_, topic] : mTopics)
-        {
-            for (const Entry& topicEntry : topic)
-            {
-                ESM::JournalEntry entry;
-                entry.mType = ESM::JournalEntry::Type_Topic;
-                entry.mTopic = topic.getTopic();
-                topicEntry.write(entry);
-                writer.startRecord(ESM::REC_JOUR);
-                entry.save(writer);
-                writer.endRecord(ESM::REC_JOUR);
-            }
-        }
     }
 
-    void Journal::readRecord(ESM::ESMReader& reader, std::uint32_t type)
-    {
-        if (type == ESM::REC_JOUR)
-        {
-            ESM::JournalEntry record;
-            record.load(reader);
+    for (const StampedJournalEntry& journalEntry : mJournal) {
+        ESM::JournalEntry entry;
+        entry.mType = ESM::JournalEntry::Type_Journal;
+        journalEntry.write(entry);
+        writer.startRecord(ESM::REC_JOUR);
+        entry.save(writer);
+        writer.endRecord(ESM::REC_JOUR);
+    }
 
-            if (isThere(record.mTopic, record.mInfo))
-                switch (record.mType)
-                {
-                    case ESM::JournalEntry::Type_Quest:
-
-                        getOrStartQuest(record.mTopic).insertEntry(record);
-                        break;
-
-                    case ESM::JournalEntry::Type_Journal:
-
-                        mJournal.push_back(record);
-                        break;
-
-                    case ESM::JournalEntry::Type_Topic:
-
-                        getTopic(record.mTopic).insertEntry(record);
-                        break;
-                    default:
-                        break;
-                }
-        }
-        else if (type == ESM::REC_QUES)
-        {
-            ESM::QuestState record;
-            record.load(reader);
-
-            if (isThere(record.mTopic))
-            {
-                std::pair<TQuestContainer::iterator, bool> result
-                    = mQuests.insert(std::make_pair(record.mTopic, record));
-                // reapply quest index, this is to handle users upgrading from only
-                // Morrowind.esm (no quest states) to Morrowind.esm + Tribunal.esm
-                result.first->second.setIndex(record.mState);
-            }
+    for (const auto& [_, topic] : mTopics) {
+        for (const Entry& topicEntry : topic) {
+            ESM::JournalEntry entry;
+            entry.mType = ESM::JournalEntry::Type_Topic;
+            entry.mTopic = topic.getTopic();
+            topicEntry.write(entry);
+            writer.startRecord(ESM::REC_JOUR);
+            entry.save(writer);
+            writer.endRecord(ESM::REC_JOUR);
         }
     }
 }
+
+void Journal::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
+    if (type == ESM::REC_JOUR) {
+        ESM::JournalEntry record;
+        record.load(reader);
+
+        if (isThere(record.mTopic, record.mInfo))
+            switch (record.mType) {
+                case ESM::JournalEntry::Type_Quest:
+
+                    getOrStartQuest(record.mTopic).insertEntry(record);
+                    break;
+
+                case ESM::JournalEntry::Type_Journal:
+
+                    mJournal.push_back(record);
+                    break;
+
+                case ESM::JournalEntry::Type_Topic:
+
+                    getTopic(record.mTopic).insertEntry(record);
+                    break;
+                default:
+                    break;
+            }
+    } else if (type == ESM::REC_QUES) {
+        ESM::QuestState record;
+        record.load(reader);
+
+        if (isThere(record.mTopic)) {
+            std::pair<TQuestContainer::iterator, bool> result = mQuests.insert(std::make_pair(record.mTopic, record));
+            // reapply quest index, this is to handle users upgrading from only
+            // Morrowind.esm (no quest states) to Morrowind.esm + Tribunal.esm
+            result.first->second.setIndex(record.mState);
+        }
+    }
+}
+} // namespace MWDialogue

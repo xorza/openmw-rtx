@@ -6,26 +6,22 @@
 #include <apps/opencs/model/world/tablemimedata.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
-const CSMWorld::TableMimeData* CSVWorld::DragDropUtils::getTableMimeData(const QDropEvent& event)
-{
+const CSMWorld::TableMimeData* CSVWorld::DragDropUtils::getTableMimeData(const QDropEvent& event) {
     return dynamic_cast<const CSMWorld::TableMimeData*>(event.mimeData());
 }
 
-bool CSVWorld::DragDropUtils::canAcceptData(const QDropEvent& event, CSMWorld::ColumnBase::Display type)
-{
+bool CSVWorld::DragDropUtils::canAcceptData(const QDropEvent& event, CSMWorld::ColumnBase::Display type) {
     const CSMWorld::TableMimeData* data = getTableMimeData(event);
     return data != nullptr && data->holdsType(type);
 }
 
-bool CSVWorld::DragDropUtils::isTopicOrJournal(const QDropEvent& event, CSMWorld::ColumnBase::Display type)
-{
+bool CSVWorld::DragDropUtils::isTopicOrJournal(const QDropEvent& event, CSMWorld::ColumnBase::Display type) {
     const CSMWorld::TableMimeData* data = getTableMimeData(event);
     return data != nullptr
         && (data->holdsType(CSMWorld::UniversalId::Type_Topic) || data->holdsType(CSMWorld::UniversalId::Type_Journal));
 }
 
-bool CSVWorld::DragDropUtils::isInfo(const QDropEvent& event, CSMWorld::ColumnBase::Display type)
-{
+bool CSVWorld::DragDropUtils::isInfo(const QDropEvent& event, CSMWorld::ColumnBase::Display type) {
     const CSMWorld::TableMimeData* data = getTableMimeData(event);
     return data != nullptr
         && (data->holdsType(CSMWorld::UniversalId::Type_TopicInfo)
@@ -33,10 +29,8 @@ bool CSVWorld::DragDropUtils::isInfo(const QDropEvent& event, CSMWorld::ColumnBa
 }
 
 CSMWorld::UniversalId CSVWorld::DragDropUtils::getAcceptedData(
-    const QDropEvent& event, CSMWorld::ColumnBase::Display type)
-{
-    if (canAcceptData(event, type))
-    {
+    const QDropEvent& event, CSMWorld::ColumnBase::Display type) {
+    if (canAcceptData(event, type)) {
         if (const CSMWorld::TableMimeData* data = getTableMimeData(event))
             return data->returnMatching(type);
     }

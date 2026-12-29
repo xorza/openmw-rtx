@@ -6,22 +6,22 @@ class QColorDialog;
 
 namespace CSVWidget
 {
-    class ColorPickerPopup : public QFrame
-    {
-        Q_OBJECT
+class ColorPickerPopup : public QFrame
+{
+    Q_OBJECT
 
-        QColorDialog* mColorPicker;
+    QColorDialog* mColorPicker;
 
-    public:
-        explicit ColorPickerPopup(QWidget* parent);
+public:
+    explicit ColorPickerPopup(QWidget* parent);
 
-        void showPicker(const QPoint& position, const QColor& initialColor);
+    void showPicker(const QPoint& position, const QColor& initialColor);
 
-    protected:
-        void mousePressEvent(QMouseEvent* event) override;
-        bool eventFilter(QObject* object, QEvent* event) override;
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
+    bool eventFilter(QObject* object, QEvent* event) override;
 
-    signals:
-        void colorChanged(const QColor& color);
-    };
-}
+signals:
+    void colorChanged(const QColor& color);
+};
+} // namespace CSVWidget

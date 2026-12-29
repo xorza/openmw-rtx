@@ -9,18 +9,18 @@
 
 namespace ESM4
 {
-    class Reader;
+class Reader;
 
-    struct GameSetting
-    {
-        using Data = std::variant<std::monostate, bool, float, std::int32_t, std::string, std::uint32_t>;
+struct GameSetting
+{
+    using Data = std::variant<std::monostate, bool, float, std::int32_t, std::string, std::uint32_t>;
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        std::string mEditorId;
-        Data mData;
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    std::string mEditorId;
+    Data mData;
 
-        void load(Reader& reader);
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GMST4;
-    };
-}
+    void load(Reader& reader);
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GMST4;
+};
+} // namespace ESM4

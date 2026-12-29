@@ -6,9 +6,9 @@
 
 namespace DetourNavigator
 {
-    struct CellGridBounds
-    {
-        osg::Vec2i mCenter;
-        std::int32_t mHalfSize{};
-    };
-}
+struct CellGridBounds
+{
+    osg::Vec2i mCenter;
+    std::int32_t mHalfSize{};
+};
+} // namespace DetourNavigator

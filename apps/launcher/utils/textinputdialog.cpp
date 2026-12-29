@@ -13,8 +13,7 @@
 #include <components/graphite/palette.hpp>
 
 Launcher::TextInputDialog::TextInputDialog(const QString& title, const QString& text, QWidget* parent)
-    : QDialog(parent)
-{
+    : QDialog(parent) {
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     mButtonBox = new QDialogButtonBox(this);
     mButtonBox->addButton(QDialogButtonBox::Ok);
@@ -43,27 +42,22 @@ Launcher::TextInputDialog::TextInputDialog(const QString& title, const QString& 
     connect(mButtonBox, &QDialogButtonBox::rejected, this, &TextInputDialog::reject);
 }
 
-std::int32_t Launcher::TextInputDialog::exec()
-{
+std::int32_t Launcher::TextInputDialog::exec() {
     mLineEdit->clear();
     mLineEdit->setFocus();
     return QDialog::exec();
 }
 
-void Launcher::TextInputDialog::setOkButtonEnabled(bool enabled)
-{
+void Launcher::TextInputDialog::setOkButtonEnabled(bool enabled) {
     QPushButton* okButton = mButtonBox->button(QDialogButtonBox::Ok);
     okButton->setEnabled(enabled);
 
     QPalette palette;
     palette.setColor(QPalette::Text, QColor::fromRgb(Graphite::errorInk(Graphite::sDark)));
 
-    if (enabled)
-    {
+    if (enabled) {
         mLineEdit->setPalette(QApplication::palette());
-    }
-    else
-    {
+    } else {
         // Existing profile name, make the text red
         mLineEdit->setPalette(palette);
     }

@@ -100,164 +100,152 @@
 
 namespace
 {
-    /// What the cull and the update masks are left at while a screen covers the world.
-    constexpr std::uint32_t sCoveredCullMask = MWRender::Mask_GUI | MWRender::Mask_PreCompile;
+/// What the cull and the update masks are left at while a screen covers the world.
+constexpr std::uint32_t sCoveredCullMask = MWRender::Mask_GUI | MWRender::Mask_PreCompile;
 
-    void initStatsHandler(Resource::Profiler& profiler)
-    {
-        const osg::Vec4f textColor(1.f, 1.f, 1.f, 1.f);
-        const osg::Vec4f barColor(1.f, 1.f, 1.f, 1.f);
-        const float multiplier = 1000;
-        const bool average = true;
-        const bool averageInInverseSpace = false;
-        const float maxValue = 10000;
+void initStatsHandler(Resource::Profiler& profiler) {
+    const osg::Vec4f textColor(1.f, 1.f, 1.f, 1.f);
+    const osg::Vec4f barColor(1.f, 1.f, 1.f, 1.f);
+    const float multiplier = 1000;
+    const bool average = true;
+    const bool averageInInverseSpace = false;
+    const float maxValue = 10000;
 
-        OMW::forEachUserStatsValue([&](const OMW::UserStats& v) {
-            profiler.addUserStatsLine(v.mLabel, textColor, barColor, v.mTaken, multiplier, average,
-                averageInInverseSpace, v.mBegin, v.mEnd, maxValue);
-        });
-        // the forEachUserStatsValue loop is "run" at compile time, hence the settings manager is not available.
-        // Unconditionnally add the async physics stats, and then remove it at runtime if necessary
-        if (Settings::physics().mAsyncNumThreads == 0)
-            profiler.removeUserStatsLine(" -Async");
+    OMW::forEachUserStatsValue([&](const OMW::UserStats& v) {
+        profiler.addUserStatsLine(v.mLabel, textColor, barColor, v.mTaken, multiplier, average, averageInInverseSpace,
+            v.mBegin, v.mEnd, maxValue);
+    });
+    // the forEachUserStatsValue loop is "run" at compile time, hence the settings manager is not available.
+    // Unconditionnally add the async physics stats, and then remove it at runtime if necessary
+    if (Settings::physics().mAsyncNumThreads == 0)
+        profiler.removeUserStatsLine(" -Async");
+}
+
+// Upstream's, from loadingscreen.cpp.
+class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
+{
+public:
+    osg::BoundingSphere computeBound(const osg::Node&) const override { return osg::BoundingSphere(); }
+};
+
+class IdentifyOpenGLOperation : public osg::GraphicsOperation
+{
+public:
+    IdentifyOpenGLOperation()
+        : GraphicsOperation("IdentifyOpenGLOperation", false) {}
+
+    void operator()(osg::GraphicsContext* graphicsContext) override {
+        Log(Debug::Info) << "OpenGL Vendor: " << glGetString(GL_VENDOR);
+        Log(Debug::Info) << "OpenGL Renderer: " << glGetString(GL_RENDERER);
+        Log(Debug::Info) << "OpenGL Version: " << glGetString(GL_VERSION);
+        glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mMaxTextureImageUnits);
     }
 
-    // Upstream's, from loadingscreen.cpp.
-    class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
-    {
-    public:
-        osg::BoundingSphere computeBound(const osg::Node&) const override { return osg::BoundingSphere(); }
-    };
+    std::int32_t getMaxTextureImageUnits() const {
+        if (mMaxTextureImageUnits == 0)
+            throw std::logic_error("mMaxTextureImageUnits is not initialized");
+        return mMaxTextureImageUnits;
+    }
 
-    class IdentifyOpenGLOperation : public osg::GraphicsOperation
-    {
-    public:
-        IdentifyOpenGLOperation()
-            : GraphicsOperation("IdentifyOpenGLOperation", false)
-        {
-        }
-
-        void operator()(osg::GraphicsContext* graphicsContext) override
-        {
-            Log(Debug::Info) << "OpenGL Vendor: " << glGetString(GL_VENDOR);
-            Log(Debug::Info) << "OpenGL Renderer: " << glGetString(GL_RENDERER);
-            Log(Debug::Info) << "OpenGL Version: " << glGetString(GL_VERSION);
-            glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mMaxTextureImageUnits);
-        }
-
-        std::int32_t getMaxTextureImageUnits() const
-        {
-            if (mMaxTextureImageUnits == 0)
-                throw std::logic_error("mMaxTextureImageUnits is not initialized");
-            return mMaxTextureImageUnits;
-        }
-
-    private:
-        std::int32_t mMaxTextureImageUnits = 0;
-    };
-}
+private:
+    std::int32_t mMaxTextureImageUnits = 0;
+};
+} // namespace
 
 namespace MWRender
 {
-    GlRenderer::GlRenderer(const RendererSpec& spec)
-        : Renderer(spec)
-        , mSelectDepthFormatOperation(new SceneUtil::SelectDepthFormatOperation())
-        , mSelectColorFormatOperation(new SceneUtil::Color::SelectColorFormatOperation())
-    {
-        mViewer = new osgViewer::Viewer;
-        mViewer->getCamera()->getOrCreateStateSet()->removeAttribute(osg::StateAttribute::MATERIAL);
-        SceneUtil::disableFFPStateForRenderer(static_cast<osgViewer::Renderer*>(mViewer->getCamera()->getRenderer()));
-        mViewer->setReleaseContextAtEndOfFrameHint(false);
-        mViewer->setLightingMode(osgViewer::View::NO_LIGHT);
+GlRenderer::GlRenderer(const RendererSpec& spec)
+    : Renderer(spec)
+    , mSelectDepthFormatOperation(new SceneUtil::SelectDepthFormatOperation())
+    , mSelectColorFormatOperation(new SceneUtil::Color::SelectColorFormatOperation()) {
+    mViewer = new osgViewer::Viewer;
+    mViewer->getCamera()->getOrCreateStateSet()->removeAttribute(osg::StateAttribute::MATERIAL);
+    SceneUtil::disableFFPStateForRenderer(static_cast<osgViewer::Renderer*>(mViewer->getCamera()->getRenderer()));
+    mViewer->setReleaseContextAtEndOfFrameHint(false);
+    mViewer->setLightingMode(osgViewer::View::NO_LIGHT);
 
-        // Do not try to outsmart the OS thread scheduler (see bug #4785).
-        mViewer->setUseConfigureAffinity(false);
+    // Do not try to outsmart the OS thread scheduler (see bug #4785).
+    mViewer->setUseConfigureAffinity(false);
 
-        // Before the window, because `Stereo::getStereo()` is what decides whether the realize
-        // operations get an initialiser and only the manager's constructor answers it.
-        const bool stereoEnabled
-            = Settings::stereo().mStereoEnabled || osg::DisplaySettings::instance().get()->getStereo();
-        mStereoManager = std::make_unique<Stereo::Manager>(
-            mViewer, stereoEnabled, Settings::camera().mNearClip, Settings::camera().mViewingDistance);
+    // Before the window, because `Stereo::getStereo()` is what decides whether the realize
+    // operations get an initialiser and only the manager's constructor answers it.
+    const bool stereoEnabled = Settings::stereo().mStereoEnabled || osg::DisplaySettings::instance().get()->getStereo();
+    mStereoManager = std::make_unique<Stereo::Manager>(
+        mViewer, stereoEnabled, Settings::camera().mNearClip, Settings::camera().mViewingDistance);
 
-        // Taken from the viewer rather than made and handed to it: the viewer wires its update and
-        // event visitors to the frame stamp at construction, and substituting objects underneath
-        // without substituting those references is a bug that shows up frames later.
-        adopt(*mViewer->getCamera(), *mViewer->getFrameStamp(), *mViewer->getViewerStats());
-        mShownUpdateMask = mViewer->getUpdateVisitor()->getTraversalMask();
+    // Taken from the viewer rather than made and handed to it: the viewer wires its update and
+    // event visitors to the frame stamp at construction, and substituting objects underneath
+    // without substituting those references is a bug that shows up frames later.
+    adopt(*mViewer->getCamera(), *mViewer->getFrameStamp(), *mViewer->getViewerStats());
+    mShownUpdateMask = mViewer->getUpdateVisitor()->getTraversalMask();
 
-        createWindow();
+    createWindow();
 
-        compileIncrementally();
+    compileIncrementally();
 
-        mScreenshotManager = std::make_unique<ScreenshotManager>(mViewer);
-    }
+    mScreenshotManager = std::make_unique<ScreenshotManager>(mViewer);
+}
 
-    GlRenderer::~GlRenderer()
-    {
-        mScreenshotManager.reset();
-        mStereoManager.reset();
-        mViewer = nullptr;
-    }
+GlRenderer::~GlRenderer() {
+    mScreenshotManager.reset();
+    mStereoManager.reset();
+    mViewer = nullptr;
+}
 
-    SDL_Window* GlRenderer::getWindow() const
-    {
-        return mWindow->get();
-    }
+SDL_Window* GlRenderer::getWindow() const {
+    return mWindow->get();
+}
 
-    void GlRenderer::createWindow()
-    {
-        mWindow = std::make_unique<GlWindow>(Settings::video().mVsyncMode);
-        SDLUtil::GraphicsWindowSDL& graphicsWindow = mWindow->getGraphics();
+void GlRenderer::createWindow() {
+    mWindow = std::make_unique<GlWindow>(Settings::video().mVsyncMode);
+    SDLUtil::GraphicsWindowSDL& graphicsWindow = mWindow->getGraphics();
 
-        osg::Camera& camera = getCamera();
-        camera.setGraphicsContext(&graphicsWindow);
+    osg::Camera& camera = getCamera();
+    camera.setGraphicsContext(&graphicsWindow);
 
-        // The projection is `RenderingManager`'s, set from the frame's aspect, and the window being
-        // resized is no reason for OSG to stretch it.
-        camera.setProjectionResizePolicy(osg::Camera::FIXED);
+    // The projection is `RenderingManager`'s, set from the frame's aspect, and the window being
+    // resized is no reason for OSG to stretch it.
+    camera.setProjectionResizePolicy(osg::Camera::FIXED);
 
-        if (Stereo::getStereo())
-            presentAtNative();
-        presentIn(osg::Vec2i(graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height));
+    if (Stereo::getStereo())
+        presentAtNative();
+    presentIn(osg::Vec2i(graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height));
 
-        osg::ref_ptr<SceneUtil::OperationSequence> realizeOperations = new SceneUtil::OperationSequence(false);
-        mViewer->setRealizeOperation(realizeOperations);
-        osg::ref_ptr<IdentifyOpenGLOperation> identifyOp = new IdentifyOpenGLOperation();
-        realizeOperations->add(identifyOp);
-        realizeOperations->add(new SceneUtil::GetGLExtensionsOperation());
+    osg::ref_ptr<SceneUtil::OperationSequence> realizeOperations = new SceneUtil::OperationSequence(false);
+    mViewer->setRealizeOperation(realizeOperations);
+    osg::ref_ptr<IdentifyOpenGLOperation> identifyOp = new IdentifyOpenGLOperation();
+    realizeOperations->add(identifyOp);
+    realizeOperations->add(new SceneUtil::GetGLExtensionsOperation());
 
-        if (Debug::shouldDebugOpenGL())
-            realizeOperations->add(new Debug::EnableGLDebugOperation());
+    if (Debug::shouldDebugOpenGL())
+        realizeOperations->add(new Debug::EnableGLDebugOperation());
 
-        realizeOperations->add(mSelectDepthFormatOperation);
-        realizeOperations->add(mSelectColorFormatOperation);
+    realizeOperations->add(mSelectDepthFormatOperation);
+    realizeOperations->add(mSelectColorFormatOperation);
 
-        if (Stereo::getStereo())
-        {
-            Stereo::Settings settings;
+    if (Stereo::getStereo()) {
+        Stereo::Settings settings;
 
-            settings.mMultiview = Settings::stereo().mMultiview;
-            settings.mAllowDisplayListsForMultiview = Settings::stereo().mAllowDisplayListsForMultiview;
-            settings.mSharedShadowMaps = Settings::stereo().mSharedShadowMaps;
+        settings.mMultiview = Settings::stereo().mMultiview;
+        settings.mAllowDisplayListsForMultiview = Settings::stereo().mAllowDisplayListsForMultiview;
+        settings.mSharedShadowMaps = Settings::stereo().mSharedShadowMaps;
 
-            if (Settings::stereo().mUseCustomView)
-            {
-                const osg::Vec3 leftEyeOffset(Settings::stereoView().mLeftEyeOffsetX,
-                    Settings::stereoView().mLeftEyeOffsetY, Settings::stereoView().mLeftEyeOffsetZ);
+        if (Settings::stereo().mUseCustomView) {
+            const osg::Vec3 leftEyeOffset(Settings::stereoView().mLeftEyeOffsetX,
+                Settings::stereoView().mLeftEyeOffsetY, Settings::stereoView().mLeftEyeOffsetZ);
 
-                const osg::Quat leftEyeOrientation(Settings::stereoView().mLeftEyeOrientationX,
-                    Settings::stereoView().mLeftEyeOrientationY, Settings::stereoView().mLeftEyeOrientationZ,
-                    Settings::stereoView().mLeftEyeOrientationW);
+            const osg::Quat leftEyeOrientation(Settings::stereoView().mLeftEyeOrientationX,
+                Settings::stereoView().mLeftEyeOrientationY, Settings::stereoView().mLeftEyeOrientationZ,
+                Settings::stereoView().mLeftEyeOrientationW);
 
-                const osg::Vec3 rightEyeOffset(Settings::stereoView().mRightEyeOffsetX,
-                    Settings::stereoView().mRightEyeOffsetY, Settings::stereoView().mRightEyeOffsetZ);
+            const osg::Vec3 rightEyeOffset(Settings::stereoView().mRightEyeOffsetX,
+                Settings::stereoView().mRightEyeOffsetY, Settings::stereoView().mRightEyeOffsetZ);
 
-                const osg::Quat rightEyeOrientation(Settings::stereoView().mRightEyeOrientationX,
-                    Settings::stereoView().mRightEyeOrientationY, Settings::stereoView().mRightEyeOrientationZ,
-                    Settings::stereoView().mRightEyeOrientationW);
+            const osg::Quat rightEyeOrientation(Settings::stereoView().mRightEyeOrientationX,
+                Settings::stereoView().mRightEyeOrientationY, Settings::stereoView().mRightEyeOrientationZ,
+                Settings::stereoView().mRightEyeOrientationW);
 
-                settings.mCustomView = Stereo::CustomView{
+            settings.mCustomView = Stereo::CustomView{
                     .mLeft = Stereo::View{
                         .pose = Stereo::Pose{
                             .position = leftEyeOffset,
@@ -283,801 +271,721 @@ namespace MWRender
                         },
                     },
                 };
-            }
-
-            if (Settings::stereo().mUseCustomEyeResolution)
-                settings.mEyeResolution
-                    = osg::Vec2i(Settings::stereoView().mEyeResolutionX, Settings::stereoView().mEyeResolutionY);
-
-            realizeOperations->add(new Stereo::InitializeStereoOperation(settings));
         }
 
-        mViewer->realize();
-        mMaxTextureUnits = identifyOp->getMaxTextureImageUnits();
+        if (Settings::stereo().mUseCustomEyeResolution)
+            settings.mEyeResolution
+                = osg::Vec2i(Settings::stereoView().mEyeResolutionX, Settings::stereoView().mEyeResolutionY);
 
-        mViewer->getEventQueue()->getCurrentEventState()->setWindowRectangle(
-            0, 0, graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height);
+        realizeOperations->add(new Stereo::InitializeStereoOperation(settings));
     }
 
-    float GlRenderer::getGroundReach() const
-    {
-        // The setting rather than the world's live distance, which is the same number until a Lua
-        // script sets its own: the map upstream draws is the size the setting says.
-        return Settings::terrain().mDistantTerrain ? Settings::camera().mViewingDistance : 0.f;
-    }
-
-    // Upstream's, from RenderingManager's constructor: what the shader visitor is told before it
-    // meets a model.
-    void GlRenderer::configureResources(Resource::ResourceSystem& resources)
-    {
-        Resource::SceneManager& scene = *resources.getSceneManager();
-        scene.getShaderManager().setMaxTextureUnits(mMaxTextureUnits);
-
-        scene.setConvertAlphaTestToAlphaToCoverage(shouldAddMSAAIntermediateTarget());
-        scene.setAdjustCoverageForAlphaTest(Settings::shaders().mAdjustCoverageForAlphaTest);
-        scene.setWeatherParticleOcclusion(Settings::shaders().mWeatherParticleOcclusion);
-
-        installStatsOverlay(*resources.getVFS());
-    }
-
-    // Upstream's, from RenderingManager's constructor: the light manager and what it is told
-    // about the lighting method it settled on.
-    osg::ref_ptr<osg::Group> GlRenderer::createSceneRoot()
-    {
-        // Let LightManager choose which backend to use based on our hint.
-        // Ultimately dependent on support for various OpenGL extensions.
-        osg::ref_ptr<SceneUtil::LightManager> sceneRoot = new SceneUtil::LightManager(
-            SceneUtil::LightSettings{
-                .mClusteredLighting = Settings::shaders().mClusteredLighting,
-                .mMaxLights = Settings::shaders().mMaxLights,
-                .mMaximumLightDistance = Settings::shaders().mMaximumLightDistance,
-                .mLightFadeStart = Settings::shaders().mLightFadeStart,
-                .mLightRadiusMultiplier = Settings::shaders().mLightRadiusMultiplier,
-            },
-            &getResources());
-
-        getResources().getSceneManager()->setSupportsClusteredLighting(sceneRoot->isClusteredSupported());
-
-        // Sync clustered lighting setting so it's more intuitive when viewed in the in-game setting panel
-        Settings::shaders().mClusteredLighting.set(sceneRoot->getClusteredLighting());
-
-        sceneRoot->setLightingMask(Mask_Lighting);
-
-        mSceneRoot = sceneRoot;
-        return sceneRoot;
-    }
-
-    void GlRenderer::onAttachWorld(RenderingManager& world, osg::Group& worldRoot, SceneUtil::UnrefQueue&)
-    {
-        assert(mSceneRoot != nullptr && "the world is built under a root this renderer made");
-        mWorld = std::make_unique<GlWorld>(*mViewer, world, worldRoot, *mSceneRoot, getResources());
-        mSceneRoot = nullptr;
-
-        wireFrame();
-        mWorld->getPostProcessor().setGamma(Settings::video().mGamma);
-
-        // **The chain goes above the world and becomes what is traversed.**
-        mWorldlessRoot = &getTraversalRoot();
-        setTraversalRoot(mWorld->getPostProcessor());
-    }
-
-    void GlRenderer::onDetachWorld()
-    {
-        // Nothing of the chain left where the viewer reads it: it holds the world and its sky.
-        mViewer->getCamera()->setUserData(nullptr);
-        setTraversalRoot(*std::exchange(mWorldlessRoot, nullptr));
-        mWorld.reset();
-        wireFrame();
-    }
-
-    PostProcessor* GlRenderer::getPostProcessor()
-    {
-        return mWorld ? &mWorld->getPostProcessor() : nullptr;
-    }
-
-    std::string_view GlRenderer::reloadShaders()
-    {
-        getResources().getSceneManager()->getShaderManager().triggerShaderReload();
-        if (mWorld)
-            mWorld->getPostProcessor().triggerShaderReload();
-        return {};
-    }
-
-    std::string_view GlRenderer::setLiveShaderReload(const bool enabled)
-    {
-        getResources().getSceneManager()->getShaderManager().setHotReloadEnabled(enabled);
-        if (mWorld)
-            mWorld->getPostProcessor().mEnableLiveReload = enabled;
-        return {};
-    }
-
-    void GlRenderer::forgetScriptState()
-    {
-        if (mWorld)
-            mWorld->getPostProcessor().disableDynamicShaders();
-    }
-
-    void GlRenderer::adoptTraversalRoot(osg::Group& root)
-    {
-        mViewer->setSceneData(&root);
-    }
-
-    void GlRenderer::cull(std::uint32_t mask)
-    {
-        // The stereo pair goes with the one whatever the mode: both are no-ops in mono.
-        mViewer->getCamera()->setCullMask(mask);
-        mViewer->getCamera()->setCullMaskLeft(mask);
-        mViewer->getCamera()->setCullMaskRight(mask);
-    }
-
-    void GlRenderer::applyWorldShown()
-    {
-        const bool covered = !isWorldShown();
-        mViewer->getUpdateVisitor()->setTraversalMask(covered ? sCoveredCullMask : mShownUpdateMask);
-        cull(covered ? sCoveredCullMask : worldViewMask());
-
-        // The water's reflection reads `tws` on its own, and a cover leaves it as it was.
-        if (mWorld)
-            mWorld->setWorldShown(isWorldToggled());
-    }
-
-    void GlRenderer::applyViewMask()
-    {
-        // **Not while a screen covers the world.** The camera then carries the two bits the
-        // interface is drawn with, and `applyWorldShown` writes the seam's word when the screen ends.
-        if (isWorldShown())
-            cull(worldViewMask());
-    }
-
-    bool GlRenderer::toggleOwnRenderMode(const RenderMode mode)
-    {
-        assert(mode == Render_Wireframe && "the other modes are the game's");
-        return mWorld->toggleWireframe();
-    }
-
-    void GlRenderer::advance(double simulationTime)
-    {
-        mViewer->advance(simulationTime);
-
-        // Every frame this renderer stamps, a loading screen's included, dumped once when its
-        // figures have landed.
-        const std::uint32_t frameNumber = mViewer->getFrameStamp()->getFrameNumber();
-        if (mStatsFile.is_open() && frameNumber >= sStatsReportDelay)
-            reportStats(frameNumber - sStatsReportDelay);
-    }
-
-    void GlRenderer::eventTraversal()
-    {
-        mViewer->eventTraversal();
-    }
-
-    void GlRenderer::updateTraversal()
-    {
-        mViewer->updateTraversal();
-    }
-
-    void GlRenderer::describeFrame(const SceneFrame& frame)
-    {
-        // Whatever GLSL was edited since the last frame, recompiled before anything reads it. The
-        // hot-reload manager stops the viewer's threads itself where it has to.
-        getResources().getSceneManager()->getShaderManager().update(*mViewer);
-
-        // The settings and not `frame.mEye`, which follows a Lua `setViewDistance`: what upstream fed
-        // the stereo manager, exactly. Read by the stereo update callback, so before the traversal.
-        mStereoManager->updateSettings(Settings::camera().mNearClip, Settings::camera().mViewingDistance);
-
-        // Between the traversals, where the graph may be changed: upstream's `WindowManager::onFrame`
-        // ran it before the frame's traversals for the same reason.
-        if (mMapOverlay != nullptr)
-            mMapOverlay->cleanupCameras();
-
-        mWorld->describe(frame);
-    }
-
-    std::unique_ptr<MapOverlay> GlRenderer::createMapOverlay(const MapOverlaySpec& spec)
-    {
-        return std::make_unique<GlMapOverlay>(spec, getTraversalRoot(), getResources(), *this);
-    }
-
-    // The world is already in the graph and the cull is what finds it, so nothing is left out when
-    // there is none: this and `renderGui` are one traversal, and which of the two it was is a
-    // question only a renderer that mirrors the graph has to answer.
-    void GlRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside)
-    {
-        mViewer->renderingTraversals();
-    }
-
-    namespace
-    {
-        /// Binds `source` to be read from, or the window where null.
-        void readFrom(osg::State& state, const osg::FrameBufferObject* source)
-        {
-            if (source != nullptr)
-                source->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
-            else
-                state.get<osg::GLExtensions>()->glBindFramebuffer(
-                    GL_READ_FRAMEBUFFER_EXT, state.getGraphicsContext()->getDefaultFboId());
-        }
-    }
-
-    /// Upstream's loading screen copy, which copies on the one frame asked for: the draw thread may still be
-    /// drawing an older frame when the copy is asked, so the request is a frame number.
-    class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
-    {
-    public:
-        explicit CopyFramebufferToTextureCallback(osg::Texture2D* texture)
-            : mTexture(texture)
-        {
-        }
-
-        void operator()(osg::RenderInfo& renderInfo) const override
-        {
-            if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
-                return;
-
-            const osg::Viewport* viewPort
-                = Crash::notNull(renderInfo.getCurrentCamera(), "a draw with no camera")->getViewport();
-            auto w = static_cast<std::int32_t>(viewPort->width());
-            auto h = static_cast<std::int32_t>(viewPort->height());
-            readFrom(*renderInfo.getState(), mSource.get());
-            mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
-            readFrom(*renderInfo.getState(), nullptr);
-        }
-
-        /// Copies at the start of frame `frame`, before it draws: the frame drawn before it.
-        void request(std::uint32_t frame) { mFrame = frame; }
-
-        /// What the frame was drawn into: the frame, or the window where null.
-        void setSource(osg::ref_ptr<osg::FrameBufferObject> source) { mSource = std::move(source); }
-
-    private:
-        std::atomic<std::uint32_t> mFrame = std::numeric_limits<std::uint32_t>::max();
-        osg::ref_ptr<osg::Texture2D> mTexture;
-        osg::ref_ptr<osg::FrameBufferObject> mSource;
-    };
-
-    /// The screenshot key's reader: the finished frame, once, handed to the writer. On the main
-    /// camera's final draw, which runs after every camera the frame is drawn by, the present pass's
-    /// included.
-    class FrameCapture : public osg::Camera::DrawCallback
-    {
-    public:
-        explicit FrameCapture(SceneUtil::AsyncScreenCaptureOperation& writer)
-            : mWriter(&writer)
-        {
-        }
-
-        /// The next frame drawn is read off `source`, or off the window where null, `size` pixels.
-        void arm(osg::ref_ptr<osg::FrameBufferObject> source, const osg::Vec2i& size)
-        {
-            const std::scoped_lock lock(mMutex);
-            mSource = std::move(source);
-            mSize = size;
-            mArmed = true;
-        }
-
-        void operator()(osg::RenderInfo& renderInfo) const override
-        {
-            // Under the lock throughout, because the key can be pressed again while the draw thread
-            // reads the frame the last press asked for.
-            const std::scoped_lock lock(mMutex);
-            if (!mArmed)
-                return;
-            mArmed = false;
-
-            osg::State& state = *renderInfo.getState();
-            readFrom(state, mSource.get());
-            const osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->readPixels(0, 0, mSize.x(), mSize.y(), GL_RGB, GL_UNSIGNED_BYTE);
-            readFrom(state, nullptr);
-
-            (*mWriter)(*image, state.getContextID());
-        }
-
-    private:
-        osg::ref_ptr<SceneUtil::AsyncScreenCaptureOperation> mWriter;
-        mutable std::mutex mMutex;
-        osg::ref_ptr<osg::FrameBufferObject> mSource;
-        osg::Vec2i mSize;
-        mutable bool mArmed = false;
-    };
-
-    MyGUI::ITexture& GlRenderer::freezeFrame()
-    {
-        if (!mFrozenFrame)
-        {
-            mFrozenFrame = new osg::Texture2D;
-            mFrozenFrame->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            mFrozenFrame->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            mFrozenFrame->setInternalFormat(GL_RGB);
-            mFrozenFrame->setResizeNonPowerOfTwoHint(false);
-
-            mFreezeFrame = new CopyFramebufferToTextureCallback(mFrozenFrame);
-            mFrozenFrameTexture = std::make_unique<MyGUIPlatform::OSGTexture>(mFrozenFrame);
-        }
-
-        mFreezeFrame->setSource(mFrameFbo);
-        getCamera().removeInitialDrawCallback(mFreezeFrame);
-        getCamera().addInitialDrawCallback(mFreezeFrame);
-        // The frame is advanced after its traversals, so the stamp names the next frame drawn.
-        mFreezeFrame->request(mViewer->getFrameStamp()->getFrameNumber());
-
-        return *mFrozenFrameTexture;
-    }
-
-    // Upstream's, from RenderingManager::getWorldspaceChunkMgr.
-    std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec)
-    {
-        std::unique_ptr<Terrain::World> terrain;
-        std::unique_ptr<ObjectPaging> paging;
-        std::unique_ptr<Groundcover> groundcover;
-        const ESM::RefId worldspace = spec.mWorldspace;
-        osg::Group* sceneRoot = &spec.mSceneRoot;
-        osg::Group* rootNode = &spec.mWorldRoot;
-        Resource::ResourceSystem* resourceSystem = &getResources();
-        Terrain::Storage* storage = &spec.mStorage;
-
-        const float lodFactor = Settings::terrain().mLodFactor;
-        const bool wantsGroundcover = Settings::groundcover().mEnabled && worldspace == ESM::Cell::sDefaultWorldspaceId;
-        const bool distantTerrain = Settings::terrain().mDistantTerrain;
-        const double expiryDelay = Settings::cells().mCacheExpiryDelay;
-        if (distantTerrain || wantsGroundcover)
-        {
-            const std::int32_t compMapResolution = Settings::terrain().mCompositeMapResolution;
-            const std::int32_t compMapPower = Settings::terrain().mCompositeMapLevel;
-            const auto compMapLevel = static_cast<float>(std::pow(2, compMapPower));
-            const std::int32_t vertexLodMod = Settings::terrain().mVertexLodMod;
-            const float maxCompGeometrySize = Settings::terrain().mMaxCompositeGeometrySize;
-            const bool debugChunks = Settings::terrain().mDebugChunks;
-            auto quadTreeWorld = std::make_unique<Terrain::QuadTreeWorld>(sceneRoot, rootNode, resourceSystem, storage,
-                Mask_Terrain, Mask_PreCompile, Mask_Debug, compMapResolution, compMapLevel, lodFactor, vertexLodMod,
-                maxCompGeometrySize, debugChunks, worldspace, expiryDelay);
-            if (Settings::terrain().mObjectPaging)
-            {
-                paging = std::make_unique<ObjectPaging>(resourceSystem->getSceneManager(), worldspace);
-                quadTreeWorld->addChunkManager(paging.get());
-                resourceSystem->addResourceManager(paging.get());
-            }
-            if (wantsGroundcover)
-            {
-                const float groundcoverDistance = Settings::groundcover().mRenderingDistance;
-                const float density = Settings::groundcover().mDensity;
-
-                groundcover = std::make_unique<Groundcover>(
-                    resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore);
-                quadTreeWorld->addChunkManager(groundcover.get());
-                resourceSystem->addResourceManager(groundcover.get());
-            }
-            terrain = std::move(quadTreeWorld);
-        }
-        else
-            terrain = std::make_unique<Terrain::TerrainGrid>(sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain,
-                worldspace, expiryDelay, Mask_PreCompile, Mask_Debug);
-
-        // The composite map's pace and the water's cull against the ground are this renderer's
-        // chunks' to answer; the view distance is the game's and it sets that itself.
-        terrain->setTargetFrameRate(Settings::cells().mTargetFramerate);
-        terrain->enableHeightCullCallback(Settings::terrain().mWaterCulling);
-
-        return std::make_unique<GlGround>(std::move(terrain), std::move(paging), std::move(groundcover));
-    }
-
-    // Both above the post-processing chain rather than inside it: a pre-render camera has to be
-    // reached before the frame it feeds, and what it draws is not part of that frame.
-    std::unique_ptr<OffscreenView> GlRenderer::createWorldView(const OffscreenViewSpec& spec)
-    {
-        return std::make_unique<GlTileView>(spec, getTraversalRoot(), getFrameStamp());
-    }
-
-    std::unique_ptr<SubjectView> GlRenderer::createSubjectView(const OffscreenViewSpec& spec)
-    {
-        return std::make_unique<GlDollView>(spec, getTraversalRoot(), getFrameStamp(), getResources());
-    }
-
-    void GlRenderer::renderGui()
-    {
-        mViewer->renderingTraversals();
-    }
-
-    // Upstream's, from LoadingScreen::loadingOn, loadingOff and draw.
-    void GlRenderer::beginLoading()
-    {
-        // Assign dummy bounding sphere callback to avoid the bounding sphere of the entire scene being recomputed after
-        // each frame of loading We are already using node masks to avoid the scene from being updated/rendered, but
-        // node masks don't work for computeBound()
-        getTraversalRoot().setComputeBoundingSphereCallback(new DontComputeBoundCallback);
-
-        if (const osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation())
-        {
-            mLoadingIcoMin = ico->getMinimumTimeAvailableForGLCompileAndDeletePerFrame();
-            mLoadingIcoMax = ico->getMaximumNumOfObjectsToCompilePerFrame();
-        }
-    }
-
-    void GlRenderer::endLoading()
-    {
-        getTraversalRoot().setComputeBoundingSphereCallback(nullptr);
-        getTraversalRoot().dirtyBound();
-
-        if (osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation())
-        {
-            ico->setMinimumTimeAvailableForGLCompileAndDeletePerFrame(mLoadingIcoMin);
-            ico->setMaximumNumOfObjectsToCompilePerFrame(mLoadingIcoMax);
-        }
-    }
-
-    void GlRenderer::applyLoadingBudget(const double targetFrameRate)
-    {
-        if (osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation())
-        {
-            ico->setMinimumTimeAvailableForGLCompileAndDeletePerFrame(1.0 / targetFrameRate);
-            ico->setMaximumNumOfObjectsToCompilePerFrame(1000);
-        }
-    }
-
-    void GlRenderer::capture(osg::Image& image, std::int32_t width, std::int32_t height)
-    {
-        mScreenshotManager->screenshot(&image, width, height);
-    }
-
-    void GlRenderer::saveScreenshot()
-    {
-        if (mScreenshot == nullptr)
-            mScreenshot = new FrameCapture(getScreenshotWriter());
-
-        const Misc::Presentation& presentation = getPresentation();
-        mScreenshot->arm(mFrameFbo, presentation.mFrame);
-
-        // Set again for each shot, because `ScreenshotManager` takes the main camera's final draw for
-        // its own and leaves it there.
-        getCamera().setFinalDrawCallback(mScreenshot);
-    }
-
-    void GlRenderer::suspendDraw()
-    {
-        mViewer->stopThreading();
-    }
-
-    void GlRenderer::resumeDraw()
-    {
-        mViewer->startThreading();
-    }
-
-    void GlRenderer::compileIncrementally()
-    {
-        if (getenv("OPENMW_DONT_PRECOMPILE") != nullptr)
+    mViewer->realize();
+    mMaxTextureUnits = identifyOp->getMaxTextureImageUnits();
+
+    mViewer->getEventQueue()->getCurrentEventState()->setWindowRectangle(
+        0, 0, graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height);
+}
+
+float GlRenderer::getGroundReach() const {
+    // The setting rather than the world's live distance, which is the same number until a Lua
+    // script sets its own: the map upstream draws is the size the setting says.
+    return Settings::terrain().mDistantTerrain ? Settings::camera().mViewingDistance : 0.f;
+}
+
+// Upstream's, from RenderingManager's constructor: what the shader visitor is told before it
+// meets a model.
+void GlRenderer::configureResources(Resource::ResourceSystem& resources) {
+    Resource::SceneManager& scene = *resources.getSceneManager();
+    scene.getShaderManager().setMaxTextureUnits(mMaxTextureUnits);
+
+    scene.setConvertAlphaTestToAlphaToCoverage(shouldAddMSAAIntermediateTarget());
+    scene.setAdjustCoverageForAlphaTest(Settings::shaders().mAdjustCoverageForAlphaTest);
+    scene.setWeatherParticleOcclusion(Settings::shaders().mWeatherParticleOcclusion);
+
+    installStatsOverlay(*resources.getVFS());
+}
+
+// Upstream's, from RenderingManager's constructor: the light manager and what it is told
+// about the lighting method it settled on.
+osg::ref_ptr<osg::Group> GlRenderer::createSceneRoot() {
+    // Let LightManager choose which backend to use based on our hint.
+    // Ultimately dependent on support for various OpenGL extensions.
+    osg::ref_ptr<SceneUtil::LightManager> sceneRoot = new SceneUtil::LightManager(
+        SceneUtil::LightSettings{
+            .mClusteredLighting = Settings::shaders().mClusteredLighting,
+            .mMaxLights = Settings::shaders().mMaxLights,
+            .mMaximumLightDistance = Settings::shaders().mMaximumLightDistance,
+            .mLightFadeStart = Settings::shaders().mLightFadeStart,
+            .mLightRadiusMultiplier = Settings::shaders().mLightRadiusMultiplier,
+        },
+        &getResources());
+
+    getResources().getSceneManager()->setSupportsClusteredLighting(sceneRoot->isClusteredSupported());
+
+    // Sync clustered lighting setting so it's more intuitive when viewed in the in-game setting panel
+    Settings::shaders().mClusteredLighting.set(sceneRoot->getClusteredLighting());
+
+    sceneRoot->setLightingMask(Mask_Lighting);
+
+    mSceneRoot = sceneRoot;
+    return sceneRoot;
+}
+
+void GlRenderer::onAttachWorld(RenderingManager& world, osg::Group& worldRoot, SceneUtil::UnrefQueue&) {
+    assert(mSceneRoot != nullptr && "the world is built under a root this renderer made");
+    mWorld = std::make_unique<GlWorld>(*mViewer, world, worldRoot, *mSceneRoot, getResources());
+    mSceneRoot = nullptr;
+
+    wireFrame();
+    mWorld->getPostProcessor().setGamma(Settings::video().mGamma);
+
+    // **The chain goes above the world and becomes what is traversed.**
+    mWorldlessRoot = &getTraversalRoot();
+    setTraversalRoot(mWorld->getPostProcessor());
+}
+
+void GlRenderer::onDetachWorld() {
+    // Nothing of the chain left where the viewer reads it: it holds the world and its sky.
+    mViewer->getCamera()->setUserData(nullptr);
+    setTraversalRoot(*std::exchange(mWorldlessRoot, nullptr));
+    mWorld.reset();
+    wireFrame();
+}
+
+PostProcessor* GlRenderer::getPostProcessor() {
+    return mWorld ? &mWorld->getPostProcessor() : nullptr;
+}
+
+std::string_view GlRenderer::reloadShaders() {
+    getResources().getSceneManager()->getShaderManager().triggerShaderReload();
+    if (mWorld)
+        mWorld->getPostProcessor().triggerShaderReload();
+    return {};
+}
+
+std::string_view GlRenderer::setLiveShaderReload(const bool enabled) {
+    getResources().getSceneManager()->getShaderManager().setHotReloadEnabled(enabled);
+    if (mWorld)
+        mWorld->getPostProcessor().mEnableLiveReload = enabled;
+    return {};
+}
+
+void GlRenderer::forgetScriptState() {
+    if (mWorld)
+        mWorld->getPostProcessor().disableDynamicShaders();
+}
+
+void GlRenderer::adoptTraversalRoot(osg::Group& root) {
+    mViewer->setSceneData(&root);
+}
+
+void GlRenderer::cull(std::uint32_t mask) {
+    // The stereo pair goes with the one whatever the mode: both are no-ops in mono.
+    mViewer->getCamera()->setCullMask(mask);
+    mViewer->getCamera()->setCullMaskLeft(mask);
+    mViewer->getCamera()->setCullMaskRight(mask);
+}
+
+void GlRenderer::applyWorldShown() {
+    const bool covered = !isWorldShown();
+    mViewer->getUpdateVisitor()->setTraversalMask(covered ? sCoveredCullMask : mShownUpdateMask);
+    cull(covered ? sCoveredCullMask : worldViewMask());
+
+    // The water's reflection reads `tws` on its own, and a cover leaves it as it was.
+    if (mWorld)
+        mWorld->setWorldShown(isWorldToggled());
+}
+
+void GlRenderer::applyViewMask() {
+    // **Not while a screen covers the world.** The camera then carries the two bits the
+    // interface is drawn with, and `applyWorldShown` writes the seam's word when the screen ends.
+    if (isWorldShown())
+        cull(worldViewMask());
+}
+
+bool GlRenderer::toggleOwnRenderMode(const RenderMode mode) {
+    assert(mode == Render_Wireframe && "the other modes are the game's");
+    return mWorld->toggleWireframe();
+}
+
+void GlRenderer::advance(double simulationTime) {
+    mViewer->advance(simulationTime);
+
+    // Every frame this renderer stamps, a loading screen's included, dumped once when its
+    // figures have landed.
+    const std::uint32_t frameNumber = mViewer->getFrameStamp()->getFrameNumber();
+    if (mStatsFile.is_open() && frameNumber >= sStatsReportDelay)
+        reportStats(frameNumber - sStatsReportDelay);
+}
+
+void GlRenderer::eventTraversal() {
+    mViewer->eventTraversal();
+}
+
+void GlRenderer::updateTraversal() {
+    mViewer->updateTraversal();
+}
+
+void GlRenderer::describeFrame(const SceneFrame& frame) {
+    // Whatever GLSL was edited since the last frame, recompiled before anything reads it. The
+    // hot-reload manager stops the viewer's threads itself where it has to.
+    getResources().getSceneManager()->getShaderManager().update(*mViewer);
+
+    // The settings and not `frame.mEye`, which follows a Lua `setViewDistance`: what upstream fed
+    // the stereo manager, exactly. Read by the stereo update callback, so before the traversal.
+    mStereoManager->updateSettings(Settings::camera().mNearClip, Settings::camera().mViewingDistance);
+
+    // Between the traversals, where the graph may be changed: upstream's `WindowManager::onFrame`
+    // ran it before the frame's traversals for the same reason.
+    if (mMapOverlay != nullptr)
+        mMapOverlay->cleanupCameras();
+
+    mWorld->describe(frame);
+}
+
+std::unique_ptr<MapOverlay> GlRenderer::createMapOverlay(const MapOverlaySpec& spec) {
+    return std::make_unique<GlMapOverlay>(spec, getTraversalRoot(), getResources(), *this);
+}
+
+// The world is already in the graph and the cull is what finds it, so nothing is left out when
+// there is none: this and `renderGui` are one traversal, and which of the two it was is a
+// question only a renderer that mirrors the graph has to answer.
+void GlRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
+    mViewer->renderingTraversals();
+}
+
+namespace
+{
+/// Binds `source` to be read from, or the window where null.
+void readFrom(osg::State& state, const osg::FrameBufferObject* source) {
+    if (source != nullptr)
+        source->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
+    else
+        state.get<osg::GLExtensions>()->glBindFramebuffer(
+            GL_READ_FRAMEBUFFER_EXT, state.getGraphicsContext()->getDefaultFboId());
+}
+} // namespace
+
+/// Upstream's loading screen copy, which copies on the one frame asked for: the draw thread may still be
+/// drawing an older frame when the copy is asked, so the request is a frame number.
+class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
+{
+public:
+    explicit CopyFramebufferToTextureCallback(osg::Texture2D* texture)
+        : mTexture(texture) {}
+
+    void operator()(osg::RenderInfo& renderInfo) const override {
+        if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
             return;
 
-        const osg::ref_ptr<osgUtil::IncrementalCompileOperation> ico = new osgUtil::IncrementalCompileOperation;
-        ico->setTargetFrameRate(Settings::cells().mTargetFramerate);
-        mViewer->setIncrementalCompileOperation(ico);
+        const osg::Viewport* viewPort
+            = Crash::notNull(renderInfo.getCurrentCamera(), "a draw with no camera")->getViewport();
+        auto w = static_cast<std::int32_t>(viewPort->width());
+        auto h = static_cast<std::int32_t>(viewPort->height());
+        readFrom(*renderInfo.getState(), mSource.get());
+        mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
+        readFrom(*renderInfo.getState(), nullptr);
     }
 
-    osgUtil::IncrementalCompileOperation* GlRenderer::getCompileOperation() const
-    {
-        return mViewer->getIncrementalCompileOperation();
+    /// Copies at the start of frame `frame`, before it draws: the frame drawn before it.
+    void request(std::uint32_t frame) { mFrame = frame; }
+
+    /// What the frame was drawn into: the frame, or the window where null.
+    void setSource(osg::ref_ptr<osg::FrameBufferObject> source) { mSource = std::move(source); }
+
+private:
+    std::atomic<std::uint32_t> mFrame = std::numeric_limits<std::uint32_t>::max();
+    osg::ref_ptr<osg::Texture2D> mTexture;
+    osg::ref_ptr<osg::FrameBufferObject> mSource;
+};
+
+/// The screenshot key's reader: the finished frame, once, handed to the writer. On the main
+/// camera's final draw, which runs after every camera the frame is drawn by, the present pass's
+/// included.
+class FrameCapture : public osg::Camera::DrawCallback
+{
+public:
+    explicit FrameCapture(SceneUtil::AsyncScreenCaptureOperation& writer)
+        : mWriter(&writer) {}
+
+    /// The next frame drawn is read off `source`, or off the window where null, `size` pixels.
+    void arm(osg::ref_ptr<osg::FrameBufferObject> source, const osg::Vec2i& size) {
+        const std::scoped_lock lock(mMutex);
+        mSource = std::move(source);
+        mSize = size;
+        mArmed = true;
     }
 
-    const RenderSupport& GlRenderer::support() const
-    {
-        return glSupport();
-    }
-
-    std::span<const Rtx::UpscalerChoice> GlRenderer::getUpscalers() const
-    {
-        return Rtx::offeredUpscalers(false);
-    }
-
-    bool GlRenderer::offersHdr() const
-    {
-        return false;
-    }
-
-    void GlRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed)
-    {
-        if (!mWorld)
+    void operator()(osg::RenderInfo& renderInfo) const override {
+        // Under the lock throughout, because the key can be pressed again while the draw thread
+        // reads the frame the last press asked for.
+        const std::scoped_lock lock(mMutex);
+        if (!mArmed)
             return;
+        mArmed = false;
 
-        mWorld->processChangedSettings(changed);
-        if (changed.contains({ "Video", "gamma" }))
-            mWorld->getPostProcessor().setGamma(Settings::video().mGamma);
+        osg::State& state = *renderInfo.getState();
+        readFrom(state, mSource.get());
+        const osg::ref_ptr<osg::Image> image = new osg::Image;
+        image->readPixels(0, 0, mSize.x(), mSize.y(), GL_RGB, GL_UNSIGNED_BYTE);
+        readFrom(state, nullptr);
+
+        (*mWriter)(*image, state.getContextID());
     }
 
-    void GlRenderer::addCell(const MWWorld::CellStore* cell)
-    {
-        mWorld->addCell(cell);
+private:
+    osg::ref_ptr<SceneUtil::AsyncScreenCaptureOperation> mWriter;
+    mutable std::mutex mMutex;
+    osg::ref_ptr<osg::FrameBufferObject> mSource;
+    osg::Vec2i mSize;
+    mutable bool mArmed = false;
+};
+
+MyGUI::ITexture& GlRenderer::freezeFrame() {
+    if (!mFrozenFrame) {
+        mFrozenFrame = new osg::Texture2D;
+        mFrozenFrame->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        mFrozenFrame->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        mFrozenFrame->setInternalFormat(GL_RGB);
+        mFrozenFrame->setResizeNonPowerOfTwoHint(false);
+
+        mFreezeFrame = new CopyFramebufferToTextureCallback(mFrozenFrame);
+        mFrozenFrameTexture = std::make_unique<MyGUIPlatform::OSGTexture>(mFrozenFrame);
     }
 
-    void GlRenderer::removeCell(const MWWorld::CellStore* cell)
-    {
-        mWorld->removeCell(cell);
-    }
+    mFreezeFrame->setSource(mFrameFbo);
+    getCamera().removeInitialDrawCallback(mFreezeFrame);
+    getCamera().addInitialDrawCallback(mFreezeFrame);
+    // The frame is advanced after its traversals, so the stamp names the next frame drawn.
+    mFreezeFrame->request(mViewer->getFrameStamp()->getFrameNumber());
 
-    void GlRenderer::notifyWorldspaceChanged()
-    {
-        mWorld->clearRipples();
-    }
+    return *mFrozenFrameTexture;
+}
 
-    void GlRenderer::listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures)
-    {
-        mWorld->listAssetsToPreload(models, textures);
-    }
+// Upstream's, from RenderingManager::getWorldspaceChunkMgr.
+std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec) {
+    std::unique_ptr<Terrain::World> terrain;
+    std::unique_ptr<ObjectPaging> paging;
+    std::unique_ptr<Groundcover> groundcover;
+    const ESM::RefId worldspace = spec.mWorldspace;
+    osg::Group* sceneRoot = &spec.mSceneRoot;
+    osg::Group* rootNode = &spec.mWorldRoot;
+    Resource::ResourceSystem* resourceSystem = &getResources();
+    Terrain::Storage* storage = &spec.mStorage;
 
-    // Upstream's `SDLUtil::VideoWrapper::setSyncToVBlank`, verbatim, with the viewer this renderer
-    // owns: what vertical sync is — a swap interval here, a present mode under Vulkan — is the
-    // renderer's, which is why `Renderer::setVSync` is the seam and the wrapper keeps the window.
-    void GlRenderer::setVSync(SDLUtil::VSyncMode mode)
-    {
-        osgViewer::Viewer::Windows windows;
-        mViewer->getWindows(windows);
-        mViewer->stopThreading();
-        for (osgViewer::GraphicsWindow* window : windows)
-        {
-            if (auto* sdlWindow = dynamic_cast<SDLUtil::GraphicsWindowSDL*>(window))
-                sdlWindow->setSyncToVBlank(mode);
-            else
-                window->setSyncToVBlank(mode != SDLUtil::VSyncMode::Disabled);
+    const float lodFactor = Settings::terrain().mLodFactor;
+    const bool wantsGroundcover = Settings::groundcover().mEnabled && worldspace == ESM::Cell::sDefaultWorldspaceId;
+    const bool distantTerrain = Settings::terrain().mDistantTerrain;
+    const double expiryDelay = Settings::cells().mCacheExpiryDelay;
+    if (distantTerrain || wantsGroundcover) {
+        const std::int32_t compMapResolution = Settings::terrain().mCompositeMapResolution;
+        const std::int32_t compMapPower = Settings::terrain().mCompositeMapLevel;
+        const auto compMapLevel = static_cast<float>(std::pow(2, compMapPower));
+        const std::int32_t vertexLodMod = Settings::terrain().mVertexLodMod;
+        const float maxCompGeometrySize = Settings::terrain().mMaxCompositeGeometrySize;
+        const bool debugChunks = Settings::terrain().mDebugChunks;
+        auto quadTreeWorld = std::make_unique<Terrain::QuadTreeWorld>(sceneRoot, rootNode, resourceSystem, storage,
+            Mask_Terrain, Mask_PreCompile, Mask_Debug, compMapResolution, compMapLevel, lodFactor, vertexLodMod,
+            maxCompGeometrySize, debugChunks, worldspace, expiryDelay);
+        if (Settings::terrain().mObjectPaging) {
+            paging = std::make_unique<ObjectPaging>(resourceSystem->getSceneManager(), worldspace);
+            quadTreeWorld->addChunkManager(paging.get());
+            resourceSystem->addResourceManager(paging.get());
         }
-        mViewer->startThreading();
-    }
+        if (wantsGroundcover) {
+            const float groundcoverDistance = Settings::groundcover().mRenderingDistance;
+            const float density = Settings::groundcover().mDensity;
 
-    std::unique_ptr<MyGUIPlatform::Platform> GlRenderer::createGuiPlatform(
-        float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath)
-    {
-        // Upstream's, from Engine::prepareEngine: the node MyGUI's camera hangs under, beside the
-        // world under the root every traversal starts from, and masked so a covering screen can
-        // cull the interface in and the world out.
-        osg::ref_ptr<osg::Group> guiRoot = new osg::Group;
-        guiRoot->setName("GUI Root");
-        guiRoot->setNodeMask(Mask_GUI);
-        getTraversalRoot().addChild(guiRoot);
-
-        mStereoManager->disableStereoForNode(guiRoot);
-
-        auto manager = std::make_unique<MyGUIPlatform::RenderManager>(
-            mViewer, guiRoot, getResources().getImageManager(), scalingFactor);
-        MyGUIPlatform::RenderManager& gui = *manager;
-
-        auto platform = std::make_unique<MyGUIPlatform::Platform>(
-            std::move(manager), getResources().getVFS(), resourcePath, logPath);
-
-        // **Which program the GUI is drawn with is this renderer's business**, and it is settled
-        // after the platform rather than before it: the drawable the program goes on is made by the
-        // `initialise` the platform's constructor calls.
-        Shader::ShaderManager& shaders = getResources().getSceneManager()->getShaderManager();
-        gui.enableShaders(shaders);
-
-        // After the post-processor's last pass, whose camera is at the order before it, and
-        // before the present pass.
-        mGuiCamera = &gui.getCamera();
-        mGuiCamera->setImplicitBufferAttachmentMask(0, 0);
-        mGuiCamera->setRenderOrder(osg::Camera::POST_RENDER, 1);
-        mGuiCamera->setClearColor(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
-
-        mPresentQuad = new osg::Geometry;
-        mPresentQuad->setDataVariance(osg::Object::DYNAMIC);
-        mPresentQuad->setUseDisplayList(false);
-        mPresentQuad->setUseVertexBufferObjects(true);
-        mPresentQuad->setCullingActive(false);
-        mPresentQuad->setVertexArray(new osg::Vec3Array(4));
-        osg::ref_ptr<osg::Vec2Array> texCoords = new osg::Vec2Array;
-        texCoords->push_back(osg::Vec2f(0.f, 0.f));
-        texCoords->push_back(osg::Vec2f(1.f, 0.f));
-        texCoords->push_back(osg::Vec2f(1.f, 1.f));
-        texCoords->push_back(osg::Vec2f(0.f, 1.f));
-        mPresentQuad->setTexCoordArray(0, texCoords, osg::Array::BIND_PER_VERTEX);
-        osg::ref_ptr<osg::Vec4Array> colours = new osg::Vec4Array;
-        colours->push_back(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
-        mPresentQuad->setColorArray(colours, osg::Array::BIND_OVERALL);
-        mPresentQuad->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLE_FAN, 0, 4));
-
-        osg::StateSet* stateSet = mPresentQuad->getOrCreateStateSet();
-        stateSet->setDataVariance(osg::Object::DYNAMIC);
-        stateSet->setAttributeAndModes(shaders.getProgram("gui"), osg::StateAttribute::ON);
-        stateSet->addUniform(new osg::Uniform("diffuseMap", 0));
-        stateSet->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
-        stateSet->setMode(GL_BLEND, osg::StateAttribute::OFF);
-
-        // **Last, and over the whole window**: black where the frame does not land.
-        mPresent = new osg::Camera;
-        mPresent->setName("Present");
-        mPresent->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
-        mPresent->setRenderOrder(osg::Camera::POST_RENDER, 2);
-        mPresent->setProjectionResizePolicy(osg::Camera::FIXED);
-        mPresent->setProjectionMatrix(osg::Matrix::identity());
-        mPresent->setViewMatrix(osg::Matrix::identity());
-        mPresent->setClearColor(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
-        mPresent->setClearMask(GL_COLOR_BUFFER_BIT);
-        mPresent->setAllowEventFocus(false);
-        mPresent->addChild(mPresentQuad);
-        getTraversalRoot().addChild(mPresent);
-
-        wireFrame();
-        placeFrame();
-
-        return platform;
-    }
-
-    osg::Timer_t GlRenderer::getStartTick() const
-    {
-        return mViewer->getStartTick();
-    }
-
-    // Upstream's, from SDLUtil::InputWrapper.
-    void GlRenderer::beginEvents()
-    {
-        mViewer->getEventQueue()->frame(0.f);
-    }
-
-    std::string_view GlRenderer::functionKey(const std::int32_t index, const SDLUtil::KeyChange change)
-    {
-        // A repeat is a press, as upstream's wrapper handed OpenSceneGraph every key down.
-        const std::int32_t key = osgGA::GUIEventAdapter::KEY_F1 + index;
-        if (change == SDLUtil::KeyChange::Released)
-            mViewer->getEventQueue()->keyRelease(key);
-        else
-            mViewer->getEventQueue()->keyPress(key);
-        return {};
-    }
-
-    void GlRenderer::windowResized(
-        const std::int32_t x, const std::int32_t y, const std::int32_t width, const std::int32_t height)
-    {
-        mWindow->getGraphics().resized(x, y, width, height);
-        mViewer->getEventQueue()->windowResize(x, y, width, height);
-        presentIn(osg::Vec2i(width, height));
-    }
-
-    void GlRenderer::applyPresentation()
-    {
-        const osg::Vec2i& frame = getPresentation().mFrame;
-
-        // A new viewport rather than the old one changed, which a draw thread may still be reading.
-        getCamera().setViewport(new osg::Viewport(0, 0, frame.x(), frame.y()));
-
-        const bool resized = frame != mFrameSize;
-        if (resized)
-        {
-            mFrameSize = frame;
-            if (PostProcessor* postProcessor = getPostProcessor())
-            {
-                postProcessor->setRenderTargetSize(frame.x(), frame.y());
-                postProcessor->resize();
-            }
+            groundcover = std::make_unique<Groundcover>(
+                resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore);
+            quadTreeWorld->addChunkManager(groundcover.get());
+            resourceSystem->addResourceManager(groundcover.get());
         }
+        terrain = std::move(quadTreeWorld);
+    } else
+        terrain = std::make_unique<Terrain::TerrainGrid>(sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain,
+            worldspace, expiryDelay, Mask_PreCompile, Mask_Debug);
 
-        const bool framed = frame != getPresentation().mDrawable;
-        if (framed != mFramed || (framed && resized))
-        {
-            mFramed = framed;
-            makeFrame();
-        }
+    // The composite map's pace and the water's cull against the ground are this renderer's
+    // chunks' to answer; the view distance is the game's and it sets that itself.
+    terrain->setTargetFrameRate(Settings::cells().mTargetFramerate);
+    terrain->enableHeightCullCallback(Settings::terrain().mWaterCulling);
 
-        placeFrame();
-    }
+    return std::make_unique<GlGround>(std::move(terrain), std::move(paging), std::move(groundcover));
+}
 
-    void GlRenderer::makeFrame()
-    {
-        mFrame = nullptr;
-        mFrameFbo = nullptr;
-        if (mFramed)
-        {
-            mFrame = new osg::Texture2D;
-            mFrame->setTextureSize(mFrameSize.x(), mFrameSize.y());
-            mFrame->setInternalFormat(GL_RGB8);
-            mFrame->setSourceFormat(GL_RGB);
-            mFrame->setSourceType(GL_UNSIGNED_BYTE);
-            // Linear for a frame shown at another size, and exact for one shown at its own beside bars:
-            // each pixel then samples its texel's centre.
-            mFrame->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
-            mFrame->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
-            mFrame->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            mFrame->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            mFrame->setResizeNonPowerOfTwoHint(false);
+// Both above the post-processing chain rather than inside it: a pre-render camera has to be
+// reached before the frame it feeds, and what it draws is not part of that frame.
+std::unique_ptr<OffscreenView> GlRenderer::createWorldView(const OffscreenViewSpec& spec) {
+    return std::make_unique<GlTileView>(spec, getTraversalRoot(), getFrameStamp());
+}
 
-            mFrameFbo = new osg::FrameBufferObject;
-            mFrameFbo->setAttachment(osg::Camera::COLOR_BUFFER0, osg::FrameBufferAttachment(mFrame.get()));
-        }
+std::unique_ptr<SubjectView> GlRenderer::createSubjectView(const OffscreenViewSpec& spec) {
+    return std::make_unique<GlDollView>(spec, getTraversalRoot(), getFrameStamp(), getResources());
+}
 
-        wireFrame();
-    }
+void GlRenderer::renderGui() {
+    mViewer->renderingTraversals();
+}
 
-    void GlRenderer::wireFrame()
-    {
-        if (mGuiCamera != nullptr)
-        {
-            mGuiCamera->detach(osg::Camera::COLOR_BUFFER0);
-            if (mFrame != nullptr)
-            {
-                mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
-                mGuiCamera->attach(osg::Camera::COLOR_BUFFER0, mFrame.get());
-            }
-            else
-                mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER);
-            // Set up anew, rather than trusting stages cached for another target to notice.
-            mGuiCamera->setRenderingCache(nullptr);
+// Upstream's, from LoadingScreen::loadingOn, loadingOff and draw.
+void GlRenderer::beginLoading() {
+    // Assign dummy bounding sphere callback to avoid the bounding sphere of the entire scene being recomputed after
+    // each frame of loading We are already using node masks to avoid the scene from being updated/rendered, but
+    // node masks don't work for computeBound()
+    getTraversalRoot().setComputeBoundingSphereCallback(new DontComputeBoundCallback);
 
-            // Until a world draws the whole frame texture under it, the interface is all that does,
-            // so it clears the texture as the main camera clears the window.
-            mGuiCamera->setClearMask(mFrame != nullptr && mWorld == nullptr ? GL_COLOR_BUFFER_BIT : GL_NONE);
-        }
-        if (PostProcessor* postProcessor = getPostProcessor())
-            postProcessor->setOutput(mFrameFbo);
-        if (mFreezeFrame != nullptr)
-            mFreezeFrame->setSource(mFrameFbo);
-        if (mPresent != nullptr)
-        {
-            mPresent->setNodeMask(mFrame != nullptr ? Mask_GUI : 0u);
-            if (mFrame != nullptr)
-                mPresentQuad->getStateSet()->setTextureAttributeAndModes(0, mFrame, osg::StateAttribute::ON);
-            else
-                mPresentQuad->getStateSet()->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
-        }
-    }
-
-    void GlRenderer::placeFrame()
-    {
-        if (mPresent == nullptr || !mFramed)
-            return;
-
-        const Misc::Presentation& presentation = getPresentation();
-        const auto toFloat
-            = [](const osg::Vec2i& v) { return osg::Vec2f(static_cast<float>(v.x()), static_cast<float>(v.y())); };
-        const osg::Vec2f drawable = toFloat(presentation.mDrawable);
-        const osg::Vec2f origin = toFloat(presentation.mShownOrigin);
-        const osg::Vec2f shown = toFloat(presentation.mShownSize);
-
-        // The GUI program draws its vertices as they are, in clip space, and the window's rows run
-        // up where the presentation's run down from the top.
-        const float left = 2.f * origin.x() / drawable.x() - 1.f;
-        const float right = 2.f * (origin.x() + shown.x()) / drawable.x() - 1.f;
-        const float top = 1.f - 2.f * origin.y() / drawable.y();
-        const float bottom = 1.f - 2.f * (origin.y() + shown.y()) / drawable.y();
-
-        auto& corners = static_cast<osg::Vec3Array&>(*mPresentQuad->getVertexArray());
-        corners[0].set(left, bottom, 0.f);
-        corners[1].set(right, bottom, 0.f);
-        corners[2].set(right, top, 0.f);
-        corners[3].set(left, top, 0.f);
-        corners.dirty();
-        mPresentQuad->dirtyBound();
-
-        mPresent->setViewport(new osg::Viewport(0, 0, presentation.mDrawable.x(), presentation.mDrawable.y()));
-    }
-
-    // Upstream's, from Engine::go.
-    void GlRenderer::installStatsOverlay(const VFS::Manager& vfs)
-    {
-        const std::filesystem::path path = Platform::Process::environmentPath("OPENMW_OSG_STATS_FILE").value_or("");
-        if (!path.empty())
-        {
-            mStatsFile.open(path, std::ios_base::out);
-            if (mStatsFile.is_open())
-                Log(Debug::Info) << "OSG stats will be written to: " << path;
-            else
-                Log(Debug::Warning) << "Failed to open file to write OSG stats \"" << path
-                                    << "\": " << std::generic_category().message(errno);
-        }
-
-        const bool toFile = mStatsFile.is_open();
-
-        osg::ref_ptr<Resource::Profiler> profiler = new Resource::Profiler(toFile, vfs);
-        initStatsHandler(*profiler);
-        mViewer->addEventHandler(profiler);
-
-        mViewer->addEventHandler(new Resource::StatsHandler(toFile, vfs));
-
-        if (toFile)
-            Resource::collectStatistics(*mViewer);
-    }
-
-    void GlRenderer::reportStats(std::uint32_t frameNumber)
-    {
-        mViewer->getViewerStats()->report(mStatsFile, frameNumber);
-        osgViewer::Viewer::Cameras cameras;
-        mViewer->getCameras(cameras);
-        for (osg::Camera* camera : cameras)
-            camera->getStats()->report(mStatsFile, frameNumber);
+    if (const osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation()) {
+        mLoadingIcoMin = ico->getMinimumTimeAvailableForGLCompileAndDeletePerFrame();
+        mLoadingIcoMax = ico->getMaximumNumOfObjectsToCompilePerFrame();
     }
 }
+
+void GlRenderer::endLoading() {
+    getTraversalRoot().setComputeBoundingSphereCallback(nullptr);
+    getTraversalRoot().dirtyBound();
+
+    if (osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation()) {
+        ico->setMinimumTimeAvailableForGLCompileAndDeletePerFrame(mLoadingIcoMin);
+        ico->setMaximumNumOfObjectsToCompilePerFrame(mLoadingIcoMax);
+    }
+}
+
+void GlRenderer::applyLoadingBudget(const double targetFrameRate) {
+    if (osgUtil::IncrementalCompileOperation* ico = mViewer->getIncrementalCompileOperation()) {
+        ico->setMinimumTimeAvailableForGLCompileAndDeletePerFrame(1.0 / targetFrameRate);
+        ico->setMaximumNumOfObjectsToCompilePerFrame(1000);
+    }
+}
+
+void GlRenderer::capture(osg::Image& image, std::int32_t width, std::int32_t height) {
+    mScreenshotManager->screenshot(&image, width, height);
+}
+
+void GlRenderer::saveScreenshot() {
+    if (mScreenshot == nullptr)
+        mScreenshot = new FrameCapture(getScreenshotWriter());
+
+    const Misc::Presentation& presentation = getPresentation();
+    mScreenshot->arm(mFrameFbo, presentation.mFrame);
+
+    // Set again for each shot, because `ScreenshotManager` takes the main camera's final draw for
+    // its own and leaves it there.
+    getCamera().setFinalDrawCallback(mScreenshot);
+}
+
+void GlRenderer::suspendDraw() {
+    mViewer->stopThreading();
+}
+
+void GlRenderer::resumeDraw() {
+    mViewer->startThreading();
+}
+
+void GlRenderer::compileIncrementally() {
+    if (getenv("OPENMW_DONT_PRECOMPILE") != nullptr)
+        return;
+
+    const osg::ref_ptr<osgUtil::IncrementalCompileOperation> ico = new osgUtil::IncrementalCompileOperation;
+    ico->setTargetFrameRate(Settings::cells().mTargetFramerate);
+    mViewer->setIncrementalCompileOperation(ico);
+}
+
+osgUtil::IncrementalCompileOperation* GlRenderer::getCompileOperation() const {
+    return mViewer->getIncrementalCompileOperation();
+}
+
+const RenderSupport& GlRenderer::support() const {
+    return glSupport();
+}
+
+std::span<const Rtx::UpscalerChoice> GlRenderer::getUpscalers() const {
+    return Rtx::offeredUpscalers(false);
+}
+
+bool GlRenderer::offersHdr() const {
+    return false;
+}
+
+void GlRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed) {
+    if (!mWorld)
+        return;
+
+    mWorld->processChangedSettings(changed);
+    if (changed.contains({ "Video", "gamma" }))
+        mWorld->getPostProcessor().setGamma(Settings::video().mGamma);
+}
+
+void GlRenderer::addCell(const MWWorld::CellStore* cell) {
+    mWorld->addCell(cell);
+}
+
+void GlRenderer::removeCell(const MWWorld::CellStore* cell) {
+    mWorld->removeCell(cell);
+}
+
+void GlRenderer::notifyWorldspaceChanged() {
+    mWorld->clearRipples();
+}
+
+void GlRenderer::listAssetsToPreload(
+    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    mWorld->listAssetsToPreload(models, textures);
+}
+
+// Upstream's `SDLUtil::VideoWrapper::setSyncToVBlank`, verbatim, with the viewer this renderer
+// owns: what vertical sync is — a swap interval here, a present mode under Vulkan — is the
+// renderer's, which is why `Renderer::setVSync` is the seam and the wrapper keeps the window.
+void GlRenderer::setVSync(SDLUtil::VSyncMode mode) {
+    osgViewer::Viewer::Windows windows;
+    mViewer->getWindows(windows);
+    mViewer->stopThreading();
+    for (osgViewer::GraphicsWindow* window : windows) {
+        if (auto* sdlWindow = dynamic_cast<SDLUtil::GraphicsWindowSDL*>(window))
+            sdlWindow->setSyncToVBlank(mode);
+        else
+            window->setSyncToVBlank(mode != SDLUtil::VSyncMode::Disabled);
+    }
+    mViewer->startThreading();
+}
+
+std::unique_ptr<MyGUIPlatform::Platform> GlRenderer::createGuiPlatform(
+    float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) {
+    // Upstream's, from Engine::prepareEngine: the node MyGUI's camera hangs under, beside the
+    // world under the root every traversal starts from, and masked so a covering screen can
+    // cull the interface in and the world out.
+    osg::ref_ptr<osg::Group> guiRoot = new osg::Group;
+    guiRoot->setName("GUI Root");
+    guiRoot->setNodeMask(Mask_GUI);
+    getTraversalRoot().addChild(guiRoot);
+
+    mStereoManager->disableStereoForNode(guiRoot);
+
+    auto manager = std::make_unique<MyGUIPlatform::RenderManager>(
+        mViewer, guiRoot, getResources().getImageManager(), scalingFactor);
+    MyGUIPlatform::RenderManager& gui = *manager;
+
+    auto platform
+        = std::make_unique<MyGUIPlatform::Platform>(std::move(manager), getResources().getVFS(), resourcePath, logPath);
+
+    // **Which program the GUI is drawn with is this renderer's business**, and it is settled
+    // after the platform rather than before it: the drawable the program goes on is made by the
+    // `initialise` the platform's constructor calls.
+    Shader::ShaderManager& shaders = getResources().getSceneManager()->getShaderManager();
+    gui.enableShaders(shaders);
+
+    // After the post-processor's last pass, whose camera is at the order before it, and
+    // before the present pass.
+    mGuiCamera = &gui.getCamera();
+    mGuiCamera->setImplicitBufferAttachmentMask(0, 0);
+    mGuiCamera->setRenderOrder(osg::Camera::POST_RENDER, 1);
+    mGuiCamera->setClearColor(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+
+    mPresentQuad = new osg::Geometry;
+    mPresentQuad->setDataVariance(osg::Object::DYNAMIC);
+    mPresentQuad->setUseDisplayList(false);
+    mPresentQuad->setUseVertexBufferObjects(true);
+    mPresentQuad->setCullingActive(false);
+    mPresentQuad->setVertexArray(new osg::Vec3Array(4));
+    osg::ref_ptr<osg::Vec2Array> texCoords = new osg::Vec2Array;
+    texCoords->push_back(osg::Vec2f(0.f, 0.f));
+    texCoords->push_back(osg::Vec2f(1.f, 0.f));
+    texCoords->push_back(osg::Vec2f(1.f, 1.f));
+    texCoords->push_back(osg::Vec2f(0.f, 1.f));
+    mPresentQuad->setTexCoordArray(0, texCoords, osg::Array::BIND_PER_VERTEX);
+    osg::ref_ptr<osg::Vec4Array> colours = new osg::Vec4Array;
+    colours->push_back(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+    mPresentQuad->setColorArray(colours, osg::Array::BIND_OVERALL);
+    mPresentQuad->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLE_FAN, 0, 4));
+
+    osg::StateSet* stateSet = mPresentQuad->getOrCreateStateSet();
+    stateSet->setDataVariance(osg::Object::DYNAMIC);
+    stateSet->setAttributeAndModes(shaders.getProgram("gui"), osg::StateAttribute::ON);
+    stateSet->addUniform(new osg::Uniform("diffuseMap", 0));
+    stateSet->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
+    stateSet->setMode(GL_BLEND, osg::StateAttribute::OFF);
+
+    // **Last, and over the whole window**: black where the frame does not land.
+    mPresent = new osg::Camera;
+    mPresent->setName("Present");
+    mPresent->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
+    mPresent->setRenderOrder(osg::Camera::POST_RENDER, 2);
+    mPresent->setProjectionResizePolicy(osg::Camera::FIXED);
+    mPresent->setProjectionMatrix(osg::Matrix::identity());
+    mPresent->setViewMatrix(osg::Matrix::identity());
+    mPresent->setClearColor(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+    mPresent->setClearMask(GL_COLOR_BUFFER_BIT);
+    mPresent->setAllowEventFocus(false);
+    mPresent->addChild(mPresentQuad);
+    getTraversalRoot().addChild(mPresent);
+
+    wireFrame();
+    placeFrame();
+
+    return platform;
+}
+
+osg::Timer_t GlRenderer::getStartTick() const {
+    return mViewer->getStartTick();
+}
+
+// Upstream's, from SDLUtil::InputWrapper.
+void GlRenderer::beginEvents() {
+    mViewer->getEventQueue()->frame(0.f);
+}
+
+std::string_view GlRenderer::functionKey(const std::int32_t index, const SDLUtil::KeyChange change) {
+    // A repeat is a press, as upstream's wrapper handed OpenSceneGraph every key down.
+    const std::int32_t key = osgGA::GUIEventAdapter::KEY_F1 + index;
+    if (change == SDLUtil::KeyChange::Released)
+        mViewer->getEventQueue()->keyRelease(key);
+    else
+        mViewer->getEventQueue()->keyPress(key);
+    return {};
+}
+
+void GlRenderer::windowResized(
+    const std::int32_t x, const std::int32_t y, const std::int32_t width, const std::int32_t height) {
+    mWindow->getGraphics().resized(x, y, width, height);
+    mViewer->getEventQueue()->windowResize(x, y, width, height);
+    presentIn(osg::Vec2i(width, height));
+}
+
+void GlRenderer::applyPresentation() {
+    const osg::Vec2i& frame = getPresentation().mFrame;
+
+    // A new viewport rather than the old one changed, which a draw thread may still be reading.
+    getCamera().setViewport(new osg::Viewport(0, 0, frame.x(), frame.y()));
+
+    const bool resized = frame != mFrameSize;
+    if (resized) {
+        mFrameSize = frame;
+        if (PostProcessor* postProcessor = getPostProcessor()) {
+            postProcessor->setRenderTargetSize(frame.x(), frame.y());
+            postProcessor->resize();
+        }
+    }
+
+    const bool framed = frame != getPresentation().mDrawable;
+    if (framed != mFramed || (framed && resized)) {
+        mFramed = framed;
+        makeFrame();
+    }
+
+    placeFrame();
+}
+
+void GlRenderer::makeFrame() {
+    mFrame = nullptr;
+    mFrameFbo = nullptr;
+    if (mFramed) {
+        mFrame = new osg::Texture2D;
+        mFrame->setTextureSize(mFrameSize.x(), mFrameSize.y());
+        mFrame->setInternalFormat(GL_RGB8);
+        mFrame->setSourceFormat(GL_RGB);
+        mFrame->setSourceType(GL_UNSIGNED_BYTE);
+        // Linear for a frame shown at another size, and exact for one shown at its own beside bars:
+        // each pixel then samples its texel's centre.
+        mFrame->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
+        mFrame->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+        mFrame->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        mFrame->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        mFrame->setResizeNonPowerOfTwoHint(false);
+
+        mFrameFbo = new osg::FrameBufferObject;
+        mFrameFbo->setAttachment(osg::Camera::COLOR_BUFFER0, osg::FrameBufferAttachment(mFrame.get()));
+    }
+
+    wireFrame();
+}
+
+void GlRenderer::wireFrame() {
+    if (mGuiCamera != nullptr) {
+        mGuiCamera->detach(osg::Camera::COLOR_BUFFER0);
+        if (mFrame != nullptr) {
+            mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
+            mGuiCamera->attach(osg::Camera::COLOR_BUFFER0, mFrame.get());
+        } else
+            mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER);
+        // Set up anew, rather than trusting stages cached for another target to notice.
+        mGuiCamera->setRenderingCache(nullptr);
+
+        // Until a world draws the whole frame texture under it, the interface is all that does,
+        // so it clears the texture as the main camera clears the window.
+        mGuiCamera->setClearMask(mFrame != nullptr && mWorld == nullptr ? GL_COLOR_BUFFER_BIT : GL_NONE);
+    }
+    if (PostProcessor* postProcessor = getPostProcessor())
+        postProcessor->setOutput(mFrameFbo);
+    if (mFreezeFrame != nullptr)
+        mFreezeFrame->setSource(mFrameFbo);
+    if (mPresent != nullptr) {
+        mPresent->setNodeMask(mFrame != nullptr ? Mask_GUI : 0u);
+        if (mFrame != nullptr)
+            mPresentQuad->getStateSet()->setTextureAttributeAndModes(0, mFrame, osg::StateAttribute::ON);
+        else
+            mPresentQuad->getStateSet()->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
+    }
+}
+
+void GlRenderer::placeFrame() {
+    if (mPresent == nullptr || !mFramed)
+        return;
+
+    const Misc::Presentation& presentation = getPresentation();
+    const auto toFloat
+        = [](const osg::Vec2i& v) { return osg::Vec2f(static_cast<float>(v.x()), static_cast<float>(v.y())); };
+    const osg::Vec2f drawable = toFloat(presentation.mDrawable);
+    const osg::Vec2f origin = toFloat(presentation.mShownOrigin);
+    const osg::Vec2f shown = toFloat(presentation.mShownSize);
+
+    // The GUI program draws its vertices as they are, in clip space, and the window's rows run
+    // up where the presentation's run down from the top.
+    const float left = 2.f * origin.x() / drawable.x() - 1.f;
+    const float right = 2.f * (origin.x() + shown.x()) / drawable.x() - 1.f;
+    const float top = 1.f - 2.f * origin.y() / drawable.y();
+    const float bottom = 1.f - 2.f * (origin.y() + shown.y()) / drawable.y();
+
+    auto& corners = static_cast<osg::Vec3Array&>(*mPresentQuad->getVertexArray());
+    corners[0].set(left, bottom, 0.f);
+    corners[1].set(right, bottom, 0.f);
+    corners[2].set(right, top, 0.f);
+    corners[3].set(left, top, 0.f);
+    corners.dirty();
+    mPresentQuad->dirtyBound();
+
+    mPresent->setViewport(new osg::Viewport(0, 0, presentation.mDrawable.x(), presentation.mDrawable.y()));
+}
+
+// Upstream's, from Engine::go.
+void GlRenderer::installStatsOverlay(const VFS::Manager& vfs) {
+    const std::filesystem::path path = Platform::Process::environmentPath("OPENMW_OSG_STATS_FILE").value_or("");
+    if (!path.empty()) {
+        mStatsFile.open(path, std::ios_base::out);
+        if (mStatsFile.is_open())
+            Log(Debug::Info) << "OSG stats will be written to: " << path;
+        else
+            Log(Debug::Warning) << "Failed to open file to write OSG stats \"" << path
+                                << "\": " << std::generic_category().message(errno);
+    }
+
+    const bool toFile = mStatsFile.is_open();
+
+    osg::ref_ptr<Resource::Profiler> profiler = new Resource::Profiler(toFile, vfs);
+    initStatsHandler(*profiler);
+    mViewer->addEventHandler(profiler);
+
+    mViewer->addEventHandler(new Resource::StatsHandler(toFile, vfs));
+
+    if (toFile)
+        Resource::collectStatistics(*mViewer);
+}
+
+void GlRenderer::reportStats(std::uint32_t frameNumber) {
+    mViewer->getViewerStats()->report(mStatsFile, frameNumber);
+    osgViewer::Viewer::Cameras cameras;
+    mViewer->getCameras(cameras);
+    for (osg::Camera* camera : cameras)
+        camera->getStats()->report(mStatsFile, frameNumber);
+}
+} // namespace MWRender

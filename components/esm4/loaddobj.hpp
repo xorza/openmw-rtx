@@ -39,61 +39,61 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Defaults
-    {
-        ESM::FormId stimpack;
-        ESM::FormId superStimpack;
-        ESM::FormId radX;
-        ESM::FormId radAway;
-        ESM::FormId morphine;
-        ESM::FormId perkParalysis;
-        ESM::FormId playerFaction;
-        ESM::FormId mysteriousStrangerNPC;
-        ESM::FormId mysteriousStrangerFaction;
-        ESM::FormId defaultMusic;
-        ESM::FormId battleMusic;
-        ESM::FormId deathMusic;
-        ESM::FormId successMusic;
-        ESM::FormId levelUpMusic;
-        ESM::FormId playerVoiceMale;
-        ESM::FormId playerVoiceMaleChild;
-        ESM::FormId playerVoiceFemale;
-        ESM::FormId playerVoiceFemaleChild;
-        ESM::FormId eatPackageDefaultFood;
-        ESM::FormId everyActorAbility;
-        ESM::FormId drugWearsOffImageSpace;
-        // below FNV only
-        ESM::FormId doctorsBag;
-        ESM::FormId missFortuneNPC;
-        ESM::FormId missFortuneFaction;
-        ESM::FormId meltdownExplosion;
-        ESM::FormId unarmedForwardPA;
-        ESM::FormId unarmedBackwardPA;
-        ESM::FormId unarmedLeftPA;
-        ESM::FormId unarmedRightPA;
-        ESM::FormId unarmedCrouchPA;
-        ESM::FormId unarmedCounterPA;
-        ESM::FormId spotterEffect;
-        ESM::FormId itemDetectedEfect;
-        ESM::FormId cateyeMobileEffectNYI;
-    };
+struct Defaults
+{
+    ESM::FormId stimpack;
+    ESM::FormId superStimpack;
+    ESM::FormId radX;
+    ESM::FormId radAway;
+    ESM::FormId morphine;
+    ESM::FormId perkParalysis;
+    ESM::FormId playerFaction;
+    ESM::FormId mysteriousStrangerNPC;
+    ESM::FormId mysteriousStrangerFaction;
+    ESM::FormId defaultMusic;
+    ESM::FormId battleMusic;
+    ESM::FormId deathMusic;
+    ESM::FormId successMusic;
+    ESM::FormId levelUpMusic;
+    ESM::FormId playerVoiceMale;
+    ESM::FormId playerVoiceMaleChild;
+    ESM::FormId playerVoiceFemale;
+    ESM::FormId playerVoiceFemaleChild;
+    ESM::FormId eatPackageDefaultFood;
+    ESM::FormId everyActorAbility;
+    ESM::FormId drugWearsOffImageSpace;
+    // below FNV only
+    ESM::FormId doctorsBag;
+    ESM::FormId missFortuneNPC;
+    ESM::FormId missFortuneFaction;
+    ESM::FormId meltdownExplosion;
+    ESM::FormId unarmedForwardPA;
+    ESM::FormId unarmedBackwardPA;
+    ESM::FormId unarmedLeftPA;
+    ESM::FormId unarmedRightPA;
+    ESM::FormId unarmedCrouchPA;
+    ESM::FormId unarmedCounterPA;
+    ESM::FormId spotterEffect;
+    ESM::FormId itemDetectedEfect;
+    ESM::FormId cateyeMobileEffectNYI;
+};
 
-    struct DefaultObj
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct DefaultObj
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
+    std::string mEditorId;
 
-        Defaults mData;
+    Defaults mData;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DOBJ4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DOBJ4;
+};
+} // namespace ESM4

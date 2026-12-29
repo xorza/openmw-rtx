@@ -7,35 +7,35 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class Resources;
+class Resources;
 }
 
 namespace ESM
 {
-    struct Sound;
+struct Sound;
 }
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that sound records are internally consistent
-    class SoundCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::Sound>& mSounds;
-        const CSMWorld::Resources& mSoundFiles;
-        bool mIgnoreBaseRecords;
+/// \brief VerifyStage: make sure that sound records are internally consistent
+class SoundCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::Sound>& mSounds;
+    const CSMWorld::Resources& mSoundFiles;
+    bool mIgnoreBaseRecords;
 
-    public:
-        SoundCheckStage(const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::Resources& soundfiles);
+public:
+    SoundCheckStage(const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::Resources& soundfiles);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

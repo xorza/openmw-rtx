@@ -6,21 +6,21 @@
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class ConclusionPage : public QWizardPage, private Ui::ConclusionPage
-    {
-        Q_OBJECT
-    public:
-        explicit ConclusionPage(QWidget* parent);
+class ConclusionPage : public QWizardPage, private Ui::ConclusionPage
+{
+    Q_OBJECT
+public:
+    explicit ConclusionPage(QWidget* parent);
 
-        std::int32_t nextId() const override;
+    std::int32_t nextId() const override;
 
-    private:
-        MainWizard* mWizard;
+private:
+    MainWizard* mWizard;
 
-    protected:
-        void initializePage() override;
-    };
+protected:
+    void initializePage() override;
+};
 
-}
+} // namespace Wizard

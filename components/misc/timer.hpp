@@ -4,39 +4,35 @@
 
 namespace Misc
 {
-    enum class TimerStatus
-    {
-        Waiting,
-        Elapsed,
-    };
+enum class TimerStatus
+{
+    Waiting,
+    Elapsed,
+};
 
-    class DeviatingPeriodicTimer
-    {
-    public:
-        explicit DeviatingPeriodicTimer(float period, float deviation, float timeLeft)
-            : mPeriod(period)
-            , mDeviation(deviation)
-            , mTimeLeft(timeLeft)
-        {
+class DeviatingPeriodicTimer
+{
+public:
+    explicit DeviatingPeriodicTimer(float period, float deviation, float timeLeft)
+        : mPeriod(period)
+        , mDeviation(deviation)
+        , mTimeLeft(timeLeft) {}
+
+    TimerStatus update(float duration, Rng::Generator& prng) {
+        if (mTimeLeft > 0) {
+            mTimeLeft -= duration;
+            return TimerStatus::Waiting;
         }
 
-        TimerStatus update(float duration, Rng::Generator& prng)
-        {
-            if (mTimeLeft > 0)
-            {
-                mTimeLeft -= duration;
-                return TimerStatus::Waiting;
-            }
+        mTimeLeft = Rng::deviate(mPeriod, mDeviation, prng);
+        return TimerStatus::Elapsed;
+    }
 
-            mTimeLeft = Rng::deviate(mPeriod, mDeviation, prng);
-            return TimerStatus::Elapsed;
-        }
+    void reset(float timeLeft) { mTimeLeft = timeLeft; }
 
-        void reset(float timeLeft) { mTimeLeft = timeLeft; }
-
-    private:
-        const float mPeriod;
-        const float mDeviation;
-        float mTimeLeft;
-    };
-}
+private:
+    const float mPeriod;
+    const float mDeviation;
+    float mTimeLeft;
+};
+} // namespace Misc

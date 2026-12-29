@@ -2,14 +2,14 @@
 
 namespace MWWorld
 {
-    class Ptr;
+class Ptr;
 }
 
 namespace MWMechanics
 {
-    MWWorld::Ptr getPlayer();
-    bool isPlayerInCombat();
-    bool canActorMoveByZAxis(const MWWorld::Ptr& actor);
-    bool hasWaterWalking(const MWWorld::Ptr& actor);
-    bool isTargetMagicallyHidden(const MWWorld::Ptr& actor);
-}
+MWWorld::Ptr getPlayer();
+bool isPlayerInCombat();
+bool canActorMoveByZAxis(const MWWorld::Ptr& actor);
+bool hasWaterWalking(const MWWorld::Ptr& actor);
+bool isTargetMagicallyHidden(const MWWorld::Ptr& actor);
+} // namespace MWMechanics

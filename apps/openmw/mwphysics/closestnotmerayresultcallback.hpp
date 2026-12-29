@@ -8,23 +8,21 @@ class btCollisionObject;
 
 namespace MWPhysics
 {
-    class Projectile;
+class Projectile;
 
-    class ClosestNotMeRayResultCallback : public btCollisionWorld::ClosestRayResultCallback
-    {
-    public:
-        explicit ClosestNotMeRayResultCallback(std::span<const btCollisionObject*> ignore,
-            std::span<const btCollisionObject*> targets, const btVector3& from, const btVector3& to)
-            : btCollisionWorld::ClosestRayResultCallback(from, to)
-            , mIgnoreList(ignore)
-            , mTargets(targets)
-        {
-        }
+class ClosestNotMeRayResultCallback : public btCollisionWorld::ClosestRayResultCallback
+{
+public:
+    explicit ClosestNotMeRayResultCallback(std::span<const btCollisionObject*> ignore,
+        std::span<const btCollisionObject*> targets, const btVector3& from, const btVector3& to)
+        : btCollisionWorld::ClosestRayResultCallback(from, to)
+        , mIgnoreList(ignore)
+        , mTargets(targets) {}
 
-        bool needsCollision(btBroadphaseProxy* proxy) const override;
+    bool needsCollision(btBroadphaseProxy* proxy) const override;
 
-    private:
-        const std::span<const btCollisionObject*> mIgnoreList;
-        const std::span<const btCollisionObject*> mTargets;
-    };
-}
+private:
+    const std::span<const btCollisionObject*> mIgnoreList;
+    const std::span<const btCollisionObject*> mTargets;
+};
+} // namespace MWPhysics

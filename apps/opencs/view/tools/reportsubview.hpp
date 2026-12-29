@@ -9,28 +9,28 @@ class QObject;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVTools
 {
-    class ReportTable;
+class ReportTable;
 
-    class ReportSubView : public CSVDoc::SubView
-    {
-        Q_OBJECT
+class ReportSubView : public CSVDoc::SubView
+{
+    Q_OBJECT
 
-        ReportTable* mTable;
-        CSMDoc::Document& mDocument;
-        std::int32_t mRefreshState;
+    ReportTable* mTable;
+    CSMDoc::Document& mDocument;
+    std::int32_t mRefreshState;
 
-    public:
-        ReportSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
+public:
+    ReportSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
 
-        void setEditLock(bool locked) override;
+    void setEditLock(bool locked) override;
 
-    private slots:
+private slots:
 
-        void refreshRequest();
-    };
-}
+    void refreshRequest();
+};
+} // namespace CSVTools

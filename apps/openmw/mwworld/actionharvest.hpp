@@ -5,12 +5,12 @@
 
 namespace MWWorld
 {
-    class ActionHarvest : public Action
-    {
-        void executeImp(const MWWorld::Ptr& actor) override;
+class ActionHarvest : public Action
+{
+    void executeImp(const MWWorld::Ptr& actor) override;
 
-    public:
-        explicit ActionHarvest(const Ptr& container);
-        ///< \param container The Container the Player has activated.
-    };
-}
+public:
+    explicit ActionHarvest(const Ptr& container);
+    ///< \param container The Container the Player has activated.
+};
+} // namespace MWWorld

@@ -17,75 +17,75 @@
 
 namespace Rtx
 {
-    class Device;
-    class GpuTimer;
-    class SceneDesc;
-    class Uploads;
+class Device;
+class GpuTimer;
+class SceneDesc;
+class Uploads;
 
-    /// What one scene's posing is done into. A record and not an argument list, because `mPoses`,
-    /// `mNormals` and `mTangents` are the same type and the tables they name are not
-    /// interchangeable.
-    struct Skinning
-    {
-        const SceneDesc& mScene;
+/// What one scene's posing is done into. A record and not an argument list, because `mPoses`,
+/// `mNormals` and `mTangents` are the same type and the tables they name are not
+/// interchangeable.
+struct Skinning
+{
+    const SceneDesc& mScene;
 
-        /// Which copy of the tables is written.
-        FrameSlot mSlot;
+    /// Which copy of the tables is written.
+    FrameSlot mSlot;
 
-        /// What this scene's bodies are posed from.
-        SkinTables& mTables;
+    /// What this scene's bodies are posed from.
+    SkinTables& mTables;
 
-        /// Where the posed vertices, normals and tangents go, each indexed by `DeformedBy::mBindOffset`:
-        /// a copy of the vertices a frame in flight, and one of the normals and tangents.
-        SlotBlocks<MeshIndex>& mPoses;
-        BlockRun& mNormals;
-        BlockRun& mTangents;
+    /// Where the posed vertices, normals and tangents go, each indexed by `DeformedBy::mBindOffset`:
+    /// a copy of the vertices a frame in flight, and one of the normals and tangents.
+    SlotBlocks<MeshIndex>& mPoses;
+    BlockRun& mNormals;
+    BlockRun& mTangents;
 
-        /// Null where the run is not being timed, and never read by `recordArrived`.
-        GpuTimer* mTimer = nullptr;
-    };
+    /// Null where the run is not being timed, and never read by `recordArrived`.
+    GpuTimer* mTimer = nullptr;
+};
 
-    /// Poses every deforming mesh a slot's copies owe, on the device, ahead of the refit over
-    /// them: per bone on the host and per vertex on the device. `SlotBlocks` says which runs each
-    /// copy owes — this frame's movers and the ones the frame before last missed — and one
-    /// dispatch writes both tables. Shared by every scene; what differs per scene is `SkinTables`.
-    class SkinPass
-    {
-    public:
-        explicit SkinPass(const Device& device);
+/// Poses every deforming mesh a slot's copies owe, on the device, ahead of the refit over
+/// them: per bone on the host and per vertex on the device. `SlotBlocks` says which runs each
+/// copy owes — this frame's movers and the ones the frame before last missed — and one
+/// dispatch writes both tables. Shared by every scene; what differs per scene is `SkinTables`.
+class SkinPass
+{
+public:
+    explicit SkinPass(const Device& device);
 
-        /// Records `what.mSlot`'s dispatches into `commands`: every mesh `what.mPoses` owes, its
-        /// rows or weights written into the tables' copy through `uploads` first, all of them before
-        /// one `order`, and one barrier after the dispatches for the build and the trace. True where
-        /// anything was recorded. The write-after-read against the copy's previous reader is the
-        /// fence the caller waited.
-        bool record(VkCommandBuffer commands, const Skinning& what, Uploads& uploads) const;
+    /// Records `what.mSlot`'s dispatches into `commands`: every mesh `what.mPoses` owes, its
+    /// rows or weights written into the tables' copy through `uploads` first, all of them before
+    /// one `order`, and one barrier after the dispatches for the build and the trace. True where
+    /// anything was recorded. The write-after-read against the copy's previous reader is the
+    /// fence the caller waited.
+    bool record(VkCommandBuffer commands, const Skinning& what, Uploads& uploads) const;
 
-        /// The same for the deforming meshes among `arrived`, and those alone, into every copy:
-        /// nothing is owed or paid, and the rows are the ones `SkinTables::extend` staged into
-        /// `what.mSlot`'s, which the build over the arrivals reads. An arrival does not wait the
-        /// frames in flight out, so it may not write a row a placement in flight reads.
-        /// `what.mTimer` is not read: the frame's report carries one `skin` zone and it is the
-        /// placement's.
-        ///
-        /// Every copy, and not the one the build reads alone: the trace reads a body's motion as its
-        /// pose in the copy it traces less its pose in the other, and a copy left in the bind pose
-        /// throws the body from there to where it stands. The arrivals' runs are theirs alone, and
-        /// a run a departed mesh held is written behind the frame that read it, since a dispatch
-        /// recorded now runs behind it.
-        bool recordArrived(VkCommandBuffer commands, const Skinning& what, std::span<const MeshIndex> arrived) const;
+    /// The same for the deforming meshes among `arrived`, and those alone, into every copy:
+    /// nothing is owed or paid, and the rows are the ones `SkinTables::extend` staged into
+    /// `what.mSlot`'s, which the build over the arrivals reads. An arrival does not wait the
+    /// frames in flight out, so it may not write a row a placement in flight reads.
+    /// `what.mTimer` is not read: the frame's report carries one `skin` zone and it is the
+    /// placement's.
+    ///
+    /// Every copy, and not the one the build reads alone: the trace reads a body's motion as its
+    /// pose in the copy it traces less its pose in the other, and a copy left in the bind pose
+    /// throws the body from there to where it stands. The arrivals' runs are theirs alone, and
+    /// a run a departed mesh held is written behind the frame that read it, since a dispatch
+    /// recorded now runs behind it.
+    bool recordArrived(VkCommandBuffer commands, const Skinning& what, std::span<const MeshIndex> arrived) const;
 
-    private:
-        /// One mesh's dispatch over the pose its copy holds, binding whichever of the two pipelines
-        /// it needs where `bound` is not already it. The mesh deforms and has vertices, which the
-        /// caller asked first. `into`, `normalsInto` and `tangentsInto` are `what`'s three tables at
-        /// its own slot, taken once by the caller rather than per mesh.
-        void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, const BlockRun& into,
-            const BlockRun& normalsInto, const BlockRun& tangentsInto, const Pipeline*& bound) const;
+private:
+    /// One mesh's dispatch over the pose its copy holds, binding whichever of the two pipelines
+    /// it needs where `bound` is not already it. The mesh deforms and has vertices, which the
+    /// caller asked first. `into`, `normalsInto` and `tangentsInto` are `what`'s three tables at
+    /// its own slot, taken once by the caller rather than per mesh.
+    void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, const BlockRun& into,
+        const BlockRun& normalsInto, const BlockRun& tangentsInto, const Pipeline*& bound) const;
 
-        PipelineLayout mSkinLayout;
-        ComputePipeline<Shaders::SkinConstants> mSkin;
-        PipelineLayout mMorphLayout;
-        ComputePipeline<Shaders::MorphConstants> mMorph;
-    };
-}
+    PipelineLayout mSkinLayout;
+    ComputePipeline<Shaders::SkinConstants> mSkin;
+    PipelineLayout mMorphLayout;
+    ComputePipeline<Shaders::MorphConstants> mMorph;
+};
+} // namespace Rtx

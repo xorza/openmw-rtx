@@ -11,7 +11,7 @@
 
 namespace Config
 {
-    class GameSettings;
+class GameSettings;
 }
 
 class QThread;
@@ -20,38 +20,38 @@ class QWidget;
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class InstallationPage : public QWizardPage, private Ui::InstallationPage
-    {
-        Q_OBJECT
-    public:
-        InstallationPage(QWidget* parent, Config::GameSettings& gameSettings);
-        ~InstallationPage() override;
+class InstallationPage : public QWizardPage, private Ui::InstallationPage
+{
+    Q_OBJECT
+public:
+    InstallationPage(QWidget* parent, Config::GameSettings& gameSettings);
+    ~InstallationPage() override;
 
-        std::int32_t nextId() const override;
-        bool isComplete() const override;
+    std::int32_t nextId() const override;
+    bool isComplete() const override;
 
-    private:
-        MainWizard* mWizard;
-        bool mFinished;
+private:
+    MainWizard* mWizard;
+    bool mFinished;
 
-        std::unique_ptr<QThread> mThread;
-        std::unique_ptr<UnshieldWorker> mUnshield;
+    std::unique_ptr<QThread> mThread;
+    std::unique_ptr<UnshieldWorker> mUnshield;
 
-        void startInstallation();
+    void startInstallation();
 
-        Config::GameSettings& mGameSettings;
+    Config::GameSettings& mGameSettings;
 
-    private slots:
-        void showFileDialog(Wizard::Component component);
-        void showOldVersionDialog();
+private slots:
+    void showFileDialog(Wizard::Component component);
+    void showOldVersionDialog();
 
-        void installationFinished();
-        void installationError(const QString& text, const QString& details);
+    void installationFinished();
+    void installationError(const QString& text, const QString& details);
 
-    protected:
-        void initializePage() override;
-    };
+protected:
+    void initializePage() override;
+};
 
-}
+} // namespace Wizard

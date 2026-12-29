@@ -8,12 +8,11 @@
 
 namespace BulletHelpers
 {
-    inline std::unique_ptr<btCollisionObject> makeCollisionObject(
-        btCollisionShape* shape, const btVector3& position, const btQuaternion& rotation)
-    {
-        std::unique_ptr<btCollisionObject> result = std::make_unique<btCollisionObject>();
-        result->setCollisionShape(shape);
-        result->setWorldTransform(btTransform(rotation, position));
-        return result;
-    }
+inline std::unique_ptr<btCollisionObject> makeCollisionObject(
+    btCollisionShape* shape, const btVector3& position, const btQuaternion& rotation) {
+    std::unique_ptr<btCollisionObject> result = std::make_unique<btCollisionObject>();
+    result->setCollisionShape(shape);
+    result->setWorldTransform(btTransform(rotation, position));
+    return result;
 }
+} // namespace BulletHelpers

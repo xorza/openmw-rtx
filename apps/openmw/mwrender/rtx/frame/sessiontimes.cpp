@@ -9,22 +9,19 @@
 
 namespace MWRender
 {
-    FrameLedger::Arrival SessionTimes::arrive(const FrameLedger::Clock::time_point now, const AsideSpan& aside,
-        const FrameLedger::Clock::duration held, const bool paused)
-    {
-        const FrameLedger::Arrival arrival = mLedger.arrive(now, aside, held);
-        if (arrival.mClosed.has_value() && !paused)
-        {
-            mStretch.add(*arrival.mClosed);
-            mSession.add(*arrival.mClosed);
-        }
-        return arrival;
+FrameLedger::Arrival SessionTimes::arrive(const FrameLedger::Clock::time_point now, const AsideSpan& aside,
+    const FrameLedger::Clock::duration held, const bool paused) {
+    const FrameLedger::Arrival arrival = mLedger.arrive(now, aside, held);
+    if (arrival.mClosed.has_value() && !paused) {
+        mStretch.add(*arrival.mClosed);
+        mSession.add(*arrival.mClosed);
     }
-
-    std::optional<Rtx::FrameTimeHistogram::Summary> SessionTimes::closeStretch()
-    {
-        const Rtx::FrameTimeHistogram::Summary stretch = mStretch.summarise();
-        mStretch.clear();
-        return stretch.tellsOfItself() ? std::optional(stretch) : std::nullopt;
-    }
+    return arrival;
 }
+
+std::optional<Rtx::FrameTimeHistogram::Summary> SessionTimes::closeStretch() {
+    const Rtx::FrameTimeHistogram::Summary stretch = mStretch.summarise();
+    mStretch.clear();
+    return stretch.tellsOfItself() ? std::optional(stretch) : std::nullopt;
+}
+} // namespace MWRender

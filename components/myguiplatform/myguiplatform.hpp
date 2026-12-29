@@ -8,51 +8,51 @@
 
 namespace osgViewer
 {
-    class Viewer;
+class Viewer;
 }
 namespace osg
 {
-    class Group;
+class Group;
 }
 namespace Resource
 {
-    class ImageManager;
+class ImageManager;
 }
 namespace MyGUI
 {
-    class LogManager;
+class LogManager;
 }
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace MyGUIPlatform
 {
 
-    class GuiRenderManager;
-    class DataManager;
-    class LogFacility;
+class GuiRenderManager;
+class DataManager;
+class LogFacility;
 
-    class Platform
-    {
-    public:
-        Platform(std::unique_ptr<GuiRenderManager> renderManager, const VFS::Manager* vfs,
-            VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logName = "MyGUI.log");
+class Platform
+{
+public:
+    Platform(std::unique_ptr<GuiRenderManager> renderManager, const VFS::Manager* vfs,
+        VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logName = "MyGUI.log");
 
-        ~Platform();
+    ~Platform();
 
-        void shutdown();
+    void shutdown();
 
-        GuiRenderManager* getRenderManagerPtr();
+    GuiRenderManager* getRenderManagerPtr();
 
-        DataManager* getDataManagerPtr();
+    DataManager* getDataManagerPtr();
 
-    private:
-        std::unique_ptr<LogFacility> mLogFacility;
-        std::unique_ptr<MyGUI::LogManager> mLogManager;
-        std::unique_ptr<DataManager> mDataManager;
-        std::unique_ptr<GuiRenderManager> mRenderManager;
-    };
+private:
+    std::unique_ptr<LogFacility> mLogFacility;
+    std::unique_ptr<MyGUI::LogManager> mLogManager;
+    std::unique_ptr<DataManager> mDataManager;
+    std::unique_ptr<GuiRenderManager> mRenderManager;
+};
 
-}
+} // namespace MyGUIPlatform

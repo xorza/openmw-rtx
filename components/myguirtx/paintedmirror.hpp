@@ -10,33 +10,33 @@
 
 namespace SceneUtil
 {
-    class PaintedTexture;
+class PaintedTexture;
 }
 
 namespace MyGUIRtx
 {
-    /// A mirror of a picture the game paints, `SceneUtil::PaintedTexture`: the fog of war and the
-    /// world map's overlay. Where `SharedTexture` sends its picture whole, this is told what
-    /// changed — the painter names the rectangle — and sends that rectangle and nothing else.
-    class PaintedMirror final : public MirrorTexture
-    {
-    public:
-        /// Keeps `source` for as long as it stands.
-        PaintedMirror(Rtx::GuiRenderer& renderer, SceneUtil::PaintedTexture& source);
+/// A mirror of a picture the game paints, `SceneUtil::PaintedTexture`: the fog of war and the
+/// world map's overlay. Where `SharedTexture` sends its picture whole, this is told what
+/// changed — the painter names the rectangle — and sends that rectangle and nothing else.
+class PaintedMirror final : public MirrorTexture
+{
+public:
+    /// Keeps `source` for as long as it stands.
+    PaintedMirror(Rtx::GuiRenderer& renderer, SceneUtil::PaintedTexture& source);
 
-        /// Out of line, so a holder of one needs no more of the picture than a name.
-        ~PaintedMirror() override;
+    /// Out of line, so a holder of one needs no more of the picture than a name.
+    ~PaintedMirror() override;
 
-        /// Sends what was painted since the last draw: the whole picture first, then each
-        /// rectangle the painter named. Once per draw, from `doRender`.
-        void refresh() override;
+    /// Sends what was painted since the last draw: the whole picture first, then each
+    /// rectangle the painter named. Once per draw, from `doRender`.
+    void refresh() override;
 
-    private:
-        osg::ref_ptr<SceneUtil::PaintedTexture> mSource;
+private:
+    osg::ref_ptr<SceneUtil::PaintedTexture> mSource;
 
-        /// The paint count this last sent up to, and whether it has sent the picture at all: a
-        /// picture painted nowhere yet is still a picture to show.
-        std::uint32_t mSeen = 0;
-        bool mSent = false;
-    };
-}
+    /// The paint count this last sent up to, and whether it has sent the picture at all: a
+    /// picture painted nowhere yet is still a picture to show.
+    std::uint32_t mSeen = 0;
+    bool mSent = false;
+};
+} // namespace MyGUIRtx

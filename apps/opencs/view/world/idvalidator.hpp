@@ -7,24 +7,24 @@
 
 namespace CSVWorld
 {
-    class IdValidator : public QValidator
-    {
-        bool mRelaxed;
-        std::string mNamespace;
-        mutable std::string mError;
+class IdValidator : public QValidator
+{
+    bool mRelaxed;
+    std::string mNamespace;
+    mutable std::string mError;
 
-    public:
-        explicit IdValidator(bool relaxed = false, QObject* parent = nullptr);
-        ///< \param relaxed Relaxed rules for IDs that also functino as user visible text
+public:
+    explicit IdValidator(bool relaxed = false, QObject* parent = nullptr);
+    ///< \param relaxed Relaxed rules for IDs that also functino as user visible text
 
-        State validate(QString& input, std::int32_t& pos) const override;
+    State validate(QString& input, std::int32_t& pos) const override;
 
-        void setNamespace(const std::string& value);
+    void setNamespace(const std::string& value);
 
-        /// Return a description of the error that resulted in the last call of validate
-        /// returning QValidator::Intermediate. If the last call to validate returned
-        /// a different value (or if there was no such call yet), an empty string is
-        /// returned.
-        std::string getError() const;
-    };
-}
+    /// Return a description of the error that resulted in the last call of validate
+    /// returning QValidator::Intermediate. If the last call to validate returned
+    /// a different value (or if there was no such call yet), an empty string is
+    /// returned.
+    std::string getError() const;
+};
+} // namespace CSVWorld

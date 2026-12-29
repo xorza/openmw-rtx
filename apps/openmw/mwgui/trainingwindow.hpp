@@ -10,54 +10,54 @@
 
 namespace MWMechanics
 {
-    class NpcStats;
+class NpcStats;
 }
 
 namespace MWGui
 {
 
-    class TrainingWindow : public WindowBase, public ReferenceInterface
-    {
-    public:
-        TrainingWindow();
+class TrainingWindow : public WindowBase, public ReferenceInterface
+{
+public:
+    TrainingWindow();
 
-        void onOpen() override;
+    void onOpen() override;
 
-        bool exit() override;
+    bool exit() override;
 
-        void setPtr(const MWWorld::Ptr& actor) override;
+    void setPtr(const MWWorld::Ptr& actor) override;
 
-        void onFrame(float dt) override;
+    void onFrame(float dt) override;
 
-        WindowBase* getProgressBar() { return &mProgressBar; }
+    WindowBase* getProgressBar() { return &mProgressBar; }
 
-        void clear() override { resetReference(); }
+    void clear() override { resetReference(); }
 
-        std::string_view getWindowIdForLua() const override { return "Training"; }
+    std::string_view getWindowIdForLua() const override { return "Training"; }
 
-    protected:
-        void onReferenceUnavailable() override;
+protected:
+    void onReferenceUnavailable() override;
 
-        void onCancelButtonClicked(MyGUI::Widget* sender);
-        void onTrainingSelected(MyGUI::Widget* sender);
+    void onCancelButtonClicked(MyGUI::Widget* sender);
+    void onTrainingSelected(MyGUI::Widget* sender);
 
-        void onTrainingProgressChanged(std::int32_t cur, std::int32_t total);
-        void onTrainingFinished();
+    void onTrainingProgressChanged(std::int32_t cur, std::int32_t total);
+    void onTrainingFinished();
 
-        // Retrieve the base skill value if the setting 'training skills based on base skill' is set;
-        // otherwise returns the modified skill
-        float getSkillForTraining(const MWMechanics::NpcStats& stats, ESM::RefId id) const;
+    // Retrieve the base skill value if the setting 'training skills based on base skill' is set;
+    // otherwise returns the modified skill
+    float getSkillForTraining(const MWMechanics::NpcStats& stats, ESM::RefId id) const;
 
-        MyGUI::Widget* mTrainingOptions{};
-        MyGUI::Button* mCancelButton{};
-        MyGUI::TextBox* mPlayerGold{};
-        std::vector<MyGUI::Button*> mTrainingButtons;
+    MyGUI::Widget* mTrainingOptions{};
+    MyGUI::Button* mCancelButton{};
+    MyGUI::TextBox* mPlayerGold{};
+    std::vector<MyGUI::Button*> mTrainingButtons;
 
-        WaitDialogProgressBar mProgressBar;
-        TimeAdvancer mTimeAdvancer;
+    WaitDialogProgressBar mProgressBar;
+    TimeAdvancer mTimeAdvancer;
 
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
-        std::size_t mControllerFocus = 0;
-    };
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+    std::size_t mControllerFocus = 0;
+};
 
-}
+} // namespace MWGui

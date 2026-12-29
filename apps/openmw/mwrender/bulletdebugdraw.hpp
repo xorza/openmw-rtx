@@ -11,79 +11,76 @@
 
 namespace osg
 {
-    class Group;
-    class Geometry;
-}
+class Group;
+class Geometry;
+} // namespace osg
 
 namespace MWRender
 {
 
-    class DebugDrawer : public btIDebugDraw
+class DebugDrawer : public btIDebugDraw
+{
+private:
+    struct CollisionView
     {
-    private:
-        struct CollisionView
-        {
-            btVector3 mOrig;
-            btVector3 mEnd;
-            std::chrono::time_point<std::chrono::steady_clock> mCreated;
-            CollisionView(btVector3 orig, btVector3 normal)
-                : mOrig(orig)
-                , mEnd(orig + normal * 20)
-                , mCreated(std::chrono::steady_clock::now())
-            {
-            }
-        };
-        std::vector<CollisionView> mCollisionViews;
-        osg::ref_ptr<osg::Group> mShapesRoot;
-
-    protected:
-        osg::ref_ptr<osg::Group> mParentNode;
-        osg::ref_ptr<osg::Geometry> mLinesGeometry;
-        osg::ref_ptr<osg::Geometry> mTrisGeometry;
-        osg::ref_ptr<osg::Vec3Array> mLinesVertices;
-        osg::ref_ptr<osg::Vec3Array> mTrisVertices;
-        osg::ref_ptr<osg::Vec4Array> mLinesColors;
-        osg::ref_ptr<osg::DrawArrays> mLinesDrawArrays;
-        osg::ref_ptr<osg::DrawArrays> mTrisDrawArrays;
-
-        bool mDebugOn{};
-
-        void createGeometry();
-        void destroyGeometry();
-
-    public:
-        explicit DebugDrawer(osg::ref_ptr<osg::Group> parentNode);
-        ~DebugDrawer() override;
-        DebugDrawer(const DebugDrawer&) = delete;
-        DebugDrawer& operator=(const DebugDrawer&) = delete;
-
-        void clearLines() override;
-
-        void flushLines() override;
-
-        void drawLine(const btVector3& from, const btVector3& to, const btVector3& color) override;
-
-        void drawTriangle(
-            const btVector3& v0, const btVector3& v1, const btVector3& v2, const btVector3& color, btScalar) override;
-
-        void showCollisions();
-
-        void drawContactPoint(const btVector3& pointOnB, const btVector3& normalOnB, btScalar /*distance*/,
-            std::int32_t /*lifeTime*/, const btVector3& /*color*/) override
-        {
-            mCollisionViews.emplace_back(pointOnB, normalOnB);
-        }
-        void drawSphere(btScalar radius, const btTransform& transform, const btVector3& color) override;
-
-        void reportErrorWarning(const char* warningString) override;
-
-        void draw3dText(const btVector3& location, const char* textString) override {}
-
-        // 0 for off, anything else for on.
-        void setDebugMode(std::int32_t isOn) override;
-
-        // 0 for off, anything else for on.
-        std::int32_t getDebugMode() const override;
+        btVector3 mOrig;
+        btVector3 mEnd;
+        std::chrono::time_point<std::chrono::steady_clock> mCreated;
+        CollisionView(btVector3 orig, btVector3 normal)
+            : mOrig(orig)
+            , mEnd(orig + normal * 20)
+            , mCreated(std::chrono::steady_clock::now()) {}
     };
+    std::vector<CollisionView> mCollisionViews;
+    osg::ref_ptr<osg::Group> mShapesRoot;
 
-}
+protected:
+    osg::ref_ptr<osg::Group> mParentNode;
+    osg::ref_ptr<osg::Geometry> mLinesGeometry;
+    osg::ref_ptr<osg::Geometry> mTrisGeometry;
+    osg::ref_ptr<osg::Vec3Array> mLinesVertices;
+    osg::ref_ptr<osg::Vec3Array> mTrisVertices;
+    osg::ref_ptr<osg::Vec4Array> mLinesColors;
+    osg::ref_ptr<osg::DrawArrays> mLinesDrawArrays;
+    osg::ref_ptr<osg::DrawArrays> mTrisDrawArrays;
+
+    bool mDebugOn{};
+
+    void createGeometry();
+    void destroyGeometry();
+
+public:
+    explicit DebugDrawer(osg::ref_ptr<osg::Group> parentNode);
+    ~DebugDrawer() override;
+    DebugDrawer(const DebugDrawer&) = delete;
+    DebugDrawer& operator=(const DebugDrawer&) = delete;
+
+    void clearLines() override;
+
+    void flushLines() override;
+
+    void drawLine(const btVector3& from, const btVector3& to, const btVector3& color) override;
+
+    void drawTriangle(
+        const btVector3& v0, const btVector3& v1, const btVector3& v2, const btVector3& color, btScalar) override;
+
+    void showCollisions();
+
+    void drawContactPoint(const btVector3& pointOnB, const btVector3& normalOnB, btScalar /*distance*/,
+        std::int32_t /*lifeTime*/, const btVector3& /*color*/) override {
+        mCollisionViews.emplace_back(pointOnB, normalOnB);
+    }
+    void drawSphere(btScalar radius, const btTransform& transform, const btVector3& color) override;
+
+    void reportErrorWarning(const char* warningString) override;
+
+    void draw3dText(const btVector3& location, const char* textString) override {}
+
+    // 0 for off, anything else for on.
+    void setDebugMode(std::int32_t isOn) override;
+
+    // 0 for off, anything else for on.
+    std::int32_t getDebugMode() const override;
+};
+
+} // namespace MWRender

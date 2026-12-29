@@ -4,18 +4,14 @@
 
 namespace MWClass
 {
-    ItemLevList::ItemLevList()
-        : MWWorld::RegisteredClass<ItemLevList>(ESM::ItemLevList::sRecordId)
-    {
-    }
+ItemLevList::ItemLevList()
+    : MWWorld::RegisteredClass<ItemLevList>(ESM::ItemLevList::sRecordId) {}
 
-    std::string_view ItemLevList::getName(const MWWorld::ConstPtr& ptr) const
-    {
-        return {};
-    }
-
-    bool ItemLevList::hasToolTip(const MWWorld::ConstPtr& ptr) const
-    {
-        return false;
-    }
+std::string_view ItemLevList::getName(const MWWorld::ConstPtr& ptr) const {
+    return {};
 }
+
+bool ItemLevList::hasToolTip(const MWWorld::ConstPtr& ptr) const {
+    return false;
+}
+} // namespace MWClass

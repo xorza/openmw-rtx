@@ -9,15 +9,15 @@ class QAction;
 
 namespace CSVWorld
 {
-    class Table;
+class Table;
 
-    class TableToolbar final : public QWidget
-    {
-        Q_OBJECT
+class TableToolbar final : public QWidget
+{
+    Q_OBJECT
 
-    public:
-        static constexpr std::int32_t sButtonSize = 26;
+public:
+    static constexpr std::int32_t sButtonSize = 26;
 
-        TableToolbar(Table& table, const QList<QAction*>& settingsActions, QWidget* parent = nullptr);
-    };
-}
+    TableToolbar(Table& table, const QList<QAction*>& settingsActions, QWidget* parent = nullptr);
+};
+} // namespace CSVWorld

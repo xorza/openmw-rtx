@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief stats-related script functionality (creatures and NPCs)
-    namespace Transformation
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief stats-related script functionality (creatures and NPCs)
+namespace Transformation
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

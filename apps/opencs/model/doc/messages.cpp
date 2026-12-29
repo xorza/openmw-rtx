@@ -5,22 +5,16 @@
 #include <apps/opencs/model/world/universalid.hpp>
 
 CSMDoc::Message::Message()
-    : mSeverity(Severity_Default)
-{
-}
+    : mSeverity(Severity_Default) {}
 
 CSMDoc::Message::Message(CSMWorld::UniversalId id, std::string message, std::string hint, Severity severity)
     : mId(std::move(id))
     , mMessage(std::move(message))
     , mHint(std::move(hint))
-    , mSeverity(severity)
-{
-}
+    , mSeverity(severity) {}
 
-std::string CSMDoc::Message::toString(Severity severity)
-{
-    switch (severity)
-    {
+std::string CSMDoc::Message::toString(Severity severity) {
+    switch (severity) {
         case CSMDoc::Message::Severity_Info:
             return "Information";
         case CSMDoc::Message::Severity_Warning:
@@ -37,25 +31,20 @@ std::string CSMDoc::Message::toString(Severity severity)
 }
 
 CSMDoc::Messages::Messages(Message::Severity defaultSeverity)
-    : mDefault(defaultSeverity)
-{
-}
+    : mDefault(defaultSeverity) {}
 
 void CSMDoc::Messages::add(
-    const CSMWorld::UniversalId& id, const std::string& message, const std::string& hint, Message::Severity severity)
-{
+    const CSMWorld::UniversalId& id, const std::string& message, const std::string& hint, Message::Severity severity) {
     if (severity == Message::Severity_Default)
         severity = mDefault;
 
     mMessages.push_back(Message(id, message, hint, severity));
 }
 
-CSMDoc::Messages::Iterator CSMDoc::Messages::begin() const
-{
+CSMDoc::Messages::Iterator CSMDoc::Messages::begin() const {
     return mMessages.begin();
 }
 
-CSMDoc::Messages::Iterator CSMDoc::Messages::end() const
-{
+CSMDoc::Messages::Iterator CSMDoc::Messages::end() const {
     return mMessages.end();
 }

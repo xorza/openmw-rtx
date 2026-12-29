@@ -5,9 +5,8 @@
 namespace ESSImport
 {
 
-    void convertCNTC(const CNTC& cntc, ESM::ContainerState& state)
-    {
-        convertInventory(cntc.mInventory, state.mInventory);
-    }
-
+void convertCNTC(const CNTC& cntc, ESM::ContainerState& state) {
+    convertInventory(cntc.mInventory, state.mInventory);
 }
+
+} // namespace ESSImport

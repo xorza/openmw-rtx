@@ -18,59 +18,53 @@
 
 namespace Rtx
 {
-    ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch)
-    {
-        assert(!Resource::isHeader(texels) && "a header's key hashed, which its derivation holds");
+ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch) {
+    assert(!Resource::isHeader(texels) && "a header's key hashed, which its derivation holds");
 
-        // Read as data, whose description lays every level as the file holds it: the encoding a slot reads it as is
-        // the pass's to add, not the file's.
-        scratch.mLevels.clear();
-        scratch.mTexels.clear();
-        const Result<TextureData, std::string> read
-            = describeImage(texels, TextureEncoding::Data, scratch.mLevels, scratch.mTexels);
+    // Read as data, whose description lays every level as the file holds it: the encoding a slot reads it as is
+    // the pass's to add, not the file's.
+    scratch.mLevels.clear();
+    scratch.mTexels.clear();
+    const Result<TextureData, std::string> read
+        = describeImage(texels, TextureEncoding::Data, scratch.mLevels, scratch.mTexels);
 
-        ContentStore::Digest digest("file", sFileKeyVersion);
-        digest.add(read.isOk());
-        if (!read.isOk())
-        {
-            // **Refused as data is not refused as every encoding**, which reads another format: the image keyed as
-            // OpenSceneGraph holds it, so two files a slot's encoding describes never meet under one key.
-            digest.add(texels.s());
-            digest.add(texels.t());
-            digest.add(texels.r());
-            digest.add(texels.getInternalTextureFormat());
-            digest.add(texels.getPixelFormat());
-            digest.add(texels.getDataType());
-            digest.add(texels.getPacking());
-            digest.add(std::span<const std::uint32_t>(texels.getMipmapLevels()));
-            if (texels.data() != nullptr)
-                digest.add(std::span<const std::uint8_t>(texels.data(), texels.getTotalSizeInBytesIncludingMipmaps()));
+    ContentStore::Digest digest("file", sFileKeyVersion);
+    digest.add(read.isOk());
+    if (!read.isOk()) {
+        // **Refused as data is not refused as every encoding**, which reads another format: the image keyed as
+        // OpenSceneGraph holds it, so two files a slot's encoding describes never meet under one key.
+        digest.add(texels.s());
+        digest.add(texels.t());
+        digest.add(texels.r());
+        digest.add(texels.getInternalTextureFormat());
+        digest.add(texels.getPixelFormat());
+        digest.add(texels.getDataType());
+        digest.add(texels.getPacking());
+        digest.add(std::span<const std::uint32_t>(texels.getMipmapLevels()));
+        if (texels.data() != nullptr)
+            digest.add(std::span<const std::uint8_t>(texels.data(), texels.getTotalSizeInBytesIncludingMipmaps()));
+    } else {
+        const TextureData& file = read.value();
+        assert(file.levelsFit() && "a key of a description short of its bytes");
+        digest.add(file.mFormat);
+        digest.add(static_cast<std::uint32_t>(file.mLevels.size()));
+        for (std::uint32_t level = 0; level < file.mLevels.size(); ++level) {
+            digest.add(file.mLevels[level].mWidth);
+            digest.add(file.mLevels[level].mHeight);
+            digest.add(file.bytesOf(level));
         }
-        else
-        {
-            const TextureData& file = read.value();
-            assert(file.levelsFit() && "a key of a description short of its bytes");
-            digest.add(file.mFormat);
-            digest.add(static_cast<std::uint32_t>(file.mLevels.size()));
-            for (std::uint32_t level = 0; level < file.mLevels.size(); ++level)
-            {
-                digest.add(file.mLevels[level].mWidth);
-                digest.add(file.mLevels[level].mHeight);
-                digest.add(file.bytesOf(level));
-            }
-        }
-        scratch.mLevels.clear();
-        scratch.mTexels.clear();
-        return digest.getKey();
     }
-
-    ContentStore::Key FileKeys::of(const osg::Image& image)
-    {
-        if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image))
-            return header->derived<HeaderDerived>().getFacts().mFile;
-
-        ++mCounted.mAsked;
-        mCounted.mKeyBytes += image.getTotalSizeInBytesIncludingMipmaps();
-        return hashFile(image, mScratch);
-    }
+    scratch.mLevels.clear();
+    scratch.mTexels.clear();
+    return digest.getKey();
 }
+
+ContentStore::Key FileKeys::of(const osg::Image& image) {
+    if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image))
+        return header->derived<HeaderDerived>().getFacts().mFile;
+
+    ++mCounted.mAsked;
+    mCounted.mKeyBytes += image.getTotalSizeInBytesIncludingMipmaps();
+    return hashFile(image, mScratch);
+}
+} // namespace Rtx

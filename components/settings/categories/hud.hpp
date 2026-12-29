@@ -8,11 +8,11 @@
 
 namespace Settings
 {
-    struct HUDCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct HUDCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<bool> mCrosshair{ mIndex, "HUD", "crosshair" };
-        SettingValue<bool> mMouseEmulationCursor{ mIndex, "HUD", "mouse emulation cursor" };
-    };
-}
+    SettingValue<bool> mCrosshair{ mIndex, "HUD", "crosshair" };
+    SettingValue<bool> mMouseEmulationCursor{ mIndex, "HUD", "mouse emulation cursor" };
+};
+} // namespace Settings

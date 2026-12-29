@@ -11,57 +11,57 @@
 namespace ESM
 {
 
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    /*
-     * Container definition
-     */
+/*
+ * Container definition
+ */
 
-    struct ContItem
+struct ContItem
+{
+    std::int32_t mCount{ 0 };
+    ESM::RefId mItem;
+};
+
+/// InventoryList, NPCO subrecord
+struct InventoryList
+{
+    std::vector<ContItem> mList;
+
+    /// Load one item, assumes subrecord name is already read
+    void add(ESMReader& esm);
+
+    void save(ESMWriter& esm) const;
+};
+
+struct Container
+{
+    constexpr static RecNameInts sRecordId = REC_CONT;
+
+    /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
+    static std::string_view getRecordType() { return "Container"; }
+
+    enum Flags
     {
-        std::int32_t mCount{ 0 };
-        ESM::RefId mItem;
+        Organic = 1, // Objects cannot be placed in this container
+        Respawn = 2, // Respawns after 4 months
+        Unknown = 8
     };
 
-    /// InventoryList, NPCO subrecord
-    struct InventoryList
-    {
-        std::vector<ContItem> mList;
+    std::uint32_t mRecordFlags{};
+    RefId mId, mScript;
+    std::string mName;
+    Path mModel;
 
-        /// Load one item, assumes subrecord name is already read
-        void add(ESMReader& esm);
+    float mWeight{}; // Not sure, might be max total weight allowed?
+    std::int32_t mFlags{};
+    InventoryList mInventory;
 
-        void save(ESMWriter& esm) const;
-    };
+    void load(ESMReader& esm, bool& isDeleted);
+    void save(ESMWriter& esm, bool isDeleted = false) const;
 
-    struct Container
-    {
-        constexpr static RecNameInts sRecordId = REC_CONT;
-
-        /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
-        static std::string_view getRecordType() { return "Container"; }
-
-        enum Flags
-        {
-            Organic = 1, // Objects cannot be placed in this container
-            Respawn = 2, // Respawns after 4 months
-            Unknown = 8
-        };
-
-        std::uint32_t mRecordFlags{};
-        RefId mId, mScript;
-        std::string mName;
-        Path mModel;
-
-        float mWeight{}; // Not sure, might be max total weight allowed?
-        std::int32_t mFlags{};
-        InventoryList mInventory;
-
-        void load(ESMReader& esm, bool& isDeleted);
-        void save(ESMWriter& esm, bool isDeleted = false) const;
-
-        void blank();
-        ///< Set record to default state (does not touch the ID).
-    };
-}
+    void blank();
+    ///< Set record to default state (does not touch the ID).
+};
+} // namespace ESM

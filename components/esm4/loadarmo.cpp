@@ -35,27 +35,22 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Armor::load(ESM4::Reader& reader)
-{
+void ESM4::Armor::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
     std::uint16_t currentIndex = 0;
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("DATA"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("DATA"): {
+                switch (subHdr.dataSize) {
                     case 14: // TES4
                         reader.get(mData);
                         break;
@@ -87,17 +82,13 @@ void ESM4::Armor::load(ESM4::Reader& reader)
                 reader.get(currentIndex); // current addon group's index
                 break;
             }
-            case ESM::fourCC("MODL"):
-            {
+            case ESM::fourCC("MODL"): {
                 if ((mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
-                    && subHdr.dataSize == 4)
-                {
+                    && subHdr.dataSize == 4) {
                     AddonRef& ref = mAddonRefs.emplace_back();
                     reader.getFormId(ref.mId);
                     ref.mIndex = currentIndex;
-                }
-                else
-                {
+                } else {
                     if (!reader.getZString(mModelMale))
                         throw std::runtime_error("ARMO MODL data read error");
                 }
@@ -132,16 +123,14 @@ void ESM4::Armor::load(ESM4::Reader& reader)
                     reader.get(mGeneralFlags);
                     mGeneralFlags &= 0x000000ff;
                     mGeneralFlags |= TYPE_FO3;
-                }
-                else // TES4
+                } else // TES4
                 {
                     reader.get(mArmorFlags);
                     mGeneralFlags = (mArmorFlags & 0x00ff0000) >> 16;
                     mGeneralFlags |= TYPE_TES4;
                 }
                 break;
-            case ESM::fourCC("BODT"):
-            {
+            case ESM::fourCC("BODT"): {
                 reader.get(mArmorFlags);
                 std::uint32_t flags = 0;
                 if (subHdr.dataSize == 12)
@@ -155,18 +144,14 @@ void ESM4::Armor::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("BOD2"):
                 // FO4, TES5
-                if (subHdr.dataSize == 4 || subHdr.dataSize == 8)
-                {
+                if (subHdr.dataSize == 4 || subHdr.dataSize == 8) {
                     reader.get(mArmorFlags);
-                    if (subHdr.dataSize == 8)
-                    {
+                    if (subHdr.dataSize == 8) {
                         reader.get(mGeneralFlags);
                         mGeneralFlags &= 0x0000000f; // 0 (light), 1 (heavy) or 2 (none)
                         mGeneralFlags |= TYPE_TES5;
                     }
-                }
-                else
-                {
+                } else {
                     reader.skipSubRecordData();
                 }
                 break;

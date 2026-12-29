@@ -40,91 +40,91 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    enum MapMarkerType
-    {
-        Map_None = 0x00, // ?
-        Map_Camp = 0x01,
-        Map_Cave = 0x02,
-        Map_City = 0x03,
-        Map_ElvenRuin = 0x04,
-        Map_FortRuin = 0x05,
-        Map_Mine = 0x06,
-        Map_Landmark = 0x07,
-        Map_Tavern = 0x08,
-        Map_Settlement = 0x09,
-        Map_DaedricShrine = 0x0A,
-        Map_OblivionGate = 0x0B,
-        Map_Unknown = 0x0C // ? (door icon)
-    };
+enum MapMarkerType
+{
+    Map_None = 0x00, // ?
+    Map_Camp = 0x01,
+    Map_Cave = 0x02,
+    Map_City = 0x03,
+    Map_ElvenRuin = 0x04,
+    Map_FortRuin = 0x05,
+    Map_Mine = 0x06,
+    Map_Landmark = 0x07,
+    Map_Tavern = 0x08,
+    Map_Settlement = 0x09,
+    Map_DaedricShrine = 0x0A,
+    Map_OblivionGate = 0x0B,
+    Map_Unknown = 0x0C // ? (door icon)
+};
 
-    struct TeleportDest
-    {
-        ESM::FormId destDoor;
-        ESM::Position destPos;
-        std::uint32_t flags = 0; // 0x01 no alarm (only in TES5)
-        ESM::FormId transitionInterior;
-    };
+struct TeleportDest
+{
+    ESM::FormId destDoor;
+    ESM::Position destPos;
+    std::uint32_t flags = 0; // 0x01 no alarm (only in TES5)
+    ESM::FormId transitionInterior;
+};
 
-    struct RadioStationData
-    {
-        float rangeRadius{};
-        // 0 radius, 1 everywhere, 2 worldspace and linked int, 3 linked int, 4 current cell only
-        std::uint32_t broadcastRange{};
-        float staticPercentage{};
-        ESM::FormId posReference; // only used if broadcastRange == 0
-    };
+struct RadioStationData
+{
+    float rangeRadius{};
+    // 0 radius, 1 everywhere, 2 worldspace and linked int, 3 linked int, 4 current cell only
+    std::uint32_t broadcastRange{};
+    float staticPercentage{};
+    ESM::FormId posReference; // only used if broadcastRange == 0
+};
 
-    struct Reference
-    {
-        ESM::FormId mId; // from the header
+struct Reference
+{
+    ESM::FormId mId; // from the header
 
-        ESM::RefId mParent; // cell FormId, from the loading sequence
-                            // NOTE: for exterior cells it will be the dummy cell FormId
+    ESM::RefId mParent; // cell FormId, from the loading sequence
+                        // NOTE: for exterior cells it will be the dummy cell FormId
 
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::FormId mBaseObj;
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::FormId mBaseObj;
 
-        ESM::Position mPos;
-        float mScale = 1.0f;
-        ESM::FormId mOwner;
-        ESM::FormId mGlobal;
-        std::int32_t mFactionRank = -1;
+    ESM::Position mPos;
+    float mScale = 1.0f;
+    ESM::FormId mOwner;
+    ESM::FormId mGlobal;
+    std::int32_t mFactionRank = -1;
 
-        bool mIsMapMarker = false;
-        bool mIsImposter = false; // FNV low-poly objects enabled per-region
-        std::uint16_t mMapMarker{};
+    bool mIsMapMarker = false;
+    bool mIsImposter = false; // FNV low-poly objects enabled per-region
+    std::uint16_t mMapMarker{};
 
-        EnableParent mEsp;
+    EnableParent mEsp;
 
-        std::int32_t mCount = 1; // only if > 1
+    std::int32_t mCount = 1; // only if > 1
 
-        ESM::FormId mAudioLocation;
+    ESM::FormId mAudioLocation;
 
-        RadioStationData mRadio;
+    RadioStationData mRadio;
 
-        TeleportDest mDoor;
-        bool mIsLocked = false;
-        bool mIsLeveledLock = false;
-        std::int8_t mLockLevel = 0;
-        ESM::FormId mKey;
+    TeleportDest mDoor;
+    bool mIsLocked = false;
+    bool mIsLeveledLock = false;
+    std::int8_t mLockLevel = 0;
+    ESM::FormId mKey;
 
-        ESM::FormId mTargetRef;
+    ESM::FormId mTargetRef;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        bool isFlaggedHasFullLOD() const;
-        bool isFlaggedHasDistantLOD() const;
+    bool isFlaggedHasFullLOD() const;
+    bool isFlaggedHasDistantLOD() const;
 
-        void blank();
+    void blank();
 
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_REFR4;
-    };
-}
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_REFR4;
+};
+} // namespace ESM4

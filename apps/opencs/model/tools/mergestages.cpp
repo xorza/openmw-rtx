@@ -21,38 +21,30 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 CSMTools::StartMergeStage::StartMergeStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::StartMergeStage::setup()
-{
+std::int32_t CSMTools::StartMergeStage::setup() {
     return 1;
 }
 
-void CSMTools::StartMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::StartMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     mState.mCompleted = false;
     mState.mTextureIndices.clear();
 }
 
 CSMTools::FinishMergedDocumentStage::FinishMergedDocumentStage(MergeState& state, ToUTF8::FromType encoding)
     : mState(state)
-    , mEncoder(encoding)
-{
-}
+    , mEncoder(encoding) {}
 
-std::int32_t CSMTools::FinishMergedDocumentStage::setup()
-{
+std::int32_t CSMTools::FinishMergedDocumentStage::setup() {
     return 1;
 }
 
-void CSMTools::FinishMergedDocumentStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::FinishMergedDocumentStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     // We know that the content file list contains at least two entries and that the first one
     // does exist on disc (otherwise it would have been impossible to initiate a merge on that
     // document).
@@ -77,37 +69,28 @@ void CSMTools::FinishMergedDocumentStage::perform(std::int32_t stage, CSMDoc::Me
 }
 
 CSMTools::MergeRefIdsStage::MergeRefIdsStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::MergeRefIdsStage::setup()
-{
+std::int32_t CSMTools::MergeRefIdsStage::setup() {
     return mState.mSource.getData().getReferenceables().getSize();
 }
 
-void CSMTools::MergeRefIdsStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::MergeRefIdsStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     mState.mSource.getData().getReferenceables().copyTo(stage, mState.mTarget->getData().getReferenceables());
 }
 
 CSMTools::MergeReferencesStage::MergeReferencesStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::MergeReferencesStage::setup()
-{
+std::int32_t CSMTools::MergeReferencesStage::setup() {
     mIndex.clear();
     return mState.mSource.getData().getReferences().getSize();
 }
 
-void CSMTools::MergeReferencesStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::MergeReferencesStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<CSMWorld::CellRef>& record = mState.mSource.getData().getReferences().getRecord(stage);
 
-    if (!record.isDeleted())
-    {
+    if (!record.isDeleted()) {
         CSMWorld::CellRef ref = record.get();
 
         ref.mOriginalCell = ref.mCell;
@@ -122,62 +105,47 @@ void CSMTools::MergeReferencesStage::perform(std::int32_t stage, CSMDoc::Message
 }
 
 CSMTools::PopulateLandTexturesMergeStage::PopulateLandTexturesMergeStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::PopulateLandTexturesMergeStage::setup()
-{
+std::int32_t CSMTools::PopulateLandTexturesMergeStage::setup() {
     return mState.mSource.getData().getLandTextures().getSize();
 }
 
-void CSMTools::PopulateLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::PopulateLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::LandTexture>& record = mState.mSource.getData().getLandTextures().getRecord(stage);
 
-    if (!record.isDeleted())
-    {
+    if (!record.isDeleted()) {
         mState.mTarget->getData().getLandTextures().appendRecord(std::make_unique<CSMWorld::Record<ESM::LandTexture>>(
             CSMWorld::Record<ESM::LandTexture>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
     }
 }
 
 CSMTools::MergeLandStage::MergeLandStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::MergeLandStage::setup()
-{
+std::int32_t CSMTools::MergeLandStage::setup() {
     return mState.mSource.getData().getLand().getSize();
 }
 
-void CSMTools::MergeLandStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::MergeLandStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<CSMWorld::Land>& record = mState.mSource.getData().getLand().getRecord(stage);
 
-    if (!record.isDeleted())
-    {
+    if (!record.isDeleted()) {
         mState.mTarget->getData().getLand().appendRecord(std::make_unique<CSMWorld::Record<CSMWorld::Land>>(
             CSMWorld::Record<CSMWorld::Land>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
     }
 }
 
 CSMTools::FixLandsAndLandTexturesMergeStage::FixLandsAndLandTexturesMergeStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::FixLandsAndLandTexturesMergeStage::setup()
-{
+std::int32_t CSMTools::FixLandsAndLandTexturesMergeStage::setup() {
     // We will have no more than the source
     return mState.mSource.getData().getLand().getSize();
 }
 
-void CSMTools::FixLandsAndLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
-    if (stage < mState.mTarget->getData().getLand().getSize())
-    {
+void CSMTools::FixLandsAndLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
+    if (stage < mState.mTarget->getData().getLand().getSize()) {
         CSMWorld::IdTable& landTable = dynamic_cast<CSMWorld::IdTable&>(
             *mState.mTarget->getData().getTableModel(CSMWorld::UniversalId::Type_Lands));
 
@@ -199,20 +167,15 @@ void CSMTools::FixLandsAndLandTexturesMergeStage::perform(std::int32_t stage, CS
 }
 
 CSMTools::CleanupLandTexturesMergeStage::CleanupLandTexturesMergeStage(MergeState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMTools::CleanupLandTexturesMergeStage::setup()
-{
+std::int32_t CSMTools::CleanupLandTexturesMergeStage::setup() {
     return 1;
 }
 
-void CSMTools::CleanupLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::CleanupLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     auto& landTextures = mState.mTarget->getData().getLandTextures();
-    for (std::int32_t i = 0; i < landTextures.getSize();)
-    {
+    for (std::int32_t i = 0; i < landTextures.getSize();) {
         if (!landTextures.getRecord(i).isModified())
             landTextures.removeRows(i, 1);
         else

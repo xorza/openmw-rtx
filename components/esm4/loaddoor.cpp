@@ -35,17 +35,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Door::load(ESM4::Reader& reader)
-{
+void ESM4::Door::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -109,8 +106,7 @@ void ESM4::Door::load(ESM4::Reader& reader)
 //{
 // }
 
-bool ESM4::Door::isFlaggedMarker() const
-{
+bool ESM4::Door::isFlaggedMarker() const {
     return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
         && (mFlags & ESM4::Rec_Marker) != 0;
 }

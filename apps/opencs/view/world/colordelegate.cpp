@@ -11,23 +11,20 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 CSVWorld::ColorDelegate::ColorDelegate(
     CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
-    : CommandDelegate(dispatcher, document, parent)
-{
-}
+    : CommandDelegate(dispatcher, document, parent) {}
 
 void CSVWorld::ColorDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
+    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     std::int32_t colorInt = index.data().toInt();
     QColor color(colorInt & 0xff, (colorInt >> 8) & 0xff, (colorInt >> 16) & 0xff);
 
@@ -41,7 +38,6 @@ void CSVWorld::ColorDelegate::paint(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::ColorDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const
-{
+    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
     return new ColorDelegate(dispatcher, document, parent);
 }

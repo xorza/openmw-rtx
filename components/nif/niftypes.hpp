@@ -34,88 +34,81 @@
 namespace Nif
 {
 
-    struct Matrix3
-    {
-        float mValues[3][3]{};
+struct Matrix3
+{
+    float mValues[3][3]{};
 
-        Matrix3()
-        {
-            for (std::int32_t i = 0; i < 3; ++i)
-                for (std::int32_t j = 0; j < 3; ++j)
-                    mValues[i][j] = (i == j) ? 1.f : 0.f;
-        }
+    Matrix3() {
+        for (std::int32_t i = 0; i < 3; ++i)
+            for (std::int32_t j = 0; j < 3; ++j)
+                mValues[i][j] = (i == j) ? 1.f : 0.f;
+    }
 
-        bool isIdentity() const
-        {
-            for (std::int32_t i = 0; i < 3; ++i)
-                for (std::int32_t j = 0; j < 3; ++j)
-                    if ((i == j) != (mValues[i][j] == 1))
-                        return false;
-            return true;
-        }
+    bool isIdentity() const {
+        for (std::int32_t i = 0; i < 3; ++i)
+            for (std::int32_t j = 0; j < 3; ++j)
+                if ((i == j) != (mValues[i][j] == 1))
+                    return false;
+        return true;
+    }
 
-        osg::Matrixf toOsgMatrix() const
-        {
-            osg::Matrixf osgMat;
+    osg::Matrixf toOsgMatrix() const {
+        osg::Matrixf osgMat;
 
-            for (std::int32_t i = 0; i < 3; ++i)
-                for (std::int32_t j = 0; j < 3; ++j)
-                    osgMat(i, j) = mValues[j][i]; // NB: column/row major difference
+        for (std::int32_t i = 0; i < 3; ++i)
+            for (std::int32_t j = 0; j < 3; ++j)
+                osgMat(i, j) = mValues[j][i]; // NB: column/row major difference
 
-            return osgMat;
-        }
-    };
+        return osgMat;
+    }
+};
 
-    struct NiTransform
-    {
-        Matrix3 mRotation; // this can contain scale components too, including negative and nonuniform scales
-        osg::Vec3f mTranslation;
-        float mScale{};
+struct NiTransform
+{
+    Matrix3 mRotation; // this can contain scale components too, including negative and nonuniform scales
+    osg::Vec3f mTranslation;
+    float mScale{};
 
-        osg::Matrixf toMatrix() const
-        {
-            osg::Matrixf transform;
-            transform.setTrans(mTranslation);
+    osg::Matrixf toMatrix() const {
+        osg::Matrixf transform;
+        transform.setTrans(mTranslation);
 
-            for (std::int32_t i = 0; i < 3; ++i)
-                for (std::int32_t j = 0; j < 3; ++j)
-                    transform(j, i) = mRotation.mValues[i][j] * mScale; // NB column/row major difference
+        for (std::int32_t i = 0; i < 3; ++i)
+            for (std::int32_t j = 0; j < 3; ++j)
+                transform(j, i) = mRotation.mValues[i][j] * mScale; // NB column/row major difference
 
-            return transform;
-        }
+        return transform;
+    }
 
-        bool isIdentity() const { return mRotation.isIdentity() && mTranslation == osg::Vec3f() && mScale == 1.f; }
+    bool isIdentity() const { return mRotation.isIdentity() && mTranslation == osg::Vec3f() && mScale == 1.f; }
 
-        static const NiTransform& getIdentity()
-        {
-            static const NiTransform identity = { Matrix3(), osg::Vec3f(), 1.0f };
-            return identity;
-        }
-    };
+    static const NiTransform& getIdentity() {
+        static const NiTransform identity = { Matrix3(), osg::Vec3f(), 1.0f };
+        return identity;
+    }
+};
 
-    struct NiQuatTransform
-    {
-        osg::Vec3f mTranslation;
-        osg::Quat mRotation;
-        float mScale{};
+struct NiQuatTransform
+{
+    osg::Vec3f mTranslation;
+    osg::Quat mRotation;
+    float mScale{};
 
-        osg::Matrixf toMatrix() const
-        {
-            osg::Matrixf transform(mRotation);
-            transform.setTrans(mTranslation);
-            for (std::int32_t i = 0; i < 3; i++)
-                transform(i, i) *= mScale;
+    osg::Matrixf toMatrix() const {
+        osg::Matrixf transform(mRotation);
+        transform.setTrans(mTranslation);
+        for (std::int32_t i = 0; i < 3; i++)
+            transform(i, i) *= mScale;
 
-            return transform;
-        }
+        return transform;
+    }
 
-        bool isIdentity() const { return mTranslation == osg::Vec3f() && mRotation == osg::Quat() && mScale == 1.f; }
+    bool isIdentity() const { return mTranslation == osg::Vec3f() && mRotation == osg::Quat() && mScale == 1.f; }
 
-        static const NiQuatTransform& getIdentity()
-        {
-            static const NiQuatTransform identity = { osg::Vec3f(), osg::Quat(), 1.f };
-            return identity;
-        }
-    };
+    static const NiQuatTransform& getIdentity() {
+        static const NiQuatTransform identity = { osg::Vec3f(), osg::Quat(), 1.f };
+        return identity;
+    }
+};
 
-} // Namespace
+} // namespace Nif

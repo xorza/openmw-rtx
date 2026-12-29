@@ -9,59 +9,57 @@
 namespace MWGui
 {
 
-    struct Spell
+struct Spell
+{
+    enum Type
     {
-        enum Type
-        {
-            Type_Power,
-            Type_Spell,
-            Type_EnchantedItem
-        };
-
-        Type mType;
-        std::string mName;
-        std::string mCostColumn; // Cost/chance or Cost/charge
-        ESM::RefId mId; // Item ID or spell ID
-        MWWorld::Ptr mItem; // Only for Type_EnchantedItem
-        std::int32_t mCount; // Only for Type_EnchantedItem
-        bool mSelected; // Is this the currently selected spell/item (only one can be selected at a time)
-        bool mActive; // (Items only) is the item equipped?
-
-        Spell()
-            : mType(Type_Spell)
-            , mCount(0)
-            , mSelected(false)
-            , mActive(false)
-        {
-        }
+        Type_Power,
+        Type_Spell,
+        Type_EnchantedItem
     };
 
-    ///@brief Model that lists all usable powers, spells and enchanted items for an actor.
-    class SpellModel
-    {
-    public:
-        SpellModel(const MWWorld::Ptr& actor, std::string filter);
-        explicit SpellModel(const MWWorld::Ptr& actor);
+    Type mType;
+    std::string mName;
+    std::string mCostColumn; // Cost/chance or Cost/charge
+    ESM::RefId mId; // Item ID or spell ID
+    MWWorld::Ptr mItem; // Only for Type_EnchantedItem
+    std::int32_t mCount; // Only for Type_EnchantedItem
+    bool mSelected; // Is this the currently selected spell/item (only one can be selected at a time)
+    bool mActive; // (Items only) is the item equipped?
 
-        typedef std::int32_t ModelIndex;
+    Spell()
+        : mType(Type_Spell)
+        , mCount(0)
+        , mSelected(false)
+        , mActive(false) {}
+};
 
-        void update();
+///@brief Model that lists all usable powers, spells and enchanted items for an actor.
+class SpellModel
+{
+public:
+    SpellModel(const MWWorld::Ptr& actor, std::string filter);
+    explicit SpellModel(const MWWorld::Ptr& actor);
 
-        Spell getItem(ModelIndex index) const;
-        ///< throws for invalid index
+    typedef std::int32_t ModelIndex;
 
-        std::size_t getItemCount() const;
-        ModelIndex getSelectedIndex() const;
-        ///< returns -1 if nothing is selected
+    void update();
 
-    private:
-        MWWorld::Ptr mActor;
+    Spell getItem(ModelIndex index) const;
+    ///< throws for invalid index
 
-        std::vector<Spell> mSpells;
+    std::size_t getItemCount() const;
+    ModelIndex getSelectedIndex() const;
+    ///< returns -1 if nothing is selected
 
-        std::string mFilter;
+private:
+    MWWorld::Ptr mActor;
 
-        bool matchingEffectExists(const std::string& filter, const ESM::EffectList& effects);
-    };
+    std::vector<Spell> mSpells;
 
-}
+    std::string mFilter;
+
+    bool matchingEffectExists(const std::string& filter, const ESM::EffectList& effects);
+};
+
+} // namespace MWGui

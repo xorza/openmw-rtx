@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initMWScriptBindings(const Context& context);
-}
+sol::table initMWScriptBindings(const Context& context);
+} // namespace MWLua

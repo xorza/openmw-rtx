@@ -17,44 +17,42 @@
 
 namespace Rtx::Shaders
 {
-    /// The texel layout of an image a shader loads or stores, named for its GLSL qualifier.
-    enum class StorageFormat : std::uint8_t
-    {
-        Rgba8,
-        R8,
-        Rg8,
-        R16,
-        R16f,
-        R32f,
-        R32ui,
-        Rg16f,
-        Rg32f,
-        Rg32ui,
-        Rgba16,
-        Rgba16f,
-        Rgba32f,
-        Rgba32ui,
-        R8ui,
-    };
+/// The texel layout of an image a shader loads or stores, named for its GLSL qualifier.
+enum class StorageFormat : std::uint8_t
+{
+    Rgba8,
+    R8,
+    Rg8,
+    R16,
+    R16f,
+    R32f,
+    R32ui,
+    Rg16f,
+    Rg32f,
+    Rg32ui,
+    Rgba16,
+    Rgba16f,
+    Rgba32f,
+    Rgba32ui,
+    R8ui,
+};
 
-    /// Whether a store into `format` may round a value toward nought: a half's. The specification
-    /// leaves the rounding of a narrowing conversion to the implementation, and this card's rounds
-    /// toward nought (`RtxHalfStoreTest`). **A history read back into its own blend is never stored
-    /// in one**: the blend compounds the error every frame, so a running mean falls by one step a
-    /// store (`DenoiseHistory`).
-    constexpr bool mayRoundTowardNought(const StorageFormat format)
-    {
-        return format == StorageFormat::R16f || format == StorageFormat::Rg16f || format == StorageFormat::Rgba16f;
-    }
-
-    /// Whether `format` holds unsigned words, which a shader reads through a `uimage2D` and a float
-    /// view cannot read at all.
-    constexpr bool holdsWords(const StorageFormat format)
-    {
-        return format == StorageFormat::R32ui || format == StorageFormat::Rg32ui || format == StorageFormat::Rgba32ui
-            || format == StorageFormat::R8ui;
-    }
+/// Whether a store into `format` may round a value toward nought: a half's. The specification
+/// leaves the rounding of a narrowing conversion to the implementation, and this card's rounds
+/// toward nought (`RtxHalfStoreTest`). **A history read back into its own blend is never stored
+/// in one**: the blend compounds the error every frame, so a running mean falls by one step a
+/// store (`DenoiseHistory`).
+constexpr bool mayRoundTowardNought(const StorageFormat format) {
+    return format == StorageFormat::R16f || format == StorageFormat::Rg16f || format == StorageFormat::Rgba16f;
 }
+
+/// Whether `format` holds unsigned words, which a shader reads through a `uimage2D` and a float
+/// view cannot read at all.
+constexpr bool holdsWords(const StorageFormat format) {
+    return format == StorageFormat::R32ui || format == StorageFormat::Rg32ui || format == StorageFormat::Rgba32ui
+        || format == StorageFormat::R8ui;
+}
+} // namespace Rtx::Shaders
 
 #define STORAGE_RGBA8 ::Rtx::Shaders::StorageFormat::Rgba8
 #define STORAGE_R8 ::Rtx::Shaders::StorageFormat::R8

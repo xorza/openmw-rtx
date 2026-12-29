@@ -24,8 +24,7 @@
 
 CSVRender::BrushDraw::BrushDraw(osg::ref_ptr<osg::Group> parentNode, bool textureMode)
     : mParentNode(std::move(parentNode))
-    , mTextureMode(textureMode)
-{
+    , mTextureMode(textureMode) {
     mBrushDrawNode = new osg::Group();
     mGeometry = new osg::Geometry();
     mBrushDrawNode->addChild(mGeometry);
@@ -38,14 +37,12 @@ CSVRender::BrushDraw::BrushDraw(osg::ref_ptr<osg::Group> parentNode, bool textur
         mLandSizeFactor = static_cast<float>(ESM::Land::REAL_SIZE) / static_cast<float>(ESM::Land::LAND_SIZE - 1);
 }
 
-CSVRender::BrushDraw::~BrushDraw()
-{
+CSVRender::BrushDraw::~BrushDraw() {
     mBrushDrawNode->removeChild(mGeometry);
     mParentNode->removeChild(mBrushDrawNode);
 }
 
-float CSVRender::BrushDraw::getIntersectionHeight(const osg::Vec3d& point)
-{
+float CSVRender::BrushDraw::getIntersectionHeight(const osg::Vec3d& point) {
     osg::Vec3d start = point;
     osg::Vec3d end = point;
     start.z() = std::numeric_limits<std::int32_t>::max();
@@ -62,11 +59,9 @@ float CSVRender::BrushDraw::getIntersectionHeight(const osg::Vec3d& point)
 
     mParentNode->accept(visitor);
 
-    for (const auto& intersection : intersector->getIntersections())
-    {
+    for (const auto& intersection : intersector->getIntersections()) {
         // reject back-facing polygons
-        if (direction * intersection.getWorldIntersectNormal() > 0)
-        {
+        if (direction * intersection.getWorldIntersectNormal() > 0) {
             continue;
         }
 
@@ -75,8 +70,7 @@ float CSVRender::BrushDraw::getIntersectionHeight(const osg::Vec3d& point)
     return 0.0f;
 }
 
-void CSVRender::BrushDraw::buildPointGeometry(const osg::Vec3d& point)
-{
+void CSVRender::BrushDraw::buildPointGeometry(const osg::Vec3d& point) {
     osg::ref_ptr<osg::Geometry> geom(new osg::Geometry());
     osg::ref_ptr<osg::Vec3Array> vertices(new osg::Vec3Array());
     osg::ref_ptr<osg::Vec4Array> colors(new osg::Vec4Array());
@@ -107,8 +101,7 @@ void CSVRender::BrushDraw::buildPointGeometry(const osg::Vec3d& point)
     mGeometry = geom;
 }
 
-void CSVRender::BrushDraw::buildSquareGeometry(const float& radius, const osg::Vec3d& point)
-{
+void CSVRender::BrushDraw::buildSquareGeometry(const float& radius, const osg::Vec3d& point) {
     osg::ref_ptr<osg::Geometry> geom(new osg::Geometry());
     osg::ref_ptr<osg::Vec3Array> vertices(new osg::Vec3Array());
     osg::ref_ptr<osg::Vec4Array> colors(new osg::Vec4Array());
@@ -127,8 +120,7 @@ void CSVRender::BrushDraw::buildSquareGeometry(const float& radius, const osg::V
 
     osg::Vec4f lineColor(1.0f, 1.0f, 1.0f, 0.6f);
 
-    for (std::int32_t i = 0; i < resolution; i++)
-    {
+    for (std::int32_t i = 0; i < resolution; i++) {
         auto step = static_cast<std::int32_t>(static_cast<float>(i) * resAdjustedLandSizeFactor);
         auto step2 = static_cast<std::int32_t>(static_cast<float>(i + 1) * resAdjustedLandSizeFactor);
 
@@ -180,8 +172,7 @@ void CSVRender::BrushDraw::buildSquareGeometry(const float& radius, const osg::V
     mGeometry = geom;
 }
 
-void CSVRender::BrushDraw::buildCircleGeometry(const float& radius, const osg::Vec3d& point)
-{
+void CSVRender::BrushDraw::buildCircleGeometry(const float& radius, const osg::Vec3d& point) {
     osg::ref_ptr<osg::Geometry> geom(new osg::Geometry());
     osg::ref_ptr<osg::Vec3Array> vertices(new osg::Vec3Array());
     osg::ref_ptr<osg::Vec4Array> colors(new osg::Vec4Array());
@@ -191,8 +182,7 @@ void CSVRender::BrushDraw::buildCircleGeometry(const float& radius, const osg::V
     const float brushOutlineHeight(1.0f);
     osg::Vec4f lineColor(1.0f, 1.0f, 1.0f, 0.6f);
 
-    for (std::int32_t i = 0; i < amountOfPoints + 2; i++)
-    {
+    for (std::int32_t i = 0; i < amountOfPoints + 2; i++) {
         float angle(static_cast<float>(i) * step);
         vertices->push_back(osg::Vec3d(point.x() + static_cast<double>(radius * cosf(angle)),
             point.y() + static_cast<double>(radius * sinf(angle)),
@@ -215,34 +205,28 @@ void CSVRender::BrushDraw::buildCircleGeometry(const float& radius, const osg::V
     mGeometry = geom;
 }
 
-void CSVRender::BrushDraw::buildCustomGeometry(const float& radius, const osg::Vec3d& point)
-{
+void CSVRender::BrushDraw::buildCustomGeometry(const float& radius, const osg::Vec3d& point) {
     // Not implemented
 }
 
-void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVWidget::BrushShape toolShape)
-{
+void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVWidget::BrushShape toolShape) {
     if (mBrushDrawNode->containsNode(mGeometry))
         mBrushDrawNode->removeChild(mGeometry);
     float radius = (mLandSizeFactor * static_cast<float>(brushSize)) / 2;
     osg::Vec3d snapToGridPoint = point;
-    if (mTextureMode)
-    {
+    if (mTextureMode) {
         std::pair<std::int32_t, std::int32_t> snapToGridXY = CSMWorld::CellCoordinates::toTextureCoords(point);
         float offsetToMiddle = mLandSizeFactor * 0.5f;
         snapToGridPoint = osg::Vec3d(
             CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(snapToGridXY.first) + offsetToMiddle,
             CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(snapToGridXY.second) + offsetToMiddle, point.z());
-    }
-    else
-    {
+    } else {
         std::pair<std::int32_t, std::int32_t> snapToGridXY = CSMWorld::CellCoordinates::toVertexCoords(point);
         snapToGridPoint = osg::Vec3d(CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.first),
             CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.second), point.z());
     }
 
-    switch (toolShape)
-    {
+    switch (toolShape) {
         case (CSVWidget::BrushShape_Point):
             buildPointGeometry(snapToGridPoint);
             break;
@@ -261,8 +245,7 @@ void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVW
     mBrushDrawNode->addChild(mGeometry);
 }
 
-void CSVRender::BrushDraw::hide()
-{
+void CSVRender::BrushDraw::hide() {
     if (mBrushDrawNode->containsNode(mGeometry))
         mBrushDrawNode->removeChild(mGeometry);
 }

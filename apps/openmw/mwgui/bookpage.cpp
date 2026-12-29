@@ -19,1452 +19,1292 @@
 
 namespace
 {
-    /// A glyph's metrics in the layout units of a book typeset at `fontSize`, which its font is set at.
-    std::optional<MyGUI::GlyphInfo> getGlyphInfo(MyGUI::IFont* font, MyGUI::Char ch, std::int32_t fontSize)
-    {
-        const MyGUI::GlyphInfo* gi = font->getGlyphInfo(ch);
-        if (!gi)
-            return {};
-        const float scale = static_cast<float>(font->getDefaultHeight()) / static_cast<float>(fontSize);
-        MyGUI::GlyphInfo info = *gi;
-        info.bearingX /= scale;
-        info.bearingY /= scale;
-        info.width /= scale;
-        info.height /= scale;
-        info.advance /= scale;
-        return info;
-    }
+/// A glyph's metrics in the layout units of a book typeset at `fontSize`, which its font is set at.
+std::optional<MyGUI::GlyphInfo> getGlyphInfo(MyGUI::IFont* font, MyGUI::Char ch, std::int32_t fontSize) {
+    const MyGUI::GlyphInfo* gi = font->getGlyphInfo(ch);
+    if (!gi)
+        return {};
+    const float scale = static_cast<float>(font->getDefaultHeight()) / static_cast<float>(fontSize);
+    MyGUI::GlyphInfo info = *gi;
+    info.bearingX /= scale;
+    info.bearingY /= scale;
+    info.width /= scale;
+    info.height /= scale;
+    info.advance /= scale;
+    return info;
+}
 
-    bool ucsLineBreak(Utf8Stream::UnicodeChar codePoint)
-    {
-        return codePoint == '\n';
-    }
+bool ucsLineBreak(Utf8Stream::UnicodeChar codePoint) {
+    return codePoint == '\n';
+}
 
-    bool ucsCarriageReturn(Utf8Stream::UnicodeChar codePoint)
-    {
-        return codePoint == '\r';
-    }
+bool ucsCarriageReturn(Utf8Stream::UnicodeChar codePoint) {
+    return codePoint == '\r';
+}
 
-    // Normal no-break space (0x00A0) is ignored here
-    // because Morrowind compatibility requires us to render its glyph
-    bool ucsSpace(Utf8Stream::UnicodeChar codePoint)
-    {
-        switch (codePoint)
-        {
-            case 0x0020: // SPACE
-            case 0x1680: // OGHAM SPACE MARK
-            case 0x180E: // MONGOLIAN VOWEL SEPARATOR
-            case 0x2000: // EN QUAD
-            case 0x2001: // EM QUAD
-            case 0x2002: // EN SPACE
-            case 0x2003: // EM SPACE
-            case 0x2004: // THREE-PER-EM SPACE
-            case 0x2005: // FOUR-PER-EM SPACE
-            case 0x2006: // SIX-PER-EM SPACE
-            case 0x2007: // FIGURE SPACE
-            case 0x2008: // PUNCTUATION SPACE
-            case 0x2009: // THIN SPACE
-            case 0x200A: // HAIR SPACE
-            case 0x200B: // ZERO WIDTH SPACE
-            case 0x202F: // NARROW NO-BREAK SPACE
-            case 0x205F: // MEDIUM MATHEMATICAL SPACE
-            case 0x3000: // IDEOGRAPHIC SPACE
-            case 0xFEFF: // ZERO WIDTH NO-BREAK SPACE
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    // No-break spaces (0x00A0, 0x202F, 0xFEFF - normal, narrow, zero width)
-    // are ignored here for obvious reasons
-    // Figure space (0x2007) is not a breaking space either
-    bool ucsBreakingSpace(std::int32_t codePoint)
-    {
-        switch (codePoint)
-        {
-            case 0x0020: // SPACE
-            case 0x1680: // OGHAM SPACE MARK
-            case 0x180E: // MONGOLIAN VOWEL SEPARATOR
-            case 0x2000: // EN QUAD
-            case 0x2001: // EM QUAD
-            case 0x2002: // EN SPACE
-            case 0x2003: // EM SPACE
-            case 0x2004: // THREE-PER-EM SPACE
-            case 0x2005: // FOUR-PER-EM SPACE
-            case 0x2006: // SIX-PER-EM SPACE
-            case 0x2008: // PUNCTUATION SPACE
-            case 0x2009: // THIN SPACE
-            case 0x200A: // HAIR SPACE
-            case 0x200B: // ZERO WIDTH SPACE
-            case 0x205F: // MEDIUM MATHEMATICAL SPACE
-            case 0x3000: // IDEOGRAPHIC SPACE
-                return true;
-            default:
-                return false;
-        }
+// Normal no-break space (0x00A0) is ignored here
+// because Morrowind compatibility requires us to render its glyph
+bool ucsSpace(Utf8Stream::UnicodeChar codePoint) {
+    switch (codePoint) {
+        case 0x0020: // SPACE
+        case 0x1680: // OGHAM SPACE MARK
+        case 0x180E: // MONGOLIAN VOWEL SEPARATOR
+        case 0x2000: // EN QUAD
+        case 0x2001: // EM QUAD
+        case 0x2002: // EN SPACE
+        case 0x2003: // EM SPACE
+        case 0x2004: // THREE-PER-EM SPACE
+        case 0x2005: // FOUR-PER-EM SPACE
+        case 0x2006: // SIX-PER-EM SPACE
+        case 0x2007: // FIGURE SPACE
+        case 0x2008: // PUNCTUATION SPACE
+        case 0x2009: // THIN SPACE
+        case 0x200A: // HAIR SPACE
+        case 0x200B: // ZERO WIDTH SPACE
+        case 0x202F: // NARROW NO-BREAK SPACE
+        case 0x205F: // MEDIUM MATHEMATICAL SPACE
+        case 0x3000: // IDEOGRAPHIC SPACE
+        case 0xFEFF: // ZERO WIDTH NO-BREAK SPACE
+            return true;
+        default:
+            return false;
     }
 }
 
+// No-break spaces (0x00A0, 0x202F, 0xFEFF - normal, narrow, zero width)
+// are ignored here for obvious reasons
+// Figure space (0x2007) is not a breaking space either
+bool ucsBreakingSpace(std::int32_t codePoint) {
+    switch (codePoint) {
+        case 0x0020: // SPACE
+        case 0x1680: // OGHAM SPACE MARK
+        case 0x180E: // MONGOLIAN VOWEL SEPARATOR
+        case 0x2000: // EN QUAD
+        case 0x2001: // EM QUAD
+        case 0x2002: // EN SPACE
+        case 0x2003: // EM SPACE
+        case 0x2004: // THREE-PER-EM SPACE
+        case 0x2005: // FOUR-PER-EM SPACE
+        case 0x2006: // SIX-PER-EM SPACE
+        case 0x2008: // PUNCTUATION SPACE
+        case 0x2009: // THIN SPACE
+        case 0x200A: // HAIR SPACE
+        case 0x200B: // ZERO WIDTH SPACE
+        case 0x205F: // MEDIUM MATHEMATICAL SPACE
+        case 0x3000: // IDEOGRAPHIC SPACE
+            return true;
+        default:
+            return false;
+    }
+}
+} // namespace
+
 namespace MWGui
 {
-    struct TypesetBookImpl;
-    class PageDisplay;
-    class BookPageImpl;
+struct TypesetBookImpl;
+class PageDisplay;
+class BookPageImpl;
 
-    struct BookTypesetter::Style
+struct BookTypesetter::Style
+{
+    virtual ~Style() = default;
+};
+
+struct TypesetBookImpl : TypesetBook
+{
+    typedef std::pair<Utf8Stream::Point, Utf8Stream::Point> Range;
+
+    struct StyleImpl : BookTypesetter::Style
     {
-        virtual ~Style() = default;
+        MyGUI::IFont* mFont{};
+        MyGUI::Colour mHotColour;
+        MyGUI::Colour mActiveColour;
+        MyGUI::Colour mNormalColour;
+        InteractiveId mInteractiveId{};
+
+        bool match(MyGUI::IFont* tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+            return (mFont == tstFont) && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
+        }
+
+        bool match(std::string_view tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+            return (mFont->getResourceName() == tstFont)
+                && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
+        }
+
+        bool partialMatch(const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+            return (mHotColour == tstHotColour) && (mActiveColour == tstActiveColour)
+                && (mNormalColour == tstNormalColour) && (mInteractiveId == tstInteractiveId);
+        }
     };
 
-    struct TypesetBookImpl : TypesetBook
+    struct Run
     {
-        typedef std::pair<Utf8Stream::Point, Utf8Stream::Point> Range;
+        StyleImpl* mStyle{};
+        Range mRange;
+        std::int32_t mLeft{}, mRight{};
+        std::int32_t mPrintableChars{};
+    };
 
-        struct StyleImpl : BookTypesetter::Style
-        {
-            MyGUI::IFont* mFont{};
-            MyGUI::Colour mHotColour;
-            MyGUI::Colour mActiveColour;
-            MyGUI::Colour mNormalColour;
-            InteractiveId mInteractiveId{};
-
-            bool match(MyGUI::IFont* tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-                const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const
-            {
-                return (mFont == tstFont)
-                    && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
-            }
-
-            bool match(std::string_view tstFont, const MyGUI::Colour& tstHotColour,
-                const MyGUI::Colour& tstActiveColour, const MyGUI::Colour& tstNormalColour,
-                InteractiveId tstInteractiveId) const
-            {
-                return (mFont->getResourceName() == tstFont)
-                    && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
-            }
-
-            bool partialMatch(const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-                const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const
-            {
-                return (mHotColour == tstHotColour) && (mActiveColour == tstActiveColour)
-                    && (mNormalColour == tstNormalColour) && (mInteractiveId == tstInteractiveId);
-            }
-        };
-
-        struct Run
-        {
-            StyleImpl* mStyle{};
-            Range mRange;
-            std::int32_t mLeft{}, mRight{};
-            std::int32_t mPrintableChars{};
-        };
-
-        struct Line
-        {
-            std::vector<Run> mRuns;
-            MyGUI::IntRect mRect;
-        };
-
-        struct Section
-        {
-            std::vector<Line> mLines;
-            MyGUI::IntRect mRect;
-        };
-
-        typedef std::vector<Section> Sections;
-
-        // Holds "top" and "bottom" vertical coordinates in the source text.
-        // A page is basically a "window" into a portion of the source text, similar to a ScrollView.
-        typedef std::pair<std::int32_t, std::int32_t> Page;
-
-        std::vector<Page> mPages;
-        Sections mSections;
-        std::list<Content> mContents;
-        std::list<StyleImpl> mStyles;
+    struct Line
+    {
+        std::vector<Run> mRuns;
         MyGUI::IntRect mRect;
-
-        /// The interface's font size it is typeset at, and drawn at: a page that shows it after a
-        /// fit to another size has dropped it (`PageDisplay::drop`).
-        const std::int32_t mFontSize;
-
-        explicit TypesetBookImpl(std::int32_t fontSize)
-            : mFontSize(fontSize)
-        {
-            assert(fontSize > 0 && "a book typeset at no size");
-        }
-
-        void setColour(
-            std::size_t section, std::size_t line, std::size_t run, const MyGUI::Colour& colour) const override
-        {
-            if (section >= mSections.size())
-                return;
-            if (line >= mSections[section].mLines.size())
-                return;
-            if (run >= mSections[section].mLines[line].mRuns.size())
-                return;
-
-            mSections[section].mLines[line].mRuns[run].mStyle->mNormalColour = colour;
-        }
-
-        ~TypesetBookImpl() override = default;
-
-        Range addContent(std::string_view text)
-        {
-            Content& content = mContents.emplace_back(text.begin(), text.end());
-
-            if (content.empty())
-                return Range(nullptr, nullptr);
-
-            return Range(content.data(), content.data() + content.size());
-        }
-
-        std::size_t pageCount() const override { return mPages.size(); }
-
-        std::pair<std::uint32_t, std::uint32_t> getSize() const override
-        {
-            return std::make_pair(mRect.width(), mRect.height());
-        }
-
-        template <typename Visitor>
-        void visitRuns(std::int32_t top, std::int32_t bottom, MyGUI::IFont* font, Visitor const& visitor) const
-        {
-            for (const Section& section : mSections)
-            {
-                if (top >= mRect.bottom || bottom <= section.mRect.top)
-                    continue;
-                for (const Line& line : section.mLines)
-                {
-                    if (top >= line.mRect.bottom || bottom <= line.mRect.top)
-                        continue;
-                    for (const Run& run : line.mRuns)
-                    {
-                        if (!font || run.mStyle->mFont == font)
-                            visitor(section, line, run);
-                    }
-                }
-            }
-        }
-
-        template <typename Visitor>
-        void visitRuns(std::int32_t top, std::int32_t bottom, Visitor const& visitor) const
-        {
-            visitRuns(top, bottom, nullptr, visitor);
-        }
-
-        /// hit test with a margin for error. only hits on interactive text fragments are reported.
-        StyleImpl* hitTestWithMargin(std::int32_t left, std::int32_t top)
-        {
-            StyleImpl* hit = hitTest(left, top);
-            if (hit && hit->mInteractiveId != 0)
-                return hit;
-
-            const std::int32_t maxMargin = 10;
-            for (std::int32_t margin = 1; margin < maxMargin; ++margin)
-            {
-                for (std::int32_t i = 0; i < 4; ++i)
-                {
-                    if (i == 0)
-                        hit = hitTest(left, top - margin);
-                    else if (i == 1)
-                        hit = hitTest(left, top + margin);
-                    else if (i == 2)
-                        hit = hitTest(left - margin, top);
-                    else
-                        hit = hitTest(left + margin, top);
-
-                    if (hit && hit->mInteractiveId != 0)
-                        return hit;
-                }
-            }
-            return nullptr;
-        }
-
-        StyleImpl* hitTest(std::int32_t left, std::int32_t top) const
-        {
-            for (const Section& section : mSections)
-            {
-                if (top < section.mRect.top || top >= section.mRect.bottom)
-                    continue;
-
-                std::int32_t left1 = left - section.mRect.left;
-
-                for (const Line& line : section.mLines)
-                {
-                    if (top < line.mRect.top || top >= line.mRect.bottom)
-                        continue;
-
-                    std::int32_t left2 = left1 - line.mRect.left;
-
-                    for (const Run& run : line.mRuns)
-                    {
-                        if (left2 < run.mLeft || left2 >= run.mRight)
-                            continue;
-
-                        return run.mStyle;
-                    }
-                }
-            }
-
-            return nullptr;
-        }
-
-        MyGUI::IFont* affectedFont(StyleImpl* style)
-        {
-            for (const StyleImpl& s : mStyles)
-                if (&s == style)
-                    return s.mFont;
-            return nullptr;
-        }
-
-        struct Typesetter;
     };
 
-    struct TypesetBookImpl::Typesetter : BookTypesetter
+    struct Section
     {
-        struct PartialText
-        {
-            StyleImpl* mStyle;
-            Utf8Stream::Point mBegin;
-            Utf8Stream::Point mEnd;
-            std::int32_t mWidth;
+        std::vector<Line> mLines;
+        MyGUI::IntRect mRect;
+    };
 
-            PartialText(StyleImpl* style, Utf8Stream::Point begin, Utf8Stream::Point end, std::int32_t width)
-                : mStyle(style)
-                , mBegin(begin)
-                , mEnd(end)
-                , mWidth(width)
-            {
+    typedef std::vector<Section> Sections;
+
+    // Holds "top" and "bottom" vertical coordinates in the source text.
+    // A page is basically a "window" into a portion of the source text, similar to a ScrollView.
+    typedef std::pair<std::int32_t, std::int32_t> Page;
+
+    std::vector<Page> mPages;
+    Sections mSections;
+    std::list<Content> mContents;
+    std::list<StyleImpl> mStyles;
+    MyGUI::IntRect mRect;
+
+    /// The interface's font size it is typeset at, and drawn at: a page that shows it after a
+    /// fit to another size has dropped it (`PageDisplay::drop`).
+    const std::int32_t mFontSize;
+
+    explicit TypesetBookImpl(std::int32_t fontSize)
+        : mFontSize(fontSize) {
+        assert(fontSize > 0 && "a book typeset at no size");
+    }
+
+    void setColour(std::size_t section, std::size_t line, std::size_t run, const MyGUI::Colour& colour) const override {
+        if (section >= mSections.size())
+            return;
+        if (line >= mSections[section].mLines.size())
+            return;
+        if (run >= mSections[section].mLines[line].mRuns.size())
+            return;
+
+        mSections[section].mLines[line].mRuns[run].mStyle->mNormalColour = colour;
+    }
+
+    ~TypesetBookImpl() override = default;
+
+    Range addContent(std::string_view text) {
+        Content& content = mContents.emplace_back(text.begin(), text.end());
+
+        if (content.empty())
+            return Range(nullptr, nullptr);
+
+        return Range(content.data(), content.data() + content.size());
+    }
+
+    std::size_t pageCount() const override { return mPages.size(); }
+
+    std::pair<std::uint32_t, std::uint32_t> getSize() const override {
+        return std::make_pair(mRect.width(), mRect.height());
+    }
+
+    template <typename Visitor>
+    void visitRuns(std::int32_t top, std::int32_t bottom, MyGUI::IFont* font, Visitor const& visitor) const {
+        for (const Section& section : mSections) {
+            if (top >= mRect.bottom || bottom <= section.mRect.top)
+                continue;
+            for (const Line& line : section.mLines) {
+                if (top >= line.mRect.bottom || bottom <= line.mRect.top)
+                    continue;
+                for (const Run& run : line.mRuns) {
+                    if (!font || run.mStyle->mFont == font)
+                        visitor(section, line, run);
+                }
             }
-        };
+        }
+    }
 
-        std::int32_t mPageWidth;
-        std::int32_t mPageHeight;
+    template <typename Visitor>
+    void visitRuns(std::int32_t top, std::int32_t bottom, Visitor const& visitor) const {
+        visitRuns(top, bottom, nullptr, visitor);
+    }
 
-        std::shared_ptr<TypesetBookImpl> mBook;
-        Section* mSection;
-        Line* mLine;
-        Run* mRun;
+    /// hit test with a margin for error. only hits on interactive text fragments are reported.
+    StyleImpl* hitTestWithMargin(std::int32_t left, std::int32_t top) {
+        StyleImpl* hit = hitTest(left, top);
+        if (hit && hit->mInteractiveId != 0)
+            return hit;
 
-        std::vector<Alignment> mSectionAlignment;
-        std::vector<PartialText> mPartialWhitespace;
-        std::vector<PartialText> mPartialWord;
+        const std::int32_t maxMargin = 10;
+        for (std::int32_t margin = 1; margin < maxMargin; ++margin) {
+            for (std::int32_t i = 0; i < 4; ++i) {
+                if (i == 0)
+                    hit = hitTest(left, top - margin);
+                else if (i == 1)
+                    hit = hitTest(left, top + margin);
+                else if (i == 2)
+                    hit = hitTest(left - margin, top);
+                else
+                    hit = hitTest(left + margin, top);
 
-        TypesetBookImpl::Content const* mCurrentContent;
-        Alignment mCurrentAlignment;
+                if (hit && hit->mInteractiveId != 0)
+                    return hit;
+            }
+        }
+        return nullptr;
+    }
 
-        Typesetter(std::int32_t width, std::int32_t height, std::int32_t fontSize)
-            : mPageWidth(width)
-            , mPageHeight(height)
-            , mSection(nullptr)
-            , mLine(nullptr)
-            , mRun(nullptr)
-            , mCurrentContent(nullptr)
-            , mCurrentAlignment(AlignLeft)
-        {
-            mBook = std::make_shared<TypesetBookImpl>(fontSize);
+    StyleImpl* hitTest(std::int32_t left, std::int32_t top) const {
+        for (const Section& section : mSections) {
+            if (top < section.mRect.top || top >= section.mRect.bottom)
+                continue;
+
+            std::int32_t left1 = left - section.mRect.left;
+
+            for (const Line& line : section.mLines) {
+                if (top < line.mRect.top || top >= line.mRect.bottom)
+                    continue;
+
+                std::int32_t left2 = left1 - line.mRect.left;
+
+                for (const Run& run : line.mRuns) {
+                    if (left2 < run.mLeft || left2 >= run.mRight)
+                        continue;
+
+                    return run.mStyle;
+                }
+            }
         }
 
-        ~Typesetter() override = default;
+        return nullptr;
+    }
 
-        Style* createStyle(const std::string& fontName, const MyGUI::Colour& fontColour, bool useBookFont) override
-        {
-            std::string fullFontName;
-            if (fontName.empty())
-                fullFontName = MyGUI::FontManager::getInstance().getDefaultFont();
-            else
-                fullFontName = fontName;
+    MyGUI::IFont* affectedFont(StyleImpl* style) {
+        for (const StyleImpl& s : mStyles)
+            if (&s == style)
+                return s.mFont;
+        return nullptr;
+    }
 
-            if (useBookFont)
-                fullFontName = "Journalbook " + fullFontName;
+    struct Typesetter;
+};
 
+struct TypesetBookImpl::Typesetter : BookTypesetter
+{
+    struct PartialText
+    {
+        StyleImpl* mStyle;
+        Utf8Stream::Point mBegin;
+        Utf8Stream::Point mEnd;
+        std::int32_t mWidth;
+
+        PartialText(StyleImpl* style, Utf8Stream::Point begin, Utf8Stream::Point end, std::int32_t width)
+            : mStyle(style)
+            , mBegin(begin)
+            , mEnd(end)
+            , mWidth(width) {}
+    };
+
+    std::int32_t mPageWidth;
+    std::int32_t mPageHeight;
+
+    std::shared_ptr<TypesetBookImpl> mBook;
+    Section* mSection;
+    Line* mLine;
+    Run* mRun;
+
+    std::vector<Alignment> mSectionAlignment;
+    std::vector<PartialText> mPartialWhitespace;
+    std::vector<PartialText> mPartialWord;
+
+    TypesetBookImpl::Content const* mCurrentContent;
+    Alignment mCurrentAlignment;
+
+    Typesetter(std::int32_t width, std::int32_t height, std::int32_t fontSize)
+        : mPageWidth(width)
+        , mPageHeight(height)
+        , mSection(nullptr)
+        , mLine(nullptr)
+        , mRun(nullptr)
+        , mCurrentContent(nullptr)
+        , mCurrentAlignment(AlignLeft) {
+        mBook = std::make_shared<TypesetBookImpl>(fontSize);
+    }
+
+    ~Typesetter() override = default;
+
+    Style* createStyle(const std::string& fontName, const MyGUI::Colour& fontColour, bool useBookFont) override {
+        std::string fullFontName;
+        if (fontName.empty())
+            fullFontName = MyGUI::FontManager::getInstance().getDefaultFont();
+        else
+            fullFontName = fontName;
+
+        if (useBookFont)
+            fullFontName = "Journalbook " + fullFontName;
+
+        for (StyleImpl& style : mBook->mStyles)
+            if (style.match(fullFontName, fontColour, fontColour, fontColour, 0))
+                return &style;
+
+        MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(fullFontName);
+        if (!font)
+            throw std::runtime_error(std::string("can't find font ") + fullFontName);
+
+        StyleImpl& style = *mBook->mStyles.insert(mBook->mStyles.end(), StyleImpl());
+        style.mFont = font;
+        style.mHotColour = fontColour;
+        style.mActiveColour = fontColour;
+        style.mNormalColour = fontColour;
+        style.mInteractiveId = 0;
+
+        return &style;
+    }
+
+    Style* createHotStyle(Style* baseStyle, const MyGUI::Colour& normalColour, const MyGUI::Colour& hoverColour,
+        const MyGUI::Colour& activeColour, InteractiveId id, bool unique) override {
+        auto* const baseStyleImpl = static_cast<StyleImpl*>(baseStyle);
+
+        if (!unique)
             for (StyleImpl& style : mBook->mStyles)
-                if (style.match(fullFontName, fontColour, fontColour, fontColour, 0))
+                if (style.match(baseStyleImpl->mFont, hoverColour, activeColour, normalColour, id))
                     return &style;
 
-            MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(fullFontName);
-            if (!font)
-                throw std::runtime_error(std::string("can't find font ") + fullFontName);
+        StyleImpl& style = *mBook->mStyles.insert(mBook->mStyles.end(), StyleImpl());
 
-            StyleImpl& style = *mBook->mStyles.insert(mBook->mStyles.end(), StyleImpl());
-            style.mFont = font;
-            style.mHotColour = fontColour;
-            style.mActiveColour = fontColour;
-            style.mNormalColour = fontColour;
-            style.mInteractiveId = 0;
+        style.mFont = baseStyleImpl->mFont;
+        style.mHotColour = hoverColour;
+        style.mActiveColour = activeColour;
+        style.mNormalColour = normalColour;
+        style.mInteractiveId = id;
 
-            return &style;
-        }
+        return &style;
+    }
 
-        Style* createHotStyle(Style* baseStyle, const MyGUI::Colour& normalColour, const MyGUI::Colour& hoverColour,
-            const MyGUI::Colour& activeColour, InteractiveId id, bool unique) override
-        {
-            auto* const baseStyleImpl = static_cast<StyleImpl*>(baseStyle);
+    void write(Style* style, std::string_view text) override {
+        Range range = mBook->addContent(text);
 
-            if (!unique)
-                for (StyleImpl& style : mBook->mStyles)
-                    if (style.match(baseStyleImpl->mFont, hoverColour, activeColour, normalColour, id))
-                        return &style;
+        writeImpl(static_cast<StyleImpl*>(style), Utf8Stream(range.first, range.second));
+    }
 
-            StyleImpl& style = *mBook->mStyles.insert(mBook->mStyles.end(), StyleImpl());
+    const Content* addContent(std::string_view text, bool select) override {
+        add_partial_text();
 
-            style.mFont = baseStyleImpl->mFont;
-            style.mHotColour = hoverColour;
-            style.mActiveColour = activeColour;
-            style.mNormalColour = normalColour;
-            style.mInteractiveId = id;
+        Content& content = mBook->mContents.emplace_back(text.begin(), text.end());
 
-            return &style;
-        }
+        if (select)
+            mCurrentContent = &content;
 
-        void write(Style* style, std::string_view text) override
-        {
-            Range range = mBook->addContent(text);
+        return &content;
+    }
 
-            writeImpl(static_cast<StyleImpl*>(style), Utf8Stream(range.first, range.second));
-        }
+    void selectContent(const Content* contentHandle) override {
+        add_partial_text();
 
-        const Content* addContent(std::string_view text, bool select) override
-        {
-            add_partial_text();
+        mCurrentContent = contentHandle;
+    }
 
-            Content& content = mBook->mContents.emplace_back(text.begin(), text.end());
+    void write(Style* style, std::size_t begin, std::size_t end) override {
+        assert(mCurrentContent != nullptr);
+        assert(end <= mCurrentContent->size());
+        assert(begin <= mCurrentContent->size());
 
-            if (select)
-                mCurrentContent = &content;
+        const Utf8Stream::Point contentBegin = mCurrentContent->data() + begin;
+        const Utf8Stream::Point contentEnd = mCurrentContent->data() + end;
 
-            return &content;
-        }
+        writeImpl(static_cast<StyleImpl*>(style), Utf8Stream(contentBegin, contentEnd));
+    }
 
-        void selectContent(const Content* contentHandle) override
-        {
-            add_partial_text();
+    void lineBreak(float margin) override {
+        assert(margin == 0); // TODO: figure out proper behavior here...
 
-            mCurrentContent = contentHandle;
-        }
+        add_partial_text();
 
-        void write(Style* style, std::size_t begin, std::size_t end) override
-        {
-            assert(mCurrentContent != nullptr);
-            assert(end <= mCurrentContent->size());
-            assert(begin <= mCurrentContent->size());
+        mRun = nullptr;
+        mLine = nullptr;
+    }
 
-            const Utf8Stream::Point contentBegin = mCurrentContent->data() + begin;
-            const Utf8Stream::Point contentEnd = mCurrentContent->data() + end;
+    void sectionBreak(std::int32_t margin) override {
+        add_partial_text();
 
-            writeImpl(static_cast<StyleImpl*>(style), Utf8Stream(contentBegin, contentEnd));
-        }
-
-        void lineBreak(float margin) override
-        {
-            assert(margin == 0); // TODO: figure out proper behavior here...
-
-            add_partial_text();
-
+        if (!mBook->mSections.empty()) {
             mRun = nullptr;
             mLine = nullptr;
+            mSection = nullptr;
+
+            mBook->mRect.bottom = std::max(mBook->mRect.bottom, mBook->mSections.back().mRect.bottom + margin);
         }
+    }
 
-        void sectionBreak(std::int32_t margin) override
-        {
-            add_partial_text();
+    void setSectionAlignment(Alignment sectionAlignment) override {
+        add_partial_text();
 
-            if (!mBook->mSections.empty())
-            {
-                mRun = nullptr;
-                mLine = nullptr;
-                mSection = nullptr;
+        if (mSection != nullptr)
+            mSectionAlignment.back() = sectionAlignment;
+        mCurrentAlignment = sectionAlignment;
+    }
 
-                mBook->mRect.bottom = std::max(mBook->mRect.bottom, mBook->mSections.back().mRect.bottom + margin);
+    std::shared_ptr<TypesetBook> complete() override {
+        std::int32_t curPageStart = 0;
+        std::int32_t curPageStop = 0;
+
+        add_partial_text();
+
+        auto sa = mSectionAlignment.begin();
+        for (auto i = mBook->mSections.begin(); i != mBook->mSections.end(); ++i, ++sa) {
+            // apply alignment to individual lines...
+            for (Line& line : i->mLines) {
+                std::int32_t width = line.mRect.width();
+                std::int32_t excess = mPageWidth - width;
+
+                switch (*sa) {
+                    default:
+                    case AlignLeft:
+                        line.mRect.left = 0;
+                        break;
+                    case AlignCenter:
+                        line.mRect.left = excess / 2;
+                        break;
+                    case AlignRight:
+                        line.mRect.left = excess;
+                        break;
+                }
+
+                line.mRect.right = line.mRect.left + width;
             }
-        }
 
-        void setSectionAlignment(Alignment sectionAlignment) override
-        {
-            add_partial_text();
+            if (curPageStop == curPageStart) {
+                curPageStart = i->mRect.top;
+                curPageStop = i->mRect.top;
+            }
 
-            if (mSection != nullptr)
-                mSectionAlignment.back() = sectionAlignment;
-            mCurrentAlignment = sectionAlignment;
-        }
+            std::int32_t spaceLeft = mPageHeight - (curPageStop - curPageStart);
+            std::int32_t sectionHeight = i->mRect.height();
 
-        std::shared_ptr<TypesetBook> complete() override
-        {
-            std::int32_t curPageStart = 0;
-            std::int32_t curPageStop = 0;
+            // This is NOT equal to i->mRect.height(), which doesn't account for section breaks.
+            std::int32_t spaceRequired = (i->mRect.bottom - curPageStop);
+            if (curPageStart == curPageStop) // If this is a new page, the section break is not needed
+                spaceRequired = i->mRect.height();
 
-            add_partial_text();
-
-            auto sa = mSectionAlignment.begin();
-            for (auto i = mBook->mSections.begin(); i != mBook->mSections.end(); ++i, ++sa)
-            {
-                // apply alignment to individual lines...
-                for (Line& line : i->mLines)
-                {
-                    std::int32_t width = line.mRect.width();
-                    std::int32_t excess = mPageWidth - width;
-
-                    switch (*sa)
-                    {
-                        default:
-                        case AlignLeft:
-                            line.mRect.left = 0;
-                            break;
-                        case AlignCenter:
-                            line.mRect.left = excess / 2;
-                            break;
-                        case AlignRight:
-                            line.mRect.left = excess;
-                            break;
-                    }
-
-                    line.mRect.right = line.mRect.left + width;
-                }
-
-                if (curPageStop == curPageStart)
-                {
-                    curPageStart = i->mRect.top;
-                    curPageStop = i->mRect.top;
-                }
-
-                std::int32_t spaceLeft = mPageHeight - (curPageStop - curPageStart);
-                std::int32_t sectionHeight = i->mRect.height();
-
-                // This is NOT equal to i->mRect.height(), which doesn't account for section breaks.
-                std::int32_t spaceRequired = (i->mRect.bottom - curPageStop);
-                if (curPageStart == curPageStop) // If this is a new page, the section break is not needed
-                    spaceRequired = i->mRect.height();
-
-                if (spaceRequired <= mPageHeight)
-                {
-                    if (spaceRequired > spaceLeft)
-                    {
-                        // The section won't completely fit on the current page. Finish the current page and start a new
-                        // one.
-                        assert(curPageStart != curPageStop);
-
-                        mBook->mPages.emplace_back(curPageStart, curPageStop);
-
-                        curPageStart = i->mRect.top;
-                        curPageStop = i->mRect.bottom;
-                    }
-                    else
-                        curPageStop = i->mRect.bottom;
-                }
-                else
-                {
+            if (spaceRequired <= mPageHeight) {
+                if (spaceRequired > spaceLeft) {
                     // The section won't completely fit on the current page. Finish the current page and start a new
                     // one.
+                    assert(curPageStart != curPageStop);
+
                     mBook->mPages.emplace_back(curPageStart, curPageStop);
 
                     curPageStart = i->mRect.top;
                     curPageStop = i->mRect.bottom;
-
-                    // split section
-                    std::int32_t sectionHeightLeft = sectionHeight;
-                    while (sectionHeightLeft >= mPageHeight)
-                    {
-                        // Adjust to the top of the first line that does not fit on the current page anymore
-                        std::int32_t splitPos = curPageStop;
-                        for (const Line& line : i->mLines)
-                        {
-                            if (line.mRect.bottom > curPageStart + mPageHeight)
-                            {
-                                splitPos = line.mRect.top;
-                                break;
-                            }
-                        }
-
-                        mBook->mPages.emplace_back(curPageStart, splitPos);
-                        curPageStart = splitPos;
-                        curPageStop = splitPos;
-
-                        sectionHeightLeft = (i->mRect.bottom - splitPos);
-                    }
+                } else
                     curPageStop = i->mRect.bottom;
-                }
-            }
-
-            if (curPageStart != curPageStop)
+            } else {
+                // The section won't completely fit on the current page. Finish the current page and start a new
+                // one.
                 mBook->mPages.emplace_back(curPageStart, curPageStop);
 
-            return mBook;
-        }
+                curPageStart = i->mRect.top;
+                curPageStop = i->mRect.bottom;
 
-        void writeImpl(StyleImpl* style, Utf8Stream&& stream)
-        {
-            while (!stream.eof())
-            {
-                if (ucsLineBreak(stream.peek()))
-                {
-                    add_partial_text();
-                    stream.consume();
-                    mLine = nullptr;
-                    mRun = nullptr;
-                    continue;
+                // split section
+                std::int32_t sectionHeightLeft = sectionHeight;
+                while (sectionHeightLeft >= mPageHeight) {
+                    // Adjust to the top of the first line that does not fit on the current page anymore
+                    std::int32_t splitPos = curPageStop;
+                    for (const Line& line : i->mLines) {
+                        if (line.mRect.bottom > curPageStart + mPageHeight) {
+                            splitPos = line.mRect.top;
+                            break;
+                        }
+                    }
+
+                    mBook->mPages.emplace_back(curPageStart, splitPos);
+                    curPageStart = splitPos;
+                    curPageStop = splitPos;
+
+                    sectionHeightLeft = (i->mRect.bottom - splitPos);
                 }
-
-                if (ucsBreakingSpace(static_cast<std::int32_t>(stream.peek())) && !mPartialWord.empty())
-                    add_partial_text();
-
-                std::int32_t wordWidth = 0;
-                std::int32_t spaceWidth = 0;
-
-                Utf8Stream::Point lead = stream.current();
-
-                while (!stream.eof() && !ucsLineBreak(stream.peek())
-                    && ucsBreakingSpace(static_cast<std::int32_t>(stream.peek())))
-                {
-                    std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
-                    if (info)
-                        spaceWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
-                    stream.consume();
-                }
-
-                Utf8Stream::Point origin = stream.current();
-
-                while (!stream.eof() && !ucsLineBreak(stream.peek())
-                    && !ucsBreakingSpace(static_cast<std::int32_t>(stream.peek())))
-                {
-                    std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
-                    if (info)
-                        wordWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
-                    stream.consume();
-                }
-
-                Utf8Stream::Point extent = stream.current();
-
-                if (lead == extent)
-                    break;
-
-                if (lead != origin)
-                    mPartialWhitespace.emplace_back(style, lead, origin, spaceWidth);
-                if (origin != extent)
-                    mPartialWord.emplace_back(style, origin, extent, wordWidth);
+                curPageStop = i->mRect.bottom;
             }
         }
 
-        void add_partial_text()
-        {
-            if (mPartialWhitespace.empty() && mPartialWord.empty())
-                return;
+        if (curPageStart != curPageStop)
+            mBook->mPages.emplace_back(curPageStart, curPageStop);
 
-            const std::int32_t fontHeight = mBook->mFontSize;
-            std::int32_t spaceWidth = 0;
-            std::int32_t wordWidth = 0;
+        return mBook;
+    }
 
-            for (const PartialText& partialText : mPartialWhitespace)
-                spaceWidth += partialText.mWidth;
-            for (const PartialText& partialText : mPartialWord)
-                wordWidth += partialText.mWidth;
-
-            std::int32_t left = mLine ? mLine->mRect.right : 0;
-
-            if (left + spaceWidth + wordWidth > mPageWidth)
-            {
+    void writeImpl(StyleImpl* style, Utf8Stream&& stream) {
+        while (!stream.eof()) {
+            if (ucsLineBreak(stream.peek())) {
+                add_partial_text();
+                stream.consume();
                 mLine = nullptr;
                 mRun = nullptr;
-                left = 0;
-            }
-            else
-            {
-                for (const PartialText& partialText : mPartialWhitespace)
-                {
-                    std::int32_t top = mLine ? mLine->mRect.top : mBook->mRect.bottom;
-
-                    appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, 0, left + partialText.mWidth,
-                        top + fontHeight);
-
-                    left = mLine->mRect.right;
-                }
+                continue;
             }
 
-            for (const PartialText& partialText : mPartialWord)
-            {
+            if (ucsBreakingSpace(static_cast<std::int32_t>(stream.peek())) && !mPartialWord.empty())
+                add_partial_text();
+
+            std::int32_t wordWidth = 0;
+            std::int32_t spaceWidth = 0;
+
+            Utf8Stream::Point lead = stream.current();
+
+            while (!stream.eof() && !ucsLineBreak(stream.peek())
+                && ucsBreakingSpace(static_cast<std::int32_t>(stream.peek()))) {
+                std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
+                if (info)
+                    spaceWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
+                stream.consume();
+            }
+
+            Utf8Stream::Point origin = stream.current();
+
+            while (!stream.eof() && !ucsLineBreak(stream.peek())
+                && !ucsBreakingSpace(static_cast<std::int32_t>(stream.peek()))) {
+                std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek(), mBook->mFontSize);
+                if (info)
+                    wordWidth += static_cast<std::int32_t>(info->advance + info->bearingX);
+                stream.consume();
+            }
+
+            Utf8Stream::Point extent = stream.current();
+
+            if (lead == extent)
+                break;
+
+            if (lead != origin)
+                mPartialWhitespace.emplace_back(style, lead, origin, spaceWidth);
+            if (origin != extent)
+                mPartialWord.emplace_back(style, origin, extent, wordWidth);
+        }
+    }
+
+    void add_partial_text() {
+        if (mPartialWhitespace.empty() && mPartialWord.empty())
+            return;
+
+        const std::int32_t fontHeight = mBook->mFontSize;
+        std::int32_t spaceWidth = 0;
+        std::int32_t wordWidth = 0;
+
+        for (const PartialText& partialText : mPartialWhitespace)
+            spaceWidth += partialText.mWidth;
+        for (const PartialText& partialText : mPartialWord)
+            wordWidth += partialText.mWidth;
+
+        std::int32_t left = mLine ? mLine->mRect.right : 0;
+
+        if (left + spaceWidth + wordWidth > mPageWidth) {
+            mLine = nullptr;
+            mRun = nullptr;
+            left = 0;
+        } else {
+            for (const PartialText& partialText : mPartialWhitespace) {
                 std::int32_t top = mLine ? mLine->mRect.top : mBook->mRect.bottom;
-                const auto numChars = static_cast<std::int32_t>(partialText.mEnd - partialText.mBegin);
-                appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, numChars, left + partialText.mWidth,
+
+                appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, 0, left + partialText.mWidth,
                     top + fontHeight);
 
                 left = mLine->mRect.right;
             }
-
-            mPartialWhitespace.clear();
-            mPartialWord.clear();
         }
 
-        void appendRun(StyleImpl* style, Utf8Stream::Point begin, Utf8Stream::Point end, std::int32_t pc,
-            std::int32_t right, std::int32_t bottom)
-        {
-            if (mSection == nullptr)
-            {
-                mBook->mSections.push_back(Section());
-                mSection = &mBook->mSections.back();
-                mSection->mRect = MyGUI::IntRect(0, mBook->mRect.bottom, 0, mBook->mRect.bottom);
-                mSectionAlignment.push_back(mCurrentAlignment);
-            }
+        for (const PartialText& partialText : mPartialWord) {
+            std::int32_t top = mLine ? mLine->mRect.top : mBook->mRect.bottom;
+            const auto numChars = static_cast<std::int32_t>(partialText.mEnd - partialText.mBegin);
+            appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, numChars, left + partialText.mWidth,
+                top + fontHeight);
 
-            if (mLine == nullptr)
-            {
-                mSection->mLines.push_back(Line());
-                mLine = &mSection->mLines.back();
-                mLine->mRect = MyGUI::IntRect(0, mSection->mRect.bottom, 0, mBook->mRect.bottom);
-            }
+            left = mLine->mRect.right;
+        }
 
-            mBook->mRect.right = std::max(mBook->mRect.right, right);
+        mPartialWhitespace.clear();
+        mPartialWord.clear();
+    }
 
-            mBook->mRect.bottom = std::max(mBook->mRect.bottom, bottom);
+    void appendRun(StyleImpl* style, Utf8Stream::Point begin, Utf8Stream::Point end, std::int32_t pc,
+        std::int32_t right, std::int32_t bottom) {
+        if (mSection == nullptr) {
+            mBook->mSections.push_back(Section());
+            mSection = &mBook->mSections.back();
+            mSection->mRect = MyGUI::IntRect(0, mBook->mRect.bottom, 0, mBook->mRect.bottom);
+            mSectionAlignment.push_back(mCurrentAlignment);
+        }
 
-            mSection->mRect.right = std::max(mSection->mRect.right, right);
+        if (mLine == nullptr) {
+            mSection->mLines.push_back(Line());
+            mLine = &mSection->mLines.back();
+            mLine->mRect = MyGUI::IntRect(0, mSection->mRect.bottom, 0, mBook->mRect.bottom);
+        }
 
-            mSection->mRect.bottom = std::max(mSection->mRect.bottom, bottom);
+        mBook->mRect.right = std::max(mBook->mRect.right, right);
 
-            mLine->mRect.right = std::max(mLine->mRect.right, right);
+        mBook->mRect.bottom = std::max(mBook->mRect.bottom, bottom);
 
-            mLine->mRect.bottom = std::max(mLine->mRect.bottom, bottom);
+        mSection->mRect.right = std::max(mSection->mRect.right, right);
 
-            if (mRun == nullptr || mRun->mStyle != style || mRun->mRange.second != begin)
-            {
-                std::int32_t left = mRun ? mRun->mRight : mLine->mRect.left;
+        mSection->mRect.bottom = std::max(mSection->mRect.bottom, bottom);
 
-                mLine->mRuns.push_back(Run());
-                mRun = &mLine->mRuns.back();
-                mRun->mStyle = style;
-                mRun->mLeft = left;
-                mRun->mRight = right;
-                mRun->mRange.first = begin;
-                mRun->mRange.second = end;
-                mRun->mPrintableChars = pc;
-                // Run->Locale = Locale;
-            }
-            else
-            {
-                mRun->mRight = right;
-                mRun->mRange.second = end;
-                mRun->mPrintableChars += pc;
+        mLine->mRect.right = std::max(mLine->mRect.right, right);
+
+        mLine->mRect.bottom = std::max(mLine->mRect.bottom, bottom);
+
+        if (mRun == nullptr || mRun->mStyle != style || mRun->mRange.second != begin) {
+            std::int32_t left = mRun ? mRun->mRight : mLine->mRect.left;
+
+            mLine->mRuns.push_back(Run());
+            mRun = &mLine->mRuns.back();
+            mRun->mStyle = style;
+            mRun->mLeft = left;
+            mRun->mRight = right;
+            mRun->mRange.first = begin;
+            mRun->mRange.second = end;
+            mRun->mPrintableChars = pc;
+            // Run->Locale = Locale;
+        } else {
+            mRun->mRight = right;
+            mRun->mRange.second = end;
+            mRun->mPrintableChars += pc;
+        }
+    }
+};
+
+std::shared_ptr<BookTypesetter> BookTypesetter::create(
+    std::int32_t pageWidth, std::int32_t pageHeight, std::int32_t fontSize) {
+    return std::make_shared<TypesetBookImpl::Typesetter>(pageWidth, pageHeight, fontSize);
+}
+
+namespace
+{
+struct RenderXform
+{
+public:
+    float clipTop;
+    float clipLeft;
+    float clipRight;
+    float clipBottom;
+
+    float absoluteLeft;
+    float absoluteTop;
+    float leftOffset;
+    float topOffset;
+
+    float pixScaleX;
+    float pixScaleY;
+    float hOffset;
+    float vOffset;
+
+    RenderXform(MyGUI::ICroppedRectangle* croppedParent, MyGUI::RenderTargetInfo const& renderTargetInfo) {
+        clipTop = static_cast<float>(croppedParent->_getMarginTop());
+        clipLeft = static_cast<float>(croppedParent->_getMarginLeft());
+        clipRight = static_cast<float>(croppedParent->getWidth() - croppedParent->_getMarginRight());
+        clipBottom = static_cast<float>(croppedParent->getHeight() - croppedParent->_getMarginBottom());
+
+        absoluteLeft = static_cast<float>(croppedParent->getAbsoluteLeft());
+        absoluteTop = static_cast<float>(croppedParent->getAbsoluteTop());
+        leftOffset = static_cast<float>(renderTargetInfo.leftOffset);
+        topOffset = static_cast<float>(renderTargetInfo.topOffset);
+
+        pixScaleX = renderTargetInfo.pixScaleX;
+        pixScaleY = renderTargetInfo.pixScaleY;
+        hOffset = renderTargetInfo.hOffset;
+        vOffset = renderTargetInfo.vOffset;
+    }
+
+    bool clip(MyGUI::FloatRect& vr, MyGUI::FloatRect& tr) {
+        if (vr.bottom <= clipTop || vr.right <= clipLeft || vr.left >= clipRight || vr.top >= clipBottom)
+            return false;
+
+        if (vr.top < clipTop) {
+            tr.top += tr.height() * (clipTop - vr.top) / vr.height();
+            vr.top = clipTop;
+        }
+
+        if (vr.left < clipLeft) {
+            tr.left += tr.width() * (clipLeft - vr.left) / vr.width();
+            vr.left = clipLeft;
+        }
+
+        if (vr.right > clipRight) {
+            tr.right -= tr.width() * (vr.right - clipRight) / vr.width();
+            vr.right = clipRight;
+        }
+
+        if (vr.bottom > clipBottom) {
+            tr.bottom -= tr.height() * (vr.bottom - clipBottom) / vr.height();
+            vr.bottom = clipBottom;
+        }
+
+        return true;
+    }
+
+    MyGUI::FloatPoint operator()(MyGUI::FloatPoint pt) {
+        pt.left = absoluteLeft - leftOffset + pt.left;
+        pt.top = absoluteTop - topOffset + pt.top;
+
+        pt.left = +(((pixScaleX * pt.left + hOffset) * 2.0f) - 1.0f);
+        pt.top = -(((pixScaleY * pt.top + vOffset) * 2.0f) - 1.0f);
+
+        return pt;
+    }
+};
+
+struct GlyphStream
+{
+    float mZ;
+    std::uint32_t mC;
+    MyGUI::IFont* mFont;
+    std::int32_t mFontSize;
+    MyGUI::FloatPoint mOrigin;
+    MyGUI::FloatPoint mCursor;
+    MyGUI::Vertex* mVertices;
+    RenderXform mRenderXform;
+    MyGUI::VertexColourType mVertexColourType;
+
+    explicit GlyphStream(MyGUI::IFont* font, std::int32_t fontSize, float left, float top, float z,
+        MyGUI::Vertex* vertices, RenderXform const& renderXform)
+        : mZ(z)
+        , mC(0)
+        , mFont(font)
+        , mFontSize(fontSize)
+        , mOrigin(left, top)
+        , mVertices(vertices)
+        , mRenderXform(renderXform) {
+        assert(font != nullptr);
+        mVertexColourType = MyGUI::RenderManager::getInstance().getVertexFormat();
+    }
+
+    ~GlyphStream() = default;
+
+    MyGUI::Vertex* end() const { return mVertices; }
+
+    void reset(float left, float top, MyGUI::Colour colour) {
+        mC = MyGUI::texture_utility::toNativeColour(colour, MyGUI::VertexColourType::ColourARGB) | 0xFF000000;
+        MyGUI::texture_utility::convertColour(mC, mVertexColourType);
+
+        mCursor.left = mOrigin.left + left;
+        mCursor.top = mOrigin.top + top;
+    }
+
+    void emitGlyph(MyGUI::Char ch) {
+        std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch, mFontSize);
+
+        if (!info)
+            return;
+
+        MyGUI::FloatRect vr;
+
+        vr.left = mCursor.left + info->bearingX;
+        vr.top = mCursor.top + info->bearingY;
+        vr.right = vr.left + info->width;
+        vr.bottom = vr.top + info->height;
+
+        MyGUI::FloatRect tr = info->uvRect;
+
+        if (mRenderXform.clip(vr, tr))
+            quad(vr, tr);
+
+        mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
+    }
+
+    void emitSpace(MyGUI::Char ch) {
+        std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch, mFontSize);
+
+        if (info)
+            mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
+    }
+
+private:
+    void quad(const MyGUI::FloatRect& vr, const MyGUI::FloatRect& tr) {
+        vertex(vr.left, vr.top, tr.left, tr.top);
+        vertex(vr.right, vr.top, tr.right, tr.top);
+        vertex(vr.left, vr.bottom, tr.left, tr.bottom);
+        vertex(vr.right, vr.top, tr.right, tr.top);
+        vertex(vr.left, vr.bottom, tr.left, tr.bottom);
+        vertex(vr.right, vr.bottom, tr.right, tr.bottom);
+    }
+
+    void vertex(float x, float y, float u, float v) {
+        MyGUI::FloatPoint pt = mRenderXform(MyGUI::FloatPoint(x, y));
+
+        mVertices->x = pt.left;
+        mVertices->y = pt.top;
+        mVertices->z = mZ;
+        mVertices->u = u;
+        mVertices->v = v;
+        mVertices->colour = mC;
+
+        ++mVertices;
+    }
+};
+} // namespace
+
+class PageDisplay final : public MyGUI::ISubWidgetText, public Gui::FontUsers::Entry
+{
+    MYGUI_RTTI_DERIVED(PageDisplay)
+protected:
+    bool mIsPageReset{};
+    std::size_t mPage{};
+
+    struct TextFormat : ISubWidget
+    {
+        MyGUI::IFont* mFont;
+        std::int32_t mCountVertex;
+        MyGUI::ITexture* mTexture;
+        MyGUI::RenderItem* mRenderItem;
+        PageDisplay* mDisplay;
+
+        TextFormat(MyGUI::IFont* id, PageDisplay* display)
+            : mFont(id)
+            , mCountVertex(0)
+            , mTexture(nullptr)
+            , mRenderItem(nullptr)
+            , mDisplay(display) {}
+
+        void createDrawItem(MyGUI::ILayerNode* node) {
+            assert(mRenderItem == nullptr);
+
+            if (mTexture != nullptr) {
+                mRenderItem = node->addToRenderItem(mTexture, false, false);
+                mRenderItem->addDrawItem(this, static_cast<std::size_t>(mCountVertex));
             }
         }
+
+        void destroyDrawItem(MyGUI::ILayerNode* node) {
+            assert(mTexture != nullptr ? mRenderItem != nullptr : mRenderItem == nullptr);
+
+            if (mTexture != nullptr) {
+                mRenderItem->removeDrawItem(this);
+                mRenderItem = nullptr;
+            }
+        }
+
+        void doRender() override { mDisplay->doRender(*this); }
+
+        // this isn't really a sub-widget, its just a "drawitem" which
+        // should have its own interface
+        void createDrawItem(MyGUI::ITexture* /*texture*/, MyGUI::ILayerNode* /*node*/) override {}
+        void destroyDrawItem() override {}
     };
 
-    std::shared_ptr<BookTypesetter> BookTypesetter::create(
-        std::int32_t pageWidth, std::int32_t pageHeight, std::int32_t fontSize)
-    {
-        return std::make_shared<TypesetBookImpl::Typesetter>(pageWidth, pageHeight, fontSize);
+    void resetPage() {
+        mIsPageReset = true;
+        mPage = 0;
     }
 
-    namespace
-    {
-        struct RenderXform
-        {
-        public:
-            float clipTop;
-            float clipLeft;
-            float clipRight;
-            float clipBottom;
-
-            float absoluteLeft;
-            float absoluteTop;
-            float leftOffset;
-            float topOffset;
-
-            float pixScaleX;
-            float pixScaleY;
-            float hOffset;
-            float vOffset;
-
-            RenderXform(MyGUI::ICroppedRectangle* croppedParent, MyGUI::RenderTargetInfo const& renderTargetInfo)
-            {
-                clipTop = static_cast<float>(croppedParent->_getMarginTop());
-                clipLeft = static_cast<float>(croppedParent->_getMarginLeft());
-                clipRight = static_cast<float>(croppedParent->getWidth() - croppedParent->_getMarginRight());
-                clipBottom = static_cast<float>(croppedParent->getHeight() - croppedParent->_getMarginBottom());
-
-                absoluteLeft = static_cast<float>(croppedParent->getAbsoluteLeft());
-                absoluteTop = static_cast<float>(croppedParent->getAbsoluteTop());
-                leftOffset = static_cast<float>(renderTargetInfo.leftOffset);
-                topOffset = static_cast<float>(renderTargetInfo.topOffset);
-
-                pixScaleX = renderTargetInfo.pixScaleX;
-                pixScaleY = renderTargetInfo.pixScaleY;
-                hOffset = renderTargetInfo.hOffset;
-                vOffset = renderTargetInfo.vOffset;
-            }
-
-            bool clip(MyGUI::FloatRect& vr, MyGUI::FloatRect& tr)
-            {
-                if (vr.bottom <= clipTop || vr.right <= clipLeft || vr.left >= clipRight || vr.top >= clipBottom)
-                    return false;
-
-                if (vr.top < clipTop)
-                {
-                    tr.top += tr.height() * (clipTop - vr.top) / vr.height();
-                    vr.top = clipTop;
-                }
-
-                if (vr.left < clipLeft)
-                {
-                    tr.left += tr.width() * (clipLeft - vr.left) / vr.width();
-                    vr.left = clipLeft;
-                }
-
-                if (vr.right > clipRight)
-                {
-                    tr.right -= tr.width() * (vr.right - clipRight) / vr.width();
-                    vr.right = clipRight;
-                }
-
-                if (vr.bottom > clipBottom)
-                {
-                    tr.bottom -= tr.height() * (vr.bottom - clipBottom) / vr.height();
-                    vr.bottom = clipBottom;
-                }
-
-                return true;
-            }
-
-            MyGUI::FloatPoint operator()(MyGUI::FloatPoint pt)
-            {
-                pt.left = absoluteLeft - leftOffset + pt.left;
-                pt.top = absoluteTop - topOffset + pt.top;
-
-                pt.left = +(((pixScaleX * pt.left + hOffset) * 2.0f) - 1.0f);
-                pt.top = -(((pixScaleY * pt.top + vOffset) * 2.0f) - 1.0f);
-
-                return pt;
-            }
-        };
-
-        struct GlyphStream
-        {
-            float mZ;
-            std::uint32_t mC;
-            MyGUI::IFont* mFont;
-            std::int32_t mFontSize;
-            MyGUI::FloatPoint mOrigin;
-            MyGUI::FloatPoint mCursor;
-            MyGUI::Vertex* mVertices;
-            RenderXform mRenderXform;
-            MyGUI::VertexColourType mVertexColourType;
-
-            explicit GlyphStream(MyGUI::IFont* font, std::int32_t fontSize, float left, float top, float z,
-                MyGUI::Vertex* vertices, RenderXform const& renderXform)
-                : mZ(z)
-                , mC(0)
-                , mFont(font)
-                , mFontSize(fontSize)
-                , mOrigin(left, top)
-                , mVertices(vertices)
-                , mRenderXform(renderXform)
-            {
-                assert(font != nullptr);
-                mVertexColourType = MyGUI::RenderManager::getInstance().getVertexFormat();
-            }
-
-            ~GlyphStream() = default;
-
-            MyGUI::Vertex* end() const { return mVertices; }
-
-            void reset(float left, float top, MyGUI::Colour colour)
-            {
-                mC = MyGUI::texture_utility::toNativeColour(colour, MyGUI::VertexColourType::ColourARGB) | 0xFF000000;
-                MyGUI::texture_utility::convertColour(mC, mVertexColourType);
-
-                mCursor.left = mOrigin.left + left;
-                mCursor.top = mOrigin.top + top;
-            }
-
-            void emitGlyph(MyGUI::Char ch)
-            {
-                std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch, mFontSize);
-
-                if (!info)
-                    return;
-
-                MyGUI::FloatRect vr;
-
-                vr.left = mCursor.left + info->bearingX;
-                vr.top = mCursor.top + info->bearingY;
-                vr.right = vr.left + info->width;
-                vr.bottom = vr.top + info->height;
-
-                MyGUI::FloatRect tr = info->uvRect;
-
-                if (mRenderXform.clip(vr, tr))
-                    quad(vr, tr);
-
-                mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
-            }
-
-            void emitSpace(MyGUI::Char ch)
-            {
-                std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch, mFontSize);
-
-                if (info)
-                    mCursor.left += static_cast<float>(static_cast<std::int32_t>(info->bearingX + info->advance));
-            }
-
-        private:
-            void quad(const MyGUI::FloatRect& vr, const MyGUI::FloatRect& tr)
-            {
-                vertex(vr.left, vr.top, tr.left, tr.top);
-                vertex(vr.right, vr.top, tr.right, tr.top);
-                vertex(vr.left, vr.bottom, tr.left, tr.bottom);
-                vertex(vr.right, vr.top, tr.right, tr.top);
-                vertex(vr.left, vr.bottom, tr.left, tr.bottom);
-                vertex(vr.right, vr.bottom, tr.right, tr.bottom);
-            }
-
-            void vertex(float x, float y, float u, float v)
-            {
-                MyGUI::FloatPoint pt = mRenderXform(MyGUI::FloatPoint(x, y));
-
-                mVertices->x = pt.left;
-                mVertices->y = pt.top;
-                mVertices->z = mZ;
-                mVertices->u = u;
-                mVertices->v = v;
-                mVertices->colour = mC;
-
-                ++mVertices;
-            }
-        };
+    void setPage(std::size_t page) {
+        mIsPageReset = false;
+        mPage = page;
     }
 
-    class PageDisplay final : public MyGUI::ISubWidgetText, public Gui::FontUsers::Entry
-    {
-        MYGUI_RTTI_DERIVED(PageDisplay)
-    protected:
-        bool mIsPageReset{};
-        std::size_t mPage{};
+    bool isPageDifferent(std::size_t page) { return mIsPageReset || (mPage != page); }
 
-        struct TextFormat : ISubWidget
-        {
-            MyGUI::IFont* mFont;
-            std::int32_t mCountVertex;
-            MyGUI::ITexture* mTexture;
-            MyGUI::RenderItem* mRenderItem;
-            PageDisplay* mDisplay;
+    std::optional<MyGUI::IntPoint> getAdjustedPos(std::int32_t left, std::int32_t top, bool move = false) {
+        if (!mBook)
+            return {};
 
-            TextFormat(MyGUI::IFont* id, PageDisplay* display)
-                : mFont(id)
-                , mCountVertex(0)
-                , mTexture(nullptr)
-                , mRenderItem(nullptr)
-                , mDisplay(display)
-            {
-            }
+        if (mPage >= mBook->mPages.size())
+            return {};
 
-            void createDrawItem(MyGUI::ILayerNode* node)
-            {
-                assert(mRenderItem == nullptr);
+        MyGUI::IntPoint pos(left, top);
+        pos.left -= mCroppedParent->getAbsoluteLeft();
+        pos.top -= mCroppedParent->getAbsoluteTop();
+        pos.top += mViewTop;
+        return pos;
+    }
 
-                if (mTexture != nullptr)
-                {
-                    mRenderItem = node->addToRenderItem(mTexture, false, false);
-                    mRenderItem->addDrawItem(this, static_cast<std::size_t>(mCountVertex));
-                }
-            }
+public:
+    typedef std::map<MyGUI::IFont*, std::unique_ptr<TextFormat>> ActiveTextFormats;
 
-            void destroyDrawItem(MyGUI::ILayerNode* node)
-            {
-                assert(mTexture != nullptr ? mRenderItem != nullptr : mRenderItem == nullptr);
+    std::int32_t mViewTop;
+    std::int32_t mViewBottom;
 
-                if (mTexture != nullptr)
-                {
-                    mRenderItem->removeDrawItem(this);
-                    mRenderItem = nullptr;
-                }
-            }
+    TypesetBookImpl::StyleImpl* mFocusItem;
+    bool mItemActive;
+    MyGUI::MouseButton mLastDown;
+    std::function<void(TypesetBook::InteractiveId)> mLinkClicked;
 
-            void doRender() override { mDisplay->doRender(*this); }
+    /// `BookPage::adviseRetypeset`'s.
+    std::shared_ptr<Retypesetter> mRetypesetter;
 
-            // this isn't really a sub-widget, its just a "drawitem" which
-            // should have its own interface
-            void createDrawItem(MyGUI::ITexture* /*texture*/, MyGUI::ILayerNode* /*node*/) override {}
-            void destroyDrawItem() override {}
-        };
+    std::shared_ptr<TypesetBookImpl> mBook;
 
-        void resetPage()
-        {
-            mIsPageReset = true;
-            mPage = 0;
+    MyGUI::ILayerNode* mNode;
+    ActiveTextFormats mActiveTextFormats;
+
+    explicit PageDisplay(Gui::FontUsers& pages)
+        : Gui::FontUsers::Entry(pages) {
+        resetPage();
+        mViewTop = 0;
+        mViewBottom = 0;
+        mFocusItem = nullptr;
+        mItemActive = false;
+        mNode = nullptr;
+    }
+
+    void dirtyFocusItem() {
+        if (mFocusItem != nullptr) {
+            MyGUI::IFont* const font = mBook->affectedFont(mFocusItem);
+
+            auto i = mActiveTextFormats.find(font);
+
+            if (mNode && i != mActiveTextFormats.end())
+                mNode->outOfDate(i->second->mRenderItem);
         }
+    }
 
-        void setPage(std::size_t page)
-        {
-            mIsPageReset = false;
-            mPage = page;
-        }
+    void onMouseLostFocus() {
+        if (!mBook)
+            return;
 
-        bool isPageDifferent(std::size_t page) { return mIsPageReset || (mPage != page); }
+        if (mPage >= mBook->mPages.size())
+            return;
 
-        std::optional<MyGUI::IntPoint> getAdjustedPos(std::int32_t left, std::int32_t top, bool move = false)
-        {
-            if (!mBook)
-                return {};
+        dirtyFocusItem();
 
-            if (mPage >= mBook->mPages.size())
-                return {};
+        mFocusItem = nullptr;
+        mItemActive = false;
+    }
 
-            MyGUI::IntPoint pos(left, top);
-            pos.left -= mCroppedParent->getAbsoluteLeft();
-            pos.top -= mCroppedParent->getAbsoluteTop();
-            pos.top += mViewTop;
-            return pos;
-        }
+    void onMouseMove(std::int32_t left, std::int32_t top) {
+        TypesetBookImpl::StyleImpl* hit = nullptr;
+        if (auto pos = getAdjustedPos(left, top, true))
+            if (pos->top <= mViewBottom)
+                hit = mBook->hitTestWithMargin(pos->left, pos->top);
 
-    public:
-        typedef std::map<MyGUI::IFont*, std::unique_ptr<TextFormat>> ActiveTextFormats;
-
-        std::int32_t mViewTop;
-        std::int32_t mViewBottom;
-
-        TypesetBookImpl::StyleImpl* mFocusItem;
-        bool mItemActive;
-        MyGUI::MouseButton mLastDown;
-        std::function<void(TypesetBook::InteractiveId)> mLinkClicked;
-
-        /// `BookPage::adviseRetypeset`'s.
-        std::shared_ptr<Retypesetter> mRetypesetter;
-
-        std::shared_ptr<TypesetBookImpl> mBook;
-
-        MyGUI::ILayerNode* mNode;
-        ActiveTextFormats mActiveTextFormats;
-
-        explicit PageDisplay(Gui::FontUsers& pages)
-            : Gui::FontUsers::Entry(pages)
-        {
-            resetPage();
-            mViewTop = 0;
-            mViewBottom = 0;
-            mFocusItem = nullptr;
-            mItemActive = false;
-            mNode = nullptr;
-        }
-
-        void dirtyFocusItem()
-        {
-            if (mFocusItem != nullptr)
-            {
-                MyGUI::IFont* const font = mBook->affectedFont(mFocusItem);
-
-                auto i = mActiveTextFormats.find(font);
-
-                if (mNode && i != mActiveTextFormats.end())
-                    mNode->outOfDate(i->second->mRenderItem);
-            }
-        }
-
-        void onMouseLostFocus()
-        {
-            if (!mBook)
-                return;
-
-            if (mPage >= mBook->mPages.size())
-                return;
-
-            dirtyFocusItem();
-
-            mFocusItem = nullptr;
-            mItemActive = false;
-        }
-
-        void onMouseMove(std::int32_t left, std::int32_t top)
-        {
-            TypesetBookImpl::StyleImpl* hit = nullptr;
-            if (auto pos = getAdjustedPos(left, top, true))
-                if (pos->top <= mViewBottom)
-                    hit = mBook->hitTestWithMargin(pos->left, pos->top);
-
-            if (mLastDown == MyGUI::MouseButton::None)
-            {
-                if (hit != mFocusItem)
-                {
-                    dirtyFocusItem();
-
-                    mFocusItem = hit;
-                    mItemActive = false;
-
-                    dirtyFocusItem();
-                }
-            }
-            else if (mFocusItem != nullptr)
-            {
-                bool newItemActive = hit == mFocusItem;
-
-                if (newItemActive != mItemActive)
-                {
-                    mItemActive = newItemActive;
-
-                    dirtyFocusItem();
-                }
-            }
-        }
-
-        void onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
-        {
-            auto pos = getAdjustedPos(left, top);
-
-            if (pos && mLastDown == MyGUI::MouseButton::None)
-            {
-                mFocusItem = pos->top <= mViewBottom ? mBook->hitTestWithMargin(pos->left, pos->top) : nullptr;
-                mItemActive = true;
-
+        if (mLastDown == MyGUI::MouseButton::None) {
+            if (hit != mFocusItem) {
                 dirtyFocusItem();
 
-                mLastDown = id;
-            }
-        }
-
-        void onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
-        {
-            auto pos = getAdjustedPos(left, top);
-
-            if (pos && mLastDown == id)
-            {
-                TypesetBookImpl::StyleImpl* item
-                    = pos->top <= mViewBottom ? mBook->hitTestWithMargin(pos->left, pos->top) : nullptr;
-
-                bool clicked = mFocusItem == item;
-
+                mFocusItem = hit;
                 mItemActive = false;
 
                 dirtyFocusItem();
+            }
+        } else if (mFocusItem != nullptr) {
+            bool newItemActive = hit == mFocusItem;
 
-                mLastDown = MyGUI::MouseButton::None;
+            if (newItemActive != mItemActive) {
+                mItemActive = newItemActive;
 
-                if (clicked && mLinkClicked && item && item->mInteractiveId != 0)
-                    mLinkClicked(item->mInteractiveId);
+                dirtyFocusItem();
             }
         }
+    }
 
-        /// A book typeset in the fonts' old metrics, drawn against their old textures, goes: the
-        /// draw items with their textures, and the book.
-        void drop() override
-        {
-            if (mBook != nullptr)
-                mRetypesetter->dropped();
-            showPage({}, 0);
+    void onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+        auto pos = getAdjustedPos(left, top);
+
+        if (pos && mLastDown == MyGUI::MouseButton::None) {
+            mFocusItem = pos->top <= mViewBottom ? mBook->hitTestWithMargin(pos->left, pos->top) : nullptr;
+            mItemActive = true;
+
+            dirtyFocusItem();
+
+            mLastDown = id;
         }
+    }
 
-        /// The owner typesets every book its pages dropped, once for all of them (`Retypesetter`).
-        void refit() override
-        {
-            if (mRetypesetter != nullptr)
-                mRetypesetter->refit();
+    void onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+        auto pos = getAdjustedPos(left, top);
+
+        if (pos && mLastDown == id) {
+            TypesetBookImpl::StyleImpl* item
+                = pos->top <= mViewBottom ? mBook->hitTestWithMargin(pos->left, pos->top) : nullptr;
+
+            bool clicked = mFocusItem == item;
+
+            mItemActive = false;
+
+            dirtyFocusItem();
+
+            mLastDown = MyGUI::MouseButton::None;
+
+            if (clicked && mLinkClicked && item && item->mInteractiveId != 0)
+                mLinkClicked(item->mInteractiveId);
         }
+    }
 
-        void showPage(const std::shared_ptr<TypesetBook>& book, std::size_t newPage)
-        {
-            std::shared_ptr<TypesetBookImpl> newBook = std::dynamic_pointer_cast<TypesetBookImpl>(book);
-            assert((newBook == nullptr || mRetypesetter != nullptr)
-                && "a book shown on a page with no way to typeset it again");
+    /// A book typeset in the fonts' old metrics, drawn against their old textures, goes: the
+    /// draw items with their textures, and the book.
+    void drop() override {
+        if (mBook != nullptr)
+            mRetypesetter->dropped();
+        showPage({}, 0);
+    }
 
-            if (mBook != newBook)
-            {
-                mFocusItem = nullptr;
-                mItemActive = 0;
+    /// The owner typesets every book its pages dropped, once for all of them (`Retypesetter`).
+    void refit() override {
+        if (mRetypesetter != nullptr)
+            mRetypesetter->refit();
+    }
 
-                for (auto& activeTextFormat : mActiveTextFormats)
-                {
-                    if (mNode != nullptr && activeTextFormat.second != nullptr)
-                        activeTextFormat.second->destroyDrawItem(mNode);
-                    activeTextFormat.second.reset();
-                }
+    void showPage(const std::shared_ptr<TypesetBook>& book, std::size_t newPage) {
+        std::shared_ptr<TypesetBookImpl> newBook = std::dynamic_pointer_cast<TypesetBookImpl>(book);
+        assert((newBook == nullptr || mRetypesetter != nullptr)
+            && "a book shown on a page with no way to typeset it again");
 
-                mActiveTextFormats.clear();
+        if (mBook != newBook) {
+            mFocusItem = nullptr;
+            mItemActive = 0;
 
-                if (newBook != nullptr)
-                {
-                    createActiveFormats(newBook);
-
-                    mBook = std::move(newBook);
-                    setPage(newPage);
-
-                    if (newPage < mBook->mPages.size())
-                    {
-                        mViewTop = mBook->mPages[newPage].first;
-                        mViewBottom = mBook->mPages[newPage].second;
-                    }
-                    else
-                    {
-                        mViewTop = 0;
-                        mViewBottom = 0;
-                    }
-                }
-                else
-                {
-                    mBook.reset();
-                    resetPage();
-                    mViewTop = 0;
-                    mViewBottom = 0;
-                }
+            for (auto& activeTextFormat : mActiveTextFormats) {
+                if (mNode != nullptr && activeTextFormat.second != nullptr)
+                    activeTextFormat.second->destroyDrawItem(mNode);
+                activeTextFormat.second.reset();
             }
-            else if (mBook && isPageDifferent(newPage))
-            {
-                if (mNode != nullptr)
-                    for (auto& activeTextFormat : mActiveTextFormats)
-                        mNode->outOfDate(activeTextFormat.second->mRenderItem);
 
+            mActiveTextFormats.clear();
+
+            if (newBook != nullptr) {
+                createActiveFormats(newBook);
+
+                mBook = std::move(newBook);
                 setPage(newPage);
 
-                if (newPage < mBook->mPages.size())
-                {
+                if (newPage < mBook->mPages.size()) {
                     mViewTop = mBook->mPages[newPage].first;
                     mViewBottom = mBook->mPages[newPage].second;
-                }
-                else
-                {
+                } else {
                     mViewTop = 0;
                     mViewBottom = 0;
                 }
+            } else {
+                mBook.reset();
+                resetPage();
+                mViewTop = 0;
+                mViewBottom = 0;
             }
-        }
-
-        struct CreateActiveFormat
-        {
-            PageDisplay* mPageDisplay;
-
-            explicit CreateActiveFormat(PageDisplay* pageDisplay)
-                : mPageDisplay(pageDisplay)
-            {
-            }
-
-            void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
-                const TypesetBookImpl::Run& run) const
-            {
-                MyGUI::IFont* const font = run.mStyle->mFont;
-
-                auto j = mPageDisplay->mActiveTextFormats.find(font);
-
-                if (j == mPageDisplay->mActiveTextFormats.end())
-                {
-                    auto textFormat = std::make_unique<TextFormat>(font, mPageDisplay);
-
-                    textFormat->mTexture = font->getTextureFont();
-
-                    j = mPageDisplay->mActiveTextFormats.insert(std::make_pair(font, std::move(textFormat))).first;
-                }
-
-                j->second->mCountVertex += run.mPrintableChars * 6;
-            }
-        };
-
-        void createActiveFormats(const std::shared_ptr<TypesetBookImpl>& newBook)
-        {
-            newBook->visitRuns(0, 0x7FFFFFFF, CreateActiveFormat(this));
-
-            if (mNode != nullptr)
-                for (auto& activeTextFormat : mActiveTextFormats)
-                    activeTextFormat.second->createDrawItem(mNode);
-        }
-
-        void setVisible(bool newVisible) override
-        {
-            if (mVisible == newVisible)
-                return;
-
-            mVisible = newVisible;
-
-            if (mVisible)
-            {
-                // reset input state
-                mLastDown = MyGUI::MouseButton::None;
-                mFocusItem = nullptr;
-                mItemActive = 0;
-            }
-
-            if (nullptr != mNode)
-            {
-                for (auto& activeTextFormat : mActiveTextFormats)
-                    mNode->outOfDate(activeTextFormat.second->mRenderItem);
-            }
-        }
-
-        void createDrawItem(MyGUI::ITexture* texture, MyGUI::ILayerNode* node) override
-        {
-            mNode = node;
-
-            for (auto& activeTextFormat : mActiveTextFormats)
-                activeTextFormat.second->createDrawItem(node);
-        }
-
-        struct RenderRun
-        {
-            PageDisplay* mPageDisplay;
-            GlyphStream& mGlyphStream;
-
-            explicit RenderRun(PageDisplay* pageDisplay, GlyphStream& glyphStream)
-                : mPageDisplay(pageDisplay)
-                , mGlyphStream(glyphStream)
-            {
-            }
-
-            void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
-                const TypesetBookImpl::Run& run) const
-            {
-                bool isActive = run.mStyle->mInteractiveId && (run.mStyle == mPageDisplay->mFocusItem);
-
-                MyGUI::Colour colour = isActive
-                    ? (mPageDisplay->mItemActive ? run.mStyle->mActiveColour : run.mStyle->mHotColour)
-                    : run.mStyle->mNormalColour;
-
-                mGlyphStream.reset(static_cast<float>(section.mRect.left + line.mRect.left + run.mLeft),
-                    static_cast<float>(line.mRect.top), colour);
-
-                Utf8Stream stream(run.mRange);
-
-                while (!stream.eof())
-                {
-                    const Utf8Stream::UnicodeChar codePoint = stream.consume();
-
-                    if (ucsCarriageReturn(codePoint))
-                        continue;
-
-                    if (!ucsSpace(codePoint))
-                        mGlyphStream.emitGlyph(codePoint);
-                    else
-                        mGlyphStream.emitSpace(codePoint);
-                }
-            }
-        };
-
-        /*
-            queue up rendering operations for this text format
-        */
-        void doRender(TextFormat& textFormat)
-        {
-            if (!mVisible)
-                return;
-
-            MyGUI::Vertex* vertices = textFormat.mRenderItem->getCurrentVertexBuffer();
-
-            RenderXform renderXform(mCroppedParent, textFormat.mRenderItem->getRenderTarget()->getInfo());
-
-            float z = SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f;
-
-            GlyphStream glyphStream(textFormat.mFont, mBook->mFontSize, static_cast<float>(mCoord.left),
-                static_cast<float>(mCoord.top - mViewTop), z /*mNode->getNodeDepth()*/, vertices, renderXform);
-
-            const std::int32_t visitTop = std::max(mViewTop, mViewTop + static_cast<std::int32_t>(renderXform.clipTop));
-            const std::int32_t visitBottom
-                = std::min(mViewBottom, mViewTop + static_cast<std::int32_t>(renderXform.clipBottom));
-
-            mBook->visitRuns(visitTop, visitBottom, textFormat.mFont, RenderRun(this, glyphStream));
-
-            textFormat.mRenderItem->setLastVertexCount(static_cast<std::size_t>(glyphStream.end() - vertices));
-        }
-
-        // ISubWidget should not necessarily be a drawitem
-        // in this case, it is not...
-        void doRender() override {}
-
-        void _updateView() override
-        {
-            _checkMargin();
-
+        } else if (mBook && isPageDifferent(newPage)) {
             if (mNode != nullptr)
                 for (auto& activeTextFormat : mActiveTextFormats)
                     mNode->outOfDate(activeTextFormat.second->mRenderItem);
-        }
 
-        void _correctView() override
-        {
-            _checkMargin();
+            setPage(newPage);
 
-            if (mNode != nullptr)
-                for (auto& activeTextFormat : mActiveTextFormats)
-                    mNode->outOfDate(activeTextFormat.second->mRenderItem);
-        }
-
-        void destroyDrawItem() override
-        {
-            for (auto& activeTextFormat : mActiveTextFormats)
-                activeTextFormat.second->destroyDrawItem(mNode);
-
-            mNode = nullptr;
-        }
-    };
-
-    class BookPageImpl final : public BookPage
-    {
-        MYGUI_RTTI_DERIVED(BookPage)
-    public:
-        BookPageImpl()
-            : mPageDisplay(nullptr)
-        {
-        }
-
-        void showPage(std::shared_ptr<TypesetBook> book, std::size_t page) override
-        {
-            mPageDisplay->showPage(book, page);
-        }
-
-        void adviseLinkClicked(std::function<void(TypesetBook::InteractiveId)> linkClicked) override
-        {
-            mPageDisplay->mLinkClicked = std::move(linkClicked);
-        }
-
-        void unadviseLinkClicked() override
-        {
-            mPageDisplay->mLinkClicked = std::function<void(TypesetBook::InteractiveId)>();
-        }
-
-        void adviseRetypeset(std::shared_ptr<Retypesetter> retypesetter) override
-        {
-            mPageDisplay->mRetypesetter = std::move(retypesetter);
-        }
-
-        void setFocusItem(BookTypesetter::Style* itemStyle) override
-        {
-            mPageDisplay->mFocusItem = static_cast<TypesetBookImpl::StyleImpl*>(itemStyle);
-            mPageDisplay->dirtyFocusItem();
-        }
-
-    protected:
-        void initialiseOverride() override
-        {
-            Base::initialiseOverride();
-
-            if (getSubWidgetText())
-            {
-                mPageDisplay = getSubWidgetText()->castType<PageDisplay>();
-            }
-            else
-            {
-                throw std::runtime_error("BookPage unable to find page display sub widget");
+            if (newPage < mBook->mPages.size()) {
+                mViewTop = mBook->mPages[newPage].first;
+                mViewBottom = mBook->mPages[newPage].second;
+            } else {
+                mViewTop = 0;
+                mViewBottom = 0;
             }
         }
-
-        void onMouseLostFocus(MyGUI::Widget* /*newWidget*/) override
-        {
-            // NOTE: MyGUI also fires eventMouseLostFocus for widgets that are about to be destroyed (if they had
-            // focus). Child widgets may already be destroyed! So be careful.
-            mPageDisplay->onMouseLostFocus();
-        }
-
-        void onMouseMove(std::int32_t left, std::int32_t top) override { mPageDisplay->onMouseMove(left, top); }
-
-        void onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) override
-        {
-            mPageDisplay->onMouseButtonPressed(left, top, id);
-        }
-
-        void onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) override
-        {
-            mPageDisplay->onMouseButtonReleased(left, top, id);
-        }
-
-        PageDisplay* mPageDisplay;
-    };
-
-    void BookPage::registerMyGUIComponents(Gui::FontUsers& pages)
-    {
-        MyGUI::FactoryManager& factory = MyGUI::FactoryManager::getInstance();
-
-        factory.registerFactory<BookPageImpl>("Widget");
-        factory.registerFactory("BasisSkin", PageDisplay::getClassTypeName(),
-            MyGUI::newDelegate([&pages](MyGUI::IObject*& made) { made = new PageDisplay(pages); }, 0));
     }
+
+    struct CreateActiveFormat
+    {
+        PageDisplay* mPageDisplay;
+
+        explicit CreateActiveFormat(PageDisplay* pageDisplay)
+            : mPageDisplay(pageDisplay) {}
+
+        void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
+            const TypesetBookImpl::Run& run) const {
+            MyGUI::IFont* const font = run.mStyle->mFont;
+
+            auto j = mPageDisplay->mActiveTextFormats.find(font);
+
+            if (j == mPageDisplay->mActiveTextFormats.end()) {
+                auto textFormat = std::make_unique<TextFormat>(font, mPageDisplay);
+
+                textFormat->mTexture = font->getTextureFont();
+
+                j = mPageDisplay->mActiveTextFormats.insert(std::make_pair(font, std::move(textFormat))).first;
+            }
+
+            j->second->mCountVertex += run.mPrintableChars * 6;
+        }
+    };
+
+    void createActiveFormats(const std::shared_ptr<TypesetBookImpl>& newBook) {
+        newBook->visitRuns(0, 0x7FFFFFFF, CreateActiveFormat(this));
+
+        if (mNode != nullptr)
+            for (auto& activeTextFormat : mActiveTextFormats)
+                activeTextFormat.second->createDrawItem(mNode);
+    }
+
+    void setVisible(bool newVisible) override {
+        if (mVisible == newVisible)
+            return;
+
+        mVisible = newVisible;
+
+        if (mVisible) {
+            // reset input state
+            mLastDown = MyGUI::MouseButton::None;
+            mFocusItem = nullptr;
+            mItemActive = 0;
+        }
+
+        if (nullptr != mNode) {
+            for (auto& activeTextFormat : mActiveTextFormats)
+                mNode->outOfDate(activeTextFormat.second->mRenderItem);
+        }
+    }
+
+    void createDrawItem(MyGUI::ITexture* texture, MyGUI::ILayerNode* node) override {
+        mNode = node;
+
+        for (auto& activeTextFormat : mActiveTextFormats)
+            activeTextFormat.second->createDrawItem(node);
+    }
+
+    struct RenderRun
+    {
+        PageDisplay* mPageDisplay;
+        GlyphStream& mGlyphStream;
+
+        explicit RenderRun(PageDisplay* pageDisplay, GlyphStream& glyphStream)
+            : mPageDisplay(pageDisplay)
+            , mGlyphStream(glyphStream) {}
+
+        void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
+            const TypesetBookImpl::Run& run) const {
+            bool isActive = run.mStyle->mInteractiveId && (run.mStyle == mPageDisplay->mFocusItem);
+
+            MyGUI::Colour colour = isActive
+                ? (mPageDisplay->mItemActive ? run.mStyle->mActiveColour : run.mStyle->mHotColour)
+                : run.mStyle->mNormalColour;
+
+            mGlyphStream.reset(static_cast<float>(section.mRect.left + line.mRect.left + run.mLeft),
+                static_cast<float>(line.mRect.top), colour);
+
+            Utf8Stream stream(run.mRange);
+
+            while (!stream.eof()) {
+                const Utf8Stream::UnicodeChar codePoint = stream.consume();
+
+                if (ucsCarriageReturn(codePoint))
+                    continue;
+
+                if (!ucsSpace(codePoint))
+                    mGlyphStream.emitGlyph(codePoint);
+                else
+                    mGlyphStream.emitSpace(codePoint);
+            }
+        }
+    };
+
+    /*
+        queue up rendering operations for this text format
+    */
+    void doRender(TextFormat& textFormat) {
+        if (!mVisible)
+            return;
+
+        MyGUI::Vertex* vertices = textFormat.mRenderItem->getCurrentVertexBuffer();
+
+        RenderXform renderXform(mCroppedParent, textFormat.mRenderItem->getRenderTarget()->getInfo());
+
+        float z = SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f;
+
+        GlyphStream glyphStream(textFormat.mFont, mBook->mFontSize, static_cast<float>(mCoord.left),
+            static_cast<float>(mCoord.top - mViewTop), z /*mNode->getNodeDepth()*/, vertices, renderXform);
+
+        const std::int32_t visitTop = std::max(mViewTop, mViewTop + static_cast<std::int32_t>(renderXform.clipTop));
+        const std::int32_t visitBottom
+            = std::min(mViewBottom, mViewTop + static_cast<std::int32_t>(renderXform.clipBottom));
+
+        mBook->visitRuns(visitTop, visitBottom, textFormat.mFont, RenderRun(this, glyphStream));
+
+        textFormat.mRenderItem->setLastVertexCount(static_cast<std::size_t>(glyphStream.end() - vertices));
+    }
+
+    // ISubWidget should not necessarily be a drawitem
+    // in this case, it is not...
+    void doRender() override {}
+
+    void _updateView() override {
+        _checkMargin();
+
+        if (mNode != nullptr)
+            for (auto& activeTextFormat : mActiveTextFormats)
+                mNode->outOfDate(activeTextFormat.second->mRenderItem);
+    }
+
+    void _correctView() override {
+        _checkMargin();
+
+        if (mNode != nullptr)
+            for (auto& activeTextFormat : mActiveTextFormats)
+                mNode->outOfDate(activeTextFormat.second->mRenderItem);
+    }
+
+    void destroyDrawItem() override {
+        for (auto& activeTextFormat : mActiveTextFormats)
+            activeTextFormat.second->destroyDrawItem(mNode);
+
+        mNode = nullptr;
+    }
+};
+
+class BookPageImpl final : public BookPage
+{
+    MYGUI_RTTI_DERIVED(BookPage)
+public:
+    BookPageImpl()
+        : mPageDisplay(nullptr) {}
+
+    void showPage(std::shared_ptr<TypesetBook> book, std::size_t page) override { mPageDisplay->showPage(book, page); }
+
+    void adviseLinkClicked(std::function<void(TypesetBook::InteractiveId)> linkClicked) override {
+        mPageDisplay->mLinkClicked = std::move(linkClicked);
+    }
+
+    void unadviseLinkClicked() override {
+        mPageDisplay->mLinkClicked = std::function<void(TypesetBook::InteractiveId)>();
+    }
+
+    void adviseRetypeset(std::shared_ptr<Retypesetter> retypesetter) override {
+        mPageDisplay->mRetypesetter = std::move(retypesetter);
+    }
+
+    void setFocusItem(BookTypesetter::Style* itemStyle) override {
+        mPageDisplay->mFocusItem = static_cast<TypesetBookImpl::StyleImpl*>(itemStyle);
+        mPageDisplay->dirtyFocusItem();
+    }
+
+protected:
+    void initialiseOverride() override {
+        Base::initialiseOverride();
+
+        if (getSubWidgetText()) {
+            mPageDisplay = getSubWidgetText()->castType<PageDisplay>();
+        } else {
+            throw std::runtime_error("BookPage unable to find page display sub widget");
+        }
+    }
+
+    void onMouseLostFocus(MyGUI::Widget* /*newWidget*/) override {
+        // NOTE: MyGUI also fires eventMouseLostFocus for widgets that are about to be destroyed (if they had
+        // focus). Child widgets may already be destroyed! So be careful.
+        mPageDisplay->onMouseLostFocus();
+    }
+
+    void onMouseMove(std::int32_t left, std::int32_t top) override { mPageDisplay->onMouseMove(left, top); }
+
+    void onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) override {
+        mPageDisplay->onMouseButtonPressed(left, top, id);
+    }
+
+    void onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) override {
+        mPageDisplay->onMouseButtonReleased(left, top, id);
+    }
+
+    PageDisplay* mPageDisplay;
+};
+
+void BookPage::registerMyGUIComponents(Gui::FontUsers& pages) {
+    MyGUI::FactoryManager& factory = MyGUI::FactoryManager::getInstance();
+
+    factory.registerFactory<BookPageImpl>("Widget");
+    factory.registerFactory("BasisSkin", PageDisplay::getClassTypeName(),
+        MyGUI::newDelegate([&pages](MyGUI::IObject*& made) { made = new PageDisplay(pages); }, 0));
 }
+} // namespace MWGui

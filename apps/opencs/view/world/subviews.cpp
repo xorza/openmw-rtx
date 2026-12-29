@@ -27,8 +27,7 @@
 #include "startscriptcreator.hpp"
 #include "tablesubview.hpp"
 
-void CSVWorld::addSubViewFactories(CSVDoc::SubViewFactoryManager& manager)
-{
+void CSVWorld::addSubViewFactories(CSVDoc::SubViewFactoryManager& manager) {
     // Regular record tables (including references which are actually sub-records, but are promoted
     // to top-level records within the editor)
     manager.add(

@@ -5,56 +5,51 @@
 namespace SceneUtil
 {
 
-    /// @brief A customized version of osg::PositionAttitudeTransform optimized for speed.
-    /// Uses single precision values for its scale, and doubles for its position, which is a place in the world.
-    /// Also removed _pivotPoint which we don't need.
-    class PositionAttitudeTransform : public osg::Transform
-    {
-    public:
-        PositionAttitudeTransform();
+/// @brief A customized version of osg::PositionAttitudeTransform optimized for speed.
+/// Uses single precision values for its scale, and doubles for its position, which is a place in the world.
+/// Also removed _pivotPoint which we don't need.
+class PositionAttitudeTransform : public osg::Transform
+{
+public:
+    PositionAttitudeTransform();
 
-        PositionAttitudeTransform(
-            const PositionAttitudeTransform& pat, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
-            : Transform(pat, copyop)
-            , _position(pat._position)
-            , _attitude(pat._attitude)
-            , _scale(pat._scale)
-        {
-        }
-        PositionAttitudeTransform& operator=(const PositionAttitudeTransform&) = delete;
+    PositionAttitudeTransform(
+        const PositionAttitudeTransform& pat, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
+        : Transform(pat, copyop)
+        , _position(pat._position)
+        , _attitude(pat._attitude)
+        , _scale(pat._scale) {}
+    PositionAttitudeTransform& operator=(const PositionAttitudeTransform&) = delete;
 
-        META_Node(SceneUtil, PositionAttitudeTransform)
+    META_Node(SceneUtil, PositionAttitudeTransform)
 
-        inline void setPosition(const osg::Vec3d& pos)
-        {
-            _position = pos;
-            dirtyBound();
-        }
-        inline const osg::Vec3d& getPosition() const { return _position; }
+    inline void setPosition(const osg::Vec3d& pos) {
+        _position = pos;
+        dirtyBound();
+    }
+    inline const osg::Vec3d& getPosition() const { return _position; }
 
-        inline void setAttitude(const osg::Quat& quat)
-        {
-            _attitude = quat;
-            dirtyBound();
-        }
-        inline const osg::Quat& getAttitude() const { return _attitude; }
+    inline void setAttitude(const osg::Quat& quat) {
+        _attitude = quat;
+        dirtyBound();
+    }
+    inline const osg::Quat& getAttitude() const { return _attitude; }
 
-        inline void setScale(const osg::Vec3f& scale)
-        {
-            _scale = scale;
-            dirtyBound();
-        }
-        inline const osg::Vec3f& getScale() const { return _scale; }
+    inline void setScale(const osg::Vec3f& scale) {
+        _scale = scale;
+        dirtyBound();
+    }
+    inline const osg::Vec3f& getScale() const { return _scale; }
 
-        bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
-        bool computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
+    bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
+    bool computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
 
-    protected:
-        ~PositionAttitudeTransform() override {}
+protected:
+    ~PositionAttitudeTransform() override {}
 
-        osg::Vec3d _position;
-        osg::Quat _attitude;
-        osg::Vec3f _scale;
-    };
+    osg::Vec3d _position;
+    osg::Quat _attitude;
+    osg::Vec3f _scale;
+};
 
-}
+} // namespace SceneUtil

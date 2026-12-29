@@ -14,38 +14,37 @@ class QUndoStack;
 
 namespace CSMWorld
 {
-    class CreateCommand;
-    class Data;
-}
+class CreateCommand;
+class Data;
+} // namespace CSMWorld
 
 namespace CSVWorld
 {
-    class ReferenceableCreator : public GenericCreator
-    {
-        Q_OBJECT
+class ReferenceableCreator : public GenericCreator
+{
+    Q_OBJECT
 
-        QLabel* mTypeLabel;
-        QComboBox* mType;
-        bool mFixedType;
+    QLabel* mTypeLabel;
+    QComboBox* mType;
+    bool mFixedType;
 
-    private:
-        void configureCreateCommand(CSMWorld::CreateCommand& command) const override;
+private:
+    void configureCreateCommand(CSMWorld::CreateCommand& command) const override;
 
-    public:
-        explicit ReferenceableCreator(
-            CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
+public:
+    explicit ReferenceableCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
 
-        void setFixedType(CSMWorld::UniversalId::Type type);
-        ///< Restrict creation to records of given type.
+    void setFixedType(CSMWorld::UniversalId::Type type);
+    ///< Restrict creation to records of given type.
 
-        void reset() override;
+    void reset() override;
 
-        void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
+    void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
 
-        void toggleWidgets(bool active = true) override;
+    void toggleWidgets(bool active = true) override;
 
-    private slots:
+private slots:
 
-        void setType(std::int32_t index);
-    };
-}
+    void setType(std::int32_t index);
+};
+} // namespace CSVWorld

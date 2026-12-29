@@ -8,30 +8,30 @@
 
 namespace Files
 {
-    struct ConfigurationManager;
+struct ConfigurationManager;
 }
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class InstallationTargetPage : public QWizardPage, private Ui::InstallationTargetPage
-    {
-        Q_OBJECT
-    public:
-        InstallationTargetPage(QWidget* parent, const Files::ConfigurationManager& cfg);
+class InstallationTargetPage : public QWizardPage, private Ui::InstallationTargetPage
+{
+    Q_OBJECT
+public:
+    InstallationTargetPage(QWidget* parent, const Files::ConfigurationManager& cfg);
 
-        std::int32_t nextId() const override;
-        bool validatePage() override;
+    std::int32_t nextId() const override;
+    bool validatePage() override;
 
-    private slots:
-        void browseButtonClicked();
+private slots:
+    void browseButtonClicked();
 
-    private:
-        const Files::ConfigurationManager& mCfgMgr;
+private:
+    const Files::ConfigurationManager& mCfgMgr;
 
-    protected:
-        void initializePage() override;
-    };
+protected:
+    void initializePage() override;
+};
 
-}
+} // namespace Wizard

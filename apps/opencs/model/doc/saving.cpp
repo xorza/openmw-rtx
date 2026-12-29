@@ -31,8 +31,7 @@
 CSMDoc::Saving::Saving(Document& document, const std::filesystem::path& projectPath, ToUTF8::FromType encoding)
     : Operation(State_Saving, true)
     , mDocument(document)
-    , mState(*this, projectPath, encoding)
-{
+    , mState(*this, projectPath, encoding) {
     // save project file
     appendStage(new OpenSaveStage(mDocument, mState, true));
 

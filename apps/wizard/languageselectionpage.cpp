@@ -7,8 +7,7 @@
 #include "mainwizard.hpp"
 
 Wizard::LanguageSelectionPage::LanguageSelectionPage(QWidget* parent)
-    : QWizardPage(parent)
-{
+    : QWizardPage(parent) {
     mWizard = qobject_cast<MainWizard*>(parent);
 
     setupUi(this);
@@ -22,19 +21,15 @@ Wizard::LanguageSelectionPage::LanguageSelectionPage(QWidget* parent)
         { tr("Italian"), QStringLiteral("Italian") }, { tr("Polish"), QStringLiteral("Polish") },
         { tr("Russian"), QStringLiteral("Russian") }, { tr("Spanish"), QStringLiteral("Spanish") } };
 
-    for (const auto& [localizedName, name] : languages)
-    {
+    for (const auto& [localizedName, name] : languages) {
         languageComboBox->addItem(localizedName, name);
     }
 }
 
-std::int32_t Wizard::LanguageSelectionPage::nextId() const
-{
-    if (!field(QStringLiteral("installation.retailDisc")).toBool())
-    {
+std::int32_t Wizard::LanguageSelectionPage::nextId() const {
+    if (!field(QStringLiteral("installation.retailDisc")).toBool()) {
         const QString path(field(QStringLiteral("installation.path")).toString());
-        if (!path.isEmpty())
-        {
+        if (!path.isEmpty()) {
             const MainWizard::Installation& installation = mWizard->mInstallations[path];
             if (installation.hasMorrowind && installation.hasTribunal && installation.hasBloodmoon)
                 return MainWizard::Page_Import;

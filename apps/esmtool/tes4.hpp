@@ -7,7 +7,7 @@
 
 namespace EsmTool
 {
-    struct Arguments;
+struct Arguments;
 
-    std::int32_t loadTes4(const Arguments& info, std::unique_ptr<std::ifstream>&& stream);
-}
+std::int32_t loadTes4(const Arguments& info, std::unique_ptr<std::ifstream>&& stream);
+} // namespace EsmTool

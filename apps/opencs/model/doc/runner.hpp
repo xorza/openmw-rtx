@@ -15,65 +15,65 @@ class QTemporaryFile;
 
 namespace CSMDoc
 {
-    class OperationHolder;
+class OperationHolder;
 
-    class Runner : public QObject
-    {
-        Q_OBJECT
+class Runner : public QObject
+{
+    Q_OBJECT
 
-        QProcess mProcess;
-        bool mRunning;
-        ESM::DebugProfile mProfile;
-        std::vector<std::filesystem::path> mContentFiles;
-        std::string mStartupInstruction;
-        QTemporaryFile* mStartup;
-        QTextDocument mLog;
-        std::filesystem::path mProjectPath;
+    QProcess mProcess;
+    bool mRunning;
+    ESM::DebugProfile mProfile;
+    std::vector<std::filesystem::path> mContentFiles;
+    std::string mStartupInstruction;
+    QTemporaryFile* mStartup;
+    QTextDocument mLog;
+    std::filesystem::path mProjectPath;
 
-    public:
-        explicit Runner(std::filesystem::path projectPath);
+public:
+    explicit Runner(std::filesystem::path projectPath);
 
-        ~Runner() override;
+    ~Runner() override;
 
-        /// \param delayed Flag as running but do not start the OpenMW process yet (the
-        /// process must be started by another call of start with delayed==false)
-        void start(bool delayed = false);
+    /// \param delayed Flag as running but do not start the OpenMW process yet (the
+    /// process must be started by another call of start with delayed==false)
+    void start(bool delayed = false);
 
-        void stop();
+    void stop();
 
-        /// \note Running state is entered when the start function is called. This
-        /// is not necessarily identical to the moment the child process is started.
-        bool isRunning() const;
+    /// \note Running state is entered when the start function is called. This
+    /// is not necessarily identical to the moment the child process is started.
+    bool isRunning() const;
 
-        void configure(const ESM::DebugProfile& profile, const std::vector<std::filesystem::path>& contentFiles,
-            const std::string& startupInstruction);
+    void configure(const ESM::DebugProfile& profile, const std::vector<std::filesystem::path>& contentFiles,
+        const std::string& startupInstruction);
 
-        QTextDocument* getLog();
+    QTextDocument* getLog();
 
-    signals:
+signals:
 
-        void runStateChanged();
+    void runStateChanged();
 
-    private slots:
+private slots:
 
-        void finished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
+    void finished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
 
-        void readyReadStandardOutput();
-    };
+    void readyReadStandardOutput();
+};
 
-    /// \brief Watch for end of save operation and restart or stop runner
-    class SaveWatcher : public QObject
-    {
-        Q_OBJECT
+/// \brief Watch for end of save operation and restart or stop runner
+class SaveWatcher : public QObject
+{
+    Q_OBJECT
 
-        Runner* mRunner;
+    Runner* mRunner;
 
-    public:
-        /// *this attaches itself to runner
-        SaveWatcher(Runner* runner, OperationHolder* operation);
+public:
+    /// *this attaches itself to runner
+    SaveWatcher(Runner* runner, OperationHolder* operation);
 
-    private slots:
+private slots:
 
-        void saveDone(std::int32_t type, bool failed);
-    };
-}
+    void saveDone(std::int32_t type, bool failed);
+};
+} // namespace CSMDoc

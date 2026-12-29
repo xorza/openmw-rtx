@@ -5,11 +5,11 @@
 
 namespace MWWorld
 {
-    class ActionDoor : public Action
-    {
-        void executeImp(const MWWorld::Ptr& actor) override;
+class ActionDoor : public Action
+{
+    void executeImp(const MWWorld::Ptr& actor) override;
 
-    public:
-        explicit ActionDoor(const Ptr& object);
-    };
-}
+public:
+    explicit ActionDoor(const Ptr& object);
+};
+} // namespace MWWorld

@@ -6,20 +6,20 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    /// Changed container contents
-    struct CNTC
-    {
-        std::int32_t mIndex{};
+/// Changed container contents
+struct CNTC
+{
+    std::int32_t mIndex{};
 
-        Inventory mInventory;
+    Inventory mInventory;
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

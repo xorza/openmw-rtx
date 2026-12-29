@@ -15,35 +15,29 @@
 
 namespace CSMWorld
 {
-    namespace
-    {
-        std::string_view getInfoTopicId(const ESM::RefId& infoId)
-        {
-            return parseInfoRefId(infoId).first;
-        }
-    }
-
-    ESM::RefId makeCompositeInfoRefId(const ESM::RefId& topicId, const ESM::RefId& infoId)
-    {
-        return ESM::RefId::stringRefId(topicId.getRefIdString() + '#' + infoId.getRefIdString());
-    }
-}
-
-void CSMWorld::InfoCollection::load(const Info& value, bool base)
+namespace
 {
+std::string_view getInfoTopicId(const ESM::RefId& infoId) {
+    return parseInfoRefId(infoId).first;
+}
+} // namespace
+
+ESM::RefId makeCompositeInfoRefId(const ESM::RefId& topicId, const ESM::RefId& infoId) {
+    return ESM::RefId::stringRefId(topicId.getRefIdString() + '#' + infoId.getRefIdString());
+}
+} // namespace CSMWorld
+
+void CSMWorld::InfoCollection::load(const Info& value, bool base) {
     const std::int32_t index = searchId(value.mId);
 
-    if (index == -1)
-    {
+    if (index == -1) {
         // new record
         auto record = std::make_unique<Record<Info>>();
         record->mState = base ? RecordBase::State_BaseOnly : RecordBase::State_ModifiedOnly;
         (base ? record->mBase : record->mModified) = value;
 
         insertRecord(std::move(record), getSize());
-    }
-    else
-    {
+    } else {
         // old record
         auto record = std::make_unique<Record<Info>>(getRecord(index));
 
@@ -57,8 +51,7 @@ void CSMWorld::InfoCollection::load(const Info& value, bool base)
 }
 
 void CSMWorld::InfoCollection::load(
-    ESM::ESMReader& reader, bool base, const ESM::Dialogue& dialogue, InfoOrderByTopic& infoOrders)
-{
+    ESM::ESMReader& reader, bool base, const ESM::Dialogue& dialogue, InfoOrderByTopic& infoOrders) {
     Info info;
     bool isDeleted = false;
 
@@ -66,19 +59,16 @@ void CSMWorld::InfoCollection::load(
 
     const ESM::RefId id = makeCompositeInfoRefId(dialogue.mId, info.mId);
 
-    if (isDeleted)
-    {
+    if (isDeleted) {
         const std::int32_t index = searchId(id);
 
-        if (index == -1)
-        {
+        if (index == -1) {
             Log(Debug::Warning) << "Trying to delete absent info \"" << info.mId << "\" from topic \"" << dialogue.mId
                                 << "\"";
             return;
         }
 
-        if (base)
-        {
+        if (base) {
             infoOrders.at(dialogue.mId).removeInfo(info.mId);
             removeRows(index, 1);
             return;
@@ -100,8 +90,7 @@ void CSMWorld::InfoCollection::load(
     infoOrders[dialogue.mId].insertInfo(OrderedInfo(info), isDeleted);
 }
 
-void CSMWorld::InfoCollection::sort(const InfoOrderByTopic& infoOrders)
-{
+void CSMWorld::InfoCollection::sort(const InfoOrderByTopic& infoOrders) {
     std::vector<std::int32_t> order;
     order.reserve(static_cast<std::size_t>(getSize()));
     for (const auto& [topicId, infoOrder] : infoOrders)
@@ -110,24 +99,21 @@ void CSMWorld::InfoCollection::sort(const InfoOrderByTopic& infoOrders)
     reorderRowsImp(order);
 }
 
-CSMWorld::InfosRecordPtrByTopic CSMWorld::InfoCollection::getInfosByTopic() const
-{
+CSMWorld::InfosRecordPtrByTopic CSMWorld::InfoCollection::getInfosByTopic() const {
     InfosRecordPtrByTopic result;
     for (const std::unique_ptr<Record<Info>>& record : getRecords())
         result[record->get().mTopicId].push_back(record.get());
     return result;
 }
 
-std::int32_t CSMWorld::InfoCollection::getAppendIndex(const ESM::RefId& id, UniversalId::Type /*type*/) const
-{
+std::int32_t CSMWorld::InfoCollection::getAppendIndex(const ESM::RefId& id, UniversalId::Type /*type*/) const {
     const auto lessByTopicId
         = [](std::string_view lhs, const std::unique_ptr<Record<Info>>& rhs) { return lhs < rhs->get().mTopicId; };
     const auto it = std::upper_bound(getRecords().begin(), getRecords().end(), getInfoTopicId(id), lessByTopicId);
     return static_cast<std::int32_t>(it - getRecords().begin());
 }
 
-bool CSMWorld::InfoCollection::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder)
-{
+bool CSMWorld::InfoCollection::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder) {
     const std::int32_t lastIndex = baseIndex + static_cast<std::int32_t>(newOrder.size()) - 1;
 
     if (lastIndex >= getSize())

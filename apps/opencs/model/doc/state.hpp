@@ -2,17 +2,17 @@
 
 namespace CSMDoc
 {
-    enum State
-    {
-        State_Modified = 1,
-        State_Locked = 2,
-        State_Operation = 4,
-        State_Running = 8,
+enum State
+{
+    State_Modified = 1,
+    State_Locked = 2,
+    State_Operation = 4,
+    State_Running = 8,
 
-        State_Saving = 16,
-        State_Verifying = 32,
-        State_Merging = 64,
-        State_Searching = 128,
-        State_Loading = 256 // pseudo-state; can not be encountered in a loaded document
-    };
-}
+    State_Saving = 16,
+    State_Verifying = 32,
+    State_Merging = 64,
+    State_Searching = 128,
+    State_Loading = 256 // pseudo-state; can not be encountered in a loaded document
+};
+} // namespace CSMDoc

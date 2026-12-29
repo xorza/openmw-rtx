@@ -20,16 +20,14 @@
 
 namespace
 {
-    constexpr std::string_view saveExtension = ".omwsave";
+constexpr std::string_view saveExtension = ".omwsave";
 }
 
-bool MWState::operator<(const Slot& left, const Slot& right)
-{
+bool MWState::operator<(const Slot& left, const Slot& right) {
     return left.mTimeStamp < right.mTimeStamp;
 }
 
-bool MWState::operator<(const Character& left, const Character& right)
-{
+bool MWState::operator<(const Character& left, const Character& right) {
     if (left.mSlots.empty() && right.mSlots.empty())
         return left.mPath < right.mPath;
     else if (left.mSlots.empty())
@@ -39,18 +37,15 @@ bool MWState::operator<(const Character& left, const Character& right)
     return right.mSlots.back() < left.mSlots.back();
 }
 
-std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles)
-{
-    for (const std::string& c : contentFiles)
-    {
+std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles) {
+    for (const std::string& c : contentFiles) {
         if (Misc::StringUtils::ciEndsWith(c, ".esm") || Misc::StringUtils::ciEndsWith(c, ".omwgame"))
             return c;
     }
     return {};
 }
 
-void MWState::Character::addSlot(const std::filesystem::path& path, const std::string& game)
-{
+void MWState::Character::addSlot(const std::filesystem::path& path, const std::string& game) {
     Slot slot;
     slot.mPath = path;
     slot.mTimeStamp = std::filesystem::last_write_time(path);
@@ -71,16 +66,14 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     mSlots.push_back(std::move(slot));
 }
 
-void MWState::Character::addSlot(const ESM::SavedGame& profile)
-{
+void MWState::Character::addSlot(const ESM::SavedGame& profile) {
     Slot slot;
 
     std::ostringstream stream;
 
     // The profile description is user-supplied, so we need to escape the path
     Utf8Stream description(profile.mDescription);
-    while (!description.eof())
-    {
+    while (!description.eof()) {
         auto c = description.consume();
         if (c <= 0x7F
             && std::isalnum(
@@ -104,26 +97,18 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile)
 }
 
 MWState::Character::Character(std::filesystem::path saves, const std::string& game)
-    : mPath(std::move(saves))
-{
-    if (!std::filesystem::is_directory(mPath))
-    {
+    : mPath(std::move(saves)) {
+    if (!std::filesystem::is_directory(mPath)) {
         std::filesystem::create_directories(mPath);
-    }
-    else
-    {
-        for (const auto& iter : std::filesystem::directory_iterator(mPath))
-        {
+    } else {
+        for (const auto& iter : std::filesystem::directory_iterator(mPath)) {
             // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
             if (!Misc::StringUtils::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension))
                 continue;
 
-            try
-            {
+            try {
                 addSlot(iter, game);
-            }
-            catch (const std::exception& e)
-            {
+            } catch (const std::exception& e) {
                 Log(Debug::Warning) << "Failed to add slot for game \"" << game << "\" save " << iter << ": "
                                     << e.what();
             }
@@ -133,13 +118,10 @@ MWState::Character::Character(std::filesystem::path saves, const std::string& ga
     }
 }
 
-void MWState::Character::cleanup()
-{
-    if (mSlots.empty())
-    {
+void MWState::Character::cleanup() {
+    if (mSlots.empty()) {
         // All slots are gone, no need to keep the empty directory
-        if (std::filesystem::is_directory(mPath))
-        {
+        if (std::filesystem::is_directory(mPath)) {
             // Extra safety check to make sure the directory is empty (e.g. slots failed to parse header)
             std::filesystem::directory_iterator it(mPath);
             if (it == std::filesystem::directory_iterator())
@@ -148,19 +130,16 @@ void MWState::Character::cleanup()
     }
 }
 
-const MWState::Slot* MWState::Character::createSlot(const ESM::SavedGame& profile)
-{
+const MWState::Slot* MWState::Character::createSlot(const ESM::SavedGame& profile) {
     addSlot(profile);
 
     return &mSlots.back();
 }
 
-void MWState::Character::deleteSlot(const Slot* slot)
-{
+void MWState::Character::deleteSlot(const Slot* slot) {
     std::ptrdiff_t index = slot - mSlots.data();
 
-    if (index < 0 || static_cast<std::size_t>(index) >= mSlots.size())
-    {
+    if (index < 0 || static_cast<std::size_t>(index) >= mSlots.size()) {
         // sanity check; not entirely reliable
         throw std::logic_error("slot not found");
     }
@@ -170,12 +149,10 @@ void MWState::Character::deleteSlot(const Slot* slot)
     mSlots.erase(mSlots.begin() + index);
 }
 
-const MWState::Slot* MWState::Character::updateSlot(const Slot* slot, const ESM::SavedGame& profile)
-{
+const MWState::Slot* MWState::Character::updateSlot(const Slot* slot, const ESM::SavedGame& profile) {
     std::ptrdiff_t index = slot - mSlots.data();
 
-    if (index < 0 || static_cast<std::size_t>(index) >= mSlots.size())
-    {
+    if (index < 0 || static_cast<std::size_t>(index) >= mSlots.size()) {
         // sanity check; not entirely reliable
         throw std::logic_error("slot not found");
     }
@@ -191,18 +168,15 @@ const MWState::Slot* MWState::Character::updateSlot(const Slot* slot, const ESM:
     return &mSlots.back();
 }
 
-MWState::Character::SlotIterator MWState::Character::begin() const
-{
+MWState::Character::SlotIterator MWState::Character::begin() const {
     return mSlots.rbegin();
 }
 
-MWState::Character::SlotIterator MWState::Character::end() const
-{
+MWState::Character::SlotIterator MWState::Character::end() const {
     return mSlots.rend();
 }
 
-const ESM::SavedGame& MWState::Character::getSignature() const
-{
+const ESM::SavedGame& MWState::Character::getSignature() const {
     if (mSlots.empty())
         throw std::logic_error("character signature not available");
 
@@ -215,7 +189,6 @@ const ESM::SavedGame& MWState::Character::getSignature() const
     return std::max_element(mSlots.begin(), mSlots.end(), lessByPlayerLevelAndTimeStamp)->mProfile;
 }
 
-const std::filesystem::path& MWState::Character::getPath() const
-{
+const std::filesystem::path& MWState::Character::getPath() const {
     return mPath;
 }

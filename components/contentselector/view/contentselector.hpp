@@ -14,79 +14,79 @@ class QSortFilterProxyModel;
 
 namespace Ui
 {
-    class ContentSelector;
+class ContentSelector;
 }
 
 namespace ContentSelectorView
 {
-    class ContentSelector : public QObject
-    {
-        Q_OBJECT
+class ContentSelector : public QObject
+{
+    Q_OBJECT
 
-        QMenu* mContextMenu{};
+    QMenu* mContextMenu{};
 
-    protected:
-        ContentSelectorModel::ContentModel* mContentModel{};
-        QSortFilterProxyModel* mAddonProxyModel{};
+protected:
+    ContentSelectorModel::ContentModel* mContentModel{};
+    QSortFilterProxyModel* mAddonProxyModel{};
 
-    public:
-        explicit ContentSelector(QWidget* parent = nullptr, bool showOMWScripts = false);
+public:
+    explicit ContentSelector(QWidget* parent = nullptr, bool showOMWScripts = false);
 
-        ~ContentSelector() override;
+    ~ContentSelector() override;
 
-        QString currentFile() const;
+    QString currentFile() const;
 
-        void addFiles(const QString& path, bool newfiles = false);
-        void sortFiles();
-        bool containsDataFiles(const QString& path);
-        void clearFiles();
-        void setNonUserContent(const QStringList& fileList);
-        void setProfileContent(const QStringList& enabledFiles, const QStringList& order);
+    void addFiles(const QString& path, bool newfiles = false);
+    void sortFiles();
+    bool containsDataFiles(const QString& path);
+    void clearFiles();
+    void setNonUserContent(const QStringList& fileList);
+    void setProfileContent(const QStringList& enabledFiles, const QStringList& order);
 
-        void clearCheckStates();
-        void setEncoding(const QString& encoding);
-        void setContentList(const QStringList& list, bool orderOnly = false);
-        QStringList userFilesInOrder() const;
+    void clearCheckStates();
+    void setEncoding(const QString& encoding);
+    void setContentList(const QStringList& list, bool orderOnly = false);
+    QStringList userFilesInOrder() const;
 
-        ContentSelectorModel::ContentFileList selectedFiles() const;
+    ContentSelectorModel::ContentFileList selectedFiles() const;
 
-        void setGameFile(const QString& filename = QString(""));
+    void setGameFile(const QString& filename = QString(""));
 
-        bool isGamefileSelected() const;
+    bool isGamefileSelected() const;
 
-        QWidget* uiWidget() const;
+    QWidget* uiWidget() const;
 
-        QComboBox* languageBox() const;
+    QComboBox* languageBox() const;
 
-        QToolButton* refreshButton() const;
+    QToolButton* refreshButton() const;
 
-        QLineEdit* searchFilter() const;
+    QLineEdit* searchFilter() const;
 
-    private:
-        std::unique_ptr<Ui::ContentSelector> ui;
+private:
+    std::unique_ptr<Ui::ContentSelector> ui;
 
-        void buildContentModel(bool showOMWScripts);
-        void buildGameFileView();
-        void buildAddonView();
-        void buildContextMenu();
-        void setGameFileSelected(std::int32_t index, bool selected);
-        void setCheckStateForMultiSelectedItems(Qt::CheckState checkState);
+    void buildContentModel(bool showOMWScripts);
+    void buildGameFileView();
+    void buildAddonView();
+    void buildContextMenu();
+    void setGameFileSelected(std::int32_t index, bool selected);
+    void setCheckStateForMultiSelectedItems(Qt::CheckState checkState);
 
-    signals:
-        void signalCurrentGamefileIndexChanged(std::int32_t);
+signals:
+    void signalCurrentGamefileIndexChanged(std::int32_t);
 
-        void signalAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright);
-        void signalSelectedFilesChanged(QStringList selectedFiles);
+    void signalAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright);
+    void signalSelectedFilesChanged(QStringList selectedFiles);
 
-    private slots:
+private slots:
 
-        void slotCurrentGameFileIndexChanged(std::int32_t index);
-        void slotAddonTableItemActivated(const QModelIndex& index);
-        void slotShowContextMenu(const QPoint& pos);
-        void slotCheckMultiSelectedItems();
-        void slotUncheckMultiSelectedItems();
-        void slotCopySelectedItemsPaths();
-        void slotSearchFilterTextChanged(const QString& newText);
-        void slotRowsMoved();
-    };
-}
+    void slotCurrentGameFileIndexChanged(std::int32_t index);
+    void slotAddonTableItemActivated(const QModelIndex& index);
+    void slotShowContextMenu(const QPoint& pos);
+    void slotCheckMultiSelectedItems();
+    void slotUncheckMultiSelectedItems();
+    void slotCopySelectedItemsPaths();
+    void slotSearchFilterTextChanged(const QString& newText);
+    void slotRowsMoved();
+};
+} // namespace ContentSelectorView

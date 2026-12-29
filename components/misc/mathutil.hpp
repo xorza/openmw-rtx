@@ -16,128 +16,108 @@
 
 namespace Misc
 {
-    /// Normalizes given angle to the range [-PI, PI]. E.g. PI*3/2 -> -PI/2.
-    inline double normalizeAngle(double angle)
-    {
-        double fullTurns = angle / glm::two_pi<double>() + 0.5;
-        return (fullTurns - std::floor(fullTurns) - 0.5) * glm::two_pi<double>();
-    }
-
-    /// Rotates given 2d vector counterclockwise. Angle is in radians.
-    inline glm::vec2 rotateVec2f(const glm::vec2& vec, float angle)
-    {
-        const float c = std::cos(angle);
-        const float s = std::sin(angle);
-        return glm::vec2(c * vec.x - s * vec.y, s * vec.x + c * vec.y);
-    }
-
-    inline osg::Vec2f rotateVec2f(const osg::Vec2f& vec, float angle)
-    {
-        return Misc::Convert::toOsg(rotateVec2f(Misc::Convert::toGlm(vec), angle));
-    }
-
-    namespace Detail
-    {
-        // Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
-        // Pass a glm::dquat to keep double-precision input.
-
-        inline glm::dvec3 eulerAnglesXZ(const glm::dvec3& forward)
-        {
-            return glm::dvec3(-std::asin(forward.z), 0, std::atan2(forward.x, forward.y));
-        }
-
-        inline glm::dvec3 eulerAnglesZYX(const glm::dvec3& forward, const glm::dvec3& up)
-        {
-            const double y = -std::asin(up.x);
-            const double x = std::atan2(up.y, up.z);
-            // osg::Quat::operator* composes in the reverse order of glm's. The osg original was
-            // Quat(x, X) * Quat(y, Y), so the operands are swapped here.
-            const glm::dquat q = glm::angleAxis(y, glm::dvec3(0, 1, 0)) * glm::angleAxis(x, glm::dvec3(1, 0, 0));
-            const glm::dvec3 forwardZ = q * forward;
-            return glm::dvec3(x, y, std::atan2(forwardZ.x, forwardZ.y));
-        }
-
-        inline glm::dvec3 forward(const glm::dquat& q)
-        {
-            return glm::normalize(q * glm::dvec3(0, 1, 0));
-        }
-
-        inline glm::dvec3 up(const glm::dquat& q)
-        {
-            return glm::normalize(q * glm::dvec3(0, 0, 1));
-        }
-
-        // osg stores row-major with row-vector semantics: row 1 is the image of the local +Y axis. In
-        // glm::make_mat4(osg.ptr()) column-major storage that same row is column 1, and row 2 is column 2.
-        inline glm::dvec3 forward(const glm::mat4& m)
-        {
-            return glm::normalize(glm::dvec3(m[1]));
-        }
-
-        inline glm::dvec3 up(const glm::mat4& m)
-        {
-            return glm::normalize(glm::dvec3(m[2]));
-        }
-    }
-
-    /// Pitch (x) and yaw (z) of a forward vector; y is always 0.
-    inline glm::vec3 toEulerAnglesXZ(const glm::vec3& forward)
-    {
-        return glm::vec3(Detail::eulerAnglesXZ(glm::dvec3(forward)));
-    }
-
-    inline glm::vec3 toEulerAnglesXZ(const glm::dquat& quat)
-    {
-        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(quat)));
-    }
-
-    inline glm::vec3 toEulerAnglesXZ(const glm::quat& quat)
-    {
-        return toEulerAnglesXZ(glm::dquat(quat));
-    }
-
-    inline glm::vec3 toEulerAnglesXZ(const glm::mat4& m)
-    {
-        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(m)));
-    }
-
-    inline glm::vec3 toEulerAnglesZYX(const glm::vec3& forward, const glm::vec3& up)
-    {
-        return glm::vec3(Detail::eulerAnglesZYX(glm::dvec3(forward), glm::dvec3(up)));
-    }
-
-    inline glm::vec3 toEulerAnglesZYX(const glm::dquat& quat)
-    {
-        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(quat), Detail::up(quat)));
-    }
-
-    inline glm::vec3 toEulerAnglesZYX(const glm::quat& quat)
-    {
-        return toEulerAnglesZYX(glm::dquat(quat));
-    }
-
-    inline glm::vec3 toEulerAnglesZYX(const glm::mat4& m)
-    {
-        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(m), Detail::up(m)));
-    }
-
-    template <class T>
-    bool isPowerOfTwo(T x)
-    {
-        static_assert(std::is_integral_v<T>);
-        return ((x > 0) && ((x & (x - 1)) == 0));
-    }
-
-    inline std::int32_t nextPowerOfTwo(std::int32_t v)
-    {
-        if (isPowerOfTwo(v))
-            return v;
-        std::int32_t depth = 0;
-        while (v)
-        {
-            v >>= 1;
-            depth++;
-        }
-        return 1 << depth;
-    }
+/// Normalizes given angle to the range [-PI, PI]. E.g. PI*3/2 -> -PI/2.
+inline double normalizeAngle(double angle) {
+    double fullTurns = angle / glm::two_pi<double>() + 0.5;
+    return (fullTurns - std::floor(fullTurns) - 0.5) * glm::two_pi<double>();
 }
+
+/// Rotates given 2d vector counterclockwise. Angle is in radians.
+inline glm::vec2 rotateVec2f(const glm::vec2& vec, float angle) {
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
+    return glm::vec2(c * vec.x - s * vec.y, s * vec.x + c * vec.y);
+}
+
+inline osg::Vec2f rotateVec2f(const osg::Vec2f& vec, float angle) {
+    return Misc::Convert::toOsg(rotateVec2f(Misc::Convert::toGlm(vec), angle));
+}
+
+namespace Detail
+{
+// Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
+// Pass a glm::dquat to keep double-precision input.
+
+inline glm::dvec3 eulerAnglesXZ(const glm::dvec3& forward) {
+    return glm::dvec3(-std::asin(forward.z), 0, std::atan2(forward.x, forward.y));
+}
+
+inline glm::dvec3 eulerAnglesZYX(const glm::dvec3& forward, const glm::dvec3& up) {
+    const double y = -std::asin(up.x);
+    const double x = std::atan2(up.y, up.z);
+    // osg::Quat::operator* composes in the reverse order of glm's. The osg original was
+    // Quat(x, X) * Quat(y, Y), so the operands are swapped here.
+    const glm::dquat q = glm::angleAxis(y, glm::dvec3(0, 1, 0)) * glm::angleAxis(x, glm::dvec3(1, 0, 0));
+    const glm::dvec3 forwardZ = q * forward;
+    return glm::dvec3(x, y, std::atan2(forwardZ.x, forwardZ.y));
+}
+
+inline glm::dvec3 forward(const glm::dquat& q) {
+    return glm::normalize(q * glm::dvec3(0, 1, 0));
+}
+
+inline glm::dvec3 up(const glm::dquat& q) {
+    return glm::normalize(q * glm::dvec3(0, 0, 1));
+}
+
+// osg stores row-major with row-vector semantics: row 1 is the image of the local +Y axis. In
+// glm::make_mat4(osg.ptr()) column-major storage that same row is column 1, and row 2 is column 2.
+inline glm::dvec3 forward(const glm::mat4& m) {
+    return glm::normalize(glm::dvec3(m[1]));
+}
+
+inline glm::dvec3 up(const glm::mat4& m) {
+    return glm::normalize(glm::dvec3(m[2]));
+}
+} // namespace Detail
+
+/// Pitch (x) and yaw (z) of a forward vector; y is always 0.
+inline glm::vec3 toEulerAnglesXZ(const glm::vec3& forward) {
+    return glm::vec3(Detail::eulerAnglesXZ(glm::dvec3(forward)));
+}
+
+inline glm::vec3 toEulerAnglesXZ(const glm::dquat& quat) {
+    return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(quat)));
+}
+
+inline glm::vec3 toEulerAnglesXZ(const glm::quat& quat) {
+    return toEulerAnglesXZ(glm::dquat(quat));
+}
+
+inline glm::vec3 toEulerAnglesXZ(const glm::mat4& m) {
+    return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(m)));
+}
+
+inline glm::vec3 toEulerAnglesZYX(const glm::vec3& forward, const glm::vec3& up) {
+    return glm::vec3(Detail::eulerAnglesZYX(glm::dvec3(forward), glm::dvec3(up)));
+}
+
+inline glm::vec3 toEulerAnglesZYX(const glm::dquat& quat) {
+    return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(quat), Detail::up(quat)));
+}
+
+inline glm::vec3 toEulerAnglesZYX(const glm::quat& quat) {
+    return toEulerAnglesZYX(glm::dquat(quat));
+}
+
+inline glm::vec3 toEulerAnglesZYX(const glm::mat4& m) {
+    return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(m), Detail::up(m)));
+}
+
+template <class T>
+bool isPowerOfTwo(T x) {
+    static_assert(std::is_integral_v<T>);
+    return ((x > 0) && ((x & (x - 1)) == 0));
+}
+
+inline std::int32_t nextPowerOfTwo(std::int32_t v) {
+    if (isPowerOfTwo(v))
+        return v;
+    std::int32_t depth = 0;
+    while (v) {
+        v >>= 1;
+        depth++;
+    }
+    return 1 << depth;
+}
+} // namespace Misc

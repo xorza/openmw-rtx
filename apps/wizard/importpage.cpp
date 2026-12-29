@@ -5,8 +5,7 @@
 #include "mainwizard.hpp"
 
 Wizard::ImportPage::ImportPage(QWidget* parent)
-    : QWizardPage(parent)
-{
+    : QWizardPage(parent) {
     mWizard = qobject_cast<MainWizard*>(parent);
 
     setupUi(this);
@@ -16,7 +15,6 @@ Wizard::ImportPage::ImportPage(QWidget* parent)
     registerField(QStringLiteral("installation.import-fonts"), fontsCheckBox);
 }
 
-std::int32_t Wizard::ImportPage::nextId() const
-{
+std::int32_t Wizard::ImportPage::nextId() const {
     return MainWizard::Page_Conclusion;
 }

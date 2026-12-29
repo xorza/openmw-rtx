@@ -25,12 +25,12 @@ class QObject;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 CSVWorld::DataDisplayDelegate::DataDisplayDelegate(const ValueList& values, IconList icons,
@@ -44,8 +44,7 @@ CSVWorld::DataDisplayDelegate::DataDisplayDelegate(const ValueList& values, Icon
     , mTextLeftOffset(8)
     , mPixmapsColor(QApplication::palette().text().color())
     , mUiScale(static_cast<QGuiApplication*>(QGuiApplication::instance())->devicePixelRatio())
-    , mSettingKey(pageName + '/' + settingName)
-{
+    , mSettingKey(pageName + '/' + settingName) {
     if (parent)
         parent->installEventFilter(this);
 
@@ -55,23 +54,17 @@ CSVWorld::DataDisplayDelegate::DataDisplayDelegate(const ValueList& values, Icon
         updateDisplayMode(CSMPrefs::get()[pageName][settingName].toString());
 }
 
-bool CSVWorld::DataDisplayDelegate::eventFilter(QObject* target, QEvent* event)
-{
-    if (event->type() == QEvent::Resize)
-    {
+bool CSVWorld::DataDisplayDelegate::eventFilter(QObject* target, QEvent* event) {
+    if (event->type() == QEvent::Resize) {
         auto uiScale = static_cast<QGuiApplication*>(QGuiApplication::instance())->devicePixelRatio();
-        if (mUiScale != uiScale)
-        {
+        if (mUiScale != uiScale) {
             mUiScale = uiScale;
 
             buildPixmaps();
         }
-    }
-    else if (event->type() == QEvent::PaletteChange)
-    {
+    } else if (event->type() == QEvent::PaletteChange) {
         QColor themeColor = QApplication::palette().text().color();
-        if (themeColor != mPixmapsColor)
-        {
+        if (themeColor != mPixmapsColor) {
             mPixmapsColor = themeColor;
 
             buildPixmaps();
@@ -81,49 +74,39 @@ bool CSVWorld::DataDisplayDelegate::eventFilter(QObject* target, QEvent* event)
     return false;
 }
 
-void CSVWorld::DataDisplayDelegate::buildPixmaps()
-{
+void CSVWorld::DataDisplayDelegate::buildPixmaps() {
     if (!mPixmaps.empty())
         mPixmaps.clear();
 
     auto it = mIcons.begin();
 
-    while (it != mIcons.end())
-    {
+    while (it != mIcons.end()) {
         mPixmaps.emplace_back(it->mValue, it->mIcon.pixmap(mIconSize));
         ++it;
     }
 }
 
-void CSVWorld::DataDisplayDelegate::setIconSize(const QSize& size)
-{
+void CSVWorld::DataDisplayDelegate::setIconSize(const QSize& size) {
     mIconSize = size;
     buildPixmaps();
 }
 
-void CSVWorld::DataDisplayDelegate::setTextLeftOffset(std::int32_t offset)
-{
+void CSVWorld::DataDisplayDelegate::setTextLeftOffset(std::int32_t offset) {
     mTextLeftOffset = offset;
 }
 
-QSize CSVWorld::DataDisplayDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
+QSize CSVWorld::DataDisplayDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const {
     QSize size = EnumDelegate::sizeHint(option, index);
 
     std::int32_t valueIndex = getValueIndex(index);
-    if (valueIndex != -1)
-    {
-        if (mDisplayMode == Mode_IconOnly)
-        {
+    if (valueIndex != -1) {
+        if (mDisplayMode == Mode_IconOnly) {
             size.setWidth(mIconSize.width() + 2 * mHorizontalMargin);
-        }
-        else if (mDisplayMode == Mode_IconAndText)
-        {
+        } else if (mDisplayMode == Mode_IconAndText) {
             size.setWidth(size.width() + mIconSize.width() + mTextLeftOffset);
         }
 
-        if (mDisplayMode != Mode_TextOnly)
-        {
+        if (mDisplayMode != Mode_TextOnly) {
             size.setHeight(qMax(size.height(), mIconSize.height()));
         }
     }
@@ -131,18 +114,15 @@ QSize CSVWorld::DataDisplayDelegate::sizeHint(const QStyleOptionViewItem& option
 }
 
 void CSVWorld::DataDisplayDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
+    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     painter->save();
 
     // default to enum delegate's paint method for text-only conditions
     if (mDisplayMode == Mode_TextOnly)
         EnumDelegate::paint(painter, option, index);
-    else
-    {
+    else {
         std::int32_t valueIndex = getValueIndex(index);
-        if (valueIndex != -1)
-        {
+        if (valueIndex != -1) {
             paintIcon(painter, option, valueIndex);
         }
     }
@@ -151,15 +131,13 @@ void CSVWorld::DataDisplayDelegate::paint(
 }
 
 void CSVWorld::DataDisplayDelegate::paintIcon(
-    QPainter* painter, const QStyleOptionViewItem& option, std::int32_t index) const
-{
+    QPainter* painter, const QStyleOptionViewItem& option, std::int32_t index) const {
     QRect iconRect = option.rect;
     QRect textRect = iconRect;
 
     iconRect.setLeft(iconRect.left() + mHorizontalMargin);
     iconRect.setRight(option.rect.right() - mHorizontalMargin);
-    if (mDisplayMode == Mode_IconAndText)
-    {
+    if (mDisplayMode == Mode_IconAndText) {
         iconRect.setWidth(mIconSize.width());
         textRect.setLeft(iconRect.right() + mTextLeftOffset);
         textRect.setRight(option.rect.right() - mHorizontalMargin);
@@ -173,8 +151,7 @@ void CSVWorld::DataDisplayDelegate::paintIcon(
         painter, iconRect, Qt::AlignCenter, mPixmaps.at(static_cast<std::size_t>(index)).second);
 }
 
-void CSVWorld::DataDisplayDelegate::updateDisplayMode(const std::string& mode)
-{
+void CSVWorld::DataDisplayDelegate::updateDisplayMode(const std::string& mode) {
     if (mode == "Icon and Text")
         mDisplayMode = Mode_IconAndText;
 
@@ -185,15 +162,13 @@ void CSVWorld::DataDisplayDelegate::updateDisplayMode(const std::string& mode)
         mDisplayMode = Mode_TextOnly;
 }
 
-void CSVWorld::DataDisplayDelegate::settingChanged(const CSMPrefs::Setting* setting)
-{
+void CSVWorld::DataDisplayDelegate::settingChanged(const CSMPrefs::Setting* setting) {
     if (*setting == mSettingKey)
         updateDisplayMode(setting->toString());
 }
 
 void CSVWorld::DataDisplayDelegateFactory::add(
-    std::int32_t enumValue, const QString& enumName, const QString& iconFilename)
-{
+    std::int32_t enumValue, const QString& enumName, const QString& iconFilename) {
     EnumDelegateFactory::add(enumValue, enumName);
 
     Icon icon;
@@ -201,10 +176,8 @@ void CSVWorld::DataDisplayDelegateFactory::add(
     icon.mName = enumName;
     icon.mIcon = Misc::ScalableIcon::load(iconFilename);
 
-    for (auto it = mIcons.begin(); it != mIcons.end(); ++it)
-    {
-        if (it->mName > enumName)
-        {
+    for (auto it = mIcons.begin(); it != mIcons.end(); ++it) {
+        if (it->mName > enumName) {
             mIcons.insert(it, icon);
             return;
         }
@@ -214,7 +187,6 @@ void CSVWorld::DataDisplayDelegateFactory::add(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::DataDisplayDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const
-{
+    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
     return new DataDisplayDelegate(mValues, mIcons, dispatcher, document, "", "", parent);
 }

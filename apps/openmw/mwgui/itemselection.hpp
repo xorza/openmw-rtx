@@ -8,41 +8,41 @@
 
 namespace MWWorld
 {
-    class Ptr;
+class Ptr;
 }
 
 namespace MWGui
 {
-    class ItemView;
-    class SortFilterItemModel;
+class ItemView;
+class SortFilterItemModel;
 
-    class ItemSelectionDialog : public WindowModal
-    {
-    public:
-        explicit ItemSelectionDialog(const std::string& label);
+class ItemSelectionDialog : public WindowModal
+{
+public:
+    explicit ItemSelectionDialog(const std::string& label);
 
-        bool exit() override;
+    bool exit() override;
 
-        typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
-        typedef MyGUI::delegates::MultiDelegate<MWWorld::Ptr> EventHandle_Item;
+    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    typedef MyGUI::delegates::MultiDelegate<MWWorld::Ptr> EventHandle_Item;
 
-        EventHandle_Item eventItemSelected;
-        EventHandle_Void eventDialogCanceled;
+    EventHandle_Item eventItemSelected;
+    EventHandle_Void eventDialogCanceled;
 
-        void openContainer(const MWWorld::Ptr& container);
-        void setCategory(std::int32_t category);
-        void setFilter(std::int32_t filter);
+    void openContainer(const MWWorld::Ptr& container);
+    void setCategory(std::int32_t category);
+    void setFilter(std::int32_t filter);
 
-        SortFilterItemModel* getSortModel() { return mSortModel; }
+    SortFilterItemModel* getSortModel() { return mSortModel; }
 
-    private:
-        ItemView* mItemView{};
-        SortFilterItemModel* mSortModel;
+private:
+    ItemView* mItemView{};
+    SortFilterItemModel* mSortModel;
 
-        void onSelectedItem(std::int32_t index);
+    void onSelectedItem(std::int32_t index);
 
-        void onCancelButtonClicked(MyGUI::Widget* sender);
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
-    };
+    void onCancelButtonClicked(MyGUI::Widget* sender);
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+};
 
-}
+} // namespace MWGui

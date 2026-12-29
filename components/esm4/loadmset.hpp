@@ -37,62 +37,62 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct MediaSet
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct MediaSet
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
+    std::string mEditorId;
+    std::string mFullName;
 
-        // -1 none, 0 battle, 1 location, 2 dungeon, 3 incidental
-        // Battle     - intro (HNAM), loop (NAM2), outro (INAM)
-        // Location   - day outer (NAM2), day middle (NAM3), day inner (NAM4),
-        //              night outer (NAM5), night middle (NAM6), night inner (NAM7)
-        // Dungeon    - intro (HNAM), battle (NAM2), explore (NAM3), suspence (NAM4), outro (INAM)
-        // Incidental - daytime (HNAM), nighttime (INAM)
-        std::int32_t mSetType = -1;
-        // 0x01 day outer,   0x02 day middle,   0x04 day inner
-        // 0x08 night outer, 0x10 night middle, 0x20 night inner
-        std::uint8_t mEnabled{}; // for location
+    // -1 none, 0 battle, 1 location, 2 dungeon, 3 incidental
+    // Battle     - intro (HNAM), loop (NAM2), outro (INAM)
+    // Location   - day outer (NAM2), day middle (NAM3), day inner (NAM4),
+    //              night outer (NAM5), night middle (NAM6), night inner (NAM7)
+    // Dungeon    - intro (HNAM), battle (NAM2), explore (NAM3), suspence (NAM4), outro (INAM)
+    // Incidental - daytime (HNAM), nighttime (INAM)
+    std::int32_t mSetType = -1;
+    // 0x01 day outer,   0x02 day middle,   0x04 day inner
+    // 0x08 night outer, 0x10 night middle, 0x20 night inner
+    std::uint8_t mEnabled{}; // for location
 
-        float mBoundaryDayOuter{}; // %
-        float mBoundaryDayMiddle{}; // %
-        float mBoundaryDayInner{}; // %
-        float mBoundaryNightOuter{}; // %
-        float mBoundaryNightMiddle{}; // %
-        float mBoundaryNightInner{}; // %
+    float mBoundaryDayOuter{}; // %
+    float mBoundaryDayMiddle{}; // %
+    float mBoundaryDayInner{}; // %
+    float mBoundaryNightOuter{}; // %
+    float mBoundaryNightMiddle{}; // %
+    float mBoundaryNightInner{}; // %
 
-        // start at 2 to reduce confusion
-        std::string mSet2; // NAM2
-        std::string mSet3; // NAM3
-        std::string mSet4; // NAM4
-        std::string mSet5; // NAM5
-        std::string mSet6; // NAM6
-        std::string mSet7; // NAM7
+    // start at 2 to reduce confusion
+    std::string mSet2; // NAM2
+    std::string mSet3; // NAM3
+    std::string mSet4; // NAM4
+    std::string mSet5; // NAM5
+    std::string mSet6; // NAM6
+    std::string mSet7; // NAM7
 
-        float mLevel8{}; // dB
-        float mLevel9{}; // dB
-        float mLevel0{}; // dB
-        float mLevelA{}; // dB
-        float mLevelB{}; // dB
-        float mLevelC{}; // dB
+    float mLevel8{}; // dB
+    float mLevel9{}; // dB
+    float mLevel0{}; // dB
+    float mLevelA{}; // dB
+    float mLevelB{}; // dB
+    float mLevelC{}; // dB
 
-        float mTime1{};
-        float mTime2{};
-        float mTime3{};
-        float mTime4{};
+    float mTime1{};
+    float mTime2{};
+    float mTime3{};
+    float mTime4{};
 
-        ESM::FormId mSoundIntro; // HNAM
-        ESM::FormId mSoundOutro; // INAM
+    ESM::FormId mSoundIntro; // HNAM
+    ESM::FormId mSoundOutro; // INAM
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_MSET4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_MSET4;
+};
+} // namespace ESM4

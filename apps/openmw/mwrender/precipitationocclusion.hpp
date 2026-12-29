@@ -7,27 +7,27 @@
 
 namespace MWRender
 {
-    class PrecipitationOccluder
-    {
-    public:
-        PrecipitationOccluder(osg::Group* skyNode, osg::Group* sceneNode, osg::Group* rootNode, osg::Camera* camera);
+class PrecipitationOccluder
+{
+public:
+    PrecipitationOccluder(osg::Group* skyNode, osg::Group* sceneNode, osg::Group* rootNode, osg::Camera* camera);
 
-        void update();
+    void update();
 
-        void enable();
+    void enable();
 
-        void disable();
+    void disable();
 
-        void updateRange(const osg::Vec3f range);
+    void updateRange(const osg::Vec3f range);
 
-    private:
-        osg::Group* mSkyNode;
-        osg::Group* mSceneNode;
-        osg::Group* mRootNode;
-        osg::ref_ptr<osg::Callback> mSkyCullCallback;
-        osg::ref_ptr<osg::Camera> mCamera;
-        osg::ref_ptr<osg::Camera> mSceneCamera;
-        osg::ref_ptr<osg::Texture2D> mDepthTexture;
-        std::optional<osg::Vec3f> mRange;
-    };
-}
+private:
+    osg::Group* mSkyNode;
+    osg::Group* mSceneNode;
+    osg::Group* mRootNode;
+    osg::ref_ptr<osg::Callback> mSkyCullCallback;
+    osg::ref_ptr<osg::Camera> mCamera;
+    osg::ref_ptr<osg::Camera> mSceneCamera;
+    osg::ref_ptr<osg::Texture2D> mDepthTexture;
+    std::optional<osg::Vec3f> mRange;
+};
+} // namespace MWRender

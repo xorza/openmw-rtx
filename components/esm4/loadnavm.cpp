@@ -37,8 +37,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
-{
+void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader) {
     // std::cout << "start: divisor " << std::dec << divisor << ", segments " << triSegments.size() << //std::endl;
     //"this 0x" << this << std::endl; // FIXME
 
@@ -66,51 +65,41 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
     // Formula seems to be floor(Skywind coord / 2) <cmath>
 
     reader.get(count); // numVerticies
-    if (count)
-    {
+    if (count) {
         verticies.resize(count);
-        for (auto& verticie : verticies)
-        {
+        for (auto& verticie : verticies) {
             reader.get(verticie);
         }
     }
 
     reader.get(count); // numTriangles;
-    if (count)
-    {
+    if (count) {
         triangles.resize(count);
-        for (auto& triangle : triangles)
-        {
+        for (auto& triangle : triangles) {
             reader.get(triangle);
         }
     }
 
     reader.get(count); // numExtConn;
-    if (count)
-    {
+    if (count) {
         extConns.resize(count);
-        for (auto& extConn : extConns)
-        {
+        for (auto& extConn : extConns) {
             reader.get(extConn);
         }
     }
 
     reader.get(count); // numDoorTriangles;
-    if (count)
-    {
+    if (count) {
         doorTriangles.resize(count);
-        for (auto& doorTriangle : doorTriangles)
-        {
+        for (auto& doorTriangle : doorTriangles) {
             reader.get(doorTriangle);
         }
     }
 
     reader.get(count); // numCoverTriangles;
-    if (count)
-    {
+    if (count) {
         coverTriangles.resize(count);
-        for (std::uint16_t& coverTriangle : coverTriangles)
-        {
+        for (std::uint16_t& coverTriangle : coverTriangles) {
             reader.get(coverTriangle);
         }
     }
@@ -129,14 +118,12 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
 
     // FIXME: should check remaining size here
     // there are divisor^2 segments, each segment is a vector of triangle indices
-    for (std::uint32_t i = 0; i < divisor * divisor; ++i)
-    {
+    for (std::uint32_t i = 0; i < divisor * divisor; ++i) {
         reader.get(count); // NOTE: count may be zero
 
         std::vector<std::uint16_t> indices;
         indices.resize(count);
-        for (std::uint16_t& indice : indices)
-        {
+        for (std::uint16_t& indice : indices) {
             reader.get(indice);
         }
         triSegments.push_back(std::move(indices));
@@ -145,24 +132,19 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
         throw std::runtime_error("Triangle segments size is not the square of divisor");
 }
 
-void ESM4::NavMesh::load(ESM4::Reader& reader)
-{
+void ESM4::NavMesh::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
     // std::cout << "NavMesh 0x" << std::hex << this << std::endl; // FIXME
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("NVNM"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("NVNM"): {
                 // FO4 updates the format
-                if (mGameFormat == ESM::GameFormat::FO4)
-                {
+                if (mGameFormat == ESM::GameFormat::FO4) {
                     reader.skipSubRecordData();
                     break;
                 }

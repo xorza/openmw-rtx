@@ -17,79 +17,79 @@
 
 namespace ESM
 {
-    class ESMWriter;
-    class ESMReader;
-    struct FormId;
-    using RefNum = FormId;
-}
+class ESMWriter;
+class ESMReader;
+struct FormId;
+using RefNum = FormId;
+} // namespace ESM
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 }
 
 namespace MWWorld
 {
-    class ESMStore;
+class ESMStore;
 }
 
 namespace MWScript
 {
-    struct GlobalScriptDesc
-    {
-        bool mRunning;
-        Locals mLocals;
-        std::variant<MWWorld::Ptr, std::pair<ESM::RefNum, ESM::RefId>> mTarget; // Used to start targeted script
+struct GlobalScriptDesc
+{
+    bool mRunning;
+    Locals mLocals;
+    std::variant<MWWorld::Ptr, std::pair<ESM::RefNum, ESM::RefId>> mTarget; // Used to start targeted script
 
-        GlobalScriptDesc();
+    GlobalScriptDesc();
 
-        const MWWorld::Ptr* getPtrIfPresent() const; // Returns a Ptr if one has been resolved
+    const MWWorld::Ptr* getPtrIfPresent() const; // Returns a Ptr if one has been resolved
 
-        MWWorld::Ptr getPtr(); // Resolves mTarget to a Ptr and caches the (potentially empty) result
+    MWWorld::Ptr getPtr(); // Resolves mTarget to a Ptr and caches the (potentially empty) result
 
-        ESM::RefId getId() const; // Returns the target's ID -- if any
-    };
+    ESM::RefId getId() const; // Returns the target's ID -- if any
+};
 
-    class GlobalScripts
-    {
-        const MWWorld::ESMStore& mStore;
-        std::map<ESM::RefId, std::shared_ptr<GlobalScriptDesc>> mScripts;
+class GlobalScripts
+{
+    const MWWorld::ESMStore& mStore;
+    std::map<ESM::RefId, std::shared_ptr<GlobalScriptDesc>> mScripts;
 
-    public:
-        explicit GlobalScripts(const MWWorld::ESMStore& store);
+public:
+    explicit GlobalScripts(const MWWorld::ESMStore& store);
 
-        void addScript(const ESM::RefId& name, const MWWorld::Ptr& target = MWWorld::Ptr());
+    void addScript(const ESM::RefId& name, const MWWorld::Ptr& target = MWWorld::Ptr());
 
-        void removeScript(const ESM::RefId& name);
+    void removeScript(const ESM::RefId& name);
 
-        const std::map<ESM::RefId, std::shared_ptr<GlobalScriptDesc>>& getScripts() const { return mScripts; }
+    const std::map<ESM::RefId, std::shared_ptr<GlobalScriptDesc>>& getScripts() const { return mScripts; }
 
-        bool isRunning(const ESM::RefId& name) const;
+    bool isRunning(const ESM::RefId& name) const;
 
-        void run();
-        ///< run all active global scripts
+    void run();
+    ///< run all active global scripts
 
-        void clear();
+    void clear();
 
-        void addStartup();
-        ///< Add startup script
+    void addStartup();
+    ///< Add startup script
 
-        std::size_t countSavedGameRecords() const;
+    std::size_t countSavedGameRecords() const;
 
-        void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
 
-        bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
-        ///< Records for variables that do not exist are dropped silently.
-        ///
-        /// \return Known type?
+    bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
+    ///< Records for variables that do not exist are dropped silently.
+    ///
+    /// \return Known type?
 
-        Locals& getLocals(const ESM::RefId& name);
-        ///< If the script \a name has not been added as a global script yet, it is added
-        /// automatically, but is not set to running state.
+    Locals& getLocals(const ESM::RefId& name);
+    ///< If the script \a name has not been added as a global script yet, it is added
+    /// automatically, but is not set to running state.
 
-        const GlobalScriptDesc* getScriptIfPresent(const ESM::RefId& name) const;
+    const GlobalScriptDesc* getScriptIfPresent(const ESM::RefId& name) const;
 
-        void updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated);
-        ///< Update the Ptrs stored in mTarget. Should be called after the reference has been moved to a new cell.
-    };
-}
+    void updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated);
+    ///< Update the Ptrs stored in mTarget. Should be called after the reference has been moved to a new cell.
+};
+} // namespace MWScript

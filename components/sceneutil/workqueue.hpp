@@ -12,86 +12,86 @@
 namespace SceneUtil
 {
 
-    class WorkItem
-    {
-    public:
-        virtual ~WorkItem() = default;
+class WorkItem
+{
+public:
+    virtual ~WorkItem() = default;
 
-        /// Override in a derived WorkItem to perform actual work.
-        virtual void doWork() {}
+    /// Override in a derived WorkItem to perform actual work.
+    virtual void doWork() {}
 
-        bool isDone() const;
+    bool isDone() const;
 
-        /// Wait until the work is completed. Usually called from the main thread.
-        void waitTillDone();
+    /// Wait until the work is completed. Usually called from the main thread.
+    void waitTillDone();
 
-        /// Internal use by the WorkQueue.
-        void signalDone();
+    /// Internal use by the WorkQueue.
+    void signalDone();
 
-        /// Set abort flag in order to return from doWork() as soon as possible. May not be respected by all WorkItems.
-        virtual void abort() {}
+    /// Set abort flag in order to return from doWork() as soon as possible. May not be respected by all WorkItems.
+    virtual void abort() {}
 
-    private:
-        std::atomic_bool mDone{ false };
-        std::mutex mMutex;
-        std::condition_variable mCondition;
-    };
+private:
+    std::atomic_bool mDone{ false };
+    std::mutex mMutex;
+    std::condition_variable mCondition;
+};
 
-    class WorkThread;
+class WorkThread;
 
-    /// @brief A work queue that users can push work items onto, to be completed by one or more background threads.
-    /// @note Work items will be processed in the order that they were given in, however
-    /// if multiple work threads are involved then it is possible for a later item to complete before earlier items.
-    class WorkQueue
-    {
-    public:
-        explicit WorkQueue(std::size_t workerThreads);
-        ~WorkQueue();
+/// @brief A work queue that users can push work items onto, to be completed by one or more background threads.
+/// @note Work items will be processed in the order that they were given in, however
+/// if multiple work threads are involved then it is possible for a later item to complete before earlier items.
+class WorkQueue
+{
+public:
+    explicit WorkQueue(std::size_t workerThreads);
+    ~WorkQueue();
 
-        void start(std::size_t workerThreads);
+    void start(std::size_t workerThreads);
 
-        void stop();
+    void stop();
 
-        /// Add a new work item to the back of the queue.
-        /// @par The work item's waitTillDone() method may be used by the caller to wait until the work is complete.
-        /// @param front If true, add item to the front of the queue. If false (default), add to the back.
-        void addWorkItem(std::shared_ptr<WorkItem> item, bool front = false);
+    /// Add a new work item to the back of the queue.
+    /// @par The work item's waitTillDone() method may be used by the caller to wait until the work is complete.
+    /// @param front If true, add item to the front of the queue. If false (default), add to the back.
+    void addWorkItem(std::shared_ptr<WorkItem> item, bool front = false);
 
-        /// Get the next work item from the front of the queue. If the queue is empty, waits until a new item is added.
-        /// If the workqueue is in the process of being destroyed, may return nullptr.
-        /// @par Used internally by the WorkThread.
-        std::shared_ptr<WorkItem> removeWorkItem();
+    /// Get the next work item from the front of the queue. If the queue is empty, waits until a new item is added.
+    /// If the workqueue is in the process of being destroyed, may return nullptr.
+    /// @par Used internally by the WorkThread.
+    std::shared_ptr<WorkItem> removeWorkItem();
 
-        std::size_t getNumItems() const;
+    std::size_t getNumItems() const;
 
-        std::size_t getNumActiveThreads() const;
+    std::size_t getNumActiveThreads() const;
 
-    private:
-        bool mIsReleased;
-        std::deque<std::shared_ptr<WorkItem>> mQueue;
+private:
+    bool mIsReleased;
+    std::deque<std::shared_ptr<WorkItem>> mQueue;
 
-        mutable std::mutex mMutex;
-        std::condition_variable mCondition;
+    mutable std::mutex mMutex;
+    std::condition_variable mCondition;
 
-        std::vector<std::unique_ptr<WorkThread>> mThreads;
-    };
+    std::vector<std::unique_ptr<WorkThread>> mThreads;
+};
 
-    /// Internally used by WorkQueue.
-    class WorkThread
-    {
-    public:
-        explicit WorkThread(WorkQueue& workQueue);
+/// Internally used by WorkQueue.
+class WorkThread
+{
+public:
+    explicit WorkThread(WorkQueue& workQueue);
 
-        ~WorkThread();
+    ~WorkThread();
 
-        bool isActive() const;
+    bool isActive() const;
 
-    private:
-        WorkQueue* mWorkQueue;
-        std::atomic<bool> mActive;
-        std::thread mThread;
+private:
+    WorkQueue* mWorkQueue;
+    std::atomic<bool> mActive;
+    std::thread mThread;
 
-        void run();
-    };
+    void run();
+};
 
-}
+} // namespace SceneUtil

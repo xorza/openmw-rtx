@@ -10,21 +10,21 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// What every upscaler's input reads the trace's channels with, for the shader and the host that
-    /// writes it: the two eyes a pixel's surface can name, the near plane the reversed depth is
-    /// written against (`upscaleDepth`), and the frame whose field mapping wrote the channels
-    /// (`fieldSwapOf`).
-    struct UpscaleInputConstants
-    {
-        Eyes mEyes;
-        float mNear;
-        uint mFrame;
-    };
+/// What every upscaler's input reads the trace's channels with, for the shader and the host that
+/// writes it: the two eyes a pixel's surface can name, the near plane the reversed depth is
+/// written against (`upscaleDepth`), and the frame whose field mapping wrote the channels
+/// (`fieldSwapOf`).
+struct UpscaleInputConstants
+{
+    Eyes mEyes;
+    float mNear;
+    uint mFrame;
+};
 
-    // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
-    // reads them are different compilers.
+// Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
+// reads them are different compilers.
 #ifdef RTX_HOST
-    static_assert(sizeof(UpscaleInputConstants) == 160, "UpscaleInputConstants must be scalar-packed on every side");
+static_assert(sizeof(UpscaleInputConstants) == 160, "UpscaleInputConstants must be scalar-packed on every side");
 }
 #endif
 

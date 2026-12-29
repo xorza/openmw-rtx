@@ -21,62 +21,62 @@
 
 namespace Rtx
 {
-    /// Reads one cell's ground off the land records into a `PreparedGround`, on whichever thread
-    /// owns this: what `Terrain::ChunkManager::createChunk` reads from `Terrain::Storage` and
-    /// `Terrain::BufferCache` for a chunk one cell wide at full detail, and none of the passes
-    /// and cameras it builds around it. Not thread-safe, and one instance a thread.
-    class GroundReader
-    {
-    public:
-        GroundReader(Terrain::Storage& storage, ESM::RefId worldspace);
+/// Reads one cell's ground off the land records into a `PreparedGround`, on whichever thread
+/// owns this: what `Terrain::ChunkManager::createChunk` reads from `Terrain::Storage` and
+/// `Terrain::BufferCache` for a chunk one cell wide at full detail, and none of the passes
+/// and cameras it builds around it. Not thread-safe, and one instance a thread.
+class GroundReader
+{
+public:
+    GroundReader(Terrain::Storage& storage, ESM::RefId worldspace);
 
-        /// Reads the ground of `cell` into `into`, which has been through `reuse`. A layer's textures are named and
-        /// not opened, which is the caller's.
-        void read(const osg::Vec2i& cell, PreparedGround& into);
+    /// Reads the ground of `cell` into `into`, which has been through `reuse`. A layer's textures are named and
+    /// not opened, which is the caller's.
+    void read(const osg::Vec2i& cell, PreparedGround& into);
 
-        /// Cell texture coordinates to a layer's diffuse texture, which tiles `tileCount` times
-        /// across the cell: what `LayerTexMat` in `components/terrain/material.cpp` attaches.
-        static osg::Vec4f diffuseTransform(std::int32_t tileCount);
+    /// Cell texture coordinates to a layer's diffuse texture, which tiles `tileCount` times
+    /// across the cell: what `LayerTexMat` in `components/terrain/material.cpp` attaches.
+    static osg::Vec4f diffuseTransform(std::int32_t tileCount);
 
-        /// Cell texture coordinates to a layer's blend map, for a map of `tileCount` tiles a side
-        /// doubled to match the original game's: what `BlendmapTexMat` attaches, as `uv * xy + zw`.
-        /// Derived, because the class that states it is private to `material.cpp`, and a test
-        /// asserts the numbers so a change there is a failure here rather than a drift.
-        static osg::Vec4f maskTransform(std::int32_t tileCount);
+    /// Cell texture coordinates to a layer's blend map, for a map of `tileCount` tiles a side
+    /// doubled to match the original game's: what `BlendmapTexMat` attaches, as `uv * xy + zw`.
+    /// Derived, because the class that states it is private to `material.cpp`, and a test
+    /// asserts the numbers so a change there is a failure here rather than a drift.
+    static osg::Vec4f maskTransform(std::int32_t tileCount);
 
-    private:
-        /// Copies the game's own index and corner buffers for a grid `verts` a side, so that a cell
-        /// spans a plain array rather than an `osg::DrawElements` of one of two widths.
-        static void copyGrid(Terrain::BufferCache& buffers, std::uint32_t verts, std::vector<std::uint32_t>& indices,
-            std::vector<osg::Vec2f>& corners);
+private:
+    /// Copies the game's own index and corner buffers for a grid `verts` a side, so that a cell
+    /// spans a plain array rather than an `osg::DrawElements` of one of two widths.
+    static void copyGrid(Terrain::BufferCache& buffers, std::uint32_t verts, std::vector<std::uint32_t>& indices,
+        std::vector<osg::Vec2f>& corners);
 
-        Terrain::Storage& mStorage;
-        ESM::RefId mWorldspace;
+    Terrain::Storage& mStorage;
+    ESM::RefId mWorldspace;
 
-        float mCellSize = 0.0f;
-        std::size_t mVerts = 0;
-        std::int32_t mTileCount = 0;
-        bool mEsm4 = false;
+    float mCellSize = 0.0f;
+    std::size_t mVerts = 0;
+    std::int32_t mTileCount = 0;
+    bool mEsm4 = false;
 
-        /// A cell's grid, and the quad a cell with no land record stands as. Built once: every cell
-        /// of one shape shares them, and a prepared cell spans them for as long as this stands.
-        std::vector<std::uint32_t> mGridIndices;
-        std::vector<osg::Vec2f> mGridCorners;
-        std::vector<std::uint32_t> mQuadIndices;
-        std::vector<osg::Vec2f> mQuadCorners;
+    /// A cell's grid, and the quad a cell with no land record stands as. Built once: every cell
+    /// of one shape shares them, and a prepared cell spans them for as long as this stands.
+    std::vector<std::uint32_t> mGridIndices;
+    std::vector<osg::Vec2f> mGridCorners;
+    std::vector<std::uint32_t> mQuadIndices;
+    std::vector<osg::Vec2f> mQuadCorners;
 
-        /// What each shape's indices are filed under (`sharedIndexKeyOf`), digested once and not a cell.
-        MeshKey mGridIndexKey;
-        MeshKey mQuadIndexKey;
+    /// What each shape's indices are filed under (`sharedIndexKeyOf`), digested once and not a cell.
+    MeshKey mGridIndexKey;
+    MeshKey mQuadIndexKey;
 
-        // What the storage fills, refilled per cell.
-        osg::ref_ptr<osg::Vec3Array> mPositions = new osg::Vec3Array;
-        osg::ref_ptr<osg::Vec3Array> mNormals = new osg::Vec3Array;
+    // What the storage fills, refilled per cell.
+    osg::ref_ptr<osg::Vec3Array> mPositions = new osg::Vec3Array;
+    osg::ref_ptr<osg::Vec3Array> mNormals = new osg::Vec3Array;
 
-        /// The land's vertex colours as the storage fills them, display-encoded and one byte a
-        /// channel. Decoded into `PreparedGround::mColours` per cell.
-        osg::ref_ptr<osg::Vec4ubArray> mColours = new osg::Vec4ubArray;
-        Terrain::Storage::ImageVector mBlendmaps;
-        std::vector<Terrain::LayerInfo> mLayerInfos;
-    };
-}
+    /// The land's vertex colours as the storage fills them, display-encoded and one byte a
+    /// channel. Decoded into `PreparedGround::mColours` per cell.
+    osg::ref_ptr<osg::Vec4ubArray> mColours = new osg::Vec4ubArray;
+    Terrain::Storage::ImageVector mBlendmaps;
+    std::vector<Terrain::LayerInfo> mLayerInfos;
+};
+} // namespace Rtx

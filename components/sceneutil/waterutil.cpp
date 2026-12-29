@@ -11,87 +11,82 @@
 
 namespace SceneUtil
 {
-    namespace
-    {
-        // disable nonsense test against a worldsize bb what will always pass
-        class WaterBoundCallback : public osg::Drawable::ComputeBoundingBoxCallback
-        {
-            osg::BoundingBox computeBound(const osg::Drawable&) const override { return osg::BoundingBox(); }
-        };
-    }
+namespace
+{
+// disable nonsense test against a worldsize bb what will always pass
+class WaterBoundCallback : public osg::Drawable::ComputeBoundingBoxCallback
+{
+    osg::BoundingBox computeBound(const osg::Drawable&) const override { return osg::BoundingBox(); }
+};
+} // namespace
 
-    osg::ref_ptr<osg::Geometry> createWaterGeometry(float size, std::int32_t segments, float textureRepeats)
-    {
-        osg::ref_ptr<osg::Vec3Array> verts(new osg::Vec3Array);
-        osg::ref_ptr<osg::Vec2Array> texcoords(new osg::Vec2Array);
+osg::ref_ptr<osg::Geometry> createWaterGeometry(float size, std::int32_t segments, float textureRepeats) {
+    osg::ref_ptr<osg::Vec3Array> verts(new osg::Vec3Array);
+    osg::ref_ptr<osg::Vec2Array> texcoords(new osg::Vec2Array);
 
-        // some drivers don't like huge triangles, so we do some subdivisons
-        // a paged solution would be even better
-        const float step = size / static_cast<float>(segments);
-        const float texCoordStep = textureRepeats / static_cast<float>(segments);
-        for (std::int32_t x = 0; x < segments; ++x)
-        {
-            for (std::int32_t y = 0; y < segments; ++y)
-            {
-                float x1 = -size / 2.f + static_cast<float>(x) * step;
-                float y1 = -size / 2.f + static_cast<float>(y) * step;
-                float x2 = x1 + step;
-                float y2 = y1 + step;
+    // some drivers don't like huge triangles, so we do some subdivisons
+    // a paged solution would be even better
+    const float step = size / static_cast<float>(segments);
+    const float texCoordStep = textureRepeats / static_cast<float>(segments);
+    for (std::int32_t x = 0; x < segments; ++x) {
+        for (std::int32_t y = 0; y < segments; ++y) {
+            float x1 = -size / 2.f + static_cast<float>(x) * step;
+            float y1 = -size / 2.f + static_cast<float>(y) * step;
+            float x2 = x1 + step;
+            float y2 = y1 + step;
 
-                verts->push_back(osg::Vec3f(x1, y2, 0.f));
-                verts->push_back(osg::Vec3f(x1, y1, 0.f));
-                verts->push_back(osg::Vec3f(x2, y1, 0.f));
-                verts->push_back(osg::Vec3f(x2, y2, 0.f));
+            verts->push_back(osg::Vec3f(x1, y2, 0.f));
+            verts->push_back(osg::Vec3f(x1, y1, 0.f));
+            verts->push_back(osg::Vec3f(x2, y1, 0.f));
+            verts->push_back(osg::Vec3f(x2, y2, 0.f));
 
-                float u1 = static_cast<float>(x) * texCoordStep;
-                float v1 = textureRepeats - static_cast<float>(y) * texCoordStep;
-                float u2 = u1 + texCoordStep;
-                float v2 = v1 - texCoordStep;
+            float u1 = static_cast<float>(x) * texCoordStep;
+            float v1 = textureRepeats - static_cast<float>(y) * texCoordStep;
+            float u2 = u1 + texCoordStep;
+            float v2 = v1 - texCoordStep;
 
-                texcoords->push_back(osg::Vec2f(u1, v2));
-                texcoords->push_back(osg::Vec2f(u1, v1));
-                texcoords->push_back(osg::Vec2f(u2, v1));
-                texcoords->push_back(osg::Vec2f(u2, v2));
-            }
+            texcoords->push_back(osg::Vec2f(u1, v2));
+            texcoords->push_back(osg::Vec2f(u1, v1));
+            texcoords->push_back(osg::Vec2f(u2, v1));
+            texcoords->push_back(osg::Vec2f(u2, v2));
         }
-
-        osg::ref_ptr<osg::Geometry> waterGeom(new osg::Geometry);
-        waterGeom->setVertexArray(verts);
-        waterGeom->setTexCoordArray(0, texcoords);
-
-        osg::ref_ptr<osg::Vec3Array> normal(new osg::Vec3Array);
-        normal->push_back(osg::Vec3f(0, 0, 1));
-        waterGeom->setNormalArray(normal, osg::Array::BIND_OVERALL);
-
-        waterGeom->addPrimitiveSet(
-            new osg::DrawArrays(osg::PrimitiveSet::QUADS, 0, static_cast<GLsizei>(verts->size())));
-        waterGeom->setComputeBoundingBoxCallback(new WaterBoundCallback);
-        waterGeom->setCullingActive(false);
-        return waterGeom;
     }
 
-    osg::ref_ptr<osg::StateSet> createSimpleWaterStateSet(float alpha, std::int32_t renderBin)
-    {
-        osg::ref_ptr<osg::StateSet> stateset(new osg::StateSet);
+    osg::ref_ptr<osg::Geometry> waterGeom(new osg::Geometry);
+    waterGeom->setVertexArray(verts);
+    waterGeom->setTexCoordArray(0, texcoords);
 
-        osg::ref_ptr<SceneUtil::Material> material(new SceneUtil::Material);
-        material->setEmission(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
-        material->setDiffuse(osg::Vec4f(1.f, 1.f, 1.f, alpha));
-        material->setAmbient(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
-        material->setVertexColorMode(SceneUtil::VertexColorModes::None);
-        stateset->setAttributeAndModes(material, osg::StateAttribute::ON);
+    osg::ref_ptr<osg::Vec3Array> normal(new osg::Vec3Array);
+    normal->push_back(osg::Vec3f(0, 0, 1));
+    waterGeom->setNormalArray(normal, osg::Array::BIND_OVERALL);
 
-        stateset->setMode(GL_BLEND, osg::StateAttribute::ON);
-        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
-
-        // LESS keeps water clamped to the far plane from drawing over the sky.
-        osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth(osg::Depth::LESS);
-        depth->setWriteMask(false);
-        stateset->setAttributeAndModes(depth, osg::StateAttribute::ON);
-
-        stateset->addUniform(new osg::Uniform("waterSurface", true));
-        stateset->setRenderBinDetails(renderBin, "DepthSortedBin");
-
-        return stateset;
-    }
+    waterGeom->addPrimitiveSet(new osg::DrawArrays(osg::PrimitiveSet::QUADS, 0, static_cast<GLsizei>(verts->size())));
+    waterGeom->setComputeBoundingBoxCallback(new WaterBoundCallback);
+    waterGeom->setCullingActive(false);
+    return waterGeom;
 }
+
+osg::ref_ptr<osg::StateSet> createSimpleWaterStateSet(float alpha, std::int32_t renderBin) {
+    osg::ref_ptr<osg::StateSet> stateset(new osg::StateSet);
+
+    osg::ref_ptr<SceneUtil::Material> material(new SceneUtil::Material);
+    material->setEmission(osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+    material->setDiffuse(osg::Vec4f(1.f, 1.f, 1.f, alpha));
+    material->setAmbient(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+    material->setVertexColorMode(SceneUtil::VertexColorModes::None);
+    stateset->setAttributeAndModes(material, osg::StateAttribute::ON);
+
+    stateset->setMode(GL_BLEND, osg::StateAttribute::ON);
+    stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+
+    // LESS keeps water clamped to the far plane from drawing over the sky.
+    osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth(osg::Depth::LESS);
+    depth->setWriteMask(false);
+    stateset->setAttributeAndModes(depth, osg::StateAttribute::ON);
+
+    stateset->addUniform(new osg::Uniform("waterSurface", true));
+    stateset->setRenderBinDetails(renderBin, "DepthSortedBin");
+
+    return stateset;
+}
+} // namespace SceneUtil

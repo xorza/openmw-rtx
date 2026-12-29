@@ -36,52 +36,42 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Road::load(ESM4::Reader& reader)
-{
+void ESM4::Road::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mParent = reader.currWorld();
 
     mEditorId = ESM::RefId(mId).serializeText(); // FIXME: quick workaround to use existing code
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("PGRP"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("PGRP"): {
                 std::size_t numNodes = subHdr.dataSize / sizeof(PGRP);
 
                 mNodes.resize(numNodes);
-                for (std::size_t i = 0; i < numNodes; ++i)
-                {
+                for (std::size_t i = 0; i < numNodes; ++i) {
                     reader.get(mNodes.at(i));
                 }
 
                 break;
             }
-            case ESM::fourCC("PGRR"):
-            {
+            case ESM::fourCC("PGRR"): {
                 PGRR link{};
                 RDRP linkPt{};
 
-                for (std::size_t i = 0; i < mNodes.size(); ++i)
-                {
-                    for (std::size_t j = 0; j < mNodes[i].numLinks; ++j)
-                    {
+                for (std::size_t i = 0; i < mNodes.size(); ++i) {
+                    for (std::size_t j = 0; j < mNodes[i].numLinks; ++j) {
                         link.startNode = static_cast<std::int16_t>(i);
 
                         reader.get(linkPt);
 
                         // FIXME: instead of looping each time, maybe use a map?
                         bool found = false;
-                        for (std::size_t k = 0; k < mNodes.size(); ++k)
-                        {
+                        for (std::size_t k = 0; k < mNodes.size(); ++k) {
                             if (linkPt.x != mNodes[k].x || linkPt.y != mNodes[k].y || linkPt.z != mNodes[k].z)
                                 continue;
-                            else
-                            {
+                            else {
                                 link.endNode = static_cast<std::int16_t>(k);
                                 mLinks.push_back(link);
 

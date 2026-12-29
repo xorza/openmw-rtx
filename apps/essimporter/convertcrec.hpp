@@ -7,6 +7,6 @@
 namespace ESSImport
 {
 
-    void convertCREC(const CREC& crec, ESM::CreatureState& state);
+void convertCREC(const CREC& crec, ESM::CreatureState& state);
 
 }

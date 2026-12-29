@@ -1,67 +1,54 @@
 #include "esmfile.hpp"
 
 ContentSelectorModel::EsmFile::EsmFile(const QString& fileName, ModelItem* parent)
-    : ModelItem(parent)
-{
+    : ModelItem(parent) {
     setFileName(fileName);
 }
 
-void ContentSelectorModel::EsmFile::setFileName(const QString& fileName)
-{
+void ContentSelectorModel::EsmFile::setFileName(const QString& fileName) {
     mFileName = fileName;
     mHasGameExtension = (mFileName.endsWith(QLatin1String(".esm"), Qt::CaseInsensitive)
         || mFileName.endsWith(QLatin1String(".omwgame"), Qt::CaseInsensitive));
 }
 
-void ContentSelectorModel::EsmFile::setAuthor(const QString& author)
-{
+void ContentSelectorModel::EsmFile::setAuthor(const QString& author) {
     mAuthor = author;
 }
 
-void ContentSelectorModel::EsmFile::setDate(const QDateTime& modified)
-{
+void ContentSelectorModel::EsmFile::setDate(const QDateTime& modified) {
     mModified = modified;
 }
 
-void ContentSelectorModel::EsmFile::setFormat(const QString& format)
-{
+void ContentSelectorModel::EsmFile::setFormat(const QString& format) {
     mVersion = format;
 }
 
-void ContentSelectorModel::EsmFile::setFilePath(const QString& path)
-{
+void ContentSelectorModel::EsmFile::setFilePath(const QString& path) {
     mPath = path;
 }
 
-void ContentSelectorModel::EsmFile::setGameFiles(const QStringList& gamefiles)
-{
+void ContentSelectorModel::EsmFile::setGameFiles(const QStringList& gamefiles) {
     mGameFiles = gamefiles;
 }
 
-void ContentSelectorModel::EsmFile::setDescription(const QString& description)
-{
+void ContentSelectorModel::EsmFile::setDescription(const QString& description) {
     mDescription = description;
 }
 
-void ContentSelectorModel::EsmFile::setBuiltIn(bool builtIn)
-{
+void ContentSelectorModel::EsmFile::setBuiltIn(bool builtIn) {
     mBuiltIn = builtIn;
 }
 
-void ContentSelectorModel::EsmFile::setFromAnotherConfigFile(bool fromAnotherConfigFile)
-{
+void ContentSelectorModel::EsmFile::setFromAnotherConfigFile(bool fromAnotherConfigFile) {
     mFromAnotherConfigFile = fromAnotherConfigFile;
 }
 
-bool ContentSelectorModel::EsmFile::isGameFile() const
-{
+bool ContentSelectorModel::EsmFile::isGameFile() const {
     return mHasGameExtension && mGameFiles.empty();
 }
 
-QVariant ContentSelectorModel::EsmFile::fileProperty(const FileProperty prop) const
-{
-    switch (prop)
-    {
+QVariant ContentSelectorModel::EsmFile::fileProperty(const FileProperty prop) const {
+    switch (prop) {
         case FileProperty_FileName:
             return mFileName;
             break;
@@ -103,10 +90,8 @@ QVariant ContentSelectorModel::EsmFile::fileProperty(const FileProperty prop) co
     }
     return QVariant();
 }
-void ContentSelectorModel::EsmFile::setFileProperty(const FileProperty prop, const QString& value)
-{
-    switch (prop)
-    {
+void ContentSelectorModel::EsmFile::setFileProperty(const FileProperty prop, const QString& value) {
+    switch (prop) {
         case FileProperty_FileName:
             setFileName(value);
             break;

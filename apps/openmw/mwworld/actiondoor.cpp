@@ -5,13 +5,10 @@
 
 namespace MWWorld
 {
-    ActionDoor::ActionDoor(const MWWorld::Ptr& object)
-        : Action(false, object)
-    {
-    }
+ActionDoor::ActionDoor(const MWWorld::Ptr& object)
+    : Action(false, object) {}
 
-    void ActionDoor::executeImp(const MWWorld::Ptr& actor)
-    {
-        MWBase::Environment::get().getWorld()->activateDoor(getTarget());
-    }
+void ActionDoor::executeImp(const MWWorld::Ptr& actor) {
+    MWBase::Environment::get().getWorld()->activateDoor(getTarget());
 }
+} // namespace MWWorld

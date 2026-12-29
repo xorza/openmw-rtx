@@ -32,22 +32,22 @@
 
 namespace Fg
 {
-    // A FaceGen EGT file (FREGT003). Texture modes of a statistical face model.
-    struct Egt
+// A FaceGen EGT file (FREGT003). Texture modes of a statistical face model.
+struct Egt
+{
+    struct Mode
     {
-        struct Mode
-        {
-            float mScale = 0;
-            std::vector<std::int8_t> mValues; // R image, G image, B image
-        };
-
-        std::size_t mNumRows = 0;
-        std::size_t mNumColumns = 0;
-        std::uint32_t mTextureBasisVersion = 0;
-        std::vector<Mode> mSymTextureModes; // should be 50
-        std::vector<Mode> mAsymTextureModes; // should be 0 (unused)
+        float mScale = 0;
+        std::vector<std::int8_t> mValues; // R image, G image, B image
     };
 
-    // Throws std::runtime_error if the file is malformed or truncated
-    Egt readEgt(Files::IStreamPtr&& stream);
-}
+    std::size_t mNumRows = 0;
+    std::size_t mNumColumns = 0;
+    std::uint32_t mTextureBasisVersion = 0;
+    std::vector<Mode> mSymTextureModes; // should be 50
+    std::vector<Mode> mAsymTextureModes; // should be 0 (unused)
+};
+
+// Throws std::runtime_error if the file is malformed or truncated
+Egt readEgt(Files::IStreamPtr&& stream);
+} // namespace Fg

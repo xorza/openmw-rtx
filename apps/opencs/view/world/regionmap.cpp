@@ -28,8 +28,7 @@
 
 #include "dragrecordtable.hpp"
 
-void CSVWorld::RegionMap::contextMenuEvent(QContextMenuEvent* event)
-{
+void CSVWorld::RegionMap::contextMenuEvent(QContextMenuEvent* event) {
     QMenu menu(this);
 
     if (!getUnselectedCells().empty())
@@ -43,12 +42,10 @@ void CSVWorld::RegionMap::contextMenuEvent(QContextMenuEvent* event)
 
     std::int32_t selectedNonExistentCells = static_cast<std::int32_t>(getSelectedCells(false, true).size());
 
-    if (selectedNonExistentCells > 0)
-    {
+    if (selectedNonExistentCells > 0) {
         if (selectedNonExistentCells == 1)
             mCreateCellsAction->setText("Create one Cell");
-        else
-        {
+        else {
             std::ostringstream stream;
             stream << "Create " << selectedNonExistentCells << " cells";
             mCreateCellsAction->setText(QString::fromUtf8(stream.str().c_str()));
@@ -57,10 +54,8 @@ void CSVWorld::RegionMap::contextMenuEvent(QContextMenuEvent* event)
         menu.addAction(mCreateCellsAction);
     }
 
-    if (!getSelectedCells().empty())
-    {
-        if (!mRegionId.empty())
-        {
+    if (!getSelectedCells().empty()) {
+        if (!mRegionId.empty()) {
             mSetRegionAction->setText(QString::fromUtf8(("Set Region to " + mRegionId).c_str()));
             menu.addAction(mSetRegionAction);
         }
@@ -76,8 +71,7 @@ void CSVWorld::RegionMap::contextMenuEvent(QContextMenuEvent* event)
     menu.exec(event->globalPos());
 }
 
-QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const
-{
+QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const {
     const QAbstractItemModel* model = QTableView::model();
 
     std::int32_t rows = model->rowCount();
@@ -89,8 +83,7 @@ QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const
     QModelIndexList all;
 
     for (std::int32_t y = 0; y < rows; ++y)
-        for (std::int32_t x = 0; x < columns; ++x)
-        {
+        for (std::int32_t x = 0; x < columns; ++x) {
             QModelIndex index = model->index(y, x);
             if (model->data(index, Qt::BackgroundRole) != QBrush(Qt::DiagCrossPattern))
                 all.push_back(index);
@@ -105,16 +98,14 @@ QModelIndexList CSVWorld::RegionMap::getUnselectedCells() const
     return list;
 }
 
-QModelIndexList CSVWorld::RegionMap::getSelectedCells(bool existent, bool nonExistent) const
-{
+QModelIndexList CSVWorld::RegionMap::getSelectedCells(bool existent, bool nonExistent) const {
     const QAbstractItemModel* model = QTableView::model();
 
     QModelIndexList selected = selectionModel()->selectedIndexes();
 
     QModelIndexList list;
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         bool exists = model->data(modelIndex, Qt::BackgroundRole) != QBrush(Qt::DiagCrossPattern);
 
         if ((exists && existent) || (!exists && nonExistent))
@@ -124,16 +115,14 @@ QModelIndexList CSVWorld::RegionMap::getSelectedCells(bool existent, bool nonExi
     return list;
 }
 
-QModelIndexList CSVWorld::RegionMap::getMissingRegionCells() const
-{
+QModelIndexList CSVWorld::RegionMap::getMissingRegionCells() const {
     const QAbstractItemModel* model = QTableView::model();
 
     QModelIndexList selected = selectionModel()->selectedIndexes();
 
     std::set<std::string> regions;
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         std::string_view region
             = model->data(modelIndex, CSMWorld::RegionMap::Role_Region).toString().toUtf8().constData();
 
@@ -145,8 +134,7 @@ QModelIndexList CSVWorld::RegionMap::getMissingRegionCells() const
 
     QModelIndexList unselected = getUnselectedCells();
 
-    for (const auto& modelIndex : unselected)
-    {
+    for (const auto& modelIndex : unselected) {
         std::string region = CSMWorld::getString(model->data(modelIndex, CSMWorld::RegionMap::Role_Region));
 
         if (!region.empty() && regions.contains(region))
@@ -156,8 +144,7 @@ QModelIndexList CSVWorld::RegionMap::getMissingRegionCells() const
     return list;
 }
 
-void CSVWorld::RegionMap::setRegion(const std::string& regionId)
-{
+void CSVWorld::RegionMap::setRegion(const std::string& regionId) {
     QModelIndexList selected = getSelectedCells();
 
     QAbstractItemModel* regionModel = model();
@@ -169,8 +156,7 @@ void CSVWorld::RegionMap::setRegion(const std::string& regionId)
 
     CSMWorld::CommandMacro macro(mDocument.getUndoStack(), selected.size() > 1 ? tr("Set Region") : "");
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         std::string cellId = CSMWorld::getString(regionModel->data(modelIndex, CSMWorld::RegionMap::Role_CellId));
 
         QModelIndex index
@@ -181,8 +167,7 @@ void CSVWorld::RegionMap::setRegion(const std::string& regionId)
 }
 
 CSVWorld::RegionMap::RegionMap(const CSMWorld::UniversalId& universalId, CSMDoc::Document& document, QWidget* parent)
-    : DragRecordTable(document, parent)
-{
+    : DragRecordTable(document, parent) {
     verticalHeader()->hide();
     horizontalHeader()->hide();
 
@@ -232,29 +217,25 @@ CSVWorld::RegionMap::RegionMap(const CSMWorld::UniversalId& universalId, CSMDoc:
         this->setColumnWidth(column, this->rowHeight(0));
 }
 
-void CSVWorld::RegionMap::selectAll()
-{
+void CSVWorld::RegionMap::selectAll() {
     QModelIndexList unselected = getUnselectedCells();
 
     for (const auto& modelIndex : unselected)
         selectionModel()->select(modelIndex, QItemSelectionModel::Select);
 }
 
-void CSVWorld::RegionMap::clearSelection()
-{
+void CSVWorld::RegionMap::clearSelection() {
     selectionModel()->clearSelection();
 }
 
-void CSVWorld::RegionMap::selectRegions()
-{
+void CSVWorld::RegionMap::selectRegions() {
     QModelIndexList unselected = getMissingRegionCells();
 
     for (const auto& modelIndex : unselected)
         selectionModel()->select(modelIndex, QItemSelectionModel::Select);
 }
 
-void CSVWorld::RegionMap::createCells()
-{
+void CSVWorld::RegionMap::createCells() {
     if (mEditLock)
         return;
 
@@ -265,32 +246,28 @@ void CSVWorld::RegionMap::createCells()
 
     CSMWorld::CommandMacro macro(mDocument.getUndoStack(), selected.size() > 1 ? tr("Create cells") : "");
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         std::string cellId = CSMWorld::getString(model()->data(modelIndex, CSMWorld::RegionMap::Role_CellId));
 
         macro.push(new CSMWorld::CreateCommand(*cellsModel, cellId));
     }
 }
 
-void CSVWorld::RegionMap::setRegion()
-{
+void CSVWorld::RegionMap::setRegion() {
     if (mEditLock)
         return;
 
     setRegion(mRegionId);
 }
 
-void CSVWorld::RegionMap::unsetRegion()
-{
+void CSVWorld::RegionMap::unsetRegion() {
     if (mEditLock)
         return;
 
     setRegion("");
 }
 
-void CSVWorld::RegionMap::view()
-{
+void CSVWorld::RegionMap::view() {
     std::ostringstream hint;
     hint << "c:";
 
@@ -298,8 +275,7 @@ void CSVWorld::RegionMap::view()
 
     bool first = true;
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         std::string cellId = CSMWorld::getString(model()->data(modelIndex, CSMWorld::RegionMap::Role_CellId));
 
         if (first)
@@ -315,8 +291,7 @@ void CSVWorld::RegionMap::view()
         hint.str());
 }
 
-void CSVWorld::RegionMap::viewInTable()
-{
+void CSVWorld::RegionMap::viewInTable() {
     std::ostringstream hint;
     hint << "f:!or(";
 
@@ -324,8 +299,7 @@ void CSVWorld::RegionMap::viewInTable()
 
     bool first = true;
 
-    for (const auto& modelIndex : selected)
-    {
+    for (const auto& modelIndex : selected) {
         std::string cellId = CSMWorld::getString(model()->data(modelIndex, CSMWorld::RegionMap::Role_CellId));
 
         if (first)
@@ -341,34 +315,28 @@ void CSVWorld::RegionMap::viewInTable()
     emit editRequest(CSMWorld::UniversalId::Type_Cells, hint.str());
 }
 
-void CSVWorld::RegionMap::mouseMoveEvent(QMouseEvent* event)
-{
+void CSVWorld::RegionMap::mouseMoveEvent(QMouseEvent* event) {
     startDragFromTable(*this, indexAt(event->position().toPoint()));
 }
 
-std::vector<CSMWorld::UniversalId> CSVWorld::RegionMap::getDraggedRecords() const
-{
+std::vector<CSMWorld::UniversalId> CSVWorld::RegionMap::getDraggedRecords() const {
     QModelIndexList selected(getSelectedCells(true, false));
     std::vector<CSMWorld::UniversalId> ids;
-    for (const QModelIndex& it : selected)
-    {
+    for (const QModelIndex& it : selected) {
         ids.emplace_back(
             CSMWorld::UniversalId::Type_Cell, CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId)));
     }
     selected = getSelectedCells(false, true);
-    for (const QModelIndex& it : selected)
-    {
+    for (const QModelIndex& it : selected) {
         ids.emplace_back(CSMWorld::UniversalId::Type_Cell_Missing,
             CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId)));
     }
     return ids;
 }
 
-void CSVWorld::RegionMap::dragMoveEvent(QDragMoveEvent* event)
-{
+void CSVWorld::RegionMap::dragMoveEvent(QDragMoveEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
-    if (mime != nullptr && (mime->holdsType(CSMWorld::UniversalId::Type_Region)))
-    {
+    if (mime != nullptr && (mime->holdsType(CSMWorld::UniversalId::Type_Region))) {
         event->accept();
         return;
     }
@@ -376,13 +344,11 @@ void CSVWorld::RegionMap::dragMoveEvent(QDragMoveEvent* event)
     event->ignore();
 }
 
-void CSVWorld::RegionMap::dropEvent(QDropEvent* event)
-{
+void CSVWorld::RegionMap::dropEvent(QDropEvent* event) {
     QModelIndex index = indexAt(event->position().toPoint());
 
     bool exists = QTableView::model()->data(index, Qt::BackgroundRole) != QBrush(Qt::DiagCrossPattern);
-    if (!index.isValid() || !exists)
-    {
+    if (!index.isValid() || !exists) {
         return;
     }
 
@@ -390,8 +356,7 @@ void CSVWorld::RegionMap::dropEvent(QDropEvent* event)
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
 
-    if (mime->fromDocument(mDocument) && mime->holdsType(CSMWorld::UniversalId::Type_Region))
-    {
+    if (mime->fromDocument(mDocument) && mime->holdsType(CSMWorld::UniversalId::Type_Region)) {
         CSMWorld::UniversalId record(mime->returnMatching(CSMWorld::UniversalId::Type_Region));
 
         QAbstractItemModel* regionModel = model();

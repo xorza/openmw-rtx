@@ -16,13 +16,10 @@
 #include "class.hpp"
 #include "esmstore.hpp"
 
-void MWWorld::InventoryStore::copySlots(const InventoryStore& store)
-{
-    for (const MWWorld::ContainerStoreIterator& it : store.mSlots)
-    {
+void MWWorld::InventoryStore::copySlots(const InventoryStore& store) {
+    for (const MWWorld::ContainerStoreIterator& it : store.mSlots) {
         const std::ptrdiff_t distance = store.index(it);
-        if (distance == -1)
-        {
+        if (distance == -1) {
             mSlots.push_back(end());
             continue;
         }
@@ -32,20 +29,17 @@ void MWWorld::InventoryStore::copySlots(const InventoryStore& store)
     }
 }
 
-void MWWorld::InventoryStore::initSlots(TSlots& slots)
-{
+void MWWorld::InventoryStore::initSlots(TSlots& slots) {
     slots.reserve(Slots);
     for (std::int32_t i = 0; i < Slots; ++i)
         slots.push_back(end());
 }
 
 void MWWorld::InventoryStore::storeEquipmentState(
-    const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const
-{
+    const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const {
     MWWorld::ContainerStore::storeEquipmentState(ref, index, inventory);
 
-    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i)
-    {
+    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i) {
         if (mSlots[static_cast<std::size_t>(i)].getType() != -1
             && mSlots[static_cast<std::size_t>(i)]->getBase() == &ref)
             inventory.mEquipmentSlots[static_cast<std::uint32_t>(index)] = i;
@@ -53,13 +47,11 @@ void MWWorld::InventoryStore::storeEquipmentState(
 }
 
 void MWWorld::InventoryStore::readEquipmentState(
-    const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory)
-{
+    const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) {
     MWWorld::ContainerStore::readEquipmentState(iter, index, inventory);
 
     auto found = inventory.mEquipmentSlots.find(static_cast<std::uint32_t>(index));
-    if (found != inventory.mEquipmentSlots.end())
-    {
+    if (found != inventory.mEquipmentSlots.end()) {
         if (found->second < 0 || found->second >= MWWorld::InventoryStore::Slots)
             throw std::runtime_error("Invalid slot index in inventory state");
 
@@ -72,20 +64,17 @@ void MWWorld::InventoryStore::readEquipmentState(
             slot = allowedSlots.first.front();
 
         // unstack if required
-        if (!allowedSlots.second && iter->getCellRef().getCount() > 1)
-        {
+        if (!allowedSlots.second && iter->getCellRef().getCount() > 1) {
             std::int32_t count = iter->getCellRef().getCount(false);
             MWWorld::ContainerStoreIterator newIter = addNewStack(*iter, count > 0 ? 1 : -1);
             iter->getCellRef().setCount(subtractItems(count, 1));
             mSlots[static_cast<std::size_t>(slot)] = newIter;
-        }
-        else
+        } else
             mSlots[static_cast<std::size_t>(slot)] = iter;
     }
 }
 
-MWWorld::InventoryStore::InventoryStore()
-{
+MWWorld::InventoryStore::InventoryStore() {
     initSlots(mSlots);
 }
 
@@ -93,18 +82,15 @@ MWWorld::InventoryStore::InventoryStore(const MWWorld::InventoryStore& store)
     : ContainerStore(store)
     , mInventoryListener(store.mInventoryListener)
     , mUpdatesEnabled(store.mUpdatesEnabled)
-    , mFirstAutoEquip(store.mFirstAutoEquip)
-{
+    , mFirstAutoEquip(store.mFirstAutoEquip) {
     copySlots(store);
 }
 
-MWWorld::InventoryStore::InventoryStore(MWWorld::InventoryStore&& store) noexcept
-{
+MWWorld::InventoryStore::InventoryStore(MWWorld::InventoryStore&& store) noexcept {
     *this = std::move(store);
 }
 
-MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(const InventoryStore& store)
-{
+MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(const InventoryStore& store) {
     if (this == &store)
         return *this;
     ContainerStore::operator=(store);
@@ -116,20 +102,17 @@ MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(const InventoryStore
     return *this;
 }
 
-MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(InventoryStore&& store) noexcept
-{
+MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(InventoryStore&& store) noexcept {
     mInventoryListener = store.mInventoryListener;
     mUpdatesEnabled = store.mUpdatesEnabled;
     mFirstAutoEquip = store.mFirstAutoEquip;
     mSlots.clear();
     std::array<std::ptrdiff_t, Slots> distances{};
-    for (std::int32_t i = 0; i < Slots; ++i)
-    {
+    for (std::int32_t i = 0; i < Slots; ++i) {
         distances[static_cast<std::size_t>(i)] = store.index(store.mSlots[static_cast<std::size_t>(i)]);
     }
     ContainerStore::operator=(std::move(store));
-    for (std::int32_t i = 0; i < Slots; ++i)
-    {
+    for (std::int32_t i = 0; i < Slots; ++i) {
         if (distances[static_cast<std::size_t>(i)] == -1)
             mSlots.push_back(end());
         else
@@ -139,16 +122,14 @@ MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(InventoryStore&& sto
 }
 
 MWWorld::ContainerStoreIterator MWWorld::InventoryStore::add(
-    const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip, bool resolve)
-{
+    const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip, bool resolve) {
     const MWWorld::ContainerStoreIterator& retVal
         = MWWorld::ContainerStore::add(itemPtr, count, allowAutoEquip, resolve);
 
     // Auto-equip items if an armor/clothing item is added, but not for the player nor werewolves
     const Ptr& actor = getPtr();
     if (allowAutoEquip && actor != MWMechanics::getPlayer() && actor.getClass().isNpc()
-        && !actor.getClass().getNpcStats(actor).isWerewolf())
-    {
+        && !actor.getClass().getNpcStats(actor).isWerewolf()) {
         auto type = itemPtr.getType();
         if (type == ESM::Armor::sRecordId || type == ESM::Clothing::sRecordId)
             autoEquip();
@@ -161,8 +142,7 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::add(
     return retVal;
 }
 
-void MWWorld::InventoryStore::equip(std::int32_t slot, const ContainerStoreIterator& iterator)
-{
+void MWWorld::InventoryStore::equip(std::int32_t slot, const ContainerStoreIterator& iterator) {
     if (iterator == end())
         throw std::runtime_error("can't equip end() iterator, use unequip function instead");
 
@@ -196,8 +176,7 @@ void MWWorld::InventoryStore::equip(std::int32_t slot, const ContainerStoreItera
     fireEquipmentChangedEvent();
 }
 
-void MWWorld::InventoryStore::unequipAll()
-{
+void MWWorld::InventoryStore::unequipAll() {
     mUpdatesEnabled = false;
     for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
         unequipSlot(slot);
@@ -207,18 +186,15 @@ void MWWorld::InventoryStore::unequipAll()
     fireEquipmentChangedEvent();
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getSlot(std::int32_t slot)
-{
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getSlot(std::int32_t slot) {
     return findSlot(slot);
 }
 
-MWWorld::ConstContainerStoreIterator MWWorld::InventoryStore::getSlot(std::int32_t slot) const
-{
+MWWorld::ConstContainerStoreIterator MWWorld::InventoryStore::getSlot(std::int32_t slot) const {
     return findSlot(slot);
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::findSlot(std::int32_t slot) const
-{
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::findSlot(std::int32_t slot) const {
     if (slot < 0 || std::cmp_greater_equal(slot, mSlots.size()))
         throw std::runtime_error("slot number out of range");
 
@@ -232,11 +208,9 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::findSlot(std::int32_t s
     return mSlots[static_cast<std::size_t>(slot)];
 }
 
-void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
-{
+void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots) {
     const Ptr& actor = getPtr();
-    if (!actor.getClass().isNpc())
-    {
+    if (!actor.getClass().isNpc()) {
         // In original game creatures do not autoequip weapon, but we need it for weapon sheathing.
         // The only case when the difference is noticable - when this creature sells weapon.
         // So just disable weapon autoequipping for creatures which sells weapon.
@@ -265,22 +239,16 @@ void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
     ContainerStoreIterator bolt(end());
 
     // rate ammo
-    for (ContainerStoreIterator iter(begin(ContainerStore::Type_Weapon)); iter != end(); ++iter)
-    {
+    for (ContainerStoreIterator iter(begin(ContainerStore::Type_Weapon)); iter != end(); ++iter) {
         const ESM::Weapon* esmWeapon = iter->get<ESM::Weapon>()->mBase;
 
-        if (esmWeapon->mData.mType == ESM::WeaponType::Arrow)
-        {
-            if (std::cmp_greater_equal(esmWeapon->mData.mChop[1], arrowMax))
-            {
+        if (esmWeapon->mData.mType == ESM::WeaponType::Arrow) {
+            if (std::cmp_greater_equal(esmWeapon->mData.mChop[1], arrowMax)) {
                 arrowMax = esmWeapon->mData.mChop[1];
                 arrow = iter;
             }
-        }
-        else if (esmWeapon->mData.mType == ESM::WeaponType::Bolt)
-        {
-            if (std::cmp_greater_equal(esmWeapon->mData.mChop[1], boltMax))
-            {
+        } else if (esmWeapon->mData.mType == ESM::WeaponType::Bolt) {
+            if (std::cmp_greater_equal(esmWeapon->mData.mChop[1], boltMax)) {
                 boltMax = esmWeapon->mData.mChop[1];
                 bolt = iter;
             }
@@ -288,16 +256,13 @@ void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
     }
 
     // rate weapon
-    for (std::int32_t i = 0; std::cmp_less(i, weaponSkillsLength); ++i)
-    {
+    for (std::int32_t i = 0; std::cmp_less(i, weaponSkillsLength); ++i) {
         float max = 0;
         std::int32_t maxWeaponSkill = -1;
 
-        for (std::int32_t j = 0; std::cmp_less(j, weaponSkillsLength); ++j)
-        {
+        for (std::int32_t j = 0; std::cmp_less(j, weaponSkillsLength); ++j) {
             float skillValue = actor.getClass().getSkill(actor, weaponSkills[j]);
-            if (skillValue > max && !weaponSkillVisited[j])
-            {
+            if (skillValue > max && !weaponSkillVisited[j]) {
                 max = skillValue;
                 maxWeaponSkill = j;
             }
@@ -309,67 +274,54 @@ void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
         max = 0;
         ContainerStoreIterator weapon(end());
 
-        for (ContainerStoreIterator iter(begin(ContainerStore::Type_Weapon)); iter != end(); ++iter)
-        {
+        for (ContainerStoreIterator iter(begin(ContainerStore::Type_Weapon)); iter != end(); ++iter) {
             const ESM::Weapon* esmWeapon = iter->get<ESM::Weapon>()->mBase;
 
             if (MWMechanics::getWeaponType(esmWeapon->mData.mType)->mWeaponClass == ESM::WeaponType::Ammo)
                 continue;
 
-            if (iter->getClass().getEquipmentSkill(*iter) == weaponSkills[maxWeaponSkill])
-            {
-                if (static_cast<float>(esmWeapon->mData.mChop[1]) >= max)
-                {
+            if (iter->getClass().getEquipmentSkill(*iter) == weaponSkills[maxWeaponSkill]) {
+                if (static_cast<float>(esmWeapon->mData.mChop[1]) >= max) {
                     max = esmWeapon->mData.mChop[1];
                     weapon = iter;
                 }
 
-                if (static_cast<float>(esmWeapon->mData.mSlash[1]) >= max)
-                {
+                if (static_cast<float>(esmWeapon->mData.mSlash[1]) >= max) {
                     max = esmWeapon->mData.mSlash[1];
                     weapon = iter;
                 }
 
-                if (static_cast<float>(esmWeapon->mData.mThrust[1]) >= max)
-                {
+                if (static_cast<float>(esmWeapon->mData.mThrust[1]) >= max) {
                     max = esmWeapon->mData.mThrust[1];
                     weapon = iter;
                 }
             }
         }
 
-        if (weapon != end() && weapon->getClass().canBeEquipped(*weapon, actor).first)
-        {
+        if (weapon != end() && weapon->getClass().canBeEquipped(*weapon, actor).first) {
             // Do not equip ranged weapons, if there is no suitable ammo
             bool hasAmmo = true;
             const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
             const ESM::RefId type = ref->mBase->mData.mType;
             const ESM::RefId ammotype = MWMechanics::getWeaponType(type)->mAmmoType;
-            if (ammotype == ESM::WeaponType::Arrow)
-            {
+            if (ammotype == ESM::WeaponType::Arrow) {
                 if (arrow == end())
                     hasAmmo = false;
                 else
                     slots[Slot_Ammunition] = arrow;
-            }
-            else if (ammotype == ESM::WeaponType::Bolt)
-            {
+            } else if (ammotype == ESM::WeaponType::Bolt) {
                 if (bolt == end())
                     hasAmmo = false;
                 else
                     slots[Slot_Ammunition] = bolt;
             }
 
-            if (hasAmmo)
-            {
+            if (hasAmmo) {
                 std::pair<std::vector<std::int32_t>, bool> itemsSlots = weapon->getClass().getEquipmentSlots(*weapon);
 
-                if (!itemsSlots.first.empty())
-                {
-                    if (!itemsSlots.second)
-                    {
-                        if (weapon->getCellRef().getCount() > 1)
-                        {
+                if (!itemsSlots.first.empty()) {
+                    if (!itemsSlots.second) {
+                        if (weapon->getCellRef().getCount() > 1) {
                             unstack(*weapon);
                         }
                     }
@@ -389,8 +341,7 @@ void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
     }
 }
 
-void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
-{
+void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots) {
     const Ptr& actor = getPtr();
 
     // Creatures only want shields and don't benefit from armor rating or unarmored skill
@@ -399,8 +350,7 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
 
     std::int32_t equipmentTypes = ContainerStore::Type_Armor;
     float unarmoredRating = 0.f;
-    if (actorIsNpc)
-    {
+    if (actorIsNpc) {
         equipmentTypes |= ContainerStore::Type_Clothing;
         const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         const float fUnarmoredBase1 = store.find("fUnarmoredBase1")->mValue.getFloat();
@@ -410,22 +360,17 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
         unarmoredRating = std::max(unarmoredRating, 0.f);
     }
 
-    for (ContainerStoreIterator iter(begin(equipmentTypes)); iter != end(); ++iter)
-    {
+    for (ContainerStoreIterator iter(begin(equipmentTypes)); iter != end(); ++iter) {
         Ptr test = *iter;
         const MWWorld::Class& testCls = test.getClass();
         const bool isArmor = iter.getType() == ContainerStore::Type_Armor;
 
         // Discard armor that is worse than unarmored for NPCs and non-shields for creatures
-        if (isArmor)
-        {
-            if (actorIsNpc)
-            {
+        if (isArmor) {
+            if (actorIsNpc) {
                 if (testCls.getSkillAdjustedArmorRating(test, actor) <= unarmoredRating)
                     continue;
-            }
-            else
-            {
+            } else {
                 if (test.get<ESM::Armor>()->mBase->mData.mType != ESM::Armor::Shield)
                     continue;
             }
@@ -438,24 +383,20 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
         const auto [itemSlots, canStack] = testCls.getEquipmentSlots(test);
 
         // checking if current item pointed by iter can be equipped
-        for (const std::int32_t slot : itemSlots)
-        {
+        for (const std::int32_t slot : itemSlots) {
             // check if slot may require swapping if current item is more valuable
-            if (slots.at(static_cast<std::size_t>(slot)) != end())
-            {
+            if (slots.at(static_cast<std::size_t>(slot)) != end()) {
                 Ptr old = *slots.at(static_cast<std::size_t>(slot));
                 const MWWorld::Class& oldCls = old.getClass();
                 std::uint32_t oldType = old.getType();
 
-                if (!isArmor)
-                {
+                if (!isArmor) {
                     // Armor should replace clothing and weapons, but clothing should only replace clothing
                     if (oldType != ESM::Clothing::sRecordId)
                         continue;
 
                     // If the left ring slot is filled, don't swap if the right ring is cheaper
-                    if (slot == Slot_LeftRing)
-                    {
+                    if (slot == Slot_LeftRing) {
                         if (slots.at(Slot_RightRing) == end())
                             continue;
 
@@ -466,35 +407,27 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
 
                     if (testCls.getValue(test) <= oldCls.getValue(old))
                         continue;
-                }
-                else if (oldType == ESM::Armor::sRecordId)
-                {
+                } else if (oldType == ESM::Armor::sRecordId) {
                     const std::int32_t oldArmorType = old.get<ESM::Armor>()->mBase->mData.mType;
                     const std::int32_t newArmorType = test.get<ESM::Armor>()->mBase->mData.mType;
-                    if (oldArmorType == newArmorType)
-                    {
+                    if (oldArmorType == newArmorType) {
                         // For NPCs, compare armor rating; for creatures, compare condition
-                        if (actorIsNpc)
-                        {
+                        if (actorIsNpc) {
                             const float rating = testCls.getSkillAdjustedArmorRating(test, actor);
                             const float oldRating = oldCls.getSkillAdjustedArmorRating(old, actor);
                             if (rating <= oldRating)
                                 continue;
-                        }
-                        else
-                        {
+                        } else {
                             if (testCls.getItemHealth(test) <= oldCls.getItemHealth(old))
                                 continue;
                         }
-                    }
-                    else if (oldArmorType < newArmorType)
+                    } else if (oldArmorType < newArmorType)
                         continue;
                 }
             }
 
             // unstack the item if required
-            if (!canStack && test.getCellRef().getCount() > 1)
-            {
+            if (!canStack && test.getCellRef().getCount() > 1) {
                 unstack(test);
             }
 
@@ -505,8 +438,7 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
     }
 }
 
-void MWWorld::InventoryStore::autoEquip()
-{
+void MWWorld::InventoryStore::autoEquip() {
     TSlots slots;
     initSlots(slots);
 
@@ -520,43 +452,36 @@ void MWWorld::InventoryStore::autoEquip()
 
     bool changed = false;
 
-    for (std::size_t i = 0; i < slots.size(); ++i)
-    {
-        if (slots[i] != mSlots[i])
-        {
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        if (slots[i] != mSlots[i]) {
             changed = true;
             break;
         }
     }
     mUpdatesEnabled = true;
 
-    if (changed)
-    {
+    if (changed) {
         mSlots.swap(slots);
         fireEquipmentChangedEvent();
         flagAsModified();
     }
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getPreferredShield()
-{
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getPreferredShield() {
     TSlots slots;
     initSlots(slots);
     autoEquipArmor(slots);
     return slots[Slot_CarriedLeft];
 }
 
-bool MWWorld::InventoryStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2) const
-{
+bool MWWorld::InventoryStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2) const {
     bool canStack = MWWorld::ContainerStore::stacks(ptr1, ptr2);
     if (!canStack)
         return false;
 
     // don't stack if either item is currently equipped
-    for (const auto& slot : mSlots)
-    {
-        if (slot != end() && (ptr1 == *slot || ptr2 == *slot))
-        {
+    for (const auto& slot : mSlots) {
+        if (slot != end() && (ptr1 == *slot || ptr2 == *slot)) {
             bool stackWhenEquipped = slot->getClass().getEquipmentSlots(*slot).second;
             if (!stackWhenEquipped)
                 return false;
@@ -566,20 +491,16 @@ bool MWWorld::InventoryStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
     return true;
 }
 
-std::int32_t MWWorld::InventoryStore::remove(const Ptr& item, std::int32_t count, bool equipReplacement, bool resolve)
-{
+std::int32_t MWWorld::InventoryStore::remove(const Ptr& item, std::int32_t count, bool equipReplacement, bool resolve) {
     std::int32_t retCount = ContainerStore::remove(item, count, equipReplacement, resolve);
 
     bool wasEquipped = false;
-    if (!item.getCellRef().getCount())
-    {
-        for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
-        {
+    if (!item.getCellRef().getCount()) {
+        for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
             if (mSlots[static_cast<std::size_t>(slot)] == end())
                 continue;
 
-            if (*mSlots[static_cast<std::size_t>(slot)] == item)
-            {
+            if (*mSlots[static_cast<std::size_t>(slot)] == item) {
                 unequipSlot(slot);
                 wasEquipped = true;
                 break;
@@ -592,8 +513,7 @@ std::int32_t MWWorld::InventoryStore::remove(const Ptr& item, std::int32_t count
     // was used (equipReplacement is false)
     const Ptr& actor = getPtr();
     if (equipReplacement && wasEquipped && (actor != MWMechanics::getPlayer()) && actor.getClass().isNpc()
-        && !actor.getClass().getNpcStats(actor).isWerewolf())
-    {
+        && !actor.getClass().getNpcStats(actor).isWerewolf()) {
         auto type = item.getType();
         if (type == ESM::Armor::sRecordId || type == ESM::Clothing::sRecordId)
             autoEquip();
@@ -606,40 +526,34 @@ std::int32_t MWWorld::InventoryStore::remove(const Ptr& item, std::int32_t count
     return retCount;
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(std::int32_t slot, bool applyUpdates)
-{
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(std::int32_t slot, bool applyUpdates) {
     if (slot < 0 || std::cmp_greater_equal(slot, mSlots.size()))
         throw std::runtime_error("slot number out of range");
 
     ContainerStoreIterator it = mSlots[static_cast<std::size_t>(slot)];
 
-    if (it != end())
-    {
+    if (it != end()) {
         ContainerStoreIterator retval = it;
 
         // empty this slot
         mSlots[static_cast<std::size_t>(slot)] = end();
 
-        if (it->getCellRef().getCount())
-        {
+        if (it->getCellRef().getCount()) {
             retval = restack(*it);
 
-            if (getPtr() == MWMechanics::getPlayer())
-            {
+            if (getPtr() == MWMechanics::getPlayer()) {
                 // Unset OnPCEquip Variable on item's script, if it has a script with that variable declared
                 const ESM::RefId& script = it->getClass().getScript(*it);
                 if (!script.empty())
                     (*it).getRefData().getLocals().setVarByInt(script, "onpcequip", 0);
             }
 
-            if ((mSelectedEnchantItem != end()) && (mSelectedEnchantItem == it))
-            {
+            if ((mSelectedEnchantItem != end()) && (mSelectedEnchantItem == it)) {
                 mSelectedEnchantItem = end();
             }
         }
 
-        if (applyUpdates)
-        {
+        if (applyUpdates) {
             fireEquipmentChangedEvent();
         }
 
@@ -649,10 +563,8 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(std::int32_
     return it;
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItem(const MWWorld::Ptr& item)
-{
-    for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
-    {
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItem(const MWWorld::Ptr& item) {
+    for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
         MWWorld::ContainerStoreIterator equipped = getSlot(slot);
         if (equipped != end() && *equipped == item)
             return unequipSlot(slot);
@@ -661,8 +573,7 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItem(const MWWor
     throw std::runtime_error("attempt to unequip an item that is not currently equipped");
 }
 
-MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(const Ptr& item, std::int32_t count)
-{
+MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(const Ptr& item, std::int32_t count) {
     if (!isEquipped(item))
         throw std::runtime_error("attempt to unequip an item that is not currently equipped");
     if (count <= 0)
@@ -675,10 +586,8 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(con
 
     // Move items to an existing stack if possible, otherwise split count items out into a new stack.
     // Moving counts manually here, since ContainerStore's restack can't target unequipped stacks.
-    for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter)
-    {
-        if (stacks(*iter, item) && !isEquipped(*iter))
-        {
+    for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter) {
+        if (stacks(*iter, item) && !isEquipped(*iter)) {
             iter->getCellRef().setCount(addItems(iter->getCellRef().getCount(false), count));
             item.getCellRef().setCount(subtractItems(item.getCellRef().getCount(false), count));
             return iter;
@@ -688,18 +597,15 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(con
     return unstack(item, item.getCellRef().getCount() - count);
 }
 
-MWWorld::InventoryStoreListener* MWWorld::InventoryStore::getInvListener() const
-{
+MWWorld::InventoryStoreListener* MWWorld::InventoryStore::getInvListener() const {
     return mInventoryListener;
 }
 
-void MWWorld::InventoryStore::setInvListener(InventoryStoreListener* listener)
-{
+void MWWorld::InventoryStore::setInvListener(InventoryStoreListener* listener) {
     mInventoryListener = listener;
 }
 
-void MWWorld::InventoryStore::fireEquipmentChangedEvent()
-{
+void MWWorld::InventoryStore::fireEquipmentChangedEvent() {
     if (!mUpdatesEnabled)
         return;
     if (mInventoryListener)
@@ -714,35 +620,29 @@ void MWWorld::InventoryStore::fireEquipmentChangedEvent()
     */
 }
 
-void MWWorld::InventoryStore::clear()
-{
+void MWWorld::InventoryStore::clear() {
     mSlots.clear();
     initSlots(mSlots);
     ContainerStore::clear();
 }
 
-bool MWWorld::InventoryStore::isEquipped(const MWWorld::ConstPtr& item)
-{
-    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i)
-    {
+bool MWWorld::InventoryStore::isEquipped(const MWWorld::ConstPtr& item) {
+    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i) {
         if (getSlot(i) != end() && *getSlot(i) == item)
             return true;
     }
     return false;
 }
 
-bool MWWorld::InventoryStore::isEquipped(const ESM::RefId& id)
-{
-    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i)
-    {
+bool MWWorld::InventoryStore::isEquipped(const ESM::RefId& id) {
+    for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i) {
         if (getSlot(i) != end() && getSlot(i)->getCellRef().getRefId() == id)
             return true;
     }
     return false;
 }
 
-bool MWWorld::InventoryStore::isFirstEquip()
-{
+bool MWWorld::InventoryStore::isFirstEquip() {
     bool first = mFirstAutoEquip;
     mFirstAutoEquip = false;
     return first;

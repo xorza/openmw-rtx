@@ -18,20 +18,17 @@
 CSMTools::BirthsignCheckStage::BirthsignCheckStage(
     const CSMWorld::IdCollection<ESM::BirthSign>& birthsigns, const CSMWorld::Resources& textures)
     : mBirthsigns(birthsigns)
-    , mTextures(textures)
-{
+    , mTextures(textures) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::BirthsignCheckStage::setup()
-{
+std::int32_t CSMTools::BirthsignCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mBirthsigns.getSize();
 }
 
-void CSMTools::BirthsignCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::BirthsignCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::BirthSign>& record = mBirthsigns.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -50,8 +47,7 @@ void CSMTools::BirthsignCheckStage::perform(std::int32_t stage, CSMDoc::Messages
 
     if (birthsign.mTexture.empty())
         messages.add(id, "Image is missing", "", CSMDoc::Message::Severity_Error);
-    else if (mTextures.searchId(birthsign.mTexture.getOriginal()) == -1)
-    {
+    else if (mTextures.searchId(birthsign.mTexture.getOriginal()) == -1) {
         std::string ddsTexture = birthsign.mTexture.getOriginal();
         if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsTexture) && mTextures.searchId(ddsTexture) != -1))
             messages.add(id, std::format("Image '{}' does not exist", birthsign.mTexture.getOriginal()), "",

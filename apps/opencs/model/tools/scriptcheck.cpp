@@ -22,10 +22,8 @@
 #include <components/compiler/tokenloc.hpp>
 #include <components/esm3/loadscpt.hpp>
 
-CSMDoc::Message::Severity CSMTools::ScriptCheckStage::getSeverity(Type type)
-{
-    switch (type)
-    {
+CSMDoc::Message::Severity CSMTools::ScriptCheckStage::getSeverity(Type type) {
+    switch (type) {
         case WarningMessage:
             return CSMDoc::Message::Severity_Warning;
         case ErrorMessage:
@@ -35,8 +33,7 @@ CSMDoc::Message::Severity CSMTools::ScriptCheckStage::getSeverity(Type type)
     return CSMDoc::Message::Severity_SeriousError;
 }
 
-void CSMTools::ScriptCheckStage::report(const std::string& message, const Compiler::TokenLoc& loc, Type type)
-{
+void CSMTools::ScriptCheckStage::report(const std::string& message, const Compiler::TokenLoc& loc, Type type) {
     std::ostringstream stream;
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Script, mId);
@@ -51,8 +48,7 @@ void CSMTools::ScriptCheckStage::report(const std::string& message, const Compil
     mMessages->add(id, stream.str(), hintStream.str(), getSeverity(type));
 }
 
-void CSMTools::ScriptCheckStage::report(const std::string& message, Type type)
-{
+void CSMTools::ScriptCheckStage::report(const std::string& message, Type type) {
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Script, mId);
 
     std::ostringstream stream;
@@ -65,8 +61,7 @@ CSMTools::ScriptCheckStage::ScriptCheckStage(const CSMDoc::Document& document)
     : mDocument(document)
     , mContext(document.getData())
     , mMessages(nullptr)
-    , mWarningMode(Mode_Ignore)
-{
+    , mWarningMode(Mode_Ignore) {
     /// \todo add an option to configure warning mode
     setWarningsMode(0);
 
@@ -76,8 +71,7 @@ CSMTools::ScriptCheckStage::ScriptCheckStage(const CSMDoc::Document& document)
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::ScriptCheckStage::setup()
-{
+std::int32_t CSMTools::ScriptCheckStage::setup() {
     std::string warnings = CSMPrefs::get()["Scripts"]["warnings"].toString();
 
     if (warnings == "Ignore")
@@ -97,8 +91,7 @@ std::int32_t CSMTools::ScriptCheckStage::setup()
     return mDocument.getData().getScripts().getSize();
 }
 
-void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Script>& record = mDocument.getData().getScripts().getRecord(stage);
 
     mId = mDocument.getData().getScripts().getId(stage);
@@ -109,8 +102,7 @@ void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
 
     mMessages = &messages;
 
-    switch (mWarningMode)
-    {
+    switch (mWarningMode) {
         case Mode_Ignore:
             setWarningsMode(0);
             break;
@@ -122,8 +114,7 @@ void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
             break;
     }
 
-    try
-    {
+    try {
         mFile = record.get().mId.getRefIdString();
         std::istringstream input(record.get().mScriptText);
 
@@ -132,13 +123,9 @@ void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
         Compiler::FileParser parser(*this, mContext);
 
         scanner.scan(parser);
-    }
-    catch (const Compiler::SourceException&)
-    {
+    } catch (const Compiler::SourceException&) {
         // error has already been reported via error handler
-    }
-    catch (const std::exception& error)
-    {
+    } catch (const std::exception& error) {
         CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Script, mId);
 
         std::ostringstream stream;

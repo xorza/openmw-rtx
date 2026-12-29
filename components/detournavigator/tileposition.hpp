@@ -4,5 +4,5 @@
 
 namespace DetourNavigator
 {
-    using TilePosition = osg::Vec2i;
+using TilePosition = osg::Vec2i;
 }

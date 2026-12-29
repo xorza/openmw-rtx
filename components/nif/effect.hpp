@@ -30,76 +30,76 @@
 namespace Nif
 {
 
-    // Abstract
-    struct NiDynamicEffect : public NiAVObject
+// Abstract
+struct NiDynamicEffect : public NiAVObject
+{
+    bool mSwitchState{ true };
+    void read(NIFStream* nif) override;
+};
+
+// Abstract light source
+struct NiLight : NiDynamicEffect
+{
+    float mDimmer{};
+    osg::Vec3f mAmbient;
+    osg::Vec3f mDiffuse;
+    osg::Vec3f mSpecular;
+
+    void read(NIFStream* nif) override;
+};
+
+struct NiPointLight : public NiLight
+{
+    float mConstantAttenuation{};
+    float mLinearAttenuation{};
+    float mQuadraticAttenuation{};
+
+    void read(NIFStream* nif) override;
+};
+
+struct NiSpotLight : public NiPointLight
+{
+    float mOuterSpotAngle{};
+    float mInnerSpotAngle{ 0.f };
+    float mExponent{};
+    void read(NIFStream* nif) override;
+};
+
+struct NiTextureEffect : NiDynamicEffect
+{
+    enum class TextureType : std::uint32_t
     {
-        bool mSwitchState{ true };
-        void read(NIFStream* nif) override;
+        ProjectedLight = 0,
+        ProjectedShadow = 1,
+        EnvironmentMap = 2,
+        FogMap = 3,
     };
 
-    // Abstract light source
-    struct NiLight : NiDynamicEffect
+    enum class CoordGenType : std::uint32_t
     {
-        float mDimmer{};
-        osg::Vec3f mAmbient;
-        osg::Vec3f mDiffuse;
-        osg::Vec3f mSpecular;
-
-        void read(NIFStream* nif) override;
+        WorldParallel = 0,
+        WorldPerspective = 1,
+        SphereMap = 2,
+        SpecularCubeMap = 3,
+        DiffuseCubeMap = 4,
     };
 
-    struct NiPointLight : public NiLight
-    {
-        float mConstantAttenuation{};
-        float mLinearAttenuation{};
-        float mQuadraticAttenuation{};
+    Matrix3 mProjectionRotation;
+    osg::Vec3f mProjectionPosition;
+    std::uint32_t mFilterMode{};
+    NiSourceTexturePtr mTexture;
+    std::uint16_t mMaxAnisotropy{ 0 };
+    std::uint32_t mClampMode{};
+    TextureType mTextureType{};
+    CoordGenType mCoordGenType{};
+    std::uint8_t mEnableClipPlane{};
+    osg::Plane mClipPlane;
 
-        void read(NIFStream* nif) override;
-    };
+    void read(NIFStream* nif) override;
+    void post(Reader& nif) override;
 
-    struct NiSpotLight : public NiPointLight
-    {
-        float mOuterSpotAngle{};
-        float mInnerSpotAngle{ 0.f };
-        float mExponent{};
-        void read(NIFStream* nif) override;
-    };
+    bool wrapT() const { return mClampMode & 1; }
+    bool wrapS() const { return mClampMode & 2; }
+};
 
-    struct NiTextureEffect : NiDynamicEffect
-    {
-        enum class TextureType : std::uint32_t
-        {
-            ProjectedLight = 0,
-            ProjectedShadow = 1,
-            EnvironmentMap = 2,
-            FogMap = 3,
-        };
-
-        enum class CoordGenType : std::uint32_t
-        {
-            WorldParallel = 0,
-            WorldPerspective = 1,
-            SphereMap = 2,
-            SpecularCubeMap = 3,
-            DiffuseCubeMap = 4,
-        };
-
-        Matrix3 mProjectionRotation;
-        osg::Vec3f mProjectionPosition;
-        std::uint32_t mFilterMode{};
-        NiSourceTexturePtr mTexture;
-        std::uint16_t mMaxAnisotropy{ 0 };
-        std::uint32_t mClampMode{};
-        TextureType mTextureType{};
-        CoordGenType mCoordGenType{};
-        std::uint8_t mEnableClipPlane{};
-        osg::Plane mClipPlane;
-
-        void read(NIFStream* nif) override;
-        void post(Reader& nif) override;
-
-        bool wrapT() const { return mClampMode & 1; }
-        bool wrapS() const { return mClampMode & 2; }
-    };
-
-} // Namespace
+} // namespace Nif

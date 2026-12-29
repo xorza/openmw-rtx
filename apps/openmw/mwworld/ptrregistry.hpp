@@ -8,83 +8,74 @@
 
 namespace MWWorld
 {
-    class PtrRegistry
-    {
-    public:
-        std::size_t getRevision() const { return mRevision; }
+class PtrRegistry
+{
+public:
+    std::size_t getRevision() const { return mRevision; }
 
-        ESM::RefNum getLastGenerated() const { return mLastGenerated; }
+    ESM::RefNum getLastGenerated() const { return mLastGenerated; }
 
-        auto begin() const { return mIndex.cbegin(); }
+    auto begin() const { return mIndex.cbegin(); }
 
-        auto end() const { return mIndex.cend(); }
+    auto end() const { return mIndex.cend(); }
 
-        Ptr getOrEmpty(ESM::RefNum refNum) const
-        {
-            const auto it = mIndex.find(refNum);
-            if (it != mIndex.end())
-                return it->second;
-            return Ptr();
-        }
+    Ptr getOrEmpty(ESM::RefNum refNum) const {
+        const auto it = mIndex.find(refNum);
+        if (it != mIndex.end())
+            return it->second;
+        return Ptr();
+    }
 
-        void setLastGenerated(ESM::RefNum v) { mLastGenerated = v; }
+    void setLastGenerated(ESM::RefNum v) { mLastGenerated = v; }
 
-        void clear()
-        {
-            mIndex.clear();
-            mLastGenerated = ESM::RefNum{};
+    void clear() {
+        mIndex.clear();
+        mLastGenerated = ESM::RefNum{};
+        ++mRevision;
+    }
+
+    void insert(const Ptr& ptr) {
+        mIndex[ptr.getCellRef().getOrAssignRefNum(mLastGenerated)] = ptr;
+        ++mRevision;
+    }
+
+    void remove(const LiveCellRefBase& ref) noexcept {
+        ESM::RefNum refNum = ref.mRef.getRefNum();
+        if (!refNum.isSet())
+            return;
+        auto it = mIndex.find(refNum);
+        if (it != mIndex.end() && it->second.mRef == &ref) {
+            mIndex.erase(it);
             ++mRevision;
         }
+    }
 
-        void insert(const Ptr& ptr)
-        {
-            mIndex[ptr.getCellRef().getOrAssignRefNum(mLastGenerated)] = ptr;
-            ++mRevision;
+    // For fixing old saves
+    void assign(ESM::CellRef& ref) {
+        if (!ref.mRefNum.isSet()) {
+            CellRef temp(ref);
+            temp.getOrAssignRefNum(mLastGenerated);
+            ref.mRefNum = temp.getRefNum();
         }
+    }
 
-        void remove(const LiveCellRefBase& ref) noexcept
-        {
-            ESM::RefNum refNum = ref.mRef.getRefNum();
-            if (!refNum.isSet())
-                return;
-            auto it = mIndex.find(refNum);
-            if (it != mIndex.end() && it->second.mRef == &ref)
-            {
-                mIndex.erase(it);
-                ++mRevision;
-            }
-        }
+private:
+    std::size_t mRevision = 0;
+    std::unordered_map<ESM::RefNum, Ptr> mIndex;
+    ESM::RefNum mLastGenerated;
+};
 
-        // For fixing old saves
-        void assign(ESM::CellRef& ref)
-        {
-            if (!ref.mRefNum.isSet())
-            {
-                CellRef temp(ref);
-                temp.getOrAssignRefNum(mLastGenerated);
-                ref.mRefNum = temp.getRefNum();
-            }
-        }
+class PtrRegistryView
+{
+public:
+    explicit PtrRegistryView(const PtrRegistry& ref)
+        : mPtr(&ref) {}
 
-    private:
-        std::size_t mRevision = 0;
-        std::unordered_map<ESM::RefNum, Ptr> mIndex;
-        ESM::RefNum mLastGenerated;
-    };
+    auto begin() const { return mPtr->begin(); }
 
-    class PtrRegistryView
-    {
-    public:
-        explicit PtrRegistryView(const PtrRegistry& ref)
-            : mPtr(&ref)
-        {
-        }
+    auto end() const { return mPtr->end(); }
 
-        auto begin() const { return mPtr->begin(); }
-
-        auto end() const { return mPtr->end(); }
-
-    private:
-        const PtrRegistry* mPtr;
-    };
-}
+private:
+    const PtrRegistry* mPtr;
+};
+} // namespace MWWorld

@@ -16,85 +16,85 @@ class QTimer;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class IdTable;
+class IdTable;
 }
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace CSVWorld
 {
-    class ScriptEdit;
-    class RecordButtonBar;
-    class TableBottomBox;
-    class ScriptErrorTable;
+class ScriptEdit;
+class RecordButtonBar;
+class TableBottomBox;
+class ScriptErrorTable;
 
-    class ScriptSubView : public CSVDoc::SubView
-    {
-        Q_OBJECT
+class ScriptSubView : public CSVDoc::SubView
+{
+    Q_OBJECT
 
-        ScriptEdit* mEditor;
-        CSMDoc::Document& mDocument;
-        CSMWorld::IdTable* mModel;
-        std::int32_t mColumn;
-        std::int32_t mIdColumn;
-        std::int32_t mStateColumn;
-        TableBottomBox* mBottom;
-        RecordButtonBar* mButtons;
-        CSMWorld::CommandDispatcher mCommandDispatcher;
-        QVBoxLayout mLayout;
-        QSplitter* mMain;
-        ScriptErrorTable* mErrors;
-        QTimer* mCompileDelay;
-        std::int32_t mErrorHeight;
+    ScriptEdit* mEditor;
+    CSMDoc::Document& mDocument;
+    CSMWorld::IdTable* mModel;
+    std::int32_t mColumn;
+    std::int32_t mIdColumn;
+    std::int32_t mStateColumn;
+    TableBottomBox* mBottom;
+    RecordButtonBar* mButtons;
+    CSMWorld::CommandDispatcher mCommandDispatcher;
+    QVBoxLayout mLayout;
+    QSplitter* mMain;
+    ScriptErrorTable* mErrors;
+    QTimer* mCompileDelay;
+    std::int32_t mErrorHeight;
 
-    private:
-        void addButtonBar();
+private:
+    void addButtonBar();
 
-        void recompile();
+    void recompile();
 
-        bool isDeleted() const;
+    bool isDeleted() const;
 
-        void updateDeletedState();
+    void updateDeletedState();
 
-        void adjustSplitter();
+    void adjustSplitter();
 
-    public:
-        ScriptSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
+public:
+    ScriptSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
 
-        void setEditLock(bool locked) override;
+    void setEditLock(bool locked) override;
 
-        void useHint(const std::string& hint) override;
+    void useHint(const std::string& hint) override;
 
-        void setStatusBar(bool show) override;
+    void setStatusBar(bool show) override;
 
-    public slots:
+public slots:
 
-        void textChanged();
+    void textChanged();
 
-        void dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
+    void dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-        void rowsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end);
+    void rowsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end);
 
-    private slots:
+private slots:
 
-        void settingChanged(const CSMPrefs::Setting* setting);
+    void settingChanged(const CSMPrefs::Setting* setting);
 
-        void updateStatusBar();
+    void updateStatusBar();
 
-        void switchToRow(std::int32_t row);
+    void switchToRow(std::int32_t row);
 
-        void switchToId(const std::string& id);
+    void switchToId(const std::string& id);
 
-        void highlightError(std::int32_t line, std::int32_t column);
+    void highlightError(std::int32_t line, std::int32_t column);
 
-        void updateRequest();
-    };
-}
+    void updateRequest();
+};
+} // namespace CSVWorld

@@ -34,15 +34,15 @@
 
 namespace Fg
 {
-    // A FaceGen EGM file (FREGM002). Morph modes of a statistical face model.
-    struct Egm
-    {
-        std::size_t mNumVertices = 0;
-        std::uint32_t mGeometryBasisVersion = 0;
-        std::vector<std::vector<osg::Vec3f>> mSymMorphModes; // Should be 50
-        std::vector<std::vector<osg::Vec3f>> mAsymMorphModes; // Should be 30
-    };
+// A FaceGen EGM file (FREGM002). Morph modes of a statistical face model.
+struct Egm
+{
+    std::size_t mNumVertices = 0;
+    std::uint32_t mGeometryBasisVersion = 0;
+    std::vector<std::vector<osg::Vec3f>> mSymMorphModes; // Should be 50
+    std::vector<std::vector<osg::Vec3f>> mAsymMorphModes; // Should be 30
+};
 
-    // Throws std::runtime_error if the file is malformed or truncated
-    Egm readEgm(Files::IStreamPtr&& stream);
-}
+// Throws std::runtime_error if the file is malformed or truncated
+Egm readEgm(Files::IStreamPtr&& stream);
+} // namespace Fg

@@ -7,5 +7,5 @@
 
 namespace Files
 {
-    std::unique_ptr<std::ifstream> openBinaryInputFileStream(const std::filesystem::path& path);
+std::unique_ptr<std::ifstream> openBinaryInputFileStream(const std::filesystem::path& path);
 }

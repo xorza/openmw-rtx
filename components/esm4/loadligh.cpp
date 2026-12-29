@@ -34,29 +34,24 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Light::load(ESM4::Reader& reader)
-{
+void ESM4::Light::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 // 24: older TES4 records (found in GOG release)
                 // 32: newer TES4 records, FO3/FNV
                 // 48: TES5
                 // 64: FO4/FO76
-                if (subHdr.dataSize != 24 && subHdr.dataSize != 32 && subHdr.dataSize != 48 && subHdr.dataSize != 64)
-                {
+                if (subHdr.dataSize != 24 && subHdr.dataSize != 32 && subHdr.dataSize != 48 && subHdr.dataSize != 64) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -64,18 +59,15 @@ void ESM4::Light::load(ESM4::Reader& reader)
                 reader.get(mData.radius);
                 reader.get(mData.colour);
                 reader.get(mData.flags);
-                if (subHdr.dataSize >= 32)
-                {
+                if (subHdr.dataSize >= 32) {
                     reader.get(mData.falloff);
                     reader.get(mData.FOV);
-                    if (subHdr.dataSize >= 48)
-                    {
+                    if (subHdr.dataSize >= 48) {
                         reader.get(mData.nearClip);
                         reader.get(mData.frequency);
                         reader.get(mData.intensityAmplitude);
                         reader.get(mData.movementAmplitude);
-                        if (subHdr.dataSize == 64)
-                        {
+                        if (subHdr.dataSize == 64) {
                             reader.get(mData.constant);
                             reader.get(mData.scalar);
                             reader.get(mData.exponent);

@@ -9,38 +9,38 @@ class QWidget;
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSMPrefs
 {
-    class Shortcut;
+class Shortcut;
 }
 
 namespace CSVRender
 {
-    class WorldspaceWidget;
+class WorldspaceWidget;
 
-    class OrbitCameraMode : public CSVWidget::ModeButton
-    {
-        Q_OBJECT
+class OrbitCameraMode : public CSVWidget::ModeButton
+{
+    Q_OBJECT
 
-    public:
-        OrbitCameraMode(WorldspaceWidget* worldspaceWidget, const QIcon& icon, const QString& tooltip = "",
-            QWidget* parent = nullptr);
-        ~OrbitCameraMode() override = default;
+public:
+    OrbitCameraMode(
+        WorldspaceWidget* worldspaceWidget, const QIcon& icon, const QString& tooltip = "", QWidget* parent = nullptr);
+    ~OrbitCameraMode() override = default;
 
-        void activate(CSVWidget::SceneToolbar* toolbar) override;
-        void deactivate(CSVWidget::SceneToolbar* toolbar) override;
-        bool createContextMenu(QMenu* menu) override;
+    void activate(CSVWidget::SceneToolbar* toolbar) override;
+    void deactivate(CSVWidget::SceneToolbar* toolbar) override;
+    bool createContextMenu(QMenu* menu) override;
 
-    private:
-        WorldspaceWidget* mWorldspaceWidget;
-        QAction* mCenterOnSelection;
-        CSMPrefs::Shortcut* mCenterShortcut;
+private:
+    WorldspaceWidget* mWorldspaceWidget;
+    QAction* mCenterOnSelection;
+    CSMPrefs::Shortcut* mCenterShortcut;
 
-    private slots:
+private slots:
 
-        void centerSelection();
-    };
-}
+    void centerSelection();
+};
+} // namespace CSVRender

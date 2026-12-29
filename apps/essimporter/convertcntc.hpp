@@ -7,6 +7,6 @@
 namespace ESSImport
 {
 
-    void convertCNTC(const CNTC& cntc, ESM::ContainerState& state);
+void convertCNTC(const CNTC& cntc, ESM::ContainerState& state);
 
 }

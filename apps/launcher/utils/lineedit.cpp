@@ -3,13 +3,11 @@
 #include <cstdint>
 
 LineEdit::LineEdit(QWidget* parent)
-    : QLineEdit(parent)
-{
+    : QLineEdit(parent) {
     setupClearButton();
 }
 
-void LineEdit::setupClearButton()
-{
+void LineEdit::setupClearButton() {
     mClearButton = new QToolButton(this);
     mClearButton->setIcon(QIcon::fromTheme("edit-clear"));
     mClearButton->setCursor(Qt::ArrowCursor);
@@ -19,14 +17,12 @@ void LineEdit::setupClearButton()
     connect(this, &LineEdit::textChanged, this, &LineEdit::updateClearButton);
 }
 
-void LineEdit::resizeEvent(QResizeEvent*)
-{
+void LineEdit::resizeEvent(QResizeEvent*) {
     QSize sz = mClearButton->sizeHint();
     std::int32_t frameWidth = style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
     mClearButton->move(rect().right() - frameWidth - sz.width(), (rect().bottom() + 1 - sz.height()) / 2);
 }
 
-void LineEdit::updateClearButton(const QString& text)
-{
+void LineEdit::updateClearButton(const QString& text) {
     mClearButton->setVisible(!text.isEmpty());
 }

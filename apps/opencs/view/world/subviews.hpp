@@ -2,10 +2,10 @@
 
 namespace CSVDoc
 {
-    class SubViewFactoryManager;
+class SubViewFactoryManager;
 }
 
 namespace CSVWorld
 {
-    void addSubViewFactories(CSVDoc::SubViewFactoryManager& manager);
+void addSubViewFactories(CSVDoc::SubViewFactoryManager& manager);
 }

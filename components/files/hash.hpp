@@ -7,5 +7,5 @@
 
 namespace Files
 {
-    std::array<std::uint64_t, 2> getHash(std::string_view fileName, std::istream& stream);
+std::array<std::uint64_t, 2> getHash(std::string_view fileName, std::istream& stream);
 }

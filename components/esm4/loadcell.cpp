@@ -45,8 +45,7 @@
 //
 // So perhaps some testing needs to be done to see if scanning and skipping takes
 // longer/shorter/same as loading the subrecords.
-void ESM4::Cell::load(ESM4::Reader& reader)
-{
+void ESM4::Cell::load(ESM4::Reader& reader) {
     ESM::FormId formId = reader.getFormIdFromHeader();
     mId = formId;
     mFlags = reader.hdr().record.flags;
@@ -59,8 +58,7 @@ void ESM4::Cell::load(ESM4::Reader& reader)
     // grid from label is "0 0".  Note the reversed X/Y order (no matter since they're both 0
     // anyway).
     if (reader.grp().type == ESM4::Grp_ExteriorSubCell && reader.grp().label.grid[1] == 0
-        && reader.grp().label.grid[0] == 0)
-    {
+        && reader.grp().label.grid[0] == 0) {
         ESM4::CellGrid currCellGrid;
         currCellGrid = Grid{ 0, 0 };
         reader.setCurrCellGrid(currCellGrid); // side effect: sets mCellGridValid  true
@@ -71,19 +69,15 @@ void ESM4::Cell::load(ESM4::Reader& reader)
     // (may be easier to update the context before saving?)
     reader.setCurrCell(formId); // save for LAND (and other children) to access later
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("EDID"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("EDID"): {
                 if (!reader.getZString(mEditorId))
                     throw std::runtime_error("CELL EDID data read error");
                 break;
             }
-            case ESM::fourCC("XCLC"):
-            {
+            case ESM::fourCC("XCLC"): {
                 //(X, Y) grid location of the cell followed by flags. Always in
                 // exterior cells and never in interior cells.
                 //
@@ -110,12 +104,10 @@ void ESM4::Cell::load(ESM4::Reader& reader)
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 if (subHdr.dataSize == 2)
                     reader.get(mCellFlags);
-                else
-                {
+                else {
                     if (subHdr.dataSize != 1)
                         throw std::runtime_error("CELL unexpected DATA flag size");
                     std::uint8_t value = 0;
@@ -129,21 +121,17 @@ void ESM4::Cell::load(ESM4::Reader& reader)
             case ESM::fourCC("XCLR"): // for exterior cells
             {
                 mRegions.resize(subHdr.dataSize / sizeof(ESM::FormId32));
-                for (auto& eachRegion : mRegions)
-                {
+                for (auto& eachRegion : mRegions) {
                     reader.getFormId(eachRegion);
                 }
                 break;
             }
-            case ESM::fourCC("XOWN"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("XOWN"): {
+                switch (subHdr.dataSize) {
                     case 4:
                         reader.getFormId(mOwner);
                         break;
-                    case 12:
-                    {
+                    case 12: {
                         reader.getFormId(mOwner);
                         std::uint32_t dummy = 0;
                         reader.get(dummy); // Unknown
@@ -168,10 +156,8 @@ void ESM4::Cell::load(ESM4::Reader& reader)
             case ESM::fourCC("XCLW"):
                 reader.get(mWaterHeight);
                 break;
-            case ESM::fourCC("XCLL"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("XCLL"): {
+                switch (subHdr.dataSize) {
                     case 36: // TES4
                         reader.get(&mLighting, 36);
                         break;

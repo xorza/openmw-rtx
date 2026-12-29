@@ -48,83 +48,83 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Whether `fogscatter.comp` rounds each history value at random into its half before it stores
-    /// it, which `FogVolume` holds `FOG_HISTORY_FORMAT` to: the one statement both sides read.
-    const bool FOG_HISTORY_ROUNDED_AT_RANDOM = true;
+/// Whether `fogscatter.comp` rounds each history value at random into its half before it stores
+/// it, which `FogVolume` holds `FOG_HISTORY_FORMAT` to: the one statement both sides read.
+const bool FOG_HISTORY_ROUNDED_AT_RANDOM = true;
 
-    /// What the air scatters at a point and the three answers a ray each gave there, as the
-    /// previous frame left them. These are the quantities that reproject, so these are the ones a
-    /// frame averages against.
-    const uint BIND_FOG_WAS_SCATTER = 0;
-    const uint BIND_FOG_WAS_SUNWARD = 1;
-    const uint BIND_FOG_WAS_EYE_SEEING = 2;
+/// What the air scatters at a point and the three answers a ray each gave there, as the
+/// previous frame left them. These are the quantities that reproject, so these are the ones a
+/// frame averages against.
+const uint BIND_FOG_WAS_SCATTER = 0;
+const uint BIND_FOG_WAS_SUNWARD = 1;
+const uint BIND_FOG_WAS_EYE_SEEING = 2;
 
-    /// The same three as this frame's scatter pass wrote them, which its integrate pass reads.
-    const uint BIND_FOG_SCATTER = 3;
-    const uint BIND_FOG_SUNWARD = 4;
-    const uint BIND_FOG_EYE_SEEING = 5;
+/// The same three as this frame's scatter pass wrote them, which its integrate pass reads.
+const uint BIND_FOG_SCATTER = 3;
+const uint BIND_FOG_SUNWARD = 4;
+const uint BIND_FOG_EYE_SEEING = 5;
 
-    /// What every lamp puts into a froxel, per steradian and with nothing standing in the way.
-    const uint BIND_FOG_LAMPS = 6;
+/// What every lamp puts into a froxel, per steradian and with nothing standing in the way.
+const uint BIND_FOG_LAMPS = 6;
 
-    /// Both accumulated front to back, which is what a pixel reads.
-    const uint BIND_FOG_AIR = 7;
-    const uint BIND_FOG_AIR_SUNWARD = 8;
+/// Both accumulated front to back, which is what a pixel reads.
+const uint BIND_FOG_AIR = 7;
+const uint BIND_FOG_AIR_SUNWARD = 8;
 
-    /// What each slice holds once everything that lights it is applied, which a pixel steps through
-    /// from the last edge it passed to where its surface stands.
-    const uint BIND_FOG_SLICE = 9;
-    const uint BIND_FOG_SLICE_SUNWARD = 10;
+/// What each slice holds once everything that lights it is applied, which a pixel steps through
+/// from the last edge it passed to where its surface stands.
+const uint BIND_FOG_SLICE = 9;
+const uint BIND_FOG_SLICE_SUNWARD = 10;
 
-    /// The three answers of `BIND_FOG_SUNWARD` as the integrate pass took them for the air: what a
-    /// puff of smoke is lit by at a point.
-    const uint BIND_FOG_SEEING = 11;
+/// The three answers of `BIND_FOG_SUNWARD` as the integrate pass took them for the air: what a
+/// puff of smoke is lit by at a point.
+const uint BIND_FOG_SEEING = 11;
 
-    /// The same nine, as the pass that fills each one writes it.
-    const uint BIND_FOG_SCATTER_TARGET = 12;
-    const uint BIND_FOG_SUNWARD_TARGET = 13;
-    const uint BIND_FOG_EYE_SEEING_TARGET = 14;
-    const uint BIND_FOG_LAMPS_TARGET = 15;
-    const uint BIND_FOG_AIR_TARGET = 16;
-    const uint BIND_FOG_AIR_SUNWARD_TARGET = 17;
-    const uint BIND_FOG_SLICE_TARGET = 18;
-    const uint BIND_FOG_SLICE_SUNWARD_TARGET = 19;
-    const uint BIND_FOG_SEEING_TARGET = 20;
+/// The same nine, as the pass that fills each one writes it.
+const uint BIND_FOG_SCATTER_TARGET = 12;
+const uint BIND_FOG_SUNWARD_TARGET = 13;
+const uint BIND_FOG_EYE_SEEING_TARGET = 14;
+const uint BIND_FOG_LAMPS_TARGET = 15;
+const uint BIND_FOG_AIR_TARGET = 16;
+const uint BIND_FOG_AIR_SUNWARD_TARGET = 17;
+const uint BIND_FOG_SLICE_TARGET = 18;
+const uint BIND_FOG_SLICE_SUNWARD_TARGET = 19;
+const uint BIND_FOG_SEEING_TARGET = 20;
 
-    /// How far each column's ray runs before it meets a surface, which every reader reaches through
-    /// this one storage binding because none of them samples it.
-    const uint BIND_FOG_COLUMN_DEPTH = 21;
+/// How far each column's ray runs before it meets a surface, which every reader reaches through
+/// this one storage binding because none of them samples it.
+const uint BIND_FOG_COLUMN_DEPTH = 21;
 
-    /// What each moon puts into the air along each column's ray, before its slant through the fog:
-    /// one layer a moon, in `MoonDisc` order. `fogdepth.comp` writes it once a column and the
-    /// scatter pass reads it once a froxel, which is the phase function evaluated once where it was
-    /// evaluated sixty-four times.
-    ///
-    /// **The sun is not one of them.** Its irradiance and its phase are functions of the direction alone, and
-    /// `fogscatter.comp` says why the trace puts both back at the pixel's own angle rather than the column's.
-    const uint BIND_FOG_COLUMN_MOONS = 22;
+/// What each moon puts into the air along each column's ray, before its slant through the fog:
+/// one layer a moon, in `MoonDisc` order. `fogdepth.comp` writes it once a column and the
+/// scatter pass reads it once a froxel, which is the phase function evaluated once where it was
+/// evaluated sixty-four times.
+///
+/// **The sun is not one of them.** Its irradiance and its phase are functions of the direction alone, and
+/// `fogscatter.comp` says why the trace puts both back at the pixel's own angle rather than the column's.
+const uint BIND_FOG_COLUMN_MOONS = 22;
 
-    /// Where the sampled bindings end and the storage ones begin, and how many the set declares.
-    const uint FOG_SAMPLED_COUNT = BIND_FOG_SCATTER_TARGET;
-    const uint FOG_BINDING_COUNT = BIND_FOG_COLUMN_MOONS + 1;
+/// Where the sampled bindings end and the storage ones begin, and how many the set declares.
+const uint FOG_SAMPLED_COUNT = BIND_FOG_SCATTER_TARGET;
+const uint FOG_BINDING_COUNT = BIND_FOG_COLUMN_MOONS + 1;
 
-    /// How many columns one workgroup of the integrate pass covers, on each axis.
-    ///
-    /// **A thread to a column there, and that is not a shape to be improved.** Front to back is the only order
-    /// transmittance can be carried in, so the sixty-four slices of a column are a scan and not a fan-out, of
-    /// reads and multiply-adds with no ray and no walk in it.
+/// How many columns one workgroup of the integrate pass covers, on each axis.
+///
+/// **A thread to a column there, and that is not a shape to be improved.** Front to back is the only order
+/// transmittance can be carried in, so the sixty-four slices of a column are a scan and not a fan-out, of
+/// reads and multiply-adds with no ray and no walk in it.
 
-    const uint FOG_COLUMN_WORKGROUP = 8u;
+const uint FOG_COLUMN_WORKGROUP = 8u;
 
-    /// The froxels one workgroup of the scatter pass covers: two slices of a square of columns, one subgroup of 32
-    /// lanes. Nearer a cube than one slice's 8 by 4, whose rays stand further apart
-    /// (`docs/research/2026-12-29-gpu-pipeline.md`).
-    const uint FOG_BLOCK_COLUMNS = 4u;
-    const uint FOG_BLOCK_SLICES = 2u;
-    const uint FOG_BLOCK_LANES = FOG_BLOCK_COLUMNS * FOG_BLOCK_COLUMNS * FOG_BLOCK_SLICES;
+/// The froxels one workgroup of the scatter pass covers: two slices of a square of columns, one subgroup of 32
+/// lanes. Nearer a cube than one slice's 8 by 4, whose rays stand further apart
+/// (`docs/research/2026-12-29-gpu-pipeline.md`).
+const uint FOG_BLOCK_COLUMNS = 4u;
+const uint FOG_BLOCK_SLICES = 2u;
+const uint FOG_BLOCK_LANES = FOG_BLOCK_COLUMNS * FOG_BLOCK_COLUMNS * FOG_BLOCK_SLICES;
 
 #ifdef RTX_HOST
-    static_assert(FOG_BLOCK_LANES == 32u, "a fog block that is not one subgroup of 32 lanes");
+static_assert(FOG_BLOCK_LANES == 32u, "a fog block that is not one subgroup of 32 lanes");
 #endif
 
 #ifdef RTX_HOST

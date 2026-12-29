@@ -30,16 +30,14 @@
 #include "universalid.hpp"
 #include "variantconversion.hpp"
 
-std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords(bool firstOnly) const
-{
+std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords(bool firstOnly) const {
     std::vector<std::string> result;
 
     auto& model = mDocument.getData().getTableModel<IdTable>(mId);
 
     std::int32_t stateColumnIndex = model.findColumnIndex(Columns::ColumnId_Modification);
 
-    for (const auto& recordId : mSelection)
-    {
+    for (const auto& recordId : mSelection) {
         std::int32_t row = model.getModelIndex(recordId, 0).row();
 
         // check record state
@@ -51,8 +49,7 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords(bool f
         // check other columns (only relevant for a subset of the tables)
         std::int32_t dialogueTypeIndex = model.searchColumnIndex(Columns::ColumnId_DialogueType);
 
-        if (dialogueTypeIndex != -1)
-        {
+        if (dialogueTypeIndex != -1) {
             std::int32_t type = model.getData(row, dialogueTypeIndex).toInt();
 
             if (type != ESM::Dialogue::Topic && type != ESM::Dialogue::Journal)
@@ -68,8 +65,7 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords(bool f
     return result;
 }
 
-std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords(bool firstOnly) const
-{
+std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords(bool firstOnly) const {
     std::vector<std::string> result;
 
     auto& model = mDocument.getData().getTableModel<IdTable>(mId);
@@ -81,8 +77,7 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords(bool 
 
     std::int32_t stateColumnIndex = model.findColumnIndex(Columns::ColumnId_Modification);
 
-    for (const auto& recordId : mSelection)
-    {
+    for (const auto& recordId : mSelection) {
         std::int32_t row = model.getModelIndex(recordId, 0).row();
 
         // check record state
@@ -104,48 +99,39 @@ CSMWorld::CommandDispatcher::CommandDispatcher(CSMDoc::Document& document, CSMWo
     : QObject(parent)
     , mLocked(false)
     , mDocument(document)
-    , mId(std::move(id))
-{
-}
+    , mId(std::move(id)) {}
 
-void CSMWorld::CommandDispatcher::setEditLock(bool locked)
-{
+void CSMWorld::CommandDispatcher::setEditLock(bool locked) {
     mLocked = locked;
 }
 
-void CSMWorld::CommandDispatcher::setSelection(std::vector<std::string> selection)
-{
+void CSMWorld::CommandDispatcher::setSelection(std::vector<std::string> selection) {
     mSelection = std::move(selection);
     std::sort(mSelection.begin(), mSelection.end(), Misc::StringUtils::CiComp{});
 }
 
-void CSMWorld::CommandDispatcher::setExtendedTypes(const std::vector<UniversalId>& types)
-{
+void CSMWorld::CommandDispatcher::setExtendedTypes(const std::vector<UniversalId>& types) {
     mExtendedTypes = types;
 }
 
-bool CSMWorld::CommandDispatcher::canDelete() const
-{
+bool CSMWorld::CommandDispatcher::canDelete() const {
     if (mLocked)
         return false;
 
     return !getDeletableRecords(true).empty();
 }
 
-bool CSMWorld::CommandDispatcher::canRevert() const
-{
+bool CSMWorld::CommandDispatcher::canRevert() const {
     if (mLocked)
         return false;
 
     return !getRevertableRecords(true).empty();
 }
 
-std::vector<CSMWorld::UniversalId> CSMWorld::CommandDispatcher::getExtendedTypes() const
-{
+std::vector<CSMWorld::UniversalId> CSMWorld::CommandDispatcher::getExtendedTypes() const {
     std::vector<CSMWorld::UniversalId> tables;
 
-    if (mId == UniversalId::Type_Cells)
-    {
+    if (mId == UniversalId::Type_Cells) {
         tables.push_back(mId);
         tables.emplace_back(UniversalId::Type_References);
         /// \todo add other cell-specific types
@@ -155,8 +141,7 @@ std::vector<CSMWorld::UniversalId> CSMWorld::CommandDispatcher::getExtendedTypes
 }
 
 void CSMWorld::CommandDispatcher::executeModify(
-    QAbstractItemModel* model, const QModelIndex& index, const QVariant& newValue)
-{
+    QAbstractItemModel* model, const QModelIndex& index, const QVariant& newValue) {
     if (mLocked)
         return;
 
@@ -164,15 +149,13 @@ void CSMWorld::CommandDispatcher::executeModify(
 
     std::int32_t columnId = model->data(index, ColumnBase::Role_ColumnId).toInt();
 
-    if (columnId == Columns::ColumnId_PositionXPos || columnId == Columns::ColumnId_PositionYPos)
-    {
+    if (columnId == Columns::ColumnId_PositionXPos || columnId == Columns::ColumnId_PositionYPos) {
         const float oldPosition = model->data(index).toFloat();
 
         // Modulate by cell size, update cell id if reference has been moved to a new cell
         if (std::abs(std::fmod(oldPosition, Constants::CellSizeInUnits))
                 - std::abs(std::fmod(newValue.toFloat(), Constants::CellSizeInUnits))
-            >= 0.5f)
-        {
+            >= 0.5f) {
             auto* proxy = dynamic_cast<IdTableProxyModel*>(model);
 
             std::int32_t row = proxy ? proxy->mapToSource(index).row() : index.row();
@@ -182,12 +165,10 @@ void CSMWorld::CommandDispatcher::executeModify(
 
             std::int32_t cellColumn = model2.searchColumnIndex(Columns::ColumnId_Cell);
 
-            if (cellColumn != -1)
-            {
+            if (cellColumn != -1) {
                 std::string cellId = getString(model2.getData(row, cellColumn));
 
-                if (cellId.find('#') != std::string::npos)
-                {
+                if (cellId.find('#') != std::string::npos) {
                     // Need to recalculate the cell
                     modifyCell = std::make_unique<UpdateCellCommand>(model2, row);
                 }
@@ -197,18 +178,15 @@ void CSMWorld::CommandDispatcher::executeModify(
 
     auto modifyData = std::make_unique<CSMWorld::ModifyCommand>(*model, index, newValue);
 
-    if (modifyCell.get())
-    {
+    if (modifyCell.get()) {
         CommandMacro macro(mDocument.getUndoStack());
         macro.push(modifyData.release());
         macro.push(modifyCell.release());
-    }
-    else
+    } else
         mDocument.getUndoStack().push(modifyData.release());
 }
 
-void CSMWorld::CommandDispatcher::executeDelete()
-{
+void CSMWorld::CommandDispatcher::executeDelete() {
     if (mLocked)
         return;
 
@@ -222,26 +200,22 @@ void CSMWorld::CommandDispatcher::executeDelete()
     std::int32_t columnIndex = model.findColumnIndex(Columns::ColumnId_Id);
 
     CommandMacro macro(mDocument.getUndoStack(), rows.size() > 1 ? "Delete multiple records" : "");
-    for (const auto& rowId : rows)
-    {
+    for (const auto& rowId : rows) {
         std::string id = getString(model.data(model.getModelIndex(rowId, columnIndex)));
 
-        if (mId.getType() == UniversalId::Type_Referenceables)
-        {
+        if (mId.getType() == UniversalId::Type_Referenceables) {
             const std::int32_t row = model.getModelIndex(id, columnIndex).row();
             const std::int32_t typeIndex = model.findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
             CSMWorld::UniversalId::Type type
                 = static_cast<CSMWorld::UniversalId::Type>(model.getData(row, typeIndex).toInt());
 
             macro.push(new CSMWorld::DeleteCommand(model, id, type));
-        }
-        else
+        } else
             mDocument.getUndoStack().push(new CSMWorld::DeleteCommand(model, id));
     }
 }
 
-void CSMWorld::CommandDispatcher::executeRevert()
-{
+void CSMWorld::CommandDispatcher::executeRevert() {
     if (mLocked)
         return;
 
@@ -255,33 +229,28 @@ void CSMWorld::CommandDispatcher::executeRevert()
     std::int32_t columnIndex = model.findColumnIndex(Columns::ColumnId_Id);
 
     CommandMacro macro(mDocument.getUndoStack(), rows.size() > 1 ? "Revert multiple records" : "");
-    for (const auto& rowId : rows)
-    {
+    for (const auto& rowId : rows) {
         std::string id = getString(model.data(model.getModelIndex(rowId, columnIndex)));
 
         macro.push(new CSMWorld::RevertCommand(model, id));
     }
 }
 
-void CSMWorld::CommandDispatcher::executeExtendedDelete()
-{
+void CSMWorld::CommandDispatcher::executeExtendedDelete() {
     CommandMacro macro(
         mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended delete of multiple records") : "");
 
-    for (const auto& universalId : mExtendedTypes)
-    {
+    for (const auto& universalId : mExtendedTypes) {
         if (universalId == mId)
             executeDelete();
-        else if (universalId == UniversalId::Type_References)
-        {
+        else if (universalId == UniversalId::Type_References) {
             auto& model = mDocument.getData().getTableModel<IdTable>(universalId);
 
             const RefCollection& collection = mDocument.getData().getReferences();
 
             std::int32_t size = collection.getSize();
 
-            for (std::int32_t i = size - 1; i >= 0; --i)
-            {
+            for (std::int32_t i = size - 1; i >= 0; --i) {
                 const Record<CellRef>& record = collection.getRecord(i);
 
                 if (record.mState == RecordBase::State_Deleted)
@@ -296,25 +265,21 @@ void CSMWorld::CommandDispatcher::executeExtendedDelete()
     }
 }
 
-void CSMWorld::CommandDispatcher::executeExtendedRevert()
-{
+void CSMWorld::CommandDispatcher::executeExtendedRevert() {
     CommandMacro macro(
         mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended revert of multiple records") : "");
 
-    for (const auto& universalId : mExtendedTypes)
-    {
+    for (const auto& universalId : mExtendedTypes) {
         if (universalId == mId)
             executeRevert();
-        else if (universalId == UniversalId::Type_References)
-        {
+        else if (universalId == UniversalId::Type_References) {
             auto& model = mDocument.getData().getTableModel<IdTable>(universalId);
 
             const RefCollection& collection = mDocument.getData().getReferences();
 
             std::int32_t size = collection.getSize();
 
-            for (std::int32_t i = size - 1; i >= 0; --i)
-            {
+            for (std::int32_t i = size - 1; i >= 0; --i) {
                 const Record<CellRef>& record = collection.getRecord(i);
 
                 if (!std::binary_search(mSelection.begin(), mSelection.end(), record.get().mCell))

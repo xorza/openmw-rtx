@@ -36,8 +36,7 @@
 
 CSMTools::MergeOperation::MergeOperation(CSMDoc::Document& document, ToUTF8::FromType encoding)
     : CSMDoc::Operation(CSMDoc::State_Merging)
-    , mState(document)
-{
+    , mState(document) {
     appendStage(new StartMergeStage(mState));
 
     appendStage(new MergeIdCollectionStage<ESM::Global>(mState, &CSMWorld::Data::getGlobals));
@@ -78,13 +77,11 @@ CSMTools::MergeOperation::MergeOperation(CSMDoc::Document& document, ToUTF8::Fro
     appendStage(new FinishMergedDocumentStage(mState, encoding));
 }
 
-void CSMTools::MergeOperation::setTarget(std::unique_ptr<CSMDoc::Document> document)
-{
+void CSMTools::MergeOperation::setTarget(std::unique_ptr<CSMDoc::Document> document) {
     mState.mTarget = std::move(document);
 }
 
-void CSMTools::MergeOperation::operationDone()
-{
+void CSMTools::MergeOperation::operationDone() {
     CSMDoc::Operation::operationDone();
 
     if (mState.mCompleted)

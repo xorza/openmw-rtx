@@ -9,13 +9,11 @@
 
 namespace CSMWorld
 {
-    inline std::string getString(const QVariant& value)
-    {
-        return value.toString().toUtf8().constData();
-    }
-
-    inline ESM::RefId getRefId(const QVariant& value)
-    {
-        return ESM::RefId::stringRefId(value.toString().toUtf8().constData());
-    }
+inline std::string getString(const QVariant& value) {
+    return value.toString().toUtf8().constData();
 }
+
+inline ESM::RefId getRefId(const QVariant& value) {
+    return ESM::RefId::stringRefId(value.toString().toUtf8().constData());
+}
+} // namespace CSMWorld

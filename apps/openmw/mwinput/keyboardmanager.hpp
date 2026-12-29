@@ -6,21 +6,21 @@ struct SDL_Window;
 
 namespace MWInput
 {
-    class BindingsManager;
+class BindingsManager;
 
-    class KeyboardManager : public SDLUtil::KeyListener
-    {
-    public:
-        KeyboardManager(BindingsManager* bindingsManager, SDL_Window* window);
+class KeyboardManager : public SDLUtil::KeyListener
+{
+public:
+    KeyboardManager(BindingsManager* bindingsManager, SDL_Window* window);
 
-        ~KeyboardManager() override = default;
+    ~KeyboardManager() override = default;
 
-        void textInput(const SDL_TextInputEvent& arg) override;
-        void keyPressed(const SDL_KeyboardEvent& arg) override;
-        void keyReleased(const SDL_KeyboardEvent& arg) override;
+    void textInput(const SDL_TextInputEvent& arg) override;
+    void keyPressed(const SDL_KeyboardEvent& arg) override;
+    void keyReleased(const SDL_KeyboardEvent& arg) override;
 
-    private:
-        BindingsManager* mBindingsManager;
-        SDL_Window* mWindow;
-    };
-}
+private:
+    BindingsManager* mBindingsManager;
+    SDL_Window* mWindow;
+};
+} // namespace MWInput

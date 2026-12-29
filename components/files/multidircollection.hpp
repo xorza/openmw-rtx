@@ -10,41 +10,41 @@
 
 namespace Files
 {
-    typedef std::vector<std::filesystem::path> PathContainer;
+typedef std::vector<std::filesystem::path> PathContainer;
 
-    /// \brief File collection across several directories
+/// \brief File collection across several directories
+///
+/// This class lists all files with one specific extensions within one or more
+/// directories. If the same file appears more than once, the file in the directory
+/// with the higher priority is used.
+class MultiDirCollection
+{
+public:
+    typedef std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp> TContainer;
+    typedef TContainer::const_iterator TIter;
+
+private:
+    TContainer mFiles;
+
+public:
+    MultiDirCollection(const Files::PathContainer& directories, std::string_view extension);
+    ///< Directories are listed with increasing priority.
+    /// \param extension The extension that should be listed in this collection. Must
+    /// contain the leading dot.
+
+    std::filesystem::path getPath(std::string_view file) const;
+    ///< Return full path (including filename) of \a file.
     ///
-    /// This class lists all files with one specific extensions within one or more
-    /// directories. If the same file appears more than once, the file in the directory
-    /// with the higher priority is used.
-    class MultiDirCollection
-    {
-    public:
-        typedef std::map<std::string, std::filesystem::path, Misc::StringUtils::CiComp> TContainer;
-        typedef TContainer::const_iterator TIter;
+    /// If the file does not exist, an exception is thrown. \a file must include
+    /// the extension.
 
-    private:
-        TContainer mFiles;
+    bool doesExist(std::string_view file) const;
+    ///< \return Does a file with the given name exist?
 
-    public:
-        MultiDirCollection(const Files::PathContainer& directories, std::string_view extension);
-        ///< Directories are listed with increasing priority.
-        /// \param extension The extension that should be listed in this collection. Must
-        /// contain the leading dot.
+    TIter begin() const;
+    ///< Return iterator pointing to the first file.
 
-        std::filesystem::path getPath(std::string_view file) const;
-        ///< Return full path (including filename) of \a file.
-        ///
-        /// If the file does not exist, an exception is thrown. \a file must include
-        /// the extension.
-
-        bool doesExist(std::string_view file) const;
-        ///< \return Does a file with the given name exist?
-
-        TIter begin() const;
-        ///< Return iterator pointing to the first file.
-
-        TIter end() const;
-        ///< Return iterator pointing past the last file.
-    };
-}
+    TIter end() const;
+    ///< Return iterator pointing past the last file.
+};
+} // namespace Files

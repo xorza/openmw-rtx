@@ -6,36 +6,36 @@
 
 namespace ESM
 {
-    struct LandRecordData
-    {
-        // number of vertices per side
-        static constexpr std::uint32_t sLandSize = 65;
+struct LandRecordData
+{
+    // number of vertices per side
+    static constexpr std::uint32_t sLandSize = 65;
 
-        // total number of vertices
-        static constexpr std::uint32_t sLandNumVerts = sLandSize * sLandSize;
+    // total number of vertices
+    static constexpr std::uint32_t sLandNumVerts = sLandSize * sLandSize;
 
-        // number of textures per side of land
-        static constexpr std::uint32_t sLandTextureSize = 16;
+    // number of textures per side of land
+    static constexpr std::uint32_t sLandTextureSize = 16;
 
-        // total number of textures per land
-        static constexpr std::uint32_t sLandNumTextures = sLandTextureSize * sLandTextureSize;
+    // total number of textures per land
+    static constexpr std::uint32_t sLandNumTextures = sLandTextureSize * sLandTextureSize;
 
-        // Height in world space for each vertex
-        std::array<float, sLandNumVerts> mHeights{};
-        float mMinHeight = 0;
-        float mMaxHeight = 0;
+    // Height in world space for each vertex
+    std::array<float, sLandNumVerts> mHeights{};
+    float mMinHeight = 0;
+    float mMaxHeight = 0;
 
-        // 24-bit normals, these aren't always correct though. Edge and corner normals may be garbage.
-        std::array<std::int8_t, std::size_t{ 3 } * sLandNumVerts> mNormals{};
+    // 24-bit normals, these aren't always correct though. Edge and corner normals may be garbage.
+    std::array<std::int8_t, std::size_t{ 3 } * sLandNumVerts> mNormals{};
 
-        // 2D array of texture indices. An index can be used to look up an LandTexture,
-        // but to do so you must subtract 1 from the index first!
-        // An index of 0 indicates the default texture.
-        std::array<std::uint16_t, sLandNumTextures> mTextures{};
+    // 2D array of texture indices. An index can be used to look up an LandTexture,
+    // but to do so you must subtract 1 from the index first!
+    // An index of 0 indicates the default texture.
+    std::array<std::uint16_t, sLandNumTextures> mTextures{};
 
-        // 24-bit RGB color for each vertex
-        std::array<std::uint8_t, std::size_t{ 3 } * sLandNumVerts> mColours{};
+    // 24-bit RGB color for each vertex
+    std::array<std::uint8_t, std::size_t{ 3 } * sLandNumVerts> mColours{};
 
-        std::int32_t mDataLoaded = 0;
-    };
-}
+    std::int32_t mDataLoaded = 0;
+};
+} // namespace ESM

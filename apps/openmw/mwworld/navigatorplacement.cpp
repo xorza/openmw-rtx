@@ -7,10 +7,9 @@
 
 namespace MWWorld
 {
-    DetourNavigator::ObjectPlacement getNavigatorPlacement(const CellRef& cellRef, const RefData& refData)
-    {
-        return cellRef.hasContentFile() && cellRef.isPlacedAsMade() && refData.getPosition() == cellRef.getPosition()
-            ? DetourNavigator::ObjectPlacement::Placed
-            : DetourNavigator::ObjectPlacement::Moved;
-    }
+DetourNavigator::ObjectPlacement getNavigatorPlacement(const CellRef& cellRef, const RefData& refData) {
+    return cellRef.hasContentFile() && cellRef.isPlacedAsMade() && refData.getPosition() == cellRef.getPosition()
+        ? DetourNavigator::ObjectPlacement::Placed
+        : DetourNavigator::ObjectPlacement::Moved;
 }
+} // namespace MWWorld

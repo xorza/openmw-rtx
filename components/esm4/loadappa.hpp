@@ -39,39 +39,39 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Apparatus
+struct Apparatus
+{
+    struct Data
     {
-        struct Data
-        {
-            std::uint8_t type; // 0 = Mortar and Pestle, 1 = Alembic, 2 = Calcinator, 3 = Retort
-            std::uint32_t value; // gold
-            float weight;
-            float quality;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mText;
-        std::string mIcon; // inventory
-
-        float mBoundRadius{};
-
-        ESM::FormId mScriptId;
-
-        Data mData{};
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_APPA4;
+        std::uint8_t type; // 0 = Mortar and Pestle, 1 = Alembic, 2 = Calcinator, 3 = Retort
+        std::uint32_t value; // gold
+        float weight;
+        float quality;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mText;
+    std::string mIcon; // inventory
+
+    float mBoundRadius{};
+
+    ESM::FormId mScriptId;
+
+    Data mData{};
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_APPA4;
+};
+} // namespace ESM4

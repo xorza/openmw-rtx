@@ -4,8 +4,8 @@
 
 namespace Resource
 {
-    struct ErrorMarker
-    {
-        static const std::string_view sValue;
-    };
-}
+struct ErrorMarker
+{
+    static const std::string_view sValue;
+};
+} // namespace Resource

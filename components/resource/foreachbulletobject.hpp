@@ -12,35 +12,35 @@
 
 namespace ESM
 {
-    class ReadersCache;
-    struct Cell;
-}
+class ReadersCache;
+struct Cell;
+} // namespace ESM
 
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace Resource
 {
-    class BulletShapeManager;
+class BulletShapeManager;
 }
 
 namespace EsmLoader
 {
-    struct EsmData;
+struct EsmData;
 }
 
 namespace Resource
 {
-    struct BulletObject
-    {
-        std::shared_ptr<const Resource::BulletShape> mShape;
-        ESM::Position mPosition;
-        float mScale;
-    };
+struct BulletObject
+{
+    std::shared_ptr<const Resource::BulletShape> mShape;
+    ESM::Position mPosition;
+    float mScale;
+};
 
-    void forEachBulletObject(ESM::ReadersCache& readers, const VFS::Manager& vfs,
-        Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
-        std::function<void(const ESM::Cell&, const BulletObject& object)> callback);
-}
+void forEachBulletObject(ESM::ReadersCache& readers, const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
+    std::function<void(const ESM::Cell&, const BulletObject& object)> callback);
+} // namespace Resource

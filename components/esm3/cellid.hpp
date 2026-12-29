@@ -7,29 +7,29 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct CellId
+struct CellId
+{
+    struct CellIndex
     {
-        struct CellIndex
-        {
-            std::int32_t mX;
-            std::int32_t mY;
-        };
-
-        std::string mWorldspace;
-        CellIndex mIndex{};
-        bool mPaged{};
-
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-
-        // TODO tetramir: this probably shouldn't exist, needs it because some CellIds are saved on disk
-        static CellId extractFromRefId(const ESM::RefId& id);
+        std::int32_t mX;
+        std::int32_t mY;
     };
 
-    bool operator==(const CellId& left, const CellId& right);
-    bool operator!=(const CellId& left, const CellId& right);
-    bool operator<(const CellId& left, const CellId& right);
-}
+    std::string mWorldspace;
+    CellIndex mIndex{};
+    bool mPaged{};
+
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+
+    // TODO tetramir: this probably shouldn't exist, needs it because some CellIds are saved on disk
+    static CellId extractFromRefId(const ESM::RefId& id);
+};
+
+bool operator==(const CellId& left, const CellId& right);
+bool operator!=(const CellId& left, const CellId& right);
+bool operator<(const CellId& left, const CellId& right);
+} // namespace ESM

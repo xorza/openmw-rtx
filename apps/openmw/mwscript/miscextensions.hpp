@@ -2,18 +2,18 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    namespace Misc
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+namespace Misc
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

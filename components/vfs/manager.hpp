@@ -16,78 +16,78 @@
 
 namespace VFS
 {
-    class Archive;
-    class RecursiveDirectoryRange;
+class Archive;
+class RecursiveDirectoryRange;
 
-    /// @brief The main class responsible for loading files from a virtual file system.
-    /// @par Various archive types (e.g. directories on the filesystem, or compressed archives)
-    /// can be registered, and will be merged into a single file tree. If the same filename is
-    /// contained in multiple archives, the last added archive will have priority.
-    /// @par Most of the methods in this class are considered thread-safe, see each method documentation for details.
-    class Manager
-    {
-    public:
-        Manager();
+/// @brief The main class responsible for loading files from a virtual file system.
+/// @par Various archive types (e.g. directories on the filesystem, or compressed archives)
+/// can be registered, and will be merged into a single file tree. If the same filename is
+/// contained in multiple archives, the last added archive will have priority.
+/// @par Most of the methods in this class are considered thread-safe, see each method documentation for details.
+class Manager
+{
+public:
+    Manager();
 
-        ~Manager();
+    ~Manager();
 
-        // Empty the file index and unregister archives.
-        void reset();
+    // Empty the file index and unregister archives.
+    void reset();
 
-        /// Register the given archive. All files contained in it will be added to the index on the next buildIndex()
-        /// call.
-        void addArchive(std::unique_ptr<Archive>&& archive);
+    /// Register the given archive. All files contained in it will be added to the index on the next buildIndex()
+    /// call.
+    void addArchive(std::unique_ptr<Archive>&& archive);
 
-        /// Build the file index. Should be called when all archives have been registered.
-        void buildIndex();
+    /// Build the file index. Should be called when all archives have been registered.
+    void buildIndex();
 
-        /// Does a file with this name exist?
-        /// @note May be called from any thread once the index has been built.
-        bool exists(const Path::Normalized& name) const;
+    /// Does a file with this name exist?
+    /// @note May be called from any thread once the index has been built.
+    bool exists(const Path::Normalized& name) const;
 
-        bool exists(Path::NormalizedView name) const;
+    bool exists(Path::NormalizedView name) const;
 
-        // Returns open file if exists or nullptr.
-        Files::IStreamPtr find(Path::NormalizedView name) const;
+    // Returns open file if exists or nullptr.
+    Files::IStreamPtr find(Path::NormalizedView name) const;
 
-        /// Retrieve a file by name.
-        /// @note Throws an exception if the file can not be found.
-        /// @note May be called from any thread once the index has been built.
-        Files::IStreamPtr get(const Path::Normalized& name) const;
+    /// Retrieve a file by name.
+    /// @note Throws an exception if the file can not be found.
+    /// @note May be called from any thread once the index has been built.
+    Files::IStreamPtr get(const Path::Normalized& name) const;
 
-        Files::IStreamPtr get(Path::NormalizedView name) const;
+    Files::IStreamPtr get(Path::NormalizedView name) const;
 
-        std::string getArchive(const Path::Normalized& name) const;
+    std::string getArchive(const Path::Normalized& name) const;
 
-        /// Recursively iterate over the elements of the given path
-        /// In practice it return all files of the VFS starting with the given path
-        /// @note the path is normalized
-        /// @note May be called from any thread once the index has been built.
-        RecursiveDirectoryRange getRecursiveDirectoryIterator(std::string_view path) const;
+    /// Recursively iterate over the elements of the given path
+    /// In practice it return all files of the VFS starting with the given path
+    /// @note the path is normalized
+    /// @note May be called from any thread once the index has been built.
+    RecursiveDirectoryRange getRecursiveDirectoryIterator(std::string_view path) const;
 
-        RecursiveDirectoryRange getRecursiveDirectoryIterator(VFS::Path::NormalizedView path) const;
+    RecursiveDirectoryRange getRecursiveDirectoryIterator(VFS::Path::NormalizedView path) const;
 
-        RecursiveDirectoryRange getRecursiveDirectoryIterator() const;
+    RecursiveDirectoryRange getRecursiveDirectoryIterator() const;
 
-        std::filesystem::file_time_type getLastModified(VFS::Path::NormalizedView name) const;
+    std::filesystem::file_time_type getLastModified(VFS::Path::NormalizedView name) const;
 
-        /// The stat of the file `name` answers (`File::getStat`), or why there is none: no file under the name, or
-        /// the system's word on the file or its archive.
-        Result<FileStat, std::error_code> getStat(VFS::Path::NormalizedView name) const;
-        // Equivalent to std::filesystem::path::stem. The result isn't normalized.
-        std::string getStem(VFS::Path::NormalizedView name) const;
+    /// The stat of the file `name` answers (`File::getStat`), or why there is none: no file under the name, or
+    /// the system's word on the file or its archive.
+    Result<FileStat, std::error_code> getStat(VFS::Path::NormalizedView name) const;
+    // Equivalent to std::filesystem::path::stem. The result isn't normalized.
+    std::string getStem(VFS::Path::NormalizedView name) const;
 
-    private:
-        std::vector<std::unique_ptr<Archive>> mArchives;
+private:
+    std::vector<std::unique_ptr<Archive>> mArchives;
 
-        FileMap mIndex;
+    FileMap mIndex;
 
-        inline Files::IStreamPtr findNormalized(std::string_view normalizedPath) const;
+    inline Files::IStreamPtr findNormalized(std::string_view normalizedPath) const;
 
-        /// Retrieve a file by name (name is already normalized).
-        /// @note Throws an exception if the file can not be found.
-        /// @note May be called from any thread once the index has been built.
-        Files::IStreamPtr getNormalized(std::string_view normalizedName) const;
-    };
+    /// Retrieve a file by name (name is already normalized).
+    /// @note Throws an exception if the file can not be found.
+    /// @note May be called from any thread once the index has been built.
+    Files::IStreamPtr getNormalized(std::string_view normalizedName) const;
+};
 
-}
+} // namespace VFS

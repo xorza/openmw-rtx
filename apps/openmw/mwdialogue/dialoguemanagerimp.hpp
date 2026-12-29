@@ -20,119 +20,119 @@
 
 namespace ESM
 {
-    struct Dialogue;
+struct Dialogue;
 }
 
 namespace MWDialogue
 {
-    class DialogueManager : public MWBase::DialogueManager
+class DialogueManager : public MWBase::DialogueManager
+{
+    struct ActorKnownTopicInfo
     {
-        struct ActorKnownTopicInfo
-        {
-            std::int32_t mFlags;
-            const ESM::DialInfo* mInfo;
-        };
-
-        std::set<ESM::RefId> mKnownTopics; // Those are the topics the player knows.
-
-        // Modified faction reactions. <Faction1, <Faction2, Difference> >
-        typedef std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> ModFactionReactionMap;
-        ModFactionReactionMap mChangedFactionReaction;
-
-        std::map<ESM::RefId, ActorKnownTopicInfo> mActorKnownTopics;
-
-        Translation::Storage& mTranslationDataStorage;
-        mutable bool mKeywordSearchInitialized{ false };
-        mutable MWDialogue::KeywordSearch mKeywordSearch;
-
-        MWScript::CompilerContext mCompilerContext;
-        Compiler::StreamErrorHandler mErrorHandler;
-
-        MWWorld::Ptr mActor;
-        bool mTalkedTo;
-
-        std::int32_t mChoice;
-        ESM::RefId mLastTopic; // last topic ID, lowercase
-        bool mIsInChoice;
-        bool mGoodbye;
-
-        std::vector<std::pair<std::string, std::int32_t>> mChoices;
-
-        std::int32_t mOriginalDisposition;
-        std::int32_t mCurrentDisposition;
-        std::int32_t mPermanentDispositionChange;
-
-        const MWDialogue::KeywordSearch& getKeywordSearch() const;
-        std::vector<ESM::RefId> parseTopicIdsFromText(const std::string& text) const;
-        void addTopicsFromText(const std::string& text);
-
-        void updateActorKnownTopics();
-        void updateGlobals();
-
-        std::optional<Interpreter::Program> compile(const std::string& cmd, const MWWorld::Ptr& actor);
-
-        void executeTopic(const ESM::RefId& topic, ResponseCallback* callback);
-
-        const ESM::Dialogue* searchDialogue(const ESM::RefId& id);
-
-        void updateOriginalDisposition();
-
-    public:
-        DialogueManager(const Compiler::Extensions& extensions, Translation::Storage& translationDataStorage);
-
-        void clear() override;
-
-        bool isInChoice() const override;
-
-        bool startDialogue(const MWWorld::Ptr& actor, ResponseCallback* callback) override;
-
-        void executeScript(const std::string& script, const MWWorld::Ptr& actor) override;
-
-        std::list<std::string> getAvailableTopics() override;
-        std::int32_t getTopicFlag(const ESM::RefId& topicId) const override;
-
-        bool inJournal(const ESM::RefId& topicId, const ESM::RefId& infoId) const override;
-
-        void addTopic(const ESM::RefId& topic) override;
-
-        void addChoice(std::string_view text, std::int32_t choice) override;
-        const std::vector<std::pair<std::string, std::int32_t>>& getChoices() const override;
-
-        bool isGoodbye() const override;
-
-        void goodbye() override;
-
-        bool checkServiceRefused(ResponseCallback* callback, ServiceType service = ServiceType::Any) override;
-
-        bool say(const MWWorld::Ptr& actor, const ESM::RefId& topic) override;
-
-        // calbacks for the GUI
-        void keywordSelected(std::string_view keyword, ResponseCallback* callback) override;
-        void goodbyeSelected() override;
-        void questionAnswered(std::int32_t answer, ResponseCallback* callback) override;
-
-        void persuade(std::int32_t type, ResponseCallback* callback) override;
-
-        /// @note Controlled by an option, gets discarded when dialogue ends by default
-        void applyBarterDispositionChange(std::int32_t delta) override;
-
-        std::size_t countSavedGameRecords() const override;
-
-        void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
-
-        void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
-
-        /// Changes faction1's opinion of faction2 by \a diff.
-        void modFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, std::int32_t diff) override;
-
-        void setFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, std::int32_t absolute) override;
-
-        /// @return faction1's opinion of faction2
-        std::int32_t getFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2) const override;
-
-        const std::map<ESM::RefId, std::int32_t>* getFactionReactionOverrides(const ESM::RefId& faction) const override;
-
-        /// Removes the last added topic response for the given actor from the journal
-        void clearInfoActor(const MWWorld::Ptr& actor) const override;
+        std::int32_t mFlags;
+        const ESM::DialInfo* mInfo;
     };
-}
+
+    std::set<ESM::RefId> mKnownTopics; // Those are the topics the player knows.
+
+    // Modified faction reactions. <Faction1, <Faction2, Difference> >
+    typedef std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> ModFactionReactionMap;
+    ModFactionReactionMap mChangedFactionReaction;
+
+    std::map<ESM::RefId, ActorKnownTopicInfo> mActorKnownTopics;
+
+    Translation::Storage& mTranslationDataStorage;
+    mutable bool mKeywordSearchInitialized{ false };
+    mutable MWDialogue::KeywordSearch mKeywordSearch;
+
+    MWScript::CompilerContext mCompilerContext;
+    Compiler::StreamErrorHandler mErrorHandler;
+
+    MWWorld::Ptr mActor;
+    bool mTalkedTo;
+
+    std::int32_t mChoice;
+    ESM::RefId mLastTopic; // last topic ID, lowercase
+    bool mIsInChoice;
+    bool mGoodbye;
+
+    std::vector<std::pair<std::string, std::int32_t>> mChoices;
+
+    std::int32_t mOriginalDisposition;
+    std::int32_t mCurrentDisposition;
+    std::int32_t mPermanentDispositionChange;
+
+    const MWDialogue::KeywordSearch& getKeywordSearch() const;
+    std::vector<ESM::RefId> parseTopicIdsFromText(const std::string& text) const;
+    void addTopicsFromText(const std::string& text);
+
+    void updateActorKnownTopics();
+    void updateGlobals();
+
+    std::optional<Interpreter::Program> compile(const std::string& cmd, const MWWorld::Ptr& actor);
+
+    void executeTopic(const ESM::RefId& topic, ResponseCallback* callback);
+
+    const ESM::Dialogue* searchDialogue(const ESM::RefId& id);
+
+    void updateOriginalDisposition();
+
+public:
+    DialogueManager(const Compiler::Extensions& extensions, Translation::Storage& translationDataStorage);
+
+    void clear() override;
+
+    bool isInChoice() const override;
+
+    bool startDialogue(const MWWorld::Ptr& actor, ResponseCallback* callback) override;
+
+    void executeScript(const std::string& script, const MWWorld::Ptr& actor) override;
+
+    std::list<std::string> getAvailableTopics() override;
+    std::int32_t getTopicFlag(const ESM::RefId& topicId) const override;
+
+    bool inJournal(const ESM::RefId& topicId, const ESM::RefId& infoId) const override;
+
+    void addTopic(const ESM::RefId& topic) override;
+
+    void addChoice(std::string_view text, std::int32_t choice) override;
+    const std::vector<std::pair<std::string, std::int32_t>>& getChoices() const override;
+
+    bool isGoodbye() const override;
+
+    void goodbye() override;
+
+    bool checkServiceRefused(ResponseCallback* callback, ServiceType service = ServiceType::Any) override;
+
+    bool say(const MWWorld::Ptr& actor, const ESM::RefId& topic) override;
+
+    // calbacks for the GUI
+    void keywordSelected(std::string_view keyword, ResponseCallback* callback) override;
+    void goodbyeSelected() override;
+    void questionAnswered(std::int32_t answer, ResponseCallback* callback) override;
+
+    void persuade(std::int32_t type, ResponseCallback* callback) override;
+
+    /// @note Controlled by an option, gets discarded when dialogue ends by default
+    void applyBarterDispositionChange(std::int32_t delta) override;
+
+    std::size_t countSavedGameRecords() const override;
+
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
+
+    void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
+
+    /// Changes faction1's opinion of faction2 by \a diff.
+    void modFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, std::int32_t diff) override;
+
+    void setFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, std::int32_t absolute) override;
+
+    /// @return faction1's opinion of faction2
+    std::int32_t getFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2) const override;
+
+    const std::map<ESM::RefId, std::int32_t>* getFactionReactionOverrides(const ESM::RefId& faction) const override;
+
+    /// Removes the last added topic response for the given actor from the journal
+    void clearInfoActor(const MWWorld::Ptr& actor) const override;
+};
+} // namespace MWDialogue

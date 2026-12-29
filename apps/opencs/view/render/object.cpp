@@ -37,45 +37,40 @@
 
 namespace CSVRender
 {
-    struct WorldspaceHitResult;
+struct WorldspaceHitResult;
 }
 
 namespace ESM
 {
-    struct Light;
+struct Light;
 }
 
 namespace
 {
 
-    osg::ref_ptr<osg::Group> createErrorCube()
-    {
-        osg::ref_ptr<osg::Box> shape(new osg::Box(osg::Vec3f(0, 0, 0), 50.f));
-        osg::ref_ptr<osg::ShapeDrawable> shapedrawable(new osg::ShapeDrawable);
-        shapedrawable->setShape(shape);
+osg::ref_ptr<osg::Group> createErrorCube() {
+    osg::ref_ptr<osg::Box> shape(new osg::Box(osg::Vec3f(0, 0, 0), 50.f));
+    osg::ref_ptr<osg::ShapeDrawable> shapedrawable(new osg::ShapeDrawable);
+    shapedrawable->setShape(shape);
 
-        osg::ref_ptr<osg::Group> group(new osg::Group);
-        group->addChild(shapedrawable);
-        return group;
-    }
-
+    osg::ref_ptr<osg::Group> group(new osg::Group);
+    group->addChild(shapedrawable);
+    return group;
 }
+
+} // namespace
 
 CSVRender::ObjectTag::ObjectTag(Object* object)
     : TagBase(Mask_Reference)
-    , mObject(object)
-{
-}
+    , mObject(object) {}
 
-QString CSVRender::ObjectTag::getToolTip(bool /*hideBasics*/, const WorldspaceHitResult& /*hit*/) const
-{
+QString CSVRender::ObjectTag::getToolTip(bool /*hideBasics*/, const WorldspaceHitResult& /*hit*/) const {
     return QString::fromUtf8(mObject->getReferenceableId().c_str());
 }
 
 void CSVRender::Object::clear() {}
 
-void CSVRender::Object::update()
-{
+void CSVRender::Object::update() {
     clear();
 
     const CSMWorld::RefIdCollection& referenceables = mData.getReferenceables();
@@ -87,8 +82,7 @@ void CSVRender::Object::update()
 
     mBaseNode->removeChildren(0, mBaseNode->getNumChildren());
 
-    if (index == -1)
-    {
+    if (index == -1) {
         mBaseNode->addChild(createErrorCube());
         return;
     }
@@ -98,55 +92,43 @@ void CSVRender::Object::update()
     std::int32_t recordType = referenceables.getData(index, typeIndex).toInt();
     std::string model = CSMWorld::getString(referenceables.getData(index, modelIndex));
 
-    if (recordType == CSMWorld::UniversalId::Type_Light)
-    {
+    if (recordType == CSMWorld::UniversalId::Type_Light) {
         light = &dynamic_cast<const CSMWorld::Record<ESM::Light>&>(referenceables.getRecord(index)).get();
         if (model.empty())
             model = "marker_light.nif";
     }
 
-    if (recordType == CSMWorld::UniversalId::Type_CreatureLevelledList)
-    {
+    if (recordType == CSMWorld::UniversalId::Type_CreatureLevelledList) {
         if (model.empty())
             model = "marker_creature.nif";
     }
 
-    try
-    {
-        if (recordType == CSMWorld::UniversalId::Type_Npc || recordType == CSMWorld::UniversalId::Type_Creature)
-        {
+    try {
+        if (recordType == CSMWorld::UniversalId::Type_Npc || recordType == CSMWorld::UniversalId::Type_Creature) {
             if (!mActor)
                 mActor = std::make_unique<Actor>(mReferenceableId, mData);
             mActor->update();
             mBaseNode->addChild(mActor->getBaseNode());
-        }
-        else if (!model.empty())
-        {
+        } else if (!model.empty()) {
             constexpr VFS::Path::NormalizedView meshes("meshes");
             VFS::Path::Normalized path(meshes);
             path /= model;
             mResourceSystem->getSceneManager()->getInstance(path, mBaseNode);
-        }
-        else
-        {
+        } else {
             throw std::runtime_error(mReferenceableId.getRefIdString() + " has no model");
         }
-    }
-    catch (std::exception& e)
-    {
+    } catch (std::exception& e) {
         // TODO: use error marker mesh
         Log(Debug::Error) << e.what();
     }
 
-    if (light)
-    {
+    if (light) {
         bool isExterior = false; // FIXME
         SceneUtil::addLight(mBaseNode, SceneUtil::LightCommon(*light), Mask_Lighting, isExterior);
     }
 }
 
-void CSVRender::Object::adjustTransform()
-{
+void CSVRender::Object::adjustTransform() {
     if (mReferenceId.empty())
         return;
 
@@ -167,8 +149,7 @@ void CSVRender::Object::adjustTransform()
     mBaseNode->setScale(osg::Vec3(scale, scale, scale));
 }
 
-const CSMWorld::CellRef& CSVRender::Object::getReference() const
-{
+const CSMWorld::CellRef& CSVRender::Object::getReference() const {
     if (mReferenceId.empty())
         throw std::logic_error("object does not represent a reference");
 
@@ -180,8 +161,7 @@ CSVRender::Object::Object(
     : mData(data)
     , mParentNode(parentNode)
     , mResourceSystem(data.getResourceSystem().get())
-    , mForceBaseToZero(forceBaseToZero)
-{
+    , mForceBaseToZero(forceBaseToZero) {
     mRootNode = new osg::PositionAttitudeTransform;
 
     mBaseNode = new osg::PositionAttitudeTransform;
@@ -209,12 +189,9 @@ CSVRender::Object::Object(
 
     mRootNode->setNodeMask(Mask_Reference);
     ESM::RefId refId = ESM::RefId::stringRefId(id);
-    if (referenceable)
-    {
+    if (referenceable) {
         mReferenceableId = refId;
-    }
-    else
-    {
+    } else {
         mReferenceId = refId;
         mReferenceableId = getReference().mRefID;
     }
@@ -223,19 +200,16 @@ CSVRender::Object::Object(
     update();
 }
 
-CSVRender::Object::~Object()
-{
+CSVRender::Object::~Object() {
     clear();
 
     mParentNode->removeChild(mRootNode);
 }
 
-void CSVRender::Object::setSelected(bool selected, const osg::Vec4f& color)
-{
+void CSVRender::Object::setSelected(bool selected, const osg::Vec4f& color) {
     mSelected = selected;
 
-    if (mSnapTarget)
-    {
+    if (mSnapTarget) {
         setSnapTarget(false);
     }
 
@@ -245,17 +219,14 @@ void CSVRender::Object::setSelected(bool selected, const osg::Vec4f& color)
         mOutline->getStateSet()->getUniform("color")->set(color);
 }
 
-bool CSVRender::Object::getSelected() const
-{
+bool CSVRender::Object::getSelected() const {
     return mSelected;
 }
 
-void CSVRender::Object::setSnapTarget(bool isSnapTarget)
-{
+void CSVRender::Object::setSnapTarget(bool isSnapTarget) {
     mSnapTarget = isSnapTarget;
 
-    if (mSelected)
-    {
+    if (mSelected) {
         setSelected(false);
     }
 
@@ -265,29 +236,24 @@ void CSVRender::Object::setSnapTarget(bool isSnapTarget)
         mOutline->getStateSet()->getUniform("color")->set(osg::Vec4f(1, 1, 0, 1));
 }
 
-bool CSVRender::Object::getSnapTarget() const
-{
+bool CSVRender::Object::getSnapTarget() const {
     return mSnapTarget;
 }
 
-osg::ref_ptr<osg::Group> CSVRender::Object::getRootNode()
-{
+osg::ref_ptr<osg::Group> CSVRender::Object::getRootNode() {
     return mRootNode;
 }
 
-osg::ref_ptr<osg::Group> CSVRender::Object::getBaseNode()
-{
+osg::ref_ptr<osg::Group> CSVRender::Object::getBaseNode() {
     return mBaseNode;
 }
 
-bool CSVRender::Object::referenceableDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+bool CSVRender::Object::referenceableDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     const CSMWorld::RefIdCollection& referenceables = mData.getReferenceables();
 
     std::int32_t index = referenceables.searchId(mReferenceableId);
 
-    if (index != -1 && index >= topLeft.row() && index <= bottomRight.row())
-    {
+    if (index != -1 && index >= topLeft.row() && index <= bottomRight.row()) {
         adjustTransform();
         update();
         return true;
@@ -296,17 +262,14 @@ bool CSVRender::Object::referenceableDataChanged(const QModelIndex& topLeft, con
     return false;
 }
 
-bool CSVRender::Object::referenceableAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+bool CSVRender::Object::referenceableAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     const CSMWorld::RefIdCollection& referenceables = mData.getReferenceables();
 
     std::int32_t index = referenceables.searchId(mReferenceableId);
 
-    if (index != -1 && index >= start && index <= end)
-    {
+    if (index != -1 && index >= start && index <= end) {
         // Deletion of referenceable-type objects is handled outside of Object.
-        if (!mReferenceId.empty())
-        {
+        if (!mReferenceId.empty()) {
             adjustTransform();
             update();
             return true;
@@ -316,8 +279,7 @@ bool CSVRender::Object::referenceableAboutToBeRemoved(const QModelIndex& parent,
     return false;
 }
 
-bool CSVRender::Object::referenceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+bool CSVRender::Object::referenceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     if (mReferenceId.empty())
         return false;
 
@@ -325,14 +287,12 @@ bool CSVRender::Object::referenceDataChanged(const QModelIndex& topLeft, const Q
 
     std::int32_t index = references.searchId(mReferenceId);
 
-    if (index != -1 && index >= topLeft.row() && index <= bottomRight.row())
-    {
+    if (index != -1 && index >= topLeft.row() && index <= bottomRight.row()) {
         std::int32_t columnIndex = references.findColumnIndex(CSMWorld::Columns::ColumnId_ReferenceableId);
 
         adjustTransform();
 
-        if (columnIndex >= topLeft.column() && columnIndex <= bottomRight.column())
-        {
+        if (columnIndex >= topLeft.column() && columnIndex <= bottomRight.column()) {
             mReferenceableId = CSMWorld::getRefId(references.getData(index, columnIndex));
 
             update();
@@ -344,33 +304,27 @@ bool CSVRender::Object::referenceDataChanged(const QModelIndex& topLeft, const Q
     return false;
 }
 
-void CSVRender::Object::reloadAssets()
-{
+void CSVRender::Object::reloadAssets() {
     update();
 }
 
-std::string CSVRender::Object::getReferenceId() const
-{
+std::string CSVRender::Object::getReferenceId() const {
     return mReferenceId.getRefIdString();
 }
 
-std::string CSVRender::Object::getReferenceableId() const
-{
+std::string CSVRender::Object::getReferenceableId() const {
     return mReferenceableId.getRefIdString();
 }
 
-osg::ref_ptr<CSVRender::TagBase> CSVRender::Object::getTag() const
-{
+osg::ref_ptr<CSVRender::TagBase> CSVRender::Object::getTag() const {
     return static_cast<CSVRender::TagBase*>(mBaseNode->getUserData());
 }
 
-bool CSVRender::Object::isEdited() const
-{
+bool CSVRender::Object::isEdited() const {
     return mOverrideFlags;
 }
 
-void CSVRender::Object::setEdited(std::int32_t flags)
-{
+void CSVRender::Object::setEdited(std::int32_t flags) {
     bool discard = mOverrideFlags & ~flags;
     std::int32_t added = flags & ~mOverrideFlags;
 
@@ -391,8 +345,7 @@ void CSVRender::Object::setEdited(std::int32_t flags)
         adjustTransform();
 }
 
-ESM::Position CSVRender::Object::getPosition() const
-{
+ESM::Position CSVRender::Object::getPosition() const {
     ESM::Position position = getReference().mPos;
 
     if (mOverrideFlags & Override_Position)
@@ -406,13 +359,11 @@ ESM::Position CSVRender::Object::getPosition() const
     return position;
 }
 
-float CSVRender::Object::getScale() const
-{
+float CSVRender::Object::getScale() const {
     return (mOverrideFlags & Override_Scale) ? mScaleOverride : getReference().mScale;
 }
 
-void CSVRender::Object::setPosition(const float position[3])
-{
+void CSVRender::Object::setPosition(const float position[3]) {
     mOverrideFlags |= Override_Position;
 
     for (std::int32_t i = 0; i < 3; ++i)
@@ -421,8 +372,7 @@ void CSVRender::Object::setPosition(const float position[3])
     adjustTransform();
 }
 
-void CSVRender::Object::setRotation(const float rotation[3])
-{
+void CSVRender::Object::setRotation(const float rotation[3]) {
     mOverrideFlags |= Override_Rotation;
 
     for (std::int32_t i = 0; i < 3; ++i)
@@ -431,8 +381,7 @@ void CSVRender::Object::setRotation(const float rotation[3])
     adjustTransform();
 }
 
-void CSVRender::Object::setScale(float scale)
-{
+void CSVRender::Object::setScale(float scale) {
     mOverrideFlags |= Override_Scale;
 
     mScaleOverride = std::clamp(scale, 0.5f, 2.0f);
@@ -440,20 +389,17 @@ void CSVRender::Object::setScale(float scale)
     adjustTransform();
 }
 
-void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
-{
+void CSVRender::Object::apply(CSMWorld::CommandMacro& commands) {
     const CSMWorld::RefCollection& collection = mData.getReferences();
     QAbstractItemModel* model = mData.getTableModel(CSMWorld::UniversalId::Type_References);
 
     std::int32_t recordIndex = collection.getIndex(mReferenceId);
 
-    if (mOverrideFlags & Override_Position)
-    {
+    if (mOverrideFlags & Override_Position) {
         // Do cell check first so positions can be compared
         const CSMWorld::CellRef& ref = collection.getRecord(recordIndex).get();
 
-        if (CSMWorld::CellCoordinates::isExteriorCell(ref.mCell))
-        {
+        if (CSMWorld::CellCoordinates::isExteriorCell(ref.mCell)) {
             // Find cell index at new position
             std::pair<std::int32_t, std::int32_t> cellIndex
                 = CSMWorld::CellCoordinates::coordinatesToCellIndex(mPositionOverride.pos[0], mPositionOverride.pos[1]);
@@ -464,8 +410,7 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
             std::int32_t origCellColumn = collection.findColumnIndex(
                 static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_OriginalCell));
 
-            if (cellIndex != originalIndex)
-            {
+            if (cellIndex != originalIndex) {
                 /// \todo figure out worldspace (not important until multiple worldspaces are supported)
                 std::string origCellId = CSMWorld::CellCoordinates(originalIndex).getId("");
                 std::string cellId = CSMWorld::CellCoordinates(cellIndex).getId("");
@@ -478,8 +423,7 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
             }
         }
 
-        for (std::int32_t i = 0; i < 3; ++i)
-        {
+        for (std::int32_t i = 0; i < 3; ++i) {
             std::int32_t column = collection.findColumnIndex(
                 static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXPos + i));
 
@@ -488,10 +432,8 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
         }
     }
 
-    if (mOverrideFlags & Override_Rotation)
-    {
-        for (std::int32_t i = 0; i < 3; ++i)
-        {
+    if (mOverrideFlags & Override_Rotation) {
+        for (std::int32_t i = 0; i < 3; ++i) {
             std::int32_t column = collection.findColumnIndex(
                 static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXRot + i));
 
@@ -500,8 +442,7 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
         }
     }
 
-    if (mOverrideFlags & Override_Scale)
-    {
+    if (mOverrideFlags & Override_Scale) {
         std::int32_t column = collection.findColumnIndex(CSMWorld::Columns::ColumnId_Scale);
 
         commands.push(new CSMWorld::ModifyCommand(*model, model->index(recordIndex, column), mScaleOverride));
@@ -510,8 +451,7 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands)
     mOverrideFlags = 0;
 }
 
-void CSVRender::Object::reset()
-{
+void CSVRender::Object::reset() {
     mOverrideFlags = 0;
     adjustTransform();
 }

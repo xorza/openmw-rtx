@@ -39,56 +39,56 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Ammunition
+struct Ammunition
+{
+    struct Data
     {
-        struct Data
-        {
-            float mSpeed{ 0.f };
-            std::uint32_t mFlags{ 0u };
-            std::uint32_t mValue{ 0u };
-            float mWeight{ 0.f };
-            float mDamage{ 0.f };
-            std::uint8_t mClipRounds{ 0u };
-            std::uint32_t mProjPerShot{ 0u };
-            ESM::FormId mProjectile;
-            ESM::FormId mConsumedAmmo;
-            float mConsumedPercentage{ 0.f };
-            std::uint32_t mHealth{ 0u };
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        std::string mShortName;
-        std::string mAbbrev;
-        ESM::Path mModel;
-        std::string mText;
-        std::string mIcon; // inventory
-        std::string mMiniIcon; // inventory
-
-        ESM::FormId mPickUpSound;
-        ESM::FormId mDropSound;
-
-        float mBoundRadius{};
-
-        std::uint16_t mEnchantmentPoints{};
-        ESM::FormId mEnchantment;
-
-        std::vector<ESM::FormId> mAmmoEffects;
-
-        ESM::FormId mScript;
-
-        Data mData;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_AMMO4;
+        float mSpeed{ 0.f };
+        std::uint32_t mFlags{ 0u };
+        std::uint32_t mValue{ 0u };
+        float mWeight{ 0.f };
+        float mDamage{ 0.f };
+        std::uint8_t mClipRounds{ 0u };
+        std::uint32_t mProjPerShot{ 0u };
+        ESM::FormId mProjectile;
+        ESM::FormId mConsumedAmmo;
+        float mConsumedPercentage{ 0.f };
+        std::uint32_t mHealth{ 0u };
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    std::string mShortName;
+    std::string mAbbrev;
+    ESM::Path mModel;
+    std::string mText;
+    std::string mIcon; // inventory
+    std::string mMiniIcon; // inventory
+
+    ESM::FormId mPickUpSound;
+    ESM::FormId mDropSound;
+
+    float mBoundRadius{};
+
+    std::uint16_t mEnchantmentPoints{};
+    ESM::FormId mEnchantment;
+
+    std::vector<ESM::FormId> mAmmoEffects;
+
+    ESM::FormId mScript;
+
+    Data mData;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_AMMO4;
+};
+} // namespace ESM4

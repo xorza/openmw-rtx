@@ -4,8 +4,8 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    void addItemDataBindings(sol::table& item, const Context& context);
+void addItemDataBindings(sol::table& item, const Context& context);
 
-}
+} // namespace MWLua

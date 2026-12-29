@@ -5,8 +5,7 @@
 #include <QStylePainter>
 
 ContentSelectorView::ComboBox::ComboBox(QWidget* parent)
-    : QComboBox(parent)
-{
+    : QComboBox(parent) {
     mValidator
         = new QRegularExpressionValidator(QRegularExpression("^[a-zA-Z0-9_]*$"), this); // Alpha-numeric + underscore
     setValidator(mValidator);
@@ -17,8 +16,7 @@ ContentSelectorView::ComboBox::ComboBox(QWidget* parent)
     setInsertPolicy(QComboBox::NoInsert);
 }
 
-void ContentSelectorView::ComboBox::paintEvent(QPaintEvent*)
-{
+void ContentSelectorView::ComboBox::paintEvent(QPaintEvent*) {
     QStylePainter painter(this);
     painter.setPen(palette().color(QPalette::Text));
 
@@ -33,7 +31,6 @@ void ContentSelectorView::ComboBox::paintEvent(QPaintEvent*)
     painter.drawControl(QStyle::CE_ComboBoxLabel, opt);
 }
 
-void ContentSelectorView::ComboBox::setPlaceholderText(const QString& text)
-{
+void ContentSelectorView::ComboBox::setPlaceholderText(const QString& text) {
     mPlaceholderText = text;
 }

@@ -7,22 +7,22 @@ class QMouseEvent;
 
 namespace CSVPrefs
 {
-    class ContextMenuList : public QListWidget
-    {
-        Q_OBJECT
+class ContextMenuList : public QListWidget
+{
+    Q_OBJECT
 
-    public:
-        explicit ContextMenuList(QWidget* parent = nullptr);
+public:
+    explicit ContextMenuList(QWidget* parent = nullptr);
 
-    protected:
-        void contextMenuEvent(QContextMenuEvent* e) override;
+protected:
+    void contextMenuEvent(QContextMenuEvent* e) override;
 
-        void mousePressEvent(QMouseEvent* e) override;
+    void mousePressEvent(QMouseEvent* e) override;
 
-    private slots:
+private slots:
 
-        void resetCategory();
+    void resetCategory();
 
-        void resetAll();
-    };
-}
+    void resetAll();
+};
+} // namespace CSVPrefs

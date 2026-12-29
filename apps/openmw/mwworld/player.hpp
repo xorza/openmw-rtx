@@ -13,111 +13,111 @@
 
 namespace ESM
 {
-    class ESMWriter;
-    class ESMReader;
-}
+class ESMWriter;
+class ESMReader;
+} // namespace ESM
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 }
 
 namespace MWWorld
 {
-    class CellStore;
-    class ConstPtr;
+class CellStore;
+class ConstPtr;
 
-    /// \brief NPC object representing the player and additional player data
-    class Player
-    {
-        LiveCellRef<ESM::NPC> mPlayer;
-        MWWorld::CellStore* mCellStore;
-        ESM::RefId mSign;
+/// \brief NPC object representing the player and additional player data
+class Player
+{
+    LiveCellRef<ESM::NPC> mPlayer;
+    MWWorld::CellStore* mCellStore;
+    ESM::RefId mSign;
 
-        osg::Vec3f mLastKnownExteriorPosition;
+    osg::Vec3f mLastKnownExteriorPosition;
 
-        ESM::Position mMarkedPosition;
-        // If no position was marked, this is nullptr
-        CellStore* mMarkedCell;
+    ESM::Position mMarkedPosition;
+    // If no position was marked, this is nullptr
+    CellStore* mMarkedCell;
 
-        bool mTeleported;
+    bool mTeleported;
 
-        std::int32_t mCurrentCrimeId; // the id assigned witnesses
-        std::int32_t mPaidCrimeId; // the last id paid off (0 bounty)
+    std::int32_t mCurrentCrimeId; // the id assigned witnesses
+    std::int32_t mPaidCrimeId; // the last id paid off (0 bounty)
 
-        typedef std::map<ESM::RefId, ESM::RefId> PreviousItems; // previous equipped items, needed for bound spells
-        PreviousItems mPreviousItems;
+    typedef std::map<ESM::RefId, ESM::RefId> PreviousItems; // previous equipped items, needed for bound spells
+    PreviousItems mPreviousItems;
 
-        // Saved stats prior to becoming a werewolf
-        std::map<ESM::RefId, float> mSaveSkills;
-        std::map<ESM::RefId, float> mSaveAttributes;
+    // Saved stats prior to becoming a werewolf
+    std::map<ESM::RefId, float> mSaveSkills;
+    std::map<ESM::RefId, float> mSaveAttributes;
 
-        bool mJumping;
+    bool mJumping;
 
-    public:
-        explicit Player(const ESM::NPC* player);
+public:
+    explicit Player(const ESM::NPC* player);
 
-        void saveStats();
-        void restoreStats();
-        void setWerewolfStats();
+    void saveStats();
+    void restoreStats();
+    void setWerewolfStats();
 
-        // For mark/recall magic effects
-        void markPosition(CellStore* markedCell, const ESM::Position& markedPosition);
-        void getMarkedPosition(CellStore*& markedCell, ESM::Position& markedPosition) const;
+    // For mark/recall magic effects
+    void markPosition(CellStore* markedCell, const ESM::Position& markedPosition);
+    void getMarkedPosition(CellStore*& markedCell, ESM::Position& markedPosition) const;
 
-        /// Interiors can not always be mapped to a world position. However
-        /// world position is still required for divine / almsivi magic effects
-        /// and the player arrow on the global map.
-        void setLastKnownExteriorPosition(const osg::Vec3f& position) { mLastKnownExteriorPosition = position; }
-        osg::Vec3f getLastKnownExteriorPosition() const { return mLastKnownExteriorPosition; }
+    /// Interiors can not always be mapped to a world position. However
+    /// world position is still required for divine / almsivi magic effects
+    /// and the player arrow on the global map.
+    void setLastKnownExteriorPosition(const osg::Vec3f& position) { mLastKnownExteriorPosition = position; }
+    osg::Vec3f getLastKnownExteriorPosition() const { return mLastKnownExteriorPosition; }
 
-        void set(const ESM::NPC* player);
+    void set(const ESM::NPC* player);
 
-        void setCell(MWWorld::CellStore* cellStore);
+    void setCell(MWWorld::CellStore* cellStore);
 
-        MWWorld::Ptr getPlayer();
-        MWWorld::ConstPtr getConstPlayer() const;
+    MWWorld::Ptr getPlayer();
+    MWWorld::ConstPtr getConstPlayer() const;
 
-        void setBirthSign(const ESM::RefId& sign);
-        const ESM::RefId& getBirthSign() const;
+    void setBirthSign(const ESM::RefId& sign);
+    const ESM::RefId& getBirthSign() const;
 
-        void setDrawState(MWMechanics::DrawState state);
-        MWMechanics::DrawState getDrawState(); /// \todo constness
+    void setDrawState(MWMechanics::DrawState state);
+    MWMechanics::DrawState getDrawState(); /// \todo constness
 
-        /// Activate the object under the crosshair, if any
-        void activate();
+    /// Activate the object under the crosshair, if any
+    void activate();
 
-        void yaw(float yaw);
-        void pitch(float pitch);
-        void roll(float roll);
+    void yaw(float yaw);
+    void pitch(float pitch);
+    void roll(float roll);
 
-        bool wasTeleported() const;
-        void setTeleported(bool teleported);
+    bool wasTeleported() const;
+    void setTeleported(bool teleported);
 
-        void setJumping(bool jumping);
-        bool getJumping() const;
+    void setJumping(bool jumping);
+    bool getJumping() const;
 
-        /// Checks all nearby actors to see if anyone has an aipackage against you
-        bool isInCombat();
+    /// Checks all nearby actors to see if anyone has an aipackage against you
+    bool isInCombat();
 
-        bool enemiesNearby();
+    bool enemiesNearby();
 
-        void clear();
+    void clear();
 
-        void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
 
-        bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
+    bool readRecord(ESM::ESMReader& reader, std::uint32_t type);
 
-        std::int32_t getNewCrimeId(); // get new id for witnesses
-        void recordCrimeId(); // record the paid crime id when bounty is 0
-        std::int32_t getCrimeId() const; // get the last paid crime id
+    std::int32_t getNewCrimeId(); // get new id for witnesses
+    void recordCrimeId(); // record the paid crime id when bounty is 0
+    std::int32_t getCrimeId() const; // get the last paid crime id
 
-        void setPreviousItem(const ESM::RefId& boundItemId, const ESM::RefId& previousItemId);
-        ESM::RefId getPreviousItem(const ESM::RefId& boundItemId);
-        void erasePreviousItem(const ESM::RefId& boundItemId);
+    void setPreviousItem(const ESM::RefId& boundItemId, const ESM::RefId& previousItemId);
+    ESM::RefId getPreviousItem(const ESM::RefId& boundItemId);
+    void erasePreviousItem(const ESM::RefId& boundItemId);
 
-        void setSelectedSpell(const ESM::RefId& spellId);
+    void setSelectedSpell(const ESM::RefId& spellId);
 
-        void update();
-    };
-}
+    void update();
+};
+} // namespace MWWorld

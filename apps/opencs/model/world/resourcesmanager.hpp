@@ -7,31 +7,31 @@
 
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace CSMWorld
 {
-    class ResourcesManager
-    {
-        std::map<UniversalId::Type, Resources> mResources;
-        const VFS::Manager* mVFS;
+class ResourcesManager
+{
+    std::map<UniversalId::Type, Resources> mResources;
+    const VFS::Manager* mVFS;
 
-    private:
-        void addResources(const Resources& resources);
+private:
+    void addResources(const Resources& resources);
 
-        const char* const* getMeshExtensions();
+    const char* const* getMeshExtensions();
 
-    public:
-        ResourcesManager();
-        ~ResourcesManager();
+public:
+    ResourcesManager();
+    ~ResourcesManager();
 
-        const VFS::Manager* getVFS() const;
+    const VFS::Manager* getVFS() const;
 
-        void setVFS(const VFS::Manager* vfs);
+    void setVFS(const VFS::Manager* vfs);
 
-        void recreateResources();
+    void recreateResources();
 
-        const Resources& get(UniversalId::Type type) const;
-    };
-}
+    const Resources& get(UniversalId::Type type) const;
+};
+} // namespace CSMWorld

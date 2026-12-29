@@ -4,39 +4,39 @@
 
 namespace CSVRender
 {
-    class WorldspaceWidget;
+class WorldspaceWidget;
 }
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSVRender
 {
-    class PathgridSelectionMode : public SelectionMode
-    {
-        Q_OBJECT
+class PathgridSelectionMode : public SelectionMode
+{
+    Q_OBJECT
 
-    public:
-        PathgridSelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget);
+public:
+    PathgridSelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget);
 
-    protected:
-        /// Add context menu items to \a menu.
-        ///
-        /// \attention menu can be a 0-pointer
-        ///
-        /// \return Have there been any menu items to be added (if menu is 0 and there
-        /// items to be added, the function must return true anyway.
-        bool createContextMenu(QMenu* menu) override;
+protected:
+    /// Add context menu items to \a menu.
+    ///
+    /// \attention menu can be a 0-pointer
+    ///
+    /// \return Have there been any menu items to be added (if menu is 0 and there
+    /// items to be added, the function must return true anyway.
+    bool createContextMenu(QMenu* menu) override;
 
-    private:
-        QAction* mRemoveSelectedNodes;
-        QAction* mRemoveSelectedEdges;
+private:
+    QAction* mRemoveSelectedNodes;
+    QAction* mRemoveSelectedEdges;
 
-    private slots:
+private slots:
 
-        void removeSelectedNodes();
-        void removeSelectedEdges();
-    };
-}
+    void removeSelectedNodes();
+    void removeSelectedEdges();
+};
+} // namespace CSVRender

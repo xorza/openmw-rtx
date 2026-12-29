@@ -4,14 +4,14 @@
 
 namespace MWWorld
 {
-    class ActionRepair : public Action
-    {
-        bool mForce;
+class ActionRepair : public Action
+{
+    bool mForce;
 
-        void executeImp(const Ptr& actor) override;
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        /// @param item repair hammer
-        explicit ActionRepair(const Ptr& item, bool force = false);
-    };
-}
+public:
+    /// @param item repair hammer
+    explicit ActionRepair(const Ptr& item, bool force = false);
+};
+} // namespace MWWorld

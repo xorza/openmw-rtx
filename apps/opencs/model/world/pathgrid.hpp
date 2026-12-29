@@ -7,26 +7,26 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace CSMWorld
 {
-    struct Cell;
-    template <typename T>
-    class IdCollection;
+struct Cell;
+template <typename T>
+class IdCollection;
 
-    /// \brief Wrapper for Pathgrid record
-    ///
-    /// \attention The mData.mX and mData.mY fields of the ESM::Pathgrid struct are not used.
-    /// Exterior cell coordinates are encoded in the pathgrid ID.
-    struct Pathgrid : public ESM::Pathgrid
-    {
-        ESM::RefId mId;
+/// \brief Wrapper for Pathgrid record
+///
+/// \attention The mData.mX and mData.mY fields of the ESM::Pathgrid struct are not used.
+/// Exterior cell coordinates are encoded in the pathgrid ID.
+struct Pathgrid : public ESM::Pathgrid
+{
+    ESM::RefId mId;
 
-        void load(ESM::ESMReader& esm, bool& isDeleted, const IdCollection<Cell>& cells);
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void load(ESM::ESMReader& esm, bool& isDeleted);
-    };
-}
+    void load(ESM::ESMReader& esm, bool& isDeleted, const IdCollection<Cell>& cells);
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void load(ESM::ESMReader& esm, bool& isDeleted);
+};
+} // namespace CSMWorld

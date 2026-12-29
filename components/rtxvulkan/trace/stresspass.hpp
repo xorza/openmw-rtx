@@ -10,45 +10,45 @@
 
 namespace Rtx
 {
-    class Device;
-    class GpuTimer;
+class Device;
+class GpuTimer;
 
-    /// A dispatch that holds the queue for a stated time and touches nothing a frame reads —
-    /// `RenderProfile::mStressOverlapMs`. Appended to every frame's trace, it keeps the device that far behind the
-    /// host, so every frame is recorded over a frame still running: a hazard that needs the overlap shows on the first
-    /// frame of every run rather than one run in four. It is timed as `FrameZone::Stress`, a reading and no bound
-    /// on the hold: a timestamp is ordered after the commands before it and not ahead of those after it, so the
-    /// zone's start may trail the loop's.
-    ///
-    /// The time is measured in the loop off the device's real-time clock (`stress.comp` says why a count is not a
-    /// time), until its count stands a step of that clock over the time asked; what the loop is then known to have
-    /// run for, its count less the step, is left in `Shaders::FrameCounts::mHeldTicks`, which the ring reads back as
-    /// `FrameResult::mHeldMs`. The clock's tick is the queue's timestamp period, read as `PhysicalDevice::timestampMs`
-    /// reads the timer's zones, because `GL_EXT_shader_realtime_clock` names no unit: a hold asked in nanoseconds would
-    /// run ten times as long on RDNA. NVIDIA's `%globaltimer` counts nanoseconds; RDNA's `s_memrealtime` is the 100 MHz
-    /// reference clock, which RADV states as a period of `1e6 / clock_crystal_freq` nanoseconds. Timing against the
-    /// queue's timestamps instead read stalls of up to 2.6 ms around a loop on a card stepping its clock.
-    class StressPass
-    {
-    public:
-        /// @param milliseconds how long every frame's hold is to be.
-        StressPass(const Device& device, double milliseconds);
+/// A dispatch that holds the queue for a stated time and touches nothing a frame reads —
+/// `RenderProfile::mStressOverlapMs`. Appended to every frame's trace, it keeps the device that far behind the
+/// host, so every frame is recorded over a frame still running: a hazard that needs the overlap shows on the first
+/// frame of every run rather than one run in four. It is timed as `FrameZone::Stress`, a reading and no bound
+/// on the hold: a timestamp is ordered after the commands before it and not ahead of those after it, so the
+/// zone's start may trail the loop's.
+///
+/// The time is measured in the loop off the device's real-time clock (`stress.comp` says why a count is not a
+/// time), until its count stands a step of that clock over the time asked; what the loop is then known to have
+/// run for, its count less the step, is left in `Shaders::FrameCounts::mHeldTicks`, which the ring reads back as
+/// `FrameResult::mHeldMs`. The clock's tick is the queue's timestamp period, read as `PhysicalDevice::timestampMs`
+/// reads the timer's zones, because `GL_EXT_shader_realtime_clock` names no unit: a hold asked in nanoseconds would
+/// run ten times as long on RDNA. NVIDIA's `%globaltimer` counts nanoseconds; RDNA's `s_memrealtime` is the 100 MHz
+/// reference clock, which RADV states as a period of `1e6 / clock_crystal_freq` nanoseconds. Timing against the
+/// queue's timestamps instead read stalls of up to 2.6 ms around a loop on a card stepping its clock.
+class StressPass
+{
+public:
+    /// @param milliseconds how long every frame's hold is to be.
+    StressPass(const Device& device, double milliseconds);
 
-        /// The ticks every hold asks for: the fewest that `PhysicalDevice::timestampMs` reads as no
-        /// shorter than the milliseconds asked. Rounded to the nearest, a hold of 8 ms at RDNA's
-        /// 10 ns read 7.999999999999999 ms through a tick of `10 * 1.0e-6`, and a period that
-        /// does not divide the time held half a tick short of it.
-        std::uint32_t getTicks() const { return mTicks; }
+    /// The ticks every hold asks for: the fewest that `PhysicalDevice::timestampMs` reads as no
+    /// shorter than the milliseconds asked. Rounded to the nearest, a hold of 8 ms at RDNA's
+    /// 10 ns read 7.999999999999999 ms through a tick of `10 * 1.0e-6`, and a period that
+    /// does not divide the time held half a tick short of it.
+    std::uint32_t getTicks() const { return mTicks; }
 
-        /// Records the hold into `commands`, timed as `FrameZone::Stress`, leaving what the
-        /// loop's clock read in `counts`: the frame's own block, so the reading is the frame's and
-        /// not whichever frame in flight wrote last.
-        void record(VkCommandBuffer commands, const Buffer& counts, GpuTimer* timer);
+    /// Records the hold into `commands`, timed as `FrameZone::Stress`, leaving what the
+    /// loop's clock read in `counts`: the frame's own block, so the reading is the frame's and
+    /// not whichever frame in flight wrote last.
+    void record(VkCommandBuffer commands, const Buffer& counts, GpuTimer* timer);
 
-    private:
-        PipelineLayout mLayout;
-        ComputePipeline<Shaders::StressConstants> mPipeline;
+private:
+    PipelineLayout mLayout;
+    ComputePipeline<Shaders::StressConstants> mPipeline;
 
-        std::uint32_t mTicks = 0;
-    };
-}
+    std::uint32_t mTicks = 0;
+};
+} // namespace Rtx

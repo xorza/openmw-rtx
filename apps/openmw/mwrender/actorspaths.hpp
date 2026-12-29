@@ -9,55 +9,55 @@
 
 namespace osg
 {
-    class Group;
-    class StateSet;
-}
+class Group;
+class StateSet;
+} // namespace osg
 
 namespace DetourNavigator
 {
-    struct Settings;
-    struct AgentBounds;
-}
+struct Settings;
+struct AgentBounds;
+} // namespace DetourNavigator
 
 namespace MWRender
 {
-    class ActorsPaths
+class ActorsPaths
+{
+public:
+    ActorsPaths(const osg::ref_ptr<osg::Group>& root, bool enabled);
+    ~ActorsPaths();
+    ActorsPaths(const ActorsPaths&) = delete;
+    ActorsPaths& operator=(const ActorsPaths&) = delete;
+
+    bool toggle();
+
+    void update(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
+        const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end,
+        const DetourNavigator::Settings& settings);
+
+    void remove(const MWWorld::ConstPtr& actor);
+
+    void removeCell(const MWWorld::CellStore* const store);
+
+    void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated);
+
+    void enable();
+
+    void disable();
+
+private:
+    struct Group
     {
-    public:
-        ActorsPaths(const osg::ref_ptr<osg::Group>& root, bool enabled);
-        ~ActorsPaths();
-        ActorsPaths(const ActorsPaths&) = delete;
-        ActorsPaths& operator=(const ActorsPaths&) = delete;
-
-        bool toggle();
-
-        void update(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
-            const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end,
-            const DetourNavigator::Settings& settings);
-
-        void remove(const MWWorld::ConstPtr& actor);
-
-        void removeCell(const MWWorld::CellStore* const store);
-
-        void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated);
-
-        void enable();
-
-        void disable();
-
-    private:
-        struct Group
-        {
-            const MWWorld::CellStore* mCell;
-            osg::ref_ptr<osg::Group> mNode;
-        };
-
-        using Groups = std::map<const MWWorld::LiveCellRefBase*, Group>;
-
-        osg::ref_ptr<osg::Group> mRootNode;
-        Groups mGroups;
-        bool mEnabled;
-        osg::ref_ptr<osg::StateSet> mGroupStateSet;
-        osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
+        const MWWorld::CellStore* mCell;
+        osg::ref_ptr<osg::Group> mNode;
     };
-}
+
+    using Groups = std::map<const MWWorld::LiveCellRefBase*, Group>;
+
+    osg::ref_ptr<osg::Group> mRootNode;
+    Groups mGroups;
+    bool mEnabled;
+    osg::ref_ptr<osg::StateSet> mGroupStateSet;
+    osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
+};
+} // namespace MWRender

@@ -32,258 +32,208 @@ class QWidget;
 
 namespace CSVRender
 {
-    PathgridMode::PathgridMode(WorldspaceWidget* worldspaceWidget, QWidget* parent)
-        : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-pathgrid"),
-              Mask_Pathgrid | Mask_Terrain | Mask_Reference, getTooltip(), parent)
-        , mDragMode(DragMode::None)
-        , mFromNode(0)
-        , mSelectionMode(nullptr)
-    {
+PathgridMode::PathgridMode(WorldspaceWidget* worldspaceWidget, QWidget* parent)
+    : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-pathgrid"),
+          Mask_Pathgrid | Mask_Terrain | Mask_Reference, getTooltip(), parent)
+    , mDragMode(DragMode::None)
+    , mFromNode(0)
+    , mSelectionMode(nullptr) {}
+
+QString PathgridMode::getTooltip() {
+    return QString(
+        "Pathgrid editing"
+        "<ul><li>Press {scene-edit-primary} to add a node to the cursor location</li>"
+        "<li>Press {scene-edit-secondary} to connect the selected nodes to the node beneath the cursor</li>"
+        "<li>Press {scene-edit-primary} and drag to move selected nodes</li>"
+        "<li>Press {scene-edit-secondary} and drag to connect one node to another</li>"
+        "</ul><p>Note: Only a single cell's pathgrid may be edited at a time");
+}
+
+void PathgridMode::activate(CSVWidget::SceneToolbar* toolbar) {
+    if (!mSelectionMode) {
+        mSelectionMode = new PathgridSelectionMode(toolbar, getWorldspaceWidget());
     }
 
-    QString PathgridMode::getTooltip()
-    {
-        return QString(
-            "Pathgrid editing"
-            "<ul><li>Press {scene-edit-primary} to add a node to the cursor location</li>"
-            "<li>Press {scene-edit-secondary} to connect the selected nodes to the node beneath the cursor</li>"
-            "<li>Press {scene-edit-primary} and drag to move selected nodes</li>"
-            "<li>Press {scene-edit-secondary} and drag to connect one node to another</li>"
-            "</ul><p>Note: Only a single cell's pathgrid may be edited at a time");
-    }
+    EditMode::activate(toolbar);
+    toolbar->addTool(mSelectionMode);
+}
 
-    void PathgridMode::activate(CSVWidget::SceneToolbar* toolbar)
-    {
-        if (!mSelectionMode)
-        {
-            mSelectionMode = new PathgridSelectionMode(toolbar, getWorldspaceWidget());
-        }
-
-        EditMode::activate(toolbar);
-        toolbar->addTool(mSelectionMode);
-    }
-
-    void PathgridMode::deactivate(CSVWidget::SceneToolbar* toolbar)
-    {
-        if (mSelectionMode)
-        {
-            toolbar->removeTool(mSelectionMode);
-            delete mSelectionMode;
-            mSelectionMode = nullptr;
-        }
-    }
-
-    void PathgridMode::primaryOpenPressed(const WorldspaceHitResult& hitResult) {}
-
-    void PathgridMode::primaryEditPressed(const WorldspaceHitResult& hitResult)
-    {
-        if (CSMPrefs::get()["3D Scene Input"]["context-select"].isTrue()
-            && dynamic_cast<PathgridTag*>(hitResult.tag.get()))
-        {
-            primarySelectPressed(hitResult);
-        }
-        else if (Cell* cell = getWorldspaceWidget().getCell(hitResult.worldPos))
-        {
-            if (cell->getPathgrid())
-            {
-                // Add node
-                QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                QString description = "Add node";
-
-                CSMWorld::CommandMacro macro(undoStack, description);
-                cell->getPathgrid()->applyPoint(macro, hitResult.worldPos);
-            }
-        }
-    }
-
-    void PathgridMode::secondaryEditPressed(const WorldspaceHitResult& hit)
-    {
-        if (hit.tag)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get()))
-            {
-                if (tag->getPathgrid()->isSelected())
-                {
-                    std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
-
-                    QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                    QString description = "Connect node to selected nodes";
-
-                    CSMWorld::CommandMacro macro(undoStack, description);
-                    tag->getPathgrid()->applyEdges(macro, node);
-                }
-            }
-        }
-    }
-
-    void PathgridMode::primarySelectPressed(const WorldspaceHitResult& hit)
-    {
-        getWorldspaceWidget().clearSelection(Mask_Pathgrid);
-
-        if (hit.tag)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get()))
-            {
-                mLastId = tag->getPathgrid()->getId();
-                std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
-                tag->getPathgrid()->toggleSelected(node);
-            }
-        }
-    }
-
-    void PathgridMode::secondarySelectPressed(const WorldspaceHitResult& hit)
-    {
-        if (hit.tag)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get()))
-            {
-                if (tag->getPathgrid()->getId() != mLastId)
-                {
-                    getWorldspaceWidget().clearSelection(Mask_Pathgrid);
-                    mLastId = tag->getPathgrid()->getId();
-                }
-
-                std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
-                tag->getPathgrid()->toggleSelected(node);
-
-                return;
-            }
-        }
-
-        getWorldspaceWidget().clearSelection(Mask_Pathgrid);
-    }
-
-    bool PathgridMode::primaryEditStartDrag(const QPoint& pos)
-    {
-        std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-
-        if (CSMPrefs::get()["3D Scene Input"]["context-select"].isTrue())
-        {
-            WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-
-            if (dynamic_cast<PathgridTag*>(hit.tag.get()))
-            {
-                primarySelectPressed(hit);
-                selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-            }
-        }
-
-        if (!selection.empty())
-        {
-            mDragMode = DragMode::Move;
-            return true;
-        }
-
-        return false;
-    }
-
-    bool PathgridMode::secondaryEditStartDrag(const QPoint& pos)
-    {
-        WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-        if (hit.tag)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get()))
-            {
-                mDragMode = DragMode::Edge;
-                mEdgeId = tag->getPathgrid()->getId();
-                mFromNode = SceneUtil::getPathgridNode(hit.index0);
-
-                tag->getPathgrid()->setDragOrigin(mFromNode);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    void PathgridMode::drag(const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor)
-    {
-        if (mDragMode == DragMode::Move)
-        {
-            std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-
-            for (auto& selectedTag : selection)
-            {
-                if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get()))
-                {
-                    osg::Vec3d eye, center, up, offset;
-                    getWorldspaceWidget().getCamera()->getViewMatrix().getLookAt(eye, center, up);
-
-                    offset = (up * diffY * speedFactor) + (((center - eye) ^ up) * diffX * speedFactor);
-
-                    tag->getPathgrid()->moveSelected(offset);
-                }
-            }
-        }
-        else if (mDragMode == DragMode::Edge)
-        {
-            WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-
-            Cell* cell = getWorldspaceWidget().getCell(hit.worldPos);
-            if (cell && cell->getPathgrid())
-            {
-                auto* tag = hit.tag ? dynamic_cast<PathgridTag*>(hit.tag.get()) : nullptr;
-                if (tag != nullptr && tag->getPathgrid()->getId() == mEdgeId)
-                {
-                    std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
-                    cell->getPathgrid()->setDragEndpoint(node);
-                }
-                else
-                {
-                    cell->getPathgrid()->setDragEndpoint(hit.worldPos);
-                }
-            }
-        }
-    }
-
-    void PathgridMode::dragCompleted(const QPoint& pos)
-    {
-        if (mDragMode == DragMode::Move)
-        {
-            std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-            for (auto& selectedTag : selection)
-            {
-                if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get()))
-                {
-                    QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                    QString description = "Move pathgrid node(s)";
-
-                    CSMWorld::CommandMacro macro(undoStack, description);
-                    tag->getPathgrid()->applyPosition(macro);
-                }
-            }
-        }
-        else if (mDragMode == DragMode::Edge)
-        {
-            WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-
-            if (hit.tag)
-            {
-                if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get()))
-                {
-                    if (tag->getPathgrid()->getId() == mEdgeId)
-                    {
-                        std::uint16_t toNode = SceneUtil::getPathgridNode(hit.index0);
-
-                        QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                        QString description = "Add edge between nodes";
-
-                        CSMWorld::CommandMacro macro(undoStack, description);
-                        tag->getPathgrid()->applyEdge(macro, mFromNode, toNode);
-                    }
-                }
-            }
-
-            mEdgeId.clear();
-            mFromNode = 0;
-        }
-
-        mDragMode = DragMode::None;
-        getWorldspaceWidget().reset(Mask_Pathgrid);
-    }
-
-    void PathgridMode::dragAborted()
-    {
-        getWorldspaceWidget().reset(Mask_Pathgrid);
+void PathgridMode::deactivate(CSVWidget::SceneToolbar* toolbar) {
+    if (mSelectionMode) {
+        toolbar->removeTool(mSelectionMode);
+        delete mSelectionMode;
+        mSelectionMode = nullptr;
     }
 }
+
+void PathgridMode::primaryOpenPressed(const WorldspaceHitResult& hitResult) {}
+
+void PathgridMode::primaryEditPressed(const WorldspaceHitResult& hitResult) {
+    if (CSMPrefs::get()["3D Scene Input"]["context-select"].isTrue()
+        && dynamic_cast<PathgridTag*>(hitResult.tag.get())) {
+        primarySelectPressed(hitResult);
+    } else if (Cell* cell = getWorldspaceWidget().getCell(hitResult.worldPos)) {
+        if (cell->getPathgrid()) {
+            // Add node
+            QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+            QString description = "Add node";
+
+            CSMWorld::CommandMacro macro(undoStack, description);
+            cell->getPathgrid()->applyPoint(macro, hitResult.worldPos);
+        }
+    }
+}
+
+void PathgridMode::secondaryEditPressed(const WorldspaceHitResult& hit) {
+    if (hit.tag) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get())) {
+            if (tag->getPathgrid()->isSelected()) {
+                std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
+
+                QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+                QString description = "Connect node to selected nodes";
+
+                CSMWorld::CommandMacro macro(undoStack, description);
+                tag->getPathgrid()->applyEdges(macro, node);
+            }
+        }
+    }
+}
+
+void PathgridMode::primarySelectPressed(const WorldspaceHitResult& hit) {
+    getWorldspaceWidget().clearSelection(Mask_Pathgrid);
+
+    if (hit.tag) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get())) {
+            mLastId = tag->getPathgrid()->getId();
+            std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
+            tag->getPathgrid()->toggleSelected(node);
+        }
+    }
+}
+
+void PathgridMode::secondarySelectPressed(const WorldspaceHitResult& hit) {
+    if (hit.tag) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get())) {
+            if (tag->getPathgrid()->getId() != mLastId) {
+                getWorldspaceWidget().clearSelection(Mask_Pathgrid);
+                mLastId = tag->getPathgrid()->getId();
+            }
+
+            std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
+            tag->getPathgrid()->toggleSelected(node);
+
+            return;
+        }
+    }
+
+    getWorldspaceWidget().clearSelection(Mask_Pathgrid);
+}
+
+bool PathgridMode::primaryEditStartDrag(const QPoint& pos) {
+    std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
+
+    if (CSMPrefs::get()["3D Scene Input"]["context-select"].isTrue()) {
+        WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
+
+        if (dynamic_cast<PathgridTag*>(hit.tag.get())) {
+            primarySelectPressed(hit);
+            selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
+        }
+    }
+
+    if (!selection.empty()) {
+        mDragMode = DragMode::Move;
+        return true;
+    }
+
+    return false;
+}
+
+bool PathgridMode::secondaryEditStartDrag(const QPoint& pos) {
+    WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
+    if (hit.tag) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get())) {
+            mDragMode = DragMode::Edge;
+            mEdgeId = tag->getPathgrid()->getId();
+            mFromNode = SceneUtil::getPathgridNode(hit.index0);
+
+            tag->getPathgrid()->setDragOrigin(mFromNode);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void PathgridMode::drag(const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
+    if (mDragMode == DragMode::Move) {
+        std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
+
+        for (auto& selectedTag : selection) {
+            if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get())) {
+                osg::Vec3d eye, center, up, offset;
+                getWorldspaceWidget().getCamera()->getViewMatrix().getLookAt(eye, center, up);
+
+                offset = (up * diffY * speedFactor) + (((center - eye) ^ up) * diffX * speedFactor);
+
+                tag->getPathgrid()->moveSelected(offset);
+            }
+        }
+    } else if (mDragMode == DragMode::Edge) {
+        WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
+
+        Cell* cell = getWorldspaceWidget().getCell(hit.worldPos);
+        if (cell && cell->getPathgrid()) {
+            auto* tag = hit.tag ? dynamic_cast<PathgridTag*>(hit.tag.get()) : nullptr;
+            if (tag != nullptr && tag->getPathgrid()->getId() == mEdgeId) {
+                std::uint16_t node = SceneUtil::getPathgridNode(hit.index0);
+                cell->getPathgrid()->setDragEndpoint(node);
+            } else {
+                cell->getPathgrid()->setDragEndpoint(hit.worldPos);
+            }
+        }
+    }
+}
+
+void PathgridMode::dragCompleted(const QPoint& pos) {
+    if (mDragMode == DragMode::Move) {
+        std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
+        for (auto& selectedTag : selection) {
+            if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get())) {
+                QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+                QString description = "Move pathgrid node(s)";
+
+                CSMWorld::CommandMacro macro(undoStack, description);
+                tag->getPathgrid()->applyPosition(macro);
+            }
+        }
+    } else if (mDragMode == DragMode::Edge) {
+        WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
+
+        if (hit.tag) {
+            if (auto* tag = dynamic_cast<PathgridTag*>(hit.tag.get())) {
+                if (tag->getPathgrid()->getId() == mEdgeId) {
+                    std::uint16_t toNode = SceneUtil::getPathgridNode(hit.index0);
+
+                    QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+                    QString description = "Add edge between nodes";
+
+                    CSMWorld::CommandMacro macro(undoStack, description);
+                    tag->getPathgrid()->applyEdge(macro, mFromNode, toNode);
+                }
+            }
+        }
+
+        mEdgeId.clear();
+        mFromNode = 0;
+    }
+
+    mDragMode = DragMode::None;
+    getWorldspaceWidget().reset(Mask_Pathgrid);
+}
+
+void PathgridMode::dragAborted() {
+    getWorldspaceWidget().reset(Mask_Pathgrid);
+}
+} // namespace CSVRender

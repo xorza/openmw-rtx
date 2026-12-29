@@ -4,12 +4,12 @@
 
 namespace MWWorld
 {
-    class ActionSoulgem : public Action
-    {
-        void executeImp(const MWWorld::Ptr& actor) override;
+class ActionSoulgem : public Action
+{
+    void executeImp(const MWWorld::Ptr& actor) override;
 
-    public:
-        /// @param soulgem to use
-        explicit ActionSoulgem(const Ptr& object);
-    };
-}
+public:
+    /// @param soulgem to use
+    explicit ActionSoulgem(const Ptr& object);
+};
+} // namespace MWWorld

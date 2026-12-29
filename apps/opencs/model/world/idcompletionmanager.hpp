@@ -11,26 +11,26 @@ class QCompleter;
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 
-    /// \brief Creates and stores all ID completers
-    class IdCompletionManager
-    {
-        static const std::map<ColumnBase::Display, UniversalId::Type> sCompleterModelTypes;
+/// \brief Creates and stores all ID completers
+class IdCompletionManager
+{
+    static const std::map<ColumnBase::Display, UniversalId::Type> sCompleterModelTypes;
 
-        std::map<ColumnBase::Display, std::shared_ptr<QCompleter>> mCompleters;
+    std::map<ColumnBase::Display, std::shared_ptr<QCompleter>> mCompleters;
 
-        void generateCompleters(Data& data);
+    void generateCompleters(Data& data);
 
-    public:
-        static std::vector<ColumnBase::Display> getDisplayTypes();
+public:
+    static std::vector<ColumnBase::Display> getDisplayTypes();
 
-        explicit IdCompletionManager(Data& data);
-        ~IdCompletionManager() = default;
-        IdCompletionManager(const IdCompletionManager&) = delete;
-        IdCompletionManager& operator=(const IdCompletionManager&) = delete;
+    explicit IdCompletionManager(Data& data);
+    ~IdCompletionManager() = default;
+    IdCompletionManager(const IdCompletionManager&) = delete;
+    IdCompletionManager& operator=(const IdCompletionManager&) = delete;
 
-        bool hasCompleterFor(ColumnBase::Display display) const;
-        std::shared_ptr<QCompleter> getCompleter(ColumnBase::Display display);
-    };
-}
+    bool hasCompleterFor(ColumnBase::Display display) const;
+    std::shared_ptr<QCompleter> getCompleter(ColumnBase::Display display);
+};
+} // namespace CSMWorld

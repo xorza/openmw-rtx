@@ -5,9 +5,9 @@
 namespace MWSound
 {
 
-    class MovieAudioFactory : public Video::MovieAudioFactory
-    {
-        std::unique_ptr<Video::MovieAudioDecoder> createDecoder(Video::VideoState* videoState) override;
-    };
+class MovieAudioFactory : public Video::MovieAudioFactory
+{
+    std::unique_ptr<Video::MovieAudioDecoder> createDecoder(Video::VideoState* videoState) override;
+};
 
-}
+} // namespace MWSound

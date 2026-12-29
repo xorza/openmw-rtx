@@ -4,10 +4,10 @@
 
 namespace Launcher
 {
-    class TextSlotMsgBox : public QMessageBox
-    {
-        Q_OBJECT
-    public slots:
-        void setTextSlot(const QString& string);
-    };
-}
+class TextSlotMsgBox : public QMessageBox
+{
+    Q_OBJECT
+public slots:
+    void setTextSlot(const QString& string);
+};
+} // namespace Launcher

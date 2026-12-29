@@ -2,8 +2,8 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    void initCellBindingsForLocalScripts(const Context& context);
-    void initCellBindingsForGlobalScripts(const Context& context);
-}
+void initCellBindingsForLocalScripts(const Context& context);
+void initCellBindingsForGlobalScripts(const Context& context);
+} // namespace MWLua

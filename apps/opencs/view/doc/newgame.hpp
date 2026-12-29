@@ -11,34 +11,34 @@ class QPushButton;
 
 namespace CSVDoc
 {
-    class FileWidget;
-    class AdjusterWidget;
+class FileWidget;
+class AdjusterWidget;
 
-    class NewGameDialogue : public QDialog
-    {
-        Q_OBJECT
+class NewGameDialogue : public QDialog
+{
+    Q_OBJECT
 
-        QPushButton* mCreate;
-        FileWidget* mFileWidget;
-        AdjusterWidget* mAdjusterWidget;
+    QPushButton* mCreate;
+    FileWidget* mFileWidget;
+    AdjusterWidget* mAdjusterWidget;
 
-    public:
-        NewGameDialogue();
+public:
+    NewGameDialogue();
 
-        void setLocalData(const std::filesystem::path& localData);
+    void setLocalData(const std::filesystem::path& localData);
 
-    signals:
+signals:
 
-        void createRequest(const std::filesystem::path& file);
+    void createRequest(const std::filesystem::path& file);
 
-        void cancelCreateGame();
+    void cancelCreateGame();
 
-    private slots:
+private slots:
 
-        void stateChanged(bool valid);
+    void stateChanged(bool valid);
 
-        void create();
+    void create();
 
-        void reject() override;
-    };
-}
+    void reject() override;
+};
+} // namespace CSVDoc

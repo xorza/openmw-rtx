@@ -13,129 +13,128 @@ class QWidget;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace CSVWorld
 {
-    ///< \brief Getting the data out of an editor widget
+///< \brief Getting the data out of an editor widget
+///
+/// Really, Qt? Really?
+class NastyTableModelHack : public QAbstractTableModel
+{
+    QAbstractItemModel& mModel;
+    QVariant mData;
+
+public:
+    explicit NastyTableModelHack(QAbstractItemModel& model);
+
+    std::int32_t rowCount(const QModelIndex& parent = QModelIndex()) const override;
+
+    std::int32_t columnCount(const QModelIndex& parent = QModelIndex()) const override;
+
+    QVariant data(const QModelIndex& index, std::int32_t role = Qt::DisplayRole) const override;
+
+    bool setData(const QModelIndex& index, const QVariant& value, std::int32_t role = Qt::EditRole) override;
+
+    QVariant getData() const;
+};
+
+class CommandDelegate;
+
+class CommandDelegateFactory
+{
+public:
+    virtual ~CommandDelegateFactory() = default;
+
+    virtual CommandDelegate* makeDelegate(
+        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const = 0;
+    ///< The ownership of the returned CommandDelegate is transferred to the caller.
+};
+
+class CommandDelegateFactoryCollection
+{
+    static CommandDelegateFactoryCollection* sThis;
+    std::map<CSMWorld::ColumnBase::Display, CommandDelegateFactory*> mFactories;
+
+private:
+    // not implemented
+
+public:
+    CommandDelegateFactoryCollection(const CommandDelegateFactoryCollection&) = delete;
+    CommandDelegateFactoryCollection& operator=(const CommandDelegateFactoryCollection&) = delete;
+    CommandDelegateFactoryCollection();
+
+    ~CommandDelegateFactoryCollection();
+
+    void add(CSMWorld::ColumnBase::Display display, CommandDelegateFactory* factory);
+    ///< The ownership of \a factory is transferred to *this.
     ///
-    /// Really, Qt? Really?
-    class NastyTableModelHack : public QAbstractTableModel
-    {
-        QAbstractItemModel& mModel;
-        QVariant mData;
+    /// This function must not be called more than once per value of \a display.
 
-    public:
-        explicit NastyTableModelHack(QAbstractItemModel& model);
+    CommandDelegate* makeDelegate(CSMWorld::ColumnBase::Display display, CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document, QObject* parent) const;
+    ///< The ownership of the returned CommandDelegate is transferred to the caller.
+    ///
+    /// If no factory is registered for \a display, a CommandDelegate will be returned.
 
-        std::int32_t rowCount(const QModelIndex& parent = QModelIndex()) const override;
+    static const CommandDelegateFactoryCollection& get();
+};
 
-        std::int32_t columnCount(const QModelIndex& parent = QModelIndex()) const override;
+///< \brief Use commands instead of manipulating the model directly
+class CommandDelegate : public QStyledItemDelegate
+{
+    Q_OBJECT
 
-        QVariant data(const QModelIndex& index, std::int32_t role = Qt::DisplayRole) const override;
+    bool mEditLock;
+    CSMWorld::CommandDispatcher* mCommandDispatcher;
+    CSMDoc::Document& mDocument;
 
-        bool setData(const QModelIndex& index, const QVariant& value, std::int32_t role = Qt::EditRole) override;
+protected:
+    QUndoStack& getUndoStack() const;
 
-        QVariant getData() const;
-    };
+    CSMDoc::Document& getDocument() const;
 
-    class CommandDelegate;
+    CSMWorld::ColumnBase::Display getDisplayTypeFromIndex(const QModelIndex& index) const;
 
-    class CommandDelegateFactory
-    {
-    public:
-        virtual ~CommandDelegateFactory() = default;
+    virtual void setModelDataImp(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const;
 
-        virtual CommandDelegate* makeDelegate(
-            CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const = 0;
-        ///< The ownership of the returned CommandDelegate is transferred to the caller.
-    };
+public:
+    /// \param commandDispatcher If CommandDelegate will be only be used on read-only
+    /// cells, a 0-pointer can be passed here.
+    CommandDelegate(CSMWorld::CommandDispatcher* commandDispatcher, CSMDoc::Document& document, QObject* parent);
 
-    class CommandDelegateFactoryCollection
-    {
-        static CommandDelegateFactoryCollection* sThis;
-        std::map<CSMWorld::ColumnBase::Display, CommandDelegateFactory*> mFactories;
+    QString displayText(const QVariant& value, const QLocale& locale) const override;
 
-    private:
-        // not implemented
+    void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
 
-    public:
-        CommandDelegateFactoryCollection(const CommandDelegateFactoryCollection&) = delete;
-        CommandDelegateFactoryCollection& operator=(const CommandDelegateFactoryCollection&) = delete;
-        CommandDelegateFactoryCollection();
+    QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-        ~CommandDelegateFactoryCollection();
+    virtual QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index,
+        CSMWorld::ColumnBase::Display display) const;
 
-        void add(CSMWorld::ColumnBase::Display display, CommandDelegateFactory* factory);
-        ///< The ownership of \a factory is transferred to *this.
-        ///
-        /// This function must not be called more than once per value of \a display.
+    void setEditLock(bool locked);
 
-        CommandDelegate* makeDelegate(CSMWorld::ColumnBase::Display display, CSMWorld::CommandDispatcher* dispatcher,
-            CSMDoc::Document& document, QObject* parent) const;
-        ///< The ownership of the returned CommandDelegate is transferred to the caller.
-        ///
-        /// If no factory is registered for \a display, a CommandDelegate will be returned.
+    bool isEditLocked() const;
 
-        static const CommandDelegateFactoryCollection& get();
-    };
+    ///< \return Does column require update?
 
-    ///< \brief Use commands instead of manipulating the model directly
-    class CommandDelegate : public QStyledItemDelegate
-    {
-        Q_OBJECT
+    void setEditorData(QWidget* editor, const QModelIndex& index) const override;
 
-        bool mEditLock;
-        CSMWorld::CommandDispatcher* mCommandDispatcher;
-        CSMDoc::Document& mDocument;
+    virtual void setEditorData(QWidget* editor, const QModelIndex& index, bool tryDisplay) const;
 
-    protected:
-        QUndoStack& getUndoStack() const;
-
-        CSMDoc::Document& getDocument() const;
-
-        CSMWorld::ColumnBase::Display getDisplayTypeFromIndex(const QModelIndex& index) const;
-
-        virtual void setModelDataImp(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const;
-
-    public:
-        /// \param commandDispatcher If CommandDelegate will be only be used on read-only
-        /// cells, a 0-pointer can be passed here.
-        CommandDelegate(CSMWorld::CommandDispatcher* commandDispatcher, CSMDoc::Document& document, QObject* parent);
-
-        QString displayText(const QVariant& value, const QLocale& locale) const override;
-
-        void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
-
-        QWidget* createEditor(
-            QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-
-        virtual QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index,
-            CSMWorld::ColumnBase::Display display) const;
-
-        void setEditLock(bool locked);
-
-        bool isEditLocked() const;
-
-        ///< \return Does column require update?
-
-        void setEditorData(QWidget* editor, const QModelIndex& index) const override;
-
-        virtual void setEditorData(QWidget* editor, const QModelIndex& index, bool tryDisplay) const;
-
-        /// \attention This is not a slot. For ordering reasons this function needs to be
-        /// called manually from the parent object's settingChanged function.
-        virtual void settingChanged(const CSMPrefs::Setting* setting);
-    };
-}
+    /// \attention This is not a slot. For ordering reasons this function needs to be
+    /// called manually from the parent object's settingChanged function.
+    virtual void settingChanged(const CSMPrefs::Setting* setting);
+};
+} // namespace CSVWorld

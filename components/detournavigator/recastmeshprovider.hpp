@@ -8,12 +8,12 @@
 
 namespace DetourNavigator
 {
-    class RecastMesh;
+class RecastMesh;
 
-    struct RecastMeshProvider
-    {
-        virtual ~RecastMeshProvider() = default;
+struct RecastMeshProvider
+{
+    virtual ~RecastMeshProvider() = default;
 
-        virtual std::shared_ptr<RecastMesh> getMesh(ESM::RefId worldspace, const TilePosition& tilePosition) const = 0;
-    };
-}
+    virtual std::shared_ptr<RecastMesh> getMesh(ESM::RefId worldspace, const TilePosition& tilePosition) const = 0;
+};
+} // namespace DetourNavigator

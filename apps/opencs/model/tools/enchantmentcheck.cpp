@@ -15,20 +15,17 @@
 #include "effectlistcheck.hpp"
 
 CSMTools::EnchantmentCheckStage::EnchantmentCheckStage(const CSMWorld::IdCollection<ESM::Enchantment>& enchantments)
-    : mEnchantments(enchantments)
-{
+    : mEnchantments(enchantments) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::EnchantmentCheckStage::setup()
-{
+std::int32_t CSMTools::EnchantmentCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mEnchantments.getSize();
 }
 
-void CSMTools::EnchantmentCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::EnchantmentCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Enchantment>& record = mEnchantments.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records

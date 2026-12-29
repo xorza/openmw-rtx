@@ -20,302 +20,270 @@
 namespace Terrain
 {
 
-    namespace
-    {
-        struct UpdateTextureFilteringFunctor
-        {
-            explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
-                : mSceneManager(sceneMgr)
-            {
-            }
-            Resource::SceneManager* mSceneManager;
+namespace
+{
+struct UpdateTextureFilteringFunctor
+{
+    explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
+        : mSceneManager(sceneMgr) {}
+    Resource::SceneManager* mSceneManager;
 
-            void operator()(ChunkKey, osg::Object* obj)
-            {
-                auto* drawable = static_cast<TerrainDrawable*>(obj);
-                const CompositeMap* composite = drawable->getCompositeMap().get();
-                if (composite && composite->mTexture)
-                    mSceneManager->applyFilterSettings(composite->mTexture);
-            }
-        };
+    void operator()(ChunkKey, osg::Object* obj) {
+        auto* drawable = static_cast<TerrainDrawable*>(obj);
+        const CompositeMap* composite = drawable->getCompositeMap().get();
+        if (composite && composite->mTexture)
+            mSceneManager->applyFilterSettings(composite->mTexture);
+    }
+};
+} // namespace
+
+ChunkManager::ChunkManager(Storage* storage, Resource::SceneManager* sceneMgr, TextureManager* textureManager,
+    CompositeMapRenderer* renderer, ESM::RefId worldspace, double expiryDelay)
+    : Resource::NodeResourceManager<ChunkKey>(nullptr, expiryDelay)
+    , QuadTreeWorld::ChunkManager(worldspace)
+    , mStorage(storage)
+    , mSceneManager(sceneMgr)
+    , mTextureManager(textureManager)
+    , mCompositeMapRenderer(renderer)
+    , mNodeMask(0)
+    , mCompositeMapSize(512)
+    , mCompositeMapLevel(1.f)
+    , mMaxCompGeometrySize(1.f) {
+    mMultiPassRoot = new osg::StateSet;
+    mMultiPassRoot->setRenderingHint(osg::StateSet::OPAQUE_BIN);
+    osg::ref_ptr<SceneUtil::Material> material(
+        new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse }));
+    material->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
+    material->updateStateSet(mMultiPassRoot);
+    mMultiPassRoot->setAttributeAndModes(material, osg::StateAttribute::ON);
+}
+
+osg::ref_ptr<osg::Node> ChunkManager::getChunk(float size, const osg::Vec2f& center, std::uint8_t lod,
+    std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile) {
+    // Override lod with the vertexLodMod adjusted value.
+    // TODO: maybe we can refactor this code by moving all vertexLodMod code into this class.
+    lod = static_cast<std::uint8_t>(lodFlags >> (4 * 4));
+
+    const ChunkKey key{ .mCenter = center, .mLod = lod, .mLodFlags = lodFlags };
+    if (osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(key))
+        return static_cast<osg::Node*>(obj.get());
+
+    const TerrainDrawable* templateGeometry = nullptr;
+    const TemplateKey templateKey{ .mCenter = center, .mLod = lod };
+    const auto pair = mCache->lowerBound(templateKey);
+    if (pair.has_value() && templateKey == TemplateKey{ .mCenter = pair->first.mCenter, .mLod = pair->first.mLod })
+        templateGeometry = static_cast<const TerrainDrawable*>(pair->second.get());
+
+    osg::ref_ptr<osg::Node> node = createChunk(size, center, lod, lodFlags, compile, templateGeometry);
+    mCache->addEntryToObjectCache(key, node.get());
+    return node;
+}
+
+void ChunkManager::updateTextureFiltering() {
+    UpdateTextureFilteringFunctor f(mSceneManager);
+    mCache->call(f);
+}
+
+void ChunkManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {
+    Resource::reportStats("Terrain Chunk", frameNumber, mCache->getStats(), *stats);
+}
+
+void ChunkManager::clearCache() {
+    Resource::NodeResourceManager<ChunkKey>::clearCache();
+
+    mBufferCache.clearCache();
+}
+
+void ChunkManager::releaseGLObjects(osg::State* state) {
+    Resource::NodeResourceManager<ChunkKey>::releaseGLObjects(state);
+    mBufferCache.releaseGLObjects(state);
+}
+
+osg::ref_ptr<osg::Texture2D> ChunkManager::createCompositeMapRTT() {
+    osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
+    texture->setTextureWidth(static_cast<std::int32_t>(mCompositeMapSize));
+    texture->setTextureHeight(static_cast<std::int32_t>(mCompositeMapSize));
+    texture->setInternalFormat(GL_RGB);
+    texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+    texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+    mSceneManager->applyFilterSettings(texture);
+
+    return texture;
+}
+
+void ChunkManager::createCompositeMapGeometry(
+    float chunkSize, const osg::Vec2f& chunkCenter, const osg::Vec4f& texCoords, CompositeMap& compositeMap) {
+    if (chunkSize > mMaxCompGeometrySize) {
+        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, chunkSize / 4.f),
+            osg::Vec4f(texCoords.x() + texCoords.z() / 2.f, texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f,
+                texCoords.w() / 2.f),
+            compositeMap);
+        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, chunkSize / 4.f),
+            osg::Vec4f(texCoords.x(), texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f, texCoords.w() / 2.f),
+            compositeMap);
+        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, -chunkSize / 4.f),
+            osg::Vec4f(texCoords.x() + texCoords.z() / 2.f, texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f),
+            compositeMap);
+        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, -chunkSize / 4.f),
+            osg::Vec4f(texCoords.x(), texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f), compositeMap);
+    } else {
+        float left = texCoords.x() * 2.f - 1;
+        float top = texCoords.y() * 2.f - 1;
+        float width = texCoords.z() * 2.f;
+        float height = texCoords.w() * 2.f;
+
+        std::vector<osg::ref_ptr<osg::StateSet>> passes = createPasses(chunkSize, chunkCenter, true);
+        for (auto& passe : passes) {
+            osg::ref_ptr<osg::Geometry> geom = osg::createTexturedQuadGeometry(
+                osg::Vec3(left, top, 0), osg::Vec3(width, 0, 0), osg::Vec3(0, height, 0));
+            geom->setUseDisplayList(
+                false); // don't bother making a display list for an object that is just rendered once.
+            geom->setUseVertexBufferObjects(false);
+            geom->setTexCoordArray(1, geom->getTexCoordArray(0), osg::Array::BIND_PER_VERTEX);
+
+            geom->setStateSet(passe);
+
+            compositeMap.mDrawables.emplace_back(geom);
+        }
+    }
+}
+
+std::vector<osg::ref_ptr<osg::StateSet>> ChunkManager::createPasses(
+    float chunkSize, const osg::Vec2f& chunkCenter, bool forCompositeMap) {
+    std::vector<LayerInfo> layerList;
+    std::vector<osg::ref_ptr<osg::Image>> blendmaps;
+    mStorage->getBlendmaps(chunkSize, chunkCenter, blendmaps, layerList, mWorldspace);
+
+    std::vector<TextureLayer> layers;
+    {
+        for (auto& entry : layerList) {
+            TextureLayer textureLayer;
+            textureLayer.mParallax = entry.mParallax;
+            textureLayer.mSpecular = entry.mSpecular;
+
+            textureLayer.mDiffuseMap = mTextureManager->getTexture(entry.mDiffuseMap);
+
+            if (!forCompositeMap && !entry.mNormalMap.empty())
+                textureLayer.mNormalMap = mTextureManager->getTexture(entry.mNormalMap);
+
+            layers.push_back(textureLayer);
+        }
     }
 
-    ChunkManager::ChunkManager(Storage* storage, Resource::SceneManager* sceneMgr, TextureManager* textureManager,
-        CompositeMapRenderer* renderer, ESM::RefId worldspace, double expiryDelay)
-        : Resource::NodeResourceManager<ChunkKey>(nullptr, expiryDelay)
-        , QuadTreeWorld::ChunkManager(worldspace)
-        , mStorage(storage)
-        , mSceneManager(sceneMgr)
-        , mTextureManager(textureManager)
-        , mCompositeMapRenderer(renderer)
-        , mNodeMask(0)
-        , mCompositeMapSize(512)
-        , mCompositeMapLevel(1.f)
-        , mMaxCompGeometrySize(1.f)
-    {
-        mMultiPassRoot = new osg::StateSet;
-        mMultiPassRoot->setRenderingHint(osg::StateSet::OPAQUE_BIN);
-        osg::ref_ptr<SceneUtil::Material> material(
-            new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse }));
-        material->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
-        material->updateStateSet(mMultiPassRoot);
-        mMultiPassRoot->setAttributeAndModes(material, osg::StateAttribute::ON);
-    }
-
-    osg::ref_ptr<osg::Node> ChunkManager::getChunk(float size, const osg::Vec2f& center, std::uint8_t lod,
-        std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile)
-    {
-        // Override lod with the vertexLodMod adjusted value.
-        // TODO: maybe we can refactor this code by moving all vertexLodMod code into this class.
-        lod = static_cast<std::uint8_t>(lodFlags >> (4 * 4));
-
-        const ChunkKey key{ .mCenter = center, .mLod = lod, .mLodFlags = lodFlags };
-        if (osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(key))
-            return static_cast<osg::Node*>(obj.get());
-
-        const TerrainDrawable* templateGeometry = nullptr;
-        const TemplateKey templateKey{ .mCenter = center, .mLod = lod };
-        const auto pair = mCache->lowerBound(templateKey);
-        if (pair.has_value() && templateKey == TemplateKey{ .mCenter = pair->first.mCenter, .mLod = pair->first.mLod })
-            templateGeometry = static_cast<const TerrainDrawable*>(pair->second.get());
-
-        osg::ref_ptr<osg::Node> node = createChunk(size, center, lod, lodFlags, compile, templateGeometry);
-        mCache->addEntryToObjectCache(key, node.get());
-        return node;
-    }
-
-    void ChunkManager::updateTextureFiltering()
-    {
-        UpdateTextureFilteringFunctor f(mSceneManager);
-        mCache->call(f);
-    }
-
-    void ChunkManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const
-    {
-        Resource::reportStats("Terrain Chunk", frameNumber, mCache->getStats(), *stats);
-    }
-
-    void ChunkManager::clearCache()
-    {
-        Resource::NodeResourceManager<ChunkKey>::clearCache();
-
-        mBufferCache.clearCache();
-    }
-
-    void ChunkManager::releaseGLObjects(osg::State* state)
-    {
-        Resource::NodeResourceManager<ChunkKey>::releaseGLObjects(state);
-        mBufferCache.releaseGLObjects(state);
-    }
-
-    osg::ref_ptr<osg::Texture2D> ChunkManager::createCompositeMapRTT()
-    {
-        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
-        texture->setTextureWidth(static_cast<std::int32_t>(mCompositeMapSize));
-        texture->setTextureHeight(static_cast<std::int32_t>(mCompositeMapSize));
-        texture->setInternalFormat(GL_RGB);
+    std::vector<osg::ref_ptr<osg::Texture2D>> blendmapTextures;
+    for (auto& blendmap : blendmaps) {
+        osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D);
+        texture->setImage(blendmap);
         texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
         texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-        mSceneManager->applyFilterSettings(texture);
-
-        return texture;
+        texture->setResizeNonPowerOfTwoHint(false);
+        blendmapTextures.push_back(texture);
     }
 
-    void ChunkManager::createCompositeMapGeometry(
-        float chunkSize, const osg::Vec2f& chunkCenter, const osg::Vec4f& texCoords, CompositeMap& compositeMap)
-    {
-        if (chunkSize > mMaxCompGeometrySize)
-        {
-            createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, chunkSize / 4.f),
-                osg::Vec4f(texCoords.x() + texCoords.z() / 2.f, texCoords.y() + texCoords.w() / 2.f,
-                    texCoords.z() / 2.f, texCoords.w() / 2.f),
-                compositeMap);
-            createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, chunkSize / 4.f),
-                osg::Vec4f(
-                    texCoords.x(), texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f, texCoords.w() / 2.f),
-                compositeMap);
-            createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, -chunkSize / 4.f),
-                osg::Vec4f(
-                    texCoords.x() + texCoords.z() / 2.f, texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f),
-                compositeMap);
-            createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, -chunkSize / 4.f),
-                osg::Vec4f(texCoords.x(), texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f), compositeMap);
-        }
-        else
-        {
-            float left = texCoords.x() * 2.f - 1;
-            float top = texCoords.y() * 2.f - 1;
-            float width = texCoords.z() * 2.f;
-            float height = texCoords.w() * 2.f;
+    std::int32_t tileCount = mStorage->getTextureTileCount(chunkSize, mWorldspace);
 
-            std::vector<osg::ref_ptr<osg::StateSet>> passes = createPasses(chunkSize, chunkCenter, true);
-            for (auto& passe : passes)
-            {
-                osg::ref_ptr<osg::Geometry> geom = osg::createTexturedQuadGeometry(
-                    osg::Vec3(left, top, 0), osg::Vec3(width, 0, 0), osg::Vec3(0, height, 0));
-                geom->setUseDisplayList(
-                    false); // don't bother making a display list for an object that is just rendered once.
-                geom->setUseVertexBufferObjects(false);
-                geom->setTexCoordArray(1, geom->getTexCoordArray(0), osg::Array::BIND_PER_VERTEX);
-
-                geom->setStateSet(passe);
-
-                compositeMap.mDrawables.emplace_back(geom);
-            }
-        }
-    }
-
-    std::vector<osg::ref_ptr<osg::StateSet>> ChunkManager::createPasses(
-        float chunkSize, const osg::Vec2f& chunkCenter, bool forCompositeMap)
-    {
-        std::vector<LayerInfo> layerList;
-        std::vector<osg::ref_ptr<osg::Image>> blendmaps;
-        mStorage->getBlendmaps(chunkSize, chunkCenter, blendmaps, layerList, mWorldspace);
-
-        std::vector<TextureLayer> layers;
-        {
-            for (auto& entry : layerList)
-            {
-                TextureLayer textureLayer;
-                textureLayer.mParallax = entry.mParallax;
-                textureLayer.mSpecular = entry.mSpecular;
-
-                textureLayer.mDiffuseMap = mTextureManager->getTexture(entry.mDiffuseMap);
-
-                if (!forCompositeMap && !entry.mNormalMap.empty())
-                    textureLayer.mNormalMap = mTextureManager->getTexture(entry.mNormalMap);
-
-                layers.push_back(textureLayer);
-            }
-        }
-
-        std::vector<osg::ref_ptr<osg::Texture2D>> blendmapTextures;
-        for (auto& blendmap : blendmaps)
-        {
-            osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D);
-            texture->setImage(blendmap);
-            texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            texture->setResizeNonPowerOfTwoHint(false);
-            blendmapTextures.push_back(texture);
-        }
-
-        std::int32_t tileCount = mStorage->getTextureTileCount(chunkSize, mWorldspace);
-
-        return ::Terrain::createPasses(mSceneManager, layers, blendmapTextures, tileCount,
-            static_cast<float>(tileCount), forCompositeMap, ESM::isEsm4Ext(mWorldspace));
-    }
-
-    osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Vec2f& chunkCenter, std::uint8_t lod,
-        std::uint32_t lodFlags, bool compile, const TerrainDrawable* templateGeometry)
-    {
-        osg::ref_ptr<TerrainDrawable> geometry(new TerrainDrawable);
-
-        if (!templateGeometry)
-        {
-            osg::ref_ptr<osg::Vec3Array> positions(new osg::Vec3Array);
-            osg::ref_ptr<osg::Vec3Array> normals(new osg::Vec3Array);
-            osg::ref_ptr<osg::Vec4ubArray> colors(new osg::Vec4ubArray);
-            colors->setNormalize(true);
-
-            mStorage->fillVertexBuffers(lod, chunkSize, chunkCenter, mWorldspace, *positions, *normals, *colors);
-
-            osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
-            positions->setVertexBufferObject(vbo);
-            normals->setVertexBufferObject(vbo);
-            colors->setVertexBufferObject(vbo);
-
-            geometry->setVertexArray(positions);
-            geometry->setNormalArray(normals, osg::Array::BIND_PER_VERTEX);
-            geometry->setColorArray(colors, osg::Array::BIND_PER_VERTEX);
-        }
-        else
-        {
-            // Unfortunately we need to copy vertex data because of poor coupling with VertexBufferObject.
-            osg::ref_ptr<osg::Array> positions
-                = static_cast<osg::Array*>(templateGeometry->getVertexArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
-            osg::ref_ptr<osg::Array> normals
-                = static_cast<osg::Array*>(templateGeometry->getNormalArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
-            osg::ref_ptr<osg::Array> colors
-                = static_cast<osg::Array*>(templateGeometry->getColorArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
-
-            osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
-            positions->setVertexBufferObject(vbo);
-            normals->setVertexBufferObject(vbo);
-            colors->setVertexBufferObject(vbo);
-
-            geometry->setVertexArray(positions);
-            geometry->setNormalArray(normals, osg::Array::BIND_PER_VERTEX);
-            geometry->setColorArray(colors, osg::Array::BIND_PER_VERTEX);
-        }
-
-        geometry->setUseDisplayList(false);
-        geometry->setUseVertexBufferObjects(true);
-
-        if (chunkSize <= 1.f)
-            geometry->setLightListCallback(new SceneUtil::LightListCallback);
-
-        auto numVerts = static_cast<std::uint32_t>(static_cast<float>((mStorage->getCellVertices(mWorldspace) - 1))
-                * chunkSize / static_cast<float>((1 << lod))
-            + 1);
-
-        geometry->addPrimitiveSet(mBufferCache.getIndexBuffer(numVerts, lodFlags));
-
-        bool useCompositeMap = chunkSize >= mCompositeMapLevel;
-        std::uint32_t numUvSets = useCompositeMap ? 1 : 2;
-
-        geometry->setTexCoordArrayList(osg::Geometry::ArrayList(numUvSets, mBufferCache.getUVBuffer(numVerts)));
-
-        geometry->createClusterCullingCallback();
-
-        geometry->setStateSet(mMultiPassRoot);
-
-        if (templateGeometry)
-        {
-            if (templateGeometry->getCompositeMap())
-            {
-                geometry->setCompositeMap(templateGeometry->getCompositeMap());
-                geometry->setCompositeMapRenderer(mCompositeMapRenderer);
-            }
-            geometry->setPasses(templateGeometry->getPasses());
-        }
-        else
-        {
-            if (useCompositeMap)
-            {
-                auto compositeMap = std::make_shared<CompositeMap>();
-                compositeMap->mTexture = createCompositeMapRTT();
-
-                createCompositeMapGeometry(chunkSize, chunkCenter, osg::Vec4f(0, 0, 1, 1), *compositeMap);
-
-                mCompositeMapRenderer->addCompositeMap(compositeMap, false);
-
-                geometry->setCompositeMap(compositeMap);
-                geometry->setCompositeMapRenderer(mCompositeMapRenderer);
-
-                TextureLayer layer;
-                layer.mDiffuseMap = compositeMap->mTexture;
-                layer.mParallax = false;
-                layer.mSpecular = false;
-                geometry->setPasses(::Terrain::createPasses(mSceneManager, std::vector<TextureLayer>(1, layer),
-                    std::vector<osg::ref_ptr<osg::Texture2D>>(), 1, 1.f, false));
-            }
-            else
-            {
-                geometry->setPasses(createPasses(chunkSize, chunkCenter, false));
-            }
-        }
-
-        geometry->setupWaterBoundingBox(
-            -1, chunkSize * mStorage->getCellWorldSize(mWorldspace) / static_cast<float>(numVerts));
-
-        if (!templateGeometry && compile && mSceneManager->getIncrementalCompileOperation())
-        {
-            mSceneManager->getIncrementalCompileOperation()->add(geometry);
-        }
-        geometry->setNodeMask(mNodeMask);
-
-        return geometry;
-    }
-
+    return ::Terrain::createPasses(mSceneManager, layers, blendmapTextures, tileCount, static_cast<float>(tileCount),
+        forCompositeMap, ESM::isEsm4Ext(mWorldspace));
 }
+
+osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Vec2f& chunkCenter, std::uint8_t lod,
+    std::uint32_t lodFlags, bool compile, const TerrainDrawable* templateGeometry) {
+    osg::ref_ptr<TerrainDrawable> geometry(new TerrainDrawable);
+
+    if (!templateGeometry) {
+        osg::ref_ptr<osg::Vec3Array> positions(new osg::Vec3Array);
+        osg::ref_ptr<osg::Vec3Array> normals(new osg::Vec3Array);
+        osg::ref_ptr<osg::Vec4ubArray> colors(new osg::Vec4ubArray);
+        colors->setNormalize(true);
+
+        mStorage->fillVertexBuffers(lod, chunkSize, chunkCenter, mWorldspace, *positions, *normals, *colors);
+
+        osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
+        positions->setVertexBufferObject(vbo);
+        normals->setVertexBufferObject(vbo);
+        colors->setVertexBufferObject(vbo);
+
+        geometry->setVertexArray(positions);
+        geometry->setNormalArray(normals, osg::Array::BIND_PER_VERTEX);
+        geometry->setColorArray(colors, osg::Array::BIND_PER_VERTEX);
+    } else {
+        // Unfortunately we need to copy vertex data because of poor coupling with VertexBufferObject.
+        osg::ref_ptr<osg::Array> positions
+            = static_cast<osg::Array*>(templateGeometry->getVertexArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
+        osg::ref_ptr<osg::Array> normals
+            = static_cast<osg::Array*>(templateGeometry->getNormalArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
+        osg::ref_ptr<osg::Array> colors
+            = static_cast<osg::Array*>(templateGeometry->getColorArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
+
+        osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
+        positions->setVertexBufferObject(vbo);
+        normals->setVertexBufferObject(vbo);
+        colors->setVertexBufferObject(vbo);
+
+        geometry->setVertexArray(positions);
+        geometry->setNormalArray(normals, osg::Array::BIND_PER_VERTEX);
+        geometry->setColorArray(colors, osg::Array::BIND_PER_VERTEX);
+    }
+
+    geometry->setUseDisplayList(false);
+    geometry->setUseVertexBufferObjects(true);
+
+    if (chunkSize <= 1.f)
+        geometry->setLightListCallback(new SceneUtil::LightListCallback);
+
+    auto numVerts = static_cast<std::uint32_t>(
+        static_cast<float>((mStorage->getCellVertices(mWorldspace) - 1)) * chunkSize / static_cast<float>((1 << lod))
+        + 1);
+
+    geometry->addPrimitiveSet(mBufferCache.getIndexBuffer(numVerts, lodFlags));
+
+    bool useCompositeMap = chunkSize >= mCompositeMapLevel;
+    std::uint32_t numUvSets = useCompositeMap ? 1 : 2;
+
+    geometry->setTexCoordArrayList(osg::Geometry::ArrayList(numUvSets, mBufferCache.getUVBuffer(numVerts)));
+
+    geometry->createClusterCullingCallback();
+
+    geometry->setStateSet(mMultiPassRoot);
+
+    if (templateGeometry) {
+        if (templateGeometry->getCompositeMap()) {
+            geometry->setCompositeMap(templateGeometry->getCompositeMap());
+            geometry->setCompositeMapRenderer(mCompositeMapRenderer);
+        }
+        geometry->setPasses(templateGeometry->getPasses());
+    } else {
+        if (useCompositeMap) {
+            auto compositeMap = std::make_shared<CompositeMap>();
+            compositeMap->mTexture = createCompositeMapRTT();
+
+            createCompositeMapGeometry(chunkSize, chunkCenter, osg::Vec4f(0, 0, 1, 1), *compositeMap);
+
+            mCompositeMapRenderer->addCompositeMap(compositeMap, false);
+
+            geometry->setCompositeMap(compositeMap);
+            geometry->setCompositeMapRenderer(mCompositeMapRenderer);
+
+            TextureLayer layer;
+            layer.mDiffuseMap = compositeMap->mTexture;
+            layer.mParallax = false;
+            layer.mSpecular = false;
+            geometry->setPasses(::Terrain::createPasses(mSceneManager, std::vector<TextureLayer>(1, layer),
+                std::vector<osg::ref_ptr<osg::Texture2D>>(), 1, 1.f, false));
+        } else {
+            geometry->setPasses(createPasses(chunkSize, chunkCenter, false));
+        }
+    }
+
+    geometry->setupWaterBoundingBox(
+        -1, chunkSize * mStorage->getCellWorldSize(mWorldspace) / static_cast<float>(numVerts));
+
+    if (!templateGeometry && compile && mSceneManager->getIncrementalCompileOperation()) {
+        mSceneManager->getIncrementalCompileOperation()->add(geometry);
+    }
+    geometry->setNodeMask(mNodeMask);
+
+    return geometry;
+}
+
+} // namespace Terrain

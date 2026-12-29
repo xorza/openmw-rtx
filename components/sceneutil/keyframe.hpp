@@ -10,42 +10,40 @@
 
 namespace SceneUtil
 {
-    /// @note Derived classes are expected to derive from osg::Callback and implement getAsCallback().
-    class KeyframeController : public SceneUtil::Controller, public virtual osg::Object
+/// @note Derived classes are expected to derive from osg::Callback and implement getAsCallback().
+class KeyframeController : public SceneUtil::Controller, public virtual osg::Object
+{
+public:
+    KeyframeController() {}
+
+    KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
+        : SceneUtil::Controller(copy) {}
+
+    std::shared_ptr<float> mTime = std::make_shared<float>(0.0f);
+
+    struct KfTransform
     {
-    public:
-        KeyframeController() {}
-
-        KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
-            : SceneUtil::Controller(copy)
-        {
-        }
-
-        std::shared_ptr<float> mTime = std::make_shared<float>(0.0f);
-
-        struct KfTransform
-        {
-            std::optional<osg::Vec3f> mTranslation;
-            std::optional<osg::Quat> mRotation;
-            std::optional<float> mScale;
-        };
-
-        virtual osg::Vec3f getTranslation(float time) const { return osg::Vec3f(); }
-
-        virtual KfTransform getCurrentTransformation(osg::NodeVisitor* nv) { return KfTransform(); }
-
-        /// @note We could drop this function in favour of osg::Object::asCallback from OSG 3.6 on.
-        virtual osg::Callback* getAsCallback() = 0;
+        std::optional<osg::Vec3f> mTranslation;
+        std::optional<osg::Quat> mRotation;
+        std::optional<float> mScale;
     };
 
-    /// Wrapper object containing the animation track and its KeyframeControllers.
-    struct KeyframeHolder
-    {
-        TextKeyMap mTextKeys;
+    virtual osg::Vec3f getTranslation(float time) const { return osg::Vec3f(); }
 
-        /// Controllers mapped to node name.
-        using KeyframeControllerMap = std::map<std::string, osg::ref_ptr<const KeyframeController>>;
-        KeyframeControllerMap mKeyframeControllers;
-    };
+    virtual KfTransform getCurrentTransformation(osg::NodeVisitor* nv) { return KfTransform(); }
 
-}
+    /// @note We could drop this function in favour of osg::Object::asCallback from OSG 3.6 on.
+    virtual osg::Callback* getAsCallback() = 0;
+};
+
+/// Wrapper object containing the animation track and its KeyframeControllers.
+struct KeyframeHolder
+{
+    TextKeyMap mTextKeys;
+
+    /// Controllers mapped to node name.
+    using KeyframeControllerMap = std::map<std::string, osg::ref_ptr<const KeyframeController>>;
+    KeyframeControllerMap mKeyframeControllers;
+};
+
+} // namespace SceneUtil

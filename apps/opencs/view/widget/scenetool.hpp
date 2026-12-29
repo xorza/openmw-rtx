@@ -8,27 +8,27 @@ class QPoint;
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 
-    ///< \brief Tool base class
-    class SceneTool : public PushButton
-    {
-        Q_OBJECT
+///< \brief Tool base class
+class SceneTool : public PushButton
+{
+    Q_OBJECT
 
-    public:
-        explicit SceneTool(SceneToolbar* parent, Type type = Type_TopMode);
+public:
+    explicit SceneTool(SceneToolbar* parent, Type type = Type_TopMode);
 
-        virtual void showPanel(const QPoint& position) = 0;
+    virtual void showPanel(const QPoint& position) = 0;
 
-        /// This function will only called for buttons of type Type_TopAction. The default
-        /// implementation is empty.
-        virtual void activate();
+    /// This function will only called for buttons of type Type_TopAction. The default
+    /// implementation is empty.
+    virtual void activate();
 
-    protected:
-        void mouseReleaseEvent(QMouseEvent* event) override;
+protected:
+    void mouseReleaseEvent(QMouseEvent* event) override;
 
-    private slots:
+private slots:
 
-        void openRequest();
-    };
-}
+    void openRequest();
+};
+} // namespace CSVWidget

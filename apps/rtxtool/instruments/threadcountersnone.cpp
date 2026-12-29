@@ -2,21 +2,18 @@
 
 namespace RtxTool
 {
-    struct ThreadCounters::Events
-    {
-    };
+struct ThreadCounters::Events
+{
+};
 
-    ThreadCounters::ThreadCounters()
-        : mWhyNot("this system gives a process no counters of its own threads")
-    {
-    }
+ThreadCounters::ThreadCounters()
+    : mWhyNot("this system gives a process no counters of its own threads") {}
 
-    ThreadCounters::~ThreadCounters() = default;
+ThreadCounters::~ThreadCounters() = default;
 
-    void ThreadCounters::start() {}
+void ThreadCounters::start() {}
 
-    ThreadCounts ThreadCounters::stop()
-    {
-        return ThreadCounts{ .mWhyNot = mWhyNot };
-    }
+ThreadCounts ThreadCounters::stop() {
+    return ThreadCounts{ .mWhyNot = mWhyNot };
 }
+} // namespace RtxTool

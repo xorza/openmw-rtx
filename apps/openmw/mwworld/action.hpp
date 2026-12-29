@@ -7,37 +7,37 @@
 
 namespace MWWorld
 {
-    /// \brief Abstract base for actions
-    class Action
-    {
-        ESM::RefId mSoundId;
-        bool mKeepSound;
-        float mSoundOffset;
-        Ptr mTarget;
+/// \brief Abstract base for actions
+class Action
+{
+    ESM::RefId mSoundId;
+    bool mKeepSound;
+    float mSoundOffset;
+    Ptr mTarget;
 
-        // not implemented
+    // not implemented
 
-        virtual void executeImp(const Ptr& actor) = 0;
+    virtual void executeImp(const Ptr& actor) = 0;
 
-    protected:
-        void setTarget(const Ptr&);
+protected:
+    void setTarget(const Ptr&);
 
-    public:
-        Action(const Action& action) = delete;
-        Action& operator=(const Action& action) = delete;
-        const Ptr& getTarget() const;
+public:
+    Action(const Action& action) = delete;
+    Action& operator=(const Action& action) = delete;
+    const Ptr& getTarget() const;
 
-        explicit Action(bool keepSound = false, const Ptr& target = Ptr());
-        ///< \param keepSound Keep playing the sound even if the object the sound is played on is removed.
+    explicit Action(bool keepSound = false, const Ptr& target = Ptr());
+    ///< \param keepSound Keep playing the sound even if the object the sound is played on is removed.
 
-        virtual ~Action();
+    virtual ~Action();
 
-        virtual bool isNullAction() { return false; }
-        ///< Is running this action a no-op? (default false)
+    virtual bool isNullAction() { return false; }
+    ///< Is running this action a no-op? (default false)
 
-        void execute(const Ptr& actor, bool noSound = false);
+    void execute(const Ptr& actor, bool noSound = false);
 
-        void setSound(const ESM::RefId& id);
-        void setSoundOffset(float offset);
-    };
-}
+    void setSound(const ESM::RefId& id);
+    void setSoundOffset(float offset);
+};
+} // namespace MWWorld

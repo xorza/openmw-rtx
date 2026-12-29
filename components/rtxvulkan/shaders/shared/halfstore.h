@@ -19,25 +19,25 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Threads in the probe's workgroup.
-    const uint HALF_STORE_WORKGROUP = 64;
+/// Threads in the probe's workgroup.
+const uint HALF_STORE_WORKGROUP = 64;
 
-    /// The probe's bindings: the floats in, the half-float image out, each float's `packHalf2x16`
-    /// as a word, the eight-bit image out, and each float's `nearestHalf` as a float.
-    const uint HALF_STORE_BIND_VALUES = 0;
-    const uint HALF_STORE_BIND_STORED = 1;
-    const uint HALF_STORE_BIND_PACKED = 2;
-    const uint HALF_STORE_BIND_BYTES = 3;
-    const uint HALF_STORE_BIND_NEAREST = 4;
+/// The probe's bindings: the floats in, the half-float image out, each float's `packHalf2x16`
+/// as a word, the eight-bit image out, and each float's `nearestHalf` as a float.
+const uint HALF_STORE_BIND_VALUES = 0;
+const uint HALF_STORE_BIND_STORED = 1;
+const uint HALF_STORE_BIND_PACKED = 2;
+const uint HALF_STORE_BIND_BYTES = 3;
+const uint HALF_STORE_BIND_NEAREST = 4;
 
-    struct HalfStoreConstants
-    {
-        /// How many floats are stored, one a texel along the image's first row.
-        uint mCount;
-    };
+struct HalfStoreConstants
+{
+    /// How many floats are stored, one a texel along the image's first row.
+    uint mCount;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(HalfStoreConstants) == 4, "HalfStoreConstants must be scalar-packed on every side");
+static_assert(sizeof(HalfStoreConstants) == 4, "HalfStoreConstants must be scalar-packed on every side");
 }
 #endif
 

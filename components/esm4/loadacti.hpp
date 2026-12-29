@@ -39,36 +39,36 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Activator
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+struct Activator
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
 
-        ESM::FormId mScriptId;
-        ESM::FormId mLoopingSound; // SOUN
-        ESM::FormId mActivationSound; // SOUN
+    ESM::FormId mScriptId;
+    ESM::FormId mLoopingSound; // SOUN
+    ESM::FormId mActivationSound; // SOUN
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        ESM::FormId mRadioTemplate; // SOUN
-        ESM::FormId mRadioStation; // TACT
+    ESM::FormId mRadioTemplate; // SOUN
+    ESM::FormId mRadioStation; // TACT
 
-        std::string mActivationPrompt;
+    std::string mActivationPrompt;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        bool isFlaggedMarker() const;
+    bool isFlaggedMarker() const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ACTI4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ACTI4;
+};
+} // namespace ESM4

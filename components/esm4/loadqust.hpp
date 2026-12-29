@@ -40,47 +40,47 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
 #pragma pack(push, 1)
-    struct QuestData
-    {
-        std::uint8_t flags; // Quest_Flags
-        std::uint8_t priority;
-        std::uint16_t padding; // FO3
-        float questDelay; // FO3
-    };
+struct QuestData
+{
+    std::uint8_t flags; // Quest_Flags
+    std::uint8_t priority;
+    std::uint16_t padding; // FO3
+    float questDelay; // FO3
+};
 #pragma pack(pop)
 
-    struct Quest
+struct Quest
+{
+    // NOTE: these values are for TES4
+    enum QuestFlags
     {
-        // NOTE: these values are for TES4
-        enum QuestFlags
-        {
-            Flag_StartGameEnabled = 0x01,
-            Flag_AllowRepeatConvTopic = 0x04,
-            Flag_AllowRepeatStages = 0x08
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mQuestName;
-        std::string mFileName; // texture file
-        ESM::FormId mQuestScript;
-
-        QuestData mData{};
-
-        std::vector<TargetCondition> mTargetConditions;
-
-        ScriptDefinition mScript;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_QUST4;
+        Flag_StartGameEnabled = 0x01,
+        Flag_AllowRepeatConvTopic = 0x04,
+        Flag_AllowRepeatStages = 0x08
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mQuestName;
+    std::string mFileName; // texture file
+    ESM::FormId mQuestScript;
+
+    QuestData mData{};
+
+    std::vector<TargetCondition> mTargetConditions;
+
+    ScriptDefinition mScript;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_QUST4;
+};
+} // namespace ESM4

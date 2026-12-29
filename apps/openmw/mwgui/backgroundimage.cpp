@@ -7,61 +7,51 @@
 namespace MWGui
 {
 
-    void BackgroundImage::setBackgroundImage(const std::string& image, bool fixedRatio, bool stretch)
-    {
-        if (mChild)
-        {
-            MyGUI::Gui::getInstance().destroyWidget(mChild);
-            mChild = nullptr;
-        }
-        if (!stretch)
-        {
-            setImageTexture("black");
+void BackgroundImage::setBackgroundImage(const std::string& image, bool fixedRatio, bool stretch) {
+    if (mChild) {
+        MyGUI::Gui::getInstance().destroyWidget(mChild);
+        mChild = nullptr;
+    }
+    if (!stretch) {
+        setImageTexture("black");
 
-            if (fixedRatio)
-                mAspect = 4.0 / 3.0;
-            else
-                mAspect = 0; // TODO
-
-            mChild
-                = createWidgetReal<MyGUI::ImageBox>("ImageBox", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Default);
-            mChild->setImageTexture(image);
-
-            adjustSize();
-        }
+        if (fixedRatio)
+            mAspect = 4.0 / 3.0;
         else
-        {
-            mAspect = 0;
-            setImageTexture(image);
-        }
-    }
+            mAspect = 0; // TODO
 
-    void BackgroundImage::adjustSize()
-    {
-        if (mAspect == 0)
-            return;
+        mChild = createWidgetReal<MyGUI::ImageBox>("ImageBox", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Default);
+        mChild->setImageTexture(image);
 
-        MyGUI::IntSize screenSize = getSize();
-
-        std::int32_t leftPadding
-            = std::max(0, static_cast<std::int32_t>(screenSize.width - screenSize.height * mAspect) / 2);
-        std::int32_t topPadding
-            = std::max(0, static_cast<std::int32_t>(screenSize.height - screenSize.width / mAspect) / 2);
-
-        mChild->setCoord(
-            leftPadding, topPadding, screenSize.width - leftPadding * 2, screenSize.height - topPadding * 2);
-    }
-
-    void BackgroundImage::setSize(const MyGUI::IntSize& value)
-    {
-        MyGUI::Widget::setSize(value);
         adjustSize();
+    } else {
+        mAspect = 0;
+        setImageTexture(image);
     }
-
-    void BackgroundImage::setCoord(const MyGUI::IntCoord& value)
-    {
-        MyGUI::Widget::setCoord(value);
-        adjustSize();
-    }
-
 }
+
+void BackgroundImage::adjustSize() {
+    if (mAspect == 0)
+        return;
+
+    MyGUI::IntSize screenSize = getSize();
+
+    std::int32_t leftPadding
+        = std::max(0, static_cast<std::int32_t>(screenSize.width - screenSize.height * mAspect) / 2);
+    std::int32_t topPadding
+        = std::max(0, static_cast<std::int32_t>(screenSize.height - screenSize.width / mAspect) / 2);
+
+    mChild->setCoord(leftPadding, topPadding, screenSize.width - leftPadding * 2, screenSize.height - topPadding * 2);
+}
+
+void BackgroundImage::setSize(const MyGUI::IntSize& value) {
+    MyGUI::Widget::setSize(value);
+    adjustSize();
+}
+
+void BackgroundImage::setCoord(const MyGUI::IntCoord& value) {
+    MyGUI::Widget::setCoord(value);
+    adjustSize();
+}
+
+} // namespace MWGui

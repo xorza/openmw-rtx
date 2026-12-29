@@ -34,17 +34,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::LevelledNpc::load(ESM4::Reader& reader)
-{
+void ESM4::LevelledNpc::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -60,19 +57,15 @@ void ESM4::LevelledNpc::load(ESM4::Reader& reader)
             case ESM::fourCC("LVLF"):
                 reader.get(mLvlActorFlags);
                 break;
-            case ESM::fourCC("LVLO"):
-            {
+            case ESM::fourCC("LVLO"): {
                 LVLO lvlo{};
-                if (subHdr.dataSize != 12)
-                {
-                    if (subHdr.dataSize == 8)
-                    {
+                if (subHdr.dataSize != 12) {
+                    if (subHdr.dataSize == 8) {
                         reader.get(lvlo.level);
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
                         break;
-                    }
-                    else
+                    } else
                         throw std::runtime_error("ESM4::LVLN::load - " + mEditorId + " LVLO size error");
                 }
                 //              else if (format == ESM::GameFormat::FO3 || format == ESM::GameFormat::FNV

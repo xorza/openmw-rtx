@@ -19,109 +19,108 @@
 
 namespace Rtx
 {
-    class Device;
-    class GpuTimer;
+class Device;
+class GpuTimer;
 
-    /// The sea, synthesised into textures a trace reads: one tile a cascade, three textures a tile. A frame turns the
-    /// phases and inverse-transforms them, and that is all it does. What comes out is a height field and its first two
-    /// derivatives, because the normal is the gradient and the caustics are the curvature, with the second moments
-    /// beside them: a mip level carries the mean of what it covers and of its square, and the difference is the
-    /// variance averaged away — LEAN mapping, for one fetch that was happening anyway.
-    class WavePass
+/// The sea, synthesised into textures a trace reads: one tile a cascade, three textures a tile. A frame turns the
+/// phases and inverse-transforms them, and that is all it does. What comes out is a height field and its first two
+/// derivatives, because the normal is the gradient and the caustics are the curvature, with the second moments
+/// beside them: a mip level carries the mean of what it covers and of its square, and the difference is the
+/// variance averaged away — LEAN mapping, for one fetch that was happening anyway.
+class WavePass
+{
+public:
+    /// Draws the amplitudes of `SeaState{}` and synthesises the first frame's tiles. Submits and
+    /// waits.
+    explicit WavePass(const Device& device);
+
+    /// Draws the amplitudes for another sea, replacing whatever was drawn before. Submits its
+    /// upload and waits for it; the spectrum it replaces goes to the graveyard, so a frame in
+    /// flight still reads the one it was recorded with.
+    void describe(const SeaState& sea);
+
+    /// What the amplitudes were last drawn for.
+    const SeaState& getSea() const { return mSea; }
+
+    /// Turns the phases to `seconds`, split as `Rtx::splitSeconds` splits the water's clock, and
+    /// rebuilds every texture and every level from them, leaving each in
+    /// `VK_IMAGE_LAYOUT_GENERAL` ordered against a sampled read. A cell with no water never
+    /// samples them, so it need not synthesise them.
+    void record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
+
+    /// Whether the tiles already hold the sea at `seconds`, which a trace then reads as they are: every picture of
+    /// the world shares its frame's water time, and a cell crossing traces a row of map tiles beside the frame,
+    /// each of which synthesised the same sea again — a fifth of a millisecond apiece. Whatever reads them after is
+    /// behind the write on the one queue.
+    bool holds(const osg::Vec2f& seconds) const { return mSynthesised == seconds; }
+
+    /// Linear, mipmapped and wrapping — a tile lays the same water down every `getExtent` units,
+    /// and a tap that clamped would smear the last texel of one across the whole sea.
+    VkSampler getSampler() const { return mSampler.get(); }
+
+    /// The two slopes, their own second moment, and the elevation squared.
+    const Image& getSurface(std::size_t cascade) const { return mTiles[cascade].mSurface; }
+
+    const Image& getCurvature(std::size_t cascade) const { return mTiles[cascade].mCurvature; }
+
+    /// How wide this tile is in world units, which is what turns a world position into a
+    /// texture coordinate and a cone width into a level.
+    float getExtent(std::size_t cascade) const { return sWaveTiles[cascade].mExtent; }
+
+    /// How wide one texel of that tile is, which is what a cone width becomes a level against.
+    float getTexel(std::size_t cascade) const {
+        return sWaveTiles[cascade].mExtent / static_cast<float>(sWaveTiles[cascade].mGrid);
+    }
+
+    /// What `Rtx::waveSlope` made of the sea last described, held rather than fetched from the
+    /// coarsest level at every step of a march.
+    float getSlope() const { return mSlope; }
+
+    /// What `Rtx::waveCurvature` made of the sea last described, held for the same reason.
+    const WaveCurvature& getMoments() const { return mCurvature; }
+
+private:
+    /// What one tile of the sea occupies.
+    struct Tile
     {
-    public:
-        /// Draws the amplitudes of `SeaState{}` and synthesises the first frame's tiles. Submits and
-        /// waits.
-        explicit WavePass(const Device& device);
+        /// The complex amplitudes and how fast each turns, drawn by `describe` and device-local
+        /// — a frame reads every one of them, and three megabytes fetched across the bus each
+        /// time is what a host-visible table would cost.
+        Buffer mAmplitudes;
+        Buffer mTurnRates;
 
-        /// Draws the amplitudes for another sea, replacing whatever was drawn before. Submits its
-        /// upload and waits for it; the spectrum it replaces goes to the graveyard, so a frame in
-        /// flight still reads the one it was recorded with.
-        void describe(const SeaState& sea);
+        /// The three packed fields laid end to end, as the row pass leaves them for the columns.
+        Buffer mField;
 
-        /// What the amplitudes were last drawn for.
-        const SeaState& getSea() const { return mSea; }
-
-        /// Turns the phases to `seconds`, split as `Rtx::splitSeconds` splits the water's clock, and
-        /// rebuilds every texture and every level from them, leaving each in
-        /// `VK_IMAGE_LAYOUT_GENERAL` ordered against a sampled read. A cell with no water never
-        /// samples them, so it need not synthesise them.
-        void record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
-
-        /// Whether the tiles already hold the sea at `seconds`, which a trace then reads as they are: every picture of
-        /// the world shares its frame's water time, and a cell crossing traces a row of map tiles beside the frame,
-        /// each of which synthesised the same sea again — a fifth of a millisecond apiece. Whatever reads them after is
-        /// behind the write on the one queue.
-        bool holds(const osg::Vec2f& seconds) const { return mSynthesised == seconds; }
-
-        /// Linear, mipmapped and wrapping — a tile lays the same water down every `getExtent` units,
-        /// and a tap that clamped would smear the last texel of one across the whole sea.
-        VkSampler getSampler() const { return mSampler.get(); }
-
-        /// The two slopes, their own second moment, and the elevation squared.
-        const Image& getSurface(std::size_t cascade) const { return mTiles[cascade].mSurface; }
-
-        const Image& getCurvature(std::size_t cascade) const { return mTiles[cascade].mCurvature; }
-
-        /// How wide this tile is in world units, which is what turns a world position into a
-        /// texture coordinate and a cone width into a level.
-        float getExtent(std::size_t cascade) const { return sWaveTiles[cascade].mExtent; }
-
-        /// How wide one texel of that tile is, which is what a cone width becomes a level against.
-        float getTexel(std::size_t cascade) const
-        {
-            return sWaveTiles[cascade].mExtent / static_cast<float>(sWaveTiles[cascade].mGrid);
-        }
-
-        /// What `Rtx::waveSlope` made of the sea last described, held rather than fetched from the
-        /// coarsest level at every step of a march.
-        float getSlope() const { return mSlope; }
-
-        /// What `Rtx::waveCurvature` made of the sea last described, held for the same reason.
-        const WaveCurvature& getMoments() const { return mCurvature; }
-
-    private:
-        /// What one tile of the sea occupies.
-        struct Tile
-        {
-            /// The complex amplitudes and how fast each turns, drawn by `describe` and device-local
-            /// — a frame reads every one of them, and three megabytes fetched across the bus each
-            /// time is what a host-visible table would cost.
-            Buffer mAmplitudes;
-            Buffer mTurnRates;
-
-            /// The three packed fields laid end to end, as the row pass leaves them for the columns.
-            Buffer mField;
-
-            Image mSurface;
-            Image mCurvature;
-        };
-
-        /// Orders the dispatches just recorded against the ones about to read what they wrote.
-        void orderForReaders(VkCommandBuffer commands) const;
-
-        const Device& mDevice;
-
-        PipelineLayout mRowsLayout;
-        ComputePipeline<Shaders::WaveRowsConstants> mRowsPipeline;
-        PipelineLayout mColumnsLayout;
-        ComputePipeline<Shaders::WaveColumnsConstants> mColumnsPipeline;
-        MipChainPass mMips;
-
-        Sampler mSampler;
-
-        /// What `Rtx::waveTwiddles` made, which every tile's transform reads.
-        Buffer mTwiddles;
-
-        std::array<Tile, Shaders::WAVE_CASCADES> mTiles;
-
-        SeaState mSea;
-
-        /// The moment the tiles were last synthesised at, or nothing where they hold no sea of
-        /// `mSea`'s, which `record` writes with the tiles.
-        std::optional<osg::Vec2f> mSynthesised;
-
-        float mSlope = 0.0f;
-        WaveCurvature mCurvature;
+        Image mSurface;
+        Image mCurvature;
     };
-}
+
+    /// Orders the dispatches just recorded against the ones about to read what they wrote.
+    void orderForReaders(VkCommandBuffer commands) const;
+
+    const Device& mDevice;
+
+    PipelineLayout mRowsLayout;
+    ComputePipeline<Shaders::WaveRowsConstants> mRowsPipeline;
+    PipelineLayout mColumnsLayout;
+    ComputePipeline<Shaders::WaveColumnsConstants> mColumnsPipeline;
+    MipChainPass mMips;
+
+    Sampler mSampler;
+
+    /// What `Rtx::waveTwiddles` made, which every tile's transform reads.
+    Buffer mTwiddles;
+
+    std::array<Tile, Shaders::WAVE_CASCADES> mTiles;
+
+    SeaState mSea;
+
+    /// The moment the tiles were last synthesised at, or nothing where they hold no sea of
+    /// `mSea`'s, which `record` writes with the tiles.
+    std::optional<osg::Vec2f> mSynthesised;
+
+    float mSlope = 0.0f;
+    WaveCurvature mCurvature;
+};
+} // namespace Rtx

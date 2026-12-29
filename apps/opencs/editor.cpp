@@ -39,12 +39,12 @@
 
 namespace
 {
-    class SkipDistortionCallback : public osgUtil::RenderBin::DrawCallback
-    {
-    public:
-        void drawImplementation(osgUtil::RenderBin*, osg::RenderInfo&, osgUtil::RenderLeaf*&) override {}
-    };
-}
+class SkipDistortionCallback : public osgUtil::RenderBin::DrawCallback
+{
+public:
+    void drawImplementation(osgUtil::RenderBin*, osg::RenderInfo&, osgUtil::RenderLeaf*&) override {}
+};
+} // namespace
 
 CS::Editor::Editor(std::int32_t argc, char** argv)
     : mConfigVariables(readConfiguration())
@@ -55,13 +55,11 @@ CS::Editor::Editor(std::int32_t argc, char** argv)
     , mMerge(mDocumentManager)
     , mIpcServerName("org.openmw.OpenCS")
     , mServer(nullptr)
-    , mClientSocket(nullptr)
-{
+    , mClientSocket(nullptr) {
     std::pair<Files::PathContainer, std::vector<std::string>> config = readConfig();
 
     mViewManager = new CSVDoc::ViewManager(mDocumentManager);
-    if (argc > 1)
-    {
+    if (argc > 1) {
         mFileToLoad = argv[1];
         mDataDirs = config.first;
     }
@@ -103,8 +101,7 @@ CS::Editor::Editor(std::int32_t argc, char** argv)
     connect(&mNewGame, &CSVDoc::NewGameDialogue::cancelCreateGame, this, &Editor::cancelCreateGame);
 }
 
-CS::Editor::~Editor()
-{
+CS::Editor::~Editor() {
     delete mViewManager;
 
     mLockFile.unlock();
@@ -112,15 +109,13 @@ CS::Editor::~Editor()
 
     // An error code and no exception, which would end the editor from a destructor: the next start overwrites a pid
     // file left behind.
-    if (mServer)
-    {
+    if (mServer) {
         std::error_code ignored;
         std::filesystem::remove(mPid, ignored);
     }
 }
 
-boost::program_options::variables_map CS::Editor::readConfiguration()
-{
+boost::program_options::variables_map CS::Editor::readConfiguration() {
     boost::program_options::variables_map variables;
     boost::program_options::options_description desc("Syntax: openmw-cs <options>\nAllowed options");
 
@@ -160,8 +155,7 @@ boost::program_options::variables_map CS::Editor::readConfiguration()
     return variables;
 }
 
-std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig(bool quiet)
-{
+std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig(bool quiet) {
     boost::program_options::variables_map& variables = mConfigVariables;
 
     Fallback::Map::init(variables["fallback"].as<Fallback::FallbackMap>().mMap);
@@ -176,8 +170,7 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
                                                       // to build on MSVC 14.26 due to implementation bugs.
 
     Files::PathContainer dataDirs, dataLocal;
-    if (!variables["data"].empty())
-    {
+    if (!variables["data"].empty()) {
         dataDirs = asPathContainer(variables["data"].as<Files::MaybeQuotedPathContainer>());
     }
 
@@ -185,8 +178,7 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
             .as<Files::MaybeQuotedPathContainer::value_type>()
             .u8string()); // This call to u8string is redundant, but required to
                           // build on MSVC 14.26 due to implementation bugs.
-    if (!local.empty())
-    {
+    if (!local.empty()) {
         std::filesystem::create_directories(local);
         dataLocal.push_back(std::move(local));
     }
@@ -195,8 +187,7 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
 
     if (!dataLocal.empty())
         mLocal = dataLocal[0];
-    else
-    {
+    else {
         QMessageBox messageBox;
         messageBox.setWindowTitle(tr("No local data path available"));
         messageBox.setIcon(QMessageBox::Critical);
@@ -216,8 +207,7 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
 
     mFileDialog.addFiles(dataDirs);
 
-    if (!variables["content"].empty())
-    {
+    if (!variables["content"].empty()) {
         QStringList contentOrder;
         for (const auto& c : variables["content"].as<std::vector<std::string>>())
             contentOrder.append(QString::fromStdString(c));
@@ -228,8 +218,7 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
     return std::make_pair(dataDirs, variables["fallback-archive"].as<std::vector<std::string>>());
 }
 
-void CS::Editor::createGame()
-{
+void CS::Editor::createGame() {
     mStartup.hide();
 
     if (mNewGame.isHidden())
@@ -239,8 +228,7 @@ void CS::Editor::createGame()
     mNewGame.activateWindow();
 }
 
-void CS::Editor::cancelCreateGame()
-{
+void CS::Editor::cancelCreateGame() {
     if (!mDocumentManager.isEmpty())
         return;
 
@@ -253,8 +241,7 @@ void CS::Editor::cancelCreateGame()
     mStartup.activateWindow();
 }
 
-void CS::Editor::createAddon()
-{
+void CS::Editor::createAddon() {
     mStartup.hide();
 
     mFileDialog.clearFiles();
@@ -263,8 +250,7 @@ void CS::Editor::createAddon()
     mFileDialog.showDialog(CSVDoc::ContentAction_New);
 }
 
-void CS::Editor::cancelFileDialog()
-{
+void CS::Editor::cancelFileDialog() {
     if (!mDocumentManager.isEmpty())
         return;
 
@@ -277,8 +263,7 @@ void CS::Editor::cancelFileDialog()
     mStartup.activateWindow();
 }
 
-void CS::Editor::loadDocument()
-{
+void CS::Editor::loadDocument() {
     mStartup.hide();
 
     mFileDialog.clearFiles();
@@ -288,19 +273,14 @@ void CS::Editor::loadDocument()
 }
 
 void CS::Editor::openFiles(
-    const std::filesystem::path& savePath, const std::vector<std::filesystem::path>& discoveredFiles)
-{
+    const std::filesystem::path& savePath, const std::vector<std::filesystem::path>& discoveredFiles) {
     std::vector<std::filesystem::path> files;
 
-    if (discoveredFiles.empty())
-    {
-        for (const QString& path : mFileDialog.selectedFilePaths())
-        {
+    if (discoveredFiles.empty()) {
+        for (const QString& path : mFileDialog.selectedFilePaths()) {
             files.emplace_back(Files::pathFromQString(path));
         }
-    }
-    else
-    {
+    } else {
         files = discoveredFiles;
     }
 
@@ -309,12 +289,10 @@ void CS::Editor::openFiles(
     mFileDialog.hide();
 }
 
-void CS::Editor::createNewFile(const std::filesystem::path& savePath)
-{
+void CS::Editor::createNewFile(const std::filesystem::path& savePath) {
     std::vector<std::filesystem::path> files;
 
-    for (const QString& path : mFileDialog.selectedFilePaths())
-    {
+    for (const QString& path : mFileDialog.selectedFilePaths()) {
         files.emplace_back(Files::pathFromQString(path));
     }
 
@@ -325,8 +303,7 @@ void CS::Editor::createNewFile(const std::filesystem::path& savePath)
     mFileDialog.hide();
 }
 
-void CS::Editor::createNewGame(const std::filesystem::path& file)
-{
+void CS::Editor::createNewGame(const std::filesystem::path& file) {
     std::vector<std::filesystem::path> files;
 
     files.push_back(file);
@@ -336,16 +313,14 @@ void CS::Editor::createNewGame(const std::filesystem::path& file)
     mNewGame.hide();
 }
 
-void CS::Editor::showStartup()
-{
+void CS::Editor::showStartup() {
     if (mStartup.isHidden())
         mStartup.show();
     mStartup.raise();
     mStartup.activateWindow();
 }
 
-void CS::Editor::showSettings()
-{
+void CS::Editor::showSettings() {
     if (mSettings.isHidden())
         mSettings.show();
 
@@ -354,16 +329,13 @@ void CS::Editor::showSettings()
     mSettings.activateWindow();
 }
 
-bool CS::Editor::makeIPCServer()
-{
-    try
-    {
+bool CS::Editor::makeIPCServer() {
+    try {
         bool pidExists = std::filesystem::exists(mPid);
 
         mPidFile.open(mPid);
 
-        if (!mLockFile.tryLock())
-        {
+        if (!mLockFile.tryLock()) {
             Log(Debug::Error) << "Error: OpenMW-CS is already running.";
             return false;
         }
@@ -372,8 +344,7 @@ bool CS::Editor::makeIPCServer()
 
         mServer = new QLocalServer(this);
 
-        if (pidExists)
-        {
+        if (pidExists) {
             // hack to get the temp directory path
             mServer->listen("dummy");
             QString fullPath = mServer->fullServerName();
@@ -381,8 +352,7 @@ bool CS::Editor::makeIPCServer()
             fullPath.remove(QRegularExpression("dummy$"));
             fullPath += mIpcServerName;
             const auto path = Files::pathFromQString(fullPath);
-            if (exists(path))
-            {
+            if (exists(path)) {
                 // TODO: compare pid of the current process with that in the file
                 Log(Debug::Info) << "Detected unclean shutdown.";
                 // delete the stale file
@@ -392,14 +362,12 @@ bool CS::Editor::makeIPCServer()
         }
     }
 
-    catch (const std::exception& e)
-    {
+    catch (const std::exception& e) {
         Log(Debug::Error) << "Error: " << e.what();
         return false;
     }
 
-    if (mServer->listen(mIpcServerName))
-    {
+    if (mServer->listen(mIpcServerName)) {
         connect(mServer, &QLocalServer::newConnection, this, &Editor::showStartup);
         return true;
     }
@@ -409,15 +377,13 @@ bool CS::Editor::makeIPCServer()
     return false;
 }
 
-void CS::Editor::connectToIPCServer()
-{
+void CS::Editor::connectToIPCServer() {
     mClientSocket = new QLocalSocket(this);
     mClientSocket->connectToServer(mIpcServerName);
     mClientSocket->close();
 }
 
-std::int32_t CS::Editor::run()
-{
+std::int32_t CS::Editor::run() {
     if (mLocal.empty())
         return 1;
 
@@ -425,12 +391,9 @@ std::int32_t CS::Editor::run()
 
     QApplication::setQuitOnLastWindowClosed(true);
 
-    if (mFileToLoad.empty())
-    {
+    if (mFileToLoad.empty()) {
         mStartup.show();
-    }
-    else
-    {
+    } else {
         ESM::ESMReader fileReader;
         ToUTF8::Utf8Encoder encoder(ToUTF8::calculateEncoding(mEncodingName));
         fileReader.setEncoder(&encoder);
@@ -438,12 +401,9 @@ std::int32_t CS::Editor::run()
 
         std::vector<std::filesystem::path> discoveredFiles;
 
-        for (const auto& item : fileReader.getGameFiles())
-        {
-            for (const auto& path : mDataDirs)
-            {
-                if (auto masterPath = path / item.name; std::filesystem::exists(masterPath))
-                {
+        for (const auto& item : fileReader.getGameFiles()) {
+            for (const auto& path : mDataDirs) {
+                if (auto masterPath = path / item.name; std::filesystem::exists(masterPath)) {
                     discoveredFiles.emplace_back(std::move(masterPath));
                     break;
                 }
@@ -452,18 +412,13 @@ std::int32_t CS::Editor::run()
         discoveredFiles.push_back(mFileToLoad);
 
         const auto extension = Files::pathToQString(mFileToLoad.extension()).toLower();
-        if (extension == ".esm")
-        {
+        if (extension == ".esm") {
             mFileToLoad.replace_extension(".omwgame");
             mDocumentManager.addDocument(discoveredFiles, mFileToLoad, false);
-        }
-        else if (extension == ".esp")
-        {
+        } else if (extension == ".esp") {
             mFileToLoad.replace_extension(".omwaddon");
             mDocumentManager.addDocument(discoveredFiles, mFileToLoad, false);
-        }
-        else
-        {
+        } else {
             openFiles(mFileToLoad, discoveredFiles);
         }
     }
@@ -471,24 +426,20 @@ std::int32_t CS::Editor::run()
     return QApplication::exec();
 }
 
-void CS::Editor::documentAdded(CSMDoc::Document* document)
-{
+void CS::Editor::documentAdded(CSMDoc::Document* document) {
     mViewManager->addView(document);
 }
 
-void CS::Editor::documentAboutToBeRemoved(CSMDoc::Document* document)
-{
+void CS::Editor::documentAboutToBeRemoved(CSMDoc::Document* document) {
     if (mMerge.getDocument() == document)
         mMerge.cancel();
 }
 
-void CS::Editor::lastDocumentDeleted()
-{
+void CS::Editor::lastDocumentDeleted() {
     QApplication::quit();
 }
 
-void CS::Editor::mergeDocument(CSMDoc::Document* document)
-{
+void CS::Editor::mergeDocument(CSMDoc::Document* document) {
     mMerge.configure(document);
     mMerge.show();
     mMerge.raise();

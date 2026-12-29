@@ -12,24 +12,20 @@ class QObject;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 CSVWorld::IdTypeDelegate::IdTypeDelegate(const ValueList& values, const IconList& icons,
     CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
-    : DataDisplayDelegate(values, icons, dispatcher, document, "Records", "type-format", parent)
-{
-}
+    : DataDisplayDelegate(values, icons, dispatcher, document, "Records", "type-format", parent) {}
 
-CSVWorld::IdTypeDelegateFactory::IdTypeDelegateFactory()
-{
-    for (std::int32_t i = 0; i < CSMWorld::UniversalId::NumberOfTypes; ++i)
-    {
+CSVWorld::IdTypeDelegateFactory::IdTypeDelegateFactory() {
+    for (std::int32_t i = 0; i < CSMWorld::UniversalId::NumberOfTypes; ++i) {
         CSMWorld::UniversalId id(static_cast<CSMWorld::UniversalId::Type>(i));
 
         DataDisplayDelegateFactory::add(
@@ -38,7 +34,6 @@ CSVWorld::IdTypeDelegateFactory::IdTypeDelegateFactory()
 }
 
 CSVWorld::CommandDelegate* CSVWorld::IdTypeDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const
-{
+    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
     return new IdTypeDelegate(mValues, mIcons, dispatcher, document, parent);
 }

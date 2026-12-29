@@ -87,66 +87,58 @@
 
 namespace
 {
-    struct ScreenCaptureMessageBox
-    {
-        void operator()(const std::string& filePath) const
-        {
-            if (filePath.empty())
-            {
-                MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
-                    "#{OMWEngine:ScreenshotFailed}", MWGui::ShowInDialogueMode_Never);
-
-                return;
-            }
-
-            auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
-            std::string message = l10n->formatMessage("ScreenshotMade", { "file" }, { L10n::toUnicode(filePath) });
-
-            MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
-                std::move(message), MWGui::ShowInDialogueMode_Never);
-        }
-    };
-
-    struct IgnoreString
-    {
-        void operator()(const std::string&) const {}
-    };
-
-    class OsgFrameStats final : public Misc::FrameStats
-    {
-    public:
-        explicit OsgFrameStats(osg::Stats& stats)
-            : mStats(&stats)
-        {
-        }
-
-        bool collectStats(const std::string& category) const override { return mStats->collectStats(category); }
-
-        void setAttribute(std::uint32_t frameNumber, const std::string& name, double value) override
-        {
-            mStats->setAttribute(frameNumber, name, value);
-        }
-
-    private:
-        osg::ref_ptr<osg::Stats> mStats;
-    };
-}
-
-void OMW::Engine::executeLocalScripts()
+struct ScreenCaptureMessageBox
 {
+    void operator()(const std::string& filePath) const {
+        if (filePath.empty()) {
+            MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
+                "#{OMWEngine:ScreenshotFailed}", MWGui::ShowInDialogueMode_Never);
+
+            return;
+        }
+
+        auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
+        std::string message = l10n->formatMessage("ScreenshotMade", { "file" }, { L10n::toUnicode(filePath) });
+
+        MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
+            std::move(message), MWGui::ShowInDialogueMode_Never);
+    }
+};
+
+struct IgnoreString
+{
+    void operator()(const std::string&) const {}
+};
+
+class OsgFrameStats final : public Misc::FrameStats
+{
+public:
+    explicit OsgFrameStats(osg::Stats& stats)
+        : mStats(&stats) {}
+
+    bool collectStats(const std::string& category) const override { return mStats->collectStats(category); }
+
+    void setAttribute(std::uint32_t frameNumber, const std::string& name, double value) override {
+        mStats->setAttribute(frameNumber, name, value);
+    }
+
+private:
+    osg::ref_ptr<osg::Stats> mStats;
+};
+} // namespace
+
+void OMW::Engine::executeLocalScripts() {
     MWWorld::LocalScripts& localScripts = mWorld->getLocalScripts();
 
     localScripts.startIteration();
     std::pair<ESM::RefId, MWWorld::Ptr> script;
-    while (localScripts.getNext(script))
-    {
+    while (localScripts.getNext(script)) {
         MWScript::InterpreterContext interpreterContext(&script.second.getRefData().getLocals(), script.second);
         mScriptManager->run(script.first, interpreterContext);
     }
 }
 
-bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
-{
+bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     const osg::Timer* const timer = osg::Timer::instance();
     // Stats times are relative to the renderer's start tick, so express it on the clock the subsystems use
     const Misc::FrameClock::time_point statsEpoch = Misc::FrameClock::now()
@@ -157,8 +149,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
 
     mEnvironment.setFrameDuration(frametime);
 
-    try
-    {
+    try {
         // Stop the background GC started at the previous frame's end.
         // Input handling can run Lua (the menu key does), so the state
         // must not be collected from this point on.
@@ -177,12 +168,10 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         {
             ScopedProfile<UserStatsType::Sound> profile(statsEpoch, frameNumber, frameStats);
 
-            if (!mWindowManager->isWindowVisible())
-            {
+            if (!mWindowManager->isWindowVisible()) {
                 mSoundManager->pausePlayback();
                 return false;
-            }
-            else
+            } else
                 mSoundManager->resumePlayback();
 
             // sound
@@ -210,12 +199,9 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         {
             ScopedProfile<UserStatsType::Script> profile(statsEpoch, frameNumber, frameStats);
 
-            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
-            {
-                if (!mWindowManager->containsMode(MWGui::GM_MainMenu) || !paused)
-                {
-                    if (mWorld->getScriptsEnabled())
-                    {
+            if (mStateManager->getState() != MWBase::StateManager::State_NoGame) {
+                if (!mWindowManager->containsMode(MWGui::GM_MainMenu) || !paused) {
+                    if (mWorld->getScriptsEnabled()) {
                         // local scripts
                         executeLocalScripts();
 
@@ -231,8 +217,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
                 // game's gates have never been.
                 mScriptManager->updateVisibilityGates();
 
-                if (!paused)
-                {
+                if (!paused) {
                     const bool held = mHost->holdsGameClock();
                     double hours = held
                         ? 0.0
@@ -247,13 +232,11 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         {
             ScopedProfile<UserStatsType::Mechanics> profile(statsEpoch, frameNumber, frameStats);
 
-            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
-            {
+            if (mStateManager->getState() != MWBase::StateManager::State_NoGame) {
                 mMechanicsManager->update(frametime, paused);
             }
 
-            if (mStateManager->getState() == MWBase::StateManager::State_Running)
-            {
+            if (mStateManager->getState() == MWBase::StateManager::State_Running) {
                 MWWorld::Ptr player = mWorld->getPlayerPtr();
                 if (!paused && player.getClass().getCreatureStats(player).isDead())
                     mStateManager->endGame();
@@ -264,8 +247,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         {
             ScopedProfile<UserStatsType::Physics> profile(statsEpoch, frameNumber, frameStats);
 
-            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
-            {
+            if (mStateManager->getState() != MWBase::StateManager::State_NoGame) {
                 mWorld->updatePhysics(frametime, paused, statsEpoch, frameNumber, frameStats);
             }
         }
@@ -274,8 +256,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
         {
             ScopedProfile<UserStatsType::World> profile(statsEpoch, frameNumber, frameStats);
 
-            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
-            {
+            if (mStateManager->getState() != MWBase::StateManager::State_NoGame) {
                 mWorld->update(frametime, paused);
             }
         }
@@ -285,9 +266,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
             ScopedProfile<UserStatsType::Gui> profile(statsEpoch, frameNumber, frameStats);
             mWindowManager->update(frametime);
         }
-    }
-    catch (const std::exception& e)
-    {
+    } catch (const std::exception& e) {
         Log(Debug::Error) << "Error in frame: " << e.what();
     }
 
@@ -298,8 +277,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
 
     mUnrefQueue->flush(*mWorkQueue);
 
-    if (reportResource)
-    {
+    if (reportResource) {
         stats->setAttribute(frameNumber, "FrameNumber", frameNumber);
 
         mResourceSystem->reportStats(frameNumber, stats);
@@ -351,27 +329,22 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mExportFonts(false)
     , mRandomSeed(0)
     , mNewGame(false)
-    , mCfgMgr(configurationManager)
-{
+    , mCfgMgr(configurationManager) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
-    if (SDL_WasInit(flags) == 0)
-    {
-        if (!SDL_Init(flags))
-        {
+    if (SDL_WasInit(flags) == 0) {
+        if (!SDL_Init(flags)) {
             throw std::runtime_error("Could not initialize SDL! " + std::string(SDL_GetError()));
         }
     }
 }
 
-OMW::Engine::~Engine()
-{
+OMW::Engine::~Engine() {
     // **The threads that read the managers end before the managers do.** A frame the renderer threw
     // out of on purpose left the Lua worker inside its update; and the ray tracer's cell reader marks
     // the visibility gates through the script manager until the world's renderer lets it go.
     mLuaWorker = nullptr;
 
-    if (mScreenCaptureOperation != nullptr)
-    {
+    if (mScreenCaptureOperation != nullptr) {
         mScreenCaptureOperation->stop();
         mScreenCaptureOperation = nullptr;
     }
@@ -407,20 +380,17 @@ OMW::Engine::~Engine()
 
 // Set data dir
 
-void OMW::Engine::setDataDirs(Files::PathContainer dataDirs)
-{
+void OMW::Engine::setDataDirs(Files::PathContainer dataDirs) {
     mDataDirs = std::move(dataDirs);
 }
 
 // Add BSA archive
-void OMW::Engine::addArchive(const std::string& archive)
-{
+void OMW::Engine::addArchive(const std::string& archive) {
     mArchives.push_back(archive);
 }
 
 // Set resource dir
-void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir)
-{
+void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir) {
     mResDir = parResDir;
     if (!Version::checkResourcesVersion(mResDir))
         Log(Debug::Error) << "Resources dir " << mResDir
@@ -428,37 +398,31 @@ void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir)
 }
 
 // Set start cell name
-void OMW::Engine::setCell(const std::string& cellName)
-{
+void OMW::Engine::setCell(const std::string& cellName) {
     mCellName = cellName;
 }
 
-void OMW::Engine::addContentFile(const std::string& file)
-{
+void OMW::Engine::addContentFile(const std::string& file) {
     mContentFiles.push_back(file);
 }
 
-void OMW::Engine::addGroundcoverFile(const std::string& file)
-{
+void OMW::Engine::addGroundcoverFile(const std::string& file) {
     mGroundcoverFiles.emplace_back(file);
 }
 
-void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
-{
+void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame) {
     mSkipMenu = skipMenu;
     mNewGame = newGame;
 }
 
-void OMW::Engine::setWindowIcon()
-{
+void OMW::Engine::setWindowIcon() {
     std::ifstream windowIconStream;
     const auto windowIcon = mResDir / "openmw.png";
     windowIconStream.open(windowIcon, std::ios_base::in | std::ios_base::binary);
     if (windowIconStream.fail())
         Log(Debug::Error) << "Error: Failed to open " << windowIcon;
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension("png");
-    if (!reader)
-    {
+    if (!reader) {
         Log(Debug::Error) << "Error: Failed to read window icon, no png readerwriter found";
         return;
     }
@@ -466,16 +430,14 @@ void OMW::Engine::setWindowIcon()
     if (!result.success())
         Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << result.message() << " code "
                           << result.status();
-    else
-    {
+    else {
         osg::ref_ptr<osg::Image> image = result.getImage();
         auto surface = SDLUtil::imageToSurface(image, true);
         SDL_SetWindowIcon(mRenderer->getWindow(), surface.get());
     }
 }
 
-void OMW::Engine::prepareEngine()
-{
+void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
         hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles);
@@ -575,16 +537,13 @@ void OMW::Engine::prepareEngine()
 
     const auto keybinderUser = mCfgMgr.getUserConfigPath() / "input_v3.xml";
     bool keybinderUserExists = std::filesystem::exists(keybinderUser);
-    if (!keybinderUserExists)
-    {
+    if (!keybinderUserExists) {
         const auto input2 = (mCfgMgr.getUserConfigPath() / "input_v2.xml");
-        if (std::filesystem::exists(input2))
-        {
+        if (std::filesystem::exists(input2)) {
             keybinderUserExists = std::filesystem::copy_file(input2, keybinderUser);
             Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
         }
-    }
-    else
+    } else
         Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
 
     const auto userdefault = mCfgMgr.getUserConfigPath() / "gamecontrollerdb.txt";
@@ -597,8 +556,7 @@ void OMW::Engine::prepareEngine()
     std::filesystem::path gameControllerdb;
     if (std::filesystem::exists(localdefault))
         gameControllerdb = localdefault;
-    else if (!mCfgMgr.getGlobalPath().empty())
-    {
+    else if (!mCfgMgr.getGlobalPath().empty()) {
         const auto globaldefault = mCfgMgr.getGlobalPath() / "gamecontrollerdb.txt";
         if (std::filesystem::exists(globaldefault))
             gameControllerdb = globaldefault;
@@ -627,8 +585,7 @@ void OMW::Engine::prepareEngine()
     auto dataLoading = std::async(std::launch::async,
         [&] { mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener); });
 
-    if (!mSkipMenu)
-    {
+    if (!mSkipMenu) {
         std::string_view logo = Fallback::Map::getString("Movies_Company_Logo");
         if (!logo.empty())
             mWindowManager->playVideo(logo, true);
@@ -638,8 +595,7 @@ void OMW::Engine::prepareEngine()
     listener->setProgressRange(1);
     {
         using namespace std::chrono_literals;
-        while (dataLoading.wait_for(50ms) != std::future_status::ready)
-        {
+        while (dataLoading.wait_for(50ms) != std::future_status::ready) {
             asyncListener.update();
             // Keep the window responsive while the loading reports no progress
             listener->increaseProgress(0);
@@ -661,15 +617,13 @@ void OMW::Engine::prepareEngine()
     mLuaManager->initPostLoad();
 
     // scripts
-    if (mCompileAll)
-    {
+    if (mCompileAll) {
         std::pair<std::int32_t, std::int32_t> result = mScriptManager->compileAll();
         if (result.first)
             Log(Debug::Info) << "compiled " << result.second << " of " << result.first << " scripts ("
                              << 100 * static_cast<double>(result.second) / result.first << "%)";
     }
-    if (mCompileAllDialogue)
-    {
+    if (mCompileAllDialogue) {
         std::pair<std::int32_t, std::int32_t> result = MWDialogue::ScriptTest::compileAll(&mExtensions, mWarningsMode);
         if (result.first)
             Log(Debug::Info) << "compiled " << result.second << " of " << result.first << " dialogue scripts ("
@@ -682,8 +636,7 @@ void OMW::Engine::prepareEngine()
 }
 
 // Initialise and enter main loop.
-void OMW::Engine::go()
-{
+void OMW::Engine::go() {
     assert(!mContentFiles.empty());
     assert(mHost != nullptr);
 
@@ -721,12 +674,9 @@ void OMW::Engine::go()
     prepareEngine();
 
     // Start the game
-    if (!mSaveGameFile.empty())
-    {
+    if (!mSaveGameFile.empty()) {
         mStateManager->loadGame(mSaveGameFile);
-    }
-    else if (!mSkipMenu)
-    {
+    } else if (!mSkipMenu) {
         // start in main menu
         mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
 
@@ -738,21 +688,17 @@ void OMW::Engine::go()
         std::string_view logo = Fallback::Map::getString("Movies_Morrowind_Logo");
         if (!logo.empty())
             mWindowManager->playVideo(logo, /*allowSkipping*/ true, /*overrideSounds*/ false);
-    }
-    else
-    {
+    } else {
         mStateManager->newGame(!mNewGame);
     }
 
-    if (!mStartupScript.empty() && mStateManager->getState() == MWState::StateManager::State_Running)
-    {
+    if (!mStartupScript.empty() && mStateManager->getState() == MWState::StateManager::State_Running) {
         mWindowManager->executeInConsole(mStartupScript);
     }
 
     // Start the main rendering loop
     MWWorld::DateTimeManager& timeManager = *mWorld->getTimeManager();
-    while (!mStateManager->hasQuitRequest())
-    {
+    while (!mStateManager->hasQuitRequest()) {
         // The renderer holds the frame to the frame-rate limit and moves the clock by what the wall
         // says the last frame took, which a host's stated step overrules. Before input, because
         // what is read after this is what the frame shows.
@@ -762,14 +708,12 @@ void OMW::Engine::go()
 
         const std::uint32_t frameNumber = mRenderer->getFrameStamp().getFrameNumber();
 
-        if (!frame(frameNumber, static_cast<float>(dt)))
-        {
+        if (!frame(frameNumber, static_cast<float>(dt))) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
         timeManager.updateIsPaused();
-        if (!timeManager.isPaused())
-        {
+        if (!timeManager.isPaused()) {
             timeManager.setSimulationTime(timeManager.getSimulationTime() + dt);
             timeManager.setRenderingSimulationTime(timeManager.getRenderingSimulationTime() + dt);
         }
@@ -783,57 +727,46 @@ void OMW::Engine::go()
     mLuaManager->savePermanentStorage(mCfgMgr.getUserConfigPath());
 }
 
-void OMW::Engine::setCompileAll(bool all)
-{
+void OMW::Engine::setCompileAll(bool all) {
     mCompileAll = all;
 }
 
-void OMW::Engine::setCompileAllDialogue(bool all)
-{
+void OMW::Engine::setCompileAllDialogue(bool all) {
     mCompileAllDialogue = all;
 }
 
-void OMW::Engine::setSoundUsage(bool soundUsage)
-{
+void OMW::Engine::setSoundUsage(bool soundUsage) {
     mUseSound = soundUsage;
 }
 
-void OMW::Engine::setEncoding(const ToUTF8::FromType& encoding)
-{
+void OMW::Engine::setEncoding(const ToUTF8::FromType& encoding) {
     mEncoding = encoding;
 }
 
-void OMW::Engine::setScriptConsoleMode(bool enabled)
-{
+void OMW::Engine::setScriptConsoleMode(bool enabled) {
     mScriptConsoleMode = enabled;
 }
 
-void OMW::Engine::setStartupScript(const std::filesystem::path& path)
-{
+void OMW::Engine::setStartupScript(const std::filesystem::path& path) {
     mStartupScript = path;
 }
 
-void OMW::Engine::setActivationDistanceOverride(std::int32_t distance)
-{
+void OMW::Engine::setActivationDistanceOverride(std::int32_t distance) {
     mActivationDistanceOverride = distance;
 }
 
-void OMW::Engine::setWarningsMode(std::int32_t mode)
-{
+void OMW::Engine::setWarningsMode(std::int32_t mode) {
     mWarningsMode = mode;
 }
 
-void OMW::Engine::enableFontExport(bool exportFonts)
-{
+void OMW::Engine::enableFontExport(bool exportFonts) {
     mExportFonts = exportFonts;
 }
 
-void OMW::Engine::setSaveGameFile(const std::filesystem::path& savegame)
-{
+void OMW::Engine::setSaveGameFile(const std::filesystem::path& savegame) {
     mSaveGameFile = savegame;
 }
 
-void OMW::Engine::setRandomSeed(std::uint32_t seed)
-{
+void OMW::Engine::setRandomSeed(std::uint32_t seed) {
     mRandomSeed = seed;
 }

@@ -11,78 +11,78 @@ class QModelIndex;
 
 namespace CSMWorld
 {
-    class IdTable;
-    class CommandDispatcher;
-}
+class IdTable;
+class CommandDispatcher;
+} // namespace CSMWorld
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace CSVWorld
 {
-    class TableBottomBox;
+class TableBottomBox;
 
-    /// \brief Button bar for use in dialogue-type subviews
-    ///
-    /// Contains the following buttons:
-    /// - next/prev
-    /// - clone
-    /// - add
-    /// - delete
-    /// - revert
-    /// - preview (optional)
-    /// - view (optional)
-    class RecordButtonBar : public QWidget
-    {
-        Q_OBJECT
+/// \brief Button bar for use in dialogue-type subviews
+///
+/// Contains the following buttons:
+/// - next/prev
+/// - clone
+/// - add
+/// - delete
+/// - revert
+/// - preview (optional)
+/// - view (optional)
+class RecordButtonBar : public QWidget
+{
+    Q_OBJECT
 
-        CSMWorld::UniversalId mId;
-        CSMWorld::IdTable& mTable;
-        TableBottomBox* mBottom;
-        CSMWorld::CommandDispatcher* mCommandDispatcher;
-        QToolButton* mPrevButton;
-        QToolButton* mNextButton;
-        QToolButton* mCloneButton;
-        QToolButton* mAddButton;
-        QToolButton* mDeleteButton;
-        QToolButton* mRevertButton;
-        bool mLocked;
+    CSMWorld::UniversalId mId;
+    CSMWorld::IdTable& mTable;
+    TableBottomBox* mBottom;
+    CSMWorld::CommandDispatcher* mCommandDispatcher;
+    QToolButton* mPrevButton;
+    QToolButton* mNextButton;
+    QToolButton* mCloneButton;
+    QToolButton* mAddButton;
+    QToolButton* mDeleteButton;
+    QToolButton* mRevertButton;
+    bool mLocked;
 
-    private:
-        void updateModificationButtons();
+private:
+    void updateModificationButtons();
 
-        void updatePrevNextButtons();
+    void updatePrevNextButtons();
 
-    public:
-        RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::IdTable& table, TableBottomBox* bottomBox = nullptr,
-            CSMWorld::CommandDispatcher* commandDispatcher = nullptr, QWidget* parent = nullptr);
+public:
+    RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::IdTable& table, TableBottomBox* bottomBox = nullptr,
+        CSMWorld::CommandDispatcher* commandDispatcher = nullptr, QWidget* parent = nullptr);
 
-        void setEditLock(bool locked);
+    void setEditLock(bool locked);
 
-    public slots:
+public slots:
 
-        void universalIdChanged(const CSMWorld::UniversalId& id);
+    void universalIdChanged(const CSMWorld::UniversalId& id);
 
-    private slots:
+private slots:
 
-        void settingChanged(const CSMPrefs::Setting* setting);
+    void settingChanged(const CSMPrefs::Setting* setting);
 
-        void cloneRequest();
+    void cloneRequest();
 
-        void nextId();
+    void nextId();
 
-        void prevId();
+    void prevId();
 
-        void rowNumberChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end);
+    void rowNumberChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end);
 
-    signals:
+signals:
 
-        void showPreview();
+    void showPreview();
 
-        void viewRecord();
+    void viewRecord();
 
-        void switchToRow(std::int32_t row);
-    };
-}
+    void switchToRow(std::int32_t row);
+};
+} // namespace CSVWorld

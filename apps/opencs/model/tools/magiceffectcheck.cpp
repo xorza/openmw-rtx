@@ -17,12 +17,11 @@
 
 namespace ESM
 {
-    struct Sound;
+struct Sound;
 }
 
 std::string CSMTools::MagicEffectCheckStage::checkObject(
-    const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const
-{
+    const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const {
     CSMWorld::RefIdData::LocalIndex index = mObjects.getDataSet().searchId(id);
     if (index.first == -1)
         return (column + " '" + id.getRefIdString() + "' does not exist");
@@ -38,20 +37,17 @@ CSMTools::MagicEffectCheckStage::MagicEffectCheckStage(const CSMWorld::IdCollect
     , mSounds(sounds)
     , mObjects(objects)
     , mIcons(icons)
-    , mTextures(textures)
-{
+    , mTextures(textures) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::MagicEffectCheckStage::setup()
-{
+std::int32_t CSMTools::MagicEffectCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mMagicEffects.getSize();
 }
 
-void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::MagicEffect>& record = mMagicEffects.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -61,29 +57,22 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     ESM::MagicEffect effect = record.get();
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_MagicEffect, CSMWorld::getRecordId(effect));
 
-    if (effect.mData.mSpeed <= 0.0f)
-    {
+    if (effect.mData.mSpeed <= 0.0f) {
         messages.add(id, "Speed is less than or equal to zero", "", CSMDoc::Message::Severity_Error);
     }
 
-    if (effect.mDescription.empty())
-    {
+    if (effect.mDescription.empty()) {
         messages.add(id, "Description is missing", "", CSMDoc::Message::Severity_Warning);
     }
 
-    if (effect.mData.mBaseCost < 0.0f)
-    {
+    if (effect.mData.mBaseCost < 0.0f) {
         messages.add(id, "Base cost is negative", "", CSMDoc::Message::Severity_Error);
     }
 
-    if (effect.mIcon.empty())
-    {
+    if (effect.mIcon.empty()) {
         messages.add(id, "Icon is missing", "", CSMDoc::Message::Severity_Error);
-    }
-    else
-    {
-        if (mIcons.searchId(effect.mIcon.getOriginal()) == -1)
-        {
+    } else {
+        if (mIcons.searchId(effect.mIcon.getOriginal()) == -1) {
             std::string ddsIcon = effect.mIcon.getOriginal();
             if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1))
                 messages.add(id, std::format("Icon '{}' does not exist", effect.mIcon.getOriginal()), "",
@@ -91,10 +80,8 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
         }
     }
 
-    if (!effect.mParticle.empty())
-    {
-        if (mTextures.searchId(effect.mParticle.getOriginal()) == -1)
-        {
+    if (!effect.mParticle.empty()) {
+        if (mTextures.searchId(effect.mParticle.getOriginal()) == -1) {
             std::string ddsParticle = effect.mParticle.getOriginal();
             if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsParticle) && mTextures.searchId(ddsParticle) != -1))
                 messages.add(id, std::format("Particle texture '{}' does not exist", effect.mParticle.getOriginal()),
@@ -102,29 +89,25 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
         }
     }
 
-    if (!effect.mCasting.empty())
-    {
+    if (!effect.mCasting.empty()) {
         const std::string error = checkObject(effect.mCasting, CSMWorld::UniversalId::Type_Static, "Casting object");
         if (!error.empty())
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
     }
 
-    if (!effect.mHit.empty())
-    {
+    if (!effect.mHit.empty()) {
         const std::string error = checkObject(effect.mHit, CSMWorld::UniversalId::Type_Static, "Hit object");
         if (!error.empty())
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
     }
 
-    if (!effect.mArea.empty())
-    {
+    if (!effect.mArea.empty()) {
         const std::string error = checkObject(effect.mArea, CSMWorld::UniversalId::Type_Static, "Area object");
         if (!error.empty())
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
     }
 
-    if (!effect.mBolt.empty())
-    {
+    if (!effect.mBolt.empty()) {
         const std::string error = checkObject(effect.mBolt, CSMWorld::UniversalId::Type_Weapon, "Bolt object");
         if (!error.empty())
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);

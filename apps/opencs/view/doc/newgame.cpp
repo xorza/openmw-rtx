@@ -9,8 +9,7 @@
 #include "adjusterwidget.hpp"
 #include "filewidget.hpp"
 
-CSVDoc::NewGameDialogue::NewGameDialogue()
-{
+CSVDoc::NewGameDialogue::NewGameDialogue() {
     setWindowTitle("Create New Game");
 
     auto* layout = new QVBoxLayout(this);
@@ -50,23 +49,19 @@ CSVDoc::NewGameDialogue::NewGameDialogue()
     move(scr.center().x() - rect.center().x(), scr.center().y() - rect.center().y());
 }
 
-void CSVDoc::NewGameDialogue::setLocalData(const std::filesystem::path& localData)
-{
+void CSVDoc::NewGameDialogue::setLocalData(const std::filesystem::path& localData) {
     mAdjusterWidget->setLocalData(localData);
 }
 
-void CSVDoc::NewGameDialogue::stateChanged(bool valid)
-{
+void CSVDoc::NewGameDialogue::stateChanged(bool valid) {
     mCreate->setEnabled(valid);
 }
 
-void CSVDoc::NewGameDialogue::create()
-{
+void CSVDoc::NewGameDialogue::create() {
     emit createRequest(mAdjusterWidget->getPath());
 }
 
-void CSVDoc::NewGameDialogue::reject()
-{
+void CSVDoc::NewGameDialogue::reject() {
     emit cancelCreateGame();
     QDialog::reject();
 }

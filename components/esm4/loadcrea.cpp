@@ -36,16 +36,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Creature::load(ESM4::Reader& reader)
-{
+void ESM4::Creature::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -55,8 +52,7 @@ void ESM4::Creature::load(ESM4::Reader& reader)
             case ESM::fourCC("MODL"):
                 reader.getZString(mModel);
                 break;
-            case ESM::fourCC("CNTO"):
-            {
+            case ESM::fourCC("CNTO"): {
                 InventoryItem inv{}; // FIXME: use unique_ptr here?
                 reader.get(inv);
                 reader.adjustFormId(inv.item);
@@ -132,8 +128,7 @@ void ESM4::Creature::load(ESM4::Reader& reader)
                 if (!reader.getZeroTerminatedStringArray(mNif))
                     throw std::runtime_error("CREA NIFZ data read error");
                 break;
-            case ESM::fourCC("NIFT"):
-            {
+            case ESM::fourCC("NIFT"): {
                 if (subHdr.dataSize != 4) // FIXME: FO3
                 {
                     reader.skipSubRecordData();

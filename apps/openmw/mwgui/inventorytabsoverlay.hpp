@@ -7,22 +7,22 @@
 
 namespace MyGUI
 {
-    class Button;
+class Button;
 }
 
 namespace MWGui
 {
-    class InventoryTabsOverlay : public WindowBase
-    {
-    public:
-        InventoryTabsOverlay();
+class InventoryTabsOverlay : public WindowBase
+{
+public:
+    InventoryTabsOverlay();
 
-        std::int32_t getHeight();
-        void setTab(std::size_t index);
+    std::int32_t getHeight();
+    void setTab(std::size_t index);
 
-    private:
-        std::vector<MyGUI::Button*> mTabs;
+private:
+    std::vector<MyGUI::Button*> mTabs;
 
-        void onTabClicked(MyGUI::Widget* sender);
-    };
-}
+    void onTabClicked(MyGUI::Widget* sender);
+};
+} // namespace MWGui

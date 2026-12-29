@@ -19,20 +19,17 @@ CSMTools::SoundGenCheckStage::SoundGenCheckStage(const CSMWorld::IdCollection<ES
     const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects)
     : mSoundGens(soundGens)
     , mSounds(sounds)
-    , mObjects(objects)
-{
+    , mObjects(objects) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::SoundGenCheckStage::setup()
-{
+std::int32_t CSMTools::SoundGenCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mSoundGens.getSize();
 }
 
-void CSMTools::SoundGenCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::SoundGenCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::SoundGenerator>& record = mSoundGens.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -42,27 +39,20 @@ void CSMTools::SoundGenCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
     const ESM::SoundGenerator& soundGen = record.get();
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_SoundGen, soundGen.mId);
 
-    if (!soundGen.mCreature.empty())
-    {
+    if (!soundGen.mCreature.empty()) {
         CSMWorld::RefIdData::LocalIndex creatureIndex = mObjects.getDataSet().searchId(soundGen.mCreature);
-        if (creatureIndex.first == -1)
-        {
+        if (creatureIndex.first == -1) {
             messages.add(id, "Creature '" + soundGen.mCreature.getRefIdString() + "' doesn't exist", "",
                 CSMDoc::Message::Severity_Error);
-        }
-        else if (creatureIndex.second != CSMWorld::UniversalId::Type_Creature)
-        {
+        } else if (creatureIndex.second != CSMWorld::UniversalId::Type_Creature) {
             messages.add(id, "'" + soundGen.mCreature.getRefIdString() + "' is not a creature", "",
                 CSMDoc::Message::Severity_Error);
         }
     }
 
-    if (soundGen.mSound.empty())
-    {
+    if (soundGen.mSound.empty()) {
         messages.add(id, "Sound is missing", "", CSMDoc::Message::Severity_Error);
-    }
-    else if (mSounds.searchId(soundGen.mSound) == -1)
-    {
+    } else if (mSounds.searchId(soundGen.mSound) == -1) {
         messages.add(
             id, "Sound '" + soundGen.mSound.getRefIdString() + "' doesn't exist", "", CSMDoc::Message::Severity_Error);
     }

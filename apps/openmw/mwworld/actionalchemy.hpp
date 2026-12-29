@@ -4,12 +4,12 @@
 
 namespace MWWorld
 {
-    class ActionAlchemy : public Action
-    {
-        bool mForce;
-        void executeImp(const Ptr& actor) override;
+class ActionAlchemy : public Action
+{
+    bool mForce;
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        explicit ActionAlchemy(bool force = false);
-    };
-}
+public:
+    explicit ActionAlchemy(bool force = false);
+};
+} // namespace MWWorld

@@ -5,5 +5,5 @@
 
 namespace Files
 {
-    using IStreamPtr = std::unique_ptr<std::istream>;
+using IStreamPtr = std::unique_ptr<std::istream>;
 }

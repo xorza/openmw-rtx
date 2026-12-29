@@ -7,33 +7,33 @@
 
 namespace MWGui
 {
-    class JailScreen : public WindowBase
-    {
-    public:
-        JailScreen();
-        void goToJail(std::int32_t days);
+class JailScreen : public WindowBase
+{
+public:
+    JailScreen();
+    void goToJail(std::int32_t days);
 
-        void onFrame(float dt) override;
+    void onFrame(float dt) override;
 
-        bool exit() override { return false; }
+    bool exit() override { return false; }
 
-        std::string_view getWindowIdForLua() const override { return "JailScreen"; }
+    std::string_view getWindowIdForLua() const override { return "JailScreen"; }
 
-    private:
-        std::int32_t mDays;
-        std::int32_t mDaysServed;
+private:
+    std::int32_t mDays;
+    std::int32_t mDaysServed;
 
-        float mBarProgress;
-        float mFadeTimeRemaining;
+    float mBarProgress;
+    float mFadeTimeRemaining;
 
-        MyGUI::ScrollBar* mProgressBar{};
+    MyGUI::ScrollBar* mProgressBar{};
 
-        void updateFadeOut(float dt);
-        void onJailProgressChanged(std::int32_t cur, std::int32_t total);
-        void updateProgressBar();
-        void serveDay();
-        void onJailFinished();
+    void updateFadeOut(float dt);
+    void onJailProgressChanged(std::int32_t cur, std::int32_t total);
+    void updateProgressBar();
+    void serveDay();
+    void onJailFinished();
 
-        TimeAdvancer mTimeAdvancer;
-    };
-}
+    TimeAdvancer mTimeAdvancer;
+};
+} // namespace MWGui

@@ -10,28 +10,23 @@
 
 CSMWorld::ResourceTable::ResourceTable(const Resources* resources, std::uint32_t features)
     : IdTableBase(features | Feature_Constant)
-    , mResources(resources)
-{
-}
+    , mResources(resources) {}
 
-std::int32_t CSMWorld::ResourceTable::rowCount(const QModelIndex& parent) const
-{
+std::int32_t CSMWorld::ResourceTable::rowCount(const QModelIndex& parent) const {
     if (parent.isValid())
         return 0;
 
     return mResources->getSize();
 }
 
-std::int32_t CSMWorld::ResourceTable::columnCount(const QModelIndex& parent) const
-{
+std::int32_t CSMWorld::ResourceTable::columnCount(const QModelIndex& parent) const {
     if (parent.isValid())
         return 0;
 
     return 2; // ID, type
 }
 
-QVariant CSMWorld::ResourceTable::data(const QModelIndex& index, std::int32_t role) const
-{
+QVariant CSMWorld::ResourceTable::data(const QModelIndex& index, std::int32_t role) const {
     if (role != Qt::DisplayRole)
         return QVariant();
 
@@ -44,16 +39,15 @@ QVariant CSMWorld::ResourceTable::data(const QModelIndex& index, std::int32_t ro
     throw std::logic_error("Invalid column in resource table");
 }
 
-QVariant CSMWorld::ResourceTable::headerData(std::int32_t section, Qt::Orientation orientation, std::int32_t role) const
-{
+QVariant CSMWorld::ResourceTable::headerData(
+    std::int32_t section, Qt::Orientation orientation, std::int32_t role) const {
     if (orientation == Qt::Vertical)
         return QVariant();
 
     if (role == ColumnBase::Role_Flags)
         return section == 0 ? ColumnBase::Flag_Table : 0;
 
-    switch (section)
-    {
+    switch (section) {
         case 0:
 
             if (role == Qt::DisplayRole)
@@ -80,18 +74,15 @@ QVariant CSMWorld::ResourceTable::headerData(std::int32_t section, Qt::Orientati
     return QVariant();
 }
 
-bool CSMWorld::ResourceTable::setData(const QModelIndex& index, const QVariant& value, std::int32_t role)
-{
+bool CSMWorld::ResourceTable::setData(const QModelIndex& index, const QVariant& value, std::int32_t role) {
     return false;
 }
 
-Qt::ItemFlags CSMWorld::ResourceTable::flags(const QModelIndex& index) const
-{
+Qt::ItemFlags CSMWorld::ResourceTable::flags(const QModelIndex& index) const {
     return Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 }
 
-QModelIndex CSMWorld::ResourceTable::index(std::int32_t row, std::int32_t column, const QModelIndex& parent) const
-{
+QModelIndex CSMWorld::ResourceTable::index(std::int32_t row, std::int32_t column, const QModelIndex& parent) const {
     if (parent.isValid())
         return QModelIndex();
 
@@ -104,13 +95,11 @@ QModelIndex CSMWorld::ResourceTable::index(std::int32_t row, std::int32_t column
     return createIndex(row, column);
 }
 
-QModelIndex CSMWorld::ResourceTable::parent(const QModelIndex& index) const
-{
+QModelIndex CSMWorld::ResourceTable::parent(const QModelIndex& index) const {
     return QModelIndex();
 }
 
-QModelIndex CSMWorld::ResourceTable::getModelIndex(const std::string& id, std::int32_t column) const
-{
+QModelIndex CSMWorld::ResourceTable::getModelIndex(const std::string& id, std::int32_t column) const {
     std::int32_t row = mResources->searchId(id);
     if (row != -1)
         return index(row, column);
@@ -118,8 +107,7 @@ QModelIndex CSMWorld::ResourceTable::getModelIndex(const std::string& id, std::i
     return QModelIndex();
 }
 
-std::int32_t CSMWorld::ResourceTable::searchColumnIndex(Columns::ColumnId id) const
-{
+std::int32_t CSMWorld::ResourceTable::searchColumnIndex(Columns::ColumnId id) const {
     if (id == Columns::ColumnId_Id)
         return 0;
 
@@ -129,8 +117,7 @@ std::int32_t CSMWorld::ResourceTable::searchColumnIndex(Columns::ColumnId id) co
     return -1;
 }
 
-std::int32_t CSMWorld::ResourceTable::findColumnIndex(Columns::ColumnId id) const
-{
+std::int32_t CSMWorld::ResourceTable::findColumnIndex(Columns::ColumnId id) const {
     std::int32_t index = searchColumnIndex(id);
 
     if (index == -1)
@@ -139,20 +126,16 @@ std::int32_t CSMWorld::ResourceTable::findColumnIndex(Columns::ColumnId id) cons
     return index;
 }
 
-std::pair<CSMWorld::UniversalId, std::string> CSMWorld::ResourceTable::view(std::int32_t row) const
-{
+std::pair<CSMWorld::UniversalId, std::string> CSMWorld::ResourceTable::view(std::int32_t row) const {
     return std::make_pair(UniversalId::Type_None, "");
 }
 
-bool CSMWorld::ResourceTable::isDeleted(const std::string& id) const
-{
+bool CSMWorld::ResourceTable::isDeleted(const std::string& id) const {
     return false;
 }
 
-std::int32_t CSMWorld::ResourceTable::getColumnId(std::int32_t column) const
-{
-    switch (column)
-    {
+std::int32_t CSMWorld::ResourceTable::getColumnId(std::int32_t column) const {
+    switch (column) {
         case 0:
             return Columns::ColumnId_Id;
         case 1:
@@ -164,12 +147,10 @@ std::int32_t CSMWorld::ResourceTable::getColumnId(std::int32_t column) const
     return -1;
 }
 
-void CSMWorld::ResourceTable::beginReset()
-{
+void CSMWorld::ResourceTable::beginReset() {
     beginResetModel();
 }
 
-void CSMWorld::ResourceTable::endReset()
-{
+void CSMWorld::ResourceTable::endReset() {
     endResetModel();
 }

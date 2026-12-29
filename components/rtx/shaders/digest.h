@@ -20,51 +20,49 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Words a digest holds per image: the sum and the exclusive-or of the first mix, then of the
-    /// second.
-    const uint DIGEST_LANES = 4u;
+/// Words a digest holds per image: the sum and the exclusive-or of the first mix, then of the
+/// second.
+const uint DIGEST_LANES = 4u;
 
-    /// What one frame digests: every channel of the trace at its binding, the direct one holding
-    /// the composed frame. Image `i`'s words are the `DIGEST_LANES` from `i * DIGEST_LANES`.
-    const uint DIGEST_IMAGES = CHANNEL_COUNT;
+/// What one frame digests: every channel of the trace at its binding, the direct one holding
+/// the composed frame. Image `i`'s words are the `DIGEST_LANES` from `i * DIGEST_LANES`.
+const uint DIGEST_IMAGES = CHANNEL_COUNT;
 
-    /// The two seeds, one per mix, so the two lanes of a texel are not one word twice.
-    const uint DIGEST_SEED_SUM = 0x9e3779b9u;
-    const uint DIGEST_SEED_XOR = 0x85ebca6bu;
+/// The two seeds, one per mix, so the two lanes of a texel are not one word twice.
+const uint DIGEST_SEED_SUM = 0x9e3779b9u;
+const uint DIGEST_SEED_XOR = 0x85ebca6bu;
 
-    /// One word folded into a running hash: MurmurHash3's block step, whose every operation is
-    /// the same in both languages because it is unsigned and wraps.
-    RTX_SHADER uint digestFold(uint hash, uint word)
-    {
-        word *= 0xcc9e2d51u;
-        word = (word << 15u) | (word >> 17u);
-        word *= 0x1b873593u;
+/// One word folded into a running hash: MurmurHash3's block step, whose every operation is
+/// the same in both languages because it is unsigned and wraps.
+RTX_SHADER uint digestFold(uint hash, uint word) {
+    word *= 0xcc9e2d51u;
+    word = (word << 15u) | (word >> 17u);
+    word *= 0x1b873593u;
 
-        hash ^= word;
-        hash = (hash << 13u) | (hash >> 19u);
-        return hash * 5u + 0xe6546b64u;
-    }
+    hash ^= word;
+    hash = (hash << 13u) | (hash >> 19u);
+    return hash * 5u + 0xe6546b64u;
+}
 
-    /// The mix of one texel's four channels and where it stands. The position goes in so that two
-    /// texels swapped read as a change, which a sum of their values alone would not see.
-    RTX_SHADER uint digestTexel(uint r, uint g, uint b, uint a, uint x, uint y, uint seed)
-    {
-        uint hash = digestFold(seed, x);
-        hash = digestFold(hash, y);
-        hash = digestFold(hash, r);
-        hash = digestFold(hash, g);
-        hash = digestFold(hash, b);
-        hash = digestFold(hash, a);
+/// The mix of one texel's four channels and where it stands. The position goes in so that two
+/// texels swapped read as a change, which a sum of their values alone would not see.
+RTX_SHADER uint digestTexel(uint r, uint g, uint b, uint a, uint x, uint y, uint seed) {
+    uint hash = digestFold(seed, x);
+    hash = digestFold(hash, y);
+    hash = digestFold(hash, r);
+    hash = digestFold(hash, g);
+    hash = digestFold(hash, b);
+    hash = digestFold(hash, a);
 
-        // MurmurHash3's finaliser, so a texel that differs in one high bit moves every bit of the
-        // word rather than a few.
-        hash ^= hash >> 16u;
-        hash *= 0x85ebca6bu;
-        hash ^= hash >> 13u;
-        hash *= 0xc2b2ae35u;
-        hash ^= hash >> 16u;
-        return hash;
-    }
+    // MurmurHash3's finaliser, so a texel that differs in one high bit moves every bit of the
+    // word rather than a few.
+    hash ^= hash >> 16u;
+    hash *= 0x85ebca6bu;
+    hash ^= hash >> 13u;
+    hash *= 0xc2b2ae35u;
+    hash ^= hash >> 16u;
+    return hash;
+}
 
 #ifdef RTX_HOST
 }

@@ -31,13 +31,11 @@
 
 namespace CSMWorld
 {
-    class IdCompletionManager;
+class IdCompletionManager;
 }
 
-void CSMDoc::Document::addGmsts()
-{
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::FloatCount; ++i)
-    {
+void CSMDoc::Document::addGmsts() {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::FloatCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Floats[i]);
         gmst.mValue.setType(ESM::VT_Float);
@@ -46,8 +44,7 @@ void CSMDoc::Document::addGmsts()
         getData().getGmsts().add(gmst);
     }
 
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::IntCount; ++i)
-    {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::IntCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Ints[i]);
         gmst.mValue.setType(ESM::VT_Int);
@@ -56,8 +53,7 @@ void CSMDoc::Document::addGmsts()
         getData().getGmsts().add(gmst);
     }
 
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::StringCount; ++i)
-    {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::StringCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Strings[i]);
         gmst.mValue.setType(ESM::VT_String);
@@ -67,10 +63,8 @@ void CSMDoc::Document::addGmsts()
     }
 }
 
-void CSMDoc::Document::addOptionalGmsts()
-{
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalFloatCount; ++i)
-    {
+void CSMDoc::Document::addOptionalGmsts() {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalFloatCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::OptionalFloats[i]);
         gmst.blank();
@@ -78,8 +72,7 @@ void CSMDoc::Document::addOptionalGmsts()
         addOptionalGmst(gmst);
     }
 
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalIntCount; ++i)
-    {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalIntCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::OptionalInts[i]);
         gmst.blank();
@@ -87,8 +80,7 @@ void CSMDoc::Document::addOptionalGmsts()
         addOptionalGmst(gmst);
     }
 
-    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalStringCount; ++i)
-    {
+    for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::OptionalStringCount; ++i) {
         ESM::GameSetting gmst;
         gmst.mId = ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::OptionalStrings[i]);
         gmst.blank();
@@ -98,16 +90,14 @@ void CSMDoc::Document::addOptionalGmsts()
     }
 }
 
-void CSMDoc::Document::addOptionalGlobals()
-{
+void CSMDoc::Document::addOptionalGlobals() {
     static constexpr std::string_view globals[] = {
         "DaysPassed",
         "PCWerewolf",
         "PCYear",
     };
 
-    for (std::size_t i = 0; i < std::size(globals); ++i)
-    {
+    for (std::size_t i = 0; i < std::size(globals); ++i) {
         ESM::Global global;
         global.mId = ESM::RefId::stringRefId(globals[i]);
         global.blank();
@@ -120,8 +110,7 @@ void CSMDoc::Document::addOptionalGlobals()
     }
 }
 
-void CSMDoc::Document::addOptionalMagicEffects()
-{
+void CSMDoc::Document::addOptionalMagicEffects() {
     static const std::array<ESM::RefId, 6> optionalMagicEffects{
         ESM::MagicEffect::SummonFabricant,
         ESM::MagicEffect::SummonWolf,
@@ -130,8 +119,7 @@ void CSMDoc::Document::addOptionalMagicEffects()
         ESM::MagicEffect::SummonCreature04,
         ESM::MagicEffect::SummonCreature05,
     };
-    for (const auto effectId : optionalMagicEffects)
-    {
+    for (const auto effectId : optionalMagicEffects) {
         ESM::MagicEffect effect;
         effect.mId = effectId;
         effect.blank();
@@ -140,10 +128,8 @@ void CSMDoc::Document::addOptionalMagicEffects()
     }
 }
 
-void CSMDoc::Document::addOptionalGmst(const ESM::GameSetting& gmst)
-{
-    if (getData().getGmsts().searchId(gmst.mId) == -1)
-    {
+void CSMDoc::Document::addOptionalGmst(const ESM::GameSetting& gmst) {
+    if (getData().getGmsts().searchId(gmst.mId) == -1) {
         auto record = std::make_unique<CSMWorld::Record<ESM::GameSetting>>();
         record->mBase = gmst;
         record->mState = CSMWorld::RecordBase::State_BaseOnly;
@@ -151,10 +137,8 @@ void CSMDoc::Document::addOptionalGmst(const ESM::GameSetting& gmst)
     }
 }
 
-void CSMDoc::Document::addOptionalGlobal(const ESM::Global& global)
-{
-    if (getData().getGlobals().searchId(global.mId) == -1)
-    {
+void CSMDoc::Document::addOptionalGlobal(const ESM::Global& global) {
+    if (getData().getGlobals().searchId(global.mId) == -1) {
         auto record = std::make_unique<CSMWorld::Record<ESM::Global>>();
         record->mBase = global;
         record->mState = CSMWorld::RecordBase::State_BaseOnly;
@@ -162,10 +146,8 @@ void CSMDoc::Document::addOptionalGlobal(const ESM::Global& global)
     }
 }
 
-void CSMDoc::Document::addOptionalMagicEffect(const ESM::MagicEffect& magicEffect)
-{
-    if (getData().getMagicEffects().searchId(magicEffect.mId) == -1)
-    {
+void CSMDoc::Document::addOptionalMagicEffect(const ESM::MagicEffect& magicEffect) {
+    if (getData().getMagicEffects().searchId(magicEffect.mId) == -1) {
         auto record = std::make_unique<CSMWorld::Record<ESM::MagicEffect>>();
         record->mBase = magicEffect;
         record->mState = CSMWorld::RecordBase::State_BaseOnly;
@@ -173,8 +155,7 @@ void CSMDoc::Document::addOptionalMagicEffect(const ESM::MagicEffect& magicEffec
     }
 }
 
-void CSMDoc::Document::createBase()
-{
+void CSMDoc::Document::createBase() {
     static constexpr std::string_view globals[] = {
         "Day",
         "DaysPassed",
@@ -186,8 +167,7 @@ void CSMDoc::Document::createBase()
         "PCYear",
     };
 
-    for (std::size_t i = 0; i < std::size(globals); ++i)
-    {
+    for (std::size_t i = 0; i < std::size(globals); ++i) {
         ESM::Global record;
         record.mId = ESM::RefId::stringRefId(globals[i]);
         record.mRecordFlags = 0;
@@ -201,8 +181,7 @@ void CSMDoc::Document::createBase()
 
     addGmsts();
 
-    for (std::int32_t i = 0; i < ESM::Skill::Length; ++i)
-    {
+    for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
         ESM::Skill record;
         record.mId = ESM::Skill::indexToRefId(i);
         record.blank();
@@ -221,8 +200,7 @@ void CSMDoc::Document::createBase()
         "Hit",
     };
 
-    for (const std::string_view voice : voices)
-    {
+    for (const std::string_view voice : voices) {
         ESM::Dialogue record;
         record.mId = ESM::RefId::stringRefId(voice);
         record.mStringId = voice;
@@ -245,8 +223,7 @@ void CSMDoc::Document::createBase()
         "Greeting 9",
     };
 
-    for (const std::string_view greeting : greetings)
-    {
+    for (const std::string_view greeting : greetings) {
         ESM::Dialogue record;
         record.mId = ESM::RefId::stringRefId(greeting);
         record.mStringId = greeting;
@@ -269,8 +246,7 @@ void CSMDoc::Document::createBase()
         "Bribe Fail",
     };
 
-    for (const std::string_view persuasion : persuasions)
-    {
+    for (const std::string_view persuasion : persuasions) {
         ESM::Dialogue record;
         record.mId = ESM::RefId::stringRefId(persuasion);
         record.mStringId = persuasion;
@@ -280,8 +256,7 @@ void CSMDoc::Document::createBase()
         getData().getTopics().add(record);
     }
 
-    for (std::int32_t i = 0; i < ESM::MagicEffect::Length; ++i)
-    {
+    for (std::int32_t i = 0; i < ESM::MagicEffect::Length; ++i) {
         ESM::MagicEffect record;
         record.mId = ESM::MagicEffect::indexToRefId(i);
         record.blank();
@@ -304,13 +279,11 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
     , mResDir(resDir)
     , mRunner(mProjectPath)
     , mDirty(false)
-    , mIdCompletionManager(mData)
-{
+    , mIdCompletionManager(mData) {
     if (mContentFiles.empty())
         throw std::runtime_error("Empty content file sequence");
 
-    if (mNew || !std::filesystem::exists(mProjectPath))
-    {
+    if (mNew || !std::filesystem::exists(mProjectPath)) {
         auto filtersPath = configuration.getUserDataPath() / "defaultfilters";
 
         std::ofstream destination(mProjectPath, std::ios::out | std::ios::binary);
@@ -329,8 +302,7 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
         destination << source.rdbuf();
     }
 
-    if (mNew)
-    {
+    if (mNew) {
         if (mContentFiles.size() == 1)
             createBase();
     }
@@ -359,13 +331,11 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
     connect(&mRunner, &Runner::runStateChanged, this, &Document::runStateChanged);
 }
 
-QUndoStack& CSMDoc::Document::getUndoStack()
-{
+QUndoStack& CSMDoc::Document::getUndoStack() {
     return mUndoStack;
 }
 
-std::int32_t CSMDoc::Document::getState() const
-{
+std::int32_t CSMDoc::Document::getState() const {
     std::int32_t state = 0;
 
     if (!mUndoStack.isClean() || mDirty)
@@ -383,33 +353,27 @@ std::int32_t CSMDoc::Document::getState() const
     return state;
 }
 
-const std::filesystem::path& CSMDoc::Document::getResourceDir() const
-{
+const std::filesystem::path& CSMDoc::Document::getResourceDir() const {
     return mResDir;
 }
 
-const std::filesystem::path& CSMDoc::Document::getSavePath() const
-{
+const std::filesystem::path& CSMDoc::Document::getSavePath() const {
     return mSavePath;
 }
 
-const std::filesystem::path& CSMDoc::Document::getProjectPath() const
-{
+const std::filesystem::path& CSMDoc::Document::getProjectPath() const {
     return mProjectPath;
 }
 
-const std::vector<std::filesystem::path>& CSMDoc::Document::getContentFiles() const
-{
+const std::vector<std::filesystem::path>& CSMDoc::Document::getContentFiles() const {
     return mContentFiles;
 }
 
-bool CSMDoc::Document::isNew() const
-{
+bool CSMDoc::Document::isNew() const {
     return mNew;
 }
 
-void CSMDoc::Document::save()
-{
+void CSMDoc::Document::save() {
     if (mSaving->isRunning())
         throw std::logic_error("Failed to initiate save, because a save operation is already running.");
 
@@ -418,79 +382,66 @@ void CSMDoc::Document::save()
     emit stateChanged(getState(), this);
 }
 
-CSMWorld::UniversalId CSMDoc::Document::verify(const CSMWorld::UniversalId& reportId)
-{
+CSMWorld::UniversalId CSMDoc::Document::verify(const CSMWorld::UniversalId& reportId) {
     CSMWorld::UniversalId id = mTools.runVerifier(reportId);
     emit stateChanged(getState(), this);
     return id;
 }
 
-CSMWorld::UniversalId CSMDoc::Document::newSearch()
-{
+CSMWorld::UniversalId CSMDoc::Document::newSearch() {
     return mTools.newSearch();
 }
 
-void CSMDoc::Document::runSearch(const CSMWorld::UniversalId& searchId, const CSMTools::Search& search)
-{
+void CSMDoc::Document::runSearch(const CSMWorld::UniversalId& searchId, const CSMTools::Search& search) {
     mTools.runSearch(searchId, search);
     emit stateChanged(getState(), this);
 }
 
-void CSMDoc::Document::runMerge(std::unique_ptr<CSMDoc::Document> target)
-{
+void CSMDoc::Document::runMerge(std::unique_ptr<CSMDoc::Document> target) {
     mTools.runMerge(std::move(target));
     emit stateChanged(getState(), this);
 }
 
-void CSMDoc::Document::abortOperation(std::int32_t type)
-{
+void CSMDoc::Document::abortOperation(std::int32_t type) {
     if (type == State_Saving)
         mSaving->abort();
     else
         mTools.abortOperation(type);
 }
 
-void CSMDoc::Document::modificationStateChanged(bool clean)
-{
+void CSMDoc::Document::modificationStateChanged(bool clean) {
     emit stateChanged(getState(), this);
 }
 
-void CSMDoc::Document::reportMessage(const CSMDoc::Message& message, std::int32_t type)
-{
+void CSMDoc::Document::reportMessage(const CSMDoc::Message& message, std::int32_t type) {
     /// \todo find a better way to get these messages to the user.
     Log(Debug::Info) << message.mMessage;
 }
 
-void CSMDoc::Document::operationDone2(std::int32_t type, bool failed)
-{
+void CSMDoc::Document::operationDone2(std::int32_t type, bool failed) {
     if (type == CSMDoc::State_Saving && !failed)
         mDirty = false;
 
     emit stateChanged(getState(), this);
 }
 
-const CSMWorld::Data& CSMDoc::Document::getData() const
-{
+const CSMWorld::Data& CSMDoc::Document::getData() const {
     return mData;
 }
 
-CSMWorld::Data& CSMDoc::Document::getData()
-{
+CSMWorld::Data& CSMDoc::Document::getData() {
     return mData;
 }
 
-CSMTools::ReportModel* CSMDoc::Document::getReport(const CSMWorld::UniversalId& id)
-{
+CSMTools::ReportModel* CSMDoc::Document::getReport(const CSMWorld::UniversalId& id) {
     return mTools.getReport(id);
 }
 
-void CSMDoc::Document::startRunning(const std::string& profile, const std::string& startupInstruction)
-{
+void CSMDoc::Document::startRunning(const std::string& profile, const std::string& startupInstruction) {
     std::vector<std::filesystem::path> contentFiles;
 
     contentFiles.reserve(mContentFiles.size());
-    for (const auto& mContentFile : mContentFiles)
-    {
+    for (const auto& mContentFile : mContentFiles) {
         contentFiles.emplace_back(mContentFile.filename());
     }
 
@@ -499,8 +450,7 @@ void CSMDoc::Document::startRunning(const std::string& profile, const std::strin
 
     std::int32_t state = getState();
 
-    if (state & State_Modified)
-    {
+    if (state & State_Modified) {
         // need to save first
         mRunner.start(true);
 
@@ -508,37 +458,30 @@ void CSMDoc::Document::startRunning(const std::string& profile, const std::strin
 
         if (!(state & State_Saving))
             save();
-    }
-    else
+    } else
         mRunner.start();
 }
 
-void CSMDoc::Document::stopRunning()
-{
+void CSMDoc::Document::stopRunning() {
     mRunner.stop();
 }
 
-QTextDocument* CSMDoc::Document::getRunLog()
-{
+QTextDocument* CSMDoc::Document::getRunLog() {
     return mRunner.getLog();
 }
 
-void CSMDoc::Document::runStateChanged()
-{
+void CSMDoc::Document::runStateChanged() {
     emit stateChanged(getState(), this);
 }
 
-void CSMDoc::Document::progress(std::int32_t current, std::int32_t max, std::int32_t type)
-{
+void CSMDoc::Document::progress(std::int32_t current, std::int32_t max, std::int32_t type) {
     emit progress(current, max, type, 1, this);
 }
 
-CSMWorld::IdCompletionManager& CSMDoc::Document::getIdCompletionManager()
-{
+CSMWorld::IdCompletionManager& CSMDoc::Document::getIdCompletionManager() {
     return mIdCompletionManager;
 }
 
-void CSMDoc::Document::flagAsDirty()
-{
+void CSMDoc::Document::flagAsDirty() {
     mDirty = true;
 }

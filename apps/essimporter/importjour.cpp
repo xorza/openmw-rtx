@@ -5,9 +5,8 @@
 namespace ESSImport
 {
 
-    void JOUR::load(ESM::ESMReader& esm)
-    {
-        mText = esm.getHNString("NAME");
-    }
-
+void JOUR::load(ESM::ESMReader& esm) {
+    mText = esm.getHNString("NAME");
 }
+
+} // namespace ESSImport

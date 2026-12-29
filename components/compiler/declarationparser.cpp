@@ -15,14 +15,10 @@ Compiler::DeclarationParser::DeclarationParser(ErrorHandler& errorHandler, const
     : Parser(errorHandler, context)
     , mLocals(locals)
     , mState(State_Begin)
-    , mType(0)
-{
-}
+    , mType(0) {}
 
-bool Compiler::DeclarationParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner)
-{
-    if (mState == State_Name)
-    {
+bool Compiler::DeclarationParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
+    if (mState == State_Name) {
         std::string name2 = ::Misc::StringUtils::lowerCase(name);
 
         char type = mLocals.getType(name2);
@@ -34,9 +30,7 @@ bool Compiler::DeclarationParser::parseName(const std::string& name, const Token
 
         mState = State_End;
         return true;
-    }
-    else if (mState == State_End)
-    {
+    } else if (mState == State_End) {
         getErrorHandler().warning("Extra text after local variable declaration", loc);
         SkipParser skip(getErrorHandler(), getContext());
         scanner.scan(skip);
@@ -46,12 +40,9 @@ bool Compiler::DeclarationParser::parseName(const std::string& name, const Token
     return Parser::parseName(name, loc, scanner);
 }
 
-bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner)
-{
-    if (mState == State_Begin)
-    {
-        switch (keyword)
-        {
+bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
+    if (mState == State_Begin) {
+        switch (keyword) {
             case Scanner::K_short:
                 mType = 's';
                 break;
@@ -65,17 +56,13 @@ bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const Token
                 mType = 0;
         }
 
-        if (mType)
-        {
+        if (mType) {
             mState = State_Name;
             return true;
         }
-    }
-    else if (mState == State_Name)
-    {
+    } else if (mState == State_Name) {
         // allow keywords to be used as local variable names. MW script compiler, you suck!
-        if (const Extensions* extensions = getContext().getExtensions())
-        {
+        if (const Extensions* extensions = getContext().getExtensions()) {
             std::string argumentType;
             bool hasExplicit = false;
             char returnType = 0;
@@ -84,9 +71,7 @@ bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const Token
         }
 
         return parseName(loc.mLiteral, loc, scanner);
-    }
-    else if (mState == State_End)
-    {
+    } else if (mState == State_End) {
         getErrorHandler().warning("Extra text after local variable declaration", loc);
         SkipParser skip(getErrorHandler(), getContext());
         scanner.scan(skip);
@@ -96,12 +81,9 @@ bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const Token
     return Parser::parseKeyword(keyword, loc, scanner);
 }
 
-bool Compiler::DeclarationParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner)
-{
-    if (mState == State_End)
-    {
-        if (code != Scanner::S_newline)
-        {
+bool Compiler::DeclarationParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
+    if (mState == State_End) {
+        if (code != Scanner::S_newline) {
             getErrorHandler().warning("Extra text after local variable declaration", loc);
             SkipParser skip(getErrorHandler(), getContext());
             scanner.scan(skip);
@@ -112,10 +94,8 @@ bool Compiler::DeclarationParser::parseSpecial(std::int32_t code, const TokenLoc
     return Parser::parseSpecial(code, loc, scanner);
 }
 
-bool Compiler::DeclarationParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner)
-{
-    if (mState == State_Name)
-    {
+bool Compiler::DeclarationParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
+    if (mState == State_Name) {
         // Allow integers to be used as variable names
         getErrorHandler().warning("Integer is used as a local variable name", loc);
         return parseName(loc.mLiteral, loc, scanner);
@@ -123,7 +103,6 @@ bool Compiler::DeclarationParser::parseInt(std::int32_t value, const TokenLoc& l
     return Parser::parseInt(value, loc, scanner);
 }
 
-void Compiler::DeclarationParser::reset()
-{
+void Compiler::DeclarationParser::reset() {
     mState = State_Begin;
 }

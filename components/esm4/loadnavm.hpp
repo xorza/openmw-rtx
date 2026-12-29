@@ -41,76 +41,76 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct NavMesh
-    {
+struct NavMesh
+{
 #pragma pack(push, 1)
-        struct Triangle
-        {
-            std::uint16_t vertexIndex0;
-            std::uint16_t vertexIndex1;
-            std::uint16_t vertexIndex2;
-            std::uint16_t edge0;
-            std::uint16_t edge1;
-            std::uint16_t edge2;
-            std::uint16_t coverMarker;
-            std::uint16_t coverFlags;
-        };
-
-        struct ExtConnection
-        {
-            std::uint32_t unknown;
-            ESM::FormId32 navMesh;
-            std::uint16_t triangleIndex;
-        };
-
-        struct DoorTriangle
-        {
-            std::uint16_t triangleIndex;
-            std::uint32_t unknown;
-            ESM::FormId32 doorRef;
-        };
-#pragma pack(pop)
-
-        struct NVNMstruct
-        {
-            std::uint32_t version{};
-            std::uint32_t crc{}; // CRC hash of "PathingCell"
-            ESM::FormId worldSpaceId;
-            CellGrid cellGrid;
-            std::vector<Vertex> verticies;
-            std::vector<Triangle> triangles;
-            std::vector<ExtConnection> extConns;
-            std::vector<DoorTriangle> doorTriangles;
-            std::vector<std::uint16_t> coverTriangles;
-            std::uint32_t divisor{};
-            float maxXDist{};
-            float maxYDist{};
-            float minX{};
-            float minY{};
-            float minZ{};
-            float maxX{};
-            float maxY{};
-            float maxZ{};
-            // there are divisor^2 segments, each segment is a vector of triangle indices
-            std::vector<std::vector<std::uint16_t>> triSegments;
-
-            void load(ESM4::Reader& reader);
-        };
-
-        std::vector<NVNMstruct> mData; // Up to 4 skywind cells in one Morrowind cell
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_NAVM4;
+    struct Triangle
+    {
+        std::uint16_t vertexIndex0;
+        std::uint16_t vertexIndex1;
+        std::uint16_t vertexIndex2;
+        std::uint16_t edge0;
+        std::uint16_t edge1;
+        std::uint16_t edge2;
+        std::uint16_t coverMarker;
+        std::uint16_t coverFlags;
     };
 
-}
+    struct ExtConnection
+    {
+        std::uint32_t unknown;
+        ESM::FormId32 navMesh;
+        std::uint16_t triangleIndex;
+    };
+
+    struct DoorTriangle
+    {
+        std::uint16_t triangleIndex;
+        std::uint32_t unknown;
+        ESM::FormId32 doorRef;
+    };
+#pragma pack(pop)
+
+    struct NVNMstruct
+    {
+        std::uint32_t version{};
+        std::uint32_t crc{}; // CRC hash of "PathingCell"
+        ESM::FormId worldSpaceId;
+        CellGrid cellGrid;
+        std::vector<Vertex> verticies;
+        std::vector<Triangle> triangles;
+        std::vector<ExtConnection> extConns;
+        std::vector<DoorTriangle> doorTriangles;
+        std::vector<std::uint16_t> coverTriangles;
+        std::uint32_t divisor{};
+        float maxXDist{};
+        float maxYDist{};
+        float minX{};
+        float minY{};
+        float minZ{};
+        float maxX{};
+        float maxY{};
+        float maxZ{};
+        // there are divisor^2 segments, each segment is a vector of triangle indices
+        std::vector<std::vector<std::uint16_t>> triSegments;
+
+        void load(ESM4::Reader& reader);
+    };
+
+    std::vector<NVNMstruct> mData; // Up to 4 skywind cells in one Morrowind cell
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_NAVM4;
+};
+
+} // namespace ESM4

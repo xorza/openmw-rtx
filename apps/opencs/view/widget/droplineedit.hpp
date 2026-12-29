@@ -6,32 +6,32 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class UniversalId;
+class UniversalId;
 }
 
 namespace CSVWidget
 {
-    class DropLineEdit : public QLineEdit
-    {
-        Q_OBJECT
+class DropLineEdit : public QLineEdit
+{
+    Q_OBJECT
 
-        CSMWorld::ColumnBase::Display mDropType;
-        ///< The accepted Display type for this LineEdit.
+    CSMWorld::ColumnBase::Display mDropType;
+    ///< The accepted Display type for this LineEdit.
 
-    public:
-        explicit DropLineEdit(CSMWorld::ColumnBase::Display type, QWidget* parent = nullptr);
+public:
+    explicit DropLineEdit(CSMWorld::ColumnBase::Display type, QWidget* parent = nullptr);
 
-    protected:
-        void dragEnterEvent(QDragEnterEvent* event) override;
-        void dragMoveEvent(QDragMoveEvent* event) override;
-        void dropEvent(QDropEvent* event) override;
+protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
-    signals:
-        void tableMimeDataDropped(const CSMWorld::UniversalId& id, const CSMDoc::Document* document);
-    };
-}
+signals:
+    void tableMimeDataDropped(const CSMWorld::UniversalId& id, const CSMDoc::Document* document);
+};
+} // namespace CSVWidget

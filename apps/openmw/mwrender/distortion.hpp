@@ -7,25 +7,24 @@
 
 namespace osg
 {
-    class FrameBufferObject;
+class FrameBufferObject;
 }
 
 namespace MWRender
 {
-    class DistortionCallback : public osgUtil::RenderBin::DrawCallback
-    {
-    public:
-        void drawImplementation(
-            osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
+class DistortionCallback : public osgUtil::RenderBin::DrawCallback
+{
+public:
+    void drawImplementation(
+        osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
 
-        void setFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) { mFBO[frameId] = fbo; }
-        void setOriginalFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId)
-        {
-            mOriginalFBO[frameId] = fbo;
-        }
+    void setFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) { mFBO[frameId] = fbo; }
+    void setOriginalFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) {
+        mOriginalFBO[frameId] = fbo;
+    }
 
-    private:
-        std::array<osg::observer_ptr<osg::FrameBufferObject>, 2> mFBO;
-        std::array<osg::observer_ptr<osg::FrameBufferObject>, 2> mOriginalFBO;
-    };
-}
+private:
+    std::array<osg::observer_ptr<osg::FrameBufferObject>, 2> mFBO;
+    std::array<osg::observer_ptr<osg::FrameBufferObject>, 2> mOriginalFBO;
+};
+} // namespace MWRender

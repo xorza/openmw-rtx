@@ -4,11 +4,11 @@
 
 namespace MWWorld
 {
-    class ActionEat : public Action
-    {
-        void executeImp(const Ptr& actor) override;
+class ActionEat : public Action
+{
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        explicit ActionEat(const MWWorld::Ptr& object);
-    };
-}
+public:
+    explicit ActionEat(const MWWorld::Ptr& object);
+};
+} // namespace MWWorld

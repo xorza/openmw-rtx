@@ -14,18 +14,15 @@ class QUndoStack;
 
 namespace CSVWorld
 {
-    void GlobalCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-    {
-        auto* table = static_cast<CSMWorld::IdTable*>(getData().getTableModel(getCollectionId()));
+void GlobalCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
+    auto* table = static_cast<CSMWorld::IdTable*>(getData().getTableModel(getCollectionId()));
 
-        std::int32_t index = table->findColumnIndex(CSMWorld::Columns::ColumnId_ValueType);
-        auto type = static_cast<std::int32_t>(ESM::VT_Float);
+    std::int32_t index = table->findColumnIndex(CSMWorld::Columns::ColumnId_ValueType);
+    auto type = static_cast<std::int32_t>(ESM::VT_Float);
 
-        command.addValue(index, type);
-    }
-
-    GlobalCreator::GlobalCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
-        : GenericCreator(worldData, undoStack, id, true)
-    {
-    }
+    command.addValue(index, type);
 }
+
+GlobalCreator::GlobalCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
+    : GenericCreator(worldData, undoStack, id, true) {}
+} // namespace CSVWorld

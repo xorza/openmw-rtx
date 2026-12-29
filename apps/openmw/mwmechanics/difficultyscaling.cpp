@@ -7,8 +7,7 @@
 
 #include "actorutil.hpp"
 
-float scaleDamage(float damage, const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim)
-{
+float scaleDamage(float damage, const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim) {
     const MWWorld::Ptr& player = MWMechanics::getPlayer();
 
     static const float fDifficultyMult
@@ -17,15 +16,12 @@ float scaleDamage(float damage, const MWWorld::Ptr& attacker, const MWWorld::Ptr
     const float difficultyTerm = 0.01f * static_cast<float>(Settings::game().mDifficulty);
 
     float x = 0;
-    if (victim == player)
-    {
+    if (victim == player) {
         if (difficultyTerm > 0)
             x = fDifficultyMult * difficultyTerm;
         else
             x = difficultyTerm / fDifficultyMult;
-    }
-    else if (attacker == player)
-    {
+    } else if (attacker == player) {
         if (difficultyTerm > 0)
             x = -difficultyTerm / fDifficultyMult;
         else

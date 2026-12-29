@@ -8,35 +8,35 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVWorld
 {
-    class Table;
-    class TableBottomBox;
-    class CreatorFactoryBase;
+class Table;
+class TableBottomBox;
+class CreatorFactoryBase;
 
-    class TableSubView : public TableSubViewBase
-    {
-        Q_OBJECT
+class TableSubView : public TableSubViewBase
+{
+    Q_OBJECT
 
-        Table* mTable;
-        TableBottomBox* mBottom;
+    Table* mTable;
+    TableBottomBox* mBottom;
 
-    protected:
-        Table* getCurrentTable() override;
+protected:
+    Table* getCurrentTable() override;
 
-    public:
-        TableSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document,
-            const CreatorFactoryBase& creatorFactory, bool sorting);
+public:
+    TableSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory,
+        bool sorting);
 
-        void setEditLock(bool locked) override;
+    void setEditLock(bool locked) override;
 
-        void setStatusBar(bool show) override;
+    void setStatusBar(bool show) override;
 
-    public slots:
+public slots:
 
-        void requestFocus(const std::string& id) override;
-    };
-}
+    void requestFocus(const std::string& id) override;
+};
+} // namespace CSVWorld

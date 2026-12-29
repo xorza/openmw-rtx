@@ -36,313 +36,308 @@
 
 namespace osg
 {
-    class Image;
-    class NodeVisitor;
-    class StateSet;
-}
+class Image;
+class NodeVisitor;
+class StateSet;
+} // namespace osg
 
 namespace Rtx
 {
-    struct ThreadContent;
-    class SceneDesc;
-    struct Shading;
+struct ThreadContent;
+class SceneDesc;
+struct Shading;
 
-    /// Turns what the content says a surface is into the scene's materials, and keeps the textures
-    /// they name. Keyed on the chain of state sets that state anything (`ChainKeys`); a controller
-    /// rewriting one (`StateSetAnimator`) is the exception, and `resolve` reads that one again on every frame.
-    class MaterialResolver
+/// Turns what the content says a surface is into the scene's materials, and keeps the textures
+/// they name. Keyed on the chain of state sets that state anything (`ChainKeys`); a controller
+/// rewriting one (`StateSetAnimator`) is the exception, and `resolve` reads that one again on every frame.
+class MaterialResolver
+{
+public:
+    /// A material slot and the key it is held under (`Shading::materialKey`).
+    struct Resolved
     {
-    public:
-        /// A material slot and the key it is held under (`Shading::materialKey`).
-        struct Resolved
-        {
-            MaterialIndex mIndex = sNoRow;
-            const osg::StateSet* mKey = nullptr;
-        };
-
-        /// @param pass the walk in progress: its sweep stamp and its counts, read at every call. Borrowed, so that the
-        ///        mirror and everything resolving into it cannot come to hold two answers.
-        /// @param thread the thread's content, whose image facts are shared with the emitters for the reason
-        ///        `EmitterResolver` gives.
-        /// @param animator whose flipbooks a material's turning maps are read off (`StateSetAnimator::flipbooks`).
-        MaterialResolver(
-            SceneDesc& scene, const MirrorPass& pass, ThreadContent& thread, const StateSetAnimator& animator)
-            : mScene(scene)
-            , mPass(pass)
-            , mThread(thread)
-            , mAnimator(animator)
-        {
-        }
-
-        /// Gives back every hold an entry of the maps took, so a scene that outlives this holds
-        /// nothing of it. The scene outlives it by the reference this keeps.
-        ~MaterialResolver();
-
-        MaterialResolver(const MaterialResolver&) = delete;
-        MaterialResolver& operator=(const MaterialResolver&) = delete;
-
-        /// The material slot for the chain of state sets in force at a drawable.
-        Resolved resolve(std::span<const Shading> shading);
-
-        /// The material slot for a reading, held under `key`, the frame's key of its chain: added
-        /// where the mirror holds none under it, with one hold taken on the entry —
-        /// `MeshResolver::adopt` says why a hold. Standing only: a reading carries no controller.
-        /// `sNoRow` and no hold for a null key.
-        ///
-        /// @param flipped the maps of the reading its model's flipbooks turn (`flippedMaps`), whose every frame the
-        ///        material holds from here on, though nothing turns it: the walk that meets the model under its clock
-        ///        finds the frames standing. No more than `sFlipbooksMost`.
-        MaterialIndex adopt(
-            const osg::StateSet* key, const MaterialReading& reading, std::span<const FlippedMap> flipped);
-
-        /// Gives one `adopt` back, by the key the reading named. Nothing for null.
-        void release(const osg::StateSet* key);
-
-        /// Takes one hold on the material the walk in progress resolved under `key`, until `release`
-        /// gives it back: a frozen subtree's, as `MeshResolver::hold`. Nothing for null.
-        void hold(const osg::StateSet* key);
-
-        /// The sea's own, keyed on the state set it has not got because a node mask is what
-        /// identifies it.
-        Resolved resolveWater();
-
-        /// Drops every entry neither this epoch nor a hold keeps, and with it the entry's hold on
-        /// its material and on every image it wore, and then the images this epoch did not meet; what each held
-        /// goes to `released`.
-        void retire(Released& released);
-
-        /// Reserves the identity maps once, so no frame rehashes them. `SceneExtractor` states the
-        /// budgets.
-        void reserve(std::size_t materials, std::size_t textures, std::size_t animated)
-        {
-            mMaterials.reserve(materials);
-            mTextureOf.reserve(textures);
-            mWorns.reserve(animated);
-            mFreeWorns.reserve(animated);
-            mAheads.reserve(animated);
-            mFreeAheads.reserve(animated);
-            mAheadImages.reserve(MaterialTable::sFramesRoom);
-            mAheadTaken.reserve(MaterialTable::sFramesMost);
-            mAheadFrames.reserve(MaterialTable::sFramesMost);
-        }
-
-        /// `Kept::getPastRoom`, of the materials and the textures.
-        std::uint32_t countPastRoom() const { return mMaterials.getPastRoom() + mTextureOf.getPastRoom(); }
-
-    private:
-        /// What the scene knows one image as under each encoding and wrap, and what its texels say,
-        /// unset until something asks, because the walk over its texels is only worth doing for a
-        /// material the answer changes. No one index: the slots are twelve, and the sweep reads the
-        /// reach alone.
-        struct HeldTexture
-        {
-            Reach mReach;
-
-            /// The entry's hold on each slot it took, one per wrap and encoding, and empty where it
-            /// took none.
-            std::array<std::array<TextureHold, sTextureWrapCount>, sTextureEncodingCount> mSlots;
-
-            /// Which of `mSlots` the table refused, a bit each. An animated material asks for its
-            /// images every frame, and a full table refused each of them every frame, building the
-            /// path to be refused. Per slot and not per image, because another wrap of the same
-            /// file may stand already, and the table answers that one full or not.
-            RefusedTakes mRefused;
-            static_assert(sTextureEncodingCount * sTextureWrapCount <= 32, "a refusal bit per slot");
-
-            /// Its facts (`ThreadContent::factsOf`), or null until a material asks.
-            const ImageFacts* mFacts = nullptr;
-
-            /// A converted slot this image stands in beside another partner than the one its slot in
-            /// `mSlots` was taken beside (`FileTexture::mPartner`): a diffuse paired with two classic
-            /// `_spec` maps, each pair its own base colour. Empty but in that case.
-            struct OtherPair
-            {
-                const osg::Image* mPartner;
-                TextureEncoding mEncoding;
-                TextureWrap mWrap;
-                TextureHold mSlot;
-            };
-            std::vector<OtherPair> mOtherPairs{};
-        };
-
-        /// Every image an animated material has worn that no flipbook lists, each held in `mTextureOf` for as long as
-        /// the material stands.
-        ///
-        /// **A controller the mirror cannot read the list of turns a texture a frame**, and a resolver that kept only
-        /// the texture of the frame gave one back and took one up on every frame: a hand-over a frame with a
-        /// decode and an upload in it. Thirty-two for a cycle as long as the enchanted glow's, the longest the game
-        /// makes, and a place for each of the material's other maps beside it: a ring of the cycle alone holds the
-        /// diffuse map too, so every change would drop the texture due next and take it up again. One past what fits
-        /// drops the oldest and counts it. What a flipbook lists is held ahead and never worn (`FramesAhead`).
-        struct Worn
-        {
-            static constexpr std::size_t sCycle = 32;
-            static constexpr std::size_t sMost = sCycle + sSurfaceMapCount - 1;
-
-            std::array<const osg::Image*, sMost> mImages{};
-            std::uint8_t mCount = 0;
-            std::uint8_t mNext = 0;
-        };
-
-        /// One flipbook whose frames a material holds ahead, and how the map it turns is bound, which each frame is
-        /// taken as.
-        struct BoundFlipbook
-        {
-            Flipbook mFlipbook;
-            TextureEncoding mEncoding = TextureEncoding::Colour;
-            const osg::Image* mPartner = nullptr;
-            std::optional<std::uint8_t> mUnit{};
-
-            bool operator==(const BoundFlipbook& other) const = default;
-        };
-
-        struct BoundFlipbooks
-        {
-            std::array<BoundFlipbook, sFlipbooksMost> mBound{};
-            std::uint8_t mCount = 0;
-
-            bool operator==(const BoundFlipbooks& other) const = default;
-        };
-
-        /// The frames a material holds ahead of their turn, each held in `mTextureOf`, and by the scene's material as
-        /// well (`SceneDesc::setFrames`).
-        ///
-        /// **A flipbook's frames are held from the material's first frame**: a `NifOsg::FlipController`'s and the
-        /// sheets of a `SceneUtil::GlowUpdater`, whose controllers state their lists. A texture met as the flipbook
-        /// turned to it drew the device's stand-in until its file was read, grey sheets of light on an additive surface
-        /// for a lap of 37 frames and longer (GitHub issue 93), and an enchanted weapon drawn without its glow on one
-        /// frame for each sheet of its first lap; one the flipbook left before it stood was asked by nothing until its
-        /// next turn. Held ahead, a change of cells waits for every frame, as for any texture a placement reads.
-        struct FramesAhead
-        {
-            /// What the frames are taken again on a change of. A list is told by where it stands, which no other can
-            /// come to while this is compared: the entry of `StateSetAnimator` whose state set keys the material holds
-            /// the controller for as long as a walk reads the material, and a material adopted from a reading is read
-            /// once.
-            BoundFlipbooks mBound;
-
-            /// The images of the frames, a run of `mAheadImages`.
-            Run mImages{};
-        };
-
-        /// A row of `mWorns`, and one of `mAheads`.
-        using WornIndex = RowIndex<struct WornRows>;
-        using AheadIndex = RowIndex<struct AheadRows>;
-
-        /// What a material keeps beside its row: what it has worn, where a controller rewrites it, and the frames it
-        /// holds ahead, where a flipbook turns a map of it. A row of a pool each, since tens of materials keep
-        /// either and a slot of every entry holding a `Worn` inline was ten megabytes of the world's map.
-        struct Keeps
-        {
-            WornIndex mWorn = sNoRow;
-            AheadIndex mAhead = sNoRow;
-        };
-
-        struct HeldMaterial
-        {
-            MaterialHold mRow;
-            Reach mReach{};
-            Keeps mKeeps;
-        };
-
-        /// A material as `describe` read it, and whether the frames it holds ahead changed with the reading: those
-        /// are then in `mAheadFrames`, owed to the scene's material.
-        struct Described
-        {
-            Material mMaterial;
-            bool mFramesMoved = false;
-        };
-
-        Described readMaterial(std::span<const Shading> shading, Keeps& keeps);
-
-        /// The material a reading comes to, with its images taken into the scene. What the reader answered about the
-        /// diffuse map is taken as read, and what it left unset is asked of the image here, only where it matters.
-        ///
-        /// @param flipped the maps of the reading that flipbooks turn, whose frames `keeps` comes to hold ahead.
-        /// @param keeps what the material keeps, as `readMaterial` takes it.
-        Described describe(const MaterialReading& reading, std::span<const FlippedMap> flipped, Keeps& keeps);
-
-        /// How each of `flipped` is bound: its frames taken as the map it turns is.
-        static BoundFlipbooks bindFlipbooks(
-            const SurfaceDescription& described, SpecularLayout layout, std::span<const FlippedMap> flipped);
-
-        /// Holds every frame of `wanted` in `ahead`, a row taken for it where it has none, unless it holds them
-        /// already: the new frames taken before the old are given back, and what the scene's material is owed left in
-        /// `mAheadFrames`. A frame the texture table refuses, and one past `MaterialTable::sFramesMost`, arrives as its
-        /// flipbook turns to it.
-        ///
-        /// @return whether the frames changed.
-        bool takeAhead(const BoundFlipbooks& wanted, AheadIndex& ahead);
-
-        using Entry = Identity<const osg::StateSet, HeldMaterial>::Entry;
-
-        /// The entry `key` already holds, stamped and counted as a reuse, or the map's end. The
-        /// one spelling of meeting a known material, whichever of the three ways in met it.
-        Entry reuse(const osg::StateSet* key);
-
-        /// Adds `described` under `key`, counted as an arrival, with what it keeps and the frames it is owed.
-        Entry adopt(const osg::StateSet* key, const Described& described, const Keeps& keeps);
-
-        /// Gives back every hold `worn` took on the images it names.
-        void releaseWorn(const Worn& worn);
-
-        /// Gives back the hold on each image of `images`, a run of `mAheadImages`, and the run.
-        void releaseAhead(Run images);
-
-        /// Gives back what one entry holds on the scene: a material's row and what it wore, an
-        /// image's slots.
-        void release(HeldMaterial& held);
-        void release(HeldTexture& held);
-
-        /// The scene's slot for one image under one wrap and one encoding, held for as long as this names it.
-        ///
-        /// @param keeps what the material reading it keeps: one a controller rewrites keeps the texture through the
-        ///        frames the controller shows another one, unless it is a frame held ahead.
-        /// @param partner a converted slot's other file (`isConverted`), which the slot is named for beside `use`'s;
-        ///        null for every other slot.
-        TextureIndex takeTexture(const TextureUse& use, const Keeps& keeps,
-            TextureEncoding encoding = TextureEncoding::Colour, const osg::Image* partner = nullptr);
-
-        /// What `image`'s texels say — `ImageFactCache::of`, found by the slot after the first ask.
-        /// Asked only for a material the answer changes, because the first ask for a file walks its
-        /// texels. Null for no image and for one `takeTexture` did not meet.
-        const ImageFacts* takenFacts(const osg::Image* image);
-
-        SceneDesc& mScene;
-        const MirrorPass& mPass;
-
-        /// Which chain each material came from, by its key, and the sea under the key it has not got
-        /// — `resolveWater`. Owning, so that a key cannot go while the entry stands: see `ByAddress`.
-        Identity<const osg::StateSet, HeldMaterial> mMaterials{ mPass };
-
-        /// What each animated material has worn, a row each (`Keeps::mWorn`), and the rows
-        /// a material that went gave back.
-        RowVector<Worn, WornIndex> mWorns;
-        SlotPool<WornIndex> mFreeWorns;
-
-        /// The frames each material under a flipbook holds ahead, a row each (`Keeps::mAhead`), and the rows a
-        /// material that went gave back.
-        RowVector<FramesAhead, AheadIndex> mAheads;
-        SlotPool<AheadIndex> mFreeAheads;
-
-        /// The images of every frame a material holds ahead, a run a material (`FramesAhead::mImages`).
-        RunBuffer<const osg::Image*> mAheadImages;
-
-        /// What `takeAhead` is taking, kept between calls so a flipbook's arrival allocates nothing: the images, and
-        /// the frames the scene's material is then handed (`Described::mFramesMoved`).
-        std::vector<const osg::Image*> mAheadTaken;
-        std::vector<MaterialFrame> mAheadFrames;
-
-        /// Which slot each image the walk has met stands in, so an animated material re-read every
-        /// frame does not build four `VFS::Path::Normalized` strings a frame. The entry is a
-        /// reference, because a slot whose last material stops naming it is handed out again at
-        /// once.
-        Identity<const osg::Image, HeldTexture> mTextureOf{ mPass };
-
-        /// The extractor's. The ring's reader has its own and hands its answers over in the reading.
-        ThreadContent& mThread;
-
-        /// The extractor's, beside this: what a controller's flipbooks are read off.
-        const StateSetAnimator& mAnimator;
+        MaterialIndex mIndex = sNoRow;
+        const osg::StateSet* mKey = nullptr;
     };
-}
+
+    /// @param pass the walk in progress: its sweep stamp and its counts, read at every call. Borrowed, so that the
+    ///        mirror and everything resolving into it cannot come to hold two answers.
+    /// @param thread the thread's content, whose image facts are shared with the emitters for the reason
+    ///        `EmitterResolver` gives.
+    /// @param animator whose flipbooks a material's turning maps are read off (`StateSetAnimator::flipbooks`).
+    MaterialResolver(SceneDesc& scene, const MirrorPass& pass, ThreadContent& thread, const StateSetAnimator& animator)
+        : mScene(scene)
+        , mPass(pass)
+        , mThread(thread)
+        , mAnimator(animator) {}
+
+    /// Gives back every hold an entry of the maps took, so a scene that outlives this holds
+    /// nothing of it. The scene outlives it by the reference this keeps.
+    ~MaterialResolver();
+
+    MaterialResolver(const MaterialResolver&) = delete;
+    MaterialResolver& operator=(const MaterialResolver&) = delete;
+
+    /// The material slot for the chain of state sets in force at a drawable.
+    Resolved resolve(std::span<const Shading> shading);
+
+    /// The material slot for a reading, held under `key`, the frame's key of its chain: added
+    /// where the mirror holds none under it, with one hold taken on the entry —
+    /// `MeshResolver::adopt` says why a hold. Standing only: a reading carries no controller.
+    /// `sNoRow` and no hold for a null key.
+    ///
+    /// @param flipped the maps of the reading its model's flipbooks turn (`flippedMaps`), whose every frame the
+    ///        material holds from here on, though nothing turns it: the walk that meets the model under its clock
+    ///        finds the frames standing. No more than `sFlipbooksMost`.
+    MaterialIndex adopt(const osg::StateSet* key, const MaterialReading& reading, std::span<const FlippedMap> flipped);
+
+    /// Gives one `adopt` back, by the key the reading named. Nothing for null.
+    void release(const osg::StateSet* key);
+
+    /// Takes one hold on the material the walk in progress resolved under `key`, until `release`
+    /// gives it back: a frozen subtree's, as `MeshResolver::hold`. Nothing for null.
+    void hold(const osg::StateSet* key);
+
+    /// The sea's own, keyed on the state set it has not got because a node mask is what
+    /// identifies it.
+    Resolved resolveWater();
+
+    /// Drops every entry neither this epoch nor a hold keeps, and with it the entry's hold on
+    /// its material and on every image it wore, and then the images this epoch did not meet; what each held
+    /// goes to `released`.
+    void retire(Released& released);
+
+    /// Reserves the identity maps once, so no frame rehashes them. `SceneExtractor` states the
+    /// budgets.
+    void reserve(std::size_t materials, std::size_t textures, std::size_t animated) {
+        mMaterials.reserve(materials);
+        mTextureOf.reserve(textures);
+        mWorns.reserve(animated);
+        mFreeWorns.reserve(animated);
+        mAheads.reserve(animated);
+        mFreeAheads.reserve(animated);
+        mAheadImages.reserve(MaterialTable::sFramesRoom);
+        mAheadTaken.reserve(MaterialTable::sFramesMost);
+        mAheadFrames.reserve(MaterialTable::sFramesMost);
+    }
+
+    /// `Kept::getPastRoom`, of the materials and the textures.
+    std::uint32_t countPastRoom() const { return mMaterials.getPastRoom() + mTextureOf.getPastRoom(); }
+
+private:
+    /// What the scene knows one image as under each encoding and wrap, and what its texels say,
+    /// unset until something asks, because the walk over its texels is only worth doing for a
+    /// material the answer changes. No one index: the slots are twelve, and the sweep reads the
+    /// reach alone.
+    struct HeldTexture
+    {
+        Reach mReach;
+
+        /// The entry's hold on each slot it took, one per wrap and encoding, and empty where it
+        /// took none.
+        std::array<std::array<TextureHold, sTextureWrapCount>, sTextureEncodingCount> mSlots;
+
+        /// Which of `mSlots` the table refused, a bit each. An animated material asks for its
+        /// images every frame, and a full table refused each of them every frame, building the
+        /// path to be refused. Per slot and not per image, because another wrap of the same
+        /// file may stand already, and the table answers that one full or not.
+        RefusedTakes mRefused;
+        static_assert(sTextureEncodingCount * sTextureWrapCount <= 32, "a refusal bit per slot");
+
+        /// Its facts (`ThreadContent::factsOf`), or null until a material asks.
+        const ImageFacts* mFacts = nullptr;
+
+        /// A converted slot this image stands in beside another partner than the one its slot in
+        /// `mSlots` was taken beside (`FileTexture::mPartner`): a diffuse paired with two classic
+        /// `_spec` maps, each pair its own base colour. Empty but in that case.
+        struct OtherPair
+        {
+            const osg::Image* mPartner;
+            TextureEncoding mEncoding;
+            TextureWrap mWrap;
+            TextureHold mSlot;
+        };
+        std::vector<OtherPair> mOtherPairs{};
+    };
+
+    /// Every image an animated material has worn that no flipbook lists, each held in `mTextureOf` for as long as
+    /// the material stands.
+    ///
+    /// **A controller the mirror cannot read the list of turns a texture a frame**, and a resolver that kept only
+    /// the texture of the frame gave one back and took one up on every frame: a hand-over a frame with a
+    /// decode and an upload in it. Thirty-two for a cycle as long as the enchanted glow's, the longest the game
+    /// makes, and a place for each of the material's other maps beside it: a ring of the cycle alone holds the
+    /// diffuse map too, so every change would drop the texture due next and take it up again. One past what fits
+    /// drops the oldest and counts it. What a flipbook lists is held ahead and never worn (`FramesAhead`).
+    struct Worn
+    {
+        static constexpr std::size_t sCycle = 32;
+        static constexpr std::size_t sMost = sCycle + sSurfaceMapCount - 1;
+
+        std::array<const osg::Image*, sMost> mImages{};
+        std::uint8_t mCount = 0;
+        std::uint8_t mNext = 0;
+    };
+
+    /// One flipbook whose frames a material holds ahead, and how the map it turns is bound, which each frame is
+    /// taken as.
+    struct BoundFlipbook
+    {
+        Flipbook mFlipbook;
+        TextureEncoding mEncoding = TextureEncoding::Colour;
+        const osg::Image* mPartner = nullptr;
+        std::optional<std::uint8_t> mUnit{};
+
+        bool operator==(const BoundFlipbook& other) const = default;
+    };
+
+    struct BoundFlipbooks
+    {
+        std::array<BoundFlipbook, sFlipbooksMost> mBound{};
+        std::uint8_t mCount = 0;
+
+        bool operator==(const BoundFlipbooks& other) const = default;
+    };
+
+    /// The frames a material holds ahead of their turn, each held in `mTextureOf`, and by the scene's material as
+    /// well (`SceneDesc::setFrames`).
+    ///
+    /// **A flipbook's frames are held from the material's first frame**: a `NifOsg::FlipController`'s and the
+    /// sheets of a `SceneUtil::GlowUpdater`, whose controllers state their lists. A texture met as the flipbook
+    /// turned to it drew the device's stand-in until its file was read, grey sheets of light on an additive surface
+    /// for a lap of 37 frames and longer (GitHub issue 93), and an enchanted weapon drawn without its glow on one
+    /// frame for each sheet of its first lap; one the flipbook left before it stood was asked by nothing until its
+    /// next turn. Held ahead, a change of cells waits for every frame, as for any texture a placement reads.
+    struct FramesAhead
+    {
+        /// What the frames are taken again on a change of. A list is told by where it stands, which no other can
+        /// come to while this is compared: the entry of `StateSetAnimator` whose state set keys the material holds
+        /// the controller for as long as a walk reads the material, and a material adopted from a reading is read
+        /// once.
+        BoundFlipbooks mBound;
+
+        /// The images of the frames, a run of `mAheadImages`.
+        Run mImages{};
+    };
+
+    /// A row of `mWorns`, and one of `mAheads`.
+    using WornIndex = RowIndex<struct WornRows>;
+    using AheadIndex = RowIndex<struct AheadRows>;
+
+    /// What a material keeps beside its row: what it has worn, where a controller rewrites it, and the frames it
+    /// holds ahead, where a flipbook turns a map of it. A row of a pool each, since tens of materials keep
+    /// either and a slot of every entry holding a `Worn` inline was ten megabytes of the world's map.
+    struct Keeps
+    {
+        WornIndex mWorn = sNoRow;
+        AheadIndex mAhead = sNoRow;
+    };
+
+    struct HeldMaterial
+    {
+        MaterialHold mRow;
+        Reach mReach{};
+        Keeps mKeeps;
+    };
+
+    /// A material as `describe` read it, and whether the frames it holds ahead changed with the reading: those
+    /// are then in `mAheadFrames`, owed to the scene's material.
+    struct Described
+    {
+        Material mMaterial;
+        bool mFramesMoved = false;
+    };
+
+    Described readMaterial(std::span<const Shading> shading, Keeps& keeps);
+
+    /// The material a reading comes to, with its images taken into the scene. What the reader answered about the
+    /// diffuse map is taken as read, and what it left unset is asked of the image here, only where it matters.
+    ///
+    /// @param flipped the maps of the reading that flipbooks turn, whose frames `keeps` comes to hold ahead.
+    /// @param keeps what the material keeps, as `readMaterial` takes it.
+    Described describe(const MaterialReading& reading, std::span<const FlippedMap> flipped, Keeps& keeps);
+
+    /// How each of `flipped` is bound: its frames taken as the map it turns is.
+    static BoundFlipbooks bindFlipbooks(
+        const SurfaceDescription& described, SpecularLayout layout, std::span<const FlippedMap> flipped);
+
+    /// Holds every frame of `wanted` in `ahead`, a row taken for it where it has none, unless it holds them
+    /// already: the new frames taken before the old are given back, and what the scene's material is owed left in
+    /// `mAheadFrames`. A frame the texture table refuses, and one past `MaterialTable::sFramesMost`, arrives as its
+    /// flipbook turns to it.
+    ///
+    /// @return whether the frames changed.
+    bool takeAhead(const BoundFlipbooks& wanted, AheadIndex& ahead);
+
+    using Entry = Identity<const osg::StateSet, HeldMaterial>::Entry;
+
+    /// The entry `key` already holds, stamped and counted as a reuse, or the map's end. The
+    /// one spelling of meeting a known material, whichever of the three ways in met it.
+    Entry reuse(const osg::StateSet* key);
+
+    /// Adds `described` under `key`, counted as an arrival, with what it keeps and the frames it is owed.
+    Entry adopt(const osg::StateSet* key, const Described& described, const Keeps& keeps);
+
+    /// Gives back every hold `worn` took on the images it names.
+    void releaseWorn(const Worn& worn);
+
+    /// Gives back the hold on each image of `images`, a run of `mAheadImages`, and the run.
+    void releaseAhead(Run images);
+
+    /// Gives back what one entry holds on the scene: a material's row and what it wore, an
+    /// image's slots.
+    void release(HeldMaterial& held);
+    void release(HeldTexture& held);
+
+    /// The scene's slot for one image under one wrap and one encoding, held for as long as this names it.
+    ///
+    /// @param keeps what the material reading it keeps: one a controller rewrites keeps the texture through the
+    ///        frames the controller shows another one, unless it is a frame held ahead.
+    /// @param partner a converted slot's other file (`isConverted`), which the slot is named for beside `use`'s;
+    ///        null for every other slot.
+    TextureIndex takeTexture(const TextureUse& use, const Keeps& keeps,
+        TextureEncoding encoding = TextureEncoding::Colour, const osg::Image* partner = nullptr);
+
+    /// What `image`'s texels say — `ImageFactCache::of`, found by the slot after the first ask.
+    /// Asked only for a material the answer changes, because the first ask for a file walks its
+    /// texels. Null for no image and for one `takeTexture` did not meet.
+    const ImageFacts* takenFacts(const osg::Image* image);
+
+    SceneDesc& mScene;
+    const MirrorPass& mPass;
+
+    /// Which chain each material came from, by its key, and the sea under the key it has not got
+    /// — `resolveWater`. Owning, so that a key cannot go while the entry stands: see `ByAddress`.
+    Identity<const osg::StateSet, HeldMaterial> mMaterials{ mPass };
+
+    /// What each animated material has worn, a row each (`Keeps::mWorn`), and the rows
+    /// a material that went gave back.
+    RowVector<Worn, WornIndex> mWorns;
+    SlotPool<WornIndex> mFreeWorns;
+
+    /// The frames each material under a flipbook holds ahead, a row each (`Keeps::mAhead`), and the rows a
+    /// material that went gave back.
+    RowVector<FramesAhead, AheadIndex> mAheads;
+    SlotPool<AheadIndex> mFreeAheads;
+
+    /// The images of every frame a material holds ahead, a run a material (`FramesAhead::mImages`).
+    RunBuffer<const osg::Image*> mAheadImages;
+
+    /// What `takeAhead` is taking, kept between calls so a flipbook's arrival allocates nothing: the images, and
+    /// the frames the scene's material is then handed (`Described::mFramesMoved`).
+    std::vector<const osg::Image*> mAheadTaken;
+    std::vector<MaterialFrame> mAheadFrames;
+
+    /// Which slot each image the walk has met stands in, so an animated material re-read every
+    /// frame does not build four `VFS::Path::Normalized` strings a frame. The entry is a
+    /// reference, because a slot whose last material stops naming it is handed out again at
+    /// once.
+    Identity<const osg::Image, HeldTexture> mTextureOf{ mPass };
+
+    /// The extractor's. The ring's reader has its own and hands its answers over in the reading.
+    ThreadContent& mThread;
+
+    /// The extractor's, beside this: what a controller's flipbooks are read off.
+    const StateSetAnimator& mAnimator;
+};
+} // namespace Rtx

@@ -33,9 +33,9 @@
 
 namespace ESM4
 {
-    struct Grid
-    {
-        std::int16_t x;
-        std::int16_t y;
-    };
-}
+struct Grid
+{
+    std::int16_t x;
+    std::int16_t y;
+};
+} // namespace ESM4

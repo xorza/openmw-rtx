@@ -24,8 +24,7 @@
 
 class QUndoStack;
 
-std::string CSVWorld::InfoCreator::getId() const
-{
+std::string CSVWorld::InfoCreator::getId() const {
     std::string id = mTopic->text().toStdString();
     std::size_t length = id.size();
     // We want generated ids to be at most 31 + \0 characters
@@ -37,8 +36,7 @@ std::string CSVWorld::InfoCreator::getId() const
     char* end = start + 10; // 2^32 is a 10 digit number
     auto result = std::to_chars(start, end, gen32);
     quint64 gen64 = QRandomGenerator::global()->generate64();
-    if (gen64)
-    {
+    if (gen64) {
         // 0-pad the first number so 10 + 11 isn't the same as 101 + 1
         std::fill(result.ptr, end, '0');
         start = end;
@@ -49,45 +47,34 @@ std::string CSVWorld::InfoCreator::getId() const
     return id;
 }
 
-void CSVWorld::InfoCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-{
+void CSVWorld::InfoCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     auto& table = getData().getTableModel<CSMWorld::IdTable>(getCollectionId());
 
     auto* cloneCommand = dynamic_cast<CSMWorld::CloneCommand*>(&command);
-    if (getCollectionId() == CSMWorld::UniversalId::Type_TopicInfos)
-    {
-        if (!cloneCommand)
-        {
+    if (getCollectionId() == CSMWorld::UniversalId::Type_TopicInfos) {
+        if (!cloneCommand) {
             command.addValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Topic), mTopic->text());
             command.addValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Rank), -1);
             command.addValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Gender), -1);
             command.addValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_PcRank), -1);
-        }
-        else
-        {
+        } else {
             cloneCommand->setOverrideValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Topic), mTopic->text());
         }
-    }
-    else
-    {
-        if (!cloneCommand)
-        {
+    } else {
+        if (!cloneCommand) {
             command.addValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Journal), mTopic->text());
-        }
-        else
+        } else
             cloneCommand->setOverrideValue(table.findColumnIndex(CSMWorld::Columns::ColumnId_Journal), mTopic->text());
     }
 }
 
 CSVWorld::InfoCreator::InfoCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
     CSMWorld::IdCompletionManager& completionManager)
-    : GenericCreator(worldData, undoStack, id)
-{
+    : GenericCreator(worldData, undoStack, id) {
     // Determine if we're dealing with topics or journals.
     CSMWorld::ColumnBase::Display displayType = CSMWorld::ColumnBase::Display_Topic;
     QString labelText = "Topic";
-    if (getCollectionId().getType() == CSMWorld::UniversalId::Type_JournalInfos)
-    {
+    if (getCollectionId().getType() == CSMWorld::UniversalId::Type_JournalInfos) {
         displayType = CSMWorld::ColumnBase::Display_Journal;
         labelText = "Journal";
     }
@@ -107,8 +94,7 @@ CSVWorld::InfoCreator::InfoCreator(CSMWorld::Data& worldData, QUndoStack& undoSt
     connect(mTopic, &CSVWidget::DropLineEdit::returnPressed, this, &InfoCreator::inputReturnPressed);
 }
 
-void CSVWorld::InfoCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::InfoCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     auto& infoTable = getData().getTableModel<CSMWorld::IdTable>(getCollectionId());
 
     std::int32_t topicColumn = infoTable.findColumnIndex(
@@ -120,20 +106,17 @@ void CSVWorld::InfoCreator::cloneMode(const std::string& originId, const CSMWorl
     GenericCreator::cloneMode(originId, type);
 }
 
-void CSVWorld::InfoCreator::reset()
-{
+void CSVWorld::InfoCreator::reset() {
     mTopic->setText("");
     GenericCreator::reset();
 }
 
-void CSVWorld::InfoCreator::setText(const std::string& text)
-{
+void CSVWorld::InfoCreator::setText(const std::string& text) {
     QString qText = QString::fromStdString(text);
     mTopic->setText(qText);
 }
 
-std::string CSVWorld::InfoCreator::getErrors() const
-{
+std::string CSVWorld::InfoCreator::getErrors() const {
     // We ignore errors from GenericCreator here, because they can never happen in an InfoCreator.
     std::string errors;
 
@@ -142,31 +125,26 @@ std::string CSVWorld::InfoCreator::getErrors() const
     if ((getCollectionId().getType() == CSMWorld::UniversalId::Type_TopicInfos ? getData().getTopics()
                                                                                : getData().getJournals())
             .searchId(topic)
-        == -1)
-    {
+        == -1) {
         errors += "Invalid Topic ID";
     }
 
     return errors;
 }
 
-void CSVWorld::InfoCreator::focus()
-{
+void CSVWorld::InfoCreator::focus() {
     mTopic->setFocus();
 }
 
-void CSVWorld::InfoCreator::callReturnPressed()
-{
+void CSVWorld::InfoCreator::callReturnPressed() {
     emit inputReturnPressed();
 }
 
-void CSVWorld::InfoCreator::topicChanged()
-{
+void CSVWorld::InfoCreator::topicChanged() {
     update();
 }
 
 CSVWorld::Creator* CSVWorld::InfoCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return new InfoCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

@@ -15,68 +15,59 @@
 
 namespace
 {
-    void configureButton(QToolButton& button, std::int32_t iconSize)
-    {
-        button.setIconSize(QSize(iconSize, iconSize));
-        button.setFixedSize(CSVWorld::TableToolbar::sButtonSize, CSVWorld::TableToolbar::sButtonSize);
-        button.setToolButtonStyle(Qt::ToolButtonIconOnly);
-    }
-
-    class TableActionButton final : public QToolButton
-    {
-    public:
-        TableActionButton(QAction& action, std::int32_t iconSize, QWidget* parent)
-            : QToolButton(parent)
-        {
-            setDefaultAction(&action);
-            configureButton(*this, iconSize);
-            connect(&action, &QAction::changed, this, &TableActionButton::updateVisibility);
-            updateVisibility();
-        }
-
-    private:
-        void updateVisibility()
-        {
-            auto* action = defaultAction();
-            if (action != nullptr)
-                setVisible(action->isEnabled() && action->isVisible());
-        }
-    };
-
-    class TableMenuButton final : public QToolButton
-    {
-    public:
-        explicit TableMenuButton(QWidget* parent = nullptr)
-            : QToolButton(parent)
-        {
-        }
-
-    protected:
-        void paintEvent(QPaintEvent* event) override
-        {
-            QStylePainter painter(this);
-
-            QStyleOptionToolButton option;
-            initStyleOption(&option);
-            option.features &= ~QStyleOptionToolButton::HasMenu;
-
-            painter.drawComplexControl(QStyle::CC_ToolButton, option);
-        }
-    };
+void configureButton(QToolButton& button, std::int32_t iconSize) {
+    button.setIconSize(QSize(iconSize, iconSize));
+    button.setFixedSize(CSVWorld::TableToolbar::sButtonSize, CSVWorld::TableToolbar::sButtonSize);
+    button.setToolButtonStyle(Qt::ToolButtonIconOnly);
 }
 
-CSVWorld::TableToolbar::TableToolbar(Table& table, const QList<QAction*>& settingsActions, QWidget* parent)
-    : QWidget(parent)
+class TableActionButton final : public QToolButton
 {
+public:
+    TableActionButton(QAction& action, std::int32_t iconSize, QWidget* parent)
+        : QToolButton(parent) {
+        setDefaultAction(&action);
+        configureButton(*this, iconSize);
+        connect(&action, &QAction::changed, this, &TableActionButton::updateVisibility);
+        updateVisibility();
+    }
+
+private:
+    void updateVisibility() {
+        auto* action = defaultAction();
+        if (action != nullptr)
+            setVisible(action->isEnabled() && action->isVisible());
+    }
+};
+
+class TableMenuButton final : public QToolButton
+{
+public:
+    explicit TableMenuButton(QWidget* parent = nullptr)
+        : QToolButton(parent) {}
+
+protected:
+    void paintEvent(QPaintEvent* event) override {
+        QStylePainter painter(this);
+
+        QStyleOptionToolButton option;
+        initStyleOption(&option);
+        option.features &= ~QStyleOptionToolButton::HasMenu;
+
+        painter.drawComplexControl(QStyle::CC_ToolButton, option);
+    }
+};
+} // namespace
+
+CSVWorld::TableToolbar::TableToolbar(Table& table, const QList<QAction*>& settingsActions, QWidget* parent)
+    : QWidget(parent) {
     auto* toolbar = new QHBoxLayout(this);
     toolbar->setContentsMargins(0, 0, 0, 0);
     toolbar->setSpacing(sButtonSize / 4);
     const std::int32_t iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
 
-    for (QAction* action : table.rowActions())
-    {
-        if (action)
-        {
+    for (QAction* action : table.rowActions()) {
+        if (action) {
             toolbar->addWidget(new TableActionButton(*action, iconSize, this));
         }
     }

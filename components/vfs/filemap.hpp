@@ -5,12 +5,12 @@
 
 namespace VFS
 {
-    class File;
+class File;
 
-    namespace Path
-    {
-        class Normalized;
-    }
-
-    using FileMap = std::map<Path::Normalized, File*, std::less<>>;
+namespace Path
+{
+class Normalized;
 }
+
+using FileMap = std::map<Path::Normalized, File*, std::less<>>;
+} // namespace VFS

@@ -13,8 +13,7 @@
 CSVDoc::AdjusterWidget::AdjusterWidget(QWidget* parent)
     : QWidget(parent)
     , mValid(false)
-    , mAction(ContentAction_Undefined)
-{
+    , mAction(ContentAction_Undefined) {
     auto* layout = new QHBoxLayout(this);
 
     mIcon = new QLabel(this);
@@ -33,47 +32,38 @@ CSVDoc::AdjusterWidget::AdjusterWidget(QWidget* parent)
     setLayout(layout);
 }
 
-void CSVDoc::AdjusterWidget::setAction(ContentAction action)
-{
+void CSVDoc::AdjusterWidget::setAction(ContentAction action) {
     mAction = action;
 }
 
-void CSVDoc::AdjusterWidget::setLocalData(const std::filesystem::path& localData)
-{
+void CSVDoc::AdjusterWidget::setLocalData(const std::filesystem::path& localData) {
     mLocalData = localData;
 }
 
-std::filesystem::path CSVDoc::AdjusterWidget::getPath() const
-{
+std::filesystem::path CSVDoc::AdjusterWidget::getPath() const {
     if (!mValid)
         throw std::logic_error("invalid content file path");
 
     return mResultPath;
 }
 
-bool CSVDoc::AdjusterWidget::isValid() const
-{
+bool CSVDoc::AdjusterWidget::isValid() const {
     return mValid;
 }
 
-void CSVDoc::AdjusterWidget::setFilenameCheck(bool doCheck)
-{
+void CSVDoc::AdjusterWidget::setFilenameCheck(bool doCheck) {
     mDoFilenameCheck = doCheck;
 }
 
-void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon)
-{
+void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon) {
     QString message;
 
     mValid = (!name.isEmpty());
     bool warning = false;
 
-    if (!mValid)
-    {
+    if (!mValid) {
         message = "No name.";
-    }
-    else
-    {
+    } else {
         auto path = Files::pathFromQString(name);
 
         const auto extension = Misc::StringUtils::lowerCase(path.extension().u8string());
@@ -87,15 +77,13 @@ void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon)
 
         // if the file came from data-local and is not a legacy file to be converted,
         // don't worry about doing a file check.
-        if (!isFilePathChanged && !isLegacyPath)
-        {
+        if (!isFilePathChanged && !isLegacyPath) {
             // path already points to the local data directory
             message = "Will be saved as: " + Files::pathToQString(path).toHtmlEscaped();
             mResultPath = std::move(path);
         }
         // in all other cases, ensure the path points to data-local and do an existing file check
-        else
-        {
+        else {
             // path points somewhere else or is a leaf name.
             if (isFilePathChanged)
                 path = mLocalData / path.filename();
@@ -103,8 +91,7 @@ void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon)
             message = "Will be saved as: " + Files::pathToQString(path).toHtmlEscaped();
             mResultPath = path;
 
-            if (std::filesystem::exists(path))
-            {
+            if (std::filesystem::exists(path)) {
                 /// \todo add an user setting to make this an error.
                 message += "<p>A file with the same name already exists. If you continue, it will be overwritten.";
                 warning = true;

@@ -17,29 +17,24 @@
 
 namespace
 {
-    constexpr const char* statusBarStyle = "QStatusBar::item { border: 0px }";
+constexpr const char* statusBarStyle = "QStatusBar::item { border: 0px }";
 }
 
-void CSVWorld::TableBottomBox::updateSize()
-{
+void CSVWorld::TableBottomBox::updateSize() {
     // Make sure that the size of the bottom box is determined by the currently visible widget
-    for (std::int32_t i = 0; i < mLayout->count(); ++i)
-    {
+    for (std::int32_t i = 0; i < mLayout->count(); ++i) {
         QSizePolicy::Policy verPolicy = QSizePolicy::Ignored;
-        if (mLayout->widget(i) == mLayout->currentWidget())
-        {
+        if (mLayout->widget(i) == mLayout->currentWidget()) {
             verPolicy = QSizePolicy::Expanding;
         }
         mLayout->widget(i)->setSizePolicy(QSizePolicy::Expanding, verPolicy);
     }
 }
 
-void CSVWorld::TableBottomBox::updateStatus()
-{
+void CSVWorld::TableBottomBox::updateStatus() {
     QString status = mStatusMessage;
 
-    if (status.isEmpty())
-    {
+    if (status.isEmpty()) {
         static const char* sLabels[4] = { "record", "deleted", "touched", "selected" };
         static const char* sLabelsPlural[4] = { "records", "deleted", "touched", "selected" };
 
@@ -47,10 +42,8 @@ void CSVWorld::TableBottomBox::updateStatus()
 
         bool first = true;
 
-        for (std::int32_t i = 0; i < 4; ++i)
-        {
-            if (mStatusCount[i] > 0)
-            {
+        for (std::int32_t i = 0; i < 4; ++i) {
+            if (mStatusCount[i] > 0) {
                 if (first)
                     first = false;
                 else
@@ -60,8 +53,7 @@ void CSVWorld::TableBottomBox::updateStatus()
             }
         }
 
-        if (mHasPosition)
-        {
+        if (mHasPosition) {
             if (!first)
                 stream << " -- ";
 
@@ -78,8 +70,7 @@ void CSVWorld::TableBottomBox::updateStatus()
 }
 
 void CSVWorld::TableBottomBox::extendedConfigRequest(
-    CSVWorld::ExtendedCommandConfigurator::Mode mode, const std::vector<std::string>& selectedIds)
-{
+    CSVWorld::ExtendedCommandConfigurator::Mode mode, const std::vector<std::string>& selectedIds) {
     mExtendedConfigurator->configure(mode, selectedIds);
     mLayout->setCurrentWidget(mExtendedConfigurator);
     mEditMode = EditMode_ExtendedConfig;
@@ -94,8 +85,7 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
     , mEditMode(EditMode_None)
     , mHasPosition(false)
     , mRow(0)
-    , mColumn(0)
-{
+    , mColumn(0) {
     for (std::int32_t& i : mStatusCount)
         i = 0;
 
@@ -120,8 +110,7 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
 
     mCreator = creatorFactory.makeCreator(document, id);
 
-    if (mCreator)
-    {
+    if (mCreator) {
         mCreator->setFixedHeight(sCompactHeight);
         mCreator->installEventFilter(this);
         mLayout->addWidget(mCreator);
@@ -139,11 +128,9 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
     updateSize();
 }
 
-bool CSVWorld::TableBottomBox::event(QEvent* event)
-{
+bool CSVWorld::TableBottomBox::event(QEvent* event) {
     // Apply style sheet again if style was changed
-    if (event->type() == QEvent::PaletteChange)
-    {
+    if (event->type() == QEvent::PaletteChange) {
         if (mStatusBar != nullptr)
             mStatusBar->setStyleSheet(statusBarStyle);
     }
@@ -151,25 +138,20 @@ bool CSVWorld::TableBottomBox::event(QEvent* event)
     return QWidget::event(event);
 }
 
-void CSVWorld::TableBottomBox::setEditLock(bool locked)
-{
+void CSVWorld::TableBottomBox::setEditLock(bool locked) {
     if (mCreator)
         mCreator->setEditLock(locked);
     mExtendedConfigurator->setEditLock(locked);
 }
 
-CSVWorld::TableBottomBox::~TableBottomBox()
-{
+CSVWorld::TableBottomBox::~TableBottomBox() {
     delete mCreator;
 }
 
-bool CSVWorld::TableBottomBox::eventFilter(QObject* object, QEvent* event)
-{
-    if (event->type() == QEvent::KeyPress)
-    {
+bool CSVWorld::TableBottomBox::eventFilter(QObject* object, QEvent* event) {
+    if (event->type() == QEvent::KeyPress) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
-        if (keyEvent->key() == Qt::Key_Escape)
-        {
+        if (keyEvent->key() == Qt::Key_Escape) {
             requestDone();
             return true;
         }
@@ -177,10 +159,8 @@ bool CSVWorld::TableBottomBox::eventFilter(QObject* object, QEvent* event)
     return QWidget::eventFilter(object, event);
 }
 
-void CSVWorld::TableBottomBox::setStatusBar(bool show)
-{
-    if (show != mShowStatusBar)
-    {
+void CSVWorld::TableBottomBox::setStatusBar(bool show) {
+    if (show != mShowStatusBar) {
         setVisible(show || (mEditMode != EditMode_None));
 
         mShowStatusBar = show;
@@ -190,13 +170,11 @@ void CSVWorld::TableBottomBox::setStatusBar(bool show)
     }
 }
 
-bool CSVWorld::TableBottomBox::canCreateAndDelete() const
-{
+bool CSVWorld::TableBottomBox::canCreateAndDelete() const {
     return mCreator;
 }
 
-void CSVWorld::TableBottomBox::requestDone()
-{
+void CSVWorld::TableBottomBox::requestDone() {
     if (!mShowStatusBar)
         setVisible(false);
     else
@@ -206,72 +184,60 @@ void CSVWorld::TableBottomBox::requestDone()
     mEditMode = EditMode_None;
 }
 
-void CSVWorld::TableBottomBox::currentWidgetChanged(std::int32_t /*index*/)
-{
+void CSVWorld::TableBottomBox::currentWidgetChanged(std::int32_t /*index*/) {
     updateSize();
 }
 
-void CSVWorld::TableBottomBox::setStatusMessage(const QString& message)
-{
+void CSVWorld::TableBottomBox::setStatusMessage(const QString& message) {
     mStatusMessage = message;
     updateStatus();
 }
 
-void CSVWorld::TableBottomBox::selectionSizeChanged(std::int32_t size)
-{
-    if (mStatusCount[3] != size)
-    {
+void CSVWorld::TableBottomBox::selectionSizeChanged(std::int32_t size) {
+    if (mStatusCount[3] != size) {
         mStatusMessage = "";
         mStatusCount[3] = size;
         updateStatus();
     }
 }
 
-void CSVWorld::TableBottomBox::tableSizeChanged(std::int32_t size, std::int32_t deleted, std::int32_t modified)
-{
+void CSVWorld::TableBottomBox::tableSizeChanged(std::int32_t size, std::int32_t deleted, std::int32_t modified) {
     bool changed = false;
 
-    if (mStatusCount[0] != size)
-    {
+    if (mStatusCount[0] != size) {
         mStatusCount[0] = size;
         changed = true;
     }
 
-    if (mStatusCount[1] != deleted)
-    {
+    if (mStatusCount[1] != deleted) {
         mStatusCount[1] = deleted;
         changed = true;
     }
 
-    if (mStatusCount[2] != modified)
-    {
+    if (mStatusCount[2] != modified) {
         mStatusCount[2] = modified;
         changed = true;
     }
 
-    if (changed)
-    {
+    if (changed) {
         mStatusMessage = "";
         updateStatus();
     }
 }
 
-void CSVWorld::TableBottomBox::positionChanged(std::int32_t row, std::int32_t column)
-{
+void CSVWorld::TableBottomBox::positionChanged(std::int32_t row, std::int32_t column) {
     mRow = row;
     mColumn = column;
     mHasPosition = true;
     updateStatus();
 }
 
-void CSVWorld::TableBottomBox::noMorePosition()
-{
+void CSVWorld::TableBottomBox::noMorePosition() {
     mHasPosition = false;
     updateStatus();
 }
 
-void CSVWorld::TableBottomBox::createRequest()
-{
+void CSVWorld::TableBottomBox::createRequest() {
     mCreator->reset();
     mCreator->toggleWidgets(true);
     mLayout->setCurrentWidget(mCreator);
@@ -280,22 +246,17 @@ void CSVWorld::TableBottomBox::createRequest()
     mCreator->focus();
 }
 
-void CSVWorld::TableBottomBox::createRecordsDirectlyRequest(const std::string& id)
-{
-    if (auto* creator = dynamic_cast<InfoCreator*>(mCreator))
-    {
+void CSVWorld::TableBottomBox::createRecordsDirectlyRequest(const std::string& id) {
+    if (auto* creator = dynamic_cast<InfoCreator*>(mCreator)) {
         creator->reset();
         creator->setText(id);
         creator->callReturnPressed();
-    }
-    else
-    {
+    } else {
         Log(Debug::Warning) << "Creating a record directly failed.";
     }
 }
 
-void CSVWorld::TableBottomBox::cloneRequest(const std::string& id, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::TableBottomBox::cloneRequest(const std::string& id, const CSMWorld::UniversalId::Type type) {
     mCreator->reset();
     mCreator->cloneMode(id, type);
     mLayout->setCurrentWidget(mCreator);
@@ -305,17 +266,14 @@ void CSVWorld::TableBottomBox::cloneRequest(const std::string& id, const CSMWorl
     mCreator->focus();
 }
 
-void CSVWorld::TableBottomBox::touchRequest(const std::vector<CSMWorld::UniversalId>& ids)
-{
+void CSVWorld::TableBottomBox::touchRequest(const std::vector<CSMWorld::UniversalId>& ids) {
     mCreator->touch(ids);
 }
 
-void CSVWorld::TableBottomBox::extendedDeleteConfigRequest(const std::vector<std::string>& selectedIds)
-{
+void CSVWorld::TableBottomBox::extendedDeleteConfigRequest(const std::vector<std::string>& selectedIds) {
     extendedConfigRequest(ExtendedCommandConfigurator::Mode_Delete, selectedIds);
 }
 
-void CSVWorld::TableBottomBox::extendedRevertConfigRequest(const std::vector<std::string>& selectedIds)
-{
+void CSVWorld::TableBottomBox::extendedRevertConfigRequest(const std::vector<std::string>& selectedIds) {
     extendedConfigRequest(ExtendedCommandConfigurator::Mode_Revert, selectedIds);
 }

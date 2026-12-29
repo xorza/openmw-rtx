@@ -20,8 +20,7 @@
 #include "tablebottombox.hpp"
 #include "tabletoolbar.hpp"
 
-void CSVWorld::RecordButtonBar::updateModificationButtons()
-{
+void CSVWorld::RecordButtonBar::updateModificationButtons() {
     bool createAndDeleteDisabled = !mBottom || !mBottom->canCreateAndDelete() || mLocked;
 
     mCloneButton->setDisabled(createAndDeleteDisabled);
@@ -33,22 +32,16 @@ void CSVWorld::RecordButtonBar::updateModificationButtons()
     mDeleteButton->setDisabled(commandDisabled || createAndDeleteDisabled);
 }
 
-void CSVWorld::RecordButtonBar::updatePrevNextButtons()
-{
+void CSVWorld::RecordButtonBar::updatePrevNextButtons() {
     std::int32_t rows = mTable.rowCount();
 
-    if (rows <= 1)
-    {
+    if (rows <= 1) {
         mPrevButton->setDisabled(true);
         mNextButton->setDisabled(true);
-    }
-    else if (CSMPrefs::get()["General Input"]["cycle"].isTrue())
-    {
+    } else if (CSMPrefs::get()["General Input"]["cycle"].isTrue()) {
         mPrevButton->setDisabled(false);
         mNextButton->setDisabled(false);
-    }
-    else
-    {
+    } else {
         std::int32_t row = mTable.getModelIndex(mId.getId(), 0).row();
 
         mPrevButton->setDisabled(row <= 0);
@@ -63,8 +56,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     , mTable(table)
     , mBottom(bottomBox)
     , mCommandDispatcher(commandDispatcher)
-    , mLocked(false)
-{
+    , mLocked(false) {
     auto* buttonsLayout = new QHBoxLayout;
     buttonsLayout->setContentsMargins(0, 0, 0, 0);
     buttonsLayout->setSpacing(TableToolbar::sButtonSize / 4);
@@ -83,8 +75,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     buttonsLayout->addStretch(2);
 
     // optional buttons of the right section
-    if (mTable.getFeatures() & CSMWorld::IdTable::Feature_Preview)
-    {
+    if (mTable.getFeatures() & CSMWorld::IdTable::Feature_Preview) {
         auto* previewButton = new QToolButton(this);
         previewButton->setIcon(Misc::ScalableIcon::load(":edit-preview"));
         previewButton->setToolTip("Open a preview of this record");
@@ -92,8 +83,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
         connect(previewButton, &QToolButton::clicked, this, &RecordButtonBar::showPreview);
     }
 
-    if (mTable.getFeatures() & CSMWorld::IdTable::Feature_View)
-    {
+    if (mTable.getFeatures() & CSMWorld::IdTable::Feature_View) {
         auto* viewButton = new QToolButton(this);
         viewButton->setIcon(Misc::ScalableIcon::load(":cell"));
         viewButton->setToolTip("Open a scene view of the cell this record is located in");
@@ -123,8 +113,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     buttonsLayout->addWidget(mRevertButton);
 
     const std::int32_t iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
-    for (QToolButton* button : findChildren<QToolButton*>())
-    {
+    for (QToolButton* button : findChildren<QToolButton*>()) {
         button->setIconSize(QSize(iconSize, iconSize));
         button->setFixedSize(TableToolbar::sButtonSize, TableToolbar::sButtonSize);
     }
@@ -132,8 +121,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     setLayout(buttonsLayout);
 
     // connections
-    if (mBottom && mBottom->canCreateAndDelete())
-    {
+    if (mBottom && mBottom->canCreateAndDelete()) {
         connect(mAddButton, &QToolButton::clicked, mBottom, &TableBottomBox::createRequest);
         connect(mCloneButton, &QToolButton::clicked, this, &RecordButtonBar::cloneRequest);
     }
@@ -141,8 +129,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     connect(mNextButton, &QToolButton::clicked, this, &RecordButtonBar::nextId);
     connect(mPrevButton, &QToolButton::clicked, this, &RecordButtonBar::prevId);
 
-    if (mCommandDispatcher)
-    {
+    if (mCommandDispatcher) {
         connect(mRevertButton, &QToolButton::clicked, mCommandDispatcher, &CSMWorld::CommandDispatcher::executeRevert);
         connect(mDeleteButton, &QToolButton::clicked, mCommandDispatcher, &CSMWorld::CommandDispatcher::executeDelete);
     }
@@ -156,28 +143,23 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     updatePrevNextButtons();
 }
 
-void CSVWorld::RecordButtonBar::setEditLock(bool locked)
-{
+void CSVWorld::RecordButtonBar::setEditLock(bool locked) {
     mLocked = locked;
     updateModificationButtons();
 }
 
-void CSVWorld::RecordButtonBar::universalIdChanged(const CSMWorld::UniversalId& id)
-{
+void CSVWorld::RecordButtonBar::universalIdChanged(const CSMWorld::UniversalId& id) {
     mId = id;
     updatePrevNextButtons();
 }
 
-void CSVWorld::RecordButtonBar::settingChanged(const CSMPrefs::Setting* setting)
-{
+void CSVWorld::RecordButtonBar::settingChanged(const CSMPrefs::Setting* setting) {
     if (*setting == "General Input/cycle")
         updatePrevNextButtons();
 }
 
-void CSVWorld::RecordButtonBar::cloneRequest()
-{
-    if (mBottom)
-    {
+void CSVWorld::RecordButtonBar::cloneRequest() {
+    if (mBottom) {
         std::int32_t typeColumn = mTable.findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
 
         QModelIndex typeIndex = mTable.getModelIndex(mId.getId(), typeColumn);
@@ -187,12 +169,10 @@ void CSVWorld::RecordButtonBar::cloneRequest()
     }
 }
 
-void CSVWorld::RecordButtonBar::nextId()
-{
+void CSVWorld::RecordButtonBar::nextId() {
     std::int32_t newRow = mTable.getModelIndex(mId.getId(), 0).row() + 1;
 
-    if (newRow >= mTable.rowCount())
-    {
+    if (newRow >= mTable.rowCount()) {
         if (CSMPrefs::get()["General Input"]["cycle"].isTrue())
             newRow = 0;
         else
@@ -202,12 +182,10 @@ void CSVWorld::RecordButtonBar::nextId()
     emit switchToRow(newRow);
 }
 
-void CSVWorld::RecordButtonBar::prevId()
-{
+void CSVWorld::RecordButtonBar::prevId() {
     std::int32_t newRow = mTable.getModelIndex(mId.getId(), 0).row() - 1;
 
-    if (newRow < 0)
-    {
+    if (newRow < 0) {
         if (CSMPrefs::get()["General Input"]["cycle"].isTrue())
             newRow = mTable.rowCount() - 1;
         else
@@ -217,7 +195,6 @@ void CSVWorld::RecordButtonBar::prevId()
     emit switchToRow(newRow);
 }
 
-void CSVWorld::RecordButtonBar::rowNumberChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSVWorld::RecordButtonBar::rowNumberChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     updatePrevNextButtons();
 }

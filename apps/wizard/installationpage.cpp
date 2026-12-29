@@ -14,15 +14,13 @@
 #include "installsfromdisc.hpp"
 #include "mainwizard.hpp"
 
-QWizardPage* Wizard::makeInstallationPage(QWidget* parent, Config::GameSettings& gameSettings)
-{
+QWizardPage* Wizard::makeInstallationPage(QWidget* parent, Config::GameSettings& gameSettings) {
     return new InstallationPage(parent, gameSettings);
 }
 
 Wizard::InstallationPage::InstallationPage(QWidget* parent, Config::GameSettings& gameSettings)
     : QWizardPage(parent)
-    , mGameSettings(gameSettings)
-{
+    , mGameSettings(gameSettings) {
     mWizard = qobject_cast<MainWizard*>(parent);
 
     setupUi(this);
@@ -63,18 +61,15 @@ Wizard::InstallationPage::InstallationPage(QWidget* parent, Config::GameSettings
         Qt::QueuedConnection);
 }
 
-Wizard::InstallationPage::~InstallationPage()
-{
-    if (mThread->isRunning())
-    {
+Wizard::InstallationPage::~InstallationPage() {
+    if (mThread->isRunning()) {
         mUnshield->stopWorker();
         mThread->quit();
         mThread->wait();
     }
 }
 
-void Wizard::InstallationPage::initializePage()
-{
+void Wizard::InstallationPage::initializePage() {
     const bool morrowind = field(QStringLiteral("installation.installMorrowind")).toBool();
     const bool tribunal = field(QStringLiteral("installation.installTribunal")).toBool();
     const bool bloodmoon = field(QStringLiteral("installation.installBloodmoon")).toBool();
@@ -98,13 +93,10 @@ void Wizard::InstallationPage::initializePage()
     // When one component is done the bar will be filled by 33%
 
     std::int32_t steps = 0;
-    if (!field(QStringLiteral("installation.retailDisc")).toBool())
-    {
+    if (!field(QStringLiteral("installation.retailDisc")).toBool()) {
         steps += tribunal && !installation.hasTribunal;
         steps += bloodmoon && !installation.hasBloodmoon;
-    }
-    else
-    {
+    } else {
         steps = static_cast<std::int32_t>(installing.count());
     }
 
@@ -114,15 +106,13 @@ void Wizard::InstallationPage::initializePage()
     startInstallation();
 }
 
-void Wizard::InstallationPage::startInstallation()
-{
+void Wizard::InstallationPage::startInstallation() {
     const QString path = field(QStringLiteral("installation.path")).toString();
 
     bool hasMorrowind = false;
     bool hasTribunal = false;
     bool hasBloodmoon = false;
-    if (!field(QStringLiteral("installation.retailDisc")).toBool())
-    {
+    if (!field(QStringLiteral("installation.retailDisc")).toBool()) {
         const MainWizard::Installation& installation = mWizard->mInstallations[path];
 
         // Morrowind should already be installed
@@ -154,11 +144,9 @@ void Wizard::InstallationPage::startInstallation()
     mThread->start();
 }
 
-void Wizard::InstallationPage::showFileDialog(Wizard::Component component)
-{
+void Wizard::InstallationPage::showFileDialog(Wizard::Component component) {
     QString name;
-    switch (component)
-    {
+    switch (component) {
         case Wizard::Component_Morrowind:
             name = QStringLiteral("Morrowind");
             break;
@@ -184,8 +172,7 @@ void Wizard::InstallationPage::showFileDialog(Wizard::Component component)
     const QString path
         = QFileDialog::getExistingDirectory(this, tr("Select %1 installation media").arg(name), QDir::rootPath());
 
-    if (path.isEmpty())
-    {
+    if (path.isEmpty()) {
         logTextEdit->appendHtml(
             tr("<p><br/><span style=\"color:red;\">"
                "<b>Error: The installation was aborted by the user</b></span></p>"));
@@ -200,8 +187,7 @@ void Wizard::InstallationPage::showFileDialog(Wizard::Component component)
     mUnshield->setDiskPath(path);
 }
 
-void Wizard::InstallationPage::showOldVersionDialog()
-{
+void Wizard::InstallationPage::showOldVersionDialog() {
     logTextEdit->appendHtml(tr("<p>Detected old version of component Morrowind.</p>"));
     Log(Debug::Info) << "Detected old version of component Morrowind.";
 
@@ -214,8 +200,7 @@ void Wizard::InstallationPage::showOldVersionDialog()
     msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     msgBox.setDefaultButton(QMessageBox::No);
 
-    if (msgBox.exec() == QMessageBox::No)
-    {
+    if (msgBox.exec() == QMessageBox::No) {
         logTextEdit->appendHtml(
             tr("<p><br/><span style=\"color:red;\">"
                "<b>Error: The installation was aborted by the user</b></span></p>"));
@@ -230,8 +215,7 @@ void Wizard::InstallationPage::showOldVersionDialog()
     mUnshield->wakeAll();
 }
 
-void Wizard::InstallationPage::installationFinished()
-{
+void Wizard::InstallationPage::installationFinished() {
     QMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("Installation finished"));
     msgBox.setIcon(QMessageBox::Information);
@@ -244,8 +228,7 @@ void Wizard::InstallationPage::installationFinished()
     emit completeChanged();
 }
 
-void Wizard::InstallationPage::installationError(const QString& text, const QString& details)
-{
+void Wizard::InstallationPage::installationError(const QString& text, const QString& details) {
     installProgressLabel->setText(tr("Installation failed!"));
 
     logTextEdit->appendHtml(tr("<p><br/><span style=\"color:red;\"><b>Error: %1</b></p>").arg(text.toHtmlEscaped()));
@@ -271,13 +254,11 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
     emit completeChanged();
 }
 
-bool Wizard::InstallationPage::isComplete() const
-{
+bool Wizard::InstallationPage::isComplete() const {
     return mWizard->mError || mFinished;
 }
 
-std::int32_t Wizard::InstallationPage::nextId() const
-{
+std::int32_t Wizard::InstallationPage::nextId() const {
     if (!field(QStringLiteral("installation.retailDisc")).toBool() && !mWizard->mError)
         return MainWizard::Page_Import;
 

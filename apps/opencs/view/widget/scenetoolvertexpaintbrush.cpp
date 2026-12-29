@@ -22,8 +22,7 @@
 #include "scenetool.hpp"
 
 CSVWidget::ColorButtonWidget::ColorButtonWidget(QWidget* parent)
-    : QPushButton(parent)
-{
+    : QPushButton(parent) {
     setFixedSize(50, 25);
     setObjectName("colorSwatchButton");
     setStyleSheet("QPushButton#colorSwatchButton { border: 1px solid #ccc; }");
@@ -31,12 +30,10 @@ CSVWidget::ColorButtonWidget::ColorButtonWidget(QWidget* parent)
     connect(this, &QPushButton::clicked, this, &ColorButtonWidget::openColorDialog);
 }
 
-QWidget* CSVWidget::ColorButtonWidget::findNonPopupParent() const
-{
+QWidget* CSVWidget::ColorButtonWidget::findNonPopupParent() const {
     // Avoid parenting the modal dialog to transient popup windows.
     QWidget* w = window();
-    while (w && (w->windowFlags() & Qt::Popup))
-    {
+    while (w && (w->windowFlags() & Qt::Popup)) {
         w = w->parentWidget();
         if (w)
             w = w->window();
@@ -44,8 +41,7 @@ QWidget* CSVWidget::ColorButtonWidget::findNonPopupParent() const
     return w;
 }
 
-void CSVWidget::ColorButtonWidget::openColorDialog()
-{
+void CSVWidget::ColorButtonWidget::openColorDialog() {
     QWidget* parentWindow = findNonPopupParent();
 
     QColorDialog colorDialog(mColor, parentWindow);
@@ -54,8 +50,7 @@ void CSVWidget::ColorButtonWidget::openColorDialog()
     colorDialog.setOption(QColorDialog::DontUseNativeDialog, true);
 
     const std::int32_t dialogResult = colorDialog.exec();
-    if (dialogResult == QDialog::Accepted)
-    {
+    if (dialogResult == QDialog::Accepted) {
         const QColor color = colorDialog.selectedColor();
         mColor = color;
         const QString css = QString("QPushButton#colorSwatchButton { background-color: %1; border: 1px solid #ccc; }")
@@ -66,8 +61,7 @@ void CSVWidget::ColorButtonWidget::openColorDialog()
 }
 
 CSVWidget::VertexPaintBrushSizeControls::VertexPaintBrushSizeControls(const QString& title, QWidget* parent)
-    : QGroupBox(title, parent)
-{
+    : QGroupBox(title, parent) {
     mBrushSizeSlider->setTickPosition(QSlider::TicksBothSides);
     mBrushSizeSlider->setTickInterval(10);
     mBrushSizeSlider->setRange(1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
@@ -88,8 +82,7 @@ CSVWidget::VertexPaintBrushSizeControls::VertexPaintBrushSizeControls(const QStr
 
 CSVWidget::VertexPaintBrushWindow::VertexPaintBrushWindow(CSMDoc::Document& document, QWidget* parent)
     : QFrame(parent, Qt::Popup)
-    , mDocument(document)
-{
+    , mDocument(document) {
     mButtonPoint = new QPushButton(QIcon(QPixmap(":scenetoolbar/brush-point")), "", this);
     mButtonSquare = new QPushButton(QIcon(QPixmap(":scenetoolbar/brush-square")), "", this);
     mButtonCircle = new QPushButton(QIcon(QPixmap(":scenetoolbar/brush-circle")), "", this);
@@ -152,8 +145,7 @@ CSVWidget::VertexPaintBrushWindow::VertexPaintBrushWindow(CSMDoc::Document& docu
     connect(mButtonCircle, &QPushButton::clicked, this, &VertexPaintBrushWindow::setBrushShape);
 }
 
-void CSVWidget::VertexPaintBrushWindow::configureButtonInitialSettings(QPushButton* button)
-{
+void CSVWidget::VertexPaintBrushWindow::configureButtonInitialSettings(QPushButton* button) {
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     button->setContentsMargins(QMargins(0, 0, 0, 0));
     button->setIconSize(QSize(48 - 6, 48 - 6));
@@ -161,14 +153,12 @@ void CSVWidget::VertexPaintBrushWindow::configureButtonInitialSettings(QPushButt
     button->setCheckable(true);
 }
 
-void CSVWidget::VertexPaintBrushWindow::setBrushSize(std::int32_t brushSize)
-{
+void CSVWidget::VertexPaintBrushWindow::setBrushSize(std::int32_t brushSize) {
     mBrushSize = brushSize;
     emit passBrushSize(mBrushSize);
 }
 
-void CSVWidget::VertexPaintBrushWindow::setBrushShape()
-{
+void CSVWidget::VertexPaintBrushWindow::setBrushShape() {
     if (mButtonPoint->isChecked())
         mBrushShape = BrushShape_Point;
     if (mButtonSquare->isChecked())
@@ -183,19 +173,16 @@ CSVWidget::SceneToolVertexPaintBrush::SceneToolVertexPaintBrush(
     : SceneTool(parent, Type_TopAction)
     , mToolTip(std::move(toolTip))
     , mDocument(document)
-    , mVertexPaintBrushWindow(new VertexPaintBrushWindow(document, this))
-{
+    , mVertexPaintBrushWindow(new VertexPaintBrushWindow(document, this)) {
     connect(mVertexPaintBrushWindow, &VertexPaintBrushWindow::passBrushShape, this,
         &SceneToolVertexPaintBrush::setButtonIcon);
     setButtonIcon(mVertexPaintBrushWindow->mBrushShape);
 }
 
-void CSVWidget::SceneToolVertexPaintBrush::setButtonIcon(CSVWidget::BrushShape brushShape)
-{
+void CSVWidget::SceneToolVertexPaintBrush::setButtonIcon(CSVWidget::BrushShape brushShape) {
     QString tooltip = "Change brush settings <p>Currently selected: ";
 
-    switch (brushShape)
-    {
+    switch (brushShape) {
         case BrushShape_Point:
 
             setIcon(QIcon(QPixmap(":scenetoolbar/brush-point")));
@@ -226,8 +213,7 @@ void CSVWidget::SceneToolVertexPaintBrush::setButtonIcon(CSVWidget::BrushShape b
 
 void CSVWidget::SceneToolVertexPaintBrush::showPanel(const QPoint& position) {}
 
-void CSVWidget::SceneToolVertexPaintBrush::activate()
-{
+void CSVWidget::SceneToolVertexPaintBrush::activate() {
     QPoint position = QCursor::pos();
     mVertexPaintBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
         1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());

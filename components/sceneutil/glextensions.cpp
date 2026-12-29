@@ -4,60 +4,50 @@
 
 namespace SceneUtil
 {
-    namespace
-    {
-        std::set<osg::observer_ptr<osg::GLExtensions>> sGLExtensions;
+namespace
+{
+std::set<osg::observer_ptr<osg::GLExtensions>> sGLExtensions;
 
-        class GLExtensionsObserver : public osg::Observer
-        {
-        public:
-            static GLExtensionsObserver sInstance;
+class GLExtensionsObserver : public osg::Observer
+{
+public:
+    static GLExtensionsObserver sInstance;
 
-            ~GLExtensionsObserver() override
-            {
-                for (auto& ptr : sGLExtensions)
-                {
-                    osg::ref_ptr<osg::GLExtensions> ref;
-                    if (ptr.lock(ref))
-                        ref->removeObserver(this);
-                }
-            }
-            GLExtensionsObserver() = default;
-            GLExtensionsObserver(const GLExtensionsObserver&) = delete;
-            GLExtensionsObserver& operator=(const GLExtensionsObserver&) = delete;
-
-            void objectDeleted(void* referenced) override
-            {
-                sGLExtensions.erase(static_cast<osg::GLExtensions*>(referenced));
-            }
-        };
-
-        // construct after sGLExtensions so this gets destroyed first.
-        GLExtensionsObserver GLExtensionsObserver::sInstance{};
+    ~GLExtensionsObserver() override {
+        for (auto& ptr : sGLExtensions) {
+            osg::ref_ptr<osg::GLExtensions> ref;
+            if (ptr.lock(ref))
+                ref->removeObserver(this);
+        }
     }
+    GLExtensionsObserver() = default;
+    GLExtensionsObserver(const GLExtensionsObserver&) = delete;
+    GLExtensionsObserver& operator=(const GLExtensionsObserver&) = delete;
 
-    bool glExtensionsReady()
-    {
-        return !sGLExtensions.empty();
-    }
+    void objectDeleted(void* referenced) override { sGLExtensions.erase(static_cast<osg::GLExtensions*>(referenced)); }
+};
 
-    osg::GLExtensions& getGLExtensions()
-    {
-        if (sGLExtensions.empty())
-            throw std::runtime_error(
-                "GetGLExtensionsOperation was not used when the current context was created or there is no current "
-                "context");
-        return **sGLExtensions.begin();
-    }
+// construct after sGLExtensions so this gets destroyed first.
+GLExtensionsObserver GLExtensionsObserver::sInstance{};
+} // namespace
 
-    GetGLExtensionsOperation::GetGLExtensionsOperation()
-        : GraphicsOperation("GetGLExtensionsOperation", false)
-    {
-    }
-
-    void GetGLExtensionsOperation::operator()(osg::GraphicsContext* graphicsContext)
-    {
-        auto [itr, _] = sGLExtensions.emplace(graphicsContext->getState()->get<osg::GLExtensions>());
-        (*itr)->addObserver(&GLExtensionsObserver::sInstance);
-    }
+bool glExtensionsReady() {
+    return !sGLExtensions.empty();
 }
+
+osg::GLExtensions& getGLExtensions() {
+    if (sGLExtensions.empty())
+        throw std::runtime_error(
+            "GetGLExtensionsOperation was not used when the current context was created or there is no current "
+            "context");
+    return **sGLExtensions.begin();
+}
+
+GetGLExtensionsOperation::GetGLExtensionsOperation()
+    : GraphicsOperation("GetGLExtensionsOperation", false) {}
+
+void GetGLExtensionsOperation::operator()(osg::GraphicsContext* graphicsContext) {
+    auto [itr, _] = sGLExtensions.emplace(graphicsContext->getState()->get<osg::GLExtensions>());
+    (*itr)->addObserver(&GLExtensionsObserver::sInstance);
+}
+} // namespace SceneUtil

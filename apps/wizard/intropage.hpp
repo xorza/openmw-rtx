@@ -8,18 +8,18 @@
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class IntroPage : public QWizardPage, private Ui::IntroPage
-    {
-        Q_OBJECT
-    public:
-        explicit IntroPage(QWidget* parent);
+class IntroPage : public QWizardPage, private Ui::IntroPage
+{
+    Q_OBJECT
+public:
+    explicit IntroPage(QWidget* parent);
 
-        std::int32_t nextId() const override;
+    std::int32_t nextId() const override;
 
-    private:
-        MainWizard* mWizard;
-    };
+private:
+    MainWizard* mWizard;
+};
 
-}
+} // namespace Wizard

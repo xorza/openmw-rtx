@@ -11,16 +11,14 @@ class QWidget;
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
-CSVRender::WorldspaceWidget& CSVRender::EditMode::getWorldspaceWidget()
-{
+CSVRender::WorldspaceWidget& CSVRender::EditMode::getWorldspaceWidget() {
     return *mWorldspaceWidget;
 }
 
-const CSVRender::WorldspaceWidget& CSVRender::EditMode::getWorldspaceWidget() const
-{
+const CSVRender::WorldspaceWidget& CSVRender::EditMode::getWorldspaceWidget() const {
     return *mWorldspaceWidget;
 }
 
@@ -28,17 +26,13 @@ CSVRender::EditMode::EditMode(
     WorldspaceWidget* worldspaceWidget, const QIcon& icon, std::uint32_t mask, const QString& tooltip, QWidget* parent)
     : ModeButton(icon, tooltip, parent)
     , mWorldspaceWidget(worldspaceWidget)
-    , mMask(mask)
-{
-}
+    , mMask(mask) {}
 
-std::uint32_t CSVRender::EditMode::getInteractionMask() const
-{
+std::uint32_t CSVRender::EditMode::getInteractionMask() const {
     return mMask;
 }
 
-void CSVRender::EditMode::activate(CSVWidget::SceneToolbar* toolbar)
-{
+void CSVRender::EditMode::activate(CSVWidget::SceneToolbar* toolbar) {
     mWorldspaceWidget->setInteractionMask(mMask);
     mWorldspaceWidget->clearSelection(static_cast<std::int32_t>(~mMask));
 }
@@ -57,23 +51,19 @@ void CSVRender::EditMode::secondarySelectPressed(const WorldspaceHitResult& hit)
 
 void CSVRender::EditMode::tertiarySelectPressed(const WorldspaceHitResult& hit) {}
 
-bool CSVRender::EditMode::primaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::EditMode::primaryEditStartDrag(const QPoint& pos) {
     return false;
 }
 
-bool CSVRender::EditMode::secondaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::EditMode::secondaryEditStartDrag(const QPoint& pos) {
     return false;
 }
 
-bool CSVRender::EditMode::primarySelectStartDrag(const QPoint& pos)
-{
+bool CSVRender::EditMode::primarySelectStartDrag(const QPoint& pos) {
     return false;
 }
 
-bool CSVRender::EditMode::secondarySelectStartDrag(const QPoint& pos)
-{
+bool CSVRender::EditMode::secondarySelectStartDrag(const QPoint& pos) {
     return false;
 }
 
@@ -95,7 +85,6 @@ void CSVRender::EditMode::dragLeaveEvent(QDragLeaveEvent* event) {}
 
 void CSVRender::EditMode::mouseMoveEvent(QMouseEvent* event) {}
 
-std::int32_t CSVRender::EditMode::getSubMode() const
-{
+std::int32_t CSVRender::EditMode::getSubMode() const {
     return -1;
 }

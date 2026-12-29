@@ -27,8 +27,7 @@
 // LUAR - Attach script to a specific record (LuaScriptCfg::PerRecordCfg)
 // LUAI - Attach script to a specific instance (LuaScriptCfg::PerRefCfg)
 
-void ESM::saveLuaBinaryData(ESMWriter& esm, const std::string& data)
-{
+void ESM::saveLuaBinaryData(ESMWriter& esm, const std::string& data) {
     if (data.empty())
         return;
     esm.startSubRecord("LUAD");
@@ -36,11 +35,9 @@ void ESM::saveLuaBinaryData(ESMWriter& esm, const std::string& data)
     esm.endRecord("LUAD");
 }
 
-std::string ESM::loadLuaBinaryData(ESMReader& esm)
-{
+std::string ESM::loadLuaBinaryData(ESMReader& esm) {
     std::string data;
-    if (esm.isNextSub("LUAD"))
-    {
+    if (esm.isNextSub("LUAD")) {
         esm.getSubHeader();
         data.resize(esm.getSubSize());
         esm.getExact(data.data(), data.size());
@@ -50,18 +47,15 @@ std::string ESM::loadLuaBinaryData(ESMReader& esm)
 
 namespace
 {
-    bool readBool(ESM::ESMReader& esm)
-    {
-        char c = 0;
-        esm.getT<char>(c);
-        return c != 0;
-    }
+bool readBool(ESM::ESMReader& esm) {
+    char c = 0;
+    esm.getT<char>(c);
+    return c != 0;
 }
+} // namespace
 
-void ESM::LuaScriptsCfg::load(ESMReader& esm)
-{
-    while (esm.isNextSub("LUAS"))
-    {
+void ESM::LuaScriptsCfg::load(ESMReader& esm) {
+    while (esm.isNextSub("LUAS")) {
         mScripts.emplace_back();
         ESM::LuaScriptCfg& script = mScripts.back();
         script.mScriptPath = VFS::Path::Normalized(esm.getHString());
@@ -77,8 +71,7 @@ void ESM::LuaScriptsCfg::load(ESMReader& esm)
 
         script.mInitializationData = loadLuaBinaryData(esm);
 
-        while (esm.isNextSub("LUAR"))
-        {
+        while (esm.isNextSub("LUAR")) {
             esm.getSubHeader();
             script.mRecords.emplace_back();
             ESM::LuaScriptCfg::PerRecordCfg& recordCfg = script.mRecords.back();
@@ -86,8 +79,7 @@ void ESM::LuaScriptsCfg::load(ESMReader& esm)
             recordCfg.mRecordId = esm.getRefId(esm.getSubSize() - 1);
             recordCfg.mInitializationData = loadLuaBinaryData(esm);
         }
-        while (esm.isNextSub("LUAI"))
-        {
+        while (esm.isNextSub("LUAI")) {
             esm.getSubHeader();
             script.mRefs.emplace_back();
             ESM::LuaScriptCfg::PerRefCfg& refCfg = script.mRefs.back();
@@ -99,8 +91,7 @@ void ESM::LuaScriptsCfg::load(ESMReader& esm)
     }
 }
 
-void ESM::LuaScriptsCfg::adjustRefNums(const ESMReader& esm)
-{
+void ESM::LuaScriptsCfg::adjustRefNums(const ESMReader& esm) {
     auto adjustRefNumFn = [&esm](std::int32_t contentFile) -> std::int32_t {
         if (contentFile == 0)
             return esm.getIndex();
@@ -123,23 +114,19 @@ void ESM::LuaScriptsCfg::adjustRefNums(const ESMReader& esm)
         data = LuaUtil::serialize(luaData, &serializer);
     };
 
-    for (LuaScriptCfg& script : mScripts)
-    {
+    for (LuaScriptCfg& script : mScripts) {
         adjustLuaData(script.mInitializationData);
         for (LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords)
             adjustLuaData(recordCfg.mInitializationData);
-        for (LuaScriptCfg::PerRefCfg& refCfg : script.mRefs)
-        {
+        for (LuaScriptCfg::PerRefCfg& refCfg : script.mRefs) {
             adjustLuaData(refCfg.mInitializationData);
             refCfg.mRefnumContentFile = adjustRefNumFn(refCfg.mRefnumContentFile);
         }
     }
 }
 
-void ESM::LuaScriptsCfg::save(ESMWriter& esm) const
-{
-    for (const LuaScriptCfg& script : mScripts)
-    {
+void ESM::LuaScriptsCfg::save(ESMWriter& esm) const {
+    for (const LuaScriptCfg& script : mScripts) {
         esm.writeHNString("LUAS", script.mScriptPath);
         esm.startSubRecord("LUAF");
         esm.writeT<std::uint32_t>(script.mFlags);
@@ -147,16 +134,14 @@ void ESM::LuaScriptsCfg::save(ESMWriter& esm) const
             esm.writeT<std::uint32_t>(type);
         esm.endRecord("LUAF");
         saveLuaBinaryData(esm, script.mInitializationData);
-        for (const LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords)
-        {
+        for (const LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords) {
             esm.startSubRecord("LUAR");
             esm.writeT<char>(recordCfg.mAttach ? 1 : 0);
             esm.writeHRefId(recordCfg.mRecordId);
             esm.endRecord("LUAR");
             saveLuaBinaryData(esm, recordCfg.mInitializationData);
         }
-        for (const LuaScriptCfg::PerRefCfg& refCfg : script.mRefs)
-        {
+        for (const LuaScriptCfg::PerRefCfg& refCfg : script.mRefs) {
             esm.startSubRecord("LUAI");
             esm.writeT<char>(refCfg.mAttach ? 1 : 0);
             esm.writeT<std::uint32_t>(refCfg.mRefnumIndex);
@@ -167,23 +152,18 @@ void ESM::LuaScriptsCfg::save(ESMWriter& esm) const
     }
 }
 
-void ESM::LuaScripts::load(ESMReader& esm)
-{
-    while (esm.isNextSub("LUAS"))
-    {
+void ESM::LuaScripts::load(ESMReader& esm) {
+    while (esm.isNextSub("LUAS")) {
         std::int32_t id = -1;
-        if (esm.getFormatVersion() <= ESM::MaxLuaScriptPathFormatVersion)
-        {
+        if (esm.getFormatVersion() <= ESM::MaxLuaScriptPathFormatVersion) {
             VFS::Path::Normalized name(esm.getHString());
             if (esm.mScriptsConfiguration)
                 id = esm.mScriptsConfiguration->findId(name).value_or(-1);
-        }
-        else
+        } else
             esm.getHT(id);
         std::string data = loadLuaBinaryData(esm);
         std::vector<LuaTimer> timers;
-        while (esm.isNextSub("LUAT"))
-        {
+        while (esm.isNextSub("LUAT")) {
             esm.getSubHeader();
             LuaTimer timer;
             esm.getT(timer.mType);
@@ -196,14 +176,11 @@ void ESM::LuaScripts::load(ESMReader& esm)
     }
 }
 
-void ESM::LuaScripts::save(ESMWriter& esm) const
-{
-    for (const LuaScript& script : mScripts)
-    {
+void ESM::LuaScripts::save(ESMWriter& esm) const {
+    for (const LuaScript& script : mScripts) {
         esm.writeHNT("LUAS", script.mScriptId);
         saveLuaBinaryData(esm, script.mData);
-        for (const LuaTimer& timer : script.mTimers)
-        {
+        for (const LuaTimer& timer : script.mTimers) {
             esm.startSubRecord("LUAT");
             esm.writeT(timer.mType);
             esm.writeT(timer.mTime);

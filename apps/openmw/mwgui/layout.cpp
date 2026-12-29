@@ -11,72 +11,61 @@
 
 namespace MWGui
 {
-    void Layout::initialise(std::string_view layout)
-    {
-        constexpr char mainWindow[] = "_Main";
-        mLayoutName = layout;
+void Layout::initialise(std::string_view layout) {
+    constexpr char mainWindow[] = "_Main";
+    mLayoutName = layout;
 
-        mPrefix = MyGUI::utility::toString(this, "_");
-        mListWindowRoot = MyGUI::LayoutManager::getInstance().loadLayout(mLayoutName, mPrefix);
+    mPrefix = MyGUI::utility::toString(this, "_");
+    mListWindowRoot = MyGUI::LayoutManager::getInstance().loadLayout(mLayoutName, mPrefix);
 
-        const std::string mainName = mPrefix + mainWindow;
-        for (MyGUI::Widget* widget : mListWindowRoot)
-        {
-            if (widget->getName() == mainName)
-                mMainWidget = widget;
+    const std::string mainName = mPrefix + mainWindow;
+    for (MyGUI::Widget* widget : mListWindowRoot) {
+        if (widget->getName() == mainName)
+            mMainWidget = widget;
 
-            // Force the alignment to update immediately
-            widget->_setAlign(widget->getSize(), widget->getParentSize());
-        }
-        MYGUI_ASSERT(
-            mMainWidget, "root widget name '" << mainWindow << "' in layout '" << mLayoutName << "' not found.");
+        // Force the alignment to update immediately
+        widget->_setAlign(widget->getSize(), widget->getParentSize());
     }
-
-    void Layout::shutdown()
-    {
-        setVisible(false);
-        MyGUI::Gui::getInstance().destroyWidget(mMainWidget);
-        mListWindowRoot.clear();
-    }
-
-    void Layout::setCoord(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h)
-    {
-        mMainWidget->setCoord(x, y, w, h);
-    }
-
-    void Layout::setVisible(bool b)
-    {
-        mMainWidget->setVisible(b);
-    }
-
-    void Layout::setText(std::string_view name, std::string_view caption)
-    {
-        MyGUI::Widget* pt = nullptr;
-        getWidget(pt, name);
-        static_cast<MyGUI::TextBox*>(pt)->setCaption(MyGUI::UString(caption));
-    }
-
-    void Layout::setTitle(std::string_view title)
-    {
-        auto* window = static_cast<MyGUI::Window*>(mMainWidget);
-
-        if (window->getCaption() != title)
-            window->setCaptionWithReplacing(MyGUI::UString(title));
-    }
-
-    MyGUI::Widget* Layout::getWidget(std::string_view name) const
-    {
-        std::string target = mPrefix;
-        target += name;
-        for (MyGUI::Widget* widget : mListWindowRoot)
-        {
-            MyGUI::Widget* find = widget->findWidget(target);
-            if (nullptr != find)
-            {
-                return find;
-            }
-        }
-        MYGUI_EXCEPT("widget name '" << name << "' in layout '" << mLayoutName << "' not found.");
-    }
-
+    MYGUI_ASSERT(mMainWidget, "root widget name '" << mainWindow << "' in layout '" << mLayoutName << "' not found.");
 }
+
+void Layout::shutdown() {
+    setVisible(false);
+    MyGUI::Gui::getInstance().destroyWidget(mMainWidget);
+    mListWindowRoot.clear();
+}
+
+void Layout::setCoord(std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h) {
+    mMainWidget->setCoord(x, y, w, h);
+}
+
+void Layout::setVisible(bool b) {
+    mMainWidget->setVisible(b);
+}
+
+void Layout::setText(std::string_view name, std::string_view caption) {
+    MyGUI::Widget* pt = nullptr;
+    getWidget(pt, name);
+    static_cast<MyGUI::TextBox*>(pt)->setCaption(MyGUI::UString(caption));
+}
+
+void Layout::setTitle(std::string_view title) {
+    auto* window = static_cast<MyGUI::Window*>(mMainWidget);
+
+    if (window->getCaption() != title)
+        window->setCaptionWithReplacing(MyGUI::UString(title));
+}
+
+MyGUI::Widget* Layout::getWidget(std::string_view name) const {
+    std::string target = mPrefix;
+    target += name;
+    for (MyGUI::Widget* widget : mListWindowRoot) {
+        MyGUI::Widget* find = widget->findWidget(target);
+        if (nullptr != find) {
+            return find;
+        }
+    }
+    MYGUI_EXCEPT("widget name '" << name << "' in layout '" << mLayoutName << "' not found.");
+}
+
+} // namespace MWGui

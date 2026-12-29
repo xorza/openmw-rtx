@@ -36,17 +36,14 @@
 
 #include <components/debug/debuglog.hpp>
 
-void ESM4::ArmorAddon::load(ESM4::Reader& reader)
-{
+void ESM4::ArmorAddon::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -78,16 +75,14 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                 reader.getFormId(mRacePrimary);
                 break;
             case ESM::fourCC("MODL"):
-                switch (mGameFormat)
-                {
+                switch (mGameFormat) {
                     case ESM::GameFormat::FO3:
                     case ESM::GameFormat::FNV:
                         reader.getZString(mModelMale);
                         break;
                     case ESM::GameFormat::TES5:
                     case ESM::GameFormat::FO4:
-                        if (subHdr.dataSize == 4)
-                        {
+                        if (subHdr.dataSize == 4) {
                             reader.getFormId(mRaces.emplace_back());
                             break;
                         }
@@ -119,8 +114,7 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
 
                 break;
             case ESM::fourCC("DNAM"):
-                if (subHdr.dataSize == 12)
-                {
+                if (subHdr.dataSize == 12) {
                     std::uint16_t unknownInt16 = 0;
                     std::uint8_t unknownInt8 = 0;
                     reader.get(mMalePriority);
@@ -131,8 +125,7 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                     reader.get(mDetectionSoundValue);
                     reader.get(unknownInt8);
                     reader.get(mWeaponAdjust);
-                }
-                else
+                } else
                     reader.skipSubRecordData();
                 break;
             case ESM::fourCC("MO2T"): // FIXME: should group with MOD2

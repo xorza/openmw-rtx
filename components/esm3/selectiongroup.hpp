@@ -8,25 +8,25 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct SelectionGroup
-    {
-        constexpr static RecNameInts sRecordId = REC_SELG;
+struct SelectionGroup
+{
+    constexpr static RecNameInts sRecordId = REC_SELG;
 
-        static constexpr std::string_view getRecordType() { return "SelectionGroup"; }
+    static constexpr std::string_view getRecordType() { return "SelectionGroup"; }
 
-        std::uint32_t mRecordFlags = 0;
+    std::uint32_t mRecordFlags = 0;
 
-        RefId mId;
+    RefId mId;
 
-        std::vector<std::string> selectedInstances;
+    std::vector<std::string> selectedInstances;
 
-        void load(ESMReader& esm, bool& isDeleted);
-        void save(ESMWriter& esm, bool isDeleted = false) const;
+    void load(ESMReader& esm, bool& isDeleted);
+    void save(ESMWriter& esm, bool isDeleted = false) const;
 
-        /// Set record to default state (does not touch the ID).
-        void blank();
-    };
-}
+    /// Set record to default state (does not touch the ID).
+    void blank();
+};
+} // namespace ESM

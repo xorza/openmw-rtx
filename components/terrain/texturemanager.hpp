@@ -9,25 +9,25 @@
 
 namespace Resource
 {
-    class SceneManager;
+class SceneManager;
 }
 
 namespace Terrain
 {
 
-    class TextureManager : public Resource::ResourceManager<osg::ref_ptr<osg::Texture2D>>
-    {
-    public:
-        explicit TextureManager(Resource::SceneManager* sceneMgr, double expiryDelay);
+class TextureManager : public Resource::ResourceManager<osg::ref_ptr<osg::Texture2D>>
+{
+public:
+    explicit TextureManager(Resource::SceneManager* sceneMgr, double expiryDelay);
 
-        void updateTextureFiltering();
+    void updateTextureFiltering();
 
-        osg::ref_ptr<osg::Texture2D> getTexture(VFS::Path::NormalizedView name);
+    osg::ref_ptr<osg::Texture2D> getTexture(VFS::Path::NormalizedView name);
 
-        void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
+    void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
-    private:
-        Resource::SceneManager* mSceneManager;
-    };
+private:
+    Resource::SceneManager* mSceneManager;
+};
 
-}
+} // namespace Terrain

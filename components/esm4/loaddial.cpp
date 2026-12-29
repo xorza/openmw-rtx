@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Dialogue::load(ESM4::Reader& reader)
-{
+void ESM4::Dialogue::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -56,8 +53,7 @@ void ESM4::Dialogue::load(ESM4::Reader& reader)
             case ESM::fourCC("QSTR"): // Seems never used in TES4
                 reader.getFormId(mQuestsRemoved.emplace_back());
                 break;
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 if (subHdr.dataSize == 4) // TES5
                 {
                     std::uint8_t dummy = 0;

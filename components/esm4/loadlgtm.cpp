@@ -37,16 +37,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::LightingTemplate::load(ESM4::Reader& reader)
-{
+void ESM4::LightingTemplate::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -59,8 +56,7 @@ void ESM4::LightingTemplate::load(ESM4::Reader& reader)
                 {
                     reader.get(mLighting);
                     reader.skipSubRecordData(52); // FIXME
-                }
-                else
+                } else
                     reader.skipSubRecordData(); // throw?
                 break;
             case ESM::fourCC("DALC"): // TES5

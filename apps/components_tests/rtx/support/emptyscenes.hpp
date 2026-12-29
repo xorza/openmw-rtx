@@ -10,29 +10,28 @@
 
 namespace Rtx::Testing
 {
-    /// A scene manager over an empty archive, and the managers it reads through.
-    class EmptyScenes
-    {
-    public:
-        EmptyScenes()
-        {
-            // The programs are the rasterizer's, and an empty archive holds none of them.
-            mScenes.setModelPrograms(Resource::ModelPrograms::Omitted);
-        }
+/// A scene manager over an empty archive, and the managers it reads through.
+class EmptyScenes
+{
+public:
+    EmptyScenes() {
+        // The programs are the rasterizer's, and an empty archive holds none of them.
+        mScenes.setModelPrograms(Resource::ModelPrograms::Omitted);
+    }
 
-        EmptyScenes(const EmptyScenes&) = delete;
-        EmptyScenes& operator=(const EmptyScenes&) = delete;
-        ~EmptyScenes() = default;
+    EmptyScenes(const EmptyScenes&) = delete;
+    EmptyScenes& operator=(const EmptyScenes&) = delete;
+    ~EmptyScenes() = default;
 
-        Resource::SceneManager& get() { return mScenes; }
+    Resource::SceneManager& get() { return mScenes; }
 
-    private:
-        VFS::Manager mVfs;
-        Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-        Resource::ImageManager mImages{ &mVfs, mBudget };
-        Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-        Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-        Resource::SptFileManager mTrees{ &mVfs, 0 };
-        Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
-    };
-}
+private:
+    VFS::Manager mVfs;
+    Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
+    Resource::ImageManager mImages{ &mVfs, mBudget };
+    Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
+    Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
+    Resource::SptFileManager mTrees{ &mVfs, 0 };
+    Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+};
+} // namespace Rtx::Testing

@@ -5,27 +5,27 @@
 
 namespace osg
 {
-    class StateSet;
+class StateSet;
 }
 
 namespace MyGUIPlatform
 {
 
-    /// @brief A Layer rendering with additive blend mode.
-    class AdditiveLayer final : public MyGUI::OverlappedLayer
-    {
-    public:
-        MYGUI_RTTI_DERIVED(AdditiveLayer)
+/// @brief A Layer rendering with additive blend mode.
+class AdditiveLayer final : public MyGUI::OverlappedLayer
+{
+public:
+    MYGUI_RTTI_DERIVED(AdditiveLayer)
 
-        AdditiveLayer();
-        ~AdditiveLayer() override;
-        AdditiveLayer(const AdditiveLayer&) = delete;
-        AdditiveLayer& operator=(const AdditiveLayer&) = delete;
+    AdditiveLayer();
+    ~AdditiveLayer() override;
+    AdditiveLayer(const AdditiveLayer&) = delete;
+    AdditiveLayer& operator=(const AdditiveLayer&) = delete;
 
-        void renderToTarget(MyGUI::IRenderTarget* target, bool update) override;
+    void renderToTarget(MyGUI::IRenderTarget* target, bool update) override;
 
-    private:
-        osg::ref_ptr<osg::StateSet> mStateSet;
-    };
+private:
+    osg::ref_ptr<osg::StateSet> mStateSet;
+};
 
-}
+} // namespace MyGUIPlatform

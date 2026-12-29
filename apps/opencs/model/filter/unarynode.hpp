@@ -9,25 +9,25 @@
 
 namespace CSMFilter
 {
-    class UnaryNode : public Node
-    {
-        std::shared_ptr<Node> mChild;
-        std::string mName;
+class UnaryNode : public Node
+{
+    std::shared_ptr<Node> mChild;
+    std::string mName;
 
-    public:
-        UnaryNode(std::shared_ptr<Node> child, std::string name);
+public:
+    UnaryNode(std::shared_ptr<Node> child, std::string name);
 
-        const Node& getChild() const;
+    const Node& getChild() const;
 
-        Node& getChild();
+    Node& getChild();
 
-        std::vector<std::int32_t> getReferencedColumns() const override;
-        ///< Return a list of the IDs of the columns referenced by this node. The column mapping
-        /// passed into test as columns must contain all columns listed here.
+    std::vector<std::int32_t> getReferencedColumns() const override;
+    ///< Return a list of the IDs of the columns referenced by this node. The column mapping
+    /// passed into test as columns must contain all columns listed here.
 
-        std::string toString(bool numericColumns) const override;
-        ///< Return a string that represents this node.
-        ///
-        /// \param numericColumns Use numeric IDs instead of string to represent columns.
-    };
-}
+    std::string toString(bool numericColumns) const override;
+    ///< Return a string that represents this node.
+    ///
+    /// \param numericColumns Use numeric IDs instead of string to represent columns.
+};
+} // namespace CSMFilter

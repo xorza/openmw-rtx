@@ -35,8 +35,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Navigation::IslandInfo::loadBounds(ESM4::Reader& reader)
-{
+void ESM4::Navigation::IslandInfo::loadBounds(ESM4::Reader& reader) {
     reader.get(minX);
     reader.get(minY);
     reader.get(minZ);
@@ -45,35 +44,29 @@ void ESM4::Navigation::IslandInfo::loadBounds(ESM4::Reader& reader)
     reader.get(maxZ);
 }
 
-void ESM4::Navigation::IslandInfo::load(ESM4::Reader& reader)
-{
+void ESM4::Navigation::IslandInfo::load(ESM4::Reader& reader) {
     loadBounds(reader);
 
     std::uint32_t count = 0;
     reader.get(count); // countTriangle;
-    if (count)
-    {
+    if (count) {
         triangles.resize(count);
         // std::cout << "NVMI island triangles " << std::dec << count << std::endl; // FIXME
-        for (auto& triangle : triangles)
-        {
+        for (auto& triangle : triangles) {
             reader.get(triangle);
         }
     }
 
     reader.get(count); // countVertex;
-    if (count)
-    {
+    if (count) {
         verticies.resize(count);
-        for (auto& verticie : verticies)
-        {
+        for (auto& verticie : verticies) {
             reader.get(verticie);
         }
     }
 }
 
-void ESM4::Navigation::NavMeshInfo::loadFO3(ESM4::Reader& reader)
-{
+void ESM4::Navigation::NavMeshInfo::loadFO3(ESM4::Reader& reader) {
     reader.get(flags);
     reader.getFormId(formId);
     reader.getFormId(worldSpaceId); // the cell or worldspace
@@ -85,8 +78,7 @@ void ESM4::Navigation::NavMeshInfo::loadFO3(ESM4::Reader& reader)
     reader.get(y);
     reader.get(z);
 
-    if (flags & FLG_Island)
-    {
+    if (flags & FLG_Island) {
         IslandInfo island;
         island.loadBounds(reader);
 
@@ -107,8 +99,7 @@ void ESM4::Navigation::NavMeshInfo::loadFO3(ESM4::Reader& reader)
     reader.get(preferredPercent);
 }
 
-void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader)
-{
+void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader) {
     std::uint32_t count = 0;
 
     reader.getFormId(formId);
@@ -120,8 +111,7 @@ void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader)
     reader.get(preferredPercent);
 
     reader.get(count); // countMerged;
-    if (count)
-    {
+    if (count) {
         // std::cout << "NVMI countMerged " << std::dec << count << std::endl;
         formIdMerged.resize(count);
         for (ESM::FormId& value : formIdMerged)
@@ -129,8 +119,7 @@ void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader)
     }
 
     reader.get(count); // countPrefMerged;
-    if (count)
-    {
+    if (count) {
         // std::cout << "NVMI countPrefMerged " << std::dec << count << std::endl;
         formIdPrefMerged.resize(count);
         for (ESM::FormId& value : formIdPrefMerged)
@@ -138,20 +127,17 @@ void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader)
     }
 
     reader.get(count); // countLinkedDoors;
-    if (count)
-    {
+    if (count) {
         // std::cout << "NVMI countLinkedDoors " << std::dec << count << std::endl;
         linkedDoors.resize(count);
-        for (auto& linkedDoor : linkedDoors)
-        {
+        for (auto& linkedDoor : linkedDoors) {
             reader.get(linkedDoor);
         }
     }
 
     std::uint8_t island = 0;
     reader.get(island);
-    if (island)
-    {
+    if (island) {
         Navigation::IslandInfo island2;
         island2.load(reader);
         islandInfo.push_back(std::move(island2)); // Maybe don't use a vector for just one entry?
@@ -187,30 +173,25 @@ void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader)
 // 000e88cc 93de    -9  14 (near Morthal)              0010519e, 0010519d, 000e88d2 8 7 8 8
 // 000b87df b51d    33   5 WindhelmAttackStart05                                    9 4 9 9
 //
-void ESM4::Navigation::load(ESM4::Reader& reader)
-{
+void ESM4::Navigation::load(ESM4::Reader& reader) {
     // mFormId = reader.hdr().record.getFormId();
     // mFlags  = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"): // seems to be unused?
             {
                 if (!reader.getZString(mEditorId))
                     throw std::runtime_error("NAVI EDID data read error");
                 break;
             }
-            case ESM::fourCC("NVPP"):
-            {
+            case ESM::fourCC("NVPP"): {
                 std::uint32_t count = 0;
                 reader.get(count);
                 mPreferredPaths.resize(count);
-                for (std::vector<ESM::FormId>& path : mPreferredPaths)
-                {
+                for (std::vector<ESM::FormId>& path : mPreferredPaths) {
                     reader.get(count);
                     path.resize(count);
                     for (ESM::FormId& navMesh : path)
@@ -218,8 +199,7 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
                 }
 
                 reader.get(count);
-                for (std::uint32_t i = 0; i < count; ++i)
-                {
+                for (std::uint32_t i = 0; i < count; ++i) {
                     ESM::FormId node;
                     std::uint32_t index = 0;
                     reader.getFormId(node);
@@ -228,8 +208,7 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("NVER"):
-            {
+            case ESM::fourCC("NVER"): {
                 std::uint32_t version = 0; // always the same? (0x0c)
                 reader.get(version); // TODO: store this or use it for merging?
                 // std::cout << "NAVI version " << std::dec << version << std::endl;
@@ -237,8 +216,7 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("NVMI"): // FO3+
             {
-                switch (mGameFormat)
-                {
+                switch (mGameFormat) {
                     case ESM::GameFormat::FO3:
                     case ESM::GameFormat::FNV:
                         mNavMeshInfo.emplace_back().loadFO3(reader);
@@ -259,8 +237,7 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
                 reader.skipSubRecordData(); // FIXME: not decoded yet
                 break;
             }
-            default:
-            {
+            default: {
                 throw std::runtime_error("ESM4::NAVI::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
             }
         }

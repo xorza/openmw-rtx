@@ -6,11 +6,11 @@
 
 namespace VFS::Path
 {
-    QString normalizedToQString(NormalizedView path);
+QString normalizedToQString(NormalizedView path);
 
-    QString normalizedToQString(Normalized&& path);
+QString normalizedToQString(Normalized&& path);
 
-    Normalized normalizedFromQString(QStringView path);
+Normalized normalizedFromQString(QStringView path);
 
-    Normalized normalizedFromQString(QString&& path);
-}
+Normalized normalizedFromQString(QString&& path);
+} // namespace VFS::Path

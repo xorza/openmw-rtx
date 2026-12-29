@@ -26,34 +26,34 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Where a layer's filter binds what it reads and writes in set 0, and how many there are: what was
-    /// traced for the layer, the surface and the motion it stands on (the solid's for the glossy filter, the
-    /// nearest layer's own for the pane's), the frame before's surface, which the history belongs to
-    /// (`GBuffer::getHeld`), and the means and the fast means, before and after.
-    const uint TEMPORAL_LAYER_BIND_SAMPLED = 0;
-    const uint TEMPORAL_LAYER_BIND_SURFACE = 1;
-    const uint TEMPORAL_LAYER_BIND_MOTION = 2;
-    const uint TEMPORAL_LAYER_BIND_HELD_SURFACE = 3;
-    const uint TEMPORAL_LAYER_BIND_MEAN_BEFORE = 4;
-    const uint TEMPORAL_LAYER_BIND_MEAN = 5;
-    const uint TEMPORAL_LAYER_BIND_FAST_BEFORE = 6;
-    const uint TEMPORAL_LAYER_BIND_FAST_BLENDED = 7;
-    const uint TEMPORAL_LAYER_BINDINGS = 8;
+/// Where a layer's filter binds what it reads and writes in set 0, and how many there are: what was
+/// traced for the layer, the surface and the motion it stands on (the solid's for the glossy filter, the
+/// nearest layer's own for the pane's), the frame before's surface, which the history belongs to
+/// (`GBuffer::getHeld`), and the means and the fast means, before and after.
+const uint TEMPORAL_LAYER_BIND_SAMPLED = 0;
+const uint TEMPORAL_LAYER_BIND_SURFACE = 1;
+const uint TEMPORAL_LAYER_BIND_MOTION = 2;
+const uint TEMPORAL_LAYER_BIND_HELD_SURFACE = 3;
+const uint TEMPORAL_LAYER_BIND_MEAN_BEFORE = 4;
+const uint TEMPORAL_LAYER_BIND_MEAN = 5;
+const uint TEMPORAL_LAYER_BIND_FAST_BEFORE = 6;
+const uint TEMPORAL_LAYER_BIND_FAST_BLENDED = 7;
+const uint TEMPORAL_LAYER_BINDINGS = 8;
 
-    /// Threads along each edge of a layer filter's workgroup.
-    const uint TEMPORAL_LAYER_WORKGROUP = 8;
+/// Threads along each edge of a layer filter's workgroup.
+const uint TEMPORAL_LAYER_WORKGROUP = 8;
 
-    /// What a layer's filter is handed: the history's record, and the longest history it keeps, in frames,
-    /// `LAYER_HISTORY_SECONDS` at this frame's rate and `ACCUMULATE_FRAMES` at the most (`Rtx::HistoryLength`),
-    /// as the accumulator is handed its own (`AccumulateConstants::mHistoryFrames`).
-    struct TemporalLayerConstants
-    {
-        HistoryConstants mHistory;
-        float mHistoryFrames;
-    };
+/// What a layer's filter is handed: the history's record, and the longest history it keeps, in frames,
+/// `LAYER_HISTORY_SECONDS` at this frame's rate and `ACCUMULATE_FRAMES` at the most (`Rtx::HistoryLength`),
+/// as the accumulator is handed its own (`AccumulateConstants::mHistoryFrames`).
+struct TemporalLayerConstants
+{
+    HistoryConstants mHistory;
+    float mHistoryFrames;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(TemporalLayerConstants) == 228, "TemporalLayerConstants must be scalar-packed on every side");
+static_assert(sizeof(TemporalLayerConstants) == 228, "TemporalLayerConstants must be scalar-packed on every side");
 #endif
 
 #ifdef RTX_HOST

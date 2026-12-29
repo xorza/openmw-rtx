@@ -9,23 +9,23 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    /// \note Does not include references
-    struct CellState
-    {
-        RefId mId;
-        bool mIsInterior = false;
-        float mWaterLevel = 0;
+/// \note Does not include references
+struct CellState
+{
+    RefId mId;
+    bool mIsInterior = false;
+    float mWaterLevel = 0;
 
-        std::int32_t mHasFogOfWar = 0; // Do we have fog of war state (0 or 1)? (see fogstate.hpp)
+    std::int32_t mHasFogOfWar = 0; // Do we have fog of war state (0 or 1)? (see fogstate.hpp)
 
-        TimeStamp mLastRespawn{};
+    TimeStamp mLastRespawn{};
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
+} // namespace ESM

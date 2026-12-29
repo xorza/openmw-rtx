@@ -9,31 +9,31 @@
 
 namespace Compiler
 {
-    class Locals;
+class Locals;
 
-    class Output
-    {
-        Literals mLiterals;
-        std::vector<Interpreter::Type_Code> mCode;
-        Locals& mLocals;
+class Output
+{
+    Literals mLiterals;
+    std::vector<Interpreter::Type_Code> mCode;
+    Locals& mLocals;
 
-    public:
-        explicit Output(Locals& locals);
+public:
+    explicit Output(Locals& locals);
 
-        Interpreter::Program getProgram() const;
+    Interpreter::Program getProgram() const;
 
-        const Literals& getLiterals() const;
+    const Literals& getLiterals() const;
 
-        const Locals& getLocals() const;
+    const Locals& getLocals() const;
 
-        const std::vector<Interpreter::Type_Code>& getCode() const;
+    const std::vector<Interpreter::Type_Code>& getCode() const;
 
-        Literals& getLiterals();
+    Literals& getLiterals();
 
-        std::vector<Interpreter::Type_Code>& getCode();
+    std::vector<Interpreter::Type_Code>& getCode();
 
-        Locals& getLocals();
+    Locals& getLocals();
 
-        void clear();
-    };
-}
+    void clear();
+};
+} // namespace Compiler

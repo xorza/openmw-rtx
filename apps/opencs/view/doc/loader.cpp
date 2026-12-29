@@ -19,8 +19,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/files/qtconversion.hpp>
 
-void CSVDoc::LoadingDocument::closeEvent(QCloseEvent* event)
-{
+void CSVDoc::LoadingDocument::closeEvent(QCloseEvent* event) {
     event->ignore();
     cancel();
 }
@@ -31,8 +30,7 @@ CSVDoc::LoadingDocument::LoadingDocument(CSMDoc::Document* document)
     , mRecordsLabel(nullptr)
     , mAborted(false)
     , mMessages(nullptr)
-    , mRecords(0)
-{
+    , mRecords(0) {
     setWindowTitle("Opening " + Files::pathToQString(document->getSavePath().filename()));
 
     setMinimumWidth(400);
@@ -91,8 +89,7 @@ CSVDoc::LoadingDocument::LoadingDocument(CSMDoc::Document* document)
     connect(mButtons, &QDialogButtonBox::rejected, this, qOverload<>(&LoadingDocument::cancel));
 }
 
-void CSVDoc::LoadingDocument::nextStage(const std::string& name, std::int32_t fileRecords)
-{
+void CSVDoc::LoadingDocument::nextStage(const std::string& name, std::int32_t fileRecords) {
     ++mFilesLoaded;
     std::size_t numFiles = mDocument->getContentFiles().size();
 
@@ -108,10 +105,8 @@ void CSVDoc::LoadingDocument::nextStage(const std::string& name, std::int32_t fi
     mRecords = fileRecords;
 }
 
-void CSVDoc::LoadingDocument::nextRecord(std::int32_t records)
-{
-    if (records <= mRecords)
-    {
+void CSVDoc::LoadingDocument::nextRecord(std::int32_t records) {
+    if (records <= mRecords) {
         mTotalProgress->setValue(mTotalRecords + records);
 
         mRecordProgress->setValue(records);
@@ -120,8 +115,7 @@ void CSVDoc::LoadingDocument::nextRecord(std::int32_t records)
     }
 }
 
-void CSVDoc::LoadingDocument::abort(const std::string& error)
-{
+void CSVDoc::LoadingDocument::abort(const std::string& error) {
     mAborted = true;
     mError->setText(
         QStringLiteral("<font color=red>Loading failed: %1</font>").arg(QString::fromStdString(error).toHtmlEscaped()));
@@ -129,10 +123,8 @@ void CSVDoc::LoadingDocument::abort(const std::string& error)
     mButtons->setStandardButtons(QDialogButtonBox::Close);
 }
 
-void CSVDoc::LoadingDocument::addMessage(const std::string& message)
-{
-    if (!mMessages)
-    {
+void CSVDoc::LoadingDocument::addMessage(const std::string& message) {
+    if (!mMessages) {
         mMessages = new QListWidget(this);
         mLayout->insertWidget(4, mMessages);
     }
@@ -140,25 +132,21 @@ void CSVDoc::LoadingDocument::addMessage(const std::string& message)
     new QListWidgetItem(QString::fromUtf8(message.c_str()), mMessages);
 }
 
-void CSVDoc::LoadingDocument::cancel()
-{
+void CSVDoc::LoadingDocument::cancel() {
     if (!mAborted)
         emit cancel(mDocument);
-    else
-    {
+    else {
         emit close(mDocument);
         deleteLater();
     }
 }
 
-CSVDoc::Loader::~Loader()
-{
+CSVDoc::Loader::~Loader() {
     for (auto& entry : mDocuments)
         delete entry.second;
 }
 
-void CSVDoc::Loader::add(CSMDoc::Document* document)
-{
+void CSVDoc::Loader::add(CSMDoc::Document* document) {
     auto* loading = new LoadingDocument(document);
     mDocuments.insert(std::make_pair(document, loading));
 
@@ -166,8 +154,7 @@ void CSVDoc::Loader::add(CSMDoc::Document* document)
     connect(loading, &LoadingDocument::close, this, &Loader::close);
 }
 
-void CSVDoc::Loader::loadingStopped(CSMDoc::Document* document, bool completed, const std::string& error)
-{
+void CSVDoc::Loader::loadingStopped(CSMDoc::Document* document, bool completed, const std::string& error) {
     auto iter = mDocuments.begin();
 
     for (; iter != mDocuments.end(); ++iter)
@@ -177,37 +164,31 @@ void CSVDoc::Loader::loadingStopped(CSMDoc::Document* document, bool completed, 
     if (iter == mDocuments.end())
         return;
 
-    if (completed || error.empty())
-    {
+    if (completed || error.empty()) {
         delete iter->second;
         mDocuments.erase(iter);
-    }
-    else
-    {
+    } else {
         iter->second->abort(error);
         // Leave the window open for now (wait for the user to close it)
         mDocuments.erase(iter);
     }
 }
 
-void CSVDoc::Loader::nextStage(CSMDoc::Document* document, const std::string& name, std::int32_t fileRecords)
-{
+void CSVDoc::Loader::nextStage(CSMDoc::Document* document, const std::string& name, std::int32_t fileRecords) {
     auto iter = mDocuments.find(document);
 
     if (iter != mDocuments.end())
         iter->second->nextStage(name, fileRecords);
 }
 
-void CSVDoc::Loader::nextRecord(CSMDoc::Document* document, std::int32_t records)
-{
+void CSVDoc::Loader::nextRecord(CSMDoc::Document* document, std::int32_t records) {
     auto iter = mDocuments.find(document);
 
     if (iter != mDocuments.end())
         iter->second->nextRecord(records);
 }
 
-void CSVDoc::Loader::loadMessage(CSMDoc::Document* document, const std::string& message)
-{
+void CSVDoc::Loader::loadMessage(CSMDoc::Document* document, const std::string& message) {
     auto iter = mDocuments.find(document);
 
     if (iter != mDocuments.end())

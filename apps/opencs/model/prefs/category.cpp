@@ -10,45 +10,36 @@
 
 CSMPrefs::Category::Category(State* parent, std::string key)
     : mParent(parent)
-    , mKey(std::move(key))
-{
-}
+    , mKey(std::move(key)) {}
 
-const std::string& CSMPrefs::Category::getKey() const
-{
+const std::string& CSMPrefs::Category::getKey() const {
     return mKey;
 }
 
-CSMPrefs::State* CSMPrefs::Category::getState() const
-{
+CSMPrefs::State* CSMPrefs::Category::getState() const {
     return mParent;
 }
 
-void CSMPrefs::Category::addSetting(Setting* setting)
-{
+void CSMPrefs::Category::addSetting(Setting* setting) {
     if (!mIndex.emplace(setting->getKey(), setting).second)
         throw std::logic_error("Category " + mKey + " already has setting: " + setting->getKey());
 
     mSettings.push_back(setting);
 }
 
-void CSMPrefs::Category::addSubcategory(Subcategory* setting)
-{
+void CSMPrefs::Category::addSubcategory(Subcategory* setting) {
     mSettings.push_back(setting);
 }
 
-CSMPrefs::Category::Iterator CSMPrefs::Category::begin()
-{
+CSMPrefs::Category::Iterator CSMPrefs::Category::begin() {
     return mSettings.begin();
 }
 
-CSMPrefs::Category::Iterator CSMPrefs::Category::end()
-{
+CSMPrefs::Category::Iterator CSMPrefs::Category::end() {
     return mSettings.end();
 }
 
-CSMPrefs::Setting& CSMPrefs::Category::operator[](const std::string& key)
-{
+CSMPrefs::Setting& CSMPrefs::Category::operator[](const std::string& key) {
     const auto it = mIndex.find(key);
 
     if (it != mIndex.end())
@@ -57,8 +48,7 @@ CSMPrefs::Setting& CSMPrefs::Category::operator[](const std::string& key)
     throw std::logic_error("Invalid user setting in " + mKey + " category: " + key);
 }
 
-void CSMPrefs::Category::update()
-{
+void CSMPrefs::Category::update() {
     for (auto& setting : mSettings)
         mParent->update(*setting);
 }

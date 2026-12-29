@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Container::load(ESM4::Reader& reader)
-{
+void ESM4::Container::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -54,8 +51,7 @@ void ESM4::Container::load(ESM4::Reader& reader)
                 reader.get(mDataFlags);
                 reader.get(mWeight);
                 break;
-            case ESM::fourCC("CNTO"):
-            {
+            case ESM::fourCC("CNTO"): {
                 InventoryItem inv{}; // FIXME: use unique_ptr here?
                 reader.get(inv);
                 reader.adjustFormId(inv.item);

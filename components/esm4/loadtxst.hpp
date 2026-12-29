@@ -37,35 +37,35 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct TextureSet
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct TextureSet
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFilter;
+    std::string mEditorId;
+    std::string mFilter;
 
-        std::string mDiffuse; // includes alpha info
-        std::string mNormalMap; // includes specular info (alpha channel)
-        std::string mEnvMask;
-        std::string mToneMap;
-        std::string mDetailMap;
-        std::string mEnvMap;
-        std::string mMultiLayer;
-        std::string mSpecular;
-        std::string mSmoothSpecular;
-        std::string mLighting;
-        std::string mFlow;
-        std::uint16_t mDataFlags{};
-        std::string mMaterial;
+    std::string mDiffuse; // includes alpha info
+    std::string mNormalMap; // includes specular info (alpha channel)
+    std::string mEnvMask;
+    std::string mToneMap;
+    std::string mDetailMap;
+    std::string mEnvMap;
+    std::string mMultiLayer;
+    std::string mSpecular;
+    std::string mSmoothSpecular;
+    std::string mLighting;
+    std::string mFlow;
+    std::uint16_t mDataFlags{};
+    std::string mMaterial;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_TXST4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_TXST4;
+};
+} // namespace ESM4

@@ -34,23 +34,18 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Script::load(ESM4::Reader& reader)
-{
+void ESM4::Script::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("EDID"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("EDID"): {
                 reader.getZString(mEditorId);
                 break;
             }
-            case ESM::fourCC("SCHR"):
-            {
+            case ESM::fourCC("SCHR"): {
                 // For debugging only
                 reader.get(mScript.scriptHeader);
                 break;
@@ -69,8 +64,7 @@ void ESM4::Script::load(ESM4::Reader& reader)
             case ESM::fourCC("SCRO"):
                 reader.getFormId(mScript.globReference);
                 break;
-            case ESM::fourCC("SLSD"):
-            {
+            case ESM::fourCC("SLSD"): {
                 ScriptLocalVariableData localVar;
                 reader.get(localVar.index);
                 reader.get(localVar.unknown1);
@@ -90,8 +84,7 @@ void ESM4::Script::load(ESM4::Reader& reader)
                     reader.skipSubRecordData();
 
                 break;
-            case ESM::fourCC("SCRV"):
-            {
+            case ESM::fourCC("SCRV"): {
                 std::uint32_t index = 0;
                 reader.get(index);
                 mScript.localRefVarIndex.push_back(index);

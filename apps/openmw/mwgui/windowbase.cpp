@@ -16,12 +16,10 @@
 
 using namespace MWGui;
 
-std::size_t MWGui::wrap(std::size_t index, std::size_t max, std::int32_t delta)
-{
+std::size_t MWGui::wrap(std::size_t index, std::size_t max, std::int32_t delta) {
     if (max == 0)
         return 0;
-    if (delta >= 0)
-    {
+    if (delta >= 0) {
         auto absDelta = static_cast<std::uint32_t>(delta);
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
@@ -39,15 +37,13 @@ std::size_t MWGui::wrap(std::size_t index, std::size_t max, std::int32_t delta)
     return max - 1;
 }
 
-void MWGui::setControllerFocus(const std::vector<MyGUI::Button*>& buttons, std::size_t index, bool focused)
-{
+void MWGui::setControllerFocus(const std::vector<MyGUI::Button*>& buttons, std::size_t index, bool focused) {
     if (index < buttons.size())
         buttons[index]->setStateSelected(focused);
 }
 
 WindowBase::WindowBase(std::string_view parLayout)
-    : Layout(parLayout)
-{
+    : Layout(parLayout) {
     mMainWidget->setVisible(false);
 
     auto* window = mMainWidget->castType<Window>(false);
@@ -56,8 +52,7 @@ WindowBase::WindowBase(std::string_view parLayout)
 
     MyGUI::Button* button = nullptr;
     MyGUI::VectorWidgetPtr widgets = window->getSkinWidgetsByName("Action");
-    for (MyGUI::Widget* widget : widgets)
-    {
+    for (MyGUI::Widget* widget : widgets) {
         if (widget->isUserString("SupportDoubleClick"))
             button = widget->castType<MyGUI::Button>();
     }
@@ -66,19 +61,16 @@ WindowBase::WindowBase(std::string_view parLayout)
         button->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &WindowBase::onDoubleClick);
 }
 
-void WindowBase::onTitleDoubleClicked()
-{
+void WindowBase::onTitleDoubleClicked() {
     if (MyGUI::InputManager::getInstance().isShiftPressed())
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
 }
 
-void WindowBase::onDoubleClick(MyGUI::Widget* /*sender*/)
-{
+void WindowBase::onDoubleClick(MyGUI::Widget* /*sender*/) {
     onTitleDoubleClicked();
 }
 
-void WindowBase::setVisible(bool visible)
-{
+void WindowBase::setVisible(bool visible) {
     visible = visible && !mDisabledByLua;
     bool wasVisible = mMainWidget->getVisible();
     mMainWidget->setVisible(visible);
@@ -89,13 +81,11 @@ void WindowBase::setVisible(bool visible)
         onClose();
 }
 
-bool WindowBase::isVisible() const
-{
+bool WindowBase::isVisible() const {
     return mMainWidget->getVisible();
 }
 
-void WindowBase::center()
-{
+void WindowBase::center() {
     // Centre dialog
 
     MyGUI::IntSize layerSize = MyGUI::RenderManager::getInstance().getViewSize();
@@ -108,8 +98,7 @@ void WindowBase::center()
     mMainWidget->setCoord(coord);
 }
 
-void WindowBase::clampWindowCoordinates(MyGUI::Window* window)
-{
+void WindowBase::clampWindowCoordinates(MyGUI::Window* window) {
     MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
     if (window->getLayer())
         viewSize = window->getLayer()->getSize();
@@ -137,12 +126,9 @@ void WindowBase::clampWindowCoordinates(MyGUI::Window* window)
 }
 
 WindowModal::WindowModal(const std::string& parLayout)
-    : WindowBase(parLayout)
-{
-}
+    : WindowBase(parLayout) {}
 
-void WindowModal::onOpen()
-{
+void WindowModal::onOpen() {
     MWBase::Environment::get().getWindowManager()->addCurrentModal(this); // Set so we can escape it if needed
 
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
@@ -150,8 +136,7 @@ void WindowModal::onOpen()
     MyGUI::InputManager::getInstance().setKeyFocusWidget(focus);
 }
 
-void WindowModal::onClose()
-{
+void WindowModal::onClose() {
     MWBase::Environment::get().getWindowManager()->removeCurrentModal(this);
     MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
 
@@ -161,19 +146,15 @@ void WindowModal::onClose()
 NoDrop::NoDrop(DragAndDrop* drag, MyGUI::Widget* widget)
     : mWidget(widget)
     , mDrag(drag)
-    , mTransparent(false)
-{
-}
+    , mTransparent(false) {}
 
-void NoDrop::onFrame(float dt)
-{
+void NoDrop::onFrame(float dt) {
     if (!mWidget)
         return;
 
     MyGUI::IntPoint mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
-    if (mDrag->mIsOnDragAndDrop)
-    {
+    if (mDrag->mIsOnDragAndDrop) {
         MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
         while (focus && focus != mWidget)
             focus = focus->getParent();
@@ -184,31 +165,24 @@ void NoDrop::onFrame(float dt)
     if (!mWidget->getAbsoluteCoord().inside(mousePos))
         mTransparent = false;
 
-    if (mTransparent)
-    {
+    if (mTransparent) {
         mWidget->setNeedMouseFocus(false); // Allow click-through
         setAlpha(std::max(0.13f, mWidget->getAlpha() - dt * 5));
-    }
-    else
-    {
+    } else {
         mWidget->setNeedMouseFocus(true);
         setAlpha(std::min(1.0f, mWidget->getAlpha() + dt * 5));
     }
 }
 
-void NoDrop::setAlpha(float alpha)
-{
+void NoDrop::setAlpha(float alpha) {
     if (mWidget)
         mWidget->setAlpha(alpha);
 }
 
 BookWindowBase::BookWindowBase(std::string_view parLayout)
-    : WindowBase(parLayout)
-{
-}
+    : WindowBase(parLayout) {}
 
-float BookWindowBase::adjustButton(std::string_view name)
-{
+float BookWindowBase::adjustButton(std::string_view name) {
     Gui::ImageButton* button = nullptr;
     WindowBase::getWidget(button, name);
     MyGUI::IntSize requested = button->getRequestedSize();
@@ -217,8 +191,7 @@ float BookWindowBase::adjustButton(std::string_view name)
         static_cast<std::int32_t>(static_cast<float>(requested.height) / scale));
     button->setSize(newSize);
 
-    if (button->getAlign().isRight())
-    {
+    if (button->getAlign().isRight()) {
         MyGUI::IntSize diff = (button->getSize() - requested);
         diff.width = static_cast<std::int32_t>(static_cast<float>(diff.width) / scale);
         diff.height = static_cast<std::int32_t>(static_cast<float>(diff.height) / scale);

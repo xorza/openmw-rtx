@@ -38,47 +38,45 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Flora
-    {
+struct Flora
+{
 #pragma pack(push, 1)
-        struct Production
-        {
-            std::uint8_t spring;
-            std::uint8_t summer;
-            std::uint8_t autumn;
-            std::uint8_t winter;
+    struct Production
+    {
+        std::uint8_t spring;
+        std::uint8_t summer;
+        std::uint8_t autumn;
+        std::uint8_t winter;
 
-            Production()
-                : spring(0)
-                , summer(0)
-                , autumn(0)
-                , winter(0)
-            {
-            }
-        };
+        Production()
+            : spring(0)
+            , summer(0)
+            , autumn(0)
+            , winter(0) {}
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        ESM::FormId mScriptId;
-        ESM::FormId mIngredient;
-        ESM::FormId mSound;
-        Production mPercentHarvest;
+    ESM::FormId mScriptId;
+    ESM::FormId mIngredient;
+    ESM::FormId mSound;
+    Production mPercentHarvest;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_FLOR4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_FLOR4;
+};
+} // namespace ESM4

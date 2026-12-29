@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initBirthSignRecordBindings(const Context& context);
-}
+sol::table initBirthSignRecordBindings(const Context& context);
+} // namespace MWLua

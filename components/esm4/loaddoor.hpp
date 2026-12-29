@@ -39,42 +39,42 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Door
+struct Door
+{
+    enum Flags
     {
-        enum Flags
-        {
-            Flag_OblivionGate = 0x01,
-            Flag_AutomaticDoor = 0x02,
-            Flag_Hidden = 0x04,
-            Flag_MinimalUse = 0x08
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-
-        float mBoundRadius{};
-
-        std::uint8_t mDoorFlags{};
-        ESM::FormId mScriptId;
-        ESM::FormId mOpenSound; // SNDR for TES5, SOUN for others
-        ESM::FormId mCloseSound; // SNDR for TES5, SOUN for others
-        ESM::FormId mLoopSound;
-        ESM::FormId mRandomTeleport;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        bool isFlaggedMarker() const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DOOR4;
+        Flag_OblivionGate = 0x01,
+        Flag_AutomaticDoor = 0x02,
+        Flag_Hidden = 0x04,
+        Flag_MinimalUse = 0x08
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+
+    float mBoundRadius{};
+
+    std::uint8_t mDoorFlags{};
+    ESM::FormId mScriptId;
+    ESM::FormId mOpenSound; // SNDR for TES5, SOUN for others
+    ESM::FormId mCloseSound; // SNDR for TES5, SOUN for others
+    ESM::FormId mLoopSound;
+    ESM::FormId mRandomTeleport;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    bool isFlaggedMarker() const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_DOOR4;
+};
+} // namespace ESM4

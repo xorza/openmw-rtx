@@ -8,29 +8,24 @@
 #include <apps/opencs/model/tools/search.hpp>
 #include <apps/opencs/model/world/columns.hpp>
 
-void CSVTools::SearchBox::updateSearchButtons()
-{
+void CSVTools::SearchBox::updateSearchButtons() {
     mReplace.setEnabled(false);
-    if (!mSearchEnabled)
-    {
+    if (!mSearchEnabled) {
         mSearch.setEnabled(false);
         return;
     }
 
     const auto type = static_cast<CSMTools::Search::Type>(mMode.currentIndex());
-    if (type == CSMTools::Search::Type_RecordState)
-    {
+    if (type == CSMTools::Search::Type_RecordState) {
         mSearch.setEnabled(true);
         return;
     }
 
     bool canSearch = false;
     QString style;
-    if (!mText.text().isEmpty())
-    {
+    if (!mText.text().isEmpty()) {
         canSearch = true;
-        if (type == CSMTools::Search::Type_TextRegEx || type == CSMTools::Search::Type_IdRegEx)
-        {
+        if (type == CSMTools::Search::Type_TextRegEx || type == CSMTools::Search::Type_IdRegEx) {
             canSearch = QRegularExpression(mText.text()).isValid();
             if (!canSearch)
                 style = "QLineEdit { color: red; }";
@@ -48,8 +43,7 @@ CSVTools::SearchBox::SearchBox(QWidget* parent)
     : QWidget(parent)
     , mSearch(tr("Search"))
     , mSearchEnabled(false)
-    , mReplace(tr("Replace All"))
-{
+    , mReplace(tr("Replace All")) {
     mLayout = new QGridLayout(this);
 
     // search panel
@@ -104,20 +98,17 @@ CSVTools::SearchBox::SearchBox(QWidget* parent)
     updateSearchButtons();
 }
 
-void CSVTools::SearchBox::setEditLock(bool locked)
-{
+void CSVTools::SearchBox::setEditLock(bool locked) {
     mAllowReplace = !locked;
     updateSearchButtons();
 }
 
-void CSVTools::SearchBox::setSearchMode(bool enabled)
-{
+void CSVTools::SearchBox::setSearchMode(bool enabled) {
     mSearchEnabled = enabled;
     updateSearchButtons();
 }
 
-void CSVTools::SearchBox::setSearchResultCount(std::int32_t resultCount)
-{
+void CSVTools::SearchBox::setSearchResultCount(std::int32_t resultCount) {
     std::int32_t priorResultCount = mSearchResultCount;
     mSearchResultCount = resultCount;
 
@@ -126,13 +117,11 @@ void CSVTools::SearchBox::setSearchResultCount(std::int32_t resultCount)
         updateSearchButtons();
 }
 
-CSMTools::Search CSVTools::SearchBox::getSearch() const
-{
+CSMTools::Search CSVTools::SearchBox::getSearch() const {
     auto type = static_cast<CSMTools::Search::Type>(mMode.currentIndex());
     bool caseSensitive = mCaseSensitive.isChecked();
 
-    switch (type)
-    {
+    switch (type) {
         case CSMTools::Search::Type_Text:
         case CSMTools::Search::Type_Id:
 
@@ -156,12 +145,10 @@ CSMTools::Search CSVTools::SearchBox::getSearch() const
     throw std::logic_error("invalid search mode index");
 }
 
-std::string CSVTools::SearchBox::getReplaceText() const
-{
+std::string CSVTools::SearchBox::getReplaceText() const {
     auto type = static_cast<CSMTools::Search::Type>(mMode.currentIndex());
 
-    switch (type)
-    {
+    switch (type) {
         case CSMTools::Search::Type_Text:
         case CSMTools::Search::Type_TextRegEx:
         case CSMTools::Search::Type_Id:
@@ -175,15 +162,12 @@ std::string CSVTools::SearchBox::getReplaceText() const
     }
 }
 
-void CSVTools::SearchBox::focus()
-{
+void CSVTools::SearchBox::focus() {
     mInput.currentWidget()->setFocus();
 }
 
-void CSVTools::SearchBox::modeSelected(std::int32_t index)
-{
-    switch (index)
-    {
+void CSVTools::SearchBox::modeSelected(std::int32_t index) {
+    switch (index) {
         case CSMTools::Search::Type_Text:
         case CSMTools::Search::Type_TextRegEx:
         case CSMTools::Search::Type_Id:
@@ -206,18 +190,15 @@ void CSVTools::SearchBox::modeSelected(std::int32_t index)
     updateSearchButtons();
 }
 
-void CSVTools::SearchBox::textChanged(const QString& text)
-{
+void CSVTools::SearchBox::textChanged(const QString& text) {
     updateSearchButtons();
 }
 
-void CSVTools::SearchBox::startSearch(bool checked)
-{
+void CSVTools::SearchBox::startSearch(bool checked) {
     if (mSearch.isEnabled())
         emit startSearch(getSearch());
 }
 
-void CSVTools::SearchBox::replaceAll(bool checked)
-{
+void CSVTools::SearchBox::replaceAll(bool checked) {
     emit replaceAll();
 }

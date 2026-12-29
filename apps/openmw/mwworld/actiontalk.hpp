@@ -4,12 +4,12 @@
 
 namespace MWWorld
 {
-    class ActionTalk : public Action
-    {
-        void executeImp(const Ptr& actor) override;
+class ActionTalk : public Action
+{
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        explicit ActionTalk(const Ptr& actor);
-        ///< \param actor The actor the player is talking to
-    };
-}
+public:
+    explicit ActionTalk(const Ptr& actor);
+    ///< \param actor The actor the player is talking to
+};
+} // namespace MWWorld

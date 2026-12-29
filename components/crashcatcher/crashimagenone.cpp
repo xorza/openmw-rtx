@@ -6,8 +6,7 @@
 // to keep.
 namespace Crash
 {
-    std::string_view keepImageMounted()
-    {
-        return {};
-    }
+std::string_view keepImageMounted() {
+    return {};
 }
+} // namespace Crash

@@ -36,8 +36,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::HeadPart::load(ESM4::Reader& reader)
-{
+void ESM4::HeadPart::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
@@ -47,11 +46,9 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
 
     std::optional<std::uint32_t> type;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -106,25 +103,20 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
             case ESM::fourCC("PNAM"):
                 reader.get(mType);
                 break;
-            case ESM::fourCC("MODS"):
-            {
-                switch (mGameFormat)
-                {
+            case ESM::fourCC("MODS"): {
+                switch (mGameFormat) {
                     case ESM::GameFormat::FO3:
                     case ESM::GameFormat::FNV:
-                    case ESM::GameFormat::TES5:
-                    {
+                    case ESM::GameFormat::TES5: {
                         // Texture swaps
                         constexpr std::uint32_t swapTail = sizeof(std::uint32_t) * 2; // set + index
                         std::uint32_t remaining = subHdr.dataSize;
                         std::uint32_t count = 0;
-                        if (remaining >= sizeof(count))
-                        {
+                        if (remaining >= sizeof(count)) {
                             reader.get(count);
                             remaining -= sizeof(count);
                         }
-                        for (std::uint32_t i = 0; i < count && remaining >= sizeof(std::uint32_t); ++i)
-                        {
+                        for (std::uint32_t i = 0; i < count && remaining >= sizeof(std::uint32_t); ++i) {
                             std::uint32_t size = 0;
                             reader.get(size);
                             remaining -= sizeof(size);

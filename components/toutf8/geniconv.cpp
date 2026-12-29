@@ -7,14 +7,12 @@
 
 #include <iconv.h>
 
-void tab()
-{
+void tab() {
     std::cout << "   ";
 }
 
 // write one number with a space in front of it and a comma after it
-void num(char i, bool last)
-{
+void num(char i, bool last) {
     // Convert i to its integer value, i.e. -128 to 127. Printing it directly
     // would result in non-printable characters in the source code, which is bad.
     std::cout << " " << static_cast<std::int32_t>(i);
@@ -23,8 +21,7 @@ void num(char i, bool last)
 }
 
 // Write one table entry (UTF8 value), 1-5 bytes
-void writeChar(char* value, std::int32_t length, bool last, const std::string& comment = "")
-{
+void writeChar(char* value, std::int32_t length, bool last, const std::string& comment = "") {
     assert(length >= 1 && length <= 5);
     tab();
     num(length, false);
@@ -38,8 +35,7 @@ void writeChar(char* value, std::int32_t length, bool last, const std::string& c
 }
 
 // What to write on missing characters
-void writeMissing(bool last)
-{
+void writeMissing(bool last) {
     // Just write a space character
     char value[5];
     value[0] = ' ';
@@ -48,8 +44,7 @@ void writeMissing(bool last)
     writeChar(value, 1, last, "not part of this charset");
 }
 
-std::int32_t write_table(const std::string& charset, const std::string& tableName)
-{
+std::int32_t write_table(const std::string& charset, const std::string& tableName) {
     // Write table header
     std::cout << "const static signed char " << tableName << "[] =\n{\n";
 
@@ -57,8 +52,7 @@ std::int32_t write_table(const std::string& charset, const std::string& tableNam
     iconv_t cd = iconv_open("UTF-8", charset.c_str());
 
     // Convert each character from 0 to 255
-    for (std::int32_t i = 0; i < 256; i++)
-    {
+    for (std::int32_t i = 0; i < 256; i++) {
         bool last = (i == 255);
 
         char input = i;
@@ -87,8 +81,7 @@ std::int32_t write_table(const std::string& charset, const std::string& tableNam
     return 0;
 }
 
-int main()
-{
+int main() {
     // Write header guard
     std::cout << "#pragma once\n\n";
 

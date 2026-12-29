@@ -34,760 +34,709 @@
 
 namespace
 {
-    MyGUI::xml::ElementPtr getProperty(MyGUI::xml::ElementPtr resourceNode, std::string_view propertyName)
-    {
-        MyGUI::xml::ElementPtr propertyNode = nullptr;
-        MyGUI::xml::ElementEnumerator propertyIterator = resourceNode->getElementEnumerator();
-        while (propertyIterator.next("Property"))
-        {
-            if (propertyIterator->findAttribute("key") == propertyName)
-            {
-                propertyNode = propertyIterator.current();
-                break;
+MyGUI::xml::ElementPtr getProperty(MyGUI::xml::ElementPtr resourceNode, std::string_view propertyName) {
+    MyGUI::xml::ElementPtr propertyNode = nullptr;
+    MyGUI::xml::ElementEnumerator propertyIterator = resourceNode->getElementEnumerator();
+    while (propertyIterator.next("Property")) {
+        if (propertyIterator->findAttribute("key") == propertyName) {
+            propertyNode = propertyIterator.current();
+            break;
+        }
+    }
+
+    return propertyNode;
+}
+
+MyGUI::IntSize getBookSize(MyGUI::IDataStream* layersStream) {
+    MyGUI::xml::Document xmlDocument;
+    xmlDocument.open(layersStream);
+    MyGUI::xml::ElementPtr root = xmlDocument.getRoot();
+    MyGUI::xml::ElementEnumerator layersIterator = root->getElementEnumerator();
+    while (layersIterator.next("Layer")) {
+        if (layersIterator->findAttribute("name") == "JournalBooks") {
+            MyGUI::xml::ElementPtr sizeProperty = getProperty(layersIterator.current(), "Size");
+            if (sizeProperty != nullptr) {
+                auto sizeValue = sizeProperty->findAttribute("value");
+                if (!sizeValue.empty())
+                    return MyGUI::IntSize::parse(sizeValue);
             }
         }
-
-        return propertyNode;
     }
 
-    MyGUI::IntSize getBookSize(MyGUI::IDataStream* layersStream)
-    {
-        MyGUI::xml::Document xmlDocument;
-        xmlDocument.open(layersStream);
-        MyGUI::xml::ElementPtr root = xmlDocument.getRoot();
-        MyGUI::xml::ElementEnumerator layersIterator = root->getElementEnumerator();
-        while (layersIterator.next("Layer"))
-        {
-            if (layersIterator->findAttribute("name") == "JournalBooks")
-            {
-                MyGUI::xml::ElementPtr sizeProperty = getProperty(layersIterator.current(), "Size");
-                if (sizeProperty != nullptr)
-                {
-                    auto sizeValue = sizeProperty->findAttribute("value");
-                    if (!sizeValue.empty())
-                        return MyGUI::IntSize::parse(sizeValue);
-                }
-            }
-        }
+    return {};
+}
 
-        return {};
+std::uint32_t utf8ToUnicode(std::string_view utf8) {
+    if (utf8.empty())
+        return 0;
+    std::size_t i = 0;
+    std::uint32_t unicode = 0;
+    std::size_t numbytes = 0;
+    auto ch = static_cast<std::uint8_t>(utf8[i++]);
+    if (ch <= 0x7F) {
+        unicode = ch;
+        numbytes = 0;
     }
-
-    std::uint32_t utf8ToUnicode(std::string_view utf8)
-    {
-        if (utf8.empty())
-            return 0;
-        std::size_t i = 0;
-        std::uint32_t unicode = 0;
-        std::size_t numbytes = 0;
-        auto ch = static_cast<std::uint8_t>(utf8[i++]);
-        if (ch <= 0x7F)
-        {
-            unicode = ch;
-            numbytes = 0;
-        }
-        // Each branch states its own case, kept apart to be read and changed as its own.
-        // NOLINTBEGIN(bugprone-branch-clone)
-        else if (ch <= 0xBF)
-        {
+    // Each branch states its own case, kept apart to be read and changed as its own.
+    // NOLINTBEGIN(bugprone-branch-clone)
+    else if (ch <= 0xBF) {
+        throw std::logic_error("not a UTF-8 string");
+    } else if (ch <= 0xDF) {
+        unicode = ch & 0x1F;
+        numbytes = 1;
+    } else if (ch <= 0xEF) {
+        unicode = ch & 0x0F;
+        numbytes = 2;
+    } else if (ch <= 0xF7) {
+        unicode = ch & 0x07;
+        numbytes = 3;
+    } else {
+        throw std::logic_error("not a UTF-8 string");
+    }
+    // NOLINTEND(bugprone-branch-clone)
+    for (std::size_t j = 0; j < numbytes; ++j) {
+        ch = static_cast<std::uint8_t>(utf8[i++]);
+        if (ch < 0x80 || ch > 0xBF)
             throw std::logic_error("not a UTF-8 string");
-        }
-        else if (ch <= 0xDF)
-        {
-            unicode = ch & 0x1F;
-            numbytes = 1;
-        }
-        else if (ch <= 0xEF)
-        {
-            unicode = ch & 0x0F;
-            numbytes = 2;
-        }
-        else if (ch <= 0xF7)
-        {
-            unicode = ch & 0x07;
-            numbytes = 3;
-        }
-        else
-        {
-            throw std::logic_error("not a UTF-8 string");
-        }
-        // NOLINTEND(bugprone-branch-clone)
-        for (std::size_t j = 0; j < numbytes; ++j)
-        {
-            ch = static_cast<std::uint8_t>(utf8[i++]);
-            if (ch < 0x80 || ch > 0xBF)
-                throw std::logic_error("not a UTF-8 string");
-            unicode <<= 6;
-            unicode += ch & 0x3F;
-        }
-        if (unicode >= 0xD800 && unicode <= 0xDFFF)
-            throw std::logic_error("not a UTF-8 string");
-        if (unicode > 0x10FFFF)
-            throw std::logic_error("not a UTF-8 string");
-
-        return unicode;
+        unicode <<= 6;
+        unicode += ch & 0x3F;
     }
+    if (unicode >= 0xD800 && unicode <= 0xDFFF)
+        throw std::logic_error("not a UTF-8 string");
+    if (unicode > 0x10FFFF)
+        throw std::logic_error("not a UTF-8 string");
 
-    /// This is a hack for Polish font
-    std::uint8_t mapUtf8Char(std::uint8_t c)
-    {
-        switch (c)
-        {
-            case 0x80:
-                return 0xc6;
-            case 0x81:
-                return 0x9c;
-            case 0x82:
-                return 0xe6;
-            case 0x83:
-                return 0xb3;
-            case 0x84:
-                return 0xf1;
-            case 0x85:
-                return 0xb9;
-            case 0x86:
-                return 0xbf;
-            case 0x87:
-                return 0x9f;
-            case 0x88:
-            case 0x89:
-                return 0xea;
-            case 0x8a:
-            case 0x8b:
-                return 0x00; // not contained in win1250
-            case 0x8c:
-                return 0x8f;
-            case 0x8d:
-                return 0xaf;
-            case 0x8e:
-                return 0xa5;
-            case 0x8f:
-                return 0x8c;
-            case 0x90:
-                return 0xca;
-            case 0x93:
-                return 0xa3;
-            case 0x94:
-                return 0xf6;
-            case 0x95:
-                return 0xf3;
-            case 0x96:
-                return 0xaf;
-            case 0x97:
-                return 0x8f;
-            case 0x99:
-                return 0xd3;
-            case 0x9a:
-                return 0xd1;
-            case 0x9c:
-                return 0x00; // not contained in win1250
-            case 0xa0:
-                return 0xb9;
-            case 0xa1:
-                return 0xaf;
-            case 0xa2:
-                return 0xf3;
-            case 0xa3:
-                return 0xbf;
-            case 0xa4:
-                return 0x00; // not contained in win1250
-            case 0xe1:
-                return 0x8c;
-            case 0xe3:
-            case 0xf5:
-                return 0x00; // not contained in win1250
-            default:
-                return c;
-        }
-    }
+    return unicode;
+}
 
-    // getUnicode includes various hacks for dealing with Morrowind's .fnt files that are *mostly*
-    // in the expected win12XX encoding, but also have randomly swapped characters sometimes.
-    // Looks like the Morrowind developers found standard encodings too boring and threw in some twists for fun.
-    std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::FromType encoding)
-    {
-        if (encoding == ToUTF8::WINDOWS_1250) // Hack for polish font
-        {
-            const std::array<char, 2> str{ static_cast<char>(mapUtf8Char(c)), '\0' };
-            return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
-        }
-        else
-        {
-            const std::array<char, 2> str{ static_cast<char>(c), '\0' };
-            return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
-        }
-    }
-
-    [[noreturn]] void fail(std::istream& stream, VFS::Path::NormalizedView fileName, std::string_view message)
-    {
-        std::stringstream error;
-        error << "Font loading error: " << message;
-        error << "\n  File: " << fileName;
-        error << "\n  Offset: 0x" << std::hex << stream.tellg();
-        throw std::runtime_error(error.str());
+/// This is a hack for Polish font
+std::uint8_t mapUtf8Char(std::uint8_t c) {
+    switch (c) {
+        case 0x80:
+            return 0xc6;
+        case 0x81:
+            return 0x9c;
+        case 0x82:
+            return 0xe6;
+        case 0x83:
+            return 0xb3;
+        case 0x84:
+            return 0xf1;
+        case 0x85:
+            return 0xb9;
+        case 0x86:
+            return 0xbf;
+        case 0x87:
+            return 0x9f;
+        case 0x88:
+        case 0x89:
+            return 0xea;
+        case 0x8a:
+        case 0x8b:
+            return 0x00; // not contained in win1250
+        case 0x8c:
+            return 0x8f;
+        case 0x8d:
+            return 0xaf;
+        case 0x8e:
+            return 0xa5;
+        case 0x8f:
+            return 0x8c;
+        case 0x90:
+            return 0xca;
+        case 0x93:
+            return 0xa3;
+        case 0x94:
+            return 0xf6;
+        case 0x95:
+            return 0xf3;
+        case 0x96:
+            return 0xaf;
+        case 0x97:
+            return 0x8f;
+        case 0x99:
+            return 0xd3;
+        case 0x9a:
+            return 0xd1;
+        case 0x9c:
+            return 0x00; // not contained in win1250
+        case 0xa0:
+            return 0xb9;
+        case 0xa1:
+            return 0xaf;
+        case 0xa2:
+            return 0xf3;
+        case 0xa3:
+            return 0xbf;
+        case 0xa4:
+            return 0x00; // not contained in win1250
+        case 0xe1:
+            return 0x8c;
+        case 0xe3:
+        case 0xf5:
+            return 0x00; // not contained in win1250
+        default:
+            return c;
     }
 }
+
+// getUnicode includes various hacks for dealing with Morrowind's .fnt files that are *mostly*
+// in the expected win12XX encoding, but also have randomly swapped characters sometimes.
+// Looks like the Morrowind developers found standard encodings too boring and threw in some twists for fun.
+std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::FromType encoding) {
+    if (encoding == ToUTF8::WINDOWS_1250) // Hack for polish font
+    {
+        const std::array<char, 2> str{ static_cast<char>(mapUtf8Char(c)), '\0' };
+        return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
+    } else {
+        const std::array<char, 2> str{ static_cast<char>(c), '\0' };
+        return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
+    }
+}
+
+[[noreturn]] void fail(std::istream& stream, VFS::Path::NormalizedView fileName, std::string_view message) {
+    std::stringstream error;
+    error << "Font loading error: " << message;
+    error << "\n  File: " << fileName;
+    error << "\n  Offset: 0x" << std::hex << stream.tellg();
+    throw std::runtime_error(error.str());
+}
+} // namespace
 
 namespace Gui
 {
 
-    FontLoader::FontLoader(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data,
-        const FontFit& fit, bool exportFonts)
-        : mVFS(vfs)
-        , mData(data)
-        , mExportFonts(exportFonts)
-        , mFit(fit)
+FontLoader::FontLoader(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data,
+    const FontFit& fit, bool exportFonts)
+    : mVFS(vfs)
+    , mData(data)
+    , mExportFonts(exportFonts)
+    , mFit(fit) {
     {
-        {
-            const std::unique_ptr<MyGUI::IDataStream> layers(mData.getData("openmw_layers.xml"));
-            mBookSize = getBookSize(layers.get());
-        }
-
-        if (encoding == ToUTF8::WINDOWS_1252)
-            mEncoding = ToUTF8::CP437;
-        else
-            mEncoding = encoding;
-
-        loadFonts();
+        const std::unique_ptr<MyGUI::IDataStream> layers(mData.getData("openmw_layers.xml"));
+        mBookSize = getBookSize(layers.get());
     }
 
-    void FontLoader::loadFonts()
-    {
-        constexpr FontId defaultFontId{ "DefaultFont" };
-        constexpr FontId scrollFontId{ "ScrollFont" };
-        constexpr FontId monoFontId{ "MonoFont" };
+    if (encoding == ToUTF8::WINDOWS_1252)
+        mEncoding = ToUTF8::CP437;
+    else
+        mEncoding = encoding;
 
-        const std::string_view defaultFont = Fallback::Map::getString("Fonts_Font_0");
-        const std::string_view scrollFont = Fallback::Map::getString("Fonts_Font_2");
+    loadFonts();
+}
 
-        loadFont(defaultFontId, defaultFont);
-        loadFont(scrollFontId, scrollFont);
-        // We need to use a TrueType monospace font to display debug texts properly.
-        loadFont(monoFontId, "DejaVuLGCSansMono");
+void FontLoader::loadFonts() {
+    constexpr FontId defaultFontId{ "DefaultFont" };
+    constexpr FontId scrollFontId{ "ScrollFont" };
+    constexpr FontId monoFontId{ "MonoFont" };
 
-        // Use our TrueType fonts as a fallback.
-        if (!MyGUI::ResourceManager::getInstance().isExist(defaultFontId.mValue)
-            && !Misc::StringUtils::ciEqual(defaultFont, "MysticCards"))
-            loadFont(defaultFontId, "MysticCards");
+    const std::string_view defaultFont = Fallback::Map::getString("Fonts_Font_0");
+    const std::string_view scrollFont = Fallback::Map::getString("Fonts_Font_2");
 
-        if (!MyGUI::ResourceManager::getInstance().isExist(scrollFontId.mValue)
-            && !Misc::StringUtils::ciEqual(scrollFont, "DemonicLetters"))
-            loadFont(scrollFontId, "DemonicLetters");
+    loadFont(defaultFontId, defaultFont);
+    loadFont(scrollFontId, scrollFont);
+    // We need to use a TrueType monospace font to display debug texts properly.
+    loadFont(monoFontId, "DejaVuLGCSansMono");
+
+    // Use our TrueType fonts as a fallback.
+    if (!MyGUI::ResourceManager::getInstance().isExist(defaultFontId.mValue)
+        && !Misc::StringUtils::ciEqual(defaultFont, "MysticCards"))
+        loadFont(defaultFontId, "MysticCards");
+
+    if (!MyGUI::ResourceManager::getInstance().isExist(scrollFontId.mValue)
+        && !Misc::StringUtils::ciEqual(scrollFont, "DemonicLetters"))
+        loadFont(scrollFontId, "DemonicLetters");
+}
+
+void FontLoader::loadFont(FontId fontId, std::string_view fileName) {
+    constexpr VFS::Path::NormalizedView fonts("fonts");
+
+    constexpr VFS::Path::ExtensionView fnt("fnt");
+    const VFS::Path::Normalized fntPath = VFS::Path::join(fonts, fileName, fnt);
+
+    if (const Files::IStreamPtr stream = mVFS->find(fntPath)) {
+        loadBitmapFont(fontId, fntPath, *stream);
+        return;
     }
 
-    void FontLoader::loadFont(FontId fontId, std::string_view fileName)
-    {
-        constexpr VFS::Path::NormalizedView fonts("fonts");
+    constexpr VFS::Path::ExtensionView omwfont("omwfont");
+    const VFS::Path::Normalized omwfontPath = VFS::Path::join(fonts, fileName, omwfont);
 
-        constexpr VFS::Path::ExtensionView fnt("fnt");
-        const VFS::Path::Normalized fntPath = VFS::Path::join(fonts, fileName, fnt);
+    if (const Files::IStreamPtr stream = mVFS->find(omwfontPath)) {
+        loadTrueTypeFont(fontId, omwfontPath, *stream);
+        return;
+    }
 
-        if (const Files::IStreamPtr stream = mVFS->find(fntPath))
-        {
-            loadBitmapFont(fontId, fntPath, *stream);
+    Log(Debug::Error) << "Font '" << fileName << "' is not found.";
+}
+
+void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& path, std::istream& stream) {
+    Log(Debug::Info) << "Loading TrueType font file " << path;
+
+    std::unique_ptr<MyGUI::IDataStream> dataStream = std::make_unique<MyGUI::DataStream>(&stream);
+
+    MyGUI::xml::Document xmlDocument;
+    xmlDocument.open(dataStream.get());
+    MyGUI::xml::ElementPtr root = xmlDocument.getRoot();
+
+    MyGUI::xml::ElementEnumerator resourceNode = root->getElementEnumerator();
+    bool valid = false;
+    if (resourceNode.next("Resource")) {
+        valid = resourceNode->findAttribute("type") == "ResourceTrueTypeFont";
+    }
+
+    if (valid == false) {
+        Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " is invalid.";
+        return;
+    }
+
+    // **The font's file is held, and read from there at every rasterization**: under its path
+    // in the VFS, which the source is spelt as from here on, so a fit after the load reads
+    // nothing and needs no resource path set around it.
+    MyGUI::xml::ElementPtr sourceNode = getProperty(resourceNode.current(), "Source");
+    if (sourceNode == nullptr) {
+        Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " names no source.";
+        return;
+    }
+    constexpr VFS::Path::NormalizedView fonts("fonts");
+    VFS::Path::Normalized source(fonts);
+    source /= sourceNode->findAttribute("value");
+    if (!mData.holds(source.value())) {
+        // A font a mod names and does not ship is the content's fault, and not one to stop on.
+        if (!mVFS->exists(source)) {
+            Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " names " << source
+                              << ", which is not found.";
             return;
         }
+        const Files::IStreamPtr file = mVFS->get(source);
+        mData.hold(source.value(), std::vector<char>(std::istreambuf_iterator<char>(*file), {}));
+    }
+    sourceNode->setAttribute("value", source.value());
 
-        constexpr VFS::Path::ExtensionView omwfont("omwfont");
-        const VFS::Path::Normalized omwfontPath = VFS::Path::join(fonts, fileName, omwfont);
+    std::int32_t resolution = 70;
+    MyGUI::xml::ElementPtr resolutionNode = getProperty(resourceNode.current(), "Resolution");
+    if (resolutionNode == nullptr) {
+        resolutionNode = resourceNode->createChild("Property");
+        resolutionNode->addAttribute("key", "Resolution");
+    } else
+        resolution = MyGUI::utility::parseInt(resolutionNode->findAttribute("value"));
 
-        if (const Files::IStreamPtr stream = mVFS->find(omwfontPath))
-        {
-            loadTrueTypeFont(fontId, omwfontPath, *stream);
-            return;
-        }
+    const bool tabWidthStated = getProperty(resourceNode.current(), "TabWidth") != nullptr;
+    TrueTypeFace face{ .mFont = nullptr, .mResolution = resolution, .mBook = false, .mTabWidthStated = tabWidthStated };
+    resolutionNode->setAttribute("value", std::to_string(resolutionOf(face, mFit)));
 
-        Log(Debug::Error) << "Font '" << fileName << "' is not found.";
+    MyGUI::xml::ElementPtr sizeNode = resourceNode->createChild("Property");
+    sizeNode->addAttribute("key", "Size");
+    sizeNode->addAttribute("value", std::to_string(mFit.mFontSize));
+
+    auto* font = static_cast<MyGUI::ResourceTrueTypeFont*>(
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
+    font->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
+    font->setResourceName(fontId.mValue);
+    MyGUI::ResourceManager::getInstance().addResource(font);
+    face.mFont = font;
+    rasterize(face, mFit.mFontSize, resolutionOf(face, mFit));
+    mFaces.push_back(face);
+
+    TrueTypeFace bookFace{
+        .mFont = nullptr, .mResolution = resolution, .mBook = true, .mTabWidthStated = tabWidthStated
+    };
+    resolutionNode->setAttribute("value", std::to_string(resolutionOf(bookFace, mFit)));
+
+    auto* bookFont = static_cast<MyGUI::ResourceTrueTypeFont*>(
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
+    bookFont->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
+    bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
+    MyGUI::ResourceManager::getInstance().addResource(bookFont);
+    bookFace.mFont = bookFont;
+    rasterize(bookFace, mFit.mFontSize, resolutionOf(bookFace, mFit));
+    mFaces.push_back(bookFace);
+
+    if (resourceNode.next("Resource"))
+        Log(Debug::Warning) << "Font file " << path
+                            << " contains multiple Resource entries, only first one will be used.";
+}
+
+namespace
+{
+typedef struct
+{
+    float x;
+    float y;
+} Point;
+
+typedef struct
+{
+    float mUnknown; // appears unused, always 0
+    Point mTopLeft;
+    Point mTopRight;
+    Point mBottomLeft;
+    Point mBottomRight;
+    float mWidth;
+    float mHeight;
+    float mKerningLeft;
+    float mKerningRight;
+    float mAscent;
+} GlyphInfo;
+} // namespace
+
+void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path, std::istream& stream) {
+    Log(Debug::Info) << "Loading bitmap font file " << path;
+
+    float fontSize = NAN;
+    stream.read(reinterpret_cast<char*>(&fontSize), sizeof(fontSize));
+    if (!stream.good())
+        fail(stream, path, "File too small to be a valid font");
+
+    std::int32_t one = 0;
+    stream.read(reinterpret_cast<char*>(&one), sizeof(one));
+    if (!stream.good())
+        fail(stream, path, "File too small to be a valid font");
+
+    if (one != 1)
+        fail(stream, path, "Unexpected value");
+
+    stream.read(reinterpret_cast<char*>(&one), sizeof(one));
+    if (!stream.good())
+        fail(stream, path, "File too small to be a valid font");
+
+    if (one != 1)
+        fail(stream, path, "Unexpected value");
+
+    char nameBuffer[284];
+    stream.read(nameBuffer, sizeof(nameBuffer));
+    if (!stream.good())
+        fail(stream, path, "File too small to be a valid font");
+
+    GlyphInfo data[256];
+    stream.read(reinterpret_cast<char*>(data), sizeof(data));
+    if (!stream.good())
+        fail(stream, path, "File too small to be a valid font");
+
+    // Create the font texture
+    const std::string name(nameBuffer);
+
+    constexpr VFS::Path::NormalizedView fonts("fonts");
+    constexpr VFS::Path::ExtensionView tex("tex");
+    const VFS::Path::Normalized bitmapPath = VFS::Path::join(fonts, name, tex);
+
+    Files::IStreamPtr bitmapFile = mVFS->get(bitmapPath);
+
+    std::int32_t width = 0;
+    bitmapFile->read(reinterpret_cast<char*>(&width), sizeof(std::int32_t));
+
+    std::int32_t height = 0;
+    bitmapFile->read(reinterpret_cast<char*>(&height), sizeof(std::int32_t));
+
+    if (!bitmapFile->good())
+        fail(*bitmapFile, bitmapPath, "File too small to be a valid bitmap");
+
+    if (width <= 0 || height <= 0)
+        fail(*bitmapFile, bitmapPath, "Width and height must be positive");
+
+    std::vector<char> textureData;
+    textureData.resize(static_cast<std::size_t>(width * height) * 4);
+    bitmapFile->read(textureData.data(), static_cast<std::streamsize>(width * height) * 4);
+    if (!bitmapFile->good())
+        Log(Debug::Warning) << "Font bitmap " << bitmapPath << " ended prematurely, using partial data ("
+                            << bitmapFile->gcount() << "/" << (width * height * 4) << " bytes)";
+    bitmapFile.reset();
+
+    if (mExportFonts) {
+        osg::ref_ptr<osg::Image> image = new osg::Image;
+        image->allocateImage(width, height, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+        assert(image->isDataContiguous());
+        memcpy(image->data(), textureData.data(), textureData.size());
+        // Convert to OpenGL origin for sensible output
+        image->flipVertical();
+
+        Log(Debug::Info) << "Writing " << name + ".png";
+        osgDB::writeImageFile(*image, name + ".png");
     }
 
-    void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& path, std::istream& stream)
-    {
-        Log(Debug::Info) << "Loading TrueType font file " << path;
+    MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().createTexture(bitmapPath);
+    texture->createManual(width, height, MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8);
+    auto* texData = reinterpret_cast<std::uint8_t*>(texture->lock(MyGUI::TextureUsage::Write));
+    memcpy(texData, textureData.data(), textureData.size());
+    texture->unlock();
 
-        std::unique_ptr<MyGUI::IDataStream> dataStream = std::make_unique<MyGUI::DataStream>(&stream);
+    // We need to emulate loading from XML because the data members are private as of mygui 3.2.0
+    MyGUI::xml::Document xmlDocument;
+    MyGUI::xml::ElementPtr root = xmlDocument.createRoot("ResourceManualFont");
 
-        MyGUI::xml::Document xmlDocument;
-        xmlDocument.open(dataStream.get());
-        MyGUI::xml::ElementPtr root = xmlDocument.getRoot();
+    root->addAttribute("name", fontId.mValue);
 
-        MyGUI::xml::ElementEnumerator resourceNode = root->getElementEnumerator();
-        bool valid = false;
-        if (resourceNode.next("Resource"))
-        {
-            valid = resourceNode->findAttribute("type") == "ResourceTrueTypeFont";
-        }
+    MyGUI::xml::ElementPtr defaultHeight = root->createChild("Property");
+    defaultHeight->addAttribute("key", "DefaultHeight");
+    defaultHeight->addAttribute("value", fontSize);
+    MyGUI::xml::ElementPtr source = root->createChild("Property");
+    source->addAttribute("key", "Source");
+    source->addAttribute("value", bitmapPath);
+    MyGUI::xml::ElementPtr codes = root->createChild("Codes");
 
-        if (valid == false)
-        {
-            Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " is invalid.";
-            return;
-        }
+    // Fall back from unavailable Win-1252 encoding symbols to similar characters available in CP-437 game fonts
+    // Generally, that is, as this tries to follow Morrowind's interesting substitution logic
 
-        // **The font's file is held, and read from there at every rasterization**: under its path
-        // in the VFS, which the source is spelt as from here on, so a fit after the load reads
-        // nothing and needs no resource path set around it.
-        MyGUI::xml::ElementPtr sourceNode = getProperty(resourceNode.current(), "Source");
-        if (sourceNode == nullptr)
-        {
-            Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " names no source.";
-            return;
-        }
-        constexpr VFS::Path::NormalizedView fonts("fonts");
-        VFS::Path::Normalized source(fonts);
-        source /= sourceNode->findAttribute("value");
-        if (!mData.holds(source.value()))
-        {
-            // A font a mod names and does not ship is the content's fault, and not one to stop on.
-            if (!mVFS->exists(source))
-            {
-                Log(Debug::Error) << "Can not load TrueType font " << fontId.mValue << ": " << path << " names "
-                                  << source << ", which is not found.";
-                return;
-            }
-            const Files::IStreamPtr file = mVFS->get(source);
-            mData.hold(source.value(), std::vector<char>(std::istreambuf_iterator<char>(*file), {}));
-        }
-        sourceNode->setAttribute("value", source.value());
+    using FallbackIndex = std::uint32_t;
+    using UnicodeIndex = std::uint32_t;
+    std::multimap<FallbackIndex, UnicodeIndex> additional;
 
-        std::int32_t resolution = 70;
-        MyGUI::xml::ElementPtr resolutionNode = getProperty(resourceNode.current(), "Resolution");
-        if (resolutionNode == nullptr)
-        {
-            resolutionNode = resourceNode->createChild("Property");
-            resolutionNode->addAttribute("key", "Resolution");
-        }
-        else
-            resolution = MyGUI::utility::parseInt(resolutionNode->findAttribute("value"));
+    // Some symbols must not be shown altogether
+    std::vector<UnicodeIndex> omitted;
 
-        const bool tabWidthStated = getProperty(resourceNode.current(), "TabWidth") != nullptr;
-        TrueTypeFace face{
-            .mFont = nullptr, .mResolution = resolution, .mBook = false, .mTabWidthStated = tabWidthStated
-        };
-        resolutionNode->setAttribute("value", std::to_string(resolutionOf(face, mFit)));
+    // Ignored madness: caret ^ (available in the font!) uses percent sign % glyph
+    // We do not differentiate between glyphs that are always considered missing and glyphs that are not replaced
+    // because there's (probably?) no point
 
-        MyGUI::xml::ElementPtr sizeNode = resourceNode->createChild("Property");
-        sizeNode->addAttribute("key", "Size");
-        sizeNode->addAttribute("value", std::to_string(mFit.mFontSize));
+    // € (Euro Sign, 0x80/U+20AC) is replaced with underscore
+    // 0x81 (unused) is replaced with underscore
+    additional.emplace(44, 0x201A); // ‚ (Single Low-9 Quotation Mark, 0x82) => , (comma)
+    // ƒ (Latin Small Letter F with Hook, 0x83) is unavailable, not replaced
+    additional.emplace(44, 0x201E); // „ (Double Low-9 Quotation Mark, 0x84) => , (comma)
+    additional.emplace(46, 0x2026); // … (Horizontal Ellipsis, 0x85) => . (period)
+    additional.emplace(43, 0x2020); // † (Dagger, 0x86) => + (plus sign)
+    additional.emplace(216, 0x2021); // ‡ (Double Dagger, 0x87) => ╫
+    additional.emplace(94, 0x02C6); // ˆ (Modifier Letter Circumflex Accent, 0x88) => ^ (caret)
+    additional.emplace(37, 0x2030); // ‰ (Per Mille Sign, 0x89) => % (percent sign)
+    additional.emplace(83, 0x0160); // Š (Latin Capital Letter S with Caron, 0x8A) => S (latin capital S)
+    additional.emplace(60, 0x2039); // ‹ (Single Left-Pointing Angle Quotation Mark, 0x8B) => < (less-than)
+    additional.emplace(79, 0x0152); // Œ (Latin Capital Ligature Oe, 0x8C) => O (latin capital O)
+    // 0x8D (unused) is replaced with underscore
+    additional.emplace(90, 0x017D); // Ž (Latin Capital Letter Z with Caron, 0x8E) => Z (latin capital Z)
+    // 0x8F (unused) is replaced with underscore
+    // 0x90 (unused) is replaced with underscore
+    additional.emplace(39, 0x2018); // ‘ (Left Single Quotation Mark, 0x91) => ' (apostrophe) (MW: backtick)
+    additional.emplace(39, 0x2019); // ’ (Right Single Quotation Mark, 0x92) => ' (apostrophe)
+    additional.emplace(34, 0x201C); // “ (Left Double Quotation Mark, 0x93) => " (double quote mark)
+    additional.emplace(34, 0x201D); // ” (Right Double Quotation Mark, 0x94) => " (double quote mark)
+    omitted.push_back(0x2022); // • (Bullet, 0x95)
+    additional.emplace(45, 0x2013); // – (En Dash, 0x96) => - (hyphen)
+    additional.emplace(45, 0x2014); // — (Em Dash, 0x97) => - (hyphen)
+    additional.emplace(126, 0x02DC); // ˜ (Small Tilde, 0x98) => ~ (tilde)
+    additional.emplace(84, 0x2122); // ™ (Trade Mark Sign, 0x99) => T (latin capital T)
+    additional.emplace(115, 0x0161); // š (Latin Small Letter S with Caron, 0x9A) => s (latin small S)
+    additional.emplace(62, 0x203A); // › (Single Right-Pointing Angle Quotation Mark, 0x9B) => > (greater-than)
+    additional.emplace(111, 0x0153); // œ (Latin Small Ligature Oe, 0x9C) => o (latin small O)
+    // 0x9D (unused) is replaced with underscore
+    additional.emplace(122, 0x017E); // ž (Latin Small Letter Z with Caron, 0x9E) => z (latin small Z)
+    additional.emplace(89, 0x0178); // Ÿ (Latin Capital Letter Y with Diaeresis, 0x9F) => Y (latin capital Y)
+    additional.emplace(32, 0x00A0); // Nbsp (No-Break Space, 0xA0) => space
+    additional.emplace(32, 0x202F); // Narrow No-Break Space => space
+    // ¡ (Inverted Exclamation Mark, 0xA1) is unavailable, not replaced
+    // ¢ (Cent Sign, 0xA2) is unavailable, not replaced
+    // £ (Pound Sign, 0xA3) is available but its glyph looks like œ (small oe ligature)
+    omitted.push_back(0x00A4); // ¤ (Currency Sign)
+    // ¥ (Yen Sign, 0xA5) is unavailable, not replaced
+    additional.emplace(221, 0x00A6); // ¦ (Broken Bar, 0xA6) => ▌
+    omitted.push_back(0x00A7); // § (Section Sign)
+    additional.emplace(34, 0x00A8); // ¨ (Diaeresis) => " (double quote mark)
+    additional.emplace(99, 0x00A9); // © (Copyright Sign) => c (latin small C)
+    // ª (Feminine Ordinal Indicator, 0xAA) is unavailable, not replaced
+    // « (Left-Pointing Double Angle Quotation Mark, 0xAB) is unavailable, not replaced
+    // ¬ (Not Sign, 0xAC) is unavailable, not replaced
+    additional.emplace(45, 0x00AD); // Soft Hyphen => - (hyphen)
+    additional.emplace(114, 0x00AE); // ® (Registered Sign) => r (latin small R)
+    additional.emplace(95, 0x00AF); // ¯ (Macron) => _ (underscore)
+    // ° (Degree Sign, 0xB0) is unavailable, not replaced
+    // ± (Plus-Minus Sign, 0xB1) is unavailable, not replaced
+    // ² (Superscript Two, 0xB2) is unavailable, not replaced
+    additional.emplace(51, 0x00B3); // ³ (Superscript Three) => 3 (three digit)
+    additional.emplace(39, 0x00B4); // ´ (Acute Accent) => ' (apostrophe)
+    // µ (Micro Sign, 0xB5) is unavailable, not replaced
+    omitted.push_back(0x00B6); // ¶ (Pilcrow Sign)
+    // · (Middle Dot, 0xB7) is unavailable, not replaced
+    additional.emplace(44, 0x00B8); // ¸ (Cedilla) => , (comma)
+    additional.emplace(49, 0x00B9); // ¹ (Superscript One) => 1 (one digit)
+    // º (Masculine Ordinal Indicator, 0xBA) is unavailable, not replaced
+    // » (Right-Pointing Double Angle Quotation Mark, 0xBB) is unavailable, not replaced
+    // ¼ (Vulgar Fraction One Quarter, 0xBC) is unavailable, not replaced
+    // ½ (Vulgar Fraction One Half, 0xBD) is unavailable, not replaced
+    // ¾ (Vulgar Fraction Three Quarters, 0xBE) is replaced with underscore
+    // ¿ (Inverted Question Mark, 0xBF) is unavailable, not replaced
+    additional.emplace(65, 0x00C0); // À (Latin Capital Letter A with Grave) => A (latin capital A)
+    additional.emplace(65, 0x00C1); // Á (Latin Capital Letter A with Acute) => A (latin capital A)
+    additional.emplace(65, 0x00C2); // Â (Latin Capital Letter A with Circumflex) => A (latin capital A)
+    additional.emplace(65, 0x00C3); // Ã (Latin Capital Letter A with Tilde) => A (latin capital A)
+    // Ä (Latin Capital Letter A with Diaeresis, 0xC4) is available
+    // Å (Latin Capital Letter A with Ring Above, 0xC5) is available
+    // Æ (Latin Capital Letter Ae, 0xC6) is unavailable, not replaced
+    // Ç (Latin Capital Letter C with Cedilla, 0xC7) is available
+    additional.emplace(69, 0x00C8); // È (Latin Capital Letter E with Grave) => E (latin capital E)
+    // É (Latin Capital Letter E with Acute, 0xC9) is available
+    additional.emplace(69, 0x00CA); // Ê (Latin Capital Letter E with Circumflex) => E (latin capital E)
+    additional.emplace(69, 0x00CB); // Ë (Latin Capital Letter E with Diaeresis) => E (latin capital E)
+    additional.emplace(73, 0x00CC); // Ì (Latin Capital Letter I with Grave) => I (latin capital I)
+    additional.emplace(73, 0x00CD); // Í (Latin Capital Letter I with Acute) => I (latin capital I)
+    additional.emplace(73, 0x00CE); // Î (Latin Capital Letter I with Circumflex) => I (latin capital I)
+    additional.emplace(73, 0x00CF); // Ï (Latin Capital Letter I with Diaeresis) => I (latin capital I)
+    additional.emplace(68, 0x00D0); // Ð (Latin Capital Letter Eth) => D (latin capital D)
+    // Ñ (Latin Capital Letter N with Tilde, 0xD1) is unavailable, not replaced
+    additional.emplace(79, 0x00D2); // Ò (Latin Capital Letter O with Grave) => O (latin capital O)
+    additional.emplace(79, 0x00D3); // Ó (Latin Capital Letter O with Acute) => O (latin capital O)
+    additional.emplace(79, 0x00D4); // Ô (Latin Capital Letter O with Circumflex) => O (latin capital O)
+    additional.emplace(79, 0x00D5); // Õ (Latin Capital Letter O with Tilde) => O (latin capital O)
+    // Ö (Latin Capital Letter O with Diaeresis, 0xD6) is available
+    additional.emplace(120, 0x00D7); // × (Multiplication Sign) => x (latin small X)
+    additional.emplace(79, 0x00D8); // Ø (Latin Capital Letter O with Stroke) => O (latin capital O)
+    additional.emplace(85, 0x00D9); // Ù (Latin Capital Letter U with Grave) => U (latin capital U)
+    additional.emplace(85, 0x00DA); // Ú (Latin Capital Letter U with Acute) => U (latin capital U)
+    additional.emplace(85, 0x00DB); // Û (Latin Capital Letter U with Circumflex) => U (latin capital U)
+    // Ü (Latin Capital Letter U with Diaeresis, 0xDC) is available
+    additional.emplace(89, 0x00DD); // Ý (Latin Capital Letter Y with Acute) => Y (latin capital Y)
+    // 0xDE to 0xFF are generally not replaced with certain exceptions
+    additional.emplace(97, 0x00E3); // ã (Latin Small Letter A with Tilde) => a (latin small A)
+    additional.emplace(100, 0x00F0); // ð (Latin Small Letter Eth) => d (latin small D)
+    additional.emplace(111, 0x00F5); // õ (Latin Small Letter O with Tilde) => o (latin small O)
+    additional.emplace(111, 0x00F8); // ø (Latin Small Letter O with Stroke) => o (latin small O)
+    additional.emplace(121, 0x00FD); // ý (Latin Small Letter Y with Acute) => y (latin small Y)
 
-        auto* font = static_cast<MyGUI::ResourceTrueTypeFont*>(
-            MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
-        font->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
-        font->setResourceName(fontId.mValue);
-        MyGUI::ResourceManager::getInstance().addResource(font);
-        face.mFont = font;
-        rasterize(face, mFit.mFontSize, resolutionOf(face, mFit));
-        mFaces.push_back(face);
+    // Russian Morrowind which uses Win-1251 encoding only does equivalent (often garbage) Win-1252 replacements
+    // However, we'll provide custom replacements for Cyrillic io letters
+    // These letters aren't a part of any content but they are printable
+    additional.emplace(69, 0x0401); // Ё (Cyrillic Capital Letter Io) => E (latin capital E)
+    additional.emplace(137, 0x0451); // ё (Cyrillic Small Letter Io) => ë (latin small E-diaeresis)
 
-        TrueTypeFace bookFace{
-            .mFont = nullptr, .mResolution = resolution, .mBook = true, .mTabWidthStated = tabWidthStated
-        };
-        resolutionNode->setAttribute("value", std::to_string(resolutionOf(bookFace, mFit)));
+    // ASCII vertical bar, use this as text input cursor
+    additional.emplace(124, MyGUI::FontCodeType::Cursor);
 
-        auto* bookFont = static_cast<MyGUI::ResourceTrueTypeFont*>(
-            MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
-        bookFont->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
-        bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
-        MyGUI::ResourceManager::getInstance().addResource(bookFont);
-        bookFace.mFont = bookFont;
-        rasterize(bookFace, mFit.mFontSize, resolutionOf(bookFace, mFit));
-        mFaces.push_back(bookFace);
+    // Underscore, use for NotDefined marker (used for glyphs not existing in the font)
+    additional.emplace(95, MyGUI::FontCodeType::NotDefined);
 
-        if (resourceNode.next("Resource"))
-            Log(Debug::Warning) << "Font file " << path
-                                << " contains multiple Resource entries, only first one will be used.";
-    }
+    for (std::uint32_t i = 0; i < 256; i++) {
+        float x1 = data[i].mTopLeft.x * static_cast<float>(width);
+        float y1 = data[i].mTopLeft.y * static_cast<float>(height);
+        float w = data[i].mTopRight.x * static_cast<float>(width) - x1;
+        float h = data[i].mBottomLeft.y * static_cast<float>(height) - y1;
 
-    namespace
-    {
-        typedef struct
-        {
-            float x;
-            float y;
-        } Point;
+        ToUTF8::Utf8Encoder encoder(mEncoding);
+        std::uint32_t unicodeVal = getUnicode(static_cast<std::uint8_t>(i), encoder, mEncoding);
+        // The Russian game's font keeps a letter in the no-break space's slot: the space's glyph stands for it.
+        if (unicodeVal == 0x00A0)
+            continue;
+        const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
+            + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
+        float advance = data[i].mWidth + data[i].mKerningRight;
+        // Yes MyGUI, we really do want an advance of 0 sometimes, thank you.
+        if (advance == 0.f && data[i].mWidth != 0.f)
+            advance = std::numeric_limits<float>::min();
+        const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
+            + MyGUI::utility::toString((fontSize - data[i].mAscent));
+        const MyGUI::IntSize size(
+            static_cast<std::int32_t>(data[i].mWidth), static_cast<std::int32_t>(data[i].mHeight));
 
-        typedef struct
-        {
-            float mUnknown; // appears unused, always 0
-            Point mTopLeft;
-            Point mTopRight;
-            Point mBottomLeft;
-            Point mBottomRight;
-            float mWidth;
-            float mHeight;
-            float mKerningLeft;
-            float mKerningRight;
-            float mAscent;
-        } GlyphInfo;
-    }
+        MyGUI::xml::ElementPtr code = codes->createChild("Code");
+        code->addAttribute("index", unicodeVal);
+        code->addAttribute("coord", coord);
+        code->addAttribute("advance", advance);
+        code->addAttribute("bearing", bearing);
+        code->addAttribute("size", size);
 
-    void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path, std::istream& stream)
-    {
-        Log(Debug::Info) << "Loading bitmap font file " << path;
-
-        float fontSize = NAN;
-        stream.read(reinterpret_cast<char*>(&fontSize), sizeof(fontSize));
-        if (!stream.good())
-            fail(stream, path, "File too small to be a valid font");
-
-        std::int32_t one = 0;
-        stream.read(reinterpret_cast<char*>(&one), sizeof(one));
-        if (!stream.good())
-            fail(stream, path, "File too small to be a valid font");
-
-        if (one != 1)
-            fail(stream, path, "Unexpected value");
-
-        stream.read(reinterpret_cast<char*>(&one), sizeof(one));
-        if (!stream.good())
-            fail(stream, path, "File too small to be a valid font");
-
-        if (one != 1)
-            fail(stream, path, "Unexpected value");
-
-        char nameBuffer[284];
-        stream.read(nameBuffer, sizeof(nameBuffer));
-        if (!stream.good())
-            fail(stream, path, "File too small to be a valid font");
-
-        GlyphInfo data[256];
-        stream.read(reinterpret_cast<char*>(data), sizeof(data));
-        if (!stream.good())
-            fail(stream, path, "File too small to be a valid font");
-
-        // Create the font texture
-        const std::string name(nameBuffer);
-
-        constexpr VFS::Path::NormalizedView fonts("fonts");
-        constexpr VFS::Path::ExtensionView tex("tex");
-        const VFS::Path::Normalized bitmapPath = VFS::Path::join(fonts, name, tex);
-
-        Files::IStreamPtr bitmapFile = mVFS->get(bitmapPath);
-
-        std::int32_t width = 0;
-        bitmapFile->read(reinterpret_cast<char*>(&width), sizeof(std::int32_t));
-
-        std::int32_t height = 0;
-        bitmapFile->read(reinterpret_cast<char*>(&height), sizeof(std::int32_t));
-
-        if (!bitmapFile->good())
-            fail(*bitmapFile, bitmapPath, "File too small to be a valid bitmap");
-
-        if (width <= 0 || height <= 0)
-            fail(*bitmapFile, bitmapPath, "Width and height must be positive");
-
-        std::vector<char> textureData;
-        textureData.resize(static_cast<std::size_t>(width * height) * 4);
-        bitmapFile->read(textureData.data(), static_cast<std::streamsize>(width * height) * 4);
-        if (!bitmapFile->good())
-            Log(Debug::Warning) << "Font bitmap " << bitmapPath << " ended prematurely, using partial data ("
-                                << bitmapFile->gcount() << "/" << (width * height * 4) << " bytes)";
-        bitmapFile.reset();
-
-        if (mExportFonts)
-        {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->allocateImage(width, height, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            assert(image->isDataContiguous());
-            memcpy(image->data(), textureData.data(), textureData.size());
-            // Convert to OpenGL origin for sensible output
-            image->flipVertical();
-
-            Log(Debug::Info) << "Writing " << name + ".png";
-            osgDB::writeImageFile(*image, name + ".png");
-        }
-
-        MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().createTexture(bitmapPath);
-        texture->createManual(width, height, MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8);
-        auto* texData = reinterpret_cast<std::uint8_t*>(texture->lock(MyGUI::TextureUsage::Write));
-        memcpy(texData, textureData.data(), textureData.size());
-        texture->unlock();
-
-        // We need to emulate loading from XML because the data members are private as of mygui 3.2.0
-        MyGUI::xml::Document xmlDocument;
-        MyGUI::xml::ElementPtr root = xmlDocument.createRoot("ResourceManualFont");
-
-        root->addAttribute("name", fontId.mValue);
-
-        MyGUI::xml::ElementPtr defaultHeight = root->createChild("Property");
-        defaultHeight->addAttribute("key", "DefaultHeight");
-        defaultHeight->addAttribute("value", fontSize);
-        MyGUI::xml::ElementPtr source = root->createChild("Property");
-        source->addAttribute("key", "Source");
-        source->addAttribute("value", bitmapPath);
-        MyGUI::xml::ElementPtr codes = root->createChild("Codes");
-
-        // Fall back from unavailable Win-1252 encoding symbols to similar characters available in CP-437 game fonts
-        // Generally, that is, as this tries to follow Morrowind's interesting substitution logic
-
-        using FallbackIndex = std::uint32_t;
-        using UnicodeIndex = std::uint32_t;
-        std::multimap<FallbackIndex, UnicodeIndex> additional;
-
-        // Some symbols must not be shown altogether
-        std::vector<UnicodeIndex> omitted;
-
-        // Ignored madness: caret ^ (available in the font!) uses percent sign % glyph
-        // We do not differentiate between glyphs that are always considered missing and glyphs that are not replaced
-        // because there's (probably?) no point
-
-        // € (Euro Sign, 0x80/U+20AC) is replaced with underscore
-        // 0x81 (unused) is replaced with underscore
-        additional.emplace(44, 0x201A); // ‚ (Single Low-9 Quotation Mark, 0x82) => , (comma)
-        // ƒ (Latin Small Letter F with Hook, 0x83) is unavailable, not replaced
-        additional.emplace(44, 0x201E); // „ (Double Low-9 Quotation Mark, 0x84) => , (comma)
-        additional.emplace(46, 0x2026); // … (Horizontal Ellipsis, 0x85) => . (period)
-        additional.emplace(43, 0x2020); // † (Dagger, 0x86) => + (plus sign)
-        additional.emplace(216, 0x2021); // ‡ (Double Dagger, 0x87) => ╫
-        additional.emplace(94, 0x02C6); // ˆ (Modifier Letter Circumflex Accent, 0x88) => ^ (caret)
-        additional.emplace(37, 0x2030); // ‰ (Per Mille Sign, 0x89) => % (percent sign)
-        additional.emplace(83, 0x0160); // Š (Latin Capital Letter S with Caron, 0x8A) => S (latin capital S)
-        additional.emplace(60, 0x2039); // ‹ (Single Left-Pointing Angle Quotation Mark, 0x8B) => < (less-than)
-        additional.emplace(79, 0x0152); // Œ (Latin Capital Ligature Oe, 0x8C) => O (latin capital O)
-        // 0x8D (unused) is replaced with underscore
-        additional.emplace(90, 0x017D); // Ž (Latin Capital Letter Z with Caron, 0x8E) => Z (latin capital Z)
-        // 0x8F (unused) is replaced with underscore
-        // 0x90 (unused) is replaced with underscore
-        additional.emplace(39, 0x2018); // ‘ (Left Single Quotation Mark, 0x91) => ' (apostrophe) (MW: backtick)
-        additional.emplace(39, 0x2019); // ’ (Right Single Quotation Mark, 0x92) => ' (apostrophe)
-        additional.emplace(34, 0x201C); // “ (Left Double Quotation Mark, 0x93) => " (double quote mark)
-        additional.emplace(34, 0x201D); // ” (Right Double Quotation Mark, 0x94) => " (double quote mark)
-        omitted.push_back(0x2022); // • (Bullet, 0x95)
-        additional.emplace(45, 0x2013); // – (En Dash, 0x96) => - (hyphen)
-        additional.emplace(45, 0x2014); // — (Em Dash, 0x97) => - (hyphen)
-        additional.emplace(126, 0x02DC); // ˜ (Small Tilde, 0x98) => ~ (tilde)
-        additional.emplace(84, 0x2122); // ™ (Trade Mark Sign, 0x99) => T (latin capital T)
-        additional.emplace(115, 0x0161); // š (Latin Small Letter S with Caron, 0x9A) => s (latin small S)
-        additional.emplace(62, 0x203A); // › (Single Right-Pointing Angle Quotation Mark, 0x9B) => > (greater-than)
-        additional.emplace(111, 0x0153); // œ (Latin Small Ligature Oe, 0x9C) => o (latin small O)
-        // 0x9D (unused) is replaced with underscore
-        additional.emplace(122, 0x017E); // ž (Latin Small Letter Z with Caron, 0x9E) => z (latin small Z)
-        additional.emplace(89, 0x0178); // Ÿ (Latin Capital Letter Y with Diaeresis, 0x9F) => Y (latin capital Y)
-        additional.emplace(32, 0x00A0); // Nbsp (No-Break Space, 0xA0) => space
-        additional.emplace(32, 0x202F); // Narrow No-Break Space => space
-        // ¡ (Inverted Exclamation Mark, 0xA1) is unavailable, not replaced
-        // ¢ (Cent Sign, 0xA2) is unavailable, not replaced
-        // £ (Pound Sign, 0xA3) is available but its glyph looks like œ (small oe ligature)
-        omitted.push_back(0x00A4); // ¤ (Currency Sign)
-        // ¥ (Yen Sign, 0xA5) is unavailable, not replaced
-        additional.emplace(221, 0x00A6); // ¦ (Broken Bar, 0xA6) => ▌
-        omitted.push_back(0x00A7); // § (Section Sign)
-        additional.emplace(34, 0x00A8); // ¨ (Diaeresis) => " (double quote mark)
-        additional.emplace(99, 0x00A9); // © (Copyright Sign) => c (latin small C)
-        // ª (Feminine Ordinal Indicator, 0xAA) is unavailable, not replaced
-        // « (Left-Pointing Double Angle Quotation Mark, 0xAB) is unavailable, not replaced
-        // ¬ (Not Sign, 0xAC) is unavailable, not replaced
-        additional.emplace(45, 0x00AD); // Soft Hyphen => - (hyphen)
-        additional.emplace(114, 0x00AE); // ® (Registered Sign) => r (latin small R)
-        additional.emplace(95, 0x00AF); // ¯ (Macron) => _ (underscore)
-        // ° (Degree Sign, 0xB0) is unavailable, not replaced
-        // ± (Plus-Minus Sign, 0xB1) is unavailable, not replaced
-        // ² (Superscript Two, 0xB2) is unavailable, not replaced
-        additional.emplace(51, 0x00B3); // ³ (Superscript Three) => 3 (three digit)
-        additional.emplace(39, 0x00B4); // ´ (Acute Accent) => ' (apostrophe)
-        // µ (Micro Sign, 0xB5) is unavailable, not replaced
-        omitted.push_back(0x00B6); // ¶ (Pilcrow Sign)
-        // · (Middle Dot, 0xB7) is unavailable, not replaced
-        additional.emplace(44, 0x00B8); // ¸ (Cedilla) => , (comma)
-        additional.emplace(49, 0x00B9); // ¹ (Superscript One) => 1 (one digit)
-        // º (Masculine Ordinal Indicator, 0xBA) is unavailable, not replaced
-        // » (Right-Pointing Double Angle Quotation Mark, 0xBB) is unavailable, not replaced
-        // ¼ (Vulgar Fraction One Quarter, 0xBC) is unavailable, not replaced
-        // ½ (Vulgar Fraction One Half, 0xBD) is unavailable, not replaced
-        // ¾ (Vulgar Fraction Three Quarters, 0xBE) is replaced with underscore
-        // ¿ (Inverted Question Mark, 0xBF) is unavailable, not replaced
-        additional.emplace(65, 0x00C0); // À (Latin Capital Letter A with Grave) => A (latin capital A)
-        additional.emplace(65, 0x00C1); // Á (Latin Capital Letter A with Acute) => A (latin capital A)
-        additional.emplace(65, 0x00C2); // Â (Latin Capital Letter A with Circumflex) => A (latin capital A)
-        additional.emplace(65, 0x00C3); // Ã (Latin Capital Letter A with Tilde) => A (latin capital A)
-        // Ä (Latin Capital Letter A with Diaeresis, 0xC4) is available
-        // Å (Latin Capital Letter A with Ring Above, 0xC5) is available
-        // Æ (Latin Capital Letter Ae, 0xC6) is unavailable, not replaced
-        // Ç (Latin Capital Letter C with Cedilla, 0xC7) is available
-        additional.emplace(69, 0x00C8); // È (Latin Capital Letter E with Grave) => E (latin capital E)
-        // É (Latin Capital Letter E with Acute, 0xC9) is available
-        additional.emplace(69, 0x00CA); // Ê (Latin Capital Letter E with Circumflex) => E (latin capital E)
-        additional.emplace(69, 0x00CB); // Ë (Latin Capital Letter E with Diaeresis) => E (latin capital E)
-        additional.emplace(73, 0x00CC); // Ì (Latin Capital Letter I with Grave) => I (latin capital I)
-        additional.emplace(73, 0x00CD); // Í (Latin Capital Letter I with Acute) => I (latin capital I)
-        additional.emplace(73, 0x00CE); // Î (Latin Capital Letter I with Circumflex) => I (latin capital I)
-        additional.emplace(73, 0x00CF); // Ï (Latin Capital Letter I with Diaeresis) => I (latin capital I)
-        additional.emplace(68, 0x00D0); // Ð (Latin Capital Letter Eth) => D (latin capital D)
-        // Ñ (Latin Capital Letter N with Tilde, 0xD1) is unavailable, not replaced
-        additional.emplace(79, 0x00D2); // Ò (Latin Capital Letter O with Grave) => O (latin capital O)
-        additional.emplace(79, 0x00D3); // Ó (Latin Capital Letter O with Acute) => O (latin capital O)
-        additional.emplace(79, 0x00D4); // Ô (Latin Capital Letter O with Circumflex) => O (latin capital O)
-        additional.emplace(79, 0x00D5); // Õ (Latin Capital Letter O with Tilde) => O (latin capital O)
-        // Ö (Latin Capital Letter O with Diaeresis, 0xD6) is available
-        additional.emplace(120, 0x00D7); // × (Multiplication Sign) => x (latin small X)
-        additional.emplace(79, 0x00D8); // Ø (Latin Capital Letter O with Stroke) => O (latin capital O)
-        additional.emplace(85, 0x00D9); // Ù (Latin Capital Letter U with Grave) => U (latin capital U)
-        additional.emplace(85, 0x00DA); // Ú (Latin Capital Letter U with Acute) => U (latin capital U)
-        additional.emplace(85, 0x00DB); // Û (Latin Capital Letter U with Circumflex) => U (latin capital U)
-        // Ü (Latin Capital Letter U with Diaeresis, 0xDC) is available
-        additional.emplace(89, 0x00DD); // Ý (Latin Capital Letter Y with Acute) => Y (latin capital Y)
-        // 0xDE to 0xFF are generally not replaced with certain exceptions
-        additional.emplace(97, 0x00E3); // ã (Latin Small Letter A with Tilde) => a (latin small A)
-        additional.emplace(100, 0x00F0); // ð (Latin Small Letter Eth) => d (latin small D)
-        additional.emplace(111, 0x00F5); // õ (Latin Small Letter O with Tilde) => o (latin small O)
-        additional.emplace(111, 0x00F8); // ø (Latin Small Letter O with Stroke) => o (latin small O)
-        additional.emplace(121, 0x00FD); // ý (Latin Small Letter Y with Acute) => y (latin small Y)
-
-        // Russian Morrowind which uses Win-1251 encoding only does equivalent (often garbage) Win-1252 replacements
-        // However, we'll provide custom replacements for Cyrillic io letters
-        // These letters aren't a part of any content but they are printable
-        additional.emplace(69, 0x0401); // Ё (Cyrillic Capital Letter Io) => E (latin capital E)
-        additional.emplace(137, 0x0451); // ё (Cyrillic Small Letter Io) => ë (latin small E-diaeresis)
-
-        // ASCII vertical bar, use this as text input cursor
-        additional.emplace(124, MyGUI::FontCodeType::Cursor);
-
-        // Underscore, use for NotDefined marker (used for glyphs not existing in the font)
-        additional.emplace(95, MyGUI::FontCodeType::NotDefined);
-
-        for (std::uint32_t i = 0; i < 256; i++)
-        {
-            float x1 = data[i].mTopLeft.x * static_cast<float>(width);
-            float y1 = data[i].mTopLeft.y * static_cast<float>(height);
-            float w = data[i].mTopRight.x * static_cast<float>(width) - x1;
-            float h = data[i].mBottomLeft.y * static_cast<float>(height) - y1;
-
-            ToUTF8::Utf8Encoder encoder(mEncoding);
-            std::uint32_t unicodeVal = getUnicode(static_cast<std::uint8_t>(i), encoder, mEncoding);
-            // The Russian game's font keeps a letter in the no-break space's slot: the space's glyph stands for it.
-            if (unicodeVal == 0x00A0)
-                continue;
-            const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
-                + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
-            float advance = data[i].mWidth + data[i].mKerningRight;
-            // Yes MyGUI, we really do want an advance of 0 sometimes, thank you.
-            if (advance == 0.f && data[i].mWidth != 0.f)
-                advance = std::numeric_limits<float>::min();
-            const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
-                + MyGUI::utility::toString((fontSize - data[i].mAscent));
-            const MyGUI::IntSize size(
-                static_cast<std::int32_t>(data[i].mWidth), static_cast<std::int32_t>(data[i].mHeight));
-
-            MyGUI::xml::ElementPtr code = codes->createChild("Code");
-            code->addAttribute("index", unicodeVal);
+        for (auto [it, end] = additional.equal_range(i); it != end; ++it) {
+            code = codes->createChild("Code");
+            code->addAttribute("index", it->second);
             code->addAttribute("coord", coord);
             code->addAttribute("advance", advance);
             code->addAttribute("bearing", bearing);
             code->addAttribute("size", size);
-
-            for (auto [it, end] = additional.equal_range(i); it != end; ++it)
-            {
-                code = codes->createChild("Code");
-                code->addAttribute("index", it->second);
-                code->addAttribute("coord", coord);
-                code->addAttribute("advance", advance);
-                code->addAttribute("bearing", bearing);
-                code->addAttribute("size", size);
-            }
         }
-
-        // These are required as well, but the fonts don't provide them
-        omitted.push_back(MyGUI::FontCodeType::Selected);
-        omitted.push_back(MyGUI::FontCodeType::SelectedBack);
-        for (const UnicodeIndex index : omitted)
-        {
-            MyGUI::xml::ElementPtr code = codes->createChild("Code");
-            code->addAttribute("index", index);
-            code->addAttribute("coord", "0 0 0 0");
-            code->addAttribute("advance", "0");
-            code->addAttribute("bearing", "0 0");
-            code->addAttribute("size", "0 0");
-        }
-
-        if (mExportFonts)
-        {
-            Log(Debug::Info) << "Writing " << name + ".xml";
-            xmlDocument.createDeclaration();
-            xmlDocument.save(name + ".xml");
-        }
-
-        // Register the font with MyGUI
-        auto* font = static_cast<MyGUI::ResourceManualFont*>(
-            MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
-        font->deserialization(root, MyGUI::Version(3, 2, 0));
-
-        auto* bookFont = static_cast<MyGUI::ResourceManualFont*>(
-            MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
-        bookFont->deserialization(root, MyGUI::Version(3, 2, 0));
-        bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
-
-        MyGUI::ResourceManager::getInstance().addResource(font);
-        MyGUI::ResourceManager::getInstance().addResource(bookFont);
     }
 
-    bool FontLoader::fit(const FontFit& fit)
-    {
-        if (fit == mFit)
-            return false;
-
-        const FontFit was = std::exchange(mFit, fit);
-        bool rasterized = false;
-        for (const TrueTypeFace& face : mFaces)
-        {
-            const std::uint32_t resolution = resolutionOf(face, mFit);
-            if (mFit.mFontSize == was.mFontSize && resolution == resolutionOf(face, was))
-                continue;
-
-            rasterize(face, mFit.mFontSize, resolution);
-            rasterized = true;
-        }
-        return rasterized;
+    // These are required as well, but the fonts don't provide them
+    omitted.push_back(MyGUI::FontCodeType::Selected);
+    omitted.push_back(MyGUI::FontCodeType::SelectedBack);
+    for (const UnicodeIndex index : omitted) {
+        MyGUI::xml::ElementPtr code = codes->createChild("Code");
+        code->addAttribute("index", index);
+        code->addAttribute("coord", "0 0 0 0");
+        code->addAttribute("advance", "0");
+        code->addAttribute("bearing", "0 0");
+        code->addAttribute("size", "0 0");
     }
 
-    void FontLoader::rasterize(const TrueTypeFace& face, const std::int32_t size, const std::uint32_t resolution)
-    {
-        face.mFont->setSize(static_cast<float>(size));
-        face.mFont->setResolution(resolution);
-
-        // A tab's width MyGUI derived from a space's at the last rasterization is derived again.
-        if (!face.mTabWidthStated)
-            face.mFont->setTabWidth(0.0f);
-
-        // **MyGUI's own rebuild of a font whose texture was lost**, and the one call that clears the
-        // glyph table before it builds: `initialise` alone keeps every old glyph's metrics. Run once
-        // more after the load as well, because the load's build leaves a glyph for each code point
-        // the face lacks, which every later build gives the font's substitute instead: one way, so
-        // a font reads the same before a fit and after it.
-        //
-        // **Less the code points MyGUI's own glyphs went in under**: the build adds the tab, the
-        // two selections, the cursor and the missing glyph's to the code points it then keeps, and
-        // a build that finds them there makes each of the face, the face's box for a glyph it lacks,
-        // which a glyph table never replaces.
-        face.mFont->removeCodePointRange(MyGUI::FontCodeType::Tab, MyGUI::FontCodeType::Tab);
-        face.mFont->removeCodePointRange(MyGUI::FontCodeType::Selected, MyGUI::FontCodeType::NotDefined);
-        face.mFont->textureInvalidate(face.mFont->getTextureFont());
+    if (mExportFonts) {
+        Log(Debug::Info) << "Writing " << name + ".xml";
+        xmlDocument.createDeclaration();
+        xmlDocument.save(name + ".xml");
     }
 
-    std::uint32_t FontLoader::resolutionOf(const TrueTypeFace& face, const FontFit& fit) const
-    {
-        assert(fit.mRaster > 0.0f && "an interface no pixel draws");
+    // Register the font with MyGUI
+    auto* font = static_cast<MyGUI::ResourceManualFont*>(
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
+    font->deserialization(root, MyGUI::Version(3, 2, 0));
 
-        // A font at a whole multiple, so the interface's text stays sharp at every scale up to the
-        // next; a book font at the book layer's own scale, which is what its pages are drawn at.
-        // Multiplied in the order the load always multiplied them, so a resolution on an integer's
-        // edge rounds as it did.
-        const float bookScale = mBookSize.width > 0 && mBookSize.height > 0
-            ? MyGUIPlatform::ScalingLayer::getScaleFactor(fit.mView, mBookSize)
-            : 1.0f;
-        const float wanted = face.mBook ? static_cast<float>(face.mResolution) * bookScale * fit.mRaster
-                                        : static_cast<float>(face.mResolution) * std::ceil(fit.mRaster);
+    auto* bookFont = static_cast<MyGUI::ResourceManualFont*>(
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
+    bookFont->deserialization(root, MyGUI::Version(3, 2, 0));
+    bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
 
-        // **At least a pixel an em, however small a view is**: FreeType refuses a face sized under
-        // one, and MyGUI throws where it is refused. A point is a 72nd of an inch.
-        assert(fit.mFontSize > 0 && "a font sized at nothing");
-        const auto fewest = static_cast<std::uint32_t>((72 + fit.mFontSize - 1) / fit.mFontSize);
-        return std::max(fewest, static_cast<std::uint32_t>(wanted));
-    }
-
-    std::string_view FontLoader::getFontForFace(std::string_view face)
-    {
-        if (Misc::StringUtils::ciEqual(face, "daedric"))
-            return "ScrollFont";
-
-        return "DefaultFont";
-    }
+    MyGUI::ResourceManager::getInstance().addResource(font);
+    MyGUI::ResourceManager::getInstance().addResource(bookFont);
 }
+
+bool FontLoader::fit(const FontFit& fit) {
+    if (fit == mFit)
+        return false;
+
+    const FontFit was = std::exchange(mFit, fit);
+    bool rasterized = false;
+    for (const TrueTypeFace& face : mFaces) {
+        const std::uint32_t resolution = resolutionOf(face, mFit);
+        if (mFit.mFontSize == was.mFontSize && resolution == resolutionOf(face, was))
+            continue;
+
+        rasterize(face, mFit.mFontSize, resolution);
+        rasterized = true;
+    }
+    return rasterized;
+}
+
+void FontLoader::rasterize(const TrueTypeFace& face, const std::int32_t size, const std::uint32_t resolution) {
+    face.mFont->setSize(static_cast<float>(size));
+    face.mFont->setResolution(resolution);
+
+    // A tab's width MyGUI derived from a space's at the last rasterization is derived again.
+    if (!face.mTabWidthStated)
+        face.mFont->setTabWidth(0.0f);
+
+    // **MyGUI's own rebuild of a font whose texture was lost**, and the one call that clears the
+    // glyph table before it builds: `initialise` alone keeps every old glyph's metrics. Run once
+    // more after the load as well, because the load's build leaves a glyph for each code point
+    // the face lacks, which every later build gives the font's substitute instead: one way, so
+    // a font reads the same before a fit and after it.
+    //
+    // **Less the code points MyGUI's own glyphs went in under**: the build adds the tab, the
+    // two selections, the cursor and the missing glyph's to the code points it then keeps, and
+    // a build that finds them there makes each of the face, the face's box for a glyph it lacks,
+    // which a glyph table never replaces.
+    face.mFont->removeCodePointRange(MyGUI::FontCodeType::Tab, MyGUI::FontCodeType::Tab);
+    face.mFont->removeCodePointRange(MyGUI::FontCodeType::Selected, MyGUI::FontCodeType::NotDefined);
+    face.mFont->textureInvalidate(face.mFont->getTextureFont());
+}
+
+std::uint32_t FontLoader::resolutionOf(const TrueTypeFace& face, const FontFit& fit) const {
+    assert(fit.mRaster > 0.0f && "an interface no pixel draws");
+
+    // A font at a whole multiple, so the interface's text stays sharp at every scale up to the
+    // next; a book font at the book layer's own scale, which is what its pages are drawn at.
+    // Multiplied in the order the load always multiplied them, so a resolution on an integer's
+    // edge rounds as it did.
+    const float bookScale = mBookSize.width > 0 && mBookSize.height > 0
+        ? MyGUIPlatform::ScalingLayer::getScaleFactor(fit.mView, mBookSize)
+        : 1.0f;
+    const float wanted = face.mBook ? static_cast<float>(face.mResolution) * bookScale * fit.mRaster
+                                    : static_cast<float>(face.mResolution) * std::ceil(fit.mRaster);
+
+    // **At least a pixel an em, however small a view is**: FreeType refuses a face sized under
+    // one, and MyGUI throws where it is refused. A point is a 72nd of an inch.
+    assert(fit.mFontSize > 0 && "a font sized at nothing");
+    const auto fewest = static_cast<std::uint32_t>((72 + fit.mFontSize - 1) / fit.mFontSize);
+    return std::max(fewest, static_cast<std::uint32_t>(wanted));
+}
+
+std::string_view FontLoader::getFontForFace(std::string_view face) {
+    if (Misc::StringUtils::ciEqual(face, "daedric"))
+        return "ScrollFont";
+
+    return "DefaultFont";
+}
+} // namespace Gui

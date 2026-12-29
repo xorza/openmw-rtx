@@ -38,19 +38,16 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Region::load(ESM4::Reader& reader)
-{
+void ESM4::Region::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
     constexpr std::size_t soundSize = sizeof(ESM::FormId32) + sizeof(std::uint32_t) * 2;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -66,33 +63,27 @@ void ESM4::Region::load(ESM4::Reader& reader)
             case ESM::fourCC("RPLI"):
                 reader.get(mAreas.emplace_back().mEdgeFalloff);
                 break;
-            case ESM::fourCC("RPLD"):
-            {
-                if (subHdr.dataSize % sizeof(RegionPoint) != 0)
-                {
+            case ESM::fourCC("RPLD"): {
+                if (subHdr.dataSize % sizeof(RegionPoint) != 0) {
                     reader.skipSubRecordData();
                     break;
                 }
-                if (mAreas.empty())
-                {
+                if (mAreas.empty()) {
                     Log(Debug::Warning) << "ESM4::REGN::load - area without falloff " << ESM::printName(subHdr.typeId);
                     mAreas.emplace_back();
                 }
                 std::vector<RegionPoint>& points = mAreas.back().mPoints;
                 points.resize(subHdr.dataSize / sizeof(RegionPoint));
-                for (RegionPoint& point : points)
-                {
+                for (RegionPoint& point : points) {
                     reader.get(point.mX);
                     reader.get(point.mY);
                 }
                 break;
             }
-            case ESM::fourCC("RDAT"):
-            {
+            case ESM::fourCC("RDAT"): {
                 RegionData data;
                 reader.get(data);
-                switch (data.mType)
-                {
+                switch (data.mType) {
                     case ESM::RegionDataType::Objects:
                         mObjectData = data;
                         break;
@@ -121,10 +112,8 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("RDMP"):
-            {
-                if (mMapData.mType == ESM::RegionDataType::None)
-                {
+            case ESM::fourCC("RDMP"): {
+                if (mMapData.mType == ESM::RegionDataType::None) {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing map data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
                     break;
@@ -133,8 +122,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 break;
             }
             case ESM::fourCC("RDMD"):
-                if (mSoundData.mType == ESM::RegionDataType::None)
-                {
+                if (mSoundData.mType == ESM::RegionDataType::None) {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
                     break;
@@ -142,8 +130,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 reader.get(mMusicType);
                 break;
             case ESM::fourCC("RDMO"):
-                if (mSoundData.mType == ESM::RegionDataType::None)
-                {
+                if (mSoundData.mType == ESM::RegionDataType::None) {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
                     break;
@@ -152,22 +139,19 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("RDSD"): // TES4, FO3, FNV
             {
-                if (mSoundData.mType == ESM::RegionDataType::None)
-                {
+                if (mSoundData.mType == ESM::RegionDataType::None) {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
                     break;
                 }
-                if (subHdr.dataSize % soundSize != 0)
-                {
+                if (subHdr.dataSize % soundSize != 0) {
                     reader.skipSubRecordData();
                     break;
                 }
 
                 std::size_t numSounds = subHdr.dataSize / soundSize;
                 mSounds.reserve(numSounds);
-                for (std::size_t i = 0; i < numSounds; ++i)
-                {
+                for (std::size_t i = 0; i < numSounds; ++i) {
                     RegionSound& sound = mSounds.emplace_back();
                     reader.getFormId(sound.mSoundId);
                     reader.get(sound.mFlags);
@@ -179,22 +163,19 @@ void ESM4::Region::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("RDSA"): // TES5, FO4
             {
-                if (mSoundData.mType == ESM::RegionDataType::None)
-                {
+                if (mSoundData.mType == ESM::RegionDataType::None) {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
                     break;
                 }
-                if (subHdr.dataSize % soundSize != 0)
-                {
+                if (subHdr.dataSize % soundSize != 0) {
                     reader.skipSubRecordData();
                     break;
                 }
 
                 std::size_t numSounds = subHdr.dataSize / soundSize;
                 mSounds.reserve(numSounds);
-                for (std::size_t i = 0; i < numSounds; ++i)
-                {
+                for (std::size_t i = 0; i < numSounds; ++i) {
                     RegionSound& sound = mSounds.emplace_back();
                     reader.getFormId(sound.mSoundId);
                     reader.get(sound.mFlags);
@@ -223,11 +204,9 @@ void ESM4::Region::load(ESM4::Reader& reader)
 //{
 // }
 
-const ESM4::Region::RegionData* ESM4::Region::getData(ESM::RegionDataType type) const
-{
+const ESM4::Region::RegionData* ESM4::Region::getData(ESM::RegionDataType type) const {
     const RegionData* data = nullptr;
-    switch (type)
-    {
+    switch (type) {
         case ESM::RegionDataType::Objects:
             data = &mObjectData;
             break;

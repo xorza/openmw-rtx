@@ -37,17 +37,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Static::load(ESM4::Reader& reader)
-{
+void ESM4::Static::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -60,30 +57,25 @@ void ESM4::Static::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
-            case ESM::fourCC("MODT"):
-            {
+            case ESM::fourCC("MODT"): {
                 // version is only availabe in TES5 (seems to be 27 or 28?)
                 // if (format == ESM::GameFormat::TES5)
                 // std::cout << "STAT MODT ver: " << std::hex << reader.hdr().record.version << std::endl;
 
                 // for TES4 these are just a sequence of bytes
                 mMODT.resize(subHdr.dataSize / sizeof(std::uint8_t));
-                for (std::uint8_t& it : mMODT)
-                {
+                for (std::uint8_t& it : mMODT) {
                     reader.get(it);
                 }
                 break;
             }
-            case ESM::fourCC("MNAM"):
-            {
+            case ESM::fourCC("MNAM"): {
                 constexpr std::size_t pathSize = 260;
-                if (subHdr.dataSize != mLOD.size() * pathSize)
-                {
+                if (subHdr.dataSize != mLOD.size() * pathSize) {
                     reader.skipSubRecordData();
                     break;
                 }
-                for (std::string& level : mLOD)
-                {
+                for (std::string& level : mLOD) {
                     level.resize(pathSize);
                     reader.get(level.data(), pathSize);
                     std::size_t end = level.find('\0');
@@ -116,13 +108,11 @@ void ESM4::Static::load(ESM4::Reader& reader)
 //{
 // }
 
-bool ESM4::Static::isFlaggedHasDistantLOD() const
-{
+bool ESM4::Static::isFlaggedHasDistantLOD() const {
     return (mFlags & ESM4::Rec_HasDistantLOD) != 0;
 }
 
-bool ESM4::Static::isFlaggedMarker() const
-{
+bool ESM4::Static::isFlaggedMarker() const {
     return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
         && (mFlags & ESM4::Rec_Marker) != 0;
 }

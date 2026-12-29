@@ -4,9 +4,9 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    void addCoreTimeBindings(sol::table& api, const Context& context);
+void addCoreTimeBindings(sol::table& api, const Context& context);
 
-    sol::table initCorePackage(const Context& context);
-}
+sol::table initCorePackage(const Context& context);
+} // namespace MWLua

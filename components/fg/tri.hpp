@@ -34,22 +34,22 @@
 
 namespace Fg
 {
-    // A FaceGen TRI file (FRTRI003). Base vertices and named morphs.
-    struct Tri
+// A FaceGen TRI file (FRTRI003). Base vertices and named morphs.
+struct Tri
+{
+    struct Morph
     {
-        struct Morph
-        {
-            std::string mLabel;
-            std::vector<osg::Vec3f> mOffsets; // one per base vertex
-        };
-
-        std::vector<osg::Vec3f> mVertices;
-
-        // Diff morphs and stat morphs converted to offsets
-        std::vector<Morph> mMorphs;
-
-        const Morph* findMorph(std::string_view name) const;
+        std::string mLabel;
+        std::vector<osg::Vec3f> mOffsets; // one per base vertex
     };
 
-    Tri readTri(Files::IStreamPtr&& stream);
-}
+    std::vector<osg::Vec3f> mVertices;
+
+    // Diff morphs and stat morphs converted to offsets
+    std::vector<Morph> mMorphs;
+
+    const Morph* findMorph(std::string_view name) const;
+};
+
+Tri readTri(Files::IStreamPtr&& stream);
+} // namespace Fg

@@ -21,8 +21,7 @@
 CSMDoc::Runner::Runner(std::filesystem::path projectPath)
     : mRunning(false)
     , mStartup(nullptr)
-    , mProjectPath(std::move(projectPath))
-{
+    , mProjectPath(std::move(projectPath)) {
     connect(&mProcess, qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this, &Runner::finished);
 
     connect(&mProcess, &QProcess::readyReadStandardOutput, this, &Runner::readyReadStandardOutput);
@@ -32,26 +31,21 @@ CSMDoc::Runner::Runner(std::filesystem::path projectPath)
     mProfile.blank();
 }
 
-CSMDoc::Runner::~Runner()
-{
-    if (mRunning)
-    {
+CSMDoc::Runner::~Runner() {
+    if (mRunning) {
         disconnect(&mProcess, nullptr, this, nullptr);
         mProcess.kill();
         mProcess.waitForFinished();
     }
 }
 
-void CSMDoc::Runner::start(bool delayed)
-{
-    if (mStartup)
-    {
+void CSMDoc::Runner::start(bool delayed) {
+    if (mStartup) {
         delete mStartup;
         mStartup = nullptr;
     }
 
-    if (!delayed)
-    {
+    if (!delayed) {
         mLog.clear();
 
         QString path = "openmw";
@@ -60,8 +54,7 @@ void CSMDoc::Runner::start(bool delayed)
         path = dir.absoluteFilePath(path);
 
         mStartup = new QTemporaryFile(this);
-        if (!mStartup->open())
-        {
+        if (!mStartup->open()) {
             Log(Debug::Error) << "Unable to open temporary file for --script-run source";
             QMessageBox::critical(nullptr, tr("Error launching OpenMW"), tr("Unable to open temporary file."));
             return;
@@ -92,8 +85,7 @@ void CSMDoc::Runner::start(bool delayed)
 
         arguments << "--replace=content";
 
-        for (const auto& mContentFile : mContentFiles)
-        {
+        for (const auto& mContentFile : mContentFiles) {
             arguments << "--content=" + Files::pathToQString(mContentFile);
         }
 
@@ -106,58 +98,48 @@ void CSMDoc::Runner::start(bool delayed)
     emit runStateChanged();
 }
 
-void CSMDoc::Runner::stop()
-{
+void CSMDoc::Runner::stop() {
     delete mStartup;
     mStartup = nullptr;
 
-    if (mProcess.state() == QProcess::NotRunning)
-    {
+    if (mProcess.state() == QProcess::NotRunning) {
         mRunning = false;
         emit runStateChanged();
-    }
-    else
+    } else
         mProcess.kill();
 }
 
-bool CSMDoc::Runner::isRunning() const
-{
+bool CSMDoc::Runner::isRunning() const {
     return mRunning;
 }
 
 void CSMDoc::Runner::configure(const ESM::DebugProfile& profile, const std::vector<std::filesystem::path>& contentFiles,
-    const std::string& startupInstruction)
-{
+    const std::string& startupInstruction) {
     mProfile = profile;
     mContentFiles = contentFiles;
     mStartupInstruction = startupInstruction;
 }
 
-void CSMDoc::Runner::finished(std::int32_t exitCode, QProcess::ExitStatus exitStatus)
-{
+void CSMDoc::Runner::finished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
     mRunning = false;
     emit runStateChanged();
 }
 
-QTextDocument* CSMDoc::Runner::getLog()
-{
+QTextDocument* CSMDoc::Runner::getLog() {
     return &mLog;
 }
 
-void CSMDoc::Runner::readyReadStandardOutput()
-{
+void CSMDoc::Runner::readyReadStandardOutput() {
     mLog.setPlainText(mLog.toPlainText() + QString::fromUtf8(mProcess.readAllStandardOutput()));
 }
 
 CSMDoc::SaveWatcher::SaveWatcher(Runner* runner, OperationHolder* operation)
     : QObject(runner)
-    , mRunner(runner)
-{
+    , mRunner(runner) {
     connect(operation, &OperationHolder::done, this, &SaveWatcher::saveDone);
 }
 
-void CSMDoc::SaveWatcher::saveDone(std::int32_t type, bool failed)
-{
+void CSMDoc::SaveWatcher::saveDone(std::int32_t type, bool failed) {
     if (failed)
         mRunner->stop();
     else

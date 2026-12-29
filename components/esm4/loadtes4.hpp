@@ -38,34 +38,34 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
 #pragma pack(push, 1)
-    struct Data
-    {
-        ESM::ESMVersion version; // File format version.
-        std::int32_t records; // Number of records
-        std::uint32_t nextObjectId;
-    };
+struct Data
+{
+    ESM::ESMVersion version; // File format version.
+    std::int32_t records; // Number of records
+    std::uint32_t nextObjectId;
+};
 #pragma pack(pop)
 
-    struct Header
-    {
-        std::uint32_t mFlags{}; // 0x01 esm, 0x80 localised strings
+struct Header
+{
+    std::uint32_t mFlags{}; // 0x01 esm, 0x80 localised strings
 
-        Data mData{};
-        std::string mAuthor; // Author's name
-        std::string mDesc; // File description
-        std::vector<ESM::MasterData> mMaster;
+    Data mData{};
+    std::string mAuthor; // Author's name
+    std::string mDesc; // File description
+    std::vector<ESM::MasterData> mMaster;
 
-        std::vector<ESM::FormId> mOverrides; // Skyrim only, cell children (ACHR, LAND, NAVM, PGRE, PHZD, REFR)
+    std::vector<ESM::FormId> mOverrides; // Skyrim only, cell children (ACHR, LAND, NAVM, PGRE, PHZD, REFR)
 
-        // position in the vector = mod index of master files above
-        // value = adjusted mod index based on all the files loaded so far
-        // std::vector<std::uint32_t> mModIndices;
+    // position in the vector = mod index of master files above
+    // value = adjusted mod index based on all the files loaded so far
+    // std::vector<std::uint32_t> mModIndices;
 
-        void load(Reader& reader);
-        // void save (Writer& writer);
-    };
-}
+    void load(Reader& reader);
+    // void save (Writer& writer);
+};
+} // namespace ESM4

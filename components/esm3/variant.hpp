@@ -8,104 +8,93 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    enum VarType
+enum VarType
+{
+    VT_Unknown = 0,
+    VT_None,
+    VT_Short, // stored as a float, kinda
+    VT_Int,
+    VT_Long, // stored as a float
+    VT_Float,
+    VT_String
+};
+
+class Variant
+{
+    VarType mType;
+    std::variant<std::monostate, std::int32_t, float, std::string> mData;
+
+public:
+    enum Format
     {
-        VT_Unknown = 0,
-        VT_None,
-        VT_Short, // stored as a float, kinda
-        VT_Int,
-        VT_Long, // stored as a float
-        VT_Float,
-        VT_String
+        Format_Global,
+        Format_Gmst,
+        Format_Info,
+        Format_Local // local script variables in save game files
     };
 
-    class Variant
-    {
-        VarType mType;
-        std::variant<std::monostate, std::int32_t, float, std::string> mData;
+    Variant()
+        : mType(VT_None)
+        , mData(std::monostate{}) {}
 
-    public:
-        enum Format
-        {
-            Format_Global,
-            Format_Gmst,
-            Format_Info,
-            Format_Local // local script variables in save game files
-        };
+    explicit Variant(const std::string& value)
+        : mType(VT_String)
+        , mData(value) {}
 
-        Variant()
-            : mType(VT_None)
-            , mData(std::monostate{})
-        {
-        }
+    explicit Variant(std::string&& value)
+        : mType(VT_String)
+        , mData(std::move(value)) {}
 
-        explicit Variant(const std::string& value)
-            : mType(VT_String)
-            , mData(value)
-        {
-        }
+    explicit Variant(std::int32_t value)
+        : mType(VT_Long)
+        , mData(value) {}
 
-        explicit Variant(std::string&& value)
-            : mType(VT_String)
-            , mData(std::move(value))
-        {
-        }
+    explicit Variant(float value)
+        : mType(VT_Float)
+        , mData(value) {}
 
-        explicit Variant(std::int32_t value)
-            : mType(VT_Long)
-            , mData(value)
-        {
-        }
+    VarType getType() const { return mType; }
 
-        explicit Variant(float value)
-            : mType(VT_Float)
-            , mData(value)
-        {
-        }
+    const std::string& getString() const;
+    ///< Will throw an exception, if value can not be represented as a string.
 
-        VarType getType() const { return mType; }
+    std::int32_t getInteger() const;
+    ///< Will throw an exception, if value can not be represented as an integer (implicit
+    /// casting of float values is permitted).
 
-        const std::string& getString() const;
-        ///< Will throw an exception, if value can not be represented as a string.
+    float getFloat() const;
+    ///< Will throw an exception, if value can not be represented as a float value.
 
-        std::int32_t getInteger() const;
-        ///< Will throw an exception, if value can not be represented as an integer (implicit
-        /// casting of float values is permitted).
+    void read(ESMReader& esm, Format format);
 
-        float getFloat() const;
-        ///< Will throw an exception, if value can not be represented as a float value.
+    void write(ESMWriter& esm, Format format) const;
 
-        void read(ESMReader& esm, Format format);
+    void write(std::ostream& stream) const;
+    ///< Write in text format.
 
-        void write(ESMWriter& esm, Format format) const;
+    void setType(VarType type);
 
-        void write(std::ostream& stream) const;
-        ///< Write in text format.
+    void setString(const std::string& value);
+    ///< Will throw an exception, if type is not compatible with string.
 
-        void setType(VarType type);
+    void setString(std::string&& value);
+    ///< Will throw an exception, if type is not compatible with string.
 
-        void setString(const std::string& value);
-        ///< Will throw an exception, if type is not compatible with string.
+    void setInteger(std::int32_t value);
+    ///< Will throw an exception, if type is not compatible with integer.
 
-        void setString(std::string&& value);
-        ///< Will throw an exception, if type is not compatible with string.
+    void setFloat(float value);
+    ///< Will throw an exception, if type is not compatible with float.
 
-        void setInteger(std::int32_t value);
-        ///< Will throw an exception, if type is not compatible with integer.
+    friend bool operator==(const Variant& left, const Variant& right) {
+        return std::tie(left.mType, left.mData) == std::tie(right.mType, right.mData);
+    }
 
-        void setFloat(float value);
-        ///< Will throw an exception, if type is not compatible with float.
+    friend bool operator!=(const Variant& left, const Variant& right) { return !(left == right); }
+};
 
-        friend bool operator==(const Variant& left, const Variant& right)
-        {
-            return std::tie(left.mType, left.mData) == std::tie(right.mType, right.mData);
-        }
-
-        friend bool operator!=(const Variant& left, const Variant& right) { return !(left == right); }
-    };
-
-    std::ostream& operator<<(std::ostream& stream, const Variant& value);
-}
+std::ostream& operator<<(std::ostream& stream, const Variant& value);
+} // namespace ESM

@@ -10,26 +10,26 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    /// \brief State for inventories and containers
-    struct InventoryState
-    {
-        std::vector<ObjectState> mItems;
+/// \brief State for inventories and containers
+struct InventoryState
+{
+    std::vector<ObjectState> mItems;
 
-        // <Index in mItems, equipment slot>
-        std::map<std::uint32_t, std::int32_t> mEquipmentSlots;
+    // <Index in mItems, equipment slot>
+    std::map<std::uint32_t, std::int32_t> mEquipmentSlots;
 
-        std::map<ESM::RefId, std::vector<std::pair<float, float>>> mPermanentMagicEffectMagnitudes;
+    std::map<ESM::RefId, std::vector<std::pair<float, float>>> mPermanentMagicEffectMagnitudes;
 
-        std::optional<std::uint32_t> mSelectedEnchantItem; // For inventories only
+    std::optional<std::uint32_t> mSelectedEnchantItem; // For inventories only
 
-        virtual ~InventoryState() = default;
+    virtual ~InventoryState() = default;
 
-        virtual void load(ESMReader& esm);
-        virtual void save(ESMWriter& esm) const;
-    };
-}
+    virtual void load(ESMReader& esm);
+    virtual void save(ESMWriter& esm) const;
+};
+} // namespace ESM

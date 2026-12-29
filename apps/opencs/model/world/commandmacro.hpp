@@ -7,24 +7,24 @@ class QUndoCommand;
 
 namespace CSMWorld
 {
-    class CommandMacro
-    {
-        QUndoStack& mUndoStack;
-        QString mDescription;
-        bool mStarted;
+class CommandMacro
+{
+    QUndoStack& mUndoStack;
+    QString mDescription;
+    bool mStarted;
 
-        /// not implemented
+    /// not implemented
 
-        /// not implemented
+    /// not implemented
 
-    public:
-        CommandMacro(const CommandMacro&) = delete;
-        CommandMacro& operator=(const CommandMacro&) = delete;
-        /// If \a description is empty, the description of the first command is used.
-        explicit CommandMacro(QUndoStack& undoStack, QString description = "");
+public:
+    CommandMacro(const CommandMacro&) = delete;
+    CommandMacro& operator=(const CommandMacro&) = delete;
+    /// If \a description is empty, the description of the first command is used.
+    explicit CommandMacro(QUndoStack& undoStack, QString description = "");
 
-        ~CommandMacro();
+    ~CommandMacro();
 
-        void push(QUndoCommand* command);
-    };
-}
+    void push(QUndoCommand* command);
+};
+} // namespace CSMWorld

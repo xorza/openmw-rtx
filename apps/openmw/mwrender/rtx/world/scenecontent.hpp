@@ -13,28 +13,26 @@
 
 namespace Resource
 {
-    class SceneManager;
+class SceneManager;
 }
 
 namespace MWRender
 {
-    /// The game's own models and images, as `Rtx::CellReader` and the content's preparation ask for them.
-    class SceneContent final : public Rtx::ContentSource
-    {
-    public:
-        /// @param scenes the game's scene manager, which outlives this.
-        explicit SceneContent(Resource::SceneManager& scenes)
-            : mScenes(scenes)
-        {
-        }
+/// The game's own models and images, as `Rtx::CellReader` and the content's preparation ask for them.
+class SceneContent final : public Rtx::ContentSource
+{
+public:
+    /// @param scenes the game's scene manager, which outlives this.
+    explicit SceneContent(Resource::SceneManager& scenes)
+        : mScenes(scenes) {}
 
-        osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override;
+    osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override;
 
-        Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override;
+    Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override;
 
-        void letGo(std::span<const std::string> paths) override;
+    void letGo(std::span<const std::string> paths) override;
 
-    private:
-        Resource::SceneManager& mScenes;
-    };
-}
+private:
+    Resource::SceneManager& mScenes;
+};
+} // namespace MWRender

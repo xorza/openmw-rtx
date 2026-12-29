@@ -12,52 +12,52 @@ class QObject;
 
 namespace CSVDoc
 {
-    class SubView : public QDockWidget
-    {
-        Q_OBJECT
+class SubView : public QDockWidget
+{
+    Q_OBJECT
 
-        CSMWorld::UniversalId mUniversalId;
+    CSMWorld::UniversalId mUniversalId;
 
-    protected:
-        void setUniversalId(const CSMWorld::UniversalId& id);
+protected:
+    void setUniversalId(const CSMWorld::UniversalId& id);
 
-        bool event(QEvent* event) override;
+    bool event(QEvent* event) override;
 
-    public:
-        explicit SubView(CSMWorld::UniversalId id);
-        ~SubView() override = default;
-        SubView(const SubView&) = delete;
-        SubView& operator=(const SubView&) = delete;
+public:
+    explicit SubView(CSMWorld::UniversalId id);
+    ~SubView() override = default;
+    SubView(const SubView&) = delete;
+    SubView& operator=(const SubView&) = delete;
 
-        CSMWorld::UniversalId getUniversalId() const;
+    CSMWorld::UniversalId getUniversalId() const;
 
-        virtual void setEditLock(bool locked) = 0;
+    virtual void setEditLock(bool locked) = 0;
 
-        virtual void setStatusBar(bool show);
-        ///< Default implementation: ignored
+    virtual void setStatusBar(bool show);
+    ///< Default implementation: ignored
 
-        virtual void useHint(const std::string& hint);
-        ///< Default implementation: ignored
+    virtual void useHint(const std::string& hint);
+    ///< Default implementation: ignored
 
-        virtual std::string getTitle() const;
+    virtual std::string getTitle() const;
 
-    private:
-        void closeEvent(QCloseEvent* event) override;
+private:
+    void closeEvent(QCloseEvent* event) override;
 
-    signals:
+signals:
 
-        void focusId(const CSMWorld::UniversalId& universalId, const std::string& hint);
+    void focusId(const CSMWorld::UniversalId& universalId, const std::string& hint);
 
-        void closeRequest(SubView* subView);
+    void closeRequest(SubView* subView);
 
-        void updateTitle();
+    void updateTitle();
 
-        void updateSubViewIndices(SubView* view = nullptr);
+    void updateSubViewIndices(SubView* view = nullptr);
 
-        void universalIdChanged(const CSMWorld::UniversalId& universalId);
+    void universalIdChanged(const CSMWorld::UniversalId& universalId);
 
-    protected slots:
+protected slots:
 
-        void closeRequest();
-    };
-}
+    void closeRequest();
+};
+} // namespace CSVDoc

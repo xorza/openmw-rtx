@@ -4,14 +4,14 @@
 
 namespace ESM
 {
-    struct Faction;
+struct Faction;
 }
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initCoreFactionBindings(const Context& context);
-    void addMutableFactionType(sol::state_view& lua);
-    ESM::Faction tableToFaction(const sol::table& rec);
-}
+sol::table initCoreFactionBindings(const Context& context);
+void addMutableFactionType(sol::state_view& lua);
+ESM::Faction tableToFaction(const sol::table& rec);
+} // namespace MWLua

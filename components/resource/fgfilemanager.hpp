@@ -37,23 +37,23 @@
 
 namespace Resource
 {
-    using FgFile = std::variant<Fg::Egm, Fg::Egt, Fg::Ctl>;
+using FgFile = std::variant<Fg::Egm, Fg::Egt, Fg::Ctl>;
 
-    /// @note May be used from any thread.
-    class FgFileManager : public ResourceManager<std::shared_ptr<const FgFile>>
-    {
-    public:
-        FgFileManager(const VFS::Manager* vfs, double expiryDelay);
-        ~FgFileManager() override = default;
+/// @note May be used from any thread.
+class FgFileManager : public ResourceManager<std::shared_ptr<const FgFile>>
+{
+public:
+    FgFileManager(const VFS::Manager* vfs, double expiryDelay);
+    ~FgFileManager() override = default;
 
-        std::shared_ptr<const Fg::Egm> getEgm(VFS::Path::NormalizedView mesh);
-        std::shared_ptr<const Fg::Egt> getEgt(VFS::Path::NormalizedView mesh);
-        std::shared_ptr<const Fg::Ctl> getCtl(VFS::Path::NormalizedView path);
+    std::shared_ptr<const Fg::Egm> getEgm(VFS::Path::NormalizedView mesh);
+    std::shared_ptr<const Fg::Egt> getEgt(VFS::Path::NormalizedView mesh);
+    std::shared_ptr<const Fg::Ctl> getCtl(VFS::Path::NormalizedView path);
 
-        void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
+    void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
-    private:
-        template <class T, auto read>
-        std::shared_ptr<const T> get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension);
-    };
-}
+private:
+    template <class T, auto read>
+    std::shared_ptr<const T> get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension);
+};
+} // namespace Resource

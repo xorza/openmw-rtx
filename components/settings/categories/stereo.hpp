@@ -8,15 +8,15 @@
 
 namespace Settings
 {
-    struct StereoCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct StereoCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<bool> mStereoEnabled{ mIndex, "Stereo", "stereo enabled" };
-        SettingValue<bool> mMultiview{ mIndex, "Stereo", "multiview" };
-        SettingValue<bool> mSharedShadowMaps{ mIndex, "Stereo", "shared shadow maps" };
-        SettingValue<bool> mAllowDisplayListsForMultiview{ mIndex, "Stereo", "allow display lists for multiview" };
-        SettingValue<bool> mUseCustomView{ mIndex, "Stereo", "use custom view" };
-        SettingValue<bool> mUseCustomEyeResolution{ mIndex, "Stereo", "use custom eye resolution" };
-    };
-}
+    SettingValue<bool> mStereoEnabled{ mIndex, "Stereo", "stereo enabled" };
+    SettingValue<bool> mMultiview{ mIndex, "Stereo", "multiview" };
+    SettingValue<bool> mSharedShadowMaps{ mIndex, "Stereo", "shared shadow maps" };
+    SettingValue<bool> mAllowDisplayListsForMultiview{ mIndex, "Stereo", "allow display lists for multiview" };
+    SettingValue<bool> mUseCustomView{ mIndex, "Stereo", "use custom view" };
+    SettingValue<bool> mUseCustomEyeResolution{ mIndex, "Stereo", "use custom eye resolution" };
+};
+} // namespace Settings

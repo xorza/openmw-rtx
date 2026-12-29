@@ -9,39 +9,37 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    struct Pathgrid;
-    template <typename T>
-    class SubCellCollection;
-}
+struct Pathgrid;
+template <typename T>
+class SubCellCollection;
+} // namespace CSMWorld
 
 namespace CSMTools
 {
-    struct Point
-    {
-        std::uint8_t mConnectionNum;
-        std::vector<std::size_t> mOtherIndex;
-        Point()
-            : mConnectionNum(0)
-            , mOtherIndex(0)
-        {
-        }
-    };
+struct Point
+{
+    std::uint8_t mConnectionNum;
+    std::vector<std::size_t> mOtherIndex;
+    Point()
+        : mConnectionNum(0)
+        , mOtherIndex(0) {}
+};
 
-    class PathgridCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& mPathgrids;
-        bool mIgnoreBaseRecords;
+class PathgridCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& mPathgrids;
+    bool mIgnoreBaseRecords;
 
-    public:
-        explicit PathgridCheckStage(const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& pathgrids);
+public:
+    explicit PathgridCheckStage(const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& pathgrids);
 
-        std::int32_t setup() override;
+    std::int32_t setup() override;
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+};
+} // namespace CSMTools

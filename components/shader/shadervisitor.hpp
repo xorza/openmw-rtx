@@ -9,118 +9,117 @@
 
 namespace Resource
 {
-    class ImageManager;
+class ImageManager;
 }
 
 namespace SceneUtil
 {
-    class Material;
+class Material;
 }
 
 namespace Shader
 {
 
-    class ShaderManager;
+class ShaderManager;
 
-    /// @brief Adjusts the given subgraph to render using shaders.
-    class ShaderVisitor : public osg::NodeVisitor
+/// @brief Adjusts the given subgraph to render using shaders.
+class ShaderVisitor : public osg::NodeVisitor
+{
+public:
+    ShaderVisitor(ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix);
+
+    void setProgramTemplate(const osg::Program* programTemplate) { mProgramTemplate = programTemplate; }
+
+    /// Set if we are allowed to modify StateSets encountered in the graph (default true).
+    /// @par If set to false, then instead of modifying, the StateSet will be cloned and this new StateSet will be
+    /// assigned to the node.
+    /// @par This option is useful when the ShaderVisitor is run on a "live" subgraph that may have already been
+    /// submitted for rendering.
+    void setAllowedToModifyStateSets(bool allowed);
+
+    /// Automatically use the normal and specular maps a diffuse map's file name leads to.
+    void setAutoMaps(const AutoMapRules& rules);
+
+    void setConvertAlphaTestToAlphaToCoverage(bool convert);
+    void setAdjustCoverageForAlphaTest(bool adjustCoverage);
+
+    void setSupportsNormalsRT(bool supports) { mSupportsNormalsRT = supports; }
+
+    void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
+
+    void apply(osg::Node& node) override;
+
+    void apply(osg::Drawable& drawable) override;
+    void apply(osg::Geometry& geometry) override;
+
+    void applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, osg::Node& node);
+
+    void pushRequirements(osg::Node& node);
+    void popRequirements();
+
+private:
+    bool mAllowedToModifyStateSets;
+
+    AutoMapRules mAutoMaps;
+
+    bool mConvertAlphaTestToAlphaToCoverage;
+    bool mAdjustCoverageForAlphaTest;
+
+    bool mSupportsNormalsRT;
+    bool mWeatherParticleOcclusion = false;
+
+    ShaderManager& mShaderManager;
+    Resource::ImageManager& mImageManager;
+
+    struct ShaderRequirements
     {
-    public:
-        ShaderVisitor(
-            ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix);
+        ShaderRequirements();
+        ~ShaderRequirements() = default;
 
-        void setProgramTemplate(const osg::Program* programTemplate) { mProgramTemplate = programTemplate; }
+        // <texture stage, texture name>
+        std::map<std::int32_t, std::string> mTextures;
 
-        /// Set if we are allowed to modify StateSets encountered in the graph (default true).
-        /// @par If set to false, then instead of modifying, the StateSet will be cloned and this new StateSet will be
-        /// assigned to the node.
-        /// @par This option is useful when the ShaderVisitor is run on a "live" subgraph that may have already been
-        /// submitted for rendering.
-        void setAllowedToModifyStateSets(bool allowed);
+        bool mAlphaTestOverridden;
+        bool mAlphaBlendOverridden;
 
-        /// Automatically use the normal and specular maps a diffuse map's file name leads to.
-        void setAutoMaps(const AutoMapRules& rules);
+        GLenum mAlphaFunc;
+        float mAlphaRef;
+        bool mAlphaBlend;
 
-        void setConvertAlphaTestToAlphaToCoverage(bool convert);
-        void setAdjustCoverageForAlphaTest(bool adjustCoverage);
+        bool mBlendFuncOverridden;
+        bool mAdditiveBlending;
 
-        void setSupportsNormalsRT(bool supports) { mSupportsNormalsRT = supports; }
+        bool mDiffuseHeight; // true if diffuse map has height info in alpha channel
+        bool mNormalHeight; // true if normal map has height info in alpha channel
+        bool mReconstructNormalZ; // used for red-green normal maps (e.g. BC5)
 
-        void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
+        // -1 == no tangents required
+        std::int32_t mTexStageRequiringTangents;
 
-        void apply(osg::Node& node) override;
+        bool mSoftParticles;
 
-        void apply(osg::Drawable& drawable) override;
-        void apply(osg::Geometry& geometry) override;
-
-        void applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, osg::Node& node);
-
-        void pushRequirements(osg::Node& node);
-        void popRequirements();
-
-    private:
-        bool mAllowedToModifyStateSets;
-
-        AutoMapRules mAutoMaps;
-
-        bool mConvertAlphaTestToAlphaToCoverage;
-        bool mAdjustCoverageForAlphaTest;
-
-        bool mSupportsNormalsRT;
-        bool mWeatherParticleOcclusion = false;
-
-        ShaderManager& mShaderManager;
-        Resource::ImageManager& mImageManager;
-
-        struct ShaderRequirements
-        {
-            ShaderRequirements();
-            ~ShaderRequirements() = default;
-
-            // <texture stage, texture name>
-            std::map<std::int32_t, std::string> mTextures;
-
-            bool mAlphaTestOverridden;
-            bool mAlphaBlendOverridden;
-
-            GLenum mAlphaFunc;
-            float mAlphaRef;
-            bool mAlphaBlend;
-
-            bool mBlendFuncOverridden;
-            bool mAdditiveBlending;
-
-            bool mDiffuseHeight; // true if diffuse map has height info in alpha channel
-            bool mNormalHeight; // true if normal map has height info in alpha channel
-            bool mReconstructNormalZ; // used for red-green normal maps (e.g. BC5)
-
-            // -1 == no tangents required
-            std::int32_t mTexStageRequiringTangents;
-
-            bool mSoftParticles;
-
-            // the Node that requested these requirements
-            osg::Node* mNode;
-        };
-        std::vector<ShaderRequirements> mRequirements;
-
-        std::string mDefaultShaderPrefix;
-
-        void createProgram(const ShaderRequirements& reqs);
-        bool adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRequirements& reqs);
-
-        osg::ref_ptr<const osg::Program> mProgramTemplate;
+        // the Node that requested these requirements
+        osg::Node* mNode;
     };
+    std::vector<ShaderRequirements> mRequirements;
 
-    class ReinstateRemovedStateVisitor : public osg::NodeVisitor
-    {
-    public:
-        explicit ReinstateRemovedStateVisitor(bool allowedToModifyStateSets);
+    std::string mDefaultShaderPrefix;
 
-        void apply(osg::Node& node) override;
+    void createProgram(const ShaderRequirements& reqs);
+    bool adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRequirements& reqs);
 
-    private:
-        bool mAllowedToModifyStateSets;
-    };
+    osg::ref_ptr<const osg::Program> mProgramTemplate;
+};
 
-}
+class ReinstateRemovedStateVisitor : public osg::NodeVisitor
+{
+public:
+    explicit ReinstateRemovedStateVisitor(bool allowedToModifyStateSets);
+
+    void apply(osg::Node& node) override;
+
+private:
+    bool mAllowedToModifyStateSets;
+};
+
+} // namespace Shader

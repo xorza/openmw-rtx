@@ -11,8 +11,7 @@
 #include <components/platform/process.hpp>
 
 Process::ProcessInvoker::ProcessInvoker(QObject* parent)
-    : QObject(parent)
-{
+    : QObject(parent) {
     mProcess = new QProcess(this);
 
     connect(mProcess, &QProcess::errorOccurred, this, &ProcessInvoker::processError);
@@ -36,8 +35,7 @@ Process::ProcessInvoker::~ProcessInvoker() {}
 //     mArguments = arguments;
 // }
 
-QProcess* Process::ProcessInvoker::getProcess()
-{
+QProcess* Process::ProcessInvoker::getProcess() {
     return mProcess;
 }
 
@@ -51,8 +49,7 @@ QProcess* Process::ProcessInvoker::getProcess()
 //     return mArguments;
 // }
 
-bool Process::ProcessInvoker::startProcess(const QString& name, const QStringList& arguments, bool detached)
-{
+bool Process::ProcessInvoker::startProcess(const QString& name, const QStringList& arguments, bool detached) {
     //    mProcess = new QProcess(this);
     mName = name;
     mArguments = arguments;
@@ -65,8 +62,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
 
     QFileInfo info(path);
 
-    if (!info.exists())
-    {
+    if (!info.exists()) {
         QMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error starting executable"));
         msgBox.setIcon(QMessageBox::Warning);
@@ -80,8 +76,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
         return false;
     }
 
-    if (!info.isExecutable())
-    {
+    if (!info.isExecutable()) {
         QMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error starting executable"));
         msgBox.setIcon(QMessageBox::Warning);
@@ -96,10 +91,8 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
     }
 
     // Start the executable
-    if (detached)
-    {
-        if (!mProcess->startDetached(path, arguments))
-        {
+    if (detached) {
+        if (!mProcess->startDetached(path, arguments)) {
             QMessageBox msgBox;
             msgBox.setWindowTitle(tr("Error starting executable"));
             msgBox.setIcon(QMessageBox::Critical);
@@ -113,9 +106,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
             msgBox.exec();
             return false;
         }
-    }
-    else
-    {
+    } else {
         mProcess->start(path, arguments);
 
         /*
@@ -155,8 +146,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
     return true;
 }
 
-void Process::ProcessInvoker::processError(QProcess::ProcessError error)
-{
+void Process::ProcessInvoker::processError(QProcess::ProcessError error) {
     if (mIgnoreErrors)
         return;
     QMessageBox msgBox;
@@ -172,10 +162,8 @@ void Process::ProcessInvoker::processError(QProcess::ProcessError error)
     msgBox.exec();
 }
 
-void Process::ProcessInvoker::processFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus)
-{
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
-    {
+void Process::ProcessInvoker::processFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
         if (mIgnoreErrors)
             return;
         QString error(mProcess->readAllStandardError());
@@ -196,8 +184,7 @@ void Process::ProcessInvoker::processFinished(std::int32_t exitCode, QProcess::E
     }
 }
 
-void Process::ProcessInvoker::killProcess()
-{
+void Process::ProcessInvoker::killProcess() {
     mIgnoreErrors = true;
     mProcess->kill();
 }

@@ -9,21 +9,18 @@
 #include <components/graphite/palette.hpp>
 
 ProfilesComboBox::ProfilesComboBox(QWidget* parent)
-    : ContentSelectorView::ComboBox(parent)
-{
+    : ContentSelectorView::ComboBox(parent) {
     connect(
         this, qOverload<std::int32_t>(&ProfilesComboBox::activated), this, &ProfilesComboBox::slotIndexChangedByUser);
 
     setInsertPolicy(QComboBox::NoInsert);
 }
 
-void ProfilesComboBox::setEditEnabled(bool editable)
-{
+void ProfilesComboBox::setEditEnabled(bool editable) {
     if (isEditable() == editable)
         return;
 
-    if (!editable)
-    {
+    if (!editable) {
         disconnect(lineEdit(), &QLineEdit::editingFinished, this, &ProfilesComboBox::slotEditingFinished);
         disconnect(lineEdit(), &QLineEdit::textChanged, this, &ProfilesComboBox::slotTextChanged);
         return setEditable(false);
@@ -45,25 +42,20 @@ void ProfilesComboBox::setEditEnabled(bool editable)
     connect(lineEdit(), &QLineEdit::textChanged, this, &ProfilesComboBox::signalProfileTextChanged);
 }
 
-void ProfilesComboBox::slotTextChanged(const QString& text)
-{
+void ProfilesComboBox::slotTextChanged(const QString& text) {
     QPalette palette;
     palette.setColor(QPalette::Text, QColor::fromRgb(Graphite::errorInk(Graphite::sDark)));
 
     std::int32_t index = findText(text);
 
-    if (text.isEmpty() || (index != -1 && index != currentIndex()))
-    {
+    if (text.isEmpty() || (index != -1 && index != currentIndex())) {
         lineEdit()->setPalette(palette);
-    }
-    else
-    {
+    } else {
         lineEdit()->setPalette(QApplication::palette());
     }
 }
 
-void ProfilesComboBox::slotEditingFinished()
-{
+void ProfilesComboBox::slotEditingFinished() {
     QString current = currentText();
     QString previous = itemText(currentIndex());
 
@@ -83,8 +75,7 @@ void ProfilesComboBox::slotEditingFinished()
     emit profileRenamed(previous, current);
 }
 
-void ProfilesComboBox::slotIndexChangedByUser(std::int32_t index)
-{
+void ProfilesComboBox::slotIndexChangedByUser(std::int32_t index) {
     if (index == -1)
         return;
 
@@ -93,8 +84,7 @@ void ProfilesComboBox::slotIndexChangedByUser(std::int32_t index)
 }
 
 ProfilesComboBox::ComboBoxLineEdit::ComboBoxLineEdit(QWidget* parent)
-    : LineEdit(parent)
-{
+    : LineEdit(parent) {
     std::int32_t frameWidth = style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
 
     setObjectName(QString("ComboBoxLineEdit"));

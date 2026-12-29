@@ -7,31 +7,31 @@
 namespace MyGUIPlatform
 {
 
-    ///@brief A Layer that lays out and renders widgets in screen-relative coordinates. The "Size" property determines
-    /// the size of the virtual screen,
-    /// which is then upscaled to the real screen size during rendering. The aspect ratio is kept intact, adding blanks
-    /// to the sides when necessary.
-    class ScalingLayer final : public MyGUI::OverlappedLayer
-    {
-    public:
-        MYGUI_RTTI_DERIVED(ScalingLayer)
+///@brief A Layer that lays out and renders widgets in screen-relative coordinates. The "Size" property determines
+/// the size of the virtual screen,
+/// which is then upscaled to the real screen size during rendering. The aspect ratio is kept intact, adding blanks
+/// to the sides when necessary.
+class ScalingLayer final : public MyGUI::OverlappedLayer
+{
+public:
+    MYGUI_RTTI_DERIVED(ScalingLayer)
 
-        void deserialization(MyGUI::xml::ElementPtr node, MyGUI::Version version) override;
+    void deserialization(MyGUI::xml::ElementPtr node, MyGUI::Version version) override;
 
-        MyGUI::ILayerItem* getLayerItemByPoint(std::int32_t left, std::int32_t top) const override;
-        MyGUI::IntPoint getPosition(std::int32_t left, std::int32_t top) const override;
-        void renderToTarget(MyGUI::IRenderTarget* target, bool update) override;
+    MyGUI::ILayerItem* getLayerItemByPoint(std::int32_t left, std::int32_t top) const override;
+    MyGUI::IntPoint getPosition(std::int32_t left, std::int32_t top) const override;
+    void renderToTarget(MyGUI::IRenderTarget* target, bool update) override;
 
-        void resizeView(const MyGUI::IntSize& viewSize) override;
+    void resizeView(const MyGUI::IntSize& viewSize) override;
 
-        static float getScaleFactor(const MyGUI::IntSize& layerViewSize);
+    static float getScaleFactor(const MyGUI::IntSize& layerViewSize);
 
-        /// How much a layer laid out at `layerViewSize` is scaled to fit `viewSize`, the
-        /// interface's view: the smaller of the two ratios, so the whole layer shows.
-        static float getScaleFactor(const MyGUI::IntSize& viewSize, const MyGUI::IntSize& layerViewSize);
+    /// How much a layer laid out at `layerViewSize` is scaled to fit `viewSize`, the
+    /// interface's view: the smaller of the two ratios, so the whole layer shows.
+    static float getScaleFactor(const MyGUI::IntSize& viewSize, const MyGUI::IntSize& layerViewSize);
 
-    private:
-        void screenToLayerCoords(std::int32_t& left, std::int32_t& top) const;
-    };
+private:
+    void screenToLayerCoords(std::int32_t& left, std::int32_t& top) const;
+};
 
-}
+} // namespace MyGUIPlatform

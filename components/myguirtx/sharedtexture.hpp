@@ -10,41 +10,41 @@
 
 namespace osg
 {
-    class Image;
-    class Texture2D;
-}
+class Image;
+class Texture2D;
+} // namespace osg
 
 namespace MyGUIRtx
 {
-    /// A mirror of a picture the game holds as an `osg::Image`: a video frame, the world map's base, a
-    /// save's thumbnail and the frozen loading frame. This backend cannot draw an OSG texture, so it reads
-    /// the image again whenever another one is put under the texture or its modified count moves —
-    /// `refresh`, from `doRender` — and sends it whole.
-    ///
-    /// **Whole, because none of these is written in part.** A picture written in part names the rectangle it
-    /// painted, and is `PaintedMirror`: finding that rectangle by comparison would cost a copy of what was
-    /// sent, which for the frozen frame is the whole output held for the life of the game.
-    class SharedTexture final : public MirrorTexture
-    {
-    public:
-        /// Holds `source`, which may have no other owner: a picture decoded for the interface is held by this alone
-        /// (`MyGUIPlatform::shareTexture`).
-        SharedTexture(Rtx::GuiRenderer& renderer, osg::Texture2D& source);
+/// A mirror of a picture the game holds as an `osg::Image`: a video frame, the world map's base, a
+/// save's thumbnail and the frozen loading frame. This backend cannot draw an OSG texture, so it reads
+/// the image again whenever another one is put under the texture or its modified count moves —
+/// `refresh`, from `doRender` — and sends it whole.
+///
+/// **Whole, because none of these is written in part.** A picture written in part names the rectangle it
+/// painted, and is `PaintedMirror`: finding that rectangle by comparison would cost a copy of what was
+/// sent, which for the frozen frame is the whole output held for the life of the game.
+class SharedTexture final : public MirrorTexture
+{
+public:
+    /// Holds `source`, which may have no other owner: a picture decoded for the interface is held by this alone
+    /// (`MyGUIPlatform::shareTexture`).
+    SharedTexture(Rtx::GuiRenderer& renderer, osg::Texture2D& source);
 
-        /// Out of line, so a holder of one needs no more of OpenSceneGraph than a name.
-        ~SharedTexture() override;
+    /// Out of line, so a holder of one needs no more of OpenSceneGraph than a name.
+    ~SharedTexture() override;
 
-        /// Brings the mirror up to date with its image, once per draw and not per write, because a
-        /// draw is where the picture is read.
-        void refresh() override;
+    /// Brings the mirror up to date with its image, once per draw and not per write, because a
+    /// draw is where the picture is read.
+    void refresh() override;
 
-    private:
-        osg::ref_ptr<osg::Texture2D> mSource;
+private:
+    osg::ref_ptr<osg::Texture2D> mSource;
 
-        /// The image last sent and its modified count, so `refresh` can tell a draw with nothing
-        /// new from one with a new picture. Held, because an image the game let go of could be
-        /// followed by another at its address with the same count, which would then never be sent.
-        osg::ref_ptr<const osg::Image> mSeen;
-        std::uint32_t mSeenCount = 0;
-    };
-}
+    /// The image last sent and its modified count, so `refresh` can tell a draw with nothing
+    /// new from one with a new picture. Held, because an image the game let go of could be
+    /// followed by another at its address with the same count, which would then never be sent.
+    osg::ref_ptr<const osg::Image> mSeen;
+    std::uint32_t mSeenCount = 0;
+};
+} // namespace MyGUIRtx

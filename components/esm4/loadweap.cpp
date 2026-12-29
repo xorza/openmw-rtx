@@ -36,27 +36,22 @@
 
 #include <components/debug/debuglog.hpp>
 
-void ESM4::Weapon::load(ESM4::Reader& reader)
-{
+void ESM4::Weapon::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("DATA"):
-            {
-                if (mGameFormat == ESM::GameFormat::TES4 && subHdr.dataSize == 30)
-                {
+            case ESM::fourCC("DATA"): {
+                if (mGameFormat == ESM::GameFormat::TES4 && subHdr.dataSize == 30) {
                     reader.get(mData.type);
                     reader.get(mData.speed);
                     reader.get(mData.reach);
@@ -65,24 +60,18 @@ void ESM4::Weapon::load(ESM4::Reader& reader)
                     reader.get(mData.health);
                     reader.get(mData.weight);
                     reader.get(mData.damage);
-                }
-                else if ((mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
-                    && subHdr.dataSize == 15)
-                {
+                } else if ((mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                    && subHdr.dataSize == 15) {
                     reader.get(mData.value);
                     reader.get(mData.health);
                     reader.get(mData.weight);
                     reader.get(mData.damage);
                     reader.get(mData.clipSize);
-                }
-                else if (mGameFormat == ESM::GameFormat::TES5 && subHdr.dataSize == 10)
-                {
+                } else if (mGameFormat == ESM::GameFormat::TES5 && subHdr.dataSize == 10) {
                     reader.get(mData.value);
                     reader.get(mData.weight);
                     reader.get(mData.damage);
-                }
-                else
-                {
+                } else {
                     Log(Debug::Warning) << "ESM4::WEAP::load - Invalid DATA, game format: " << mGameFormat
                                         << ", size: " << subHdr.dataSize;
                     reader.skipSubRecordData();

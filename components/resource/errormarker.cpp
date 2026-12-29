@@ -2,7 +2,7 @@
 
 namespace Resource
 {
-    const std::string_view ErrorMarker::sValue = R"osgt(
+const std::string_view ErrorMarker::sValue = R"osgt(
 #Ascii Scene
 #Version 162
 #Generator OpenSceneGraph 3.6.5
@@ -247,7 +247,7 @@ osg::Group {
       }
     }
 )osgt"
-                                                 R"osgt(
+                                             R"osgt(
     osg::Group {
       UniqueID 12
       Name "Error"
@@ -480,7 +480,7 @@ osg::Group {
       }
     }
 )osgt"
-                                                 R"osgt(
+                                             R"osgt(
     osg::Group {
       UniqueID 20
       Name "Error"
@@ -858,7 +858,7 @@ osg::Group {
       }
     }
 )osgt"
-                                                 R"osgt(
+                                             R"osgt(
     osg::Group {
       UniqueID 30
       Name "Error"
@@ -1229,7 +1229,7 @@ osg::Group {
       }
     }
 )osgt"
-                                                 R"osgt(
+                                             R"osgt(
     osg::Group {
       UniqueID 38
       Name "Cube"

@@ -10,186 +10,159 @@
 
 namespace
 {
-    const std::array<ESM::RefId, 10> sWeatherIds = {
-        ESM::StringRefId("Clear"),
-        ESM::StringRefId("Cloudy"),
-        ESM::StringRefId("Foggy"),
-        ESM::StringRefId("Overcast"),
-        ESM::StringRefId("Rain"),
-        ESM::StringRefId("Thunderstorm"),
-        ESM::StringRefId("Ashstorm"),
-        ESM::StringRefId("Blight"),
-        ESM::StringRefId("Snow"),
-        ESM::StringRefId("Blizzard"),
-    };
+const std::array<ESM::RefId, 10> sWeatherIds = {
+    ESM::StringRefId("Clear"),
+    ESM::StringRefId("Cloudy"),
+    ESM::StringRefId("Foggy"),
+    ESM::StringRefId("Overcast"),
+    ESM::StringRefId("Rain"),
+    ESM::StringRefId("Thunderstorm"),
+    ESM::StringRefId("Ashstorm"),
+    ESM::StringRefId("Blight"),
+    ESM::StringRefId("Snow"),
+    ESM::StringRefId("Blizzard"),
+};
 }
 
 namespace ESM
 {
-    namespace Weather
-    {
-        std::int32_t refIdToIndex(ESM::RefId id)
-        {
-            for (std::size_t i = 0; i < sWeatherIds.size(); ++i)
-            {
-                if (id == sWeatherIds[i])
-                    return static_cast<std::int32_t>(i);
-            }
-            return -1;
-        }
+namespace Weather
+{
+std::int32_t refIdToIndex(ESM::RefId id) {
+    for (std::size_t i = 0; i < sWeatherIds.size(); ++i) {
+        if (id == sWeatherIds[i])
+            return static_cast<std::int32_t>(i);
+    }
+    return -1;
+}
 
-        ESM::RefId indexToRefId(std::int32_t index)
-        {
-            if (index >= 0 && static_cast<std::size_t>(index) < sWeatherIds.size())
-                return sWeatherIds[static_cast<std::size_t>(index)];
-            return {};
+ESM::RefId indexToRefId(std::int32_t index) {
+    if (index >= 0 && static_cast<std::size_t>(index) < sWeatherIds.size())
+        return sWeatherIds[static_cast<std::size_t>(index)];
+    return {};
+}
+} // namespace Weather
+
+void Region::load(ESMReader& esm, bool& isDeleted) {
+    isDeleted = false;
+    mRecordFlags = esm.getRecordFlags();
+
+    bool hasName = false;
+    while (esm.hasMoreSubs()) {
+        esm.getSubName();
+        switch (esm.retSubName().toInt()) {
+            case SREC_NAME:
+                mId = esm.getRefId();
+                hasName = true;
+                break;
+            case fourCC("FNAM"):
+                mName = esm.getHString();
+                break;
+            case fourCC("WEAT"): {
+                esm.getSubHeader();
+                if (esm.getFormatVersion() <= ESM::MaxWeatherIndexFormatVersion) {
+                    std::array<std::uint8_t, Weather::Length> probabilities{};
+                    // Cold weather not included before 1.3
+                    if (esm.getSubSize() == Weather::Length) {
+                        esm.getT(probabilities);
+                    } else if (esm.getSubSize() == Weather::Length - 2) {
+                        probabilities.fill(0);
+                        esm.getExact(&probabilities, esm.getSubSize());
+                    } else {
+                        esm.fail("Don't know what to do in this version");
+                    }
+                    for (std::int32_t i = 0; i < Weather::Length; ++i) {
+                        if (probabilities[static_cast<std::size_t>(i)] != 0)
+                            mData.mProbabilities[Weather::indexToRefId(i)] = probabilities[static_cast<std::size_t>(i)];
+                    }
+                } else {
+                    std::uint8_t chance = 0;
+                    esm.getT(chance);
+                    ESM::RefId weather = esm.getRefId(esm.getSubSize() - sizeof(chance));
+                    mData.mProbabilities[weather] = chance;
+                }
+                break;
+            }
+            case fourCC("BNAM"):
+                mSleepList = esm.getRefId();
+                break;
+            case fourCC("CNAM"):
+                esm.getHT(mMapColor);
+                break;
+            case fourCC("SNAM"): {
+                esm.getSubHeader();
+                SoundRef sr;
+                sr.mSound = esm.getMaybeFixedRefIdSize(32);
+                esm.getT(sr.mChance);
+                mSoundList.push_back(sr);
+                break;
+            }
+            case SREC_DELE:
+                esm.skipHSub();
+                isDeleted = true;
+                break;
+            default:
+                esm.fail("Unknown subrecord");
+                break;
         }
     }
 
-    void Region::load(ESMReader& esm, bool& isDeleted)
-    {
-        isDeleted = false;
-        mRecordFlags = esm.getRecordFlags();
+    if (!hasName)
+        esm.fail("Missing NAME subrecord");
+}
 
-        bool hasName = false;
-        while (esm.hasMoreSubs())
-        {
-            esm.getSubName();
-            switch (esm.retSubName().toInt())
-            {
-                case SREC_NAME:
-                    mId = esm.getRefId();
-                    hasName = true;
-                    break;
-                case fourCC("FNAM"):
-                    mName = esm.getHString();
-                    break;
-                case fourCC("WEAT"):
-                {
-                    esm.getSubHeader();
-                    if (esm.getFormatVersion() <= ESM::MaxWeatherIndexFormatVersion)
-                    {
-                        std::array<std::uint8_t, Weather::Length> probabilities{};
-                        // Cold weather not included before 1.3
-                        if (esm.getSubSize() == Weather::Length)
-                        {
-                            esm.getT(probabilities);
-                        }
-                        else if (esm.getSubSize() == Weather::Length - 2)
-                        {
-                            probabilities.fill(0);
-                            esm.getExact(&probabilities, esm.getSubSize());
-                        }
-                        else
-                        {
-                            esm.fail("Don't know what to do in this version");
-                        }
-                        for (std::int32_t i = 0; i < Weather::Length; ++i)
-                        {
-                            if (probabilities[static_cast<std::size_t>(i)] != 0)
-                                mData.mProbabilities[Weather::indexToRefId(i)]
-                                    = probabilities[static_cast<std::size_t>(i)];
-                        }
-                    }
-                    else
-                    {
-                        std::uint8_t chance = 0;
-                        esm.getT(chance);
-                        ESM::RefId weather = esm.getRefId(esm.getSubSize() - sizeof(chance));
-                        mData.mProbabilities[weather] = chance;
-                    }
-                    break;
-                }
-                case fourCC("BNAM"):
-                    mSleepList = esm.getRefId();
-                    break;
-                case fourCC("CNAM"):
-                    esm.getHT(mMapColor);
-                    break;
-                case fourCC("SNAM"):
-                {
-                    esm.getSubHeader();
-                    SoundRef sr;
-                    sr.mSound = esm.getMaybeFixedRefIdSize(32);
-                    esm.getT(sr.mChance);
-                    mSoundList.push_back(sr);
-                    break;
-                }
-                case SREC_DELE:
-                    esm.skipHSub();
-                    isDeleted = true;
-                    break;
-                default:
-                    esm.fail("Unknown subrecord");
-                    break;
-            }
-        }
+void Region::save(ESMWriter& esm, bool isDeleted) const {
+    esm.writeHNCRefId("NAME", mId);
 
-        if (!hasName)
-            esm.fail("Missing NAME subrecord");
+    if (isDeleted) {
+        esm.writeHNString("DELE", "", 3);
+        return;
     }
 
-    void Region::save(ESMWriter& esm, bool isDeleted) const
-    {
-        esm.writeHNCRefId("NAME", mId);
+    esm.writeHNOCString("FNAM", mName);
 
-        if (isDeleted)
-        {
-            esm.writeHNString("DELE", "", 3);
-            return;
+    if (esm.getFormatVersion() <= ESM::MaxWeatherIndexFormatVersion) {
+        std::array<std::uint8_t, Weather::Length> probabilities{};
+        probabilities.fill(0);
+        for (const auto& [id, chance] : mData.mProbabilities) {
+            const std::int32_t index = Weather::refIdToIndex(id);
+            if (index >= 0)
+                probabilities[static_cast<std::size_t>(index)] = chance;
         }
-
-        esm.writeHNOCString("FNAM", mName);
-
-        if (esm.getFormatVersion() <= ESM::MaxWeatherIndexFormatVersion)
-        {
-            std::array<std::uint8_t, Weather::Length> probabilities{};
-            probabilities.fill(0);
-            for (const auto& [id, chance] : mData.mProbabilities)
-            {
-                const std::int32_t index = Weather::refIdToIndex(id);
-                if (index >= 0)
-                    probabilities[static_cast<std::size_t>(index)] = chance;
-            }
-            if (esm.getVersion() == VER_120)
-                esm.writeHNT("WEAT", probabilities, probabilities.size() - 2);
-            else
-                esm.writeHNT("WEAT", probabilities);
-        }
+        if (esm.getVersion() == VER_120)
+            esm.writeHNT("WEAT", probabilities, probabilities.size() - 2);
         else
-        {
-            for (const auto& [id, chance] : mData.mProbabilities)
-            {
-                if (chance == 0)
-                    continue;
-                esm.startSubRecord("WEAT");
-                esm.writeT(chance);
-                esm.writeHRefId(id);
-                esm.endRecord("WEAT");
-            }
-        }
-
-        esm.writeHNOCRefId("BNAM", mSleepList);
-
-        esm.writeHNT("CNAM", mMapColor);
-        for (const auto& entry : mSoundList)
-        {
-            esm.startSubRecord("SNAM");
-            esm.writeMaybeFixedSizeRefId(entry.mSound, 32);
-            esm.writeT(entry.mChance);
-            esm.endRecord("SNAM");
+            esm.writeHNT("WEAT", probabilities);
+    } else {
+        for (const auto& [id, chance] : mData.mProbabilities) {
+            if (chance == 0)
+                continue;
+            esm.startSubRecord("WEAT");
+            esm.writeT(chance);
+            esm.writeHRefId(id);
+            esm.endRecord("WEAT");
         }
     }
 
-    void Region::blank()
-    {
-        mRecordFlags = 0;
-        mData.mProbabilities.clear();
+    esm.writeHNOCRefId("BNAM", mSleepList);
 
-        mMapColor = 0;
-
-        mName.clear();
-        mSleepList = ESM::RefId();
-        mSoundList.clear();
+    esm.writeHNT("CNAM", mMapColor);
+    for (const auto& entry : mSoundList) {
+        esm.startSubRecord("SNAM");
+        esm.writeMaybeFixedSizeRefId(entry.mSound, 32);
+        esm.writeT(entry.mChance);
+        esm.endRecord("SNAM");
     }
 }
+
+void Region::blank() {
+    mRecordFlags = 0;
+    mData.mProbabilities.clear();
+
+    mMapColor = 0;
+
+    mName.clear();
+    mSleepList = ESM::RefId();
+    mSoundList.clear();
+}
+} // namespace ESM

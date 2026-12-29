@@ -17,34 +17,33 @@
 
 namespace Rtx::Testing
 {
-    /// One storage buffer a probe kernel binds, at `mBinding`.
-    struct ProbeBuffer
-    {
-        std::uint32_t mBinding;
-        const Buffer* mBuffer;
-    };
+/// One storage buffer a probe kernel binds, at `mBinding`.
+struct ProbeBuffer
+{
+    std::uint32_t mBinding;
+    const Buffer* mBuffer;
+};
 
-    /// **Runs the probe kernel `module` once**, over `count` invocations in workgroups of `workgroup`, each of its
-    /// bindings one of `buffers`, a storage buffer, pushed `constants`; and waits until the host can read what it
-    /// wrote. What every test of a shader library's function through a kernel of its own does around the reading.
-    template <class Constants>
-    void runProbe(const Device& device, std::string_view module, std::span<const ProbeBuffer> buffers,
-        const Constants& constants, std::uint32_t count, std::uint32_t workgroup)
-    {
-        std::vector<VkDescriptorSetLayoutBinding> bindings;
-        for (const ProbeBuffer& buffer : buffers)
-            bindings.push_back(VkDescriptorSetLayoutBinding{
-                buffer.mBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr });
-        const PipelineLayout layout = computeLayout<Constants>(device, bindings);
-        const ComputePipeline<Constants> pipeline(device, { .mLayout = layout, .mModule = module, .mName = module });
+/// **Runs the probe kernel `module` once**, over `count` invocations in workgroups of `workgroup`, each of its
+/// bindings one of `buffers`, a storage buffer, pushed `constants`; and waits until the host can read what it
+/// wrote. What every test of a shader library's function through a kernel of its own does around the reading.
+template <class Constants>
+void runProbe(const Device& device, std::string_view module, std::span<const ProbeBuffer> buffers,
+    const Constants& constants, std::uint32_t count, std::uint32_t workgroup) {
+    std::vector<VkDescriptorSetLayoutBinding> bindings;
+    for (const ProbeBuffer& buffer : buffers)
+        bindings.push_back(VkDescriptorSetLayoutBinding{
+            buffer.mBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr });
+    const PipelineLayout layout = computeLayout<Constants>(device, bindings);
+    const ComputePipeline<Constants> pipeline(device, { .mLayout = layout, .mModule = module, .mName = module });
 
-        DescriptorWrites writes(pipeline);
-        for (const ProbeBuffer& buffer : buffers)
-            writes.buffer(buffer.mBinding, VkDescriptorBufferInfo{ buffer.mBuffer->getHandle(), 0, VK_WHOLE_SIZE });
+    DescriptorWrites writes(pipeline);
+    for (const ProbeBuffer& buffer : buffers)
+        writes.buffer(buffer.mBinding, VkDescriptorBufferInfo{ buffer.mBuffer->getHandle(), 0, VK_WHOLE_SIZE });
 
-        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
-            dispatch(commands, pipeline, writes, constants, Groups::along(count, workgroup));
-            handOver(commands, Use::sBufferComputeWrite, Use::sBufferHostRead);
-        });
-    }
+    device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+        dispatch(commands, pipeline, writes, constants, Groups::along(count, workgroup));
+        handOver(commands, Use::sBufferComputeWrite, Use::sBufferHostRead);
+    });
 }
+} // namespace Rtx::Testing

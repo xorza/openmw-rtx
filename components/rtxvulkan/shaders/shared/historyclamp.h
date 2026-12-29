@@ -24,40 +24,40 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Where `historyclamp.comp` binds what it reads and writes in set 0, and how many there are.
-    const uint HISTORY_CLAMP_BIND_SAMPLED = 0;
-    const uint HISTORY_CLAMP_BIND_MEAN = 1;
-    const uint HISTORY_CLAMP_BIND_FAST = 2;
-    const uint HISTORY_CLAMP_BIND_FAST_OUT = 3;
-    const uint HISTORY_CLAMP_BINDINGS = 4;
+/// Where `historyclamp.comp` binds what it reads and writes in set 0, and how many there are.
+const uint HISTORY_CLAMP_BIND_SAMPLED = 0;
+const uint HISTORY_CLAMP_BIND_MEAN = 1;
+const uint HISTORY_CLAMP_BIND_FAST = 2;
+const uint HISTORY_CLAMP_BIND_FAST_OUT = 3;
+const uint HISTORY_CLAMP_BINDINGS = 4;
 
-    /// Threads along each edge of the clamp's workgroup.
-    const uint HISTORY_CLAMP_WORKGROUP = 8;
+/// Threads along each edge of the clamp's workgroup.
+const uint HISTORY_CLAMP_WORKGROUP = 8;
 
-    /// The fast mean of a pixel that holds none: an exponent field of one over three mantissas of
-    /// nought, which `unpackRgb9e5` reads as nought. **A word `packRgb9e5` never writes**: a field of
-    /// one is an exponent of -14 its floor did not raise, so the brightest channel stands in
-    /// `[2^-15, 2^-14)` and its mantissa rounds to at least 256.
-    const uint HISTORY_CLAMP_EMPTY = 1u << 27u;
+/// The fast mean of a pixel that holds none: an exponent field of one over three mantissas of
+/// nought, which `unpackRgb9e5` reads as nought. **A word `packRgb9e5` never writes**: a field of
+/// one is an exponent of -14 its floor did not raise, so the brightest channel stands in
+/// `[2^-15, 2^-14)` and its mantissa rounds to at least 256.
+const uint HISTORY_CLAMP_EMPTY = 1u << 27u;
 
-    /// Which filter's means a clamp holds: `HistoryClampConstants::mLayer`.
-    const uint HISTORY_CLAMP_GLOSSY = 0u;
-    const uint HISTORY_CLAMP_PANE = 1u;
+/// Which filter's means a clamp holds: `HistoryClampConstants::mLayer`.
+const uint HISTORY_CLAMP_GLOSSY = 0u;
+const uint HISTORY_CLAMP_PANE = 1u;
 
-    /// What the clamp is handed: the frame's extent, whether it clamps at all
-    /// (`FilterSwitches::mAntilag`), nought or one, and the frame's number and the filter's layer,
-    /// which its store's rounding draws are seeded with.
-    struct HistoryClampConstants
-    {
-        uint mWidth;
-        uint mHeight;
-        uint mAntilag;
-        uint mFrame;
-        uint mLayer;
-    };
+/// What the clamp is handed: the frame's extent, whether it clamps at all
+/// (`FilterSwitches::mAntilag`), nought or one, and the frame's number and the filter's layer,
+/// which its store's rounding draws are seeded with.
+struct HistoryClampConstants
+{
+    uint mWidth;
+    uint mHeight;
+    uint mAntilag;
+    uint mFrame;
+    uint mLayer;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(HistoryClampConstants) == 20, "HistoryClampConstants must be scalar-packed on every side");
+static_assert(sizeof(HistoryClampConstants) == 20, "HistoryClampConstants must be scalar-packed on every side");
 }
 #endif
 

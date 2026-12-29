@@ -2,7 +2,7 @@
 
 namespace MWWorld
 {
-    class Ptr;
+class Ptr;
 }
 
 /// Scales damage dealt to an actor based on difficulty setting

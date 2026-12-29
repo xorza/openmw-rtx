@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::MediaLocationController::load(ESM4::Reader& reader)
-{
+void ESM4::MediaLocationController::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -71,8 +68,7 @@ void ESM4::MediaLocationController::load(ESM4::Reader& reader)
             case ESM::fourCC("RNAM"):
                 reader.getFormId(mConditionalFaction);
                 break;
-            case ESM::fourCC("NAM1"):
-            {
+            case ESM::fourCC("NAM1"): {
                 reader.get(mMediaFlags);
                 std::uint8_t flags = mMediaFlags.loopingOptions;
                 mMediaFlags.loopingOptions = (flags & 0xF0) >> 4;

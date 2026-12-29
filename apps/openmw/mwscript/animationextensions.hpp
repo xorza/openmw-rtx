@@ -2,20 +2,20 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    namespace Animation
-    {
-        void registerExtensions(Compiler::Extensions& extensions);
+namespace Animation
+{
+void registerExtensions(Compiler::Extensions& extensions);
 
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
-}
+void installOpcodes(Interpreter::Interpreter& interpreter);
+} // namespace Animation
+} // namespace MWScript

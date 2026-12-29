@@ -8,18 +8,16 @@
 
 namespace Rtx
 {
-    TracePasses::TracePasses(const Device& device, const SetLayout& textureLayout, const bool counting,
-        const bool specialize, const UpscaleMasks masks)
-        : mMasks(masks)
-        , mChannels(GBuffer::describeLayout(device))
-        , mFog(FogVolume::describeLayout(device))
-        , mInputs(device, textureLayout, mChannels, mFog)
-        , mKernels(device, mInputs.layouts(),
-              KernelOptions{ .mCounting = counting, .mSpecialize = specialize, .mMasks = masks })
-        , mComposite(device, masks)
-        , mSpriteBin(device)
-        , mSpriteShade(device)
-        , mDenoise(device, masks)
-    {
-    }
-}
+TracePasses::TracePasses(const Device& device, const SetLayout& textureLayout, const bool counting,
+    const bool specialize, const UpscaleMasks masks)
+    : mMasks(masks)
+    , mChannels(GBuffer::describeLayout(device))
+    , mFog(FogVolume::describeLayout(device))
+    , mInputs(device, textureLayout, mChannels, mFog)
+    , mKernels(
+          device, mInputs.layouts(), KernelOptions{ .mCounting = counting, .mSpecialize = specialize, .mMasks = masks })
+    , mComposite(device, masks)
+    , mSpriteBin(device)
+    , mSpriteShade(device)
+    , mDenoise(device, masks) {}
+} // namespace Rtx

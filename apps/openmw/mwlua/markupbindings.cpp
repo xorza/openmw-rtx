@@ -11,20 +11,18 @@
 
 namespace MWLua
 {
-    sol::table initMarkupPackage(const Context& context)
-    {
-        sol::state_view lua = context.sol();
-        sol::table api(lua, sol::create);
+sol::table initMarkupPackage(const Context& context) {
+    sol::state_view lua = context.sol();
+    sol::table api(lua, sol::create);
 
-        auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
+    auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
-        api["loadYaml"] = [lua, vfs](std::string_view fileName) {
-            Files::IStreamPtr file = vfs->get(VFS::Path::Normalized(fileName));
-            return LuaUtil::loadYaml(*file, lua);
-        };
-        api["decodeYaml"]
-            = [lua](std::string_view inputData) { return LuaUtil::loadYaml(std::string(inputData), lua); };
+    api["loadYaml"] = [lua, vfs](std::string_view fileName) {
+        Files::IStreamPtr file = vfs->get(VFS::Path::Normalized(fileName));
+        return LuaUtil::loadYaml(*file, lua);
+    };
+    api["decodeYaml"] = [lua](std::string_view inputData) { return LuaUtil::loadYaml(std::string(inputData), lua); };
 
-        return LuaUtil::makeReadOnly(api);
-    }
+    return LuaUtil::makeReadOnly(api);
 }
+} // namespace MWLua

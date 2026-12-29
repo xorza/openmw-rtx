@@ -7,22 +7,22 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    /// Local variable assignments for a running script
-    struct SCRI
-    {
-        std::string mScript;
+/// Local variable assignments for a running script
+struct SCRI
+{
+    std::string mScript;
 
-        std::vector<std::int16_t> mShorts;
-        std::vector<std::int32_t> mLongs;
-        std::vector<float> mFloats;
+    std::vector<std::int16_t> mShorts;
+    std::vector<std::int32_t> mLongs;
+    std::vector<float> mFloats;
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

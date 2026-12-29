@@ -12,161 +12,161 @@
 
 namespace ESM
 {
-    class ActorIdConverter;
-    class ESMReader;
-    class ESMWriter;
+class ActorIdConverter;
+class ESMReader;
+class ESMWriter;
 
-    namespace AiSequence
-    {
+namespace AiSequence
+{
 
-        // format 0, saved games only
-        // As opposed to AiPackageList, this stores the "live" version of AI packages.
+// format 0, saved games only
+// As opposed to AiPackageList, this stores the "live" version of AI packages.
 
-        enum AiPackages
-        {
-            Ai_Wander = fourCC("WAND"),
-            Ai_Travel = fourCC("TRAV"),
-            Ai_Escort = fourCC("ESCO"),
-            Ai_Follow = fourCC("FOLL"),
-            Ai_Activate = fourCC("ACTI"),
-            Ai_Combat = fourCC("COMB"),
-            Ai_Pursue = fourCC("PURS")
-        };
+enum AiPackages
+{
+    Ai_Wander = fourCC("WAND"),
+    Ai_Travel = fourCC("TRAV"),
+    Ai_Escort = fourCC("ESCO"),
+    Ai_Follow = fourCC("FOLL"),
+    Ai_Activate = fourCC("ACTI"),
+    Ai_Combat = fourCC("COMB"),
+    Ai_Pursue = fourCC("PURS")
+};
 
-        struct AiPackage
-        {
-            virtual ~AiPackage() = default;
-        };
+struct AiPackage
+{
+    virtual ~AiPackage() = default;
+};
 
-        struct AiWanderData
-        {
-            std::int16_t mDistance;
-            std::int16_t mDuration;
-            std::uint8_t mTimeOfDay;
-            std::uint8_t mIdle[8];
-            std::uint8_t mShouldRepeat;
-        };
+struct AiWanderData
+{
+    std::int16_t mDistance;
+    std::int16_t mDuration;
+    std::uint8_t mTimeOfDay;
+    std::uint8_t mIdle[8];
+    std::uint8_t mShouldRepeat;
+};
 
-        struct AiWanderDuration
-        {
-            float mRemainingDuration;
-        };
+struct AiWanderDuration
+{
+    float mRemainingDuration;
+};
 
-        struct AiTravelData
-        {
-            float mX, mY, mZ;
-        };
+struct AiTravelData
+{
+    float mX, mY, mZ;
+};
 
-        struct AiEscortData
-        {
-            float mX, mY, mZ;
-            std::int16_t mDuration;
-        };
+struct AiEscortData
+{
+    float mX, mY, mZ;
+    std::int16_t mDuration;
+};
 
-        struct AiWander : AiPackage
-        {
-            AiWanderData mData{};
-            AiWanderDuration mDurationData{}; // was TimeStamp mStartTime
+struct AiWander : AiPackage
+{
+    AiWanderData mData{};
+    AiWanderDuration mDurationData{}; // was TimeStamp mStartTime
 
-            bool mStoredInitialActorPosition{};
-            Vector3 mInitialActorPosition{};
+    bool mStoredInitialActorPosition{};
+    Vector3 mInitialActorPosition{};
 
-            /// \todo add more AiWander state
+    /// \todo add more AiWander state
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiTravel : AiPackage
-        {
-            AiTravelData mData{};
-            bool mHidden{};
-            bool mRepeat{};
+struct AiTravel : AiPackage
+{
+    AiTravelData mData{};
+    bool mHidden{};
+    bool mRepeat{};
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiEscort : AiPackage
-        {
-            AiEscortData mData{};
+struct AiEscort : AiPackage
+{
+    AiEscortData mData{};
 
-            ESM::RefNum mTargetActor;
-            ESM::RefId mTargetId;
-            std::string mCellId;
-            float mRemainingDuration{};
-            bool mRepeat{};
+    ESM::RefNum mTargetActor;
+    ESM::RefId mTargetId;
+    std::string mCellId;
+    float mRemainingDuration{};
+    bool mRepeat{};
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiFollow : AiPackage
-        {
-            AiEscortData mData{};
+struct AiFollow : AiPackage
+{
+    AiEscortData mData{};
 
-            ESM::RefNum mTargetActor;
-            ESM::RefId mTargetId;
-            std::string mCellId;
-            float mRemainingDuration{};
+    ESM::RefNum mTargetActor;
+    ESM::RefId mTargetId;
+    std::string mCellId;
+    float mRemainingDuration{};
 
-            bool mAlwaysFollow{};
-            bool mCommanded{};
+    bool mAlwaysFollow{};
+    bool mCommanded{};
 
-            bool mActive{};
-            bool mRepeat{};
+    bool mActive{};
+    bool mRepeat{};
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiActivate : AiPackage
-        {
-            ESM::RefId mTargetId;
-            bool mRepeat{};
+struct AiActivate : AiPackage
+{
+    ESM::RefId mTargetId;
+    bool mRepeat{};
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiCombat : AiPackage
-        {
-            ESM::RefNum mTargetActor;
+struct AiCombat : AiPackage
+{
+    ESM::RefNum mTargetActor;
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiPursue : AiPackage
-        {
-            ESM::RefNum mTargetActor;
+struct AiPursue : AiPackage
+{
+    ESM::RefNum mTargetActor;
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-        struct AiPackageContainer
-        {
-            std::int32_t mType{};
+struct AiPackageContainer
+{
+    std::int32_t mType{};
 
-            std::unique_ptr<AiPackage> mPackage;
-        };
+    std::unique_ptr<AiPackage> mPackage;
+};
 
-        struct AiSequence
-        {
-            std::vector<AiPackageContainer> mPackages;
-            ActorIdConverter* mActorIdConverter = nullptr;
-            std::int32_t mLastAiPackage = -1;
+struct AiSequence
+{
+    std::vector<AiPackageContainer> mPackages;
+    ActorIdConverter* mActorIdConverter = nullptr;
+    std::int32_t mLastAiPackage = -1;
 
-            AiSequence() {}
-            AiSequence(const AiSequence&) = delete;
-            AiSequence& operator=(const AiSequence&) = delete;
-            ~AiSequence() = default;
+    AiSequence() {}
+    AiSequence(const AiSequence&) = delete;
+    AiSequence& operator=(const AiSequence&) = delete;
+    ~AiSequence() = default;
 
-            void load(ESMReader& esm);
-            void save(ESMWriter& esm) const;
-        };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-    }
+} // namespace AiSequence
 
-}
+} // namespace ESM

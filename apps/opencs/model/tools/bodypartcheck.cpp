@@ -17,20 +17,17 @@ CSMTools::BodyPartCheckStage::BodyPartCheckStage(const CSMWorld::IdCollection<ES
     const CSMWorld::Resources& meshes, const CSMWorld::IdCollection<ESM::Race>& races)
     : mBodyParts(bodyParts)
     , mMeshes(meshes)
-    , mRaces(races)
-{
+    , mRaces(races) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::BodyPartCheckStage::setup()
-{
+std::int32_t CSMTools::BodyPartCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mBodyParts.getSize();
 }
 
-void CSMTools::BodyPartCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::BodyPartCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::BodyPart>& record = mBodyParts.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -56,8 +53,7 @@ void CSMTools::BodyPartCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
             CSMDoc::Message::Severity_Error);
 
     // Check FNAM for skin body parts (for non-skin body parts it's meaningless)
-    if (bodyPart.mData.mType == ESM::BodyPart::MT_Skin)
-    {
+    if (bodyPart.mData.mType == ESM::BodyPart::MT_Skin) {
         if (bodyPart.mRace.empty())
             messages.add(id, "Race is missing", "", CSMDoc::Message::Severity_Error);
         else if (mRaces.searchId(bodyPart.mRace) == -1)

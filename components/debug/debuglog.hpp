@@ -7,19 +7,19 @@
 
 namespace Debug
 {
-    enum Level : std::uint32_t
-    {
-        Error = 1,
-        Warning = 2,
-        Info = 3,
-        Verbose = 4,
-        Debug = 5,
-        All = 6,
-    };
+enum Level : std::uint32_t
+{
+    Error = 1,
+    Warning = 2,
+    Info = 3,
+    Verbose = 4,
+    Debug = 5,
+    All = 6,
+};
 
-    /// The lock a `Log` line holds while it is written, for what a logging thread reads under it.
-    [[nodiscard]] std::unique_lock<std::mutex> lockLog();
-}
+/// The lock a `Log` line holds while it is written, for what a logging thread reads under it.
+[[nodiscard]] std::unique_lock<std::mutex> lockLog();
+} // namespace Debug
 
 class Log
 {
@@ -33,8 +33,7 @@ public:
     Log& operator=(const Log&) = delete;
 
     template <typename T>
-    Log& operator<<(const T& rhs)
-    {
+    Log& operator<<(const T& rhs) {
         if (mShouldLog)
             std::cout << rhs;
 

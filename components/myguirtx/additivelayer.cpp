@@ -6,16 +6,15 @@
 
 namespace MyGUIRtx
 {
-    void AdditiveLayer::renderToTarget(MyGUI::IRenderTarget* target, bool update)
-    {
-        // The manager rather than the target, which for a scaled layer is a proxy that only adjusts
-        // the pixel scale.
-        auto& renderManager = static_cast<RenderManager&>(MyGUI::RenderManager::getInstance());
+void AdditiveLayer::renderToTarget(MyGUI::IRenderTarget* target, bool update) {
+    // The manager rather than the target, which for a scaled layer is a proxy that only adjusts
+    // the pixel scale.
+    auto& renderManager = static_cast<RenderManager&>(MyGUI::RenderManager::getInstance());
 
-        renderManager.setAdditiveBlend(true);
+    renderManager.setAdditiveBlend(true);
 
-        MyGUI::OverlappedLayer::renderToTarget(target, update);
+    MyGUI::OverlappedLayer::renderToTarget(target, update);
 
-        renderManager.setAdditiveBlend(false);
-    }
+    renderManager.setAdditiveBlend(false);
 }
+} // namespace MyGUIRtx

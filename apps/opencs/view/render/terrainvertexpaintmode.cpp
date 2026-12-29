@@ -39,12 +39,12 @@ class QWidget;
 
 namespace CSMWorld
 {
-    struct Cell;
+struct Cell;
 }
 
 namespace osg
 {
-    class Group;
+class Group;
 }
 
 CSVRender::TerrainVertexPaintMode::TerrainVertexPaintMode(
@@ -52,14 +52,10 @@ CSVRender::TerrainVertexPaintMode::TerrainVertexPaintMode(
     : EditMode(worldspaceWidget, QIcon{ ":scenetoolbar/editing-terrain-vertex-paint" }, Mask_Terrain,
           "Terrain vertex paint editing", parent)
     , mParentNode(parentNode)
-    , mVertexPaintEditToolColor(Qt::white)
-{
-}
+    , mVertexPaintEditToolColor(Qt::white) {}
 
-void CSVRender::TerrainVertexPaintMode::activate(CSVWidget::SceneToolbar* toolbar)
-{
-    if (!mVertexPaintBrushScenetool)
-    {
+void CSVRender::TerrainVertexPaintMode::activate(CSVWidget::SceneToolbar* toolbar) {
+    if (!mVertexPaintBrushScenetool) {
         mVertexPaintBrushScenetool = new CSVWidget::SceneToolVertexPaintBrush(
             toolbar, "scenetoolvertexpaintbrush", getWorldspaceWidget().getDocument());
         connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow, &CSVWidget::VertexPaintBrushWindow::passBrushSize,
@@ -82,10 +78,8 @@ void CSVRender::TerrainVertexPaintMode::activate(CSVWidget::SceneToolbar* toolba
     toolbar->addTool(mVertexPaintBrushScenetool);
 }
 
-void CSVRender::TerrainVertexPaintMode::deactivate(CSVWidget::SceneToolbar* toolbar)
-{
-    if (mVertexPaintBrushScenetool)
-    {
+void CSVRender::TerrainVertexPaintMode::deactivate(CSVWidget::SceneToolbar* toolbar) {
+    if (mVertexPaintBrushScenetool) {
         toolbar->removeTool(mVertexPaintBrushScenetool);
     }
 
@@ -96,13 +90,10 @@ void CSVRender::TerrainVertexPaintMode::deactivate(CSVWidget::SceneToolbar* tool
 }
 
 void CSVRender::TerrainVertexPaintMode::primaryOpenPressed(const WorldspaceHitResult& hit) // Apply changes here
-{
-}
+{}
 
-void CSVRender::TerrainVertexPaintMode::primaryEditPressed(const WorldspaceHitResult& hit)
-{
-    if (hit.hit && hit.tag == nullptr)
-    {
+void CSVRender::TerrainVertexPaintMode::primaryEditPressed(const WorldspaceHitResult& hit) {
+    if (hit.hit && hit.tag == nullptr) {
         mRestoreMode = true;
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
         QUndoStack& undoStack = document.getUndoStack();
@@ -113,10 +104,8 @@ void CSVRender::TerrainVertexPaintMode::primaryEditPressed(const WorldspaceHitRe
     mRestoreMode = false;
 }
 
-void CSVRender::TerrainVertexPaintMode::primarySelectPressed(const WorldspaceHitResult& hit)
-{
-    if (hit.hit && hit.tag == nullptr)
-    {
+void CSVRender::TerrainVertexPaintMode::primarySelectPressed(const WorldspaceHitResult& hit) {
+    if (hit.hit && hit.tag == nullptr) {
         mRestoreMode = false;
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
         QUndoStack& undoStack = document.getUndoStack();
@@ -126,11 +115,9 @@ void CSVRender::TerrainVertexPaintMode::primarySelectPressed(const WorldspaceHit
     }
 }
 
-bool CSVRender::TerrainVertexPaintMode::primaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainVertexPaintMode::primaryEditStartDrag(const QPoint& pos) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-    if (hit.hit && hit.tag == nullptr)
-    {
+    if (hit.hit && hit.tag == nullptr) {
         mDragMode = InteractionType_PrimaryEdit;
         mIsEditing = true;
         mRestoreMode = true;
@@ -143,16 +130,13 @@ bool CSVRender::TerrainVertexPaintMode::primaryEditStartDrag(const QPoint& pos)
     return false;
 }
 
-bool CSVRender::TerrainVertexPaintMode::secondaryEditStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainVertexPaintMode::secondaryEditStartDrag(const QPoint& pos) {
     return false;
 }
 
-bool CSVRender::TerrainVertexPaintMode::primarySelectStartDrag(const QPoint& pos)
-{
+bool CSVRender::TerrainVertexPaintMode::primarySelectStartDrag(const QPoint& pos) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-    if (hit.hit && hit.tag == nullptr)
-    {
+    if (hit.hit && hit.tag == nullptr) {
         mDragMode = InteractionType_PrimarySelect;
         mIsEditing = true;
         mRestoreMode = false;
@@ -166,22 +150,17 @@ bool CSVRender::TerrainVertexPaintMode::primarySelectStartDrag(const QPoint& pos
 }
 
 void CSVRender::TerrainVertexPaintMode::drag(
-    const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor)
-{
-    if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit)
-    {
+    const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
+    if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         if (mIsEditing && hit.hit && hit.tag == nullptr)
             editVertexColourGrid(CSMWorld::CellCoordinates::toVertexCoords(hit.worldPos), true);
     }
 }
 
-void CSVRender::TerrainVertexPaintMode::dragCompleted(const QPoint& pos)
-{
-    if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit)
-    {
-        if (mIsEditing)
-        {
+void CSVRender::TerrainVertexPaintMode::dragCompleted(const QPoint& pos) {
+    if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit) {
+        if (mIsEditing) {
             CSMDoc::Document& document = getWorldspaceWidget().getDocument();
             QUndoStack& undoStack = document.getUndoStack();
             undoStack.endMacro();
@@ -191,10 +170,8 @@ void CSVRender::TerrainVertexPaintMode::dragCompleted(const QPoint& pos)
     }
 }
 
-void CSVRender::TerrainVertexPaintMode::dragAborted()
-{
-    if (mIsEditing)
-    {
+void CSVRender::TerrainVertexPaintMode::dragAborted() {
+    if (mIsEditing) {
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
         QUndoStack& undoStack = document.getUndoStack();
         undoStack.endMacro();
@@ -206,14 +183,12 @@ void CSVRender::TerrainVertexPaintMode::dragAborted()
 
 void CSVRender::TerrainVertexPaintMode::dragWheel(std::int32_t diff, double speedFactor) {}
 
-void CSVRender::TerrainVertexPaintMode::endVertexPaintEditing()
-{
+void CSVRender::TerrainVertexPaintMode::endVertexPaintEditing() {
     mIsEditing = false;
 }
 
 void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
-    const std::pair<std::int32_t, std::int32_t>& vertexCoords, bool dragOperation)
-{
+    const std::pair<std::int32_t, std::int32_t>& vertexCoords, bool dragOperation) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
 
@@ -229,13 +204,11 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 
     std::int32_t xHitInCell = CSMWorld::CellCoordinates::vertexGlobalToInCellCoords(vertexCoords.first);
     std::int32_t yHitInCell = CSMWorld::CellCoordinates::vertexGlobalToInCellCoords(vertexCoords.second);
-    if (xHitInCell < 0)
-    {
+    if (xHitInCell < 0) {
         xHitInCell = xHitInCell + ESM::Land::LAND_SIZE;
         cellX = cellX - 1;
     }
-    if (yHitInCell > ESM::Land::LAND_SIZE - 1)
-    {
+    if (yHitInCell > ESM::Land::LAND_SIZE - 1) {
         yHitInCell = yHitInCell - ESM::Land::LAND_SIZE;
         cellY = cellY + 1;
     }
@@ -250,13 +223,11 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 
     std::int32_t r = static_cast<std::int32_t>(std::max(static_cast<float>(mBrushSize) / 2.0f, 1.0f));
 
-    if (mBrushShape == CSVWidget::BrushShape_Point)
-    {
+    if (mBrushShape == CSVWidget::BrushShape_Point) {
         auto newTerrain = landTable.data(landTable.getModelIndex(cellId, colourColumn))
                               .value<CSMWorld::LandColoursColumn::DataType>();
 
-        if (allowLandColourEditing(cellId))
-        {
+        if (allowLandColourEditing(cellId)) {
             alterColour(newTerrain, xHitInCell, yHitInCell);
             pushEditToCommand(newTerrain, document, landTable, cellId);
         }
@@ -264,8 +235,7 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 
     const bool isSquareBrush = mBrushShape == CSVWidget::BrushShape_Square;
     const bool isCircleBrush = mBrushShape == CSVWidget::BrushShape_Circle;
-    if (isSquareBrush || isCircleBrush)
-    {
+    if (isSquareBrush || isCircleBrush) {
         auto upperLeftCellX = static_cast<std::int32_t>(cellX - std::floor(r / ESM::Land::LAND_SIZE));
         auto upperLeftCellY = static_cast<std::int32_t>(cellY - std::floor(r / ESM::Land::LAND_SIZE));
         if (xHitInCell - (r % ESM::Land::LAND_SIZE) < 0)
@@ -280,19 +250,14 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
         if (yHitInCell + (r % ESM::Land::LAND_SIZE) > ESM::Land::LAND_SIZE - 1)
             lowerrightCellY++;
 
-        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++)
-        {
-            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++)
-            {
+        for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++) {
+            for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++) {
                 iteratedCellId = CSMWorld::CellCoordinates::generateId(iCell, jCell);
-                if (allowLandColourEditing(iteratedCellId))
-                {
+                if (allowLandColourEditing(iteratedCellId)) {
                     auto newTerrain = landTable.data(landTable.getModelIndex(iteratedCellId, colourColumn))
                                           .value<CSMWorld::LandColoursColumn::DataType>();
-                    for (std::int32_t i = 0; i < ESM::Land::LAND_SIZE; i++)
-                    {
-                        for (std::int32_t j = 0; j < ESM::Land::LAND_SIZE; j++)
-                        {
+                    for (std::int32_t i = 0; i < ESM::Land::LAND_SIZE; i++) {
+                        for (std::int32_t j = 0; j < ESM::Land::LAND_SIZE; j++) {
                             osg::Vec2f relativeCoords(0.0, 0.0);
                             if (iCell < cellX)
                                 relativeCoords.x()
@@ -327,8 +292,7 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 }
 
 void CSVRender::TerrainVertexPaintMode::alterColour(
-    CSMWorld::LandColoursColumn::DataType& landColorsNew, std::int32_t inCellX, std::int32_t inCellY)
-{
+    CSMWorld::LandColoursColumn::DataType& landColorsNew, std::int32_t inCellX, std::int32_t inCellY) {
     const std::int32_t red = mRestoreMode ? 255 : mVertexPaintEditToolColor.red();
     const std::int32_t green = mRestoreMode ? 255 : mVertexPaintEditToolColor.green();
     const std::int32_t blue = mRestoreMode ? 255 : mVertexPaintEditToolColor.blue();
@@ -340,8 +304,7 @@ void CSVRender::TerrainVertexPaintMode::alterColour(
 }
 
 void CSVRender::TerrainVertexPaintMode::pushEditToCommand(const CSMWorld::LandColoursColumn::DataType& newLandColours,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId)
-{
+    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
     QVariant changedLand;
     changedLand.setValue(newLandColours);
 
@@ -352,8 +315,7 @@ void CSVRender::TerrainVertexPaintMode::pushEditToCommand(const CSMWorld::LandCo
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));
 }
 
-bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string& cellId, bool useTool)
-{
+bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string& cellId, bool useTool) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
     auto& cellTable = document.getData().getTableModel<CSMWorld::IdTree>(CSMWorld::UniversalId::Type_Cells);
@@ -362,59 +324,50 @@ bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string
     const bool noCell = document.getData().getCells().searchId(cellRefId) == -1;
     const bool noLand = document.getData().getLand().searchId(cellRefId) == -1;
 
-    if (noCell)
-    {
+    if (noCell) {
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
         if (mode == "Discard")
             return false;
 
-        if (useTool && mode == "Create cell and land, then edit")
-        {
+        if (useTool && mode == "Create cell and land, then edit") {
             auto createCommand = std::make_unique<CSMWorld::CreateCommand>(cellTable, cellId);
             std::int32_t parentIndex = cellTable.findColumnIndex(CSMWorld::Columns::ColumnId_Cell);
             std::int32_t index = cellTable.findNestedColumnIndex(parentIndex, CSMWorld::Columns::ColumnId_Interior);
             createCommand->addNestedValue(parentIndex, index, false);
             document.getUndoStack().push(createCommand.release());
 
-            if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget()))
-            {
+            if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget())) {
                 CSMWorld::CellSelection selection = paged->getCellSelection();
                 selection.add(CSMWorld::CellCoordinates::fromId(cellId).first);
                 paged->setCellSelection(selection);
             }
         }
-    }
-    else if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget()))
-    {
+    } else if (auto* paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget())) {
         CSMWorld::CellSelection selection = paged->getCellSelection();
-        if (!selection.has(CSMWorld::CellCoordinates::fromId(cellId).first))
-        {
+        if (!selection.has(CSMWorld::CellCoordinates::fromId(cellId).first)) {
             // target cell exists, but is not shown
             std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-visible-landedit"].toString();
 
             if (mode == "Discard")
                 return false;
 
-            if (useTool && mode == "Show cell and edit")
-            {
+            if (useTool && mode == "Show cell and edit") {
                 selection.add(CSMWorld::CellCoordinates::fromId(cellId).first);
                 paged->setCellSelection(selection);
             }
         }
     }
 
-    if (noLand)
-    {
+    if (noLand) {
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
         if (mode == "Discard")
             return false;
 
-        if (useTool && mode == "Create cell and land, then edit")
-        {
+        if (useTool && mode == "Create cell and land, then edit") {
             document.getUndoStack().push(new CSMWorld::CreateCommand(landTable, cellId));
         }
     }
@@ -424,8 +377,7 @@ bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string
 
 void CSVRender::TerrainVertexPaintMode::dragMoveEvent(QDragMoveEvent* event) {}
 
-void CSVRender::TerrainVertexPaintMode::mouseMoveEvent(QMouseEvent* event)
-{
+void CSVRender::TerrainVertexPaintMode::mouseMoveEvent(QMouseEvent* event) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(event->pos(), getInteractionMask());
     if (hit.hit && mBrushDraw)
         mBrushDraw->update(hit.worldPos, mBrushSize, mBrushShape);
@@ -433,22 +385,18 @@ void CSVRender::TerrainVertexPaintMode::mouseMoveEvent(QMouseEvent* event)
         mBrushDraw->hide();
 }
 
-void CSVRender::TerrainVertexPaintMode::setBrushSize(std::int32_t brushSize)
-{
+void CSVRender::TerrainVertexPaintMode::setBrushSize(std::int32_t brushSize) {
     mBrushSize = brushSize;
 }
 
-void CSVRender::TerrainVertexPaintMode::setBrushShape(CSVWidget::BrushShape brushShape)
-{
+void CSVRender::TerrainVertexPaintMode::setBrushShape(CSVWidget::BrushShape brushShape) {
     mBrushShape = brushShape;
 }
 
-void CSVRender::TerrainVertexPaintMode::setVertexPaintEditTool(std::int32_t shapeEditTool)
-{
+void CSVRender::TerrainVertexPaintMode::setVertexPaintEditTool(std::int32_t shapeEditTool) {
     mVertexPaintEditTool = shapeEditTool;
 }
 
-void CSVRender::TerrainVertexPaintMode::setVertexPaintColor(const QColor& color)
-{
+void CSVRender::TerrainVertexPaintMode::setVertexPaintColor(const QColor& color) {
     mVertexPaintEditToolColor = color;
 }

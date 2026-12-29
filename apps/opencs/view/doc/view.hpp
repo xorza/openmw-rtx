@@ -22,268 +22,268 @@ class QScrollArea;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace CSVDoc
 {
-    class ViewManager;
-    class SubView;
-    class Operations;
-    class GlobalDebugProfileMenu;
+class ViewManager;
+class SubView;
+class Operations;
+class GlobalDebugProfileMenu;
 
-    struct SeparatorResize
-    {
-        QPointer<SubView> mResizeLeft;
-        QPointer<SubView> mResizeRight;
-        std::int32_t mResizeOrigin = 0;
-        std::int32_t mResizeLeftWidth = 0;
-        std::int32_t mResizeRightWidth = 0;
-        std::int32_t mResizeWindowWidth = 0;
-        std::int32_t mResizeStartExtraWidth = 0;
-    };
+struct SeparatorResize
+{
+    QPointer<SubView> mResizeLeft;
+    QPointer<SubView> mResizeRight;
+    std::int32_t mResizeOrigin = 0;
+    std::int32_t mResizeLeftWidth = 0;
+    std::int32_t mResizeRightWidth = 0;
+    std::int32_t mResizeWindowWidth = 0;
+    std::int32_t mResizeStartExtraWidth = 0;
+};
 
-    class View : public QMainWindow
-    {
-        Q_OBJECT
+class View : public QMainWindow
+{
+    Q_OBJECT
 
-        ViewManager& mViewManager;
-        CSMDoc::Document* mDocument;
-        std::int32_t mViewIndex;
-        std::int32_t mViewTotal;
-        QList<SubView*> mSubViews;
-        QAction* mUndo{};
-        QAction* mRedo{};
-        QAction* mSave{};
-        QAction* mVerify{};
-        QAction* mShowStatusBar{};
-        QAction* mStopDebug{};
-        QAction* mMerge{};
-        std::vector<QAction*> mEditingActions;
-        Operations* mOperations;
-        SubViewFactoryManager mSubViewFactory;
-        QMainWindow mSubViewWindow;
-        GlobalDebugProfileMenu* mGlobalDebugProfileMenu{};
-        QScrollArea* mScroll;
-        std::int32_t mStartupWidth;
-        std::optional<SeparatorResize> mSeparatorResize;
-        std::int32_t mManualMinimumWidth = 0;
-        std::int32_t mManualExtraWidth = 0;
+    ViewManager& mViewManager;
+    CSMDoc::Document* mDocument;
+    std::int32_t mViewIndex;
+    std::int32_t mViewTotal;
+    QList<SubView*> mSubViews;
+    QAction* mUndo{};
+    QAction* mRedo{};
+    QAction* mSave{};
+    QAction* mVerify{};
+    QAction* mShowStatusBar{};
+    QAction* mStopDebug{};
+    QAction* mMerge{};
+    std::vector<QAction*> mEditingActions;
+    Operations* mOperations;
+    SubViewFactoryManager mSubViewFactory;
+    QMainWindow mSubViewWindow;
+    GlobalDebugProfileMenu* mGlobalDebugProfileMenu{};
+    QScrollArea* mScroll;
+    std::int32_t mStartupWidth;
+    std::optional<SeparatorResize> mSeparatorResize;
+    std::int32_t mManualMinimumWidth = 0;
+    std::int32_t mManualExtraWidth = 0;
 
-    private:
-        void closeEvent(QCloseEvent* event) override;
-        bool eventFilter(QObject* watched, QEvent* event) override;
-        bool initSeparatorResize(const QPoint& mousePosition);
-        void updateSeparatorResize(std::int32_t position);
+private:
+    void closeEvent(QCloseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    bool initSeparatorResize(const QPoint& mousePosition);
+    void updateSeparatorResize(std::int32_t position);
 
-        QAction* createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* menu, const char* shortcutName);
-        QAction* createMenuEntry(
-            const std::string& title, const std::string& iconName, QMenu* menu, const char* shortcutName);
+    QAction* createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* menu, const char* shortcutName);
+    QAction* createMenuEntry(
+        const std::string& title, const std::string& iconName, QMenu* menu, const char* shortcutName);
 
-        void setupFileMenu();
+    void setupFileMenu();
 
-        void setupEditMenu();
+    void setupEditMenu();
 
-        void setupViewMenu();
+    void setupViewMenu();
 
-        void setupWorldMenu();
+    void setupWorldMenu();
 
-        void setupMechanicsMenu();
+    void setupMechanicsMenu();
 
-        void setupCharacterMenu();
+    void setupCharacterMenu();
 
-        void setupAssetsMenu();
+    void setupAssetsMenu();
 
-        void setupDebugMenu();
+    void setupDebugMenu();
 
-        void setupHelpMenu();
+    void setupHelpMenu();
 
-        void setupUi();
+    void setupUi();
 
-        void setupShortcut(const char* name, QAction* action);
+    void setupShortcut(const char* name, QAction* action);
 
-        void updateActions();
+    void updateActions();
 
-        /// User preference function
-        void resizeViewWidth(std::int32_t width);
+    /// User preference function
+    void resizeViewWidth(std::int32_t width);
 
-        /// User preference function
-        void resizeViewHeight(std::int32_t height);
+    /// User preference function
+    void resizeViewHeight(std::int32_t height);
 
-        void scheduleWidthUpdate(bool grow, SubView* scrollTo = nullptr);
-        void scheduleScrollbarUpdate(SubView* scrollTo);
-        void updateWidth(bool grow);
-        void createScrollArea();
+    void scheduleWidthUpdate(bool grow, SubView* scrollTo = nullptr);
+    void scheduleScrollbarUpdate(SubView* scrollTo);
+    void updateWidth(bool grow);
+    void createScrollArea();
 
-    public:
-        View(ViewManager& viewManager, CSMDoc::Document* document, std::int32_t totalViews);
-        ///< The ownership of \a document is not transferred to *this.
-        View(const View&) = delete;
-        View& operator=(const View&) = delete;
-        ~View() override = default;
+public:
+    View(ViewManager& viewManager, CSMDoc::Document* document, std::int32_t totalViews);
+    ///< The ownership of \a document is not transferred to *this.
+    View(const View&) = delete;
+    View& operator=(const View&) = delete;
+    ~View() override = default;
 
-        static QScreen* getWidgetScreen(const QPoint& position);
+    static QScreen* getWidgetScreen(const QPoint& position);
 
-        const CSMDoc::Document* getDocument() const;
+    const CSMDoc::Document* getDocument() const;
 
-        CSMDoc::Document* getDocument();
+    CSMDoc::Document* getDocument();
 
-        void setIndex(std::int32_t viewIndex, std::int32_t totalViews);
+    void setIndex(std::int32_t viewIndex, std::int32_t totalViews);
 
-        void updateDocumentState();
+    void updateDocumentState();
 
-        void updateProgress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads);
+    void updateProgress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads);
 
-        void toggleStatusBar(bool checked);
+    void toggleStatusBar(bool checked);
 
-        Operations* getOperations() const;
+    Operations* getOperations() const;
 
-    signals:
+signals:
 
-        void newGameRequest();
+    void newGameRequest();
 
-        void newAddonRequest();
+    void newAddonRequest();
 
-        void loadDocumentRequest();
+    void loadDocumentRequest();
 
-        void exitApplicationRequest(CSVDoc::View* view);
+    void exitApplicationRequest(CSVDoc::View* view);
 
-        void editSettingsRequest();
+    void editSettingsRequest();
 
-        void mergeDocument(CSMDoc::Document* document);
+    void mergeDocument(CSMDoc::Document* document);
 
-        void requestFocus(const std::string& id);
+    void requestFocus(const std::string& id);
 
-    public slots:
+public slots:
 
-        void addSubView(const CSMWorld::UniversalId& id, const std::string& hint = "");
-        ///< \param hint Suggested view point (e.g. coordinates in a 3D scene or a line number
-        /// in a script).
+    void addSubView(const CSMWorld::UniversalId& id, const std::string& hint = "");
+    ///< \param hint Suggested view point (e.g. coordinates in a 3D scene or a line number
+    /// in a script).
 
-        void abortOperation(std::int32_t type);
+    void abortOperation(std::int32_t type);
 
-        void updateTitle();
+    void updateTitle();
 
-        // called when subviews are added or removed
-        void updateSubViewIndices(SubView* view = nullptr);
+    // called when subviews are added or removed
+    void updateSubViewIndices(SubView* view = nullptr);
 
-    private slots:
+private slots:
 
-        void settingChanged(const CSMPrefs::Setting* setting);
+    void settingChanged(const CSMPrefs::Setting* setting);
 
-        void undoActionChanged();
+    void undoActionChanged();
 
-        void redoActionChanged();
+    void redoActionChanged();
 
-        void newView();
+    void newView();
 
-        void save();
+    void save();
 
-        void exit();
+    void exit();
 
-        static void openHelp();
+    static void openHelp();
 
-        static void tutorial();
+    static void tutorial();
 
-        void infoAbout();
+    void infoAbout();
 
-        void infoAboutQt();
+    void infoAboutQt();
 
-        void verify();
+    void verify();
 
-        void addGlobalsSubView();
+    void addGlobalsSubView();
 
-        void addGmstsSubView();
+    void addGmstsSubView();
 
-        void addSkillsSubView();
+    void addSkillsSubView();
 
-        void addClassesSubView();
+    void addClassesSubView();
 
-        void addFactionsSubView();
+    void addFactionsSubView();
 
-        void addRacesSubView();
+    void addRacesSubView();
 
-        void addSoundsSubView();
+    void addSoundsSubView();
 
-        void addScriptsSubView();
+    void addScriptsSubView();
 
-        void addRegionsSubView();
+    void addRegionsSubView();
 
-        void addBirthsignsSubView();
+    void addBirthsignsSubView();
 
-        void addSpellsSubView();
+    void addSpellsSubView();
 
-        void addCellsSubView();
+    void addCellsSubView();
 
-        void addReferenceablesSubView();
+    void addReferenceablesSubView();
 
-        void addReferencesSubView();
+    void addReferencesSubView();
 
-        void addRegionMapSubView();
+    void addRegionMapSubView();
 
-        void addFiltersSubView();
+    void addFiltersSubView();
 
-        void addTopicsSubView();
+    void addTopicsSubView();
 
-        void addJournalsSubView();
+    void addJournalsSubView();
 
-        void addTopicInfosSubView();
+    void addTopicInfosSubView();
 
-        void addJournalInfosSubView();
+    void addJournalInfosSubView();
 
-        void addEnchantmentsSubView();
+    void addEnchantmentsSubView();
 
-        void addBodyPartsSubView();
+    void addBodyPartsSubView();
 
-        void addSoundGensSubView();
+    void addSoundGensSubView();
 
-        void addMagicEffectsSubView();
+    void addMagicEffectsSubView();
 
-        void addMeshesSubView();
+    void addMeshesSubView();
 
-        void addIconsSubView();
+    void addIconsSubView();
 
-        void addMusicsSubView();
+    void addMusicsSubView();
 
-        void addSoundsResSubView();
+    void addSoundsResSubView();
 
-        void addTexturesSubView();
+    void addTexturesSubView();
 
-        void addVideosSubView();
+    void addVideosSubView();
 
-        void addDebugProfilesSubView();
+    void addDebugProfilesSubView();
 
-        void addRunLogSubView();
+    void addRunLogSubView();
 
-        void addLandsSubView();
+    void addLandsSubView();
 
-        void addLandTexturesSubView();
+    void addLandTexturesSubView();
 
-        void addPathgridSubView();
+    void addPathgridSubView();
 
-        void addStartScriptsSubView();
+    void addStartScriptsSubView();
 
-        void addSearchSubView();
+    void addSearchSubView();
 
-        void addMetaDataSubView();
+    void addMetaDataSubView();
 
-        void toggleShowStatusBar(bool show);
+    void toggleShowStatusBar(bool show);
 
-        void loadErrorLog();
+    void loadErrorLog();
 
-        void run(const std::string& profile, const std::string& startupInstruction = "");
+    void run(const std::string& profile, const std::string& startupInstruction = "");
 
-        void stop();
+    void stop();
 
-        void closeRequest(SubView* subView);
+    void closeRequest(SubView* subView);
 
-        void merge();
+    void merge();
 
-        void onRequestFocus(const std::string& id);
-    };
-}
+    void onRequestFocus(const std::string& id);
+};
+} // namespace CSVDoc

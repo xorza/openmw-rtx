@@ -17,69 +17,66 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Lanes in one workgroup of either kernel. A body is a few thousand vertices, so a dispatch is
-    /// tens of groups.
-    const uint SKIN_WORKGROUP = 64;
+/// Lanes in one workgroup of either kernel. A body is a few thousand vertices, so a dispatch is
+/// tens of groups.
+const uint SKIN_WORKGROUP = 64;
 
-    /// A vertex's run word: the run's first influence above the count, which is the bottom byte.
-    /// `RigGeometry::VertexList` is `unsigned short`, so a rig's runs are under sixty-four thousand
-    /// and the twenty-four bits of `first` have three orders of magnitude of room.
-    const uint RUN_COUNT_BITS = 8u;
-    const uint RUN_COUNT_MASK = (1u << RUN_COUNT_BITS) - 1u;
+/// A vertex's run word: the run's first influence above the count, which is the bottom byte.
+/// `RigGeometry::VertexList` is `unsigned short`, so a rig's runs are under sixty-four thousand
+/// and the twenty-four bits of `first` have three orders of magnitude of room.
+const uint RUN_COUNT_BITS = 8u;
+const uint RUN_COUNT_MASK = (1u << RUN_COUNT_BITS) - 1u;
 
-    /// The run word of `count` influences from `first`, and its two halves: the one statement of the
-    /// layout, which the resolver writes and the skin pass and the table's check read.
-    RTX_SHADER uint runWord(uint first, uint count)
-    {
-        return (first << RUN_COUNT_BITS) | count;
-    }
+/// The run word of `count` influences from `first`, and its two halves: the one statement of the
+/// layout, which the resolver writes and the skin pass and the table's check read.
+RTX_SHADER uint runWord(uint first, uint count) {
+    return (first << RUN_COUNT_BITS) | count;
+}
 
-    RTX_SHADER uint runFirst(uint run)
-    {
-        return run >> RUN_COUNT_BITS;
-    }
+RTX_SHADER uint runFirst(uint run) {
+    return run >> RUN_COUNT_BITS;
+}
 
-    RTX_SHADER uint runCount(uint run)
-    {
-        return run & RUN_COUNT_MASK;
-    }
+RTX_SHADER uint runCount(uint run) {
+    return run & RUN_COUNT_MASK;
+}
 
-    /// What a reference to a run of `GpuBone`s claims of every address it is constructed from: a
-    /// row is forty-eight bytes and its three `vec4` sit on sixteen. A claim larger than the truth
-    /// is undefined behaviour with no message, so the host asserts the run it hands over against
-    /// the same number the kernel declares. The other runs a pose reads are `scene.h`'s
-    /// `TABLE_ALIGN_ROWS`.
-    const uint BONE_ALIGN = 16u;
+/// What a reference to a run of `GpuBone`s claims of every address it is constructed from: a
+/// row is forty-eight bytes and its three `vec4` sit on sixteen. A claim larger than the truth
+/// is undefined behaviour with no message, so the host asserts the run it hands over against
+/// the same number the kernel declares. The other runs a pose reads are `scene.h`'s
+/// `TABLE_ALIGN_ROWS`.
+const uint BONE_ALIGN = 16u;
 
-    /// One bone's share of one vertex. **A run per vertex and not a fixed four**, because the
-    /// rasterizer applies every influence the file names; the run costs an indirection and makes the
-    /// answer exact.
-    struct GpuInfluence
-    {
-        /// Into the rig's bones, and so into the mesh's rows of `GpuBone`.
-        uint mBone;
-        float mWeight;
-    };
+/// One bone's share of one vertex. **A run per vertex and not a fixed four**, because the
+/// rasterizer applies every influence the file names; the run costs an indirection and makes the
+/// answer exact.
+struct GpuInfluence
+{
+    /// Into the rig's bones, and so into the mesh's rows of `GpuBone`.
+    uint mBone;
+    float mWeight;
+};
 
-    /// One bone's pose for one mesh: mesh space to mesh space, as three rows of four.
-    ///
-    /// Row `i` is `(M(0,i), M(1,i), M(2,i), M(3,i))` of the OpenSceneGraph matrix, which is how
-    /// `Rtx::toTransform3x4` packs a transform — so `dot(mRows[i], vec4(p, 1))` is `p · M` and the
-    /// same packing serves an instance's motion and a bone.
-    struct GpuBone
-    {
-        vec4 mRows[3];
+/// One bone's pose for one mesh: mesh space to mesh space, as three rows of four.
+///
+/// Row `i` is `(M(0,i), M(1,i), M(2,i), M(3,i))` of the OpenSceneGraph matrix, which is how
+/// `Rtx::toTransform3x4` packs a transform — so `dot(mRows[i], vec4(p, 1))` is `p · M` and the
+/// same packing serves an instance's motion and a bone.
+struct GpuBone
+{
+    vec4 mRows[3];
 
 #ifdef RTX_HOST
-        /// For telling a pose from the one already held, row by row.
-        bool operator==(const GpuBone& other) const = default;
+    /// For telling a pose from the one already held, row by row.
+    bool operator==(const GpuBone& other) const = default;
 #endif
-    };
+};
 
 #ifdef RTX_HOST
 
-    static_assert(sizeof(GpuInfluence) == 8, "GpuInfluence must be scalar-packed on every side");
-    static_assert(sizeof(GpuBone) == 48, "GpuBone must be scalar-packed on every side");
+static_assert(sizeof(GpuInfluence) == 8, "GpuInfluence must be scalar-packed on every side");
+static_assert(sizeof(GpuBone) == 48, "GpuBone must be scalar-packed on every side");
 }
 
 #endif

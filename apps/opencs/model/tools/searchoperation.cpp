@@ -14,8 +14,7 @@
 #include "searchstage.hpp"
 
 CSMTools::SearchOperation::SearchOperation(CSMDoc::Document& document)
-    : CSMDoc::Operation(CSMDoc::State_Searching)
-{
+    : CSMDoc::Operation(CSMDoc::State_Searching) {
     std::vector<CSMWorld::UniversalId::Type> types = CSMWorld::UniversalId::listTypes(
         CSMWorld::UniversalId::Class_RecordList | CSMWorld::UniversalId::Class_ResourceList);
 
@@ -25,18 +24,15 @@ CSMTools::SearchOperation::SearchOperation(CSMDoc::Document& document)
     setDefaultSeverity(CSMDoc::Message::Severity_Info);
 }
 
-void CSMTools::SearchOperation::configure(const Search& search)
-{
+void CSMTools::SearchOperation::configure(const Search& search) {
     mSearch = search;
 }
 
-void CSMTools::SearchOperation::appendStage(SearchStage* stage)
-{
+void CSMTools::SearchOperation::appendStage(SearchStage* stage) {
     CSMDoc::Operation::appendStage(stage);
     stage->setOperation(this);
 }
 
-const CSMTools::Search& CSMTools::SearchOperation::getSearch() const
-{
+const CSMTools::Search& CSMTools::SearchOperation::getSearch() const {
     return mSearch;
 }

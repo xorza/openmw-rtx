@@ -15,20 +15,17 @@
 #include <components/esm3/loadfact.hpp>
 
 CSMTools::FactionCheckStage::FactionCheckStage(const CSMWorld::IdCollection<ESM::Faction>& factions)
-    : mFactions(factions)
-{
+    : mFactions(factions) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::FactionCheckStage::setup()
-{
+std::int32_t CSMTools::FactionCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mFactions.getSize();
 }
 
-void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Faction>& record = mFactions.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -45,15 +42,12 @@ void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
 
     // test for invalid attributes
     std::map<ESM::RefId, std::int32_t> attributeCount;
-    for (const ESM::RefId& attribute : faction.mData.mAttribute)
-    {
-        if (!attribute.empty())
-        {
+    for (const ESM::RefId& attribute : faction.mData.mAttribute) {
+        if (!attribute.empty()) {
             auto it = attributeCount.find(attribute);
             if (it == attributeCount.end())
                 attributeCount.emplace(attribute, 1);
-            else
-            {
+            else {
                 if (it->second == 1)
                     messages.add(id, "Same attribute is listed twice", {}, CSMDoc::Message::Severity_Error);
                 ++it->second;
@@ -69,8 +63,7 @@ void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
             ++skills[skill];
 
     for (auto& skill : skills)
-        if (skill.second > 1)
-        {
+        if (skill.second > 1) {
             messages.add(id, "Skill " + skill.first.toString() + " is listed more than once", "",
                 CSMDoc::Message::Severity_Error);
         }

@@ -9,12 +9,12 @@
 
 namespace Settings
 {
-    struct PhysicsCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct PhysicsCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<std::int32_t> mAsyncNumThreads{ mIndex, "Physics", "async num threads", makeMaxSanitizerInt(0) };
-        SettingValue<std::int32_t> mLineofsightKeepInactiveCache{ mIndex, "Physics", "lineofsight keep inactive cache",
-            makeMaxSanitizerInt(-1) };
-    };
-}
+    SettingValue<std::int32_t> mAsyncNumThreads{ mIndex, "Physics", "async num threads", makeMaxSanitizerInt(0) };
+    SettingValue<std::int32_t> mLineofsightKeepInactiveCache{ mIndex, "Physics", "lineofsight keep inactive cache",
+        makeMaxSanitizerInt(-1) };
+};
+} // namespace Settings

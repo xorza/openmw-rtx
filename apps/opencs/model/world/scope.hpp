@@ -2,22 +2,22 @@
 
 namespace ESM
 {
-    class RefId;
+class RefId;
 }
 
 namespace CSMWorld
 {
-    enum Scope
-    {
-        // record stored in content file
-        Scope_Content = 1,
+enum Scope
+{
+    // record stored in content file
+    Scope_Content = 1,
 
-        // record stored in project file
-        Scope_Project = 2,
+    // record stored in project file
+    Scope_Project = 2,
 
-        // record that exists only for the duration of one editing session
-        Scope_Session = 4
-    };
+    // record that exists only for the duration of one editing session
+    Scope_Session = 4
+};
 
-    Scope getScopeFromId(ESM::RefId id);
-}
+Scope getScopeFromId(ESM::RefId id);
+} // namespace CSMWorld

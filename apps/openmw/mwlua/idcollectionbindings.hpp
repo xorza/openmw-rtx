@@ -7,16 +7,14 @@
 
 namespace MWLua
 {
-    template <class C, class P = std::identity>
-    sol::table createReadOnlyRefIdTable(lua_State* lua, const C& container, P projection = {})
-    {
-        sol::table res(lua, sol::create);
-        for (const auto& element : container)
-        {
-            ESM::RefId id = projection(element);
-            if (!id.empty())
-                res.add(id.serializeText());
-        }
-        return LuaUtil::makeReadOnly(res);
+template <class C, class P = std::identity>
+sol::table createReadOnlyRefIdTable(lua_State* lua, const C& container, P projection = {}) {
+    sol::table res(lua, sol::create);
+    for (const auto& element : container) {
+        ESM::RefId id = projection(element);
+        if (!id.empty())
+            res.add(id.serializeText());
     }
+    return LuaUtil::makeReadOnly(res);
 }
+} // namespace MWLua

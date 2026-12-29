@@ -38,34 +38,34 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Hair
-    {
+struct Hair
+{
 #pragma pack(push, 1)
-        struct Data
-        {
-            std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
-        };
+    struct Data
+    {
+        std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel; // mesh
-        std::string mIcon; // texture
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel; // mesh
+    std::string mIcon; // texture
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        Data mData{};
+    Data mData{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_HAIR4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_HAIR4;
+};
+} // namespace ESM4

@@ -107,66 +107,54 @@ const char* CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[] = {
 
 namespace
 {
-    std::string_view convertToString(ESM::DialogueCondition::Function name)
-    {
-        if (name < ESM::DialogueCondition::Function_None)
-            return CSMWorld::ConstInfoSelectWrapper::FunctionEnumStrings[name];
-        return "(Invalid Data: Function)";
-    }
-
-    std::string_view convertToString(ESM::DialogueCondition::Comparison type)
-    {
-        if (type != ESM::DialogueCondition::Comp_None)
-            return CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[type - ESM::DialogueCondition::Comp_Eq];
-        return "(Invalid Data: Relation)";
-    }
+std::string_view convertToString(ESM::DialogueCondition::Function name) {
+    if (name < ESM::DialogueCondition::Function_None)
+        return CSMWorld::ConstInfoSelectWrapper::FunctionEnumStrings[name];
+    return "(Invalid Data: Function)";
 }
+
+std::string_view convertToString(ESM::DialogueCondition::Comparison type) {
+    if (type != ESM::DialogueCondition::Comp_None)
+        return CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[type - ESM::DialogueCondition::Comp_Eq];
+    return "(Invalid Data: Relation)";
+}
+} // namespace
 
 // ConstInfoSelectWrapper
 
 CSMWorld::ConstInfoSelectWrapper::ConstInfoSelectWrapper(const ESM::DialogueCondition& select)
-    : mConstSelect(select)
-{
+    : mConstSelect(select) {
     updateHasVariable();
     updateComparisonType();
 }
 
-ESM::DialogueCondition::Function CSMWorld::ConstInfoSelectWrapper::getFunctionName() const
-{
+ESM::DialogueCondition::Function CSMWorld::ConstInfoSelectWrapper::getFunctionName() const {
     return mConstSelect.mFunction;
 }
 
-ESM::DialogueCondition::Comparison CSMWorld::ConstInfoSelectWrapper::getRelationType() const
-{
+ESM::DialogueCondition::Comparison CSMWorld::ConstInfoSelectWrapper::getRelationType() const {
     return mConstSelect.mComparison;
 }
 
-CSMWorld::ConstInfoSelectWrapper::ComparisonType CSMWorld::ConstInfoSelectWrapper::getComparisonType() const
-{
+CSMWorld::ConstInfoSelectWrapper::ComparisonType CSMWorld::ConstInfoSelectWrapper::getComparisonType() const {
     return mComparisonType;
 }
 
-bool CSMWorld::ConstInfoSelectWrapper::hasVariable() const
-{
+bool CSMWorld::ConstInfoSelectWrapper::hasVariable() const {
     return mHasVariable;
 }
 
-const std::string& CSMWorld::ConstInfoSelectWrapper::getVariableName() const
-{
+const std::string& CSMWorld::ConstInfoSelectWrapper::getVariableName() const {
     return mConstSelect.mVariable;
 }
 
-bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const
-{
-    if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer)
-    {
+bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const {
+    if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
         if (std::holds_alternative<float>(mConstSelect.mValue))
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidIntRange());
         else
             return conditionIsAlwaysTrue(getConditionIntRange(), getValidIntRange());
-    }
-    else if (mComparisonType == Comparison_Numeric)
-    {
+    } else if (mComparisonType == Comparison_Numeric) {
         if (std::holds_alternative<float>(mConstSelect.mValue))
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidFloatRange());
         else
@@ -176,17 +164,13 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const
     return false;
 }
 
-bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue() const
-{
-    if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer)
-    {
+bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue() const {
+    if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
         if (std::holds_alternative<float>(mConstSelect.mValue))
             return conditionIsNeverTrue(getConditionFloatRange(), getValidIntRange());
         else
             return conditionIsNeverTrue(getConditionIntRange(), getValidIntRange());
-    }
-    else if (mComparisonType == Comparison_Numeric)
-    {
+    } else if (mComparisonType == Comparison_Numeric) {
         if (std::holds_alternative<float>(mConstSelect.mValue))
             return conditionIsNeverTrue(getConditionFloatRange(), getValidFloatRange());
         else
@@ -196,8 +180,7 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue() const
     return false;
 }
 
-std::string CSMWorld::ConstInfoSelectWrapper::toString() const
-{
+std::string CSMWorld::ConstInfoSelectWrapper::toString() const {
     std::ostringstream stream;
     stream << convertToString(getFunctionName()) << " ";
 
@@ -211,10 +194,8 @@ std::string CSMWorld::ConstInfoSelectWrapper::toString() const
     return stream.str();
 }
 
-void CSMWorld::ConstInfoSelectWrapper::updateHasVariable()
-{
-    switch (getFunctionName())
-    {
+void CSMWorld::ConstInfoSelectWrapper::updateHasVariable() {
+    switch (getFunctionName()) {
         case ESM::DialogueCondition::Function_Global:
         case ESM::DialogueCondition::Function_Local:
         case ESM::DialogueCondition::Function_Journal:
@@ -235,10 +216,8 @@ void CSMWorld::ConstInfoSelectWrapper::updateHasVariable()
     }
 }
 
-void CSMWorld::ConstInfoSelectWrapper::updateComparisonType()
-{
-    switch (getFunctionName())
-    {
+void CSMWorld::ConstInfoSelectWrapper::updateComparisonType() {
+    switch (getFunctionName()) {
         // Boolean
         case ESM::DialogueCondition::Function_NotId:
         case ESM::DialogueCondition::Function_NotFaction:
@@ -343,27 +322,22 @@ void CSMWorld::ConstInfoSelectWrapper::updateComparisonType()
     }
 }
 
-std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getConditionIntRange() const
-{
+std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getConditionIntRange() const {
     const std::int32_t intMax = std::numeric_limits<std::int32_t>::max();
     const std::int32_t intMin = std::numeric_limits<std::int32_t>::min();
     const std::pair<std::int32_t, std::int32_t> invalidRange(intMax, intMin);
 
     std::int32_t value = std::get<std::int32_t>(mConstSelect.mValue);
 
-    switch (getRelationType())
-    {
+    switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
         case ESM::DialogueCondition::Comp_Ne:
             return std::pair<std::int32_t, std::int32_t>(value, value);
 
         case ESM::DialogueCondition::Comp_Gt:
-            if (value == intMax)
-            {
+            if (value == intMax) {
                 return invalidRange;
-            }
-            else
-            {
+            } else {
                 return std::pair<std::int32_t, std::int32_t>(value + 1, intMax);
             }
             break;
@@ -372,12 +346,9 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getCondi
             return std::pair<std::int32_t, std::int32_t>(value, intMax);
 
         case ESM::DialogueCondition::Comp_Ls:
-            if (value == intMin)
-            {
+            if (value == intMin) {
                 return invalidRange;
-            }
-            else
-            {
+            } else {
                 return std::pair<std::int32_t, std::int32_t>(intMin, value - 1);
             }
 
@@ -389,16 +360,14 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getCondi
     }
 }
 
-std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getConditionFloatRange() const
-{
+std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getConditionFloatRange() const {
     const float floatMax = std::numeric_limits<float>::infinity();
     const float floatMin = -std::numeric_limits<float>::infinity();
     const float epsilon = std::numeric_limits<float>::epsilon();
 
     float value = std::get<float>(mConstSelect.mValue);
 
-    switch (getRelationType())
-    {
+    switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
         case ESM::DialogueCondition::Comp_Ne:
             return std::pair<float, float>(value, value);
@@ -420,13 +389,11 @@ std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getConditionFloatRange
     }
 }
 
-std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getValidIntRange() const
-{
+std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getValidIntRange() const {
     const std::int32_t intMax = std::numeric_limits<std::int32_t>::max();
     const std::int32_t intMin = std::numeric_limits<std::int32_t>::min();
 
-    switch (getFunctionName())
-    {
+    switch (getFunctionName()) {
         // Boolean
         case ESM::DialogueCondition::Function_NotId:
         case ESM::DialogueCondition::Function_NotFaction:
@@ -546,13 +513,11 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getValid
     }
 }
 
-std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getValidFloatRange() const
-{
+std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getValidFloatRange() const {
     const float floatMax = std::numeric_limits<float>::infinity();
     const float floatMin = -std::numeric_limits<float>::infinity();
 
-    switch (getFunctionName())
-    {
+    switch (getFunctionName()) {
         // Numeric
         case ESM::DialogueCondition::Function_Global:
         case ESM::DialogueCondition::Function_Local:
@@ -574,8 +539,7 @@ std::pair<float, float> CSMWorld::ConstInfoSelectWrapper::getValidFloatRange() c
 }
 
 template <typename T1, typename T2>
-bool CSMWorld::ConstInfoSelectWrapper::rangeContains(T1 value, std::pair<T2, T2> range) const
-{
+bool CSMWorld::ConstInfoSelectWrapper::rangeContains(T1 value, std::pair<T2, T2> range) const {
     using Common = std::common_type_t<T1, T2>;
     const auto common = static_cast<Common>(value);
     return common >= static_cast<Common>(range.first) && common <= static_cast<Common>(range.second);
@@ -583,16 +547,14 @@ bool CSMWorld::ConstInfoSelectWrapper::rangeContains(T1 value, std::pair<T2, T2>
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::rangeFullyContains(
-    std::pair<T1, T1> containingRange, std::pair<T2, T2> testRange) const
-{
+    std::pair<T1, T1> containingRange, std::pair<T2, T2> testRange) const {
     using Common = std::common_type_t<T1, T2>;
     return static_cast<Common>(containingRange.first) <= static_cast<Common>(testRange.first)
         && static_cast<Common>(testRange.second) <= static_cast<Common>(containingRange.second);
 }
 
 template <typename T1, typename T2>
-bool CSMWorld::ConstInfoSelectWrapper::rangesOverlap(std::pair<T1, T1> range1, std::pair<T2, T2> range2) const
-{
+bool CSMWorld::ConstInfoSelectWrapper::rangesOverlap(std::pair<T1, T1> range1, std::pair<T2, T2> range2) const {
     using Common = std::common_type_t<T1, T2>;
     const auto first1 = static_cast<Common>(range1.first);
     const auto second1 = static_cast<Common>(range1.second);
@@ -604,17 +566,14 @@ bool CSMWorld::ConstInfoSelectWrapper::rangesOverlap(std::pair<T1, T1> range1, s
 }
 
 template <typename T1, typename T2>
-bool CSMWorld::ConstInfoSelectWrapper::rangesMatch(std::pair<T1, T1> range1, std::pair<T2, T2> range2) const
-{
+bool CSMWorld::ConstInfoSelectWrapper::rangesMatch(std::pair<T1, T1> range1, std::pair<T2, T2> range2) const {
     return (range1.first == range2.first && range1.second == range2.second);
 }
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue(
-    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const
-{
-    switch (getRelationType())
-    {
+    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const {
+    switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
             return false;
 
@@ -636,10 +595,8 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue(
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue(
-    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const
-{
-    switch (getRelationType())
-    {
+    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const {
+    switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
             return !rangeContains(conditionRange.first, validRange);
 
@@ -658,8 +615,7 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue(
     }
 }
 
-QVariant CSMWorld::ConstInfoSelectWrapper::getValue() const
-{
+QVariant CSMWorld::ConstInfoSelectWrapper::getValue() const {
     return std::visit([](auto value) { return QVariant(value); }, mConstSelect.mValue);
 }
 
@@ -667,38 +623,30 @@ QVariant CSMWorld::ConstInfoSelectWrapper::getValue() const
 
 CSMWorld::InfoSelectWrapper::InfoSelectWrapper(ESM::DialogueCondition& select)
     : CSMWorld::ConstInfoSelectWrapper(select)
-    , mSelect(select)
-{
-}
+    , mSelect(select) {}
 
-void CSMWorld::InfoSelectWrapper::setFunctionName(ESM::DialogueCondition::Function name)
-{
+void CSMWorld::InfoSelectWrapper::setFunctionName(ESM::DialogueCondition::Function name) {
     mSelect.mFunction = name;
     updateHasVariable();
     updateComparisonType();
     if (getComparisonType() != ConstInfoSelectWrapper::Comparison_Numeric
-        && std::holds_alternative<float>(mSelect.mValue))
-    {
+        && std::holds_alternative<float>(mSelect.mValue)) {
         mSelect.mValue = std::visit([](auto value) { return static_cast<std::int32_t>(value); }, mSelect.mValue);
     }
 }
 
-void CSMWorld::InfoSelectWrapper::setRelationType(ESM::DialogueCondition::Comparison type)
-{
+void CSMWorld::InfoSelectWrapper::setRelationType(ESM::DialogueCondition::Comparison type) {
     mSelect.mComparison = type;
 }
 
-void CSMWorld::InfoSelectWrapper::setVariableName(const std::string& name)
-{
+void CSMWorld::InfoSelectWrapper::setVariableName(const std::string& name) {
     mSelect.mVariable = name;
 }
 
-void CSMWorld::InfoSelectWrapper::setValue(std::int32_t value)
-{
+void CSMWorld::InfoSelectWrapper::setValue(std::int32_t value) {
     mSelect.mValue = value;
 }
 
-void CSMWorld::InfoSelectWrapper::setValue(float value)
-{
+void CSMWorld::InfoSelectWrapper::setValue(float value) {
     mSelect.mValue = value;
 }

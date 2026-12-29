@@ -6,21 +6,19 @@
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-CSVDoc::SubViewFactoryManager::~SubViewFactoryManager()
-{
+CSVDoc::SubViewFactoryManager::~SubViewFactoryManager() {
     for (auto& [_, factory] : mSubViewFactories)
         delete factory;
 }
 
-void CSVDoc::SubViewFactoryManager::add(const CSMWorld::UniversalId::Type& id, SubViewFactoryBase* factory)
-{
+void CSVDoc::SubViewFactoryManager::add(const CSMWorld::UniversalId::Type& id, SubViewFactoryBase* factory) {
     assert(!mSubViewFactories.contains(id));
 
     mSubViewFactories.insert(std::make_pair(id, factory));
 }
 
-CSVDoc::SubView* CSVDoc::SubViewFactoryManager::makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
-{
+CSVDoc::SubView* CSVDoc::SubViewFactoryManager::makeSubView(
+    const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
     auto iter = mSubViewFactories.find(id.getType());
 
     if (iter == mSubViewFactories.end())

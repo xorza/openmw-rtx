@@ -14,107 +14,101 @@ class btCollisionShape;
 
 namespace NifBullet
 {
-    class BulletNifLoader;
+class BulletNifLoader;
 }
 
 namespace Resource
 {
-    struct DeleteCollisionShape
-    {
-        void operator()(btCollisionShape* shape) const;
-    };
+struct DeleteCollisionShape
+{
+    void operator()(btCollisionShape* shape) const;
+};
 
-    using CollisionShapePtr = std::unique_ptr<btCollisionShape, DeleteCollisionShape>;
+using CollisionShapePtr = std::unique_ptr<btCollisionShape, DeleteCollisionShape>;
 
-    struct CollisionBox
-    {
-        osg::Vec3f mExtents;
-        osg::Vec3f mCenter;
-    };
+struct CollisionBox
+{
+    osg::Vec3f mExtents;
+    osg::Vec3f mCenter;
+};
 
-    enum class VisualCollisionType
-    {
-        None,
-        Default,
-        Camera
-    };
+enum class VisualCollisionType
+{
+    None,
+    Default,
+    Camera
+};
 
-    struct BulletShape
-    {
-        CollisionShapePtr mCollisionShape;
-        CollisionShapePtr mAvoidCollisionShape;
+struct BulletShape
+{
+    CollisionShapePtr mCollisionShape;
+    CollisionShapePtr mAvoidCollisionShape;
 
-        // Used for actors and projectiles. mCollisionShape is used for actors only when we need to autogenerate
-        // collision box for creatures. For now, use one file <-> one resource for simplicity.
-        CollisionBox mCollisionBox;
+    // Used for actors and projectiles. mCollisionShape is used for actors only when we need to autogenerate
+    // collision box for creatures. For now, use one file <-> one resource for simplicity.
+    CollisionBox mCollisionBox;
 
-        // Stores animated collision shapes.
-        // mCollisionShape is a btCompoundShape (which consists of one or more child shapes).
-        // In this map, for each animated collision shape,
-        // we store the node's record index mapped to the child index of the shape in the btCompoundShape.
-        std::map<std::int32_t, std::int32_t> mAnimatedShapes;
+    // Stores animated collision shapes.
+    // mCollisionShape is a btCompoundShape (which consists of one or more child shapes).
+    // In this map, for each animated collision shape,
+    // we store the node's record index mapped to the child index of the shape in the btCompoundShape.
+    std::map<std::int32_t, std::int32_t> mAnimatedShapes;
 
-        VFS::Path::Normalized mFileName;
-        std::string mFileHash;
+    VFS::Path::Normalized mFileName;
+    std::string mFileHash;
 
-        VisualCollisionType mVisualCollisionType = VisualCollisionType::None;
+    VisualCollisionType mVisualCollisionType = VisualCollisionType::None;
 
-        BulletShape() = default;
-        // Note this is always a shallow copy and the copy will not autodelete underlying vertex data
-        BulletShape(const BulletShape& other);
-        ~BulletShape() = default;
-        BulletShape& operator=(const BulletShape&) = delete;
+    BulletShape() = default;
+    // Note this is always a shallow copy and the copy will not autodelete underlying vertex data
+    BulletShape(const BulletShape& other);
+    ~BulletShape() = default;
+    BulletShape& operator=(const BulletShape&) = delete;
 
-        void setLocalScaling(const btVector3& scale);
+    void setLocalScaling(const btVector3& scale);
 
-        bool isAnimated() const { return !mAnimatedShapes.empty(); }
-    };
+    bool isAnimated() const { return !mAnimatedShapes.empty(); }
+};
 
-    // An instance of a BulletShape that may have its own unique scaling set on collision shapes.
-    // Vertex data is shallow-copied where possible. A shared_ptr to the original shape is held to keep vertex pointers
-    // intact.
-    class BulletShapeInstance : public BulletShape
-    {
-    public:
-        explicit BulletShapeInstance(std::shared_ptr<const BulletShape> source);
+// An instance of a BulletShape that may have its own unique scaling set on collision shapes.
+// Vertex data is shallow-copied where possible. A shared_ptr to the original shape is held to keep vertex pointers
+// intact.
+class BulletShapeInstance : public BulletShape
+{
+public:
+    explicit BulletShapeInstance(std::shared_ptr<const BulletShape> source);
 
-        const std::shared_ptr<const BulletShape>& getSource() const { return mSource; }
+    const std::shared_ptr<const BulletShape>& getSource() const { return mSource; }
 
-    private:
-        std::shared_ptr<const BulletShape> mSource;
-    };
+private:
+    std::shared_ptr<const BulletShape> mSource;
+};
 
-    std::shared_ptr<BulletShapeInstance> makeInstance(std::shared_ptr<const BulletShape> source);
+std::shared_ptr<BulletShapeInstance> makeInstance(std::shared_ptr<const BulletShape> source);
 
-    // Subclass btBhvTriangleMeshShape to auto-delete the meshInterface
-    struct TriangleMeshShape : public btBvhTriangleMeshShape
-    {
-        TriangleMeshShape(
-            btStridingMeshInterface* meshInterface, bool useQuantizedAabbCompression, bool buildBvh = true)
-            : btBvhTriangleMeshShape(meshInterface, useQuantizedAabbCompression, buildBvh)
-        {
-        }
+// Subclass btBhvTriangleMeshShape to auto-delete the meshInterface
+struct TriangleMeshShape : public btBvhTriangleMeshShape
+{
+    TriangleMeshShape(btStridingMeshInterface* meshInterface, bool useQuantizedAabbCompression, bool buildBvh = true)
+        : btBvhTriangleMeshShape(meshInterface, useQuantizedAabbCompression, buildBvh) {}
 
-        ~TriangleMeshShape() override
-        {
-            delete getTriangleInfoMap();
-            delete m_meshInterface;
-        }
-        TriangleMeshShape(const TriangleMeshShape&) = delete;
-        TriangleMeshShape& operator=(const TriangleMeshShape&) = delete;
-    };
+    ~TriangleMeshShape() override {
+        delete getTriangleInfoMap();
+        delete m_meshInterface;
+    }
+    TriangleMeshShape(const TriangleMeshShape&) = delete;
+    TriangleMeshShape& operator=(const TriangleMeshShape&) = delete;
+};
 
-    // btScaledBvhTriangleMeshShape that auto-deletes the child shape
-    struct ScaledTriangleMeshShape : public btScaledBvhTriangleMeshShape
-    {
-        ScaledTriangleMeshShape(btBvhTriangleMeshShape* childShape, const btVector3& localScaling)
-            : btScaledBvhTriangleMeshShape(childShape, localScaling)
-        {
-        }
+// btScaledBvhTriangleMeshShape that auto-deletes the child shape
+struct ScaledTriangleMeshShape : public btScaledBvhTriangleMeshShape
+{
+    ScaledTriangleMeshShape(btBvhTriangleMeshShape* childShape, const btVector3& localScaling)
+        : btScaledBvhTriangleMeshShape(childShape, localScaling) {}
 
-        ~ScaledTriangleMeshShape() override { delete getChildShape(); }
-        ScaledTriangleMeshShape(const ScaledTriangleMeshShape&) = delete;
-        ScaledTriangleMeshShape& operator=(const ScaledTriangleMeshShape&) = delete;
-    };
+    ~ScaledTriangleMeshShape() override { delete getChildShape(); }
+    ScaledTriangleMeshShape(const ScaledTriangleMeshShape&) = delete;
+    ScaledTriangleMeshShape& operator=(const ScaledTriangleMeshShape&) = delete;
+};
 
-}
+} // namespace Resource

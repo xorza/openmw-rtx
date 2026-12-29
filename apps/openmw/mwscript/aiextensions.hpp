@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief AI-related script functionality
-    namespace Ai
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief AI-related script functionality
+namespace Ai
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

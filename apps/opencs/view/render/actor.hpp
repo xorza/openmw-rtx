@@ -14,49 +14,49 @@
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 }
 
 namespace SceneUtil
 {
-    class Skeleton;
+class Skeleton;
 }
 
 namespace CSVRender
 {
-    /// Handles loading an npc or creature
-    class Actor : public QObject
-    {
-        Q_OBJECT
-    public:
-        /// Creates an actor.
-        /// \param id       The referenceable id
-        /// \param type     The record type
-        /// \param data     The data store
-        Actor(const ESM::RefId& id, CSMWorld::Data& data);
+/// Handles loading an npc or creature
+class Actor : public QObject
+{
+    Q_OBJECT
+public:
+    /// Creates an actor.
+    /// \param id       The referenceable id
+    /// \param type     The record type
+    /// \param data     The data store
+    Actor(const ESM::RefId& id, CSMWorld::Data& data);
 
-        /// Retrieves the base node that meshes are attached to
-        osg::Group* getBaseNode();
+    /// Retrieves the base node that meshes are attached to
+    osg::Group* getBaseNode();
 
-        /// (Re)creates the npc or creature renderable
-        void update();
+    /// (Re)creates the npc or creature renderable
+    void update();
 
-    private slots:
-        void handleActorChanged(const ESM::RefId& refId);
+private slots:
+    void handleActorChanged(const ESM::RefId& refId);
 
-    private:
-        void loadSkeleton(const std::string& model);
-        void loadBodyParts();
-        void attachBodyPart(ESM::PartReferenceType, const std::string& mesh);
+private:
+    void loadSkeleton(const std::string& model);
+    void loadBodyParts();
+    void attachBodyPart(ESM::PartReferenceType, const std::string& mesh);
 
-        std::string getBodyPartMesh(const ESM::RefId& bodyPartId);
+    std::string getBodyPartMesh(const ESM::RefId& bodyPartId);
 
-        ESM::RefId mId;
-        CSMWorld::Data& mData;
-        CSMWorld::ActorAdapter::ActorDataPtr mActorData;
+    ESM::RefId mId;
+    CSMWorld::Data& mData;
+    CSMWorld::ActorAdapter::ActorDataPtr mActorData;
 
-        osg::ref_ptr<osg::PositionAttitudeTransform> mBaseNode;
-        SceneUtil::Skeleton* mSkeleton;
-        SceneUtil::NodeMap mNodeMap;
-    };
-}
+    osg::ref_ptr<osg::PositionAttitudeTransform> mBaseNode;
+    SceneUtil::Skeleton* mSkeleton;
+    SceneUtil::NodeMap mNodeMap;
+};
+} // namespace CSVRender

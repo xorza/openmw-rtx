@@ -2,10 +2,10 @@
 
 namespace MyGUI
 {
-    class Widget;
+class Widget;
 }
 
 namespace LuaUi
 {
-    void dispatchMouseWheel(MyGUI::Widget* widget, float left, float top, float x, float y);
+void dispatchMouseWheel(MyGUI::Widget* widget, float left, float top, float x, float y);
 }

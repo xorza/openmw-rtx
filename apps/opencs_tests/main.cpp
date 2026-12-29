@@ -7,8 +7,7 @@
 
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
-int main(std::int32_t argc, char* argv[])
-{
+int main(std::int32_t argc, char* argv[]) {
     Log::sMinDebugLevel = Debug::getDebugLevel();
 
     testing::InitGoogleTest(&argc, argv);

@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief Dialogue/Journal-related script functionality
-    namespace Dialogue
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief Dialogue/Journal-related script functionality
+namespace Dialogue
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

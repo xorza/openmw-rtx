@@ -7,78 +7,74 @@
 
 namespace Debug
 {
-    class EnableGLDebugOperation : public osg::GraphicsOperation
-    {
-    public:
-        EnableGLDebugOperation();
+class EnableGLDebugOperation : public osg::GraphicsOperation
+{
+public:
+    EnableGLDebugOperation();
 
-        void operator()(osg::GraphicsContext* graphicsContext) override;
+    void operator()(osg::GraphicsContext* graphicsContext) override;
 
-    private:
-        OpenThreads::Mutex mMutex;
-    };
+private:
+    OpenThreads::Mutex mMutex;
+};
 
-    bool shouldDebugOpenGL();
+bool shouldDebugOpenGL();
 
-    /*
-        Debug groups allow rendering to be annotated, making debugging via APITrace/CodeXL/NSight etc. much clearer.
+/*
+    Debug groups allow rendering to be annotated, making debugging via APITrace/CodeXL/NSight etc. much clearer.
 
-        Because I've not thought of a quick and clean way of doing it without incurring a small performance cost,
-        there are no uses of this class checked in. For now, add annotations locally when you need them.
+    Because I've not thought of a quick and clean way of doing it without incurring a small performance cost,
+    there are no uses of this class checked in. For now, add annotations locally when you need them.
 
-        To use this class, add it to a StateSet just like any other StateAttribute. Prefer the string-only constructor.
-        You'll need OPENMW_DEBUG_OPENGL set to true, or shouldDebugOpenGL() redefined to just return true as otherwise
-        the extension function pointers won't get set up. That can maybe be cleaned up in the future.
+    To use this class, add it to a StateSet just like any other StateAttribute. Prefer the string-only constructor.
+    You'll need OPENMW_DEBUG_OPENGL set to true, or shouldDebugOpenGL() redefined to just return true as otherwise
+    the extension function pointers won't get set up. That can maybe be cleaned up in the future.
 
-        Beware that consecutive identical debug groups (i.e. pointers match) won't always get applied due to OSG
-       thinking it's already applied them. Either avoid nesting the same object, add dummy groups so they're not
-       consecutive, or ensure the leaf group isn't identical to its parent.
-    */
-    class DebugGroup : public osg::StateAttribute
-    {
-    public:
-        DebugGroup()
-            : mSource(0)
-            , mId(0)
-            , mMessage("")
-        {
-        }
+    Beware that consecutive identical debug groups (i.e. pointers match) won't always get applied due to OSG
+   thinking it's already applied them. Either avoid nesting the same object, add dummy groups so they're not
+   consecutive, or ensure the leaf group isn't identical to its parent.
+*/
+class DebugGroup : public osg::StateAttribute
+{
+public:
+    DebugGroup()
+        : mSource(0)
+        , mId(0)
+        , mMessage("") {}
 
-        DebugGroup(GLenum source, GLuint id, std::string message)
-            : mSource(source)
-            , mId(id)
-            , mMessage(std::move(message))
-        {
-        }
+    DebugGroup(GLenum source, GLuint id, std::string message)
+        : mSource(source)
+        , mId(id)
+        , mMessage(std::move(message)) {}
 
-        explicit DebugGroup(std::string message, GLuint id = 0);
+    explicit DebugGroup(std::string message, GLuint id = 0);
 
-        DebugGroup(const DebugGroup& debugGroup, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
-        DebugGroup& operator=(const DebugGroup&) = delete;
+    DebugGroup(const DebugGroup& debugGroup, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
+    DebugGroup& operator=(const DebugGroup&) = delete;
 
-        META_StateAttribute(Debug, DebugGroup, osg::StateAttribute::Type(101))
+    META_StateAttribute(Debug, DebugGroup, osg::StateAttribute::Type(101))
 
-        void apply(osg::State& state) const override;
+    void apply(osg::State& state) const override;
 
-        std::int32_t compare(const StateAttribute& sa) const override;
+    std::int32_t compare(const StateAttribute& sa) const override;
 
-        void releaseGLObjects(osg::State* state = nullptr) const override;
+    void releaseGLObjects(osg::State* state = nullptr) const override;
 
-        virtual bool isValid() const;
+    virtual bool isValid() const;
 
-    protected:
-        ~DebugGroup() override = default;
+protected:
+    ~DebugGroup() override = default;
 
-        virtual void push(osg::State& state) const;
+    virtual void push(osg::State& state) const;
 
-        virtual void pop(osg::State& state) const;
+    virtual void pop(osg::State& state) const;
 
-        GLenum mSource;
-        GLuint mId;
-        std::string mMessage;
+    GLenum mSource;
+    GLuint mId;
+    std::string mMessage;
 
-        static std::map<std::uint32_t, std::vector<const DebugGroup*>> sLastAppliedStack;
+    static std::map<std::uint32_t, std::vector<const DebugGroup*>> sLastAppliedStack;
 
-        friend EnableGLDebugOperation;
-    };
-}
+    friend EnableGLDebugOperation;
+};
+} // namespace Debug

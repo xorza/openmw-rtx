@@ -16,19 +16,17 @@ class QUndoStack;
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 }
 
-void CSVWorld::ReferenceableCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-{
+void CSVWorld::ReferenceableCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     command.setType(static_cast<CSMWorld::UniversalId::Type>(mType->itemData(mType->currentIndex()).toInt()));
 }
 
 CSVWorld::ReferenceableCreator::ReferenceableCreator(
     CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
     : GenericCreator(worldData, undoStack, id)
-    , mFixedType(false)
-{
+    , mFixedType(false) {
     mTypeLabel = new QLabel("Type", this);
     insertBeforeButtons(mTypeLabel, false);
 
@@ -37,8 +35,7 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     mType = new QComboBox(this);
     mType->setMaxVisibleItems(20);
 
-    for (const auto& type : types)
-    {
+    for (const auto& type : types) {
         CSMWorld::UniversalId id2(type, "");
 
         mType->addItem(Misc::ScalableIcon::load(id2.getIcon().c_str()), id2.getTypeName().c_str(),
@@ -52,8 +49,7 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     connect(mType, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &ReferenceableCreator::setType);
 }
 
-void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type type) {
     const std::int32_t index = mType->findData(static_cast<std::int32_t>(type));
 
     if (index == -1)
@@ -66,35 +62,29 @@ void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type ty
     mType->setVisible(false);
 }
 
-void CSVWorld::ReferenceableCreator::reset()
-{
+void CSVWorld::ReferenceableCreator::reset() {
     if (!mFixedType)
         mType->setCurrentIndex(0);
     GenericCreator::reset();
 }
 
-void CSVWorld::ReferenceableCreator::setType(std::int32_t index)
-{
+void CSVWorld::ReferenceableCreator::setType(std::int32_t index) {
     // container items have name limit of 32 characters
     std::string text = mType->currentText().toStdString();
     if (text == "Potion" || text == "Apparatus" || text == "Armor" || text == "Book" || text == "Clothing"
         || text == "Ingredient" || text == "ItemLevelledList" || text == "Light" || text == "Lockpick"
-        || text == "Miscellaneous" || text == "Probe" || text == "Repair" || text == "Weapon")
-    {
+        || text == "Miscellaneous" || text == "Probe" || text == "Repair" || text == "Weapon") {
         GenericCreator::setEditorMaxLength(32);
-    }
-    else
+    } else
         GenericCreator::setEditorMaxLength(32767);
 }
 
-void CSVWorld::ReferenceableCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::ReferenceableCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     GenericCreator::cloneMode(originId, type);
     mType->setCurrentIndex(mType->findData(static_cast<std::int32_t>(type)));
 }
 
-void CSVWorld::ReferenceableCreator::toggleWidgets(bool active)
-{
+void CSVWorld::ReferenceableCreator::toggleWidgets(bool active) {
     CSVWorld::GenericCreator::toggleWidgets(active);
     mType->setEnabled(active);
     mTypeLabel->setVisible(!mFixedType);

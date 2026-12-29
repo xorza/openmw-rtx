@@ -4,21 +4,18 @@
 
 namespace MWMechanics
 {
-    struct CreatureCustomDataResetter
-    {
-        MWWorld::Ptr mPtr;
+struct CreatureCustomDataResetter
+{
+    MWWorld::Ptr mPtr;
 
-        explicit CreatureCustomDataResetter(const MWWorld::Ptr& ptr)
-            : mPtr(ptr)
-        {
-        }
+    explicit CreatureCustomDataResetter(const MWWorld::Ptr& ptr)
+        : mPtr(ptr) {}
 
-        ~CreatureCustomDataResetter()
-        {
-            if (!mPtr.isEmpty())
-                mPtr.getRefData().setCustomData({});
-        }
-        CreatureCustomDataResetter(const CreatureCustomDataResetter&) = delete;
-        CreatureCustomDataResetter& operator=(const CreatureCustomDataResetter&) = delete;
-    };
-}
+    ~CreatureCustomDataResetter() {
+        if (!mPtr.isEmpty())
+            mPtr.getRefData().setCustomData({});
+    }
+    CreatureCustomDataResetter(const CreatureCustomDataResetter&) = delete;
+    CreatureCustomDataResetter& operator=(const CreatureCustomDataResetter&) = delete;
+};
+} // namespace MWMechanics

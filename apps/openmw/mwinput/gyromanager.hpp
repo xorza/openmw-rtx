@@ -4,14 +4,14 @@
 
 namespace MWInput
 {
-    class GyroManager
-    {
-    public:
-        void update(float dt, std::array<float, 3> values) const;
+class GyroManager
+{
+public:
+    void update(float dt, std::array<float, 3> values) const;
 
-        void setGuiCursorEnabled(bool enabled) { mGuiCursorEnabled = enabled; }
+    void setGuiCursorEnabled(bool enabled) { mGuiCursorEnabled = enabled; }
 
-    private:
-        bool mGuiCursorEnabled = true;
-    };
-}
+private:
+    bool mGuiCursorEnabled = true;
+};
+} // namespace MWInput

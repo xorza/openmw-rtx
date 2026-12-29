@@ -6,34 +6,34 @@
 
 namespace RtxTool
 {
-    /// A running mean of pictures of one size, four bytes a pixel: what `noise` averages a frame's independent
-    /// draws into, which is the picture that frame converges to. Kept between the bytes, on `PngImage`'s
-    /// sixteen-bit scale: a mean rounded to a byte moves `noise`'s figures by up to half a level a pixel, the size
-    /// of the differences an A/B decides on. Of the bytes the picture is shown in, because `noise` asks how far what
-    /// a player sees stands from what it would settle to, and the display curve stands between radiance and that.
-    class PictureMean
-    {
-    public:
-        /// Adds one picture. The first sets the size, and every later one has it.
-        void add(std::span<const std::uint8_t> pixels, std::uint32_t width, std::uint32_t height);
+/// A running mean of pictures of one size, four bytes a pixel: what `noise` averages a frame's independent
+/// draws into, which is the picture that frame converges to. Kept between the bytes, on `PngImage`'s
+/// sixteen-bit scale: a mean rounded to a byte moves `noise`'s figures by up to half a level a pixel, the size
+/// of the differences an A/B decides on. Of the bytes the picture is shown in, because `noise` asks how far what
+/// a player sees stands from what it would settle to, and the display curve stands between radiance and that.
+class PictureMean
+{
+public:
+    /// Adds one picture. The first sets the size, and every later one has it.
+    void add(std::span<const std::uint8_t> pixels, std::uint32_t width, std::uint32_t height);
 
-        /// How many pictures are in it.
-        std::uint32_t getCount() const { return mCount; }
+    /// How many pictures are in it.
+    std::uint32_t getCount() const { return mCount; }
 
-        std::uint32_t getWidth() const { return mWidth; }
-        std::uint32_t getHeight() const { return mHeight; }
+    std::uint32_t getWidth() const { return mWidth; }
+    std::uint32_t getHeight() const { return mHeight; }
 
-        /// The mean so far into `samples`, on the sixteen-bit scale (`sSamplesPerLevel` to a
-        /// level), each rounded to the nearest, a half up. There is at least one picture in it.
-        void mean(std::vector<std::uint16_t>& samples) const;
+    /// The mean so far into `samples`, on the sixteen-bit scale (`sSamplesPerLevel` to a
+    /// level), each rounded to the nearest, a half up. There is at least one picture in it.
+    void mean(std::vector<std::uint16_t>& samples) const;
 
-        /// Empties it for another mean, keeping the room the sums took.
-        void clear();
+    /// Empties it for another mean, keeping the room the sums took.
+    void clear();
 
-    private:
-        std::vector<std::uint32_t> mSums;
-        std::uint32_t mWidth = 0;
-        std::uint32_t mHeight = 0;
-        std::uint32_t mCount = 0;
-    };
-}
+private:
+    std::vector<std::uint32_t> mSums;
+    std::uint32_t mWidth = 0;
+    std::uint32_t mHeight = 0;
+    std::uint32_t mCount = 0;
+};
+} // namespace RtxTool

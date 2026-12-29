@@ -6,21 +6,20 @@
 namespace MWLua
 {
 
-    class LoadScripts : public LuaUtil::ScriptsContainer
-    {
-    public:
-        explicit LoadScripts(LuaUtil::LuaState* lua)
-            : LuaUtil::ScriptsContainer(lua, "Load")
-        {
-            registerEngineHandlers({
-                &mContentFilesLoadedHandlers,
-            });
-        }
+class LoadScripts : public LuaUtil::ScriptsContainer
+{
+public:
+    explicit LoadScripts(LuaUtil::LuaState* lua)
+        : LuaUtil::ScriptsContainer(lua, "Load") {
+        registerEngineHandlers({
+            &mContentFilesLoadedHandlers,
+        });
+    }
 
-        void contentFilesLoaded() { callEngineHandlers(mContentFilesLoadedHandlers); }
+    void contentFilesLoaded() { callEngineHandlers(mContentFilesLoadedHandlers); }
 
-    private:
-        EngineHandlerList mContentFilesLoadedHandlers{ "onContentFilesLoaded" };
-    };
+private:
+    EngineHandlerList mContentFilesLoadedHandlers{ "onContentFilesLoaded" };
+};
 
-}
+} // namespace MWLua

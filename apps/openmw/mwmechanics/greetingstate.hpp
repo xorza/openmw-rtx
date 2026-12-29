@@ -2,10 +2,10 @@
 
 namespace MWMechanics
 {
-    enum class GreetingState
-    {
-        None,
-        InProgress,
-        Done
-    };
-}
+enum class GreetingState
+{
+    None,
+    InProgress,
+    Done
+};
+} // namespace MWMechanics

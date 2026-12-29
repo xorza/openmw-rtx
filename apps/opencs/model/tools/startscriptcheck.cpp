@@ -14,19 +14,17 @@
 
 namespace ESM
 {
-    class Script;
+class Script;
 }
 
 CSMTools::StartScriptCheckStage::StartScriptCheckStage(
     const CSMWorld::IdCollection<ESM::StartScript>& startScripts, const CSMWorld::IdCollection<ESM::Script>& scripts)
     : mStartScripts(startScripts)
-    , mScripts(scripts)
-{
+    , mScripts(scripts) {
     mIgnoreBaseRecords = false;
 }
 
-void CSMTools::StartScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::StartScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::StartScript>& record = mStartScripts.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -42,8 +40,7 @@ void CSMTools::StartScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messag
             id, "Start script " + scriptId.getRefIdString() + " does not exist", "", CSMDoc::Message::Severity_Error);
 }
 
-std::int32_t CSMTools::StartScriptCheckStage::setup()
-{
+std::int32_t CSMTools::StartScriptCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mStartScripts.getSize();

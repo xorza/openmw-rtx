@@ -13,70 +13,70 @@
 
 namespace MyGUI
 {
-    class TextBox;
-    class ScrollView;
-}
+class TextBox;
+class ScrollView;
+} // namespace MyGUI
 
 namespace MWGui
 {
-    class ItemModel;
-    class ItemWidget;
+class ItemModel;
+class ItemWidget;
 
-    class ItemChargeView final : public MyGUI::Widget
+class ItemChargeView final : public MyGUI::Widget
+{
+    MYGUI_RTTI_DERIVED(ItemChargeView)
+public:
+    enum DisplayMode
     {
-        MYGUI_RTTI_DERIVED(ItemChargeView)
-    public:
-        enum DisplayMode
-        {
-            DisplayMode_Health,
-            DisplayMode_EnchantmentCharge
-        };
-
-        ItemChargeView();
-
-        /// Register needed components with MyGUI's factory manager
-        static void registerComponents();
-
-        void initialiseOverride() override;
-
-        /// Takes ownership of \a model
-        void setModel(ItemModel* model);
-
-        void setDisplayMode(DisplayMode type);
-
-        void update();
-        void layoutWidgets();
-        void resetScrollbars();
-
-        void setSize(const MyGUI::IntSize& value) override;
-        void setCoord(const MyGUI::IntCoord& value) override;
-
-        MyGUI::delegates::MultiDelegate<MyGUI::Widget*, const MWWorld::Ptr&> eventItemClicked;
-
-        void onControllerButton(const std::uint8_t button);
-
-    private:
-        struct Line
-        {
-            MWWorld::Ptr mItemPtr;
-            MyGUI::TextBox* mText{};
-            ItemWidget* mIcon{};
-            Widgets::MWDynamicStatPtr mCharge{};
-        };
-
-        void updateLine(const Line& line);
-
-        void onIconClicked(MyGUI::Widget* sender);
-        void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
-
-        typedef std::vector<Line> Lines;
-        Lines mLines;
-
-        std::unique_ptr<ItemModel> mModel;
-        MyGUI::ScrollView* mScrollView;
-        DisplayMode mDisplayMode;
-
-        std::size_t mControllerFocus = 0;
-        void updateControllerFocus(std::size_t prevFocus, std::size_t newFocus);
+        DisplayMode_Health,
+        DisplayMode_EnchantmentCharge
     };
-}
+
+    ItemChargeView();
+
+    /// Register needed components with MyGUI's factory manager
+    static void registerComponents();
+
+    void initialiseOverride() override;
+
+    /// Takes ownership of \a model
+    void setModel(ItemModel* model);
+
+    void setDisplayMode(DisplayMode type);
+
+    void update();
+    void layoutWidgets();
+    void resetScrollbars();
+
+    void setSize(const MyGUI::IntSize& value) override;
+    void setCoord(const MyGUI::IntCoord& value) override;
+
+    MyGUI::delegates::MultiDelegate<MyGUI::Widget*, const MWWorld::Ptr&> eventItemClicked;
+
+    void onControllerButton(const std::uint8_t button);
+
+private:
+    struct Line
+    {
+        MWWorld::Ptr mItemPtr;
+        MyGUI::TextBox* mText{};
+        ItemWidget* mIcon{};
+        Widgets::MWDynamicStatPtr mCharge{};
+    };
+
+    void updateLine(const Line& line);
+
+    void onIconClicked(MyGUI::Widget* sender);
+    void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
+
+    typedef std::vector<Line> Lines;
+    Lines mLines;
+
+    std::unique_ptr<ItemModel> mModel;
+    MyGUI::ScrollView* mScrollView;
+    DisplayMode mDisplayMode;
+
+    std::size_t mControllerFocus = 0;
+    void updateControllerFocus(std::size_t prevFocus, std::size_t newFocus);
+};
+} // namespace MWGui

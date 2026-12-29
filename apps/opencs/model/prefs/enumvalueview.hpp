@@ -4,9 +4,9 @@
 
 namespace CSMPrefs
 {
-    struct EnumValueView
-    {
-        std::string_view mValue;
-        std::string_view mTooltip;
-    };
-}
+struct EnumValueView
+{
+    std::string_view mValue;
+    std::string_view mTooltip;
+};
+} // namespace CSMPrefs

@@ -6,24 +6,24 @@
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 
-    class Reporter
-    {
-    public:
-        void addTotal(std::size_t value);
+class Reporter
+{
+public:
+    void addTotal(std::size_t value);
 
-        void addProgress(std::size_t value);
+    void addProgress(std::size_t value);
 
-        void complete();
+    void complete();
 
-        void wait(Listener& listener) const;
+    void wait(Listener& listener) const;
 
-    private:
-        std::size_t mProgress = 0;
-        std::size_t mTotal = 0;
-        bool mDone = false;
-        mutable std::mutex mMutex;
-        mutable std::condition_variable mUpdated;
-    };
-}
+private:
+    std::size_t mProgress = 0;
+    std::size_t mTotal = 0;
+    bool mDone = false;
+    mutable std::mutex mMutex;
+    mutable std::condition_variable mUpdated;
+};
+} // namespace Loading

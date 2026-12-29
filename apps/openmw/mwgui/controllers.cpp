@@ -5,15 +5,14 @@
 
 namespace MWGui
 {
-    namespace Controllers
-    {
-        void ControllerFollowMouse::prepareItem(MyGUI::Widget* widget) {}
+namespace Controllers
+{
+void ControllerFollowMouse::prepareItem(MyGUI::Widget* widget) {}
 
-        bool ControllerFollowMouse::addTime(MyGUI::Widget* widget, float time)
-        {
-            widget->setPosition(MyGUI::InputManager::getInstance().getMousePosition());
-            return true;
-        }
-
-    }
+bool ControllerFollowMouse::addTime(MyGUI::Widget* widget, float time) {
+    widget->setPosition(MyGUI::InputManager::getInstance().getMousePosition());
+    return true;
 }
+
+} // namespace Controllers
+} // namespace MWGui

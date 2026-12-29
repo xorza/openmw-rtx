@@ -4,14 +4,11 @@
 
 namespace MWWorld
 {
-    ActionApply::ActionApply(const Ptr& object, const ESM::RefId& id)
-        : Action(false, object)
-        , mId(id)
-    {
-    }
+ActionApply::ActionApply(const Ptr& object, const ESM::RefId& id)
+    : Action(false, object)
+    , mId(id) {}
 
-    void ActionApply::executeImp(const Ptr& actor)
-    {
-        actor.getClass().consume(getTarget(), actor);
-    }
+void ActionApply::executeImp(const Ptr& actor) {
+    actor.getClass().consume(getTarget(), actor);
 }
+} // namespace MWWorld

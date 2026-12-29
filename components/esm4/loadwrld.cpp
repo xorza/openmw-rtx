@@ -35,8 +35,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::World::load(ESM4::Reader& reader)
-{
+void ESM4::World::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
@@ -52,11 +51,9 @@ void ESM4::World::load(ESM4::Reader& reader)
 
     bool usingDefaultLevels = true;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -81,14 +78,12 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("NAM2"):
                 reader.getFormId(mWater);
                 break;
-            case ESM::fourCC("NAM0"):
-            {
+            case ESM::fourCC("NAM0"): {
                 reader.get(mMinX);
                 reader.get(mMinY);
                 break;
             }
-            case ESM::fourCC("NAM9"):
-            {
+            case ESM::fourCC("NAM9"): {
                 reader.get(mMaxX);
                 reader.get(mMaxY);
                 break;
@@ -96,8 +91,7 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("DATA"):
                 reader.get(mWorldFlags);
                 break;
-            case ESM::fourCC("MNAM"):
-            {
+            case ESM::fourCC("MNAM"): {
                 reader.get(mMap.width);
                 reader.get(mMap.height);
                 reader.get(mMap.NWcellX);
@@ -142,8 +136,7 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("PNAM"):
                 reader.get(mParentUseFlags);
                 break;
-            case ESM::fourCC("RNAM"):
-            {
+            case ESM::fourCC("RNAM"): {
                 if (mGameFormat == ESM::GameFormat::FO4) // FO4 seems to have replaced large refs with baked LODs
                 {
                     reader.skipSubRecordData();
@@ -161,8 +154,7 @@ void ESM4::World::load(ESM4::Reader& reader)
                 reader.get(y); // cell
                 reader.get(x);
                 reader.get(count); // we use dataSize instead
-                for (std::uint32_t i = 0; i < (subHdr.dataSize - refSize) / refSize; ++i)
-                {
+                for (std::uint32_t i = 0; i < (subHdr.dataSize - refSize) / refSize; ++i) {
                     ESM::FormId ref;
                     reader.getFormId(ref);
                     reader.get(y); // ref's cell
@@ -202,15 +194,11 @@ void ESM4::World::load(ESM4::Reader& reader)
                 throw std::runtime_error("ESM4::WRLD::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
 
-        if (usingDefaultLevels)
-        {
-            if (mGameFormat == ESM::GameFormat::TES5)
-            {
+        if (usingDefaultLevels) {
+            if (mGameFormat == ESM::GameFormat::TES5) {
                 mLandLevel = -2700.f;
                 mWaterLevel = -14000.f;
-            }
-            else
-            {
+            } else {
                 mLandLevel = 0.f; // FIXME: not sure that this value is correct
                 mWaterLevel = 0.f;
             }

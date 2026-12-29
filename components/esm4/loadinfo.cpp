@@ -36,8 +36,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::DialogInfo::load(ESM4::Reader& reader)
-{
+void ESM4::DialogInfo::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
@@ -45,19 +44,16 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
 
     bool ignore = false;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("QSTI"):
                 reader.getFormId(mQuest);
                 break; // FormId quest id
             case ESM::fourCC("SNDD"):
                 reader.getFormId(mSound);
                 break; // FO3 (not used in FNV?)
-            case ESM::fourCC("TRDT"):
-            {
+            case ESM::fourCC("TRDT"): {
                 if (subHdr.dataSize == 16) // TES4
                     reader.get(&mResponseData, 16);
                 else if (subHdr.dataSize == 20) // FO3
@@ -86,13 +82,11 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
                     reader.get(&mTargetCondition, 24);
                 else if (subHdr.dataSize == 20) // FO3
                     reader.get(&mTargetCondition, 20);
-                else if (subHdr.dataSize == 28)
-                {
+                else if (subHdr.dataSize == 28) {
                     reader.get(mTargetCondition); // FO3/FNV
                     if (mTargetCondition.reference)
                         reader.adjustFormId(mTargetCondition.reference);
-                }
-                else // TES5
+                } else // TES5
                 {
                     reader.get(&mTargetCondition, 20);
                     if (subHdr.dataSize == 36)
@@ -106,8 +100,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("SCHR"):
-            {
+            case ESM::fourCC("SCHR"): {
                 if (!ignore)
                     reader.get(mScript.scriptHeader);
                 else
@@ -124,8 +117,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
             case ESM::fourCC("SCRO"):
                 reader.getFormId(mScript.globReference);
                 break;
-            case ESM::fourCC("SLSD"):
-            {
+            case ESM::fourCC("SLSD"): {
                 ScriptLocalVariableData localVar;
                 reader.get(localVar.index);
                 reader.get(localVar.unknown1);
@@ -147,8 +139,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("SCRV"):
-            {
+            case ESM::fourCC("SCRV"): {
                 std::uint32_t index = 0;
                 reader.get(index);
 
@@ -169,8 +160,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
                     reader.get(mDialType);
                     reader.get(mNextSpeaker);
                     reader.get(mInfoFlags);
-                }
-                else
+                } else
                     reader.skipSubRecordData(); // FIXME
                 break;
             }

@@ -20,44 +20,34 @@ public:
         : mCur(begin)
         , mNxt(begin)
         , mEnd(end)
-        , mVal(Utf8Stream::sBadChar())
-    {
-    }
+        , mVal(Utf8Stream::sBadChar()) {}
 
     explicit Utf8Stream(const char* str)
         : mCur(reinterpret_cast<const std::uint8_t*>(str))
         , mNxt(reinterpret_cast<const std::uint8_t*>(str))
         , mEnd(reinterpret_cast<const std::uint8_t*>(str) + strlen(str))
-        , mVal(Utf8Stream::sBadChar())
-    {
-    }
+        , mVal(Utf8Stream::sBadChar()) {}
 
     explicit Utf8Stream(std::pair<Point, Point> range)
         : mCur(range.first)
         , mNxt(range.first)
         , mEnd(range.second)
-        , mVal(Utf8Stream::sBadChar())
-    {
-    }
+        , mVal(Utf8Stream::sBadChar()) {}
 
     explicit Utf8Stream(std::string_view str)
-        : Utf8Stream(reinterpret_cast<Point>(str.data()), reinterpret_cast<Point>(str.data() + str.size()))
-    {
-    }
+        : Utf8Stream(reinterpret_cast<Point>(str.data()), reinterpret_cast<Point>(str.data() + str.size())) {}
 
     bool eof() const { return mCur == mEnd; }
 
     Point current() const { return mCur; }
 
-    UnicodeChar peek()
-    {
+    UnicodeChar peek() {
         if (mCur == mNxt)
             next();
         return mVal;
     }
 
-    UnicodeChar consume()
-    {
+    UnicodeChar consume() {
         if (mCur == mNxt)
             next();
         mCur = mNxt;
@@ -66,10 +56,8 @@ public:
 
     static bool isAscii(std::uint8_t value) { return (value & 0x80) == 0; }
 
-    static std::pair<UnicodeChar, Point> decode(Point cur, Point end)
-    {
-        if (isAscii(*cur))
-        {
+    static std::pair<UnicodeChar, Point> decode(Point cur, Point end) {
+        if (isAscii(*cur)) {
             UnicodeChar chr = *cur++;
 
             return std::make_pair(chr, cur);
@@ -83,8 +71,7 @@ public:
         return decode(cur, end, chr, octets);
     }
 
-    static std::pair<UnicodeChar, Point> decode(Point cur, Point end, UnicodeChar chr, std::size_t octets)
-    {
+    static std::pair<UnicodeChar, Point> decode(Point cur, Point end, UnicodeChar chr, std::size_t octets) {
         if (octets > 5)
             return std::make_pair(sBadChar(), cur);
 
@@ -93,8 +80,7 @@ public:
         if (eoc > end)
             return std::make_pair(sBadChar(), cur);
 
-        while (cur != eoc)
-        {
+        while (cur != eoc) {
             if ((*cur & 0xC0) != 0x80) // check continuation mark
                 return std::make_pair(sBadChar(), cur);
 
@@ -104,8 +90,7 @@ public:
         return std::make_pair(chr, cur);
     }
 
-    static UnicodeChar toLowerUtf8(UnicodeChar ch)
-    {
+    static UnicodeChar toLowerUtf8(UnicodeChar ch) {
         // Russian alphabet
         if (ch >= 0x0410 && ch < 0x0430)
             return ch + 0x20;
@@ -129,8 +114,7 @@ public:
         return ch;
     }
 
-    static std::string lowerCaseUtf8(std::string_view str)
-    {
+    static std::string lowerCaseUtf8(std::string_view str) {
         if (str.empty())
             return std::string{ str };
 
@@ -138,25 +122,19 @@ public:
         std::string out;
         out.reserve(str.length());
         Utf8Stream stream(str);
-        while (!stream.eof())
-        {
+        while (!stream.eof()) {
             UnicodeChar character = toLowerUtf8(stream.peek());
 
             if (character <= 0x7f)
                 out.append(1, static_cast<char>(character));
-            else if (character <= 0x7ff)
-            {
+            else if (character <= 0x7ff) {
                 out.append(1, static_cast<char>(0xc0 | ((character >> 6) & 0x1f)));
                 out.append(1, static_cast<char>(0x80 | (character & 0x3f)));
-            }
-            else if (character <= 0xffff)
-            {
+            } else if (character <= 0xffff) {
                 out.append(1, static_cast<char>(0xe0 | ((character >> 12) & 0x0f)));
                 out.append(1, static_cast<char>(0x80 | ((character >> 6) & 0x3f)));
                 out.append(1, static_cast<char>(0x80 | (character & 0x3f)));
-            }
-            else
-            {
+            } else {
                 out.append(1, static_cast<char>(0xf0 | ((character >> 18) & 0x07)));
                 out.append(1, static_cast<char>(0x80 | ((character >> 12) & 0x3f)));
                 out.append(1, static_cast<char>(0x80 | ((character >> 6) & 0x3f)));
@@ -169,15 +147,13 @@ public:
         return out;
     }
 
-    static std::pair<std::size_t, UnicodeChar> getOctetCount(std::uint8_t octet)
-    {
+    static std::pair<std::size_t, UnicodeChar> getOctetCount(std::uint8_t octet) {
         std::size_t octets = 0;
 
         std::uint8_t mark = 0xC0;
         std::uint8_t mask = 0xE0;
 
-        for (octets = 1; octets <= 5; ++octets)
-        {
+        for (octets = 1; octets <= 5; ++octets) {
             if ((octet & mask) == mark)
                 break;
 

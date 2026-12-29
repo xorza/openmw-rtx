@@ -35,50 +35,47 @@
 
 namespace Fg
 {
-    enum class FileType
-    {
-        Unknown,
-        Ctl,
-        Egm,
-        Egt,
-        Tri
-    };
+enum class FileType
+{
+    Unknown,
+    Ctl,
+    Egm,
+    Egt,
+    Tri
+};
 
-    class Stream : public Files::BinaryStream
-    {
-    public:
-        using Files::BinaryStream::BinaryStream;
-        using Files::BinaryStream::read;
+class Stream : public Files::BinaryStream
+{
+public:
+    using Files::BinaryStream::BinaryStream;
+    using Files::BinaryStream::read;
 
-        // The 8 character magic number at the start of every file, e.g. "FRTRI003"
-        FileType readFileType();
+    // The 8 character magic number at the start of every file, e.g. "FRTRI003"
+    FileType readFileType();
 
-        std::string readString();
+    std::string readString();
 
-        template <typename T>
-        T read()
-        {
-            T value;
-            read(value);
-            return value;
+    template <typename T>
+    T read() {
+        T value;
+        read(value);
+        return value;
+    }
+
+    template <typename T>
+    void readArray(std::vector<T>& values, std::size_t count) {
+        while (count > 0) {
+            const std::size_t chunk = std::min<std::size_t>(count, 65536);
+            const std::size_t start = values.size();
+            values.resize(start + chunk);
+            Files::BinaryStream::readArray(std::span(values.data() + start, chunk));
+            count -= chunk;
         }
+    }
 
-        template <typename T>
-        void readArray(std::vector<T>& values, std::size_t count)
-        {
-            while (count > 0)
-            {
-                const std::size_t chunk = std::min<std::size_t>(count, 65536);
-                const std::size_t start = values.size();
-                values.resize(start + chunk);
-                Files::BinaryStream::readArray(std::span(values.data() + start, chunk));
-                count -= chunk;
-            }
-        }
+    // Skips `length` bytes, throwing where the file ends before them, which the base's `skip` lets pass
+    void skipChecked(std::size_t length);
 
-        // Skips `length` bytes, throwing where the file ends before them, which the base's `skip` lets pass
-        void skipChecked(std::size_t length);
-
-        void checkRead(std::size_t length);
-    };
-}
+    void checkRead(std::size_t length);
+};
+} // namespace Fg

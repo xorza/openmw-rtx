@@ -6,34 +6,34 @@ class QCheckBox;
 
 namespace CSMWorld
 {
-    class Data;
-    class UniversalId;
-}
+class Data;
+class UniversalId;
+} // namespace CSMWorld
 
 namespace CSVWorld
 {
-    /// \brief Record creator for body parts.
-    class BodyPartCreator : public GenericCreator
-    {
-        Q_OBJECT
+/// \brief Record creator for body parts.
+class BodyPartCreator : public GenericCreator
+{
+    Q_OBJECT
 
-        QCheckBox* mFirstPerson;
+    QCheckBox* mFirstPerson;
 
-    private:
-        /// \return ID entered by user.
-        std::string getId() const override;
+private:
+    /// \return ID entered by user.
+    std::string getId() const override;
 
-    public:
-        explicit BodyPartCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
+public:
+    explicit BodyPartCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
 
-        /// \return Error description for current user input.
-        std::string getErrors() const override;
+    /// \return Error description for current user input.
+    std::string getErrors() const override;
 
-        /// \brief Clear ID and checkbox input widgets.
-        void reset() override;
+    /// \brief Clear ID and checkbox input widgets.
+    void reset() override;
 
-    private slots:
+private slots:
 
-        void checkboxClicked();
-    };
-}
+    void checkboxClicked();
+};
+} // namespace CSVWorld

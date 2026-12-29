@@ -2,10 +2,10 @@
 
 namespace Settings
 {
-    enum class WindowMode
-    {
-        Fullscreen = 0,
-        WindowedFullscreen = 1,
-        Windowed = 2,
-    };
-}
+enum class WindowMode
+{
+    Fullscreen = 0,
+    WindowedFullscreen = 1,
+    Windowed = 2,
+};
+} // namespace Settings

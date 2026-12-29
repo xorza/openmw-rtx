@@ -10,19 +10,19 @@ class QPoint;
 
 namespace CSVWorld
 {
-    class Table;
+class Table;
 
-    class TableHeaderMouseEventHandler : public QObject
-    {
-        Table& mTable;
-        QHeaderView& mHeader;
+class TableHeaderMouseEventHandler : public QObject
+{
+    Table& mTable;
+    QHeaderView& mHeader;
 
-        bool canHideColumn(std::int32_t column) const;
-        bool eventFilter(QObject*, QEvent*) override;
+    bool canHideColumn(std::int32_t column) const;
+    bool eventFilter(QObject*, QEvent*) override;
 
-    public:
-        explicit TableHeaderMouseEventHandler(Table* parent);
+public:
+    explicit TableHeaderMouseEventHandler(Table* parent);
 
-        void showContextMenu(const QPoint& position);
-    };
-}
+    void showContextMenu(const QPoint& position);
+};
+} // namespace CSVWorld

@@ -8,13 +8,13 @@
 
 namespace MWWorld
 {
-    class ActionApply : public Action
-    {
-        ESM::RefId mId;
+class ActionApply : public Action
+{
+    ESM::RefId mId;
 
-        void executeImp(const Ptr& actor) override;
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        ActionApply(const Ptr& object, const ESM::RefId& id);
-    };
-}
+public:
+    ActionApply(const Ptr& object, const ESM::RefId& id);
+};
+} // namespace MWWorld

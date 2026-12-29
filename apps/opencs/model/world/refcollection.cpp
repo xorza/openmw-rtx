@@ -19,36 +19,32 @@
 
 namespace CSMWorld
 {
-    template <>
-    void Collection<CellRef>::removeRows(std::int32_t index, std::int32_t count)
-    {
-        mRecords.erase(mRecords.begin() + index, mRecords.begin() + index + count);
+template <>
+void Collection<CellRef>::removeRows(std::int32_t index, std::int32_t count) {
+    mRecords.erase(mRecords.begin() + index, mRecords.begin() + index + count);
 
-        // index map is updated in RefCollection::removeRows()
-    }
-
-    template <>
-    void Collection<CellRef>::insertRecord(
-        std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type)
-    {
-        auto size = static_cast<std::int32_t>(mRecords.size());
-        if (index < 0 || index > size)
-            throw std::runtime_error("index out of range");
-
-        std::unique_ptr<Record<CellRef>> record2(static_cast<Record<CellRef>*>(record.release()));
-
-        if (index == size)
-            mRecords.push_back(std::move(record2));
-        else
-            mRecords.insert(mRecords.begin() + index, std::move(record2));
-
-        // index map is updated in RefCollection::insertRecord()
-    }
+    // index map is updated in RefCollection::removeRows()
 }
 
+template <>
+void Collection<CellRef>::insertRecord(std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type) {
+    auto size = static_cast<std::int32_t>(mRecords.size());
+    if (index < 0 || index > size)
+        throw std::runtime_error("index out of range");
+
+    std::unique_ptr<Record<CellRef>> record2(static_cast<Record<CellRef>*>(record.release()));
+
+    if (index == size)
+        mRecords.push_back(std::move(record2));
+    else
+        mRecords.insert(mRecords.begin() + index, std::move(record2));
+
+    // index map is updated in RefCollection::insertRecord()
+}
+} // namespace CSMWorld
+
 void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellIndex, bool base,
-    std::map<ESM::RefNum, std::uint32_t>& cache, CSMDoc::Messages& messages)
-{
+    std::map<ESM::RefNum, std::uint32_t>& cache, CSMDoc::Messages& messages) {
     Record<Cell> cell = mCells.getRecord(cellIndex);
 
     Cell& cell2 = base ? cell.mBase : cell.mModified;
@@ -57,8 +53,7 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
     bool isDeleted = false;
     bool isMoved = false;
 
-    while (true)
-    {
+    while (true) {
         CellRef ref;
         ref.mNew = false;
 
@@ -70,16 +65,14 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
         // original cell will always be equal the current cell).
         ref.mOriginalCell = base ? cell2.mId : ESM::RefId();
 
-        if (cell.get().isExterior())
-        {
+        if (cell.get().isExterior()) {
             // Autocalculate the cell index from coordinates first
             std::pair<std::int32_t, std::int32_t> index = ref.getCellIndex();
 
             ref.mCell = ESM::RefId::stringRefId(ESM::RefId::esm3ExteriorCell(index.first, index.second).toString());
 
             // Handle non-base moved references
-            if (!base && isMoved)
-            {
+            if (!base && isMoved) {
                 // Moved references must have a link back to their original cell
                 // See discussion: https://forum.openmw.org/viewtopic.php?f=6&t=577&start=30
                 ref.mOriginalCell = cell2.mId;
@@ -88,8 +81,7 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
                 // This results in nonsensical autocalculated cell IDs, so we must use the record target cell.
 
                 // Log a warning if the record target cell is different
-                if (index.first != mref.mTarget[0] || index.second != mref.mTarget[1])
-                {
+                if (index.first != mref.mTarget[0] || index.second != mref.mTarget[1]) {
                     ESM::RefId indexCell = ref.mCell;
                     ref.mCell = ESM::RefId::stringRefId(
                         ESM::RefId::esm3ExteriorCell(mref.mTarget[0], mref.mTarget[1]).toString());
@@ -100,16 +92,13 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
                                      std::string(), CSMDoc::Message::Severity_Warning);
                 }
             }
-        }
-        else
+        } else
             ref.mCell = cell2.mId;
 
         auto iter = cache.find(ref.mRefNum);
 
-        if (isMoved)
-        {
-            if (iter == cache.end())
-            {
+        if (isMoved) {
+            if (iter == cache.end()) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Cell, mCells.getId(cellIndex));
 
                 messages.add(id,
@@ -137,10 +126,8 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
             continue; // NOTE: assumed moved references are not deleted at the same time
         }
 
-        if (isDeleted)
-        {
-            if (iter == cache.end())
-            {
+        if (isDeleted) {
+            if (iter == cache.end()) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Cell, mCells.getId(cellIndex));
 
                 messages.add(id,
@@ -153,13 +140,10 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
 
             std::int32_t index = getIntIndex(iter->second);
 
-            if (base)
-            {
+            if (base) {
                 removeRows(index, 1);
                 cache.erase(iter);
-            }
-            else
-            {
+            } else {
                 auto record = std::make_unique<Record<CellRef>>(getRecord(index));
                 record->mState = RecordBase::State_Deleted;
                 setRecord(index, std::move(record));
@@ -168,8 +152,7 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
             continue;
         }
 
-        if (iter == cache.end())
-        {
+        if (iter == cache.end()) {
             // new reference
             ref.mIdNum = static_cast<std::uint32_t>(mNextId); // FIXME: fragile
             ref.mId = ESM::RefId::stringRefId(getNewId());
@@ -184,9 +167,7 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
             (base ? record->mBase : record->mModified) = std::move(ref);
 
             appendRecord(std::move(record));
-        }
-        else
-        {
+        } else {
             // old reference -> merge
             std::int32_t index = getIntIndex(iter->second);
             ref.mId = getRecord(index).get().mId;
@@ -201,18 +182,15 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
     }
 }
 
-std::string CSMWorld::RefCollection::getNewId()
-{
+std::string CSMWorld::RefCollection::getNewId() {
     return "ref#" + std::to_string(mNextId++);
 }
 
-std::uint32_t CSMWorld::RefCollection::getNextRefNum()
-{
+std::uint32_t CSMWorld::RefCollection::getNextRefNum() {
     return ++mHighestUsedRefNum;
 }
 
-std::uint32_t CSMWorld::RefCollection::extractIdNum(std::string_view id) const
-{
+std::uint32_t CSMWorld::RefCollection::extractIdNum(std::string_view id) const {
     std::string::size_type separator = id.find_last_of('#');
 
     if (separator == std::string::npos)
@@ -221,8 +199,7 @@ std::uint32_t CSMWorld::RefCollection::extractIdNum(std::string_view id) const
     return Misc::StringUtils::toNumeric<std::uint32_t>(id.substr(separator + 1), 0);
 }
 
-std::int32_t CSMWorld::RefCollection::getIntIndex(std::uint32_t id) const
-{
+std::int32_t CSMWorld::RefCollection::getIntIndex(std::uint32_t id) const {
     std::int32_t index = searchId(id);
 
     if (index == -1)
@@ -231,8 +208,7 @@ std::int32_t CSMWorld::RefCollection::getIntIndex(std::uint32_t id) const
     return index;
 }
 
-std::int32_t CSMWorld::RefCollection::searchId(std::uint32_t id) const
-{
+std::int32_t CSMWorld::RefCollection::searchId(std::uint32_t id) const {
     auto iter = mRefIndex.find(id);
 
     if (iter == mRefIndex.end())
@@ -241,30 +217,23 @@ std::int32_t CSMWorld::RefCollection::searchId(std::uint32_t id) const
     return iter->second;
 }
 
-void CSMWorld::RefCollection::removeRows(std::int32_t index, std::int32_t count)
-{
+void CSMWorld::RefCollection::removeRows(std::int32_t index, std::int32_t count) {
     Collection<CellRef>::removeRows(index, count); // erase records only
 
     auto iter = mRefIndex.begin();
-    while (iter != mRefIndex.end())
-    {
-        if (iter->second >= index)
-        {
-            if (iter->second >= index + count)
-            {
+    while (iter != mRefIndex.end()) {
+        if (iter->second >= index) {
+            if (iter->second >= index + count) {
                 iter->second -= count;
                 ++iter;
-            }
-            else
+            } else
                 mRefIndex.erase(iter++);
-        }
-        else
+        } else
             ++iter;
     }
 }
 
-void CSMWorld::RefCollection::appendBlankRecord(const ESM::RefId& id, UniversalId::Type type)
-{
+void CSMWorld::RefCollection::appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) {
     auto record = std::make_unique<Record<CellRef>>();
 
     record->mState = Record<CellRef>::State_ModifiedOnly;
@@ -278,8 +247,7 @@ void CSMWorld::RefCollection::appendBlankRecord(const ESM::RefId& id, UniversalI
 }
 
 void CSMWorld::RefCollection::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type)
-{
+    const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) {
     auto copy = std::make_unique<Record<CellRef>>();
     std::int32_t index = getAppendIndex(ESM::RefId(), type);
 
@@ -290,8 +258,7 @@ void CSMWorld::RefCollection::cloneRecord(
     copy->get().mIdNum = extractIdNum(destination.getRefIdString());
     copy->get().mRefNum.mIndex = getNextRefNum();
 
-    if (copy->get().mRefNum.hasContentFile())
-    {
+    if (copy->get().mRefNum.hasContentFile()) {
         mRefIndex.insert(std::make_pair(static_cast<Record<CellRef>*>(copy.get())->get().mIdNum, index));
         copy->get().mRefNum.mContentFile = -1;
     }
@@ -299,13 +266,11 @@ void CSMWorld::RefCollection::cloneRecord(
     insertRecord(std::move(copy), getAppendIndex(destination, type)); // call RefCollection::insertRecord()
 }
 
-std::int32_t CSMWorld::RefCollection::searchId(const ESM::RefId& id) const
-{
+std::int32_t CSMWorld::RefCollection::searchId(const ESM::RefId& id) const {
     return searchId(extractIdNum(id.getRefIdString()));
 }
 
-void CSMWorld::RefCollection::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type)
-{
+void CSMWorld::RefCollection::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type) {
     std::int32_t index = getAppendIndex(/*id*/ ESM::RefId(), type); // for CellRef records id is ignored
 
     mRefIndex.insert(std::make_pair(static_cast<Record<CellRef>*>(record.get())->get().mIdNum, index));
@@ -314,17 +279,14 @@ void CSMWorld::RefCollection::appendRecord(std::unique_ptr<RecordBase> record, U
 }
 
 void CSMWorld::RefCollection::insertRecord(
-    std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type)
-{
+    std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type) {
     std::int32_t size = getAppendIndex(/*id*/ ESM::RefId(), type); // for CellRef records id is ignored
     std::uint32_t idNum = static_cast<Record<CellRef>*>(record.get())->get().mIdNum;
 
     Collection<CellRef>::insertRecord(std::move(record), index, type); // add records only
 
-    if (index < size - 1)
-    {
-        for (auto& [_, currentIndex] : mRefIndex)
-        {
+    if (index < size - 1) {
+        for (auto& [_, currentIndex] : mRefIndex) {
             if (currentIndex >= index)
                 ++(currentIndex);
         }

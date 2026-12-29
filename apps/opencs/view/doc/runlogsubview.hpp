@@ -6,18 +6,18 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVDoc
 {
-    class RunLogSubView : public SubView
-    {
-        Q_OBJECT
+class RunLogSubView : public SubView
+{
+    Q_OBJECT
 
-    public:
-        RunLogSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
+public:
+    RunLogSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
 
-        void setEditLock(bool locked) override;
-    };
-}
+    void setEditLock(bool locked) override;
+};
+} // namespace CSVDoc

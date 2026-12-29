@@ -5,8 +5,7 @@
 #include "regionmap.hpp"
 
 CSVWorld::RegionMapSubView::RegionMapSubView(const CSMWorld::UniversalId& universalId, CSMDoc::Document& document)
-    : CSVDoc::SubView(universalId)
-{
+    : CSVDoc::SubView(universalId) {
     mRegionMap = new RegionMap(universalId, document, this);
 
     setWidget(mRegionMap);
@@ -14,12 +13,10 @@ CSVWorld::RegionMapSubView::RegionMapSubView(const CSMWorld::UniversalId& univer
     connect(mRegionMap, &RegionMap::editRequest, this, &RegionMapSubView::editRequest);
 }
 
-void CSVWorld::RegionMapSubView::setEditLock(bool locked)
-{
+void CSVWorld::RegionMapSubView::setEditLock(bool locked) {
     mRegionMap->setEditLock(locked);
 }
 
-void CSVWorld::RegionMapSubView::editRequest(const CSMWorld::UniversalId& id, const std::string& hint)
-{
+void CSVWorld::RegionMapSubView::editRequest(const CSMWorld::UniversalId& id, const std::string& hint) {
     focusId(id, hint);
 }

@@ -4,6 +4,6 @@
 
 namespace MWLua
 {
-    struct Context;
-    sol::table initCoreRegionBindings(const Context& context);
-}
+struct Context;
+sol::table initCoreRegionBindings(const Context& context);
+} // namespace MWLua

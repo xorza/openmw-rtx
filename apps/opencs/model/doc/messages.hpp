@@ -10,51 +10,51 @@
 
 namespace CSMDoc
 {
-    struct Message
+struct Message
+{
+    enum Severity
     {
-        enum Severity
-        {
-            Severity_Info = 0, // no problem
-            Severity_Warning = 1, // a potential problem, but we are probably fine
-            Severity_Error = 2, // an error; we are not fine
-            Severity_SeriousError = 3, // an error so bad we can't even be sure if we are
-                                       // reporting it correctly
-            Severity_Default = 4
-        };
-
-        CSMWorld::UniversalId mId;
-        std::string mMessage;
-        std::string mHint;
-        Severity mSeverity;
-
-        Message();
-
-        Message(CSMWorld::UniversalId id, std::string message, std::string hint, Severity severity);
-
-        static std::string toString(Severity severity);
+        Severity_Info = 0, // no problem
+        Severity_Warning = 1, // a potential problem, but we are probably fine
+        Severity_Error = 2, // an error; we are not fine
+        Severity_SeriousError = 3, // an error so bad we can't even be sure if we are
+                                   // reporting it correctly
+        Severity_Default = 4
     };
 
-    class Messages
-    {
-    public:
-        typedef std::vector<Message> Collection;
+    CSMWorld::UniversalId mId;
+    std::string mMessage;
+    std::string mHint;
+    Severity mSeverity;
 
-        typedef Collection::const_iterator Iterator;
+    Message();
 
-    private:
-        Collection mMessages;
-        Message::Severity mDefault;
+    Message(CSMWorld::UniversalId id, std::string message, std::string hint, Severity severity);
 
-    public:
-        explicit Messages(Message::Severity defaultSeverity);
+    static std::string toString(Severity severity);
+};
 
-        void add(const CSMWorld::UniversalId& id, const std::string& message, const std::string& hint = "",
-            Message::Severity severity = Message::Severity_Default);
+class Messages
+{
+public:
+    typedef std::vector<Message> Collection;
 
-        Iterator begin() const;
+    typedef Collection::const_iterator Iterator;
 
-        Iterator end() const;
-    };
-}
+private:
+    Collection mMessages;
+    Message::Severity mDefault;
+
+public:
+    explicit Messages(Message::Severity defaultSeverity);
+
+    void add(const CSMWorld::UniversalId& id, const std::string& message, const std::string& hint = "",
+        Message::Severity severity = Message::Severity_Default);
+
+    Iterator begin() const;
+
+    Iterator end() const;
+};
+} // namespace CSMDoc
 
 Q_DECLARE_METATYPE(CSMDoc::Message)

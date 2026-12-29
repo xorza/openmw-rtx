@@ -10,45 +10,44 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class RefIdCollection;
-    class Resources;
-}
+class RefIdCollection;
+class Resources;
+} // namespace CSMWorld
 
 namespace ESM
 {
-    struct MagicEffect;
-    struct Sound;
-}
+struct MagicEffect;
+struct Sound;
+} // namespace ESM
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that magic effect records are internally consistent
-    class MagicEffectCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::MagicEffect>& mMagicEffects;
-        const CSMWorld::IdCollection<ESM::Sound>& mSounds;
-        const CSMWorld::RefIdCollection& mObjects;
-        const CSMWorld::Resources& mIcons;
-        const CSMWorld::Resources& mTextures;
-        bool mIgnoreBaseRecords;
+/// \brief VerifyStage: make sure that magic effect records are internally consistent
+class MagicEffectCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::MagicEffect>& mMagicEffects;
+    const CSMWorld::IdCollection<ESM::Sound>& mSounds;
+    const CSMWorld::RefIdCollection& mObjects;
+    const CSMWorld::Resources& mIcons;
+    const CSMWorld::Resources& mTextures;
+    bool mIgnoreBaseRecords;
 
-    private:
-        std::string checkObject(
-            const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const;
+private:
+    std::string checkObject(const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const;
 
-    public:
-        MagicEffectCheckStage(const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
-            const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects,
-            const CSMWorld::Resources& icons, const CSMWorld::Resources& textures);
+public:
+    MagicEffectCheckStage(const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
+        const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects,
+        const CSMWorld::Resources& icons, const CSMWorld::Resources& textures);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    std::int32_t setup() override;
+    ///< \return number of steps
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

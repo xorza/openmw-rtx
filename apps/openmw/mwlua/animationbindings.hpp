@@ -4,8 +4,8 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initAnimationPackage(const Context& context);
-    sol::table initWorldVfxBindings(const Context& context);
-}
+sol::table initAnimationPackage(const Context& context);
+sol::table initWorldVfxBindings(const Context& context);
+} // namespace MWLua

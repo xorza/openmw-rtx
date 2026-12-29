@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::AcousticSpace::load(ESM4::Reader& reader)
-{
+void ESM4::AcousticSpace::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -59,15 +56,13 @@ void ESM4::AcousticSpace::load(ESM4::Reader& reader)
             case ESM::fourCC("INAM"):
                 reader.get(mIsInterior);
                 break;
-            case ESM::fourCC("XTRI"):
-            {
+            case ESM::fourCC("XTRI"): {
                 std::uint8_t isInterior = 0;
                 reader.get(isInterior);
                 mIsInterior = isInterior;
                 break;
             }
-            case ESM::fourCC("WNAM"):
-            {
+            case ESM::fourCC("WNAM"): {
                 // usually 0 for FNV (maybe # of close Actors for Walla to trigger) (4 bytes)
                 // Weather attenuation in FO4 (2 bytes)
                 reader.skipSubRecordData();

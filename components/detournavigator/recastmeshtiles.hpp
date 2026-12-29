@@ -7,7 +7,7 @@
 
 namespace DetourNavigator
 {
-    class RecastMesh;
+class RecastMesh;
 
-    using RecastMeshTiles = std::map<TilePosition, std::shared_ptr<RecastMesh>>;
-}
+using RecastMeshTiles = std::map<TilePosition, std::shared_ptr<RecastMesh>>;
+} // namespace DetourNavigator

@@ -21,116 +21,116 @@ class QUndoStack;
 
 namespace CSMWorld
 {
-    class CreateCommand;
-    class Data;
-}
+class CreateCommand;
+class Data;
+} // namespace CSMWorld
 
 namespace CSVWorld
 {
-    class IdValidator;
+class IdValidator;
 
-    class GenericCreator : public Creator
-    {
-        Q_OBJECT
+class GenericCreator : public Creator
+{
+    Q_OBJECT
 
-        CSMWorld::Data& mData;
-        QUndoStack& mUndoStack;
-        CSMWorld::UniversalId mListId;
-        QPushButton* mCreate;
-        QPushButton* mCancel;
-        QLineEdit* mId;
-        std::string mErrors;
-        QHBoxLayout* mLayout;
-        bool mLocked;
-        std::string mClonedId;
-        CSMWorld::UniversalId::Type mClonedType;
-        std::uint32_t mScopes;
-        QComboBox* mScope;
-        QLabel* mScopeLabel;
-        IdValidator* mValidator;
+    CSMWorld::Data& mData;
+    QUndoStack& mUndoStack;
+    CSMWorld::UniversalId mListId;
+    QPushButton* mCreate;
+    QPushButton* mCancel;
+    QLineEdit* mId;
+    std::string mErrors;
+    QHBoxLayout* mLayout;
+    bool mLocked;
+    std::string mClonedId;
+    CSMWorld::UniversalId::Type mClonedType;
+    std::uint32_t mScopes;
+    QComboBox* mScope;
+    QLabel* mScopeLabel;
+    IdValidator* mValidator;
 
-    protected:
-        bool mCloneMode;
+protected:
+    bool mCloneMode;
 
-    protected:
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void update();
+protected:
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void update();
 
-        virtual void setManualEditing(bool enabled);
-        ///< Enable/disable manual ID editing (enabled by default).
+    virtual void setManualEditing(bool enabled);
+    ///< Enable/disable manual ID editing (enabled by default).
 
-        void insertAtBeginning(QWidget* widget, bool stretched);
+    void insertAtBeginning(QWidget* widget, bool stretched);
 
-        /// \brief Insert given widget before Create and Cancel buttons.
-        /// \param widget Widget to add to layout.
-        /// \param stretched Whether widget should be streched or not.
-        void insertBeforeButtons(QWidget* widget, bool stretched);
+    /// \brief Insert given widget before Create and Cancel buttons.
+    /// \param widget Widget to add to layout.
+    /// \param stretched Whether widget should be streched or not.
+    void insertBeforeButtons(QWidget* widget, bool stretched);
 
-        virtual std::string getId() const;
+    virtual std::string getId() const;
 
-        std::string getClonedId() const;
+    std::string getClonedId() const;
 
-        virtual std::string getIdValidatorResult() const;
+    virtual std::string getIdValidatorResult() const;
 
-        /// Allow subclasses to add additional data to \a command.
-        virtual void configureCreateCommand(CSMWorld::CreateCommand& command) const;
+    /// Allow subclasses to add additional data to \a command.
+    virtual void configureCreateCommand(CSMWorld::CreateCommand& command) const;
 
-        /// Allow subclasses to wrap the create command together with additional commands
-        /// into a macro.
-        virtual void pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id);
+    /// Allow subclasses to wrap the create command together with additional commands
+    /// into a macro.
+    virtual void pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id);
 
-        CSMWorld::Data& getData() const;
+    CSMWorld::Data& getData() const;
 
-        QUndoStack& getUndoStack();
+    QUndoStack& getUndoStack();
 
-        const CSMWorld::UniversalId& getCollectionId() const;
+    const CSMWorld::UniversalId& getCollectionId() const;
 
-        std::string getNamespace() const;
+    std::string getNamespace() const;
 
-        void setEditorMaxLength(std::int32_t length);
+    void setEditorMaxLength(std::int32_t length);
 
-    private:
-        void updateNamespace();
+private:
+    void updateNamespace();
 
-        void addScope(const QString& name, CSMWorld::Scope scope, const QString& tooltip);
+    void addScope(const QString& name, CSMWorld::Scope scope, const QString& tooltip);
 
-    public:
-        explicit GenericCreator(
-            CSMWorld::Data& worldData, QUndoStack& undoStack, CSMWorld::UniversalId id, bool relaxedIdRules = false);
+public:
+    explicit GenericCreator(
+        CSMWorld::Data& worldData, QUndoStack& undoStack, CSMWorld::UniversalId id, bool relaxedIdRules = false);
 
-        void setEditLock(bool locked) override;
+    void setEditLock(bool locked) override;
 
-        void reset() override;
+    void reset() override;
 
-        void toggleWidgets(bool active = true) override;
+    void toggleWidgets(bool active = true) override;
 
-        void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
+    void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
 
-        void touch(const std::vector<CSMWorld::UniversalId>& ids) override;
+    void touch(const std::vector<CSMWorld::UniversalId>& ids) override;
 
-        virtual std::string getErrors() const;
-        ///< Return formatted error descriptions for the current state of the creator. if an empty
-        /// string is returned, there is no error.
+    virtual std::string getErrors() const;
+    ///< Return formatted error descriptions for the current state of the creator. if an empty
+    /// string is returned, there is no error.
 
-        void setScope(std::uint32_t scope) override;
+    void setScope(std::uint32_t scope) override;
 
-        /// Focus main input widget
-        void focus() override;
+    /// Focus main input widget
+    void focus() override;
 
-    protected slots:
+protected slots:
 
-        /// \brief Create record if able to after Return key is pressed on input.
-        void inputReturnPressed();
+    /// \brief Create record if able to after Return key is pressed on input.
+    void inputReturnPressed();
 
-    private slots:
+private slots:
 
-        void textChanged(const QString& text);
+    void textChanged(const QString& text);
 
-        void create();
+    void create();
 
-        void scopeChanged(std::int32_t index);
+    void scopeChanged(std::int32_t index);
 
-        void dataIdListChanged();
-    };
-}
+    void dataIdListChanged();
+};
+} // namespace CSVWorld

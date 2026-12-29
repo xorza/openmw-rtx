@@ -2,10 +2,10 @@
 
 namespace Settings
 {
-    enum class HrtfMode
-    {
-        Disable,
-        Enable,
-        Auto,
-    };
-}
+enum class HrtfMode
+{
+    Disable,
+    Enable,
+    Auto,
+};
+} // namespace Settings

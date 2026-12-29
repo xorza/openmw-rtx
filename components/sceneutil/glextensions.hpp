@@ -5,14 +5,14 @@
 
 namespace SceneUtil
 {
-    bool glExtensionsReady();
-    osg::GLExtensions& getGLExtensions();
+bool glExtensionsReady();
+osg::GLExtensions& getGLExtensions();
 
-    class GetGLExtensionsOperation : public osg::GraphicsOperation
-    {
-    public:
-        GetGLExtensionsOperation();
+class GetGLExtensionsOperation : public osg::GraphicsOperation
+{
+public:
+    GetGLExtensionsOperation();
 
-        void operator()(osg::GraphicsContext* graphicsContext) override;
-    };
-}
+    void operator()(osg::GraphicsContext* graphicsContext) override;
+};
+} // namespace SceneUtil

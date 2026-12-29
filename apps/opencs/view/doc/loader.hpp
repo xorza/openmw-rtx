@@ -16,83 +16,83 @@ class QVBoxLayout;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVDoc
 {
-    class LoadingDocument : public QWidget
-    {
-        Q_OBJECT
+class LoadingDocument : public QWidget
+{
+    Q_OBJECT
 
-        CSMDoc::Document* mDocument;
-        QLabel* mTotalRecordsLabel;
-        QLabel* mRecordsLabel;
-        QProgressBar* mTotalProgress;
-        QProgressBar* mRecordProgress;
-        bool mAborted;
-        QDialogButtonBox* mButtons;
-        QLabel* mError;
-        QListWidget* mMessages;
-        QVBoxLayout* mLayout;
-        std::int32_t mRecords;
-        std::int32_t mTotalRecords;
-        std::int32_t mFilesLoaded;
+    CSMDoc::Document* mDocument;
+    QLabel* mTotalRecordsLabel;
+    QLabel* mRecordsLabel;
+    QProgressBar* mTotalProgress;
+    QProgressBar* mRecordProgress;
+    bool mAborted;
+    QDialogButtonBox* mButtons;
+    QLabel* mError;
+    QListWidget* mMessages;
+    QVBoxLayout* mLayout;
+    std::int32_t mRecords;
+    std::int32_t mTotalRecords;
+    std::int32_t mFilesLoaded;
 
-    private:
-        void closeEvent(QCloseEvent* event) override;
+private:
+    void closeEvent(QCloseEvent* event) override;
 
-    public:
-        explicit LoadingDocument(CSMDoc::Document* document);
+public:
+    explicit LoadingDocument(CSMDoc::Document* document);
 
-        void nextStage(const std::string& name, std::int32_t fileRecords);
+    void nextStage(const std::string& name, std::int32_t fileRecords);
 
-        void nextRecord(std::int32_t records);
+    void nextRecord(std::int32_t records);
 
-        void abort(const std::string& error);
+    void abort(const std::string& error);
 
-        void addMessage(const std::string& message);
+    void addMessage(const std::string& message);
 
-    private slots:
+private slots:
 
-        void cancel();
+    void cancel();
 
-    signals:
+signals:
 
-        void cancel(CSMDoc::Document* document);
-        ///< Stop loading process.
+    void cancel(CSMDoc::Document* document);
+    ///< Stop loading process.
 
-        void close(CSMDoc::Document* document);
-        ///< Close stopped loading process.
-    };
+    void close(CSMDoc::Document* document);
+    ///< Close stopped loading process.
+};
 
-    class Loader : public QObject
-    {
-        Q_OBJECT
+class Loader : public QObject
+{
+    Q_OBJECT
 
-        std::map<CSMDoc::Document*, LoadingDocument*> mDocuments;
+    std::map<CSMDoc::Document*, LoadingDocument*> mDocuments;
 
-    public:
-        Loader() = default;
+public:
+    Loader() = default;
 
-        ~Loader() override;
+    ~Loader() override;
 
-    signals:
+signals:
 
-        void cancel(CSMDoc::Document* document);
+    void cancel(CSMDoc::Document* document);
 
-        void close(CSMDoc::Document* document);
+    void close(CSMDoc::Document* document);
 
-    public slots:
+public slots:
 
-        void add(CSMDoc::Document* document);
+    void add(CSMDoc::Document* document);
 
-        void loadingStopped(CSMDoc::Document* document, bool completed, const std::string& error);
+    void loadingStopped(CSMDoc::Document* document, bool completed, const std::string& error);
 
-        void nextStage(CSMDoc::Document* document, const std::string& name, std::int32_t fileRecords);
+    void nextStage(CSMDoc::Document* document, const std::string& name, std::int32_t fileRecords);
 
-        void nextRecord(CSMDoc::Document* document, std::int32_t records);
+    void nextRecord(CSMDoc::Document* document, std::int32_t records);
 
-        void loadMessage(CSMDoc::Document* document, const std::string& message);
-    };
-}
+    void loadMessage(CSMDoc::Document* document, const std::string& message);
+};
+} // namespace CSVDoc

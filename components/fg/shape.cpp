@@ -33,45 +33,42 @@
 
 namespace Fg
 {
-    std::vector<float> addCoefficients(const std::vector<float>& race, const std::vector<float>& npc)
-    {
-        std::vector<float> sum(std::max(race.size(), npc.size()));
-        for (std::size_t j = 0; j < race.size(); ++j)
-            sum[j] += race[j];
-        for (std::size_t j = 0; j < npc.size(); ++j)
-            sum[j] += npc[j];
-        return sum;
-    }
-
-    float getAge(const Ctl& ctl, const std::vector<float>& symCoefficients, const Ctl::RaceGroup race)
-    {
-        const Ctl::OffsetLinearControl& control = ctl.mRaceGroups[race].mAgeShape;
-        float age = control.mOffset;
-        for (std::size_t j = 0; j < std::min(control.mCoefficients.size(), symCoefficients.size()); ++j)
-            age += control.mCoefficients[j] * symCoefficients[j];
-        return age;
-    }
-
-    bool morphVertices(osg::Vec3Array& vertices, const Egm& egm, const std::vector<float>& symCoefficients,
-        const std::vector<float>& asymCoefficients)
-    {
-        // NOTE: EGM files have "Stat Morph Vertices" of the TRI file after the base vertices.
-        //       The base vertices of the NIF correspond to the TRI's, in the same order, though
-        //       not always at exactly the same positions.
-        if (vertices.size() > egm.mNumVertices)
-            return false;
-
-        const auto addModes = [&](const std::vector<std::vector<osg::Vec3f>>& modes, const std::vector<float>& coeffs) {
-            for (std::size_t j = 0; j < std::min(modes.size(), coeffs.size()); ++j)
-                for (std::size_t v = 0; v < vertices.size(); ++v)
-                    vertices[v] += modes[j][v] * coeffs[j];
-        };
-        addModes(egm.mSymMorphModes, symCoefficients);
-        addModes(egm.mAsymMorphModes, asymCoefficients);
-
-        // FIXME: update normals, tangents and bitangents?
-
-        vertices.dirty();
-        return true;
-    }
+std::vector<float> addCoefficients(const std::vector<float>& race, const std::vector<float>& npc) {
+    std::vector<float> sum(std::max(race.size(), npc.size()));
+    for (std::size_t j = 0; j < race.size(); ++j)
+        sum[j] += race[j];
+    for (std::size_t j = 0; j < npc.size(); ++j)
+        sum[j] += npc[j];
+    return sum;
 }
+
+float getAge(const Ctl& ctl, const std::vector<float>& symCoefficients, const Ctl::RaceGroup race) {
+    const Ctl::OffsetLinearControl& control = ctl.mRaceGroups[race].mAgeShape;
+    float age = control.mOffset;
+    for (std::size_t j = 0; j < std::min(control.mCoefficients.size(), symCoefficients.size()); ++j)
+        age += control.mCoefficients[j] * symCoefficients[j];
+    return age;
+}
+
+bool morphVertices(osg::Vec3Array& vertices, const Egm& egm, const std::vector<float>& symCoefficients,
+    const std::vector<float>& asymCoefficients) {
+    // NOTE: EGM files have "Stat Morph Vertices" of the TRI file after the base vertices.
+    //       The base vertices of the NIF correspond to the TRI's, in the same order, though
+    //       not always at exactly the same positions.
+    if (vertices.size() > egm.mNumVertices)
+        return false;
+
+    const auto addModes = [&](const std::vector<std::vector<osg::Vec3f>>& modes, const std::vector<float>& coeffs) {
+        for (std::size_t j = 0; j < std::min(modes.size(), coeffs.size()); ++j)
+            for (std::size_t v = 0; v < vertices.size(); ++v)
+                vertices[v] += modes[j][v] * coeffs[j];
+    };
+    addModes(egm.mSymMorphModes, symCoefficients);
+    addModes(egm.mAsymMorphModes, asymCoefficients);
+
+    // FIXME: update normals, tangents and bitangents?
+
+    vertices.dirty();
+    return true;
+}
+} // namespace Fg

@@ -35,8 +35,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::BodyPartData::BodyPart::clear()
-{
+void ESM4::BodyPartData::BodyPart::clear() {
     mPartName.clear();
     mNodeName.clear();
     mVATSTarget.clear();
@@ -46,19 +45,16 @@ void ESM4::BodyPartData::BodyPart::clear()
     mGoreEffectsTarget.clear();
 }
 
-void ESM4::BodyPartData::load(ESM4::Reader& reader)
-{
+void ESM4::BodyPartData::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     BodyPart bodyPart;
     bodyPart.clear();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;

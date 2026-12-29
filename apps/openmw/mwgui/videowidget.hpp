@@ -7,62 +7,62 @@
 
 namespace Video
 {
-    class VideoPlayer;
+class VideoPlayer;
 }
 
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace MWGui
 {
 
-    /**
-     * Widget that plays a video.
-     */
-    class VideoWidget : public MyGUI::Widget
-    {
-    public:
-        MYGUI_RTTI_DERIVED(VideoWidget)
+/**
+ * Widget that plays a video.
+ */
+class VideoWidget : public MyGUI::Widget
+{
+public:
+    MYGUI_RTTI_DERIVED(VideoWidget)
 
-        VideoWidget();
+    VideoWidget();
 
-        ~VideoWidget() override;
+    ~VideoWidget() override;
 
-        /// Set the VFS (virtual file system) to find the videos on.
-        void setVFS(const VFS::Manager* vfs);
+    /// Set the VFS (virtual file system) to find the videos on.
+    void setVFS(const VFS::Manager* vfs);
 
-        void playVideo(const std::string& video);
+    void playVideo(const std::string& video);
 
-        std::int32_t getVideoWidth();
-        std::int32_t getVideoHeight();
+    std::int32_t getVideoWidth();
+    std::int32_t getVideoHeight();
 
-        /// @return Is the video still playing?
-        bool update();
+    /// @return Is the video still playing?
+    bool update();
 
-        void commitFrame();
+    void commitFrame();
 
-        /// Return true if a video is currently playing and it has an audio stream.
-        bool hasAudioStream();
+    /// Return true if a video is currently playing and it has an audio stream.
+    bool hasAudioStream();
 
-        /// Stop video and free resources (done automatically on destruction)
-        void stop();
+    /// Stop video and free resources (done automatically on destruction)
+    void stop();
 
-        void pause();
-        void resume();
-        bool isPaused() const;
+    void pause();
+    void resume();
+    bool isPaused() const;
 
-        /// Adjust the coordinates of this video widget relative to its parent,
-        /// based on the dimensions of the playing video.
-        /// @param stretch Stretch the video to fill the whole screen? If false,
-        ///                black bars may be added to fix the aspect ratio.
-        void autoResize(bool stretch);
+    /// Adjust the coordinates of this video widget relative to its parent,
+    /// based on the dimensions of the playing video.
+    /// @param stretch Stretch the video to fill the whole screen? If false,
+    ///                black bars may be added to fix the aspect ratio.
+    void autoResize(bool stretch);
 
-    private:
-        const VFS::Manager* mVFS;
-        std::unique_ptr<MyGUI::ITexture> mTexture;
-        std::unique_ptr<Video::VideoPlayer> mPlayer;
-    };
+private:
+    const VFS::Manager* mVFS;
+    std::unique_ptr<MyGUI::ITexture> mTexture;
+    std::unique_ptr<Video::VideoPlayer> mPlayer;
+};
 
-}
+} // namespace MWGui

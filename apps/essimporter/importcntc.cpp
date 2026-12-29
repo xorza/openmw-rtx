@@ -5,12 +5,11 @@
 namespace ESSImport
 {
 
-    void CNTC::load(ESM::ESMReader& esm)
-    {
-        mIndex = 0;
-        esm.getHNT(mIndex, "INDX");
+void CNTC::load(ESM::ESMReader& esm) {
+    mIndex = 0;
+    esm.getHNT(mIndex, "INDX");
 
-        mInventory.load(esm);
-    }
-
+    mInventory.load(esm);
 }
+
+} // namespace ESSImport

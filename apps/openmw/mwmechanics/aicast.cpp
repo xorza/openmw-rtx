@@ -12,45 +12,37 @@
 
 namespace MWMechanics
 {
-    namespace
-    {
-        float getInitialDistance(const ESM::RefId& spellId)
-        {
-            ActionSpell action = ActionSpell(spellId);
-            bool isRanged = false;
-            return action.getCombatRange(isRanged);
-        }
-    }
+namespace
+{
+float getInitialDistance(const ESM::RefId& spellId) {
+    ActionSpell action = ActionSpell(spellId);
+    bool isRanged = false;
+    return action.getCombatRange(isRanged);
 }
+} // namespace
+} // namespace MWMechanics
 
 MWMechanics::AiCast::AiCast(const ESM::RefId& targetId, const ESM::RefId& spellId, bool scriptedSpell)
     : mTargetId(targetId)
     , mSpellId(spellId)
     , mCasting(false)
     , mScripted(scriptedSpell)
-    , mDistance(getInitialDistance(spellId))
-{
-}
+    , mDistance(getInitialDistance(spellId)) {}
 
 bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::CharacterController& characterController,
-    MWMechanics::AiState& state, float duration)
-{
+    MWMechanics::AiState& state, float duration) {
     MWWorld::Ptr target;
-    if (actor.getCellRef().getRefId() == mTargetId)
-    {
+    if (actor.getCellRef().getRefId() == mTargetId) {
         // If the target has the same ID as caster, consider that actor casts spell with Self range.
         target = actor;
-    }
-    else
-    {
+    } else {
         target = getTarget();
         if (target.isEmpty())
             return true;
 
         if (!mScripted
             && !pathTo(actor, target.getRefData().getPosition().asVec3(), duration,
-                characterController.getSupportedMovementDirections(), mDistance))
-        {
+                characterController.getSupportedMovementDirections(), mDistance)) {
             return false;
         }
     }
@@ -58,8 +50,7 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
     osg::Vec3f targetPos = target.getRefData().getPosition().asVec3();
     // If the target of an on-target spell is an actor that is not the caster
     // the target position must be adjusted so that it's not casted at the actor's feet.
-    if (target != actor && target.getClass().isActor())
-    {
+    if (target != actor && target.getClass().isActor()) {
         osg::Vec3f halfExtents = MWBase::Environment::get().getWorld()->getHalfExtents(target);
         targetPos.z() += halfExtents.z() * 2 * Constants::TorsoHeight;
     }
@@ -81,8 +72,7 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
     if (isCasting && !mCasting)
         return false;
 
-    if (!mCasting)
-    {
+    if (!mCasting) {
         MWBase::Environment::get().getMechanicsManager()->castSpell(actor, mSpellId, mScripted);
         mCasting = true;
         return false;
@@ -92,8 +82,7 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
     return !isCasting;
 }
 
-MWWorld::Ptr MWMechanics::AiCast::getTarget() const
-{
+MWWorld::Ptr MWMechanics::AiCast::getTarget() const {
     MWWorld::Ptr target = MWBase::Environment::get().getWorld()->searchPtr(mTargetId, false);
 
     return target;

@@ -4,15 +4,13 @@
 #include <QLabel>
 #include <QLineEdit>
 
-QString CSVDoc::FileWidget::getExtension() const
-{
+QString CSVDoc::FileWidget::getExtension() const {
     return mAddon ? ".omwaddon" : ".omwgame";
 }
 
 CSVDoc::FileWidget::FileWidget(QWidget* parent)
     : QWidget(parent)
-    , mAddon(false)
-{
+    , mAddon(false) {
     auto* layout = new QHBoxLayout(this);
 
     mInput = new QLineEdit(this);
@@ -28,15 +26,13 @@ CSVDoc::FileWidget::FileWidget(QWidget* parent)
     setLayout(layout);
 }
 
-void CSVDoc::FileWidget::setType(bool addon)
-{
+void CSVDoc::FileWidget::setType(bool addon) {
     mAddon = addon;
 
     mType->setText(getExtension());
 }
 
-QString CSVDoc::FileWidget::getName() const
-{
+QString CSVDoc::FileWidget::getName() const {
     QString text = mInput->text();
 
     if (text.isEmpty())
@@ -45,18 +41,15 @@ QString CSVDoc::FileWidget::getName() const
     return text + getExtension();
 }
 
-void CSVDoc::FileWidget::textChanged(const QString& text)
-{
+void CSVDoc::FileWidget::textChanged(const QString& text) {
     emit nameChanged(getName(), mAddon);
 }
 
-void CSVDoc::FileWidget::extensionLabelIsVisible(bool visible)
-{
+void CSVDoc::FileWidget::extensionLabelIsVisible(bool visible) {
     mType->setVisible(visible);
 }
 
-void CSVDoc::FileWidget::setName(const std::string& text)
-{
+void CSVDoc::FileWidget::setName(const std::string& text) {
     QString text2 = QString::fromUtf8(text.c_str());
 
     mInput->setText(text2);

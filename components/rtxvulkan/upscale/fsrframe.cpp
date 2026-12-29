@@ -35,86 +35,83 @@
 
 namespace Rtx
 {
-    const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame)
-    {
-        const bool reset = mFresh;
-        mFresh = false;
-        mParity = 1 - mParity;
+const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame) {
+    const bool reset = mFresh;
+    mFresh = false;
+    mParity = 1 - mParity;
 
-        Shaders::FsrConstants& at = mConstants;
-        const Shaders::ivec2 render(
-            static_cast<std::int32_t>(frame.mRender.width), static_cast<std::int32_t>(frame.mRender.height));
-        const Shaders::ivec2 output(
-            static_cast<std::int32_t>(frame.mOutput.width), static_cast<std::int32_t>(frame.mOutput.height));
+    Shaders::FsrConstants& at = mConstants;
+    const Shaders::ivec2 render(
+        static_cast<std::int32_t>(frame.mRender.width), static_cast<std::int32_t>(frame.mRender.height));
+    const Shaders::ivec2 output(
+        static_cast<std::int32_t>(frame.mOutput.width), static_cast<std::int32_t>(frame.mOutput.height));
 
-        at.mPreviousJitter = -frame.mPreviousJitter;
-        at.mJitter = -frame.mCamera.mJitter;
+    at.mPreviousJitter = -frame.mPreviousJitter;
+    at.mJitter = -frame.mCamera.mJitter;
 
-        at.mPreviousRenderSize = at.mRenderSize;
-        at.mRenderSize = render;
-        at.mMaxRenderSize = render;
+    at.mPreviousRenderSize = at.mRenderSize;
+    at.mRenderSize = render;
+    at.mMaxRenderSize = render;
 
-        at.mPreviousUpscaleSize = at.mUpscaleSize;
-        at.mUpscaleSize = output;
-        at.mMaxUpscaleSize = output;
+    at.mPreviousUpscaleSize = at.mUpscaleSize;
+    at.mUpscaleSize = output;
+    at.mMaxUpscaleSize = output;
 
-        // The horizontal half angle's tangent, which FSR works out from the vertical one and the
-        // aspect and the camera states outright.
-        const float tanHalfWidth = frame.mCamera.mBasis.mRight.length();
-        const float tanHalfHeight = frame.mCamera.mBasis.mUp.length();
-        at.mTanHalfFov = tanHalfWidth;
-        at.mViewSpaceToMetres = 1.0f / Shaders::UNITS_PER_METRE;
+    // The horizontal half angle's tangent, which FSR works out from the vertical one and the
+    // aspect and the camera states outright.
+    const float tanHalfWidth = frame.mCamera.mBasis.mRight.length();
+    const float tanHalfHeight = frame.mCamera.mBasis.mUp.length();
+    at.mTanHalfFov = tanHalfWidth;
+    at.mViewSpaceToMetres = 1.0f / Shaders::UNITS_PER_METRE;
 
-        // `setupDeviceDepthToViewSpaceDepthParams`, reversed and infinite: the SDK's `c` is
-        // `0 + FLT_EPSILON` and its `e` the near plane, and the last two are one over its
-        // projection's `a` and `b`, the half extents' tangents.
-        at.mDeviceToViewDepth = Shaders::vec4(-(0.0f + FLT_EPSILON), sUpscaleNear, tanHalfWidth, tanHalfHeight);
+    // `setupDeviceDepthToViewSpaceDepthParams`, reversed and infinite: the SDK's `c` is
+    // `0 + FLT_EPSILON` and its `e` the near plane, and the last two are one over its
+    // projection's `a` and `b`, the half extents' tangents.
+    at.mDeviceToViewDepth = Shaders::vec4(-(0.0f + FLT_EPSILON), sUpscaleNear, tanHalfWidth, tanHalfHeight);
 
-        at.mDownscaleFactor = Shaders::vec2(static_cast<float>(render.x()) / static_cast<float>(output.x()),
-            static_cast<float>(render.y()) / static_cast<float>(output.y()));
+    at.mDownscaleFactor = Shaders::vec2(static_cast<float>(render.x()) / static_cast<float>(output.x()),
+        static_cast<float>(render.y()) / static_cast<float>(output.y()));
 
-        // A pre-exposure of one, the renderer's frame being linear radiance before any exposure.
-        at.mDeltaPreExposure = 1.0f;
+    // A pre-exposure of one, the renderer's frame being linear radiance before any exposure.
+    at.mDeltaPreExposure = 1.0f;
 
-        // The vectors arrive in render pixels, and the target is the render extent's UV.
-        at.mMotionVectorScale
-            = Shaders::vec2(1.0f / static_cast<float>(render.x()), 1.0f / static_cast<float>(render.y()));
-        at.mMotionVectorJitterCancellation = Shaders::vec2(0.0f, 0.0f);
+    // The vectors arrive in render pixels, and the target is the render extent's UV.
+    at.mMotionVectorScale = Shaders::vec2(1.0f / static_cast<float>(render.x()), 1.0f / static_cast<float>(render.y()));
+    at.mMotionVectorJitterCancellation = Shaders::vec2(0.0f, 0.0f);
 
-        // A change of the phase count walks the count a step a frame, as the SDK's lock logic wants.
-        assert(frame.mJitterPhases > 0 && "an upscaled frame whose jitter has no period");
-        const auto phases = static_cast<float>(frame.mJitterPhases);
-        if (reset || at.mJitterPhases == 0.0f)
-            at.mJitterPhases = phases;
-        else if (phases > at.mJitterPhases)
-            at.mJitterPhases += 1.0f;
-        else if (phases < at.mJitterPhases)
-            at.mJitterPhases -= 1.0f;
+    // A change of the phase count walks the count a step a frame, as the SDK's lock logic wants.
+    assert(frame.mJitterPhases > 0 && "an upscaled frame whose jitter has no period");
+    const auto phases = static_cast<float>(frame.mJitterPhases);
+    if (reset || at.mJitterPhases == 0.0f)
+        at.mJitterPhases = phases;
+    else if (phases > at.mJitterPhases)
+        at.mJitterPhases += 1.0f;
+    else if (phases < at.mJitterPhases)
+        at.mJitterPhases -= 1.0f;
 
-        at.mDeltaTime = std::clamp(frame.mSeconds, 0.0f, 1.0f);
-        at.mFrameIndex = reset ? 0.0f : at.mFrameIndex + 1.0f;
+    at.mDeltaTime = std::clamp(frame.mSeconds, 0.0f, 1.0f);
+    at.mFrameIndex = reset ? 0.0f : at.mFrameIndex + 1.0f;
 
-        at.mVelocityFactor = 1.0f;
-        at.mReactivenessScale = 1.0f;
-        at.mShadingChangeScale = 1.0f;
-        at.mAccumulationAddedPerFrame = 1.0f / 3.0f;
-        at.mMinDisocclusionAccumulation = -1.0f / 3.0f;
+    at.mVelocityFactor = 1.0f;
+    at.mReactivenessScale = 1.0f;
+    at.mShadingChangeScale = 1.0f;
+    at.mAccumulationAddedPerFrame = 1.0f / 3.0f;
+    at.mMinDisocclusionAccumulation = -1.0f / 3.0f;
 
-        return at;
-    }
+    return at;
+}
 
-    FsrFrame::Pyramid FsrFrame::pyramidFor(const VkExtent2D render)
-    {
-        // `ffxSpdSetup` over the rectangle from the corner: a workgroup a 64-pixel tile, and as many
-        // levels as the longer side halves in whole, twelve at most — the SDK's `floor(log2(side))`,
-        // which in integers is the side's bit width less one.
-        constexpr std::uint32_t tile = 64;
-        const std::uint32_t groupsX = groupsFor(render.width, tile);
-        const std::uint32_t groupsY = groupsFor(render.height, tile);
-        const auto mips = std::min(
-            static_cast<std::uint32_t>(std::bit_width(std::max(render.width, render.height))) - 1, std::uint32_t{ 12 });
+FsrFrame::Pyramid FsrFrame::pyramidFor(const VkExtent2D render) {
+    // `ffxSpdSetup` over the rectangle from the corner: a workgroup a 64-pixel tile, and as many
+    // levels as the longer side halves in whole, twelve at most — the SDK's `floor(log2(side))`,
+    // which in integers is the side's bit width less one.
+    constexpr std::uint32_t tile = 64;
+    const std::uint32_t groupsX = groupsFor(render.width, tile);
+    const std::uint32_t groupsY = groupsFor(render.height, tile);
+    const auto mips = std::min(
+        static_cast<std::uint32_t>(std::bit_width(std::max(render.width, render.height))) - 1, std::uint32_t{ 12 });
 
-        return Pyramid{
+    return Pyramid{
             .mConstants = Shaders::FsrPyramidConstants{
                 .mMips = mips,
                 .mWorkGroups = groupsX * groupsY,
@@ -124,5 +121,5 @@ namespace Rtx
             .mGroupsX = groupsX,
             .mGroupsY = groupsY,
         };
-    }
 }
+} // namespace Rtx

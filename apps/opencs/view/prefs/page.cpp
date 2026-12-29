@@ -11,8 +11,7 @@
 #include "pagebase.hpp"
 
 CSVPrefs::Page::Page(CSMPrefs::Category& category, QWidget* parent)
-    : PageBase(category, parent)
-{
+    : PageBase(category, parent) {
     auto* widget = new QWidget(parent);
     mGrid = new QGridLayout(widget);
 
@@ -22,19 +21,15 @@ CSVPrefs::Page::Page(CSMPrefs::Category& category, QWidget* parent)
     setWidget(widget);
 }
 
-void CSVPrefs::Page::addSetting(CSMPrefs::Setting* setting)
-{
+void CSVPrefs::Page::addSetting(CSMPrefs::Setting* setting) {
     const CSMPrefs::SettingWidgets widgets = setting->makeWidgets(this);
 
     std::int32_t next = mGrid->rowCount();
 
-    if (widgets.mLabel != nullptr && widgets.mInput != nullptr)
-    {
+    if (widgets.mLabel != nullptr && widgets.mInput != nullptr) {
         mGrid->addWidget(widgets.mLabel, next, 0);
         mGrid->addWidget(widgets.mInput, next, 1);
-    }
-    else if (widgets.mInput != nullptr)
-    {
+    } else if (widgets.mInput != nullptr) {
         mGrid->addWidget(widgets.mInput, next, 0, 1, 2);
     }
 }

@@ -12,71 +12,70 @@
 
 namespace ESM
 {
-    struct Cell;
+struct Cell;
 }
 
 namespace ESM4
 {
-    struct AcousticSpace;
-    struct Cell;
-}
+struct AcousticSpace;
+struct Cell;
+} // namespace ESM4
 
 namespace MWWorld
 {
-    class CellStore;
+class CellStore;
 
-    class Cell : public ESM::CellVariant
+class Cell : public ESM::CellVariant
+{
+    struct MoodData
     {
-        struct MoodData
-        {
-            std::uint32_t mAmbiantColor;
-            std::uint32_t mDirectionalColor;
-            std::uint32_t mFogColor;
-            float mFogDensity;
-        };
-
-    public:
-        explicit Cell(const ESM4::Cell& cell);
-        explicit Cell(const ESM::Cell& cell);
-
-        std::int32_t getGridX() const { return mGridPos.x(); }
-        std::int32_t getGridY() const { return mGridPos.y(); }
-        bool isExterior() const { return mIsExterior; }
-        bool isQuasiExterior() const { return mIsQuasiExterior; }
-        bool hasWater() const { return mHasWater; }
-        bool noSleep() const { return mNoSleep; }
-        ESM::RefId getRegion(ESM::RegionDataType type = ESM::RegionDataType::None) const;
-        std::string_view getNameId() const { return mNameID; }
-        std::string_view getDisplayName() const { return mDisplayname; }
-        std::string_view getDescription() const { return mDescription; }
-        const MoodData& getMood() const { return mMood; }
-        float getWaterHeight() const { return mWaterHeight; }
-        const ESM::RefId& getId() const { return mId; }
-        ESM::RefId getWorldSpace() const { return mIsExterior ? mParent : mId; }
-
-        ESM::ExteriorCellLocation getExteriorCellLocation() const
-        {
-            return ESM::ExteriorCellLocation(mGridPos.x(), mGridPos.y(), getWorldSpace());
-        }
-
-        const ESM4::AcousticSpace* getAcousticSpace() const { return mAcousticSpace; }
-
-    private:
-        bool mIsExterior;
-        bool mIsQuasiExterior;
-        bool mHasWater;
-        bool mNoSleep;
-
-        osg::Vec2i mGridPos;
-        std::string mDisplayname; // How the game displays it
-        std::string mNameID; // The name that will be used by the script and console commands
-        std::vector<ESM::RefId> mRegions;
-        ESM::RefId mId;
-        ESM::RefId mParent;
-        float mWaterHeight;
-        std::string mDescription;
-        MoodData mMood;
-
-        const ESM4::AcousticSpace* mAcousticSpace = nullptr;
+        std::uint32_t mAmbiantColor;
+        std::uint32_t mDirectionalColor;
+        std::uint32_t mFogColor;
+        float mFogDensity;
     };
-}
+
+public:
+    explicit Cell(const ESM4::Cell& cell);
+    explicit Cell(const ESM::Cell& cell);
+
+    std::int32_t getGridX() const { return mGridPos.x(); }
+    std::int32_t getGridY() const { return mGridPos.y(); }
+    bool isExterior() const { return mIsExterior; }
+    bool isQuasiExterior() const { return mIsQuasiExterior; }
+    bool hasWater() const { return mHasWater; }
+    bool noSleep() const { return mNoSleep; }
+    ESM::RefId getRegion(ESM::RegionDataType type = ESM::RegionDataType::None) const;
+    std::string_view getNameId() const { return mNameID; }
+    std::string_view getDisplayName() const { return mDisplayname; }
+    std::string_view getDescription() const { return mDescription; }
+    const MoodData& getMood() const { return mMood; }
+    float getWaterHeight() const { return mWaterHeight; }
+    const ESM::RefId& getId() const { return mId; }
+    ESM::RefId getWorldSpace() const { return mIsExterior ? mParent : mId; }
+
+    ESM::ExteriorCellLocation getExteriorCellLocation() const {
+        return ESM::ExteriorCellLocation(mGridPos.x(), mGridPos.y(), getWorldSpace());
+    }
+
+    const ESM4::AcousticSpace* getAcousticSpace() const { return mAcousticSpace; }
+
+private:
+    bool mIsExterior;
+    bool mIsQuasiExterior;
+    bool mHasWater;
+    bool mNoSleep;
+
+    osg::Vec2i mGridPos;
+    std::string mDisplayname; // How the game displays it
+    std::string mNameID; // The name that will be used by the script and console commands
+    std::vector<ESM::RefId> mRegions;
+    ESM::RefId mId;
+    ESM::RefId mParent;
+    float mWaterHeight;
+    std::string mDescription;
+    MoodData mMood;
+
+    const ESM4::AcousticSpace* mAcousticSpace = nullptr;
+};
+} // namespace MWWorld

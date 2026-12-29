@@ -11,44 +11,44 @@
 
 namespace CSMWorld
 {
-    class CreateCommand;
-    class Data;
-}
+class CreateCommand;
+class Data;
+} // namespace CSMWorld
 
 class QLabel;
 class QSpinBox;
 
 namespace CSVWorld
 {
-    class LandCreator : public GenericCreator
-    {
-        Q_OBJECT
+class LandCreator : public GenericCreator
+{
+    Q_OBJECT
 
-        QLabel* mXLabel;
-        QLabel* mYLabel;
-        QSpinBox* mX;
-        QSpinBox* mY;
+    QLabel* mXLabel;
+    QLabel* mYLabel;
+    QSpinBox* mX;
+    QSpinBox* mY;
 
-    public:
-        explicit LandCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
+public:
+    explicit LandCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id);
 
-        void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
+    void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
 
-        void touch(const std::vector<CSMWorld::UniversalId>& ids) override;
+    void touch(const std::vector<CSMWorld::UniversalId>& ids) override;
 
-        void focus() override;
+    void focus() override;
 
-        void reset() override;
+    void reset() override;
 
-        std::string getErrors() const override;
+    std::string getErrors() const override;
 
-    protected:
-        std::string getId() const override;
+protected:
+    std::string getId() const override;
 
-        void pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id) override;
+    void pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id) override;
 
-    private slots:
+private slots:
 
-        void coordChanged(std::int32_t value);
-    };
-}
+    void coordChanged(std::int32_t value);
+};
+} // namespace CSVWorld

@@ -4,26 +4,25 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
-    struct CustomMarker
-    {
-        float mWorldX{};
-        float mWorldY{};
+// format 0, saved games only
+struct CustomMarker
+{
+    float mWorldX{};
+    float mWorldY{};
 
-        RefId mCell;
+    RefId mCell;
 
-        std::string mNote;
+    std::string mNote;
 
-        bool operator==(const CustomMarker& other) const
-        {
-            return mNote == other.mNote && mCell == other.mCell && mWorldX == other.mWorldX && mWorldY == other.mWorldY;
-        }
+    bool operator==(const CustomMarker& other) const {
+        return mNote == other.mNote && mCell == other.mCell && mWorldX == other.mWorldX && mWorldY == other.mWorldY;
+    }
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-}
+} // namespace ESM

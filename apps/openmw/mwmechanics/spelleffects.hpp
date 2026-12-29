@@ -7,33 +7,33 @@
 
 namespace MWWorld
 {
-    class Ptr;
+class Ptr;
 }
 
 namespace MWMechanics
 {
-    struct MagicApplicationResult
+struct MagicApplicationResult
+{
+    enum class Type
     {
-        enum class Type
-        {
-            APPLIED,
-            REMOVED,
-            REFLECTED
-        };
-        Type mType;
-        bool mShowHit;
-        bool mShowHealth;
+        APPLIED,
+        REMOVED,
+        REFLECTED
     };
+    Type mType;
+    bool mShowHit;
+    bool mShowHealth;
+};
 
-    // Applies a tick of a single effect. Returns true if the effect should be removed immediately
-    MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorld::Ptr& caster,
-        ActiveSpells::ActiveSpellParams& spellParams, ESM::ActiveEffect& effect, float dt,
-        bool playNonLoopingEffect = true);
+// Applies a tick of a single effect. Returns true if the effect should be removed immediately
+MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorld::Ptr& caster,
+    ActiveSpells::ActiveSpellParams& spellParams, ESM::ActiveEffect& effect, float dt,
+    bool playNonLoopingEffect = true);
 
-    // Undoes permanent effects created by ESM::MagicEffect::AppliedOnce
-    void onMagicEffectRemoved(
-        const MWWorld::Ptr& target, ActiveSpells::ActiveSpellParams& spell, const ESM::ActiveEffect& effect);
+// Undoes permanent effects created by ESM::MagicEffect::AppliedOnce
+void onMagicEffectRemoved(
+    const MWWorld::Ptr& target, ActiveSpells::ActiveSpellParams& spell, const ESM::ActiveEffect& effect);
 
-    // Restarts the Sound effect's looping SFX, which is only started when the effect is first applied
-    void restoreMagicSound(const MWWorld::Ptr& player);
-}
+// Restarts the Sound effect's looping SFX, which is only started when the effect is first applied
+void restoreMagicSound(const MWWorld::Ptr& player);
+} // namespace MWMechanics

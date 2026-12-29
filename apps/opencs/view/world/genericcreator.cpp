@@ -19,8 +19,7 @@
 
 #include "idvalidator.hpp"
 
-void CSVWorld::GenericCreator::update()
-{
+void CSVWorld::GenericCreator::update() {
     mErrors = getErrors();
 
     const QString tooltip = Qt::convertFromPlainText(QString::fromUtf8(mErrors.c_str()));
@@ -30,18 +29,15 @@ void CSVWorld::GenericCreator::update()
     mCreate->setEnabled(mErrors.empty() && !mLocked);
 }
 
-void CSVWorld::GenericCreator::setManualEditing(bool enabled)
-{
+void CSVWorld::GenericCreator::setManualEditing(bool enabled) {
     mId->setVisible(enabled);
 }
 
-void CSVWorld::GenericCreator::insertAtBeginning(QWidget* widget, bool stretched)
-{
+void CSVWorld::GenericCreator::insertAtBeginning(QWidget* widget, bool stretched) {
     mLayout->insertWidget(0, widget, stretched ? 1 : 0);
 }
 
-void CSVWorld::GenericCreator::insertBeforeButtons(QWidget* widget, bool stretched)
-{
+void CSVWorld::GenericCreator::insertBeforeButtons(QWidget* widget, bool stretched) {
     mLayout->insertWidget(mLayout->count() - 2, widget, stretched ? 1 : 0);
 
     // Reset tab order relative to buttons.
@@ -49,18 +45,15 @@ void CSVWorld::GenericCreator::insertBeforeButtons(QWidget* widget, bool stretch
     setTabOrder(mCreate, mCancel);
 }
 
-std::string CSVWorld::GenericCreator::getId() const
-{
+std::string CSVWorld::GenericCreator::getId() const {
     return mId->text().toUtf8().constData();
 }
 
-std::string CSVWorld::GenericCreator::getClonedId() const
-{
+std::string CSVWorld::GenericCreator::getClonedId() const {
     return mClonedId;
 }
 
-std::string CSVWorld::GenericCreator::getIdValidatorResult() const
-{
+std::string CSVWorld::GenericCreator::getIdValidatorResult() const {
     std::string errors;
 
     if (!mId->hasAcceptableInput())
@@ -71,44 +64,35 @@ std::string CSVWorld::GenericCreator::getIdValidatorResult() const
 
 void CSVWorld::GenericCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {}
 
-void CSVWorld::GenericCreator::pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id)
-{
+void CSVWorld::GenericCreator::pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, const std::string& id) {
     mUndoStack.push(command.release());
 }
 
-CSMWorld::Data& CSVWorld::GenericCreator::getData() const
-{
+CSMWorld::Data& CSVWorld::GenericCreator::getData() const {
     return mData;
 }
 
-QUndoStack& CSVWorld::GenericCreator::getUndoStack()
-{
+QUndoStack& CSVWorld::GenericCreator::getUndoStack() {
     return mUndoStack;
 }
 
-const CSMWorld::UniversalId& CSVWorld::GenericCreator::getCollectionId() const
-{
+const CSMWorld::UniversalId& CSVWorld::GenericCreator::getCollectionId() const {
     return mListId;
 }
 
-std::string CSVWorld::GenericCreator::getNamespace() const
-{
+std::string CSVWorld::GenericCreator::getNamespace() const {
     CSMWorld::Scope scope = CSMWorld::Scope_Content;
 
-    if (mScope)
-    {
+    if (mScope) {
         scope = static_cast<CSMWorld::Scope>(mScope->itemData(mScope->currentIndex()).toInt());
-    }
-    else
-    {
+    } else {
         if (mScopes & CSMWorld::Scope_Project)
             scope = CSMWorld::Scope_Project;
         else if (mScopes & CSMWorld::Scope_Session)
             scope = CSMWorld::Scope_Session;
     }
 
-    switch (scope)
-    {
+    switch (scope) {
         case CSMWorld::Scope_Content:
             return "";
         case CSMWorld::Scope_Project:
@@ -120,21 +104,17 @@ std::string CSVWorld::GenericCreator::getNamespace() const
     return "";
 }
 
-void CSVWorld::GenericCreator::updateNamespace()
-{
+void CSVWorld::GenericCreator::updateNamespace() {
     std::string namespaceName = getNamespace();
 
     mValidator->setNamespace(namespaceName);
 
     std::int32_t index = static_cast<std::int32_t>(mId->text().indexOf("::"));
 
-    if (index == -1)
-    {
+    if (index == -1) {
         // no namespace in old text
         mId->setText(QString::fromUtf8(namespaceName.c_str()) + mId->text());
-    }
-    else
-    {
+    } else {
         std::string oldNamespace = Misc::StringUtils::lowerCase(mId->text().left(index).toUtf8().constData());
 
         if (oldNamespace == "project" || oldNamespace == "session")
@@ -142,8 +122,7 @@ void CSVWorld::GenericCreator::updateNamespace()
     }
 }
 
-void CSVWorld::GenericCreator::addScope(const QString& name, CSMWorld::Scope scope, const QString& tooltip)
-{
+void CSVWorld::GenericCreator::addScope(const QString& name, CSMWorld::Scope scope, const QString& tooltip) {
     mScope->addItem(name, static_cast<std::int32_t>(scope));
     mScope->setItemData(mScope->count() - 1, tooltip, Qt::ToolTipRole);
 }
@@ -158,14 +137,12 @@ CSVWorld::GenericCreator::GenericCreator(
     , mScopes(CSMWorld::Scope_Content)
     , mScope(nullptr)
     , mScopeLabel(nullptr)
-    , mCloneMode(false)
-{
+    , mCloneMode(false) {
     // If the collection ID has a parent type, use it instead.
     // It will change IDs with Record/SubRecord class (used for creators in Dialogue subviews)
     // to IDs with general RecordList class (used for creators in Table subviews).
     CSMWorld::UniversalId::Type listParentType = CSMWorld::UniversalId::getParentType(mListId.getType());
-    if (listParentType != CSMWorld::UniversalId::Type_None)
-    {
+    if (listParentType != CSMWorld::UniversalId::Type_None) {
         mListId = listParentType;
     }
 
@@ -193,27 +170,23 @@ CSVWorld::GenericCreator::GenericCreator(
     connect(&mData, &CSMWorld::Data::idListChanged, this, &GenericCreator::dataIdListChanged);
 }
 
-void CSVWorld::GenericCreator::setEditorMaxLength(std::int32_t length)
-{
+void CSVWorld::GenericCreator::setEditorMaxLength(std::int32_t length) {
     mId->setMaxLength(length);
 }
 
-void CSVWorld::GenericCreator::setEditLock(bool locked)
-{
+void CSVWorld::GenericCreator::setEditLock(bool locked) {
     mLocked = locked;
     update();
 }
 
-void CSVWorld::GenericCreator::reset()
-{
+void CSVWorld::GenericCreator::reset() {
     mCloneMode = false;
     mId->setText("");
     update();
     updateNamespace();
 }
 
-std::string CSVWorld::GenericCreator::getErrors() const
-{
+std::string CSVWorld::GenericCreator::getErrors() const {
     std::string errors;
 
     if (!mId->hasAcceptableInput())
@@ -224,34 +197,26 @@ std::string CSVWorld::GenericCreator::getErrors() const
     return errors;
 }
 
-void CSVWorld::GenericCreator::textChanged(const QString& text)
-{
+void CSVWorld::GenericCreator::textChanged(const QString& text) {
     update();
 }
 
-void CSVWorld::GenericCreator::inputReturnPressed()
-{
-    if (mCreate->isEnabled())
-    {
+void CSVWorld::GenericCreator::inputReturnPressed() {
+    if (mCreate->isEnabled()) {
         create();
     }
 }
 
-void CSVWorld::GenericCreator::create()
-{
-    if (!mLocked)
-    {
+void CSVWorld::GenericCreator::create() {
+    if (!mLocked) {
         std::string id = getId();
 
         std::unique_ptr<CSMWorld::CreateCommand> command;
 
-        if (mCloneMode)
-        {
+        if (mCloneMode) {
             command = std::make_unique<CSMWorld::CloneCommand>(
                 mData.getTableModel<CSMWorld::IdTable>(mListId), mClonedId, id, mClonedType);
-        }
-        else
-        {
+        } else {
             command = std::make_unique<CSMWorld::CreateCommand>(mData.getTableModel<CSMWorld::IdTable>(mListId), id);
         }
 
@@ -263,21 +228,18 @@ void CSVWorld::GenericCreator::create()
     }
 }
 
-void CSVWorld::GenericCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::GenericCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     mCloneMode = true;
     mClonedId = originId;
     mClonedType = type;
 }
 
-void CSVWorld::GenericCreator::touch(const std::vector<CSMWorld::UniversalId>& ids)
-{
+void CSVWorld::GenericCreator::touch(const std::vector<CSMWorld::UniversalId>& ids) {
     // Combine multiple touch commands into one "macro" command
     mUndoStack.beginMacro("Touch Records");
 
     auto& table = mData.getTableModel<CSMWorld::IdTable>(mListId);
-    for (const CSMWorld::UniversalId& uid : ids)
-    {
+    for (const CSMWorld::UniversalId& uid : ids) {
         auto* touchCmd = new CSMWorld::TouchCommand(table, uid.getId());
         mUndoStack.push(touchCmd);
     }
@@ -288,20 +250,17 @@ void CSVWorld::GenericCreator::touch(const std::vector<CSMWorld::UniversalId>& i
 
 void CSVWorld::GenericCreator::toggleWidgets(bool active) {}
 
-void CSVWorld::GenericCreator::focus()
-{
+void CSVWorld::GenericCreator::focus() {
     mId->setFocus();
 }
 
-void CSVWorld::GenericCreator::setScope(std::uint32_t scope)
-{
+void CSVWorld::GenericCreator::setScope(std::uint32_t scope) {
     mScopes = scope;
     auto count = static_cast<std::int32_t>((mScopes & CSMWorld::Scope_Content) + (mScopes & CSMWorld::Scope_Project)
         + (mScopes & CSMWorld::Scope_Session));
 
     // scope selector widget
-    if (count > 1)
-    {
+    if (count > 1) {
         mScope = new QComboBox(this);
         insertAtBeginning(mScope, false);
 
@@ -326,9 +285,7 @@ void CSVWorld::GenericCreator::setScope(std::uint32_t scope)
         insertAtBeginning(mScopeLabel, false);
 
         mScope->setCurrentIndex(0);
-    }
-    else
-    {
+    } else {
         delete mScope;
         mScope = nullptr;
 
@@ -339,17 +296,14 @@ void CSVWorld::GenericCreator::setScope(std::uint32_t scope)
     updateNamespace();
 }
 
-void CSVWorld::GenericCreator::scopeChanged(std::int32_t index)
-{
+void CSVWorld::GenericCreator::scopeChanged(std::int32_t index) {
     update();
     updateNamespace();
 }
 
-void CSVWorld::GenericCreator::dataIdListChanged()
-{
+void CSVWorld::GenericCreator::dataIdListChanged() {
     // If the original ID of cloned record was removed, cancel the creator
-    if (mCloneMode && !mData.hasId(mClonedId))
-    {
+    if (mCloneMode && !mData.hasId(mClonedId)) {
         emit done();
     }
 }

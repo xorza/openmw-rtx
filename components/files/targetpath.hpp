@@ -11,53 +11,53 @@
 namespace Files
 {
 
-    /// The application's name as its system names its folders: `openmw` on Linux, `OpenMW` on Windows.
-    std::string_view applicationName();
+/// The application's name as its system names its folders: `openmw` on Linux, `OpenMW` on Windows.
+std::string_view applicationName();
 
-    /// Where the system keeps a user's files and the game's install: one struct over `targetpathlinux.cpp` and
-    /// `targetpathwin32.cpp`, which CMake chooses.
-    struct TargetPath
-    {
-        explicit TargetPath(std::string applicationName);
+/// Where the system keeps a user's files and the game's install: one struct over `targetpathlinux.cpp` and
+/// `targetpathwin32.cpp`, which CMake chooses.
+struct TargetPath
+{
+    explicit TargetPath(std::string applicationName);
 
-        /**
-         * \brief Return path to the user directory.
-         */
-        std::filesystem::path getUserConfigPath() const;
+    /**
+     * \brief Return path to the user directory.
+     */
+    std::filesystem::path getUserConfigPath() const;
 
-        std::filesystem::path getUserDataPath() const;
+    std::filesystem::path getUserDataPath() const;
 
-        /**
-         * \brief Return path to the global (system) directory where config files can be placed.
-         */
-        std::filesystem::path getGlobalConfigPath() const;
+    /**
+     * \brief Return path to the global (system) directory where config files can be placed.
+     */
+    std::filesystem::path getGlobalConfigPath() const;
 
-        /**
-         * \brief Return path to the runtime configuration directory which is the
-         * place where an application was started.
-         */
-        std::filesystem::path getLocalPath() const;
+    /**
+     * \brief Return path to the runtime configuration directory which is the
+     * place where an application was started.
+     */
+    std::filesystem::path getLocalPath() const;
 
-        /**
-         * \brief Return path to the global (system) directory where game files can be placed.
-         */
-        std::filesystem::path getGlobalDataPath() const;
+    /**
+     * \brief Return path to the global (system) directory where game files can be placed.
+     */
+    std::filesystem::path getGlobalDataPath() const;
 
-        /**
-         * \brief
-         */
-        std::filesystem::path getCachePath() const;
+    /**
+     * \brief
+     */
+    std::filesystem::path getCachePath() const;
 
-        /// The user's data kept on this machine alone, not synced with the profile: what a program
-        /// downloads and loads, such as the DLSS library.
-        std::filesystem::path getUserLocalDataPath() const;
+    /// The user's data kept on this machine alone, not synced with the profile: what a program
+    /// downloads and loads, such as the DLSS library.
+    std::filesystem::path getUserLocalDataPath() const;
 
-        /**
-         * \brief Gets the paths of any installed Morrowind versions we can find.
-         */
-        std::vector<std::filesystem::path> getInstallPaths() const;
+    /**
+     * \brief Gets the paths of any installed Morrowind versions we can find.
+     */
+    std::vector<std::filesystem::path> getInstallPaths() const;
 
-        std::string mName;
-    };
+    std::string mName;
+};
 
 } /* namespace Files */

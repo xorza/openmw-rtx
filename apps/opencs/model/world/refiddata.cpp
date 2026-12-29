@@ -8,11 +8,10 @@
 
 namespace ESM
 {
-    class ESMWriter;
+class ESMWriter;
 }
 
-ESM::RefId CSMWorld::RefIdData::getRecordId(const CSMWorld::RefIdData::LocalIndex& index) const
-{
+ESM::RefId CSMWorld::RefIdData::getRecordId(const CSMWorld::RefIdData::LocalIndex& index) const {
     auto found = mRecordContainers.find(index.second);
 
     if (found == mRecordContainers.end())
@@ -21,8 +20,7 @@ ESM::RefId CSMWorld::RefIdData::getRecordId(const CSMWorld::RefIdData::LocalInde
     return found->second->getId(index.first);
 }
 
-CSMWorld::RefIdData::RefIdData()
-{
+CSMWorld::RefIdData::RefIdData() {
     mRecordContainers.insert(std::make_pair(UniversalId::Type_Activator, &mActivators));
     mRecordContainers.insert(std::make_pair(UniversalId::Type_Potion, &mPotions));
     mRecordContainers.insert(std::make_pair(UniversalId::Type_Apparatus, &mApparati));
@@ -45,10 +43,8 @@ CSMWorld::RefIdData::RefIdData()
     mRecordContainers.insert(std::make_pair(UniversalId::Type_Weapon, &mWeapons));
 }
 
-CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int32_t index) const
-{
-    for (const auto& [dataType, data] : mRecordContainers)
-    {
+CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int32_t index) const {
+    for (const auto& [dataType, data] : mRecordContainers) {
         if (index < data->getSize())
             return LocalIndex(index, dataType);
 
@@ -58,8 +54,7 @@ CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int
     throw std::runtime_error("RefIdData index out of range");
 }
 
-std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) const
-{
+std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) const {
     auto end = mRecordContainers.find(index.second);
 
     if (end == mRecordContainers.end())
@@ -73,8 +68,7 @@ std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) co
     return globalIndex;
 }
 
-CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::searchId(const ESM::RefId& id) const
-{
+CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::searchId(const ESM::RefId& id) const {
     auto iter = mIndex.find(id);
 
     if (iter == mIndex.end())
@@ -83,12 +77,10 @@ CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::searchId(const ESM::RefId& 
     return iter->second;
 }
 
-std::uint32_t CSMWorld::RefIdData::getRecordFlags(const ESM::RefId& id) const
-{
+std::uint32_t CSMWorld::RefIdData::getRecordFlags(const ESM::RefId& id) const {
     LocalIndex localIndex = searchId(id);
 
-    switch (localIndex.second)
-    {
+    switch (localIndex.second) {
         case UniversalId::Type_Activator:
             return mActivators.getRecordFlags(localIndex.first);
         case UniversalId::Type_Potion:
@@ -136,18 +128,15 @@ std::uint32_t CSMWorld::RefIdData::getRecordFlags(const ESM::RefId& id) const
     return 0;
 }
 
-void CSMWorld::RefIdData::erase(std::int32_t index, std::int32_t count)
-{
+void CSMWorld::RefIdData::erase(std::int32_t index, std::int32_t count) {
     LocalIndex localIndex = globalToLocalIndex(index);
 
     auto iter = mRecordContainers.find(localIndex.second);
 
-    while (count > 0 && iter != mRecordContainers.end())
-    {
+    while (count > 0 && iter != mRecordContainers.end()) {
         std::int32_t size = iter->second->getSize();
 
-        if (localIndex.first + count > size)
-        {
+        if (localIndex.first + count > size) {
             erase(localIndex, size - localIndex.first);
             count -= size - localIndex.first;
 
@@ -158,17 +147,14 @@ void CSMWorld::RefIdData::erase(std::int32_t index, std::int32_t count)
 
             localIndex.first = 0;
             localIndex.second = iter->first;
-        }
-        else
-        {
+        } else {
             erase(localIndex, count);
             count = 0;
         }
     }
 }
 
-const CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) const
-{
+const CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) const {
     auto iter = mRecordContainers.find(index.second);
 
     if (iter == mRecordContainers.end())
@@ -177,8 +163,7 @@ const CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& ind
     return iter->second->getRecord(index.first);
 }
 
-CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index)
-{
+CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) {
     auto iter = mRecordContainers.find(index.second);
 
     if (iter == mRecordContainers.end())
@@ -187,8 +172,7 @@ CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index)
     return iter->second->getRecord(index.first);
 }
 
-void CSMWorld::RefIdData::appendRecord(UniversalId::Type type, const ESM::RefId& id, bool base)
-{
+void CSMWorld::RefIdData::appendRecord(UniversalId::Type type, const ESM::RefId& id, bool base) {
     auto iter = mRecordContainers.find(type);
 
     if (iter == mRecordContainers.end())
@@ -199,12 +183,10 @@ void CSMWorld::RefIdData::appendRecord(UniversalId::Type type, const ESM::RefId&
     mIndex.insert(std::make_pair(id, LocalIndex(iter->second->getSize() - 1, type)));
 }
 
-std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const
-{
+std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const {
     std::int32_t index = 0;
 
-    for (const auto& [dataType, data] : mRecordContainers)
-    {
+    for (const auto& [dataType, data] : mRecordContainers) {
         index += data->getSize();
 
         if (type == dataType)
@@ -214,36 +196,29 @@ std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const
     return index;
 }
 
-void CSMWorld::RefIdData::load(ESM::ESMReader& reader, bool base, CSMWorld::UniversalId::Type type)
-{
+void CSMWorld::RefIdData::load(ESM::ESMReader& reader, bool base, CSMWorld::UniversalId::Type type) {
     auto found = mRecordContainers.find(type);
 
     if (found == mRecordContainers.end())
         throw std::logic_error("Invalid Referenceable ID type");
 
     std::int32_t index = found->second->load(reader, base);
-    if (index != -1)
-    {
+    if (index != -1) {
         LocalIndex localIndex = LocalIndex(index, type);
-        if (base && getRecord(localIndex).mState == RecordBase::State_Deleted)
-        {
+        if (base && getRecord(localIndex).mState == RecordBase::State_Deleted) {
             erase(localIndex, 1);
-        }
-        else
-        {
+        } else {
             mIndex[getRecordId(localIndex)] = localIndex;
         }
     }
 }
 
-void CSMWorld::RefIdData::erase(const LocalIndex& index, std::int32_t count)
-{
+void CSMWorld::RefIdData::erase(const LocalIndex& index, std::int32_t count) {
     auto iter = mRecordContainers.find(index.second);
     if (iter == mRecordContainers.end())
         throw std::logic_error("invalid local index type");
 
-    for (std::int32_t i = index.first; i < index.first + count; ++i)
-    {
+    for (std::int32_t i = index.first; i < index.first + count; ++i) {
         auto result = mIndex.find(iter->second->getId(i));
 
         if (result != mIndex.end())
@@ -253,11 +228,9 @@ void CSMWorld::RefIdData::erase(const LocalIndex& index, std::int32_t count)
     // Adjust the local indexes to avoid gaps between them after removal of records
     std::int32_t recordIndex = index.first + count;
     std::int32_t recordCount = iter->second->getSize();
-    while (recordIndex < recordCount)
-    {
+    while (recordIndex < recordCount) {
         auto recordIndexFound = mIndex.find(iter->second->getId(recordIndex));
-        if (recordIndexFound != mIndex.end())
-        {
+        if (recordIndexFound != mIndex.end()) {
             recordIndexFound->second.first -= count;
         }
         ++recordIndex;
@@ -266,19 +239,15 @@ void CSMWorld::RefIdData::erase(const LocalIndex& index, std::int32_t count)
     iter->second->erase(index.first, count);
 }
 
-std::int32_t CSMWorld::RefIdData::getSize() const
-{
+std::int32_t CSMWorld::RefIdData::getSize() const {
     return static_cast<std::int32_t>(mIndex.size());
 }
 
-std::vector<ESM::RefId> CSMWorld::RefIdData::getIds(bool listDeleted) const
-{
+std::vector<ESM::RefId> CSMWorld::RefIdData::getIds(bool listDeleted) const {
     std::vector<ESM::RefId> ids;
 
-    for (const auto& entry : mIndex)
-    {
-        if (listDeleted || !getRecord(entry.second).isDeleted())
-        {
+    for (const auto& entry : mIndex) {
+        if (listDeleted || !getRecord(entry.second).isDeleted()) {
             auto container = mRecordContainers.find(entry.second.second);
 
             if (container == mRecordContainers.end())
@@ -291,8 +260,7 @@ std::vector<ESM::RefId> CSMWorld::RefIdData::getIds(bool listDeleted) const
     return ids;
 }
 
-void CSMWorld::RefIdData::save(std::int32_t index, ESM::ESMWriter& writer) const
-{
+void CSMWorld::RefIdData::save(std::int32_t index, ESM::ESMWriter& writer) const {
     LocalIndex localIndex = globalToLocalIndex(index);
 
     auto iter = mRecordContainers.find(localIndex.second);
@@ -303,109 +271,88 @@ void CSMWorld::RefIdData::save(std::int32_t index, ESM::ESMWriter& writer) const
     iter->second->save(localIndex.first, writer);
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Book>& CSMWorld::RefIdData::getBooks() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Book>& CSMWorld::RefIdData::getBooks() const {
     return mBooks;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Activator>& CSMWorld::RefIdData::getActivators() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Activator>& CSMWorld::RefIdData::getActivators() const {
     return mActivators;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Potion>& CSMWorld::RefIdData::getPotions() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Potion>& CSMWorld::RefIdData::getPotions() const {
     return mPotions;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Apparatus>& CSMWorld::RefIdData::getApparati() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Apparatus>& CSMWorld::RefIdData::getApparati() const {
     return mApparati;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Armor>& CSMWorld::RefIdData::getArmors() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Armor>& CSMWorld::RefIdData::getArmors() const {
     return mArmors;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Clothing>& CSMWorld::RefIdData::getClothing() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Clothing>& CSMWorld::RefIdData::getClothing() const {
     return mClothing;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Container>& CSMWorld::RefIdData::getContainers() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Container>& CSMWorld::RefIdData::getContainers() const {
     return mContainers;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Creature>& CSMWorld::RefIdData::getCreatures() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Creature>& CSMWorld::RefIdData::getCreatures() const {
     return mCreatures;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Door>& CSMWorld::RefIdData::getDoors() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Door>& CSMWorld::RefIdData::getDoors() const {
     return mDoors;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Ingredient>& CSMWorld::RefIdData::getIngredients() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Ingredient>& CSMWorld::RefIdData::getIngredients() const {
     return mIngredients;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::CreatureLevList>& CSMWorld::RefIdData::getCreatureLevelledLists() const
-{
+const CSMWorld::RefIdDataContainer<ESM::CreatureLevList>& CSMWorld::RefIdData::getCreatureLevelledLists() const {
     return mCreatureLevelledLists;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::ItemLevList>& CSMWorld::RefIdData::getItemLevelledList() const
-{
+const CSMWorld::RefIdDataContainer<ESM::ItemLevList>& CSMWorld::RefIdData::getItemLevelledList() const {
     return mItemLevelledLists;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Light>& CSMWorld::RefIdData::getLights() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Light>& CSMWorld::RefIdData::getLights() const {
     return mLights;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Lockpick>& CSMWorld::RefIdData::getLocpicks() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Lockpick>& CSMWorld::RefIdData::getLocpicks() const {
     return mLockpicks;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Miscellaneous>& CSMWorld::RefIdData::getMiscellaneous() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Miscellaneous>& CSMWorld::RefIdData::getMiscellaneous() const {
     return mMiscellaneous;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::NPC>& CSMWorld::RefIdData::getNPCs() const
-{
+const CSMWorld::RefIdDataContainer<ESM::NPC>& CSMWorld::RefIdData::getNPCs() const {
     return mNpcs;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Weapon>& CSMWorld::RefIdData::getWeapons() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Weapon>& CSMWorld::RefIdData::getWeapons() const {
     return mWeapons;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Probe>& CSMWorld::RefIdData::getProbes() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Probe>& CSMWorld::RefIdData::getProbes() const {
     return mProbes;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Repair>& CSMWorld::RefIdData::getRepairs() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Repair>& CSMWorld::RefIdData::getRepairs() const {
     return mRepairs;
 }
 
-const CSMWorld::RefIdDataContainer<ESM::Static>& CSMWorld::RefIdData::getStatics() const
-{
+const CSMWorld::RefIdDataContainer<ESM::Static>& CSMWorld::RefIdData::getStatics() const {
     return mStatics;
 }
 
 void CSMWorld::RefIdData::insertRecord(
-    std::unique_ptr<CSMWorld::RecordBase> record, CSMWorld::UniversalId::Type type, const ESM::RefId& id)
-{
+    std::unique_ptr<CSMWorld::RecordBase> record, CSMWorld::UniversalId::Type type, const ESM::RefId& id) {
     auto iter = mRecordContainers.find(type);
 
     if (iter == mRecordContainers.end())
@@ -416,8 +363,7 @@ void CSMWorld::RefIdData::insertRecord(
     mIndex.insert(std::make_pair(id, LocalIndex(iter->second->getSize() - 1, type)));
 }
 
-void CSMWorld::RefIdData::copyTo(std::int32_t index, RefIdData& target) const
-{
+void CSMWorld::RefIdData::copyTo(std::int32_t index, RefIdData& target) const {
     LocalIndex localIndex = globalToLocalIndex(index);
 
     auto foundIndex = mRecordContainers.find(localIndex.second);

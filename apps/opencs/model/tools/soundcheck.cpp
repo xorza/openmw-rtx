@@ -16,20 +16,17 @@
 CSMTools::SoundCheckStage::SoundCheckStage(
     const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::Resources& soundfiles)
     : mSounds(sounds)
-    , mSoundFiles(soundfiles)
-{
+    , mSoundFiles(soundfiles) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::SoundCheckStage::setup()
-{
+std::int32_t CSMTools::SoundCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mSounds.getSize();
 }
 
-void CSMTools::SoundCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::SoundCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Sound>& record = mSounds.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -40,17 +37,13 @@ void CSMTools::SoundCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Sound, sound.mId);
 
-    if (sound.mData.mMinRange > sound.mData.mMaxRange)
-    {
+    if (sound.mData.mMinRange > sound.mData.mMaxRange) {
         messages.add(id, "Minimum range is larger than maximum range", "", CSMDoc::Message::Severity_Warning);
     }
 
-    if (sound.mSound.empty())
-    {
+    if (sound.mSound.empty()) {
         messages.add(id, "Sound file is missing", "", CSMDoc::Message::Severity_Error);
-    }
-    else if (mSoundFiles.searchId(sound.mSound) == -1)
-    {
+    } else if (mSoundFiles.searchId(sound.mSound) == -1) {
         messages.add(id, "Sound file '" + sound.mSound + "' does not exist", "", CSMDoc::Message::Severity_Error);
     }
 }

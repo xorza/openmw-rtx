@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initNearbyPackage(const Context& context);
-}
+sol::table initNearbyPackage(const Context& context);
+} // namespace MWLua

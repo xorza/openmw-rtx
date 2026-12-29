@@ -26,15 +26,14 @@
 
 namespace CSMWorld
 {
-    struct Cell;
+struct Cell;
 }
 
 CSVRender::TerrainSelection::TerrainSelection(
     osg::Group* parentNode, WorldspaceWidget* worldspaceWidget, TerrainSelectionType type)
     : mParentNode(parentNode)
     , mWorldspaceWidget(worldspaceWidget)
-    , mSelectionType(type)
-{
+    , mSelectionType(type) {
     mGeometry = new osg::Geometry();
 
     mSelectionNode = new osg::Group();
@@ -45,63 +44,54 @@ CSVRender::TerrainSelection::TerrainSelection(
     activate();
 }
 
-CSVRender::TerrainSelection::~TerrainSelection()
-{
+CSVRender::TerrainSelection::~TerrainSelection() {
     deactivate();
 }
 
-std::vector<std::pair<std::int32_t, std::int32_t>> CSVRender::TerrainSelection::getTerrainSelection() const
-{
+std::vector<std::pair<std::int32_t, std::int32_t>> CSVRender::TerrainSelection::getTerrainSelection() const {
     return mSelection;
 }
 
-void CSVRender::TerrainSelection::onlySelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions)
-{
+void CSVRender::TerrainSelection::onlySelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
     mSelection = localPositions;
 
     update();
 }
 
-void CSVRender::TerrainSelection::addSelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions)
-{
+void CSVRender::TerrainSelection::addSelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
     handleSelection(localPositions, SelectionMethod::AddSelect);
 }
 
-void CSVRender::TerrainSelection::removeSelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions)
-{
+void CSVRender::TerrainSelection::removeSelect(
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
     handleSelection(localPositions, SelectionMethod::RemoveSelect);
 }
 
-void CSVRender::TerrainSelection::toggleSelect(const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions)
-{
+void CSVRender::TerrainSelection::toggleSelect(
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
     handleSelection(localPositions, SelectionMethod::ToggleSelect);
 }
 
-void CSVRender::TerrainSelection::clearTemporarySelection()
-{
+void CSVRender::TerrainSelection::clearTemporarySelection() {
     mTemporarySelection.clear();
 }
 
-void CSVRender::TerrainSelection::activate()
-{
+void CSVRender::TerrainSelection::activate() {
     if (!mParentNode->containsNode(mSelectionNode))
         mParentNode->addChild(mSelectionNode);
 }
 
-void CSVRender::TerrainSelection::deactivate()
-{
+void CSVRender::TerrainSelection::deactivate() {
     mParentNode->removeChild(mSelectionNode);
 }
 
-void CSVRender::TerrainSelection::update()
-{
+void CSVRender::TerrainSelection::update() {
     mSelectionNode->removeChild(mGeometry);
     mGeometry = new osg::Geometry();
 
     const osg::ref_ptr<osg::Vec3Array> vertices(new osg::Vec3Array);
 
-    switch (mSelectionType)
-    {
+    switch (mSelectionType) {
         case TerrainSelectionType::Texture:
             drawTextureSelection(vertices);
             break;
@@ -118,12 +108,9 @@ void CSVRender::TerrainSelection::update()
     mSelectionNode->addChild(mGeometry);
 }
 
-void CSVRender::TerrainSelection::drawShapeSelection(const osg::ref_ptr<osg::Vec3Array>& vertices)
-{
-    if (!mSelection.empty())
-    {
-        for (std::pair<std::int32_t, std::int32_t>& localPos : mSelection)
-        {
+void CSVRender::TerrainSelection::drawShapeSelection(const osg::ref_ptr<osg::Vec3Array>& vertices) {
+    if (!mSelection.empty()) {
+        for (std::pair<std::int32_t, std::int32_t>& localPos : mSelection) {
             std::int32_t x(localPos.first);
             std::int32_t y(localPos.second);
 
@@ -148,17 +135,14 @@ void CSVRender::TerrainSelection::drawShapeSelection(const osg::ref_ptr<osg::Vec
     }
 }
 
-void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::Vec3Array>& vertices)
-{
-    if (!mSelection.empty())
-    {
+void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::Vec3Array>& vertices) {
+    if (!mSelection.empty()) {
         const std::int32_t landHeightsNudge = (ESM::Land::REAL_SIZE / ESM::Land::LAND_SIZE)
             / (ESM::Land::LAND_SIZE - 1); // Does this work with all land size configurations?
 
         const std::int32_t textureSizeToLandSizeModifier = (ESM::Land::LAND_SIZE - 1) / ESM::Land::LAND_TEXTURE_SIZE;
 
-        for (std::pair<std::int32_t, std::int32_t>& localPos : mSelection)
-        {
+        for (std::pair<std::int32_t, std::int32_t>& localPos : mSelection) {
             std::int32_t x(localPos.first);
             std::int32_t y(localPos.second);
 
@@ -171,10 +155,8 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
             // Draw edges (check all sides, draw lines between vertices, +1 height to keep lines above ground)
             // Check adjancent selections, draw lines only to edges of the selection
             const auto north = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x, y + 1));
-            if (north == mSelection.end())
-            {
-                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++)
-                {
+            if (north == mSelection.end()) {
+                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousX = CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x)
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -193,10 +175,8 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
             }
 
             const auto south = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x, y - 1));
-            if (south == mSelection.end())
-            {
-                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++)
-                {
+            if (south == mSelection.end()) {
+                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousX = CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x)
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -215,10 +195,8 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
             }
 
             const auto east = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x + 1, y));
-            if (east == mSelection.end())
-            {
-                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++)
-                {
+            if (east == mSelection.end()) {
+                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousY = CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y)
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -235,10 +213,8 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
             }
 
             const auto west = std::find(mSelection.begin(), mSelection.end(), std::make_pair(x - 1, y));
-            if (west == mSelection.end())
-            {
-                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++)
-                {
+            if (west == mSelection.end()) {
+                for (std::int32_t i = 1; i < (textureSizeToLandSizeModifier + 1); i++) {
                     float drawPreviousY = CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y)
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -258,42 +234,32 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
 }
 
 void CSVRender::TerrainSelection::handleSelection(
-    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions, SelectionMethod selectionMethod)
-{
-    for (auto const& localPos : localPositions)
-    {
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions, SelectionMethod selectionMethod) {
+    for (auto const& localPos : localPositions) {
         const auto iter = std::find(mSelection.begin(), mSelection.end(), localPos);
 
-        switch (selectionMethod)
-        {
+        switch (selectionMethod) {
             case SelectionMethod::OnlySelect:
                 break;
 
             case SelectionMethod::AddSelect:
-                if (iter == mSelection.end())
-                {
+                if (iter == mSelection.end()) {
                     mSelection.emplace_back(localPos);
                 }
                 break;
 
             case SelectionMethod::RemoveSelect:
-                if (iter != mSelection.end())
-                {
+                if (iter != mSelection.end()) {
                     mSelection.erase(iter);
                 }
                 break;
 
-            case SelectionMethod::ToggleSelect:
-            {
+            case SelectionMethod::ToggleSelect: {
                 const auto iterTemp = std::find(mTemporarySelection.begin(), mTemporarySelection.end(), localPos);
-                if (iterTemp == mTemporarySelection.end())
-                {
-                    if (iter == mSelection.end())
-                    {
+                if (iterTemp == mTemporarySelection.end()) {
+                    if (iter == mSelection.end()) {
                         mSelection.emplace_back(localPos);
-                    }
-                    else
-                    {
+                    } else {
                         mSelection.erase(iter);
                     }
                 }
@@ -309,29 +275,25 @@ void CSVRender::TerrainSelection::handleSelection(
     update();
 }
 
-bool CSVRender::TerrainSelection::noCell(const std::string& cellId)
-{
+bool CSVRender::TerrainSelection::noCell(const std::string& cellId) {
     CSMDoc::Document& document = mWorldspaceWidget->getDocument();
     const CSMWorld::IdCollection<CSMWorld::Cell>& cellCollection = document.getData().getCells();
     return cellCollection.searchId(ESM::RefId::stringRefId(cellId)) == -1;
 }
 
-bool CSVRender::TerrainSelection::noLand(const std::string& cellId)
-{
+bool CSVRender::TerrainSelection::noLand(const std::string& cellId) {
     CSMDoc::Document& document = mWorldspaceWidget->getDocument();
     const CSMWorld::IdCollection<CSMWorld::Land>& landCollection = document.getData().getLand();
     return landCollection.searchId(ESM::RefId::stringRefId(cellId)) == -1;
 }
 
-bool CSVRender::TerrainSelection::noLandLoaded(const std::string& cellId)
-{
+bool CSVRender::TerrainSelection::noLandLoaded(const std::string& cellId) {
     CSMDoc::Document& document = mWorldspaceWidget->getDocument();
     const CSMWorld::IdCollection<CSMWorld::Land>& landCollection = document.getData().getLand();
     return !landCollection.getRecord(ESM::RefId::stringRefId(cellId)).get().isDataLoaded(ESM::Land::DATA_VNML);
 }
 
-bool CSVRender::TerrainSelection::isLandLoaded(const std::string& cellId)
-{
+bool CSVRender::TerrainSelection::isLandLoaded(const std::string& cellId) {
     if (!noCell(cellId) && !noLand(cellId) && !noLandLoaded(cellId))
         return true;
     return false;
@@ -348,12 +310,9 @@ std::int32_t CSVRender::TerrainSelection::calculateLandHeight(
     CSMWorld::CellCoordinates coords(cellX, cellY);
 
     float landHeight = 0.f;
-    if (auto* cell = dynamic_cast<CSVRender::Cell*>(mWorldspaceWidget->getCell(coords)))
-    {
+    if (auto* cell = dynamic_cast<CSVRender::Cell*>(mWorldspaceWidget->getCell(coords))) {
         landHeight = cell->getSumOfAlteredAndTrueHeight(cellX, cellY, localX, localY);
-    }
-    else if (isLandLoaded(CSMWorld::CellCoordinates::generateId(cellX, cellY)))
-    {
+    } else if (isLandLoaded(CSMWorld::CellCoordinates::generateId(cellX, cellY))) {
         CSMDoc::Document& document = mWorldspaceWidget->getDocument();
         std::string cellId = CSMWorld::CellCoordinates::generateId(cellX, cellY);
         const ESM::Land::LandData* landData = document.getData()

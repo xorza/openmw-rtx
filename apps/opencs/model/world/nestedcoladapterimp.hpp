@@ -23,572 +23,542 @@
 
 namespace ESM
 {
-    struct Faction;
-    struct Region;
-    struct Race;
-}
+struct Faction;
+struct Region;
+struct Race;
+} // namespace ESM
 
 namespace CSMWorld
 {
-    struct Pathgrid;
-    struct Info;
-    struct Cell;
+struct Pathgrid;
+struct Info;
+struct Cell;
 
-    template <typename ESXRecordT>
-    struct Record;
+template <typename ESXRecordT>
+struct Record;
 
-    class PathgridPointListAdapter : public NestedColumnAdapter<Pathgrid>
-    {
-    public:
-        PathgridPointListAdapter() = default;
+class PathgridPointListAdapter : public NestedColumnAdapter<Pathgrid>
+{
+public:
+    PathgridPointListAdapter() = default;
 
-        void addRow(Record<Pathgrid>& record, std::int32_t position) const override;
+    void addRow(Record<Pathgrid>& record, std::int32_t position) const override;
 
-        void removeRow(Record<Pathgrid>& record, std::int32_t rowToRemove) const override;
+    void removeRow(Record<Pathgrid>& record, std::int32_t rowToRemove) const override;
 
-        void setTable(Record<Pathgrid>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void setTable(Record<Pathgrid>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        NestedTableWrapperBase* table(const Record<Pathgrid>& record) const override;
+    NestedTableWrapperBase* table(const Record<Pathgrid>& record) const override;
 
-        QVariant getData(
-            const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getData(const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-        std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
+    std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
 
-        std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
-    };
+    std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
+};
 
-    class PathgridEdgeListAdapter : public NestedColumnAdapter<Pathgrid>
-    {
-    public:
-        PathgridEdgeListAdapter() = default;
+class PathgridEdgeListAdapter : public NestedColumnAdapter<Pathgrid>
+{
+public:
+    PathgridEdgeListAdapter() = default;
 
-        void addRow(Record<Pathgrid>& record, std::int32_t position) const override;
+    void addRow(Record<Pathgrid>& record, std::int32_t position) const override;
 
-        void removeRow(Record<Pathgrid>& record, std::int32_t rowToRemove) const override;
+    void removeRow(Record<Pathgrid>& record, std::int32_t rowToRemove) const override;
 
-        void setTable(Record<Pathgrid>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void setTable(Record<Pathgrid>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        NestedTableWrapperBase* table(const Record<Pathgrid>& record) const override;
+    NestedTableWrapperBase* table(const Record<Pathgrid>& record) const override;
 
-        QVariant getData(
-            const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getData(const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-        std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
+    std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
 
-        std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
-    };
+    std::int32_t getRowsCount(const Record<Pathgrid>& record) const override;
+};
 
-    class FactionReactionsAdapter : public NestedColumnAdapter<ESM::Faction>
-    {
-    public:
-        FactionReactionsAdapter() = default;
+class FactionReactionsAdapter : public NestedColumnAdapter<ESM::Faction>
+{
+public:
+    FactionReactionsAdapter() = default;
 
-        void addRow(Record<ESM::Faction>& record, std::int32_t position) const override;
+    void addRow(Record<ESM::Faction>& record, std::int32_t position) const override;
 
-        void removeRow(Record<ESM::Faction>& record, std::int32_t rowToRemove) const override;
+    void removeRow(Record<ESM::Faction>& record, std::int32_t rowToRemove) const override;
 
-        void setTable(Record<ESM::Faction>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void setTable(Record<ESM::Faction>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
 
-        QVariant getData(
-            const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getData(
+        const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
+    std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
-    };
+    std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
+};
 
-    class FactionRanksAdapter : public NestedColumnAdapter<ESM::Faction>
-    {
-    public:
-        FactionRanksAdapter() = default;
+class FactionRanksAdapter : public NestedColumnAdapter<ESM::Faction>
+{
+public:
+    FactionRanksAdapter() = default;
 
-        void addRow(Record<ESM::Faction>& record, std::int32_t position) const override;
+    void addRow(Record<ESM::Faction>& record, std::int32_t position) const override;
 
-        void removeRow(Record<ESM::Faction>& record, std::int32_t rowToRemove) const override;
+    void removeRow(Record<ESM::Faction>& record, std::int32_t rowToRemove) const override;
 
-        void setTable(Record<ESM::Faction>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void setTable(Record<ESM::Faction>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
 
-        QVariant getData(
-            const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getData(
+        const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
+    std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
-    };
+    std::int32_t getRowsCount(const Record<ESM::Faction>& record) const override;
+};
 
-    class RegionSoundListAdapter : public NestedColumnAdapter<ESM::Region>
-    {
-    public:
-        RegionSoundListAdapter() = default;
+class RegionSoundListAdapter : public NestedColumnAdapter<ESM::Region>
+{
+public:
+    RegionSoundListAdapter() = default;
 
-        void addRow(Record<ESM::Region>& record, std::int32_t position) const override;
+    void addRow(Record<ESM::Region>& record, std::int32_t position) const override;
 
-        void removeRow(Record<ESM::Region>& record, std::int32_t rowToRemove) const override;
+    void removeRow(Record<ESM::Region>& record, std::int32_t rowToRemove) const override;
 
-        void setTable(Record<ESM::Region>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void setTable(Record<ESM::Region>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
 
-        QVariant getData(
-            const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getData(
+        const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
+    std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Region>& record) const override;
-    };
+    std::int32_t getRowsCount(const Record<ESM::Region>& record) const override;
+};
 
-    template <typename ESXRecordT>
-    class SpellListAdapter : public NestedColumnAdapter<ESXRecordT>
-    {
-    public:
-        SpellListAdapter() = default;
+template <typename ESXRecordT>
+class SpellListAdapter : public NestedColumnAdapter<ESXRecordT>
+{
+public:
+    SpellListAdapter() = default;
 
-        void addRow(Record<ESXRecordT>& record, std::int32_t position) const override
-        {
-            ESXRecordT raceOrBthSgn = record.get();
+    void addRow(Record<ESXRecordT>& record, std::int32_t position) const override {
+        ESXRecordT raceOrBthSgn = record.get();
 
-            std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
+        std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
 
-            // blank row
-            ESM::RefId spell;
+        // blank row
+        ESM::RefId spell;
 
-            spells.insert(spells.begin() + position, spell);
+        spells.insert(spells.begin() + position, spell);
 
-            record.setModified(raceOrBthSgn);
+        record.setModified(raceOrBthSgn);
+    }
+
+    void removeRow(Record<ESXRecordT>& record, std::int32_t rowToRemove) const override {
+        ESXRecordT raceOrBthSgn = record.get();
+
+        std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
+
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, spells.size()))
+            throw std::runtime_error("index out of range");
+
+        spells.erase(spells.begin() + rowToRemove);
+
+        record.setModified(raceOrBthSgn);
+    }
+
+    void setTable(Record<ESXRecordT>& record, const NestedTableWrapperBase& nestedTable) const override {
+        ESXRecordT raceOrBthSgn = record.get();
+
+        raceOrBthSgn.mPowers.mList = nestedTable.get<std::vector<ESM::RefId>>();
+
+        record.setModified(raceOrBthSgn);
+    }
+
+    NestedTableWrapperBase* table(const Record<ESXRecordT>& record) const override {
+        // deleted by dtor of NestedTableStoring
+        return new NestedTableWrapper<std::vector<ESM::RefId>>(record.get().mPowers.mList);
+    }
+
+    QVariant getData(
+        const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+        ESXRecordT raceOrBthSgn = record.get();
+
+        std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
+
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
+            throw std::runtime_error("index out of range");
+
+        ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
+        switch (subColIndex) {
+            case 0:
+                return QString(spell.getRefIdString().c_str());
+            default:
+                throw std::runtime_error("Spells subcolumn index out of range");
+        }
+    }
+
+    void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override {
+        ESXRecordT raceOrBthSgn = record.get();
+
+        std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
+
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
+            throw std::runtime_error("index out of range");
+
+        ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
+        switch (subColIndex) {
+            case 0:
+                spell = getRefId(value);
+                break;
+            default:
+                throw std::runtime_error("Spells subcolumn index out of range");
         }
 
-        void removeRow(Record<ESXRecordT>& record, std::int32_t rowToRemove) const override
-        {
-            ESXRecordT raceOrBthSgn = record.get();
+        raceOrBthSgn.mPowers.mList[static_cast<std::size_t>(subRowIndex)] = spell;
 
-            std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
+        record.setModified(raceOrBthSgn);
+    }
 
-            if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, spells.size()))
-                throw std::runtime_error("index out of range");
+    std::int32_t getColumnsCount(const Record<ESXRecordT>& record) const override { return 1; }
 
-            spells.erase(spells.begin() + rowToRemove);
+    std::int32_t getRowsCount(const Record<ESXRecordT>& record) const override {
+        return static_cast<std::int32_t>(record.get().mPowers.mList.size());
+    }
+};
 
-            record.setModified(raceOrBthSgn);
+template <typename ESXRecordT>
+class EffectsListAdapter : public NestedColumnAdapter<ESXRecordT>
+{
+    const IdCollection<ESM::MagicEffect>& mMagicEffects;
+
+public:
+    explicit EffectsListAdapter(const IdCollection<ESM::MagicEffect>& magicEffects)
+        : mMagicEffects(magicEffects) {}
+
+    void addRow(Record<ESXRecordT>& record, std::int32_t position) const override {
+        ESXRecordT magic = record.get();
+
+        std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
+
+        // blank row
+        ESM::IndexedENAMstruct effect;
+        effect.mIndex = static_cast<std::uint32_t>(position);
+        effect.mData.mEffectID = ESM::MagicEffect::WaterBreathing;
+        effect.mData.mRange = 0;
+        effect.mData.mArea = 0;
+        effect.mData.mDuration = 0;
+        effect.mData.mMagnMin = 0;
+        effect.mData.mMagnMax = 0;
+
+        effectsList.insert(effectsList.begin() + position, effect);
+        magic.mEffects.updateIndexes();
+
+        record.setModified(magic);
+    }
+
+    void removeRow(Record<ESXRecordT>& record, std::int32_t rowToRemove) const override {
+        ESXRecordT magic = record.get();
+
+        std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
+
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, effectsList.size()))
+            throw std::runtime_error("index out of range");
+
+        effectsList.erase(effectsList.begin() + rowToRemove);
+        magic.mEffects.updateIndexes();
+
+        record.setModified(magic);
+    }
+
+    void setTable(Record<ESXRecordT>& record, const NestedTableWrapperBase& nestedTable) const override {
+        ESXRecordT magic = record.get();
+
+        magic.mEffects.mList = nestedTable.get<std::vector<ESM::IndexedENAMstruct>>();
+
+        record.setModified(magic);
+    }
+
+    NestedTableWrapperBase* table(const Record<ESXRecordT>& record) const override {
+        // deleted by dtor of NestedTableStoring
+        return new NestedTableWrapper<std::vector<ESM::IndexedENAMstruct>>(record.get().mEffects.mList);
+    }
+
+    QVariant getData(
+        const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+        ESXRecordT magic = record.get();
+
+        std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
+
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
+            throw std::runtime_error("index out of range");
+
+        ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
+        bool targetSkill = false, targetAttribute = false;
+
+        std::int32_t recordIndex = mMagicEffects.searchId(effect.mEffectID);
+        if (recordIndex != -1) {
+            const ESM::MagicEffect& mgef = mMagicEffects.getRecord(recordIndex).get();
+            targetSkill = mgef.mData.mFlags & ESM::MagicEffect::TargetSkill;
+            targetAttribute = mgef.mData.mFlags & ESM::MagicEffect::TargetAttribute;
         }
 
-        void setTable(Record<ESXRecordT>& record, const NestedTableWrapperBase& nestedTable) const override
-        {
-            ESXRecordT raceOrBthSgn = record.get();
-
-            raceOrBthSgn.mPowers.mList = nestedTable.get<std::vector<ESM::RefId>>();
-
-            record.setModified(raceOrBthSgn);
-        }
-
-        NestedTableWrapperBase* table(const Record<ESXRecordT>& record) const override
-        {
-            // deleted by dtor of NestedTableStoring
-            return new NestedTableWrapper<std::vector<ESM::RefId>>(record.get().mPowers.mList);
-        }
-
-        QVariant getData(
-            const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override
-        {
-            ESXRecordT raceOrBthSgn = record.get();
-
-            std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
-
-            if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
-                throw std::runtime_error("index out of range");
-
-            ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
-            switch (subColIndex)
-            {
-                case 0:
-                    return QString(spell.getRefIdString().c_str());
-                default:
-                    throw std::runtime_error("Spells subcolumn index out of range");
+        switch (subColIndex) {
+            case 0:
+                return ESM::MagicEffect::refIdToIndex(effect.mEffectID);
+            case 1: {
+                if (targetSkill)
+                    return ESM::Skill::refIdToIndex(effect.mSkill);
+                else
+                    return QVariant();
             }
-        }
-
-        void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override
-        {
-            ESXRecordT raceOrBthSgn = record.get();
-
-            std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
-
-            if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
-                throw std::runtime_error("index out of range");
-
-            ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
-            switch (subColIndex)
-            {
-                case 0:
-                    spell = getRefId(value);
-                    break;
-                default:
-                    throw std::runtime_error("Spells subcolumn index out of range");
+            case 2: {
+                if (targetAttribute)
+                    return ESM::Attribute::refIdToIndex(effect.mAttribute);
+                else
+                    return QVariant();
             }
-
-            raceOrBthSgn.mPowers.mList[static_cast<std::size_t>(subRowIndex)] = spell;
-
-            record.setModified(raceOrBthSgn);
+            case 3:
+                return effect.mRange;
+            case 4:
+                return effect.mArea;
+            case 5:
+                return effect.mDuration;
+            case 6:
+                return effect.mMagnMin;
+            case 7:
+                return effect.mMagnMax;
+            default:
+                throw std::runtime_error("Magic Effects subcolumn index out of range");
         }
+    }
 
-        std::int32_t getColumnsCount(const Record<ESXRecordT>& record) const override { return 1; }
+    void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override {
+        ESXRecordT magic = record.get();
 
-        std::int32_t getRowsCount(const Record<ESXRecordT>& record) const override
-        {
-            return static_cast<std::int32_t>(record.get().mPowers.mList.size());
-        }
-    };
+        std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
 
-    template <typename ESXRecordT>
-    class EffectsListAdapter : public NestedColumnAdapter<ESXRecordT>
-    {
-        const IdCollection<ESM::MagicEffect>& mMagicEffects;
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
+            throw std::runtime_error("index out of range");
 
-    public:
-        explicit EffectsListAdapter(const IdCollection<ESM::MagicEffect>& magicEffects)
-            : mMagicEffects(magicEffects)
-        {
-        }
-
-        void addRow(Record<ESXRecordT>& record, std::int32_t position) const override
-        {
-            ESXRecordT magic = record.get();
-
-            std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
-
-            // blank row
-            ESM::IndexedENAMstruct effect;
-            effect.mIndex = static_cast<std::uint32_t>(position);
-            effect.mData.mEffectID = ESM::MagicEffect::WaterBreathing;
-            effect.mData.mRange = 0;
-            effect.mData.mArea = 0;
-            effect.mData.mDuration = 0;
-            effect.mData.mMagnMin = 0;
-            effect.mData.mMagnMax = 0;
-
-            effectsList.insert(effectsList.begin() + position, effect);
-            magic.mEffects.updateIndexes();
-
-            record.setModified(magic);
-        }
-
-        void removeRow(Record<ESXRecordT>& record, std::int32_t rowToRemove) const override
-        {
-            ESXRecordT magic = record.get();
-
-            std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
-
-            if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, effectsList.size()))
-                throw std::runtime_error("index out of range");
-
-            effectsList.erase(effectsList.begin() + rowToRemove);
-            magic.mEffects.updateIndexes();
-
-            record.setModified(magic);
-        }
-
-        void setTable(Record<ESXRecordT>& record, const NestedTableWrapperBase& nestedTable) const override
-        {
-            ESXRecordT magic = record.get();
-
-            magic.mEffects.mList = nestedTable.get<std::vector<ESM::IndexedENAMstruct>>();
-
-            record.setModified(magic);
-        }
-
-        NestedTableWrapperBase* table(const Record<ESXRecordT>& record) const override
-        {
-            // deleted by dtor of NestedTableStoring
-            return new NestedTableWrapper<std::vector<ESM::IndexedENAMstruct>>(record.get().mEffects.mList);
-        }
-
-        QVariant getData(
-            const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override
-        {
-            ESXRecordT magic = record.get();
-
-            std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
-
-            if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
-                throw std::runtime_error("index out of range");
-
-            ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
-            bool targetSkill = false, targetAttribute = false;
-
-            std::int32_t recordIndex = mMagicEffects.searchId(effect.mEffectID);
-            if (recordIndex != -1)
-            {
-                const ESM::MagicEffect& mgef = mMagicEffects.getRecord(recordIndex).get();
-                targetSkill = mgef.mData.mFlags & ESM::MagicEffect::TargetSkill;
-                targetAttribute = mgef.mData.mFlags & ESM::MagicEffect::TargetAttribute;
+        ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
+        switch (subColIndex) {
+            case 0: {
+                bool targetSkill = false, targetAttribute = false;
+                effect.mEffectID = ESM::MagicEffect::indexToRefId(value.toInt());
+                std::int32_t recordIndex = mMagicEffects.searchId(effect.mEffectID);
+                if (recordIndex != -1) {
+                    const ESM::MagicEffect& mgef = mMagicEffects.getRecord(recordIndex).get();
+                    targetSkill = mgef.mData.mFlags & ESM::MagicEffect::TargetSkill;
+                    targetAttribute = mgef.mData.mFlags & ESM::MagicEffect::TargetAttribute;
+                }
+                if (!targetSkill)
+                    effect.mSkill = ESM::RefId();
+                if (!targetAttribute)
+                    effect.mAttribute = ESM::RefId();
+                break;
             }
-
-            switch (subColIndex)
-            {
-                case 0:
-                    return ESM::MagicEffect::refIdToIndex(effect.mEffectID);
-                case 1:
-                {
-                    if (targetSkill)
-                        return ESM::Skill::refIdToIndex(effect.mSkill);
-                    else
-                        return QVariant();
-                }
-                case 2:
-                {
-                    if (targetAttribute)
-                        return ESM::Attribute::refIdToIndex(effect.mAttribute);
-                    else
-                        return QVariant();
-                }
-                case 3:
-                    return effect.mRange;
-                case 4:
-                    return effect.mArea;
-                case 5:
-                    return effect.mDuration;
-                case 6:
-                    return effect.mMagnMin;
-                case 7:
-                    return effect.mMagnMax;
-                default:
-                    throw std::runtime_error("Magic Effects subcolumn index out of range");
+            case 1: {
+                effect.mSkill = ESM::Skill::indexToRefId(value.toInt());
+                break;
             }
-        }
-
-        void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override
-        {
-            ESXRecordT magic = record.get();
-
-            std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
-
-            if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
-                throw std::runtime_error("index out of range");
-
-            ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
-            switch (subColIndex)
-            {
-                case 0:
-                {
-                    bool targetSkill = false, targetAttribute = false;
-                    effect.mEffectID = ESM::MagicEffect::indexToRefId(value.toInt());
-                    std::int32_t recordIndex = mMagicEffects.searchId(effect.mEffectID);
-                    if (recordIndex != -1)
-                    {
-                        const ESM::MagicEffect& mgef = mMagicEffects.getRecord(recordIndex).get();
-                        targetSkill = mgef.mData.mFlags & ESM::MagicEffect::TargetSkill;
-                        targetAttribute = mgef.mData.mFlags & ESM::MagicEffect::TargetAttribute;
-                    }
-                    if (!targetSkill)
-                        effect.mSkill = ESM::RefId();
-                    if (!targetAttribute)
-                        effect.mAttribute = ESM::RefId();
-                    break;
-                }
-                case 1:
-                {
-                    effect.mSkill = ESM::Skill::indexToRefId(value.toInt());
-                    break;
-                }
-                case 2:
-                {
-                    effect.mAttribute = ESM::Attribute::indexToRefId(value.toInt());
-                    break;
-                }
-                case 3:
-                {
-                    effect.mRange = value.toInt();
-                    break;
-                }
-                case 4:
-                    effect.mArea = value.toInt();
-                    break;
-                case 5:
-                    effect.mDuration = value.toInt();
-                    break;
-                case 6:
-                    effect.mMagnMin = value.toInt();
-                    break;
-                case 7:
-                    effect.mMagnMax = value.toInt();
-                    break;
-                default:
-                    throw std::runtime_error("Magic Effects subcolumn index out of range");
+            case 2: {
+                effect.mAttribute = ESM::Attribute::indexToRefId(value.toInt());
+                break;
             }
-
-            magic.mEffects.mList[static_cast<std::size_t>(subRowIndex)].mData = effect;
-
-            record.setModified(magic);
+            case 3: {
+                effect.mRange = value.toInt();
+                break;
+            }
+            case 4:
+                effect.mArea = value.toInt();
+                break;
+            case 5:
+                effect.mDuration = value.toInt();
+                break;
+            case 6:
+                effect.mMagnMin = value.toInt();
+                break;
+            case 7:
+                effect.mMagnMax = value.toInt();
+                break;
+            default:
+                throw std::runtime_error("Magic Effects subcolumn index out of range");
         }
 
-        std::int32_t getColumnsCount(const Record<ESXRecordT>& record) const override { return 8; }
+        magic.mEffects.mList[static_cast<std::size_t>(subRowIndex)].mData = effect;
 
-        std::int32_t getRowsCount(const Record<ESXRecordT>& record) const override
-        {
-            return static_cast<std::int32_t>(record.get().mEffects.mList.size());
-        }
-    };
+        record.setModified(magic);
+    }
 
-    class InfoListAdapter : public NestedColumnAdapter<Info>
-    {
-    public:
-        InfoListAdapter() = default;
+    std::int32_t getColumnsCount(const Record<ESXRecordT>& record) const override { return 8; }
 
-        void addRow(Record<Info>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<ESXRecordT>& record) const override {
+        return static_cast<std::int32_t>(record.get().mEffects.mList.size());
+    }
+};
 
-        void removeRow(Record<Info>& record, std::int32_t rowToRemove) const override;
+class InfoListAdapter : public NestedColumnAdapter<Info>
+{
+public:
+    InfoListAdapter() = default;
 
-        void setTable(Record<Info>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<Info>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<Info>& record) const override;
+    void removeRow(Record<Info>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<Info>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<Info>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<Info>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<Info>& record) const override;
+    QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<Info>& record) const override;
-    };
+    void setData(
+        Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-    class InfoConditionAdapter : public NestedColumnAdapter<Info>
-    {
-    public:
-        InfoConditionAdapter() = default;
+    std::int32_t getColumnsCount(const Record<Info>& record) const override;
 
-        void addRow(Record<Info>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<Info>& record) const override;
+};
 
-        void removeRow(Record<Info>& record, std::int32_t rowToRemove) const override;
+class InfoConditionAdapter : public NestedColumnAdapter<Info>
+{
+public:
+    InfoConditionAdapter() = default;
 
-        void setTable(Record<Info>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<Info>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<Info>& record) const override;
+    void removeRow(Record<Info>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<Info>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<Info>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<Info>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<Info>& record) const override;
+    QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<Info>& record) const override;
-    };
+    void setData(
+        Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-    class RaceAttributeAdapter : public NestedColumnAdapter<ESM::Race>
-    {
-    public:
-        RaceAttributeAdapter() = default;
+    std::int32_t getColumnsCount(const Record<Info>& record) const override;
 
-        void addRow(Record<ESM::Race>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<Info>& record) const override;
+};
 
-        void removeRow(Record<ESM::Race>& record, std::int32_t rowToRemove) const override;
+class RaceAttributeAdapter : public NestedColumnAdapter<ESM::Race>
+{
+public:
+    RaceAttributeAdapter() = default;
 
-        void setTable(Record<ESM::Race>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<ESM::Race>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
+    void removeRow(Record<ESM::Race>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(
-            const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<ESM::Race>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
+    QVariant getData(
+        const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
-    };
+    void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-    class RaceSkillsBonusAdapter : public NestedColumnAdapter<ESM::Race>
-    {
-    public:
-        RaceSkillsBonusAdapter() = default;
+    std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
 
-        void addRow(Record<ESM::Race>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
+};
 
-        void removeRow(Record<ESM::Race>& record, std::int32_t rowToRemove) const override;
+class RaceSkillsBonusAdapter : public NestedColumnAdapter<ESM::Race>
+{
+public:
+    RaceSkillsBonusAdapter() = default;
 
-        void setTable(Record<ESM::Race>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<ESM::Race>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
+    void removeRow(Record<ESM::Race>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(
-            const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<ESM::Race>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
+    QVariant getData(
+        const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
-    };
+    void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-    class CellListAdapter : public NestedColumnAdapter<CSMWorld::Cell>
-    {
-    public:
-        CellListAdapter() = default;
+    std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
 
-        void addRow(Record<CSMWorld::Cell>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<ESM::Race>& record) const override;
+};
 
-        void removeRow(Record<CSMWorld::Cell>& record, std::int32_t rowToRemove) const override;
+class CellListAdapter : public NestedColumnAdapter<CSMWorld::Cell>
+{
+public:
+    CellListAdapter() = default;
 
-        void setTable(Record<CSMWorld::Cell>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<CSMWorld::Cell>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<CSMWorld::Cell>& record) const override;
+    void removeRow(Record<CSMWorld::Cell>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(
-            const Record<CSMWorld::Cell>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<CSMWorld::Cell>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<CSMWorld::Cell>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<CSMWorld::Cell>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<CSMWorld::Cell>& record) const override;
+    QVariant getData(
+        const Record<CSMWorld::Cell>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<CSMWorld::Cell>& record) const override;
-    };
+    void setData(Record<CSMWorld::Cell>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
 
-    class RegionWeatherAdapter : public NestedColumnAdapter<ESM::Region>
-    {
-    public:
-        RegionWeatherAdapter() = default;
+    std::int32_t getColumnsCount(const Record<CSMWorld::Cell>& record) const override;
 
-        void addRow(Record<ESM::Region>& record, std::int32_t position) const override;
+    std::int32_t getRowsCount(const Record<CSMWorld::Cell>& record) const override;
+};
 
-        void removeRow(Record<ESM::Region>& record, std::int32_t rowToRemove) const override;
+class RegionWeatherAdapter : public NestedColumnAdapter<ESM::Region>
+{
+public:
+    RegionWeatherAdapter() = default;
 
-        void setTable(Record<ESM::Region>& record, const NestedTableWrapperBase& nestedTable) const override;
+    void addRow(Record<ESM::Region>& record, std::int32_t position) const override;
 
-        NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
+    void removeRow(Record<ESM::Region>& record, std::int32_t rowToRemove) const override;
 
-        QVariant getData(
-            const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setTable(Record<ESM::Region>& record, const NestedTableWrapperBase& nestedTable) const override;
 
-        void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
-            std::int32_t subColIndex) const override;
+    NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
 
-        std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
+    QVariant getData(
+        const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-        std::int32_t getRowsCount(const Record<ESM::Region>& record) const override;
-    };
-}
+    void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
+        std::int32_t subColIndex) const override;
+
+    std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
+
+    std::int32_t getRowsCount(const Record<ESM::Region>& record) const override;
+};
+} // namespace CSMWorld

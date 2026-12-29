@@ -36,56 +36,44 @@
 
 namespace Resource
 {
-    FgFileManager::FgFileManager(const VFS::Manager* vfs, double expiryDelay)
-        : ResourceManager(vfs, expiryDelay)
-    {
-    }
+FgFileManager::FgFileManager(const VFS::Manager* vfs, double expiryDelay)
+    : ResourceManager(vfs, expiryDelay) {}
 
-    template <class T, auto read>
-    std::shared_ptr<const T> FgFileManager::get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension)
-    {
-        VFS::Path::Normalized path(mesh);
-        path.changeExtension(extension);
-        std::optional<std::shared_ptr<const FgFile>> cached = mCache->getRefFromObjectCacheOrNone(path.value());
-        if (!cached)
-        {
-            std::shared_ptr<const FgFile> file;
-            if (mVFS->exists(path))
-            {
-                try
-                {
-                    file = std::make_shared<const FgFile>(read(mVFS->get(path)));
-                }
-                catch (const std::exception& e)
-                {
-                    Log(Debug::Error) << "Failed to load " << path << ": " << e.what();
-                }
+template <class T, auto read>
+std::shared_ptr<const T> FgFileManager::get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension) {
+    VFS::Path::Normalized path(mesh);
+    path.changeExtension(extension);
+    std::optional<std::shared_ptr<const FgFile>> cached = mCache->getRefFromObjectCacheOrNone(path.value());
+    if (!cached) {
+        std::shared_ptr<const FgFile> file;
+        if (mVFS->exists(path)) {
+            try {
+                file = std::make_shared<const FgFile>(read(mVFS->get(path)));
+            } catch (const std::exception& e) {
+                Log(Debug::Error) << "Failed to load " << path << ": " << e.what();
             }
-            mCache->addEntryToObjectCache(path.value(), file);
-            cached = std::move(file);
         }
-        if (*cached == nullptr)
-            return nullptr;
-        return std::shared_ptr<const T>(*cached, &std::get<T>(**cached));
+        mCache->addEntryToObjectCache(path.value(), file);
+        cached = std::move(file);
     }
-
-    std::shared_ptr<const Fg::Egm> FgFileManager::getEgm(VFS::Path::NormalizedView mesh)
-    {
-        return get<Fg::Egm, Fg::readEgm>(mesh, VFS::Path::ExtensionView("egm"));
-    }
-
-    std::shared_ptr<const Fg::Egt> FgFileManager::getEgt(VFS::Path::NormalizedView mesh)
-    {
-        return get<Fg::Egt, Fg::readEgt>(mesh, VFS::Path::ExtensionView("egt"));
-    }
-
-    std::shared_ptr<const Fg::Ctl> FgFileManager::getCtl(VFS::Path::NormalizedView path)
-    {
-        return get<Fg::Ctl, Fg::readCtl>(path, VFS::Path::ExtensionView("ctl"));
-    }
-
-    void FgFileManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const
-    {
-        Resource::reportStats("FaceGen", frameNumber, mCache->getStats(), *stats);
-    }
+    if (*cached == nullptr)
+        return nullptr;
+    return std::shared_ptr<const T>(*cached, &std::get<T>(**cached));
 }
+
+std::shared_ptr<const Fg::Egm> FgFileManager::getEgm(VFS::Path::NormalizedView mesh) {
+    return get<Fg::Egm, Fg::readEgm>(mesh, VFS::Path::ExtensionView("egm"));
+}
+
+std::shared_ptr<const Fg::Egt> FgFileManager::getEgt(VFS::Path::NormalizedView mesh) {
+    return get<Fg::Egt, Fg::readEgt>(mesh, VFS::Path::ExtensionView("egt"));
+}
+
+std::shared_ptr<const Fg::Ctl> FgFileManager::getCtl(VFS::Path::NormalizedView path) {
+    return get<Fg::Ctl, Fg::readCtl>(path, VFS::Path::ExtensionView("ctl"));
+}
+
+void FgFileManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {
+    Resource::reportStats("FaceGen", frameNumber, mCache->getStats(), *stats);
+}
+} // namespace Resource

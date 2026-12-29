@@ -18,30 +18,29 @@
 
 namespace MWPhysics
 {
-    namespace
-    {
-        struct NoFrameStats : Misc::FrameStats
-        {
-            bool collectStats(const std::string&) const override { return false; }
-            void setAttribute(std::uint32_t, const std::string&, double) override {}
-        };
+namespace
+{
+struct NoFrameStats : Misc::FrameStats
+{
+    bool collectStats(const std::string&) const override { return false; }
+    void setAttribute(std::uint32_t, const std::string&, double) override {}
+};
 
-        TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames)
-        {
-            MWBase::Environment environment;
-            MWWorld::World world{ nullptr, -1, {}, {}, {} };
-            environment.setWorld(world);
-            MWClass::Static::registerSelf();
-            ESM::Static base;
-            base.blank();
-            ESM::CellRef cellRef;
-            cellRef.blank();
-            MWWorld::LiveCellRef<ESM::Static> ref(cellRef, &base);
-            const MWWorld::Ptr ptr(&ref);
+TEST(MWPhysicsScriptedCollisions, flagsExpireOnZeroStepAndSkippedFrames) {
+    MWBase::Environment environment;
+    MWWorld::World world{ nullptr, -1, {}, {}, {} };
+    environment.setWorld(world);
+    MWClass::Static::registerSelf();
+    ESM::Static base;
+    base.blank();
+    ESM::CellRef cellRef;
+    cellRef.blank();
+    MWWorld::LiveCellRef<ESM::Static> ref(cellRef, &base);
+    const MWWorld::Ptr ptr(&ref);
 
-            // A collision-only triangle keeps the test independent of rendering and game data.
-            constexpr VFS::Path::NormalizedView mesh("wall.osgt");
-            TestingOpenMW::VFSTestFile wall(R"(#Ascii Scene
+    // A collision-only triangle keeps the test independent of rendering and game data.
+    constexpr VFS::Path::NormalizedView mesh("wall.osgt");
+    TestingOpenMW::VFSTestFile wall(R"(#Ascii Scene
 #Version 161
 #Generator OpenMW 1.0
 osg::Geode {
@@ -55,42 +54,42 @@ osg::Geode {
     } }
 }
 )");
-            const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
-            Resource::ResourceSystem resources(vfs.get(), 1.0, nullptr);
-            PhysicsSystem physics(&resources, nullptr, {});
-            physics.addObject(ptr, mesh, {});
-            ASSERT_NE(physics.getObject(ptr), nullptr);
-            auto* object = const_cast<Object*>(physics.getObject(ptr));
-            NoFrameStats stats;
+    const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
+    Resource::ResourceSystem resources(vfs.get(), 1.0, nullptr);
+    PhysicsSystem physics(&resources, nullptr, {});
+    physics.addObject(ptr, mesh, {});
+    ASSERT_NE(physics.getObject(ptr), nullptr);
+    auto* object = const_cast<Object*>(physics.getObject(ptr));
+    NoFrameStats stats;
 
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
 
-            object->addCollision(ScriptedCollisionType_Actor);
-            EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    object->addCollision(ScriptedCollisionType_Actor);
+    EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
 
-            // A zero-step render frame expires previous hits, and a subsequent hit counts in the new frame.
-            physics.stepSimulation(0.f, false, {}, 1, stats);
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    // A zero-step render frame expires previous hits, and a subsequent hit counts in the new frame.
+    physics.stepSimulation(0.f, false, {}, 1, stats);
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
 
-            object->addCollision(ScriptedCollisionType_Player);
-            EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    object->addCollision(ScriptedCollisionType_Player);
+    EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
 
-            object->addCollision(ScriptedCollisionType_Actor);
-            EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
-            EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    object->addCollision(ScriptedCollisionType_Actor);
+    EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    EXPECT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
 
-            physics.stepSimulation(0.f, false, {}, 2, stats);
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
+    physics.stepSimulation(0.f, false, {}, 2, stats);
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
 
-            // Skipped simulation frames also expire previous hits.
-            object->addCollision(ScriptedCollisionType_Player);
-            ASSERT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
-            physics.stepSimulation(0.f, true, {}, 3, stats);
-            EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
-        }
-    }
+    // Skipped simulation frames also expire previous hits.
+    object->addCollision(ScriptedCollisionType_Player);
+    ASSERT_TRUE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
+    physics.stepSimulation(0.f, true, {}, 3, stats);
+    EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Player));
 }
+} // namespace
+} // namespace MWPhysics

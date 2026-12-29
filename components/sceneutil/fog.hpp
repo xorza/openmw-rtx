@@ -4,48 +4,47 @@
 
 namespace osg
 {
-    class StateSet;
-    class Vec4f;
-}
+class StateSet;
+class Vec4f;
+} // namespace osg
 
 namespace SceneUtil
 {
 
-    void setFogEnd(
-        osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setFogEnd(osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setFogStart(
-        osg::StateSet& stateset, float start, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setFogStart(
+    osg::StateSet& stateset, float start, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setFogColor(osg::StateSet& stateset, const osg::Vec4f& color,
-        osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setFogColor(osg::StateSet& stateset, const osg::Vec4f& color,
+    osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setUnderwaterFogEnd(
-        osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setUnderwaterFogEnd(
+    osg::StateSet& stateset, float end, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setUnderwaterFogStart(
-        osg::StateSet& stateset, float start, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setUnderwaterFogStart(
+    osg::StateSet& stateset, float start, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setUnderwaterFogColor(osg::StateSet& stateset, const osg::Vec4f& color,
-        osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setUnderwaterFogColor(osg::StateSet& stateset, const osg::Vec4f& color,
+    osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void setFogDepth(
-        osg::StateSet& stateset, float depth, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void setFogDepth(
+    osg::StateSet& stateset, float depth, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-    void updateFogEnd(osg::StateSet& stateset, float end);
+void updateFogEnd(osg::StateSet& stateset, float end);
 
-    void updateFogStart(osg::StateSet& stateset, float start);
+void updateFogStart(osg::StateSet& stateset, float start);
 
-    void updateFogColor(osg::StateSet& stateset, const osg::Vec4f& color);
+void updateFogColor(osg::StateSet& stateset, const osg::Vec4f& color);
 
-    void updateUnderwaterFogEnd(osg::StateSet& stateset, float end);
+void updateUnderwaterFogEnd(osg::StateSet& stateset, float end);
 
-    void updateUnderwaterFogStart(osg::StateSet& stateset, float start);
+void updateUnderwaterFogStart(osg::StateSet& stateset, float start);
 
-    void updateUnderwaterFogColor(osg::StateSet& stateset, const osg::Vec4f& color);
+void updateUnderwaterFogColor(osg::StateSet& stateset, const osg::Vec4f& color);
 
-    void updateFogDepth(osg::StateSet& stateset, float depth);
+void updateFogDepth(osg::StateSet& stateset, float depth);
 
-    void disableFog(osg::StateSet& stateset, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
+void disableFog(osg::StateSet& stateset, osg::StateAttribute::OverrideValue value = osg::StateAttribute::ON);
 
-}
+} // namespace SceneUtil

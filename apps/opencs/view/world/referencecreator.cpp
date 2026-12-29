@@ -18,13 +18,11 @@
 
 #include "genericcreator.hpp"
 
-std::string CSVWorld::ReferenceCreator::getId() const
-{
+std::string CSVWorld::ReferenceCreator::getId() const {
     return mId;
 }
 
-void CSVWorld::ReferenceCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-{
+void CSVWorld::ReferenceCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     // Set cellID
     std::int32_t cellIdColumn = getData()
                                     .getTableModel<CSMWorld::IdTable>(getCollectionId())
@@ -35,8 +33,7 @@ void CSVWorld::ReferenceCreator::configureCreateCommand(CSMWorld::CreateCommand&
 
 CSVWorld::ReferenceCreator::ReferenceCreator(CSMWorld::Data& worldData, QUndoStack& undoStack,
     const CSMWorld::UniversalId& id, CSMWorld::IdCompletionManager& completionManager)
-    : GenericCreator(worldData, undoStack, id)
-{
+    : GenericCreator(worldData, undoStack, id) {
     auto* label = new QLabel("Cell", this);
     insertBeforeButtons(label, false);
 
@@ -52,15 +49,13 @@ CSVWorld::ReferenceCreator::ReferenceCreator(CSMWorld::Data& worldData, QUndoSta
     connect(mCell, &CSVWidget::DropLineEdit::returnPressed, this, &ReferenceCreator::inputReturnPressed);
 }
 
-void CSVWorld::ReferenceCreator::reset()
-{
+void CSVWorld::ReferenceCreator::reset() {
     GenericCreator::reset();
     mCell->setText("");
     mId = getData().getReferences().getNewId();
 }
 
-std::string CSVWorld::ReferenceCreator::getErrors() const
-{
+std::string CSVWorld::ReferenceCreator::getErrors() const {
     // We are ignoring errors coming from GenericCreator here, because the ID of the new
     // record is internal and requires neither user input nor verification.
     std::string errors;
@@ -75,18 +70,15 @@ std::string CSVWorld::ReferenceCreator::getErrors() const
     return errors;
 }
 
-void CSVWorld::ReferenceCreator::focus()
-{
+void CSVWorld::ReferenceCreator::focus() {
     mCell->setFocus();
 }
 
-void CSVWorld::ReferenceCreator::cellChanged()
-{
+void CSVWorld::ReferenceCreator::cellChanged() {
     update();
 }
 
-void CSVWorld::ReferenceCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::ReferenceCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     auto& referenceTable = getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_References);
 
     std::int32_t cellIdColumn = referenceTable.findColumnIndex(CSMWorld::Columns::ColumnId_Cell);
@@ -98,7 +90,6 @@ void CSVWorld::ReferenceCreator::cloneMode(const std::string& originId, const CS
 }
 
 CSVWorld::Creator* CSVWorld::ReferenceCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return new ReferenceCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

@@ -11,8 +11,7 @@
 #include "category.hpp"
 #include "state.hpp"
 
-QMutex* CSMPrefs::Setting::getMutex()
-{
+QMutex* CSMPrefs::Setting::getMutex() {
     return mMutex;
 }
 
@@ -22,43 +21,34 @@ CSMPrefs::Setting::Setting(Category* parent, QMutex* mutex, std::string_view key
     , mMutex(mutex)
     , mKey(key)
     , mLabel(std::move(label))
-    , mIndex(index)
-{
-}
+    , mIndex(index) {}
 
-const CSMPrefs::Category* CSMPrefs::Setting::getParent() const
-{
+const CSMPrefs::Category* CSMPrefs::Setting::getParent() const {
     return mParent;
 }
 
-const std::string& CSMPrefs::Setting::getKey() const
-{
+const std::string& CSMPrefs::Setting::getKey() const {
     return mKey;
 }
 
-QColor CSMPrefs::Setting::toColor() const
-{
+QColor CSMPrefs::Setting::toColor() const {
     // toString() handles lock
     return QColor(QString::fromUtf8(toString().c_str()));
 }
 
-bool CSMPrefs::operator==(const Setting& setting, const std::string& key)
-{
+bool CSMPrefs::operator==(const Setting& setting, const std::string& key) {
     std::string fullKey = setting.getParent()->getKey() + "/" + setting.getKey();
     return fullKey == key;
 }
 
-bool CSMPrefs::operator==(const std::string& key, const Setting& setting)
-{
+bool CSMPrefs::operator==(const std::string& key, const Setting& setting) {
     return setting == key;
 }
 
-bool CSMPrefs::operator!=(const Setting& setting, const std::string& key)
-{
+bool CSMPrefs::operator!=(const Setting& setting, const std::string& key) {
     return !(setting == key);
 }
 
-bool CSMPrefs::operator!=(const std::string& key, const Setting& setting)
-{
+bool CSMPrefs::operator!=(const std::string& key, const Setting& setting) {
     return !(key == setting);
 }

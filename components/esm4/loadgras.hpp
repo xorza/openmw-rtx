@@ -38,61 +38,61 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Grass
-    {
+struct Grass
+{
 #pragma pack(push, 1)
-        // unused fields are probably packing
-        struct Data
-        {
-            std::uint8_t density;
-            std::uint8_t minSlope;
-            std::uint8_t maxSlope;
-            std::uint8_t unused;
-            std::uint16_t distanceFromWater;
-            std::uint16_t unused2;
-            /*
-            1 Above - At Least
-            2 Above - At Most
-            3 Below - At Least
-            4 Below - At Most
-            5 Either - At Least
-            6 Either - At Most
-            7 Either - At Most Above
-            8 Either - At Most Below
-            */
-            std::uint32_t waterDistApplication;
-            float positionRange;
-            float heightRange;
-            float colorRange;
-            float wavePeriod;
-            /*
-            0x01 Vertex Lighting
-            0x02 Uniform Scaling
-            0x04 Fit to Slope
-            */
-            std::uint8_t flags;
-            std::uint8_t unused3;
-            std::uint16_t unused4;
-        };
+    // unused fields are probably packing
+    struct Data
+    {
+        std::uint8_t density;
+        std::uint8_t minSlope;
+        std::uint8_t maxSlope;
+        std::uint8_t unused;
+        std::uint16_t distanceFromWater;
+        std::uint16_t unused2;
+        /*
+        1 Above - At Least
+        2 Above - At Most
+        3 Below - At Least
+        4 Below - At Most
+        5 Either - At Least
+        6 Either - At Most
+        7 Either - At Most Above
+        8 Either - At Most Below
+        */
+        std::uint32_t waterDistApplication;
+        float positionRange;
+        float heightRange;
+        float colorRange;
+        float wavePeriod;
+        /*
+        0x01 Vertex Lighting
+        0x02 Uniform Scaling
+        0x04 Fit to Slope
+        */
+        std::uint8_t flags;
+        std::uint8_t unused3;
+        std::uint16_t unused4;
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        ESM::Path mModel;
+    std::string mEditorId;
+    ESM::Path mModel;
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        Data mData{};
+    Data mData{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GRAS4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_GRAS4;
+};
+} // namespace ESM4

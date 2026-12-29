@@ -18,13 +18,10 @@ static const std::int32_t MAX_DIRECTIONS = 4;
 MWMechanics::AiAvoidDoor::AiAvoidDoor(const MWWorld::ConstPtr& doorPtr)
     : mDuration(1)
     , mDoorPtr(doorPtr)
-    , mDirection(0)
-{
-}
+    , mDirection(0) {}
 
 bool MWMechanics::AiAvoidDoor::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration)
-{
+    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
 
     ESM::Position pos = actor.getRefData().getPosition();
     if (mDuration == 1) // If it just started, get the actor position as the stuck detection thing
@@ -32,14 +29,11 @@ bool MWMechanics::AiAvoidDoor::execute(
 
     mDuration -= duration; // Update timer
 
-    if (mDuration < 0)
-    {
-        if (isStuck(pos.asVec3()))
-        {
+    if (mDuration < 0) {
+        if (isStuck(pos.asVec3())) {
             adjustDirection();
             mDuration = 1; // reset timer
-        }
-        else
+        } else
             return true; // We have tried backing up for more than one second, we've probably cleared it
     }
 
@@ -62,8 +56,7 @@ bool MWMechanics::AiAvoidDoor::execute(
     // Make all nearby actors also avoid the door
     std::vector<MWWorld::Ptr> actors;
     MWBase::Environment::get().getMechanicsManager()->getActorsInRange(pos.asVec3(), 100, actors);
-    for (auto& neighbor : actors)
-    {
+    for (auto& neighbor : actors) {
         if (neighbor == getPlayer())
             continue;
 
@@ -75,18 +68,15 @@ bool MWMechanics::AiAvoidDoor::execute(
     return false;
 }
 
-bool MWMechanics::AiAvoidDoor::isStuck(const osg::Vec3f& actorPos) const
-{
+bool MWMechanics::AiAvoidDoor::isStuck(const osg::Vec3f& actorPos) const {
     return (actorPos - mLastPos).length2() < 10 * 10;
 }
 
-void MWMechanics::AiAvoidDoor::adjustDirection()
-{
+void MWMechanics::AiAvoidDoor::adjustDirection() {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     mDirection = Misc::Rng::rollDice(MAX_DIRECTIONS, prng);
 }
 
-float MWMechanics::AiAvoidDoor::getAdjustedAngle() const
-{
+float MWMechanics::AiAvoidDoor::getAdjustedAngle() const {
     return 2 * osg::PIf / MAX_DIRECTIONS * static_cast<float>(mDirection);
 }

@@ -8,25 +8,25 @@
 namespace ESM
 {
 
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    /// List of travel service destination. Shared by CREA and NPC_ records.
-    struct Transport
+/// List of travel service destination. Shared by CREA and NPC_ records.
+struct Transport
+{
+
+    struct Dest
     {
-
-        struct Dest
-        {
-            Position mPos;
-            std::string mCellName;
-        };
-
-        std::vector<Dest> mList;
-
-        /// Load one destination, assumes the subrecord name was already read
-        void add(ESMReader& esm);
-
-        void save(ESMWriter& esm) const;
+        Position mPos;
+        std::string mCellName;
     };
 
-}
+    std::vector<Dest> mList;
+
+    /// Load one destination, assumes the subrecord name was already read
+    void add(ESMReader& esm);
+
+    void save(ESMWriter& esm) const;
+};
+
+} // namespace ESM

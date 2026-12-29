@@ -21,10 +21,8 @@
 
 namespace bpo = boost::program_options;
 
-int main(std::int32_t argc, char* argv[])
-{
-    try
-    {
+int main(std::int32_t argc, char* argv[]) {
+    try {
         bpo::options_description desc("Syntax: openmw-iniimporter <options> inifile configfile\nAllowed options");
         bpo::positional_options_description positionalDesc;
         auto addOption = desc.add_options();
@@ -55,8 +53,7 @@ int main(std::int32_t argc, char* argv[])
         bpo::parsed_options parsed = bpo::command_line_parser(arguments).options(desc).positional(positionalDesc).run();
         bpo::store(parsed, vm);
 
-        if (vm.contains("help") || !vm.contains("ini") || !vm.contains("cfg"))
-        {
+        if (vm.contains("help") || !vm.contains("ini") || !vm.contains("cfg")) {
             std::cout << desc;
             return 0;
         }
@@ -75,16 +72,14 @@ int main(std::int32_t argc, char* argv[])
                                                .as<Files::MaybeQuotedPath>()
                                                .u8string(); // This call to u8string is redundant, but required to build
                                                             // on MSVC 14.26 due to implementation bugs.
-        if (vm["output"].defaulted())
-        {
+        if (vm["output"].defaulted()) {
             outputFile = vm["cfg"]
                              .as<Files::MaybeQuotedPath>()
                              .u8string(); // This call to u8string is redundant, but required to build on MSVC 14.26 due
                                           // to implementation bugs.
         }
 
-        if (!std::filesystem::exists(iniFile))
-        {
+        if (!std::filesystem::exists(iniFile)) {
             std::cerr << "ini file does not exist" << std::endl;
             return -3;
         }
@@ -100,8 +95,7 @@ int main(std::int32_t argc, char* argv[])
         std::string encoding;
         if (vm["encoding"].defaulted() && cfg.contains("encoding") && !cfg["encoding"].empty())
             encoding = cfg["encoding"].back();
-        else
-        {
+        else {
             encoding = vm["encoding"].as<std::string>();
             cfg["encoding"] = { encoding };
         }
@@ -109,8 +103,7 @@ int main(std::int32_t argc, char* argv[])
 
         MwIniImporter::multistrmap ini = importer.loadIniFile(iniFile);
 
-        if (!vm.contains("fonts"))
-        {
+        if (!vm.contains("fonts")) {
             ini.erase("Fonts:Font 0");
             ini.erase("Fonts:Font 1");
             ini.erase("Fonts:Font 2");
@@ -119,22 +112,18 @@ int main(std::int32_t argc, char* argv[])
         importer.merge(cfg, ini);
         importer.mergeFallback(cfg, ini);
 
-        if (vm.contains("game-files"))
-        {
+        if (vm.contains("game-files")) {
             importer.importGameFiles(cfg, ini, iniFile);
         }
 
-        if (!vm.contains("no-archives"))
-        {
+        if (!vm.contains("no-archives")) {
             importer.importArchives(cfg, ini);
         }
 
         std::cout << "write to: " << Files::pathToUnicodeString(outputFile) << std::endl;
         std::ofstream file(outputFile);
         importer.writeToFile(file, cfg);
-    }
-    catch (std::exception& e)
-    {
+    } catch (std::exception& e) {
         std::cerr << "ERROR: " << e.what() << std::endl;
     }
     return 0;

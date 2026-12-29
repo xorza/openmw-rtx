@@ -8,20 +8,19 @@ class btCollisionWorld;
 
 namespace MWPhysics
 {
-    class Actor;
+class Actor;
 
-    struct ActorTracer
-    {
-        osg::Vec3d mEndPos;
-        osg::Vec3f mPlaneNormal;
-        osg::Vec3d mHitPoint;
-        const btCollisionObject* mHitObject{};
+struct ActorTracer
+{
+    osg::Vec3d mEndPos;
+    osg::Vec3f mPlaneNormal;
+    osg::Vec3d mHitPoint;
+    const btCollisionObject* mHitObject{};
 
-        float mFraction{};
+    float mFraction{};
 
-        void doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
-            const btCollisionWorld* world, bool attemptShortTrace = false);
-        void findGround(
-            const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world);
-    };
-}
+    void doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
+        const btCollisionWorld* world, bool attemptShortTrace = false);
+    void findGround(const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world);
+};
+} // namespace MWPhysics

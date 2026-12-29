@@ -6,18 +6,18 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    struct INFO
-    {
-        ESM::RefId mInfo;
-        std::string mActorRefId;
+struct INFO
+{
+    ESM::RefId mInfo;
+    std::string mActorRefId;
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

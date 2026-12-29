@@ -8,51 +8,51 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, savegames only
+// format 0, savegames only
 
-    struct BaseProjectileState
-    {
-        RefId mId;
+struct BaseProjectileState
+{
+    RefId mId;
 
-        Vector3 mPosition{};
-        Quaternion mOrientation{};
+    Vector3 mPosition{};
+    Quaternion mOrientation{};
 
-        RefNum mCaster;
+    RefNum mCaster;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-    struct MagicBoltState : public BaseProjectileState
-    {
-        RefId mSpellId;
-        float mSpeed{};
-        RefNum mItem;
+struct MagicBoltState : public BaseProjectileState
+{
+    RefId mSpellId;
+    float mSpeed{};
+    RefNum mItem;
 
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void load(ESMReader& esm);
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void save(ESMWriter& esm) const;
-    };
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void load(ESMReader& esm);
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void save(ESMWriter& esm) const;
+};
 
-    struct ProjectileState : public BaseProjectileState
-    {
-        RefId mBowId;
-        Vector3 mVelocity{};
-        float mAttackStrength{};
-        float mAttackWindUp{};
+struct ProjectileState : public BaseProjectileState
+{
+    RefId mBowId;
+    Vector3 mVelocity{};
+    float mAttackStrength{};
+    float mAttackWindUp{};
 
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void load(ESMReader& esm);
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void save(ESMWriter& esm) const;
-    };
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void load(ESMReader& esm);
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void save(ESMWriter& esm) const;
+};
 
-}
+} // namespace ESM

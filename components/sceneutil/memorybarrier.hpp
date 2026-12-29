@@ -4,18 +4,15 @@
 
 namespace SceneUtil
 {
-    struct MemoryBarrier : public osg::Drawable::DrawCallback
-    {
-        explicit MemoryBarrier(GLbitfield barriers)
-            : mBarriers(barriers)
-        {
-        }
+struct MemoryBarrier : public osg::Drawable::DrawCallback
+{
+    explicit MemoryBarrier(GLbitfield barriers)
+        : mBarriers(barriers) {}
 
-        void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* drawable) const override
-        {
-            drawable->drawImplementation(renderInfo);
-            renderInfo.getState()->get<osg::GLExtensions>()->glMemoryBarrier(mBarriers);
-        }
-        GLbitfield mBarriers;
-    };
-}
+    void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* drawable) const override {
+        drawable->drawImplementation(renderInfo);
+        renderInfo.getState()->get<osg::GLExtensions>()->glMemoryBarrier(mBarriers);
+    }
+    GLbitfield mBarriers;
+};
+} // namespace SceneUtil

@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initDebugPackage(const Context& context);
-}
+sol::table initDebugPackage(const Context& context);
+} // namespace MWLua

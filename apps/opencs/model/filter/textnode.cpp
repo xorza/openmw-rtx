@@ -15,13 +15,10 @@ CSMFilter::TextNode::TextNode(std::int32_t columnId, std::string text)
     : mColumnId(columnId)
     , mText(std::move(text))
     , mRegExp(QRegularExpression::anchoredPattern(QString::fromUtf8(mText.c_str())),
-          QRegularExpression::CaseInsensitiveOption)
-{
-}
+          QRegularExpression::CaseInsensitiveOption) {}
 
 bool CSMFilter::TextNode::test(
-    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const
-{
+    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
     const auto iter = columns.find(mColumnId);
 
     if (iter == columns.end())
@@ -36,13 +33,10 @@ bool CSMFilter::TextNode::test(
 
     QString string;
 
-    if (data.typeId() == QMetaType::QString)
-    {
+    if (data.typeId() == QMetaType::QString) {
         string = data.toString();
-    }
-    else if ((data.typeId() == QMetaType::Int || data.typeId() == QMetaType::UInt)
-        && CSMWorld::Columns::hasEnums(static_cast<CSMWorld::Columns::ColumnId>(mColumnId)))
-    {
+    } else if ((data.typeId() == QMetaType::Int || data.typeId() == QMetaType::UInt)
+        && CSMWorld::Columns::hasEnums(static_cast<CSMWorld::Columns::ColumnId>(mColumnId))) {
         std::int32_t value = data.toInt();
 
         std::vector<std::pair<std::int32_t, std::string>> enums
@@ -50,12 +44,9 @@ bool CSMFilter::TextNode::test(
 
         if (value >= 0 && std::cmp_less(value, enums.size()))
             string = QString::fromUtf8(enums[static_cast<std::size_t>(value)].second.c_str());
-    }
-    else if (data.typeId() == QMetaType::Bool)
-    {
+    } else if (data.typeId() == QMetaType::Bool) {
         string = data.toBool() ? "true" : "false";
-    }
-    else if (mText.empty() && !data.isValid())
+    } else if (mText.empty() && !data.isValid())
         return true;
     else
         return false;
@@ -66,13 +57,11 @@ bool CSMFilter::TextNode::test(
     return match.hasMatch();
 }
 
-std::vector<std::int32_t> CSMFilter::TextNode::getReferencedColumns() const
-{
+std::vector<std::int32_t> CSMFilter::TextNode::getReferencedColumns() const {
     return std::vector<std::int32_t>(1, mColumnId);
 }
 
-std::string CSMFilter::TextNode::toString(bool numericColumns) const
-{
+std::string CSMFilter::TextNode::toString(bool numericColumns) const {
     std::ostringstream stream;
 
     stream << "text (";

@@ -31,36 +31,29 @@ public:
     // A value or an Err returns as the Result.
     // NOLINTNEXTLINE(google-explicit-constructor)
     Result(U&& value)
-        : mState(std::in_place_index<0>, std::forward<U>(value))
-    {
-    }
+        : mState(std::in_place_index<0>, std::forward<U>(value)) {}
 
     template <class F>
         requires std::constructible_from<E, F&&>
     // NOLINTNEXTLINE(google-explicit-constructor)
     Result(Err<F> error)
-        : mState(std::in_place_index<1>, std::move(error.mError))
-    {
-    }
+        : mState(std::in_place_index<1>, std::move(error.mError)) {}
 
     bool isOk() const { return mState.index() == 0; }
 
-    const T& value() const
-    {
+    const T& value() const {
         assert(isOk() && "the value of a result that failed");
         return std::get<0>(mState);
     }
 
     /// The same, for a value moved out: a resource has one owner, and the result was only its
     /// way here.
-    T& value()
-    {
+    T& value() {
         assert(isOk() && "the value of a result that failed");
         return std::get<0>(mState);
     }
 
-    const E& error() const
-    {
+    const E& error() const {
         assert(!isOk() && "the error of a result that holds a value");
         return std::get<1>(mState);
     }
@@ -81,14 +74,11 @@ public:
         requires std::constructible_from<E, F&&>
     // NOLINTNEXTLINE(google-explicit-constructor)
     Result(Err<F> error)
-        : mError(std::move(error.mError))
-    {
-    }
+        : mError(std::move(error.mError)) {}
 
     bool isOk() const { return !mError.has_value(); }
 
-    const E& error() const
-    {
+    const E& error() const {
         assert(!isOk() && "the error of a check that passed");
         return *mError;
     }

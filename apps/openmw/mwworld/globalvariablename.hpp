@@ -6,39 +6,32 @@
 
 namespace MWWorld
 {
-    class Globals;
+class Globals;
 
-    class GlobalVariableName
-    {
-    public:
-        // A global's name converts from the string that spells it.
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        GlobalVariableName(const std::string& value)
-            : mValue(value)
-        {
-        }
+class GlobalVariableName
+{
+public:
+    // A global's name converts from the string that spells it.
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    GlobalVariableName(const std::string& value)
+        : mValue(value) {}
 
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        GlobalVariableName(std::string_view value)
-            : mValue(value)
-        {
-        }
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    GlobalVariableName(std::string_view value)
+        : mValue(value) {}
 
-        std::string_view getValue() const { return mValue; }
+    std::string_view getValue() const { return mValue; }
 
-        friend bool operator==(const GlobalVariableName& lhs, const GlobalVariableName& rhs) noexcept
-        {
-            return lhs.mValue == rhs.mValue;
-        }
+    friend bool operator==(const GlobalVariableName& lhs, const GlobalVariableName& rhs) noexcept {
+        return lhs.mValue == rhs.mValue;
+    }
 
-    private:
-        std::string_view mValue;
+private:
+    std::string_view mValue;
 
-        explicit constexpr GlobalVariableName(const char* value)
-            : mValue(value)
-        {
-        }
+    explicit constexpr GlobalVariableName(const char* value)
+        : mValue(value) {}
 
-        friend Globals;
-    };
-}
+    friend Globals;
+};
+} // namespace MWWorld

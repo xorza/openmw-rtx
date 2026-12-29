@@ -22,61 +22,55 @@
 
 namespace EsmLoader
 {
-    namespace
-    {
-        template <class F>
-        auto returnAs(F&& f)
-        {
-            using Result = decltype(std::forward<F>(f)(ESM::Static{}));
-            if constexpr (!std::is_same_v<Result, void>)
-                return Result{};
-        }
-
-        template <class T, class F>
-        auto withStatic(const ESM::RefId& refId, const std::vector<T>& values, F&& f)
-        {
-            const auto it = std::lower_bound(values.begin(), values.end(), refId, LessById{});
-
-            if (it == values.end() || it->mId != refId)
-                return returnAs(std::forward<F>(f));
-
-            return std::forward<F>(f)(*it);
-        }
-
-        template <class F>
-        auto withStatic(const ESM::RefId& refId, ESM::RecNameInts type, const EsmData& content, F&& f)
-        {
-            switch (type)
-            {
-                case ESM::REC_ACTI:
-                    return withStatic(refId, content.mActivators, std::forward<F>(f));
-                case ESM::REC_CONT:
-                    return withStatic(refId, content.mContainers, std::forward<F>(f));
-                case ESM::REC_DOOR:
-                    return withStatic(refId, content.mDoors, std::forward<F>(f));
-                case ESM::REC_STAT:
-                    return withStatic(refId, content.mStatics, std::forward<F>(f));
-                default:
-                    break;
-            }
-
-            return returnAs(std::forward<F>(f));
-        }
-    }
-
-    EsmData::~EsmData() {}
-
-    VFS::Path::NormalizedView getModel(const EsmData& content, const ESM::RefId& refId, ESM::RecNameInts type)
-    {
-        return withStatic(
-            refId, type, content, [](const auto& v) -> VFS::Path::NormalizedView { return v.mModel.getNormalized(); });
-    }
-
-    ESM::Variant getGameSetting(const std::vector<ESM::GameSetting>& records, std::string_view id)
-    {
-        auto it = std::lower_bound(records.begin(), records.end(), id, LessById{});
-        if (it == records.end() || it->mId != id)
-            throw std::runtime_error("Game settings \"" + std::string(id) + "\" is not found");
-        return it->mValue;
-    }
+namespace
+{
+template <class F>
+auto returnAs(F&& f) {
+    using Result = decltype(std::forward<F>(f)(ESM::Static{}));
+    if constexpr (!std::is_same_v<Result, void>)
+        return Result{};
 }
+
+template <class T, class F>
+auto withStatic(const ESM::RefId& refId, const std::vector<T>& values, F&& f) {
+    const auto it = std::lower_bound(values.begin(), values.end(), refId, LessById{});
+
+    if (it == values.end() || it->mId != refId)
+        return returnAs(std::forward<F>(f));
+
+    return std::forward<F>(f)(*it);
+}
+
+template <class F>
+auto withStatic(const ESM::RefId& refId, ESM::RecNameInts type, const EsmData& content, F&& f) {
+    switch (type) {
+        case ESM::REC_ACTI:
+            return withStatic(refId, content.mActivators, std::forward<F>(f));
+        case ESM::REC_CONT:
+            return withStatic(refId, content.mContainers, std::forward<F>(f));
+        case ESM::REC_DOOR:
+            return withStatic(refId, content.mDoors, std::forward<F>(f));
+        case ESM::REC_STAT:
+            return withStatic(refId, content.mStatics, std::forward<F>(f));
+        default:
+            break;
+    }
+
+    return returnAs(std::forward<F>(f));
+}
+} // namespace
+
+EsmData::~EsmData() {}
+
+VFS::Path::NormalizedView getModel(const EsmData& content, const ESM::RefId& refId, ESM::RecNameInts type) {
+    return withStatic(
+        refId, type, content, [](const auto& v) -> VFS::Path::NormalizedView { return v.mModel.getNormalized(); });
+}
+
+ESM::Variant getGameSetting(const std::vector<ESM::GameSetting>& records, std::string_view id) {
+    auto it = std::lower_bound(records.begin(), records.end(), id, LessById{});
+    if (it == records.end() || it->mId != id)
+        throw std::runtime_error("Game settings \"" + std::string(id) + "\" is not found");
+    return it->mValue;
+}
+} // namespace EsmLoader

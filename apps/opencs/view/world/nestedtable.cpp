@@ -30,8 +30,7 @@ CSVWorld::NestedTable::NestedTable(CSMDoc::Document& document, const CSMWorld::U
     , mRemoveRowAction(nullptr)
     , mEditIdAction(nullptr)
     , mModel(model)
-    , mParentType(id.getType())
-{
+    , mParentType(id.getType()) {
     mDispatcher = new CSMWorld::CommandDispatcher(document, id, this);
 
     setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -42,8 +41,7 @@ CSVWorld::NestedTable::NestedTable(CSMDoc::Document& document, const CSMWorld::U
 
     std::int32_t columns = model->columnCount(QModelIndex());
 
-    for (std::int32_t i = 0; i < columns; ++i)
-    {
+    for (std::int32_t i = 0; i < columns; ++i) {
         CSMWorld::ColumnBase::Display display = static_cast<CSMWorld::ColumnBase::Display>(
             model->headerData(i, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
 
@@ -55,10 +53,8 @@ CSVWorld::NestedTable::NestedTable(CSMDoc::Document& document, const CSMWorld::U
 
     setModel(model);
 
-    if (editable)
-    {
-        if (!fixedRows)
-        {
+    if (editable) {
+        if (!fixedRows) {
             mAddNewRowAction = new QAction(tr("Add new row"), this);
             connect(mAddNewRowAction, &QAction::triggered, this, &NestedTable::addNewRowActionTriggered);
             auto* addRowShortcut = new CSMPrefs::Shortcut("table-add", this);
@@ -75,14 +71,12 @@ CSVWorld::NestedTable::NestedTable(CSMDoc::Document& document, const CSMWorld::U
     }
 }
 
-std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDraggedRecords() const
-{
+std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDraggedRecords() const {
     // No drag support for nested tables
     return std::vector<CSMWorld::UniversalId>();
 }
 
-std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDropRecords(const QDropEvent& event) const
-{
+std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDropRecords(const QDropEvent& event) const {
     const auto* tableMimeData = dynamic_cast<const CSMWorld::TableMimeData*>(event.mimeData());
     if (!tableMimeData || !tableMimeData->fromDocument(mDocument))
         return {};
@@ -102,19 +96,16 @@ std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDropRecords(const Q
     return filterNestedTableDrop(mParentType, columns->mId, records, std::set<std::string>{}, mDocument.getData());
 }
 
-void CSVWorld::NestedTable::dragMoveEvent(QDragMoveEvent* event)
-{
+void CSVWorld::NestedTable::dragMoveEvent(QDragMoveEvent* event) {
     if (getDropRecords(*event).empty())
         event->ignore();
     else
         event->acceptProposedAction();
 }
 
-void CSVWorld::NestedTable::dropEvent(QDropEvent* event)
-{
+void CSVWorld::NestedTable::dropEvent(QDropEvent* event) {
     const auto records = getDropRecords(*event);
-    if (records.empty())
-    {
+    if (records.empty()) {
         event->ignore();
         return;
     }
@@ -123,8 +114,7 @@ void CSVWorld::NestedTable::dropEvent(QDropEvent* event)
     event->acceptProposedAction();
 }
 
-void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event)
-{
+void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event) {
     if (!mEditIdAction)
         return;
 
@@ -134,14 +124,12 @@ void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event)
 
     std::int32_t currentRow = rowAt(event->y());
     std::int32_t currentColumn = columnAt(event->x());
-    if (mEditIdAction->setCell(currentRow, currentColumn))
-    {
+    if (mEditIdAction->setCell(currentRow, currentColumn)) {
         menu.addAction(mEditIdAction);
         menu.addSeparator();
     }
 
-    if (mAddNewRowAction && mRemoveRowAction)
-    {
+    if (mAddNewRowAction && mRemoveRowAction) {
         menu.addAction(mAddNewRowAction);
         menu.addAction(mRemoveRowAction);
     }
@@ -149,21 +137,18 @@ void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event)
     menu.exec(event->globalPos());
 }
 
-void CSVWorld::NestedTable::removeRowActionTriggered()
-{
+void CSVWorld::NestedTable::removeRowActionTriggered() {
     CSMWorld::CommandMacro macro(
         mDocument.getUndoStack(), selectionModel()->selectedRows().size() > 1 ? tr("Remove rows") : "");
 
     // Remove rows in reverse order
-    for (std::int32_t i = static_cast<std::int32_t>(selectionModel()->selectedRows().size() - 1); i >= 0; --i)
-    {
+    for (std::int32_t i = static_cast<std::int32_t>(selectionModel()->selectedRows().size() - 1); i >= 0; --i) {
         macro.push(new CSMWorld::DeleteNestedCommand(*(mModel->model()), mModel->getParentId(),
             selectionModel()->selectedRows()[i].row(), mModel->getParentColumn()));
     }
 }
 
-void CSVWorld::NestedTable::addNewRowActionTriggered()
-{
+void CSVWorld::NestedTable::addNewRowActionTriggered() {
     std::int32_t row = 0;
 
     if (!selectionModel()->selectedRows().empty())
@@ -173,7 +158,6 @@ void CSVWorld::NestedTable::addNewRowActionTriggered()
         new CSMWorld::AddNestedCommand(*(mModel->model()), mModel->getParentId(), row, mModel->getParentColumn()));
 }
 
-void CSVWorld::NestedTable::editCell()
-{
+void CSVWorld::NestedTable::editCell() {
     emit editRequest(mEditIdAction->getCurrentId(), "");
 }

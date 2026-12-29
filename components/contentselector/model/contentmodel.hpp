@@ -12,97 +12,97 @@
 
 namespace ContentSelectorModel
 {
-    class EsmFile;
+class EsmFile;
 
-    typedef QList<EsmFile*> ContentFileList;
+typedef QList<EsmFile*> ContentFileList;
 
-    enum ContentType
-    {
-        ContentType_GameFile,
-        ContentType_Addon
-    };
+enum ContentType
+{
+    ContentType_GameFile,
+    ContentType_Addon
+};
 
-    class ContentModel : public QAbstractTableModel
-    {
-        Q_OBJECT
-    public:
-        explicit ContentModel(QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts);
-        ~ContentModel() override;
+class ContentModel : public QAbstractTableModel
+{
+    Q_OBJECT
+public:
+    explicit ContentModel(QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts);
+    ~ContentModel() override;
 
-        void setEncoding(const QString& encoding);
+    void setEncoding(const QString& encoding);
 
-        std::int32_t rowCount(const QModelIndex& parent = QModelIndex()) const override;
-        std::int32_t columnCount(const QModelIndex& parent = QModelIndex()) const override;
+    std::int32_t rowCount(const QModelIndex& parent = QModelIndex()) const override;
+    std::int32_t columnCount(const QModelIndex& parent = QModelIndex()) const override;
 
-        QVariant data(const QModelIndex& index, std::int32_t role) const override;
-        Qt::ItemFlags flags(const QModelIndex& index) const override;
-        bool setData(const QModelIndex& index, const QVariant& value, std::int32_t role = Qt::EditRole) override;
+    QVariant data(const QModelIndex& index, std::int32_t role) const override;
+    Qt::ItemFlags flags(const QModelIndex& index) const override;
+    bool setData(const QModelIndex& index, const QVariant& value, std::int32_t role = Qt::EditRole) override;
 
-        bool insertRows(std::int32_t position, std::int32_t rows, const QModelIndex& parent = QModelIndex()) override;
-        bool removeRows(std::int32_t position, std::int32_t rows, const QModelIndex& parent = QModelIndex()) override;
+    bool insertRows(std::int32_t position, std::int32_t rows, const QModelIndex& parent = QModelIndex()) override;
+    bool removeRows(std::int32_t position, std::int32_t rows, const QModelIndex& parent = QModelIndex()) override;
 
-        Qt::DropActions supportedDropActions() const override;
-        QStringList mimeTypes() const override;
-        QMimeData* mimeData(const QModelIndexList& indexes) const override;
-        bool dropMimeData(const QMimeData* data, Qt::DropAction action, std::int32_t row, std::int32_t column,
-            const QModelIndex& parent) override;
+    Qt::DropActions supportedDropActions() const override;
+    QStringList mimeTypes() const override;
+    QMimeData* mimeData(const QModelIndexList& indexes) const override;
+    bool dropMimeData(const QMimeData* data, Qt::DropAction action, std::int32_t row, std::int32_t column,
+        const QModelIndex& parent) override;
 
-        void addFiles(const QString& path, bool newfiles);
-        void sortFiles();
-        bool containsDataFiles(const QString& path);
-        void clearFiles();
+    void addFiles(const QString& path, bool newfiles);
+    void sortFiles();
+    bool containsDataFiles(const QString& path);
+    void clearFiles();
 
-        QModelIndex indexFromItem(const EsmFile* item) const;
-        const EsmFile* item(const QString& name) const;
-        const EsmFile* item(std::int32_t row) const;
-        EsmFile* item(std::int32_t row);
-        QStringList gameFiles() const;
-        void setCurrentGameFile(const EsmFile* file);
+    QModelIndex indexFromItem(const EsmFile* item) const;
+    const EsmFile* item(const QString& name) const;
+    const EsmFile* item(std::int32_t row) const;
+    EsmFile* item(std::int32_t row);
+    QStringList gameFiles() const;
+    void setCurrentGameFile(const EsmFile* file);
 
-        bool isChecked(const EsmFile* file) const;
-        bool isEnabled(const QModelIndex& index) const;
-        bool setCheckState(const EsmFile* file, bool checkState);
-        bool isNew(const QString& filepath) const;
-        void setNew(const EsmFile* file, bool isNew);
-        void setNonUserContent(const QStringList& fileList);
-        void setContentList(const QStringList& fileList, bool orderOnly = false);
+    bool isChecked(const EsmFile* file) const;
+    bool isEnabled(const QModelIndex& index) const;
+    bool setCheckState(const EsmFile* file, bool checkState);
+    bool isNew(const QString& filepath) const;
+    void setNew(const EsmFile* file, bool isNew);
+    void setNonUserContent(const QStringList& fileList);
+    void setContentList(const QStringList& fileList, bool orderOnly = false);
 
-        QStringList userFilesInOrder() const;
-        ContentFileList checkedItems() const;
-        void uncheckAll();
+    QStringList userFilesInOrder() const;
+    ContentFileList checkedItems() const;
+    void uncheckAll();
 
-        void refreshModel(std::initializer_list<std::int32_t> roles = {});
+    void refreshModel(std::initializer_list<std::int32_t> roles = {});
 
-    private:
-        void addFile(EsmFile* file);
+private:
+    void addFile(EsmFile* file);
 
-        /// Checks a specific plug-in for load order errors
-        /// \return all errors found for specific plug-in
-        QList<LoadOrderError> checkForLoadOrderErrors(const EsmFile* file, std::int32_t row) const;
+    /// Checks a specific plug-in for load order errors
+    /// \return all errors found for specific plug-in
+    QList<LoadOrderError> checkForLoadOrderErrors(const EsmFile* file, std::int32_t row) const;
 
-        ///  \return true if plug-in has a Load Order error
-        bool isLoadOrderError(const EsmFile* file) const;
+    ///  \return true if plug-in has a Load Order error
+    bool isLoadOrderError(const EsmFile* file) const;
 
-        QString toolTip(const EsmFile* file) const;
+    QString toolTip(const EsmFile* file) const;
 
-        const EsmFile* mGameFile{};
-        ContentFileList mFiles;
-        QStringList mNonUserContent;
-        std::set<const EsmFile*> mCheckedFiles;
-        QHash<QString, bool> mNewFiles;
-        QString mEncoding;
-        QIcon mWarningIcon;
-        QIcon mErrorIcon;
-        bool mShowOMWScripts;
+    const EsmFile* mGameFile{};
+    ContentFileList mFiles;
+    QStringList mNonUserContent;
+    std::set<const EsmFile*> mCheckedFiles;
+    QHash<QString, bool> mNewFiles;
+    QString mEncoding;
+    QIcon mWarningIcon;
+    QIcon mErrorIcon;
+    bool mShowOMWScripts;
 
-        QString mErrorToolTips[ContentSelectorModel::LoadOrderError::ErrorCode_LoadOrder]
-            = { tr("Unable to find dependent file: %1"), tr("Dependent file needs to be active: %1"),
-                  tr("This file needs to load after %1") };
+    QString mErrorToolTips[ContentSelectorModel::LoadOrderError::ErrorCode_LoadOrder]
+        = { tr("Unable to find dependent file: %1"), tr("Dependent file needs to be active: %1"),
+              tr("This file needs to load after %1") };
 
-    public:
-        QString mMimeType;
-        QStringList mMimeTypes;
-        std::int32_t mColumnCount;
-        Qt::DropActions mDropActions;
-    };
-}
+public:
+    QString mMimeType;
+    QStringList mMimeTypes;
+    std::int32_t mColumnCount;
+    Qt::DropActions mDropActions;
+};
+} // namespace ContentSelectorModel

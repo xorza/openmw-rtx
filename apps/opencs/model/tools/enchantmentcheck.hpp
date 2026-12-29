@@ -7,29 +7,29 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace ESM
 {
-    struct Enchantment;
+struct Enchantment;
 }
 
 namespace CSMTools
 {
-    /// \brief Make sure that enchantment records are correct
-    class EnchantmentCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::Enchantment>& mEnchantments;
-        bool mIgnoreBaseRecords;
+/// \brief Make sure that enchantment records are correct
+class EnchantmentCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::Enchantment>& mEnchantments;
+    bool mIgnoreBaseRecords;
 
-    public:
-        explicit EnchantmentCheckStage(const CSMWorld::IdCollection<ESM::Enchantment>& enchantments);
+public:
+    explicit EnchantmentCheckStage(const CSMWorld::IdCollection<ESM::Enchantment>& enchantments);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

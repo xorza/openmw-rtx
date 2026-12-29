@@ -10,47 +10,47 @@
 namespace ESM
 {
 
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    /*
-     * Alchemist apparatus
-     */
+/*
+ * Alchemist apparatus
+ */
 
-    struct Apparatus
+struct Apparatus
+{
+    constexpr static RecNameInts sRecordId = REC_APPA;
+
+    /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
+    static std::string_view getRecordType() { return "Apparatus"; }
+
+    enum AppaType
     {
-        constexpr static RecNameInts sRecordId = REC_APPA;
-
-        /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
-        static std::string_view getRecordType() { return "Apparatus"; }
-
-        enum AppaType
-        {
-            MortarPestle = 0,
-            Alembic = 1,
-            Calcinator = 2,
-            Retort = 3
-        };
-
-        struct AADTstruct
-        {
-            std::int32_t mType;
-            float mQuality;
-            float mWeight;
-            std::int32_t mValue;
-        };
-
-        AADTstruct mData{};
-        std::uint32_t mRecordFlags{};
-        RefId mId, mScript;
-        std::string mName;
-        Path mModel;
-        Path mIcon;
-
-        void load(ESMReader& esm, bool& isDeleted);
-        void save(ESMWriter& esm, bool isDeleted = false) const;
-
-        void blank();
-        ///< Set record to default state (does not touch the ID).
+        MortarPestle = 0,
+        Alembic = 1,
+        Calcinator = 2,
+        Retort = 3
     };
-}
+
+    struct AADTstruct
+    {
+        std::int32_t mType;
+        float mQuality;
+        float mWeight;
+        std::int32_t mValue;
+    };
+
+    AADTstruct mData{};
+    std::uint32_t mRecordFlags{};
+    RefId mId, mScript;
+    std::string mName;
+    Path mModel;
+    Path mIcon;
+
+    void load(ESMReader& esm, bool& isDeleted);
+    void save(ESMWriter& esm, bool isDeleted = false) const;
+
+    void blank();
+    ///< Set record to default state (does not touch the ID).
+};
+} // namespace ESM

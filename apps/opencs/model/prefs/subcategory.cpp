@@ -4,15 +4,12 @@
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 
-    Subcategory::Subcategory(Category* parent, QMutex* mutex, const QString& label, Settings::Index& index)
-        : Setting(parent, mutex, "", label, index)
-    {
-    }
+Subcategory::Subcategory(Category* parent, QMutex* mutex, const QString& label, Settings::Index& index)
+    : Setting(parent, mutex, "", label, index) {}
 
-    SettingWidgets Subcategory::makeWidgets(QWidget* /*parent*/)
-    {
-        return SettingWidgets{ .mLabel = nullptr, .mInput = nullptr };
-    }
+SettingWidgets Subcategory::makeWidgets(QWidget* /*parent*/) {
+    return SettingWidgets{ .mLabel = nullptr, .mInput = nullptr };
 }
+} // namespace CSMPrefs

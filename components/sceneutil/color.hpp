@@ -10,34 +10,29 @@
 
 namespace SceneUtil
 {
-    bool isColorFormat(GLenum format);
-    bool isFloatingPointColorFormat(GLenum format);
-    std::int32_t getColorFormatChannelCount(GLenum format);
-    void getColorFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceFormat, GLenum& sourceType);
+bool isColorFormat(GLenum format);
+bool isFloatingPointColorFormat(GLenum format);
+std::int32_t getColorFormatChannelCount(GLenum format);
+void getColorFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceFormat, GLenum& sourceType);
 
-    namespace Color
-    {
-        GLenum colorSourceFormat();
-        GLenum colorSourceType();
-        GLenum colorInternalFormat();
+namespace Color
+{
+GLenum colorSourceFormat();
+GLenum colorSourceType();
+GLenum colorInternalFormat();
 
-        class SelectColorFormatOperation final : public osg::GraphicsOperation
-        {
-        public:
-            SelectColorFormatOperation()
-                : GraphicsOperation("SelectColorFormatOperation", false)
-            {
-            }
+class SelectColorFormatOperation final : public osg::GraphicsOperation
+{
+public:
+    SelectColorFormatOperation()
+        : GraphicsOperation("SelectColorFormatOperation", false) {}
 
-            void operator()(osg::GraphicsContext* graphicsContext) override;
+    void operator()(osg::GraphicsContext* graphicsContext) override;
 
-            void setSupportedFormats(const std::vector<GLenum>& supportedFormats)
-            {
-                mSupportedFormats = supportedFormats;
-            }
+    void setSupportedFormats(const std::vector<GLenum>& supportedFormats) { mSupportedFormats = supportedFormats; }
 
-        private:
-            std::vector<GLenum> mSupportedFormats;
-        };
-    }
-}
+private:
+    std::vector<GLenum> mSupportedFormats;
+};
+} // namespace Color
+} // namespace SceneUtil

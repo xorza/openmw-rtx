@@ -6,20 +6,20 @@
 
 namespace MyGUI
 {
-    class Widget;
-    class ImageBox;
-}
+class Widget;
+class ImageBox;
+} // namespace MyGUI
 
 namespace MWGui
 {
 
-    class SpellIcons
-    {
-    public:
-        void updateWidgets(MyGUI::Widget* parent, bool adjustSize);
+class SpellIcons
+{
+public:
+    void updateWidgets(MyGUI::Widget* parent, bool adjustSize);
 
-    private:
-        std::map<ESM::RefId, MyGUI::ImageBox*> mWidgetMap;
-    };
+private:
+    std::map<ESM::RefId, MyGUI::ImageBox*> mWidgetMap;
+};
 
-}
+} // namespace MWGui

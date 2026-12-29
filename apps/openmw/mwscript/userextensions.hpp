@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief Temporary script functionality limited to the console
-    namespace User
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief Temporary script functionality limited to the console
+namespace User
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

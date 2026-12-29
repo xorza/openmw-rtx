@@ -16,10 +16,8 @@
 
 namespace bpo = boost::program_options;
 
-int main(std::int32_t argc, char** argv)
-{
-    try
-    {
+int main(std::int32_t argc, char** argv) {
+    try {
         bpo::options_description desc(R"(Syntax: openmw-essimporter <options> infile.ess outfile.omwsave
 Allowed options)");
         bpo::positional_options_description positionalDesc;
@@ -39,8 +37,7 @@ Allowed options)");
             = bpo::command_line_parser(argc, argv).options(desc).positional(positionalDesc).run();
         bpo::store(parsed, variables);
 
-        if (variables.contains("help") || !variables.contains("mwsave") || !variables.contains("output"))
-        {
+        if (variables.contains("help") || !variables.contains("mwsave") || !variables.contains("output")) {
             std::cout << desc;
             return 0;
         }
@@ -59,21 +56,17 @@ Allowed options)");
 
         if (variables.contains("compare"))
             importer.compare();
-        else
-        {
+        else {
             static constexpr std::u8string_view ext{ u8".omwsave" };
             const auto length = outputFile.native().size();
             if (std::filesystem::exists(outputFile)
-                && (length < ext.size() || outputFile.u8string().substr(length - ext.size()) != ext))
-            {
+                && (length < ext.size() || outputFile.u8string().substr(length - ext.size()) != ext)) {
                 throw std::runtime_error(
                     "Output file already exists and does not end in .omwsave. Did you mean to use --compare?");
             }
             importer.run();
         }
-    }
-    catch (std::exception& e)
-    {
+    } catch (std::exception& e) {
         std::cerr << "Error: " << e.what() << std::endl;
         return 1;
     }

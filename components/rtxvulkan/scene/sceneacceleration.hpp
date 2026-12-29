@@ -28,286 +28,284 @@
 
 namespace Rtx
 {
-    class CommandPool;
-    class Batch;
-    class GpuTimer;
-    class Device;
-    class SceneDesc;
-    class Uploads;
-    struct Placing;
+class CommandPool;
+class Batch;
+class GpuTimer;
+class Device;
+class SceneDesc;
+class Uploads;
+struct Placing;
 
-    /// The neutral transform in Vulkan's storage: three rows of four, which is exactly what
-    /// `Transform3x4` holds. The transposition that matters happened in `toTransform3x4`, once.
-    VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform);
+/// The neutral transform in Vulkan's storage: three rows of four, which is exactly what
+/// `Transform3x4` holds. The transposition that matters happened in `toTransform3x4`, once.
+VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform);
 
-    /// Every acceleration structure a scene needs: the top level over the instances, the refit that
-    /// keeps a deforming mesh's structure over its pose, and the rows both are built from. The
-    /// bottom levels themselves are `BottomLevelStore`'s.
-    class SceneAcceleration
-    {
-    public:
-        /// Writes every mesh's geometry and every row, and builds nothing yet, because a pose comes
-        /// between: `SkinPass` writes it into the first copy of the positions, and `build` then
-        /// builds over what the frame will trace. A structure built over the bind and refitted into
-        /// the pose would keep the bind's shape for the life of the mesh.
-        ///
-        /// @param everyMesh every mesh slot the scene holds, `DeviceScene::mEveryMesh`.
-        /// @param slots how many frames may be tracing this scene at once, which is how many copies
-        ///        there are of the rows and of the positions a refit reads.
-        /// @param placementRoom the rows the top level and every copy of them are made with room
-        ///        for, `DeviceScene`'s.
-        SceneAcceleration(const Device& device, Batch& batch, const SceneDesc& scene,
-            std::span<const MeshIndex> everyMesh, std::uint32_t slots, std::uint32_t placementRoom);
+/// Every acceleration structure a scene needs: the top level over the instances, the refit that
+/// keeps a deforming mesh's structure over its pose, and the rows both are built from. The
+/// bottom levels themselves are `BottomLevelStore`'s.
+class SceneAcceleration
+{
+public:
+    /// Writes every mesh's geometry and every row, and builds nothing yet, because a pose comes
+    /// between: `SkinPass` writes it into the first copy of the positions, and `build` then
+    /// builds over what the frame will trace. A structure built over the bind and refitted into
+    /// the pose would keep the bind's shape for the life of the mesh.
+    ///
+    /// @param everyMesh every mesh slot the scene holds, `DeviceScene::mEveryMesh`.
+    /// @param slots how many frames may be tracing this scene at once, which is how many copies
+    ///        there are of the rows and of the positions a refit reads.
+    /// @param placementRoom the rows the top level and every copy of them are made with room
+    ///        for, `DeviceScene`'s.
+    SceneAcceleration(const Device& device, Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> everyMesh,
+        std::uint32_t slots, std::uint32_t placementRoom);
 
-        /// Pinned: the top-level build keeps a pointer to its geometry, a member beside it.
-        SceneAcceleration(const SceneAcceleration&) = delete;
-        SceneAcceleration& operator=(const SceneAcceleration&) = delete;
-        ~SceneAcceleration() = default;
+    /// Pinned: the top-level build keeps a pointer to its geometry, a member beside it.
+    SceneAcceleration(const SceneAcceleration&) = delete;
+    SceneAcceleration& operator=(const SceneAcceleration&) = delete;
+    ~SceneAcceleration() = default;
 
-        /// Writes every row and builds the top level, in one submit. Once, after the constructor, before residency
-        /// has stood any structure, so every row names none until one stands. `pack` packs the rows the top level is
-        /// built over, as on every placement, through `uploads`, which writes into `batch`.
-        void build(Batch& batch, Uploads& uploads, const SceneDesc& scene,
-            RowSpan<const InstanceRecord, PlacementIndex> records, const TopLevelPackPass& pack);
+    /// Writes every row and builds the top level, in one submit. Once, after the constructor, before residency
+    /// has stood any structure, so every row names none until one stands. `pack` packs the rows the top level is
+    /// built over, as on every placement, through `uploads`, which writes into `batch`.
+    void build(Batch& batch, Uploads& uploads, const SceneDesc& scene,
+        RowSpan<const InstanceRecord, PlacementIndex> records, const TopLevelPackPass& pack);
 
-        /// Rebuilds what a moved world changed: every deformed mesh's structure, then the top level,
-        /// in one command buffer with a barrier between. A deforming mesh's structure is refitted
-        /// over the vertices `SkinPass` wrote into `slot`'s copy, which its `ALLOW_UPDATE` bit costs
-        /// that mesh alone a larger structure for. Skipped whole where nothing moved and nothing
-        /// deformed. Recorded into `placing.mCommands` and not submitted, so the caller decides
-        /// whether the queue is asked now or with the frame; true where anything was recorded.
-        ///
-        /// @param changed the slots `updateInstanceRecords` wrote, which is the one list any of
-        ///        this is driven by. `records` is handed in rather than made here because
-        ///        `SceneBuffers` needs the same rows.
-        bool place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-            std::span<const PlacementIndex> changed, const TopLevelPackPass& pack, const Placing& placing);
+    /// Rebuilds what a moved world changed: every deformed mesh's structure, then the top level,
+    /// in one command buffer with a barrier between. A deforming mesh's structure is refitted
+    /// over the vertices `SkinPass` wrote into `slot`'s copy, which its `ALLOW_UPDATE` bit costs
+    /// that mesh alone a larger structure for. Skipped whole where nothing moved and nothing
+    /// deformed. Recorded into `placing.mCommands` and not submitted, so the caller decides
+    /// whether the queue is asked now or with the frame; true where anything was recorded.
+    ///
+    /// @param changed the slots `updateInstanceRecords` wrote, which is the one list any of
+    ///        this is driven by. `records` is handed in rather than made here because
+    ///        `SceneBuffers` needs the same rows.
+    bool place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::span<const PlacementIndex> changed, const TopLevelPackPass& pack, const Placing& placing);
 
-        /// Waits until no build on the queue reads `slot`'s copy of the rows, ahead of the
-        /// placement that writes it.
-        void finishReads(CommandPool& pool, FrameSlot slot) const { mRowTable.finishReads(pool, slot); }
+    /// Waits until no build on the queue reads `slot`'s copy of the rows, ahead of the
+    /// placement that writes it.
+    void finishReads(CommandPool& pool, FrameSlot slot) const { mRowTable.finishReads(pool, slot); }
 
-        /// Takes in the geometry of the meshes the scene says arrived. Every structure already built stays where it
-        /// is. Safe with frames in flight, because nothing it writes is room one of them holds; `check` under
-        /// synchronization validation says so.
-        void extend(Batch& batch, const SceneDesc& scene);
+    /// Takes in the geometry of the meshes the scene says arrived. Every structure already built stays where it
+    /// is. Safe with frames in flight, because nothing it writes is room one of them holds; `check` under
+    /// synchronization validation says so.
+    void extend(Batch& batch, const SceneDesc& scene);
 
-        /// **Does residency's operations on structures** (`BottomLevelStore::execute`): a body's built over the first
-        /// copy of the poses as `extend` and the skin pass left it, a static mesh's over `positions`. A structure
-        /// built is a top level to build, and the rows of every mesh whose structure changed are written again at
-        /// the next placement.
-        ///
-        /// @param timer the frame the builds land in, so they are one zone of that frame's report rather than device
-        ///        time nothing accounts for. Null for a picture inside the interface, which is not timed.
-        void standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene, const BlockRun& positions,
-            GpuTimer* timer, std::span<const ResidencyOp> ops);
+    /// **Does residency's operations on structures** (`BottomLevelStore::execute`): a body's built over the first
+    /// copy of the poses as `extend` and the skin pass left it, a static mesh's over `positions`. A structure
+    /// built is a top level to build, and the rows of every mesh whose structure changed are written again at
+    /// the next placement.
+    ///
+    /// @param timer the frame the builds land in, so they are one zone of that frame's report rather than device
+    ///        time nothing accounts for. Null for a picture inside the interface, which is not timed.
+    void standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene, const BlockRun& positions,
+        GpuTimer* timer, std::span<const ResidencyOp> ops);
 
-        /// `BottomLevelStore::readAnswers`.
-        void readAnswers(const SceneSlot scene, std::vector<TightSize>& into) { mBottomLevel.readAnswers(scene, into); }
+    /// `BottomLevelStore::readAnswers`.
+    void readAnswers(const SceneSlot scene, std::vector<TightSize>& into) { mBottomLevel.readAnswers(scene, into); }
 
-        VkAccelerationStructureKHR getTopLevel() const { return mTopLevel.getHandle(); }
+    VkAccelerationStructureKHR getTopLevel() const { return mTopLevel.getHandle(); }
 
-        /// Where the index blocks are, as a shader reads them at a hit. Here rather than in
-        /// `SceneBuffers` because the build had to have them first. The address of a table of
-        /// addresses, because the indices are a list of blocks a shader resolves
-        /// `block[id / INDEX_BLOCK]` in itself.
-        VkDeviceAddress getIndexBlocks() const { return mIndices.getTableAddress(); }
+    /// Where the index blocks are, as a shader reads them at a hit. Here rather than in
+    /// `SceneBuffers` because the build had to have them first. The address of a table of
+    /// addresses, because the indices are a list of blocks a shader resolves
+    /// `block[id / INDEX_BLOCK]` in itself.
+    VkDeviceAddress getIndexBlocks() const { return mIndices.getTableAddress(); }
 
-        /// The poses, for the pass that writes a deforming mesh's vertices into a slot's copy of
-        /// them — and their account, which is what tells that pass which meshes each copy owes.
-        SlotBlocks<MeshIndex>& getPoses() { return mPoses; }
+    /// The poses, for the pass that writes a deforming mesh's vertices into a slot's copy of
+    /// them — and their account, which is what tells that pass which meshes each copy owes.
+    SlotBlocks<MeshIndex>& getPoses() { return mPoses; }
 
-        /// Where `slot`'s copy keeps its poses, as a shader reads them at a hit: every deforming
-        /// mesh as this frame traces it. And the copy `slot` does not trace, which by the account
-        /// `SlotBlocks` keeps is every deforming mesh as the previous frame traced it —
-        /// `GpuTables::mPreviousPoseBlocks` says why.
-        VkDeviceAddress getPoseBlocks(const FrameSlot slot) const { return mPoses.at(slot).getTableAddress(); }
-        VkDeviceAddress getPreviousPoseBlocks(const FrameSlot slot) const
-        {
-            static_assert(sFrameSlots == 2, "the copy a frame does not trace is the previous frame's only with two");
-            return mPoses.at(slot.next()).getTableAddress();
-        }
+    /// Where `slot`'s copy keeps its poses, as a shader reads them at a hit: every deforming
+    /// mesh as this frame traces it. And the copy `slot` does not trace, which by the account
+    /// `SlotBlocks` keeps is every deforming mesh as the previous frame traced it —
+    /// `GpuTables::mPreviousPoseBlocks` says why.
+    VkDeviceAddress getPoseBlocks(const FrameSlot slot) const { return mPoses.at(slot).getTableAddress(); }
+    VkDeviceAddress getPreviousPoseBlocks(const FrameSlot slot) const {
+        static_assert(sFrameSlots == 2, "the copy a frame does not trace is the previous frame's only with two");
+        return mPoses.at(slot.next()).getTableAddress();
+    }
 
-        /// What the structures occupy, the bottom levels as built or copied and the top level's storage, not the
-        /// geometry they were built from.
-        VkDeviceSize getStructureBytes() const { return mBottomLevel.getLiveBytes() + mTopLevelBytes; }
+    /// What the structures occupy, the bottom levels as built or copied and the top level's storage, not the
+    /// geometry they were built from.
+    VkDeviceSize getStructureBytes() const { return mBottomLevel.getLiveBytes() + mTopLevelBytes; }
 
-        /// What the index blocks the structures were built from take, which a hit reads its
-        /// triangle's corners through: a table of the scene's as the vertex attributes are.
-        VkDeviceSize getIndexBytes() const { return mIndices.getBytes(); }
+    /// What the index blocks the structures were built from take, which a hit reads its
+    /// triangle's corners through: a table of the scene's as the vertex attributes are.
+    VkDeviceSize getIndexBytes() const { return mIndices.getBytes(); }
 
-        /// What the structures are worked in beside what they occupy: the rows by slot and the
-        /// packed rows, the blocks' first places, the poses, and every build's and refit's scratch.
-        VkDeviceSize getWorkBytes() const;
+    /// What the structures are worked in beside what they occupy: the rows by slot and the
+    /// packed rows, the blocks' first places, the poses, and every build's and refit's scratch.
+    VkDeviceSize getWorkBytes() const;
 
-        VkDeviceSize getCompactableBytes() const { return mBottomLevel.getCompactableBytes(); }
-        VkDeviceSize getCompactableNowBytes() const { return mBottomLevel.getCompactableNowBytes(); }
-        const StructureTightness& getTightness() const { return mBottomLevel.getTightness(); }
-        VkDeviceSize getMovedOutBytes() const { return mBottomLevel.getMovedOutBytes(); }
+    VkDeviceSize getCompactableBytes() const { return mBottomLevel.getCompactableBytes(); }
+    VkDeviceSize getCompactableNowBytes() const { return mBottomLevel.getCompactableNowBytes(); }
+    const StructureTightness& getTightness() const { return mBottomLevel.getTightness(); }
+    VkDeviceSize getMovedOutBytes() const { return mBottomLevel.getMovedOutBytes(); }
 
-        /// How many structures the rota has built whole again since the scene was made, for the
-        /// scene's report.
-        std::uint64_t getRebuildCount() const { return mRebuildCount; }
+    /// How many structures the rota has built whole again since the scene was made, for the
+    /// scene's report.
+    std::uint64_t getRebuildCount() const { return mRebuildCount; }
 
-        /// How many instance slots the rows hold, placed or not: every slot the scene ever handed
-        /// out, which the top level's packing reads and its build does not.
-        std::uint32_t getInstanceSlots() const { return static_cast<std::uint32_t>(mRowTable.size()); }
+    /// How many instance slots the rows hold, placed or not: every slot the scene ever handed
+    /// out, which the top level's packing reads and its build does not.
+    std::uint32_t getInstanceSlots() const { return static_cast<std::uint32_t>(mRowTable.size()); }
 
-        /// Whether `row` in place of `was` changes the top level's shape, which an update of it cannot
-        /// follow: an instance that came, went or names another structure, index, mask, kind or
-        /// facing. Where it stands alone is no shape, which is what lets a placement that walks and a
-        /// structure a refit rewrote update the top level rather than build it whole.
-        static bool changesShape(
-            const VkAccelerationStructureInstanceKHR& was, const VkAccelerationStructureInstanceKHR& row);
+    /// Whether `row` in place of `was` changes the top level's shape, which an update of it cannot
+    /// follow: an instance that came, went or names another structure, index, mask, kind or
+    /// facing. Where it stands alone is no shape, which is what lets a placement that walks and a
+    /// structure a refit rewrote update the top level rather than build it whole.
+    static bool changesShape(
+        const VkAccelerationStructureInstanceKHR& was, const VkAccelerationStructureInstanceKHR& row);
 
-    private:
-        /// Reserves room for the scene's geometry and copies in the runs `meshes` names. Per mesh
-        /// and not per scene, because that is what an arrival is: the blocks already hold
-        /// everything else.
-        void writeGeometry(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes);
+private:
+    /// Reserves room for the scene's geometry and copies in the runs `meshes` names. Per mesh
+    /// and not per scene, because that is what an arrival is: the blocks already hold
+    /// everything else.
+    void writeGeometry(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes);
 
-        /// Fills the refit build infos over the scratch `sizeRefitScratch` made. Leaves `mRefit`
-        /// holding exactly this frame's rebuilds, which is what both the caller and `recordRefit`
-        /// read.
-        void prepareRefit(const SceneDesc& scene, FrameSlot slot);
+    /// Fills the refit build infos over the scratch `sizeRefitScratch` made. Leaves `mRefit`
+    /// holding exactly this frame's rebuilds, which is what both the caller and `recordRefit`
+    /// read.
+    void prepareRefit(const SceneDesc& scene, FrameSlot slot);
 
-        /// Grows the refit scratch to what any placement's refit can ask of it: every standing
-        /// structure built to be refitted updated at once, with the one the rota builds whole taking
-        /// its build's scratch in place of its update's — the largest such step. Where meshes
-        /// arrive, never on a placement: the rota's pick moves every placement, and an exact total
-        /// would be a buffer made on whichever frame outgrew it.
-        void sizeRefitScratch();
+    /// Grows the refit scratch to what any placement's refit can ask of it: every standing
+    /// structure built to be refitted updated at once, with the one the rota builds whole taking
+    /// its build's scratch in place of its update's — the largest such step. Where meshes
+    /// arrive, never on a placement: the rota's pick moves every placement, and an exact total
+    /// would be a buffer made on whichever frame outgrew it.
+    void sizeRefitScratch();
 
-        /// What `mesh`'s place in this placement's refit works in: a whole build's scratch for the
-        /// one the rota picked, an update's for the rest.
-        VkDeviceSize refitScratchOf(MeshIndex mesh) const
-        {
-            return mBottomLevel.getScratchFor(mesh,
-                mesh == mRebuilt ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
-                                 : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR);
-        }
+    /// What `mesh`'s place in this placement's refit works in: a whole build's scratch for the
+    /// one the rota picked, an update's for the rest.
+    VkDeviceSize refitScratchOf(MeshIndex mesh) const {
+        return mBottomLevel.getScratchFor(mesh,
+            mesh == mRebuilt ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
+                             : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR);
+    }
 
-        /// Brings the host rows up to what `changed` names, and to whatever the table grew by.
-        void writeRows(RowSpan<const InstanceRecord, PlacementIndex> records, std::span<const PlacementIndex> changed);
+    /// Brings the host rows up to what `changed` names, and to whatever the table grew by.
+    void writeRows(RowSpan<const InstanceRecord, PlacementIndex> records, std::span<const PlacementIndex> changed);
 
-        /// Everything the top-level build needs before a command buffer exists: `slot`'s copy of the
-        /// rows paid and each block's first place written for its packing, both through `uploads`,
-        /// which the caller orders ahead of the build, the structure and its scratch made again
-        /// where the count grew, and the build pointed at `slot`'s packed rows. `writeRows` first,
-        /// which is what leaves the copy owing anything.
-        void prepareTopLevel(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);
+    /// Everything the top-level build needs before a command buffer exists: `slot`'s copy of the
+    /// rows paid and each block's first place written for its packing, both through `uploads`,
+    /// which the caller orders ahead of the build, the structure and its scratch made again
+    /// where the count grew, and the build pointed at `slot`'s packed rows. `writeRows` first,
+    /// which is what leaves the copy owing anything.
+    void prepareTopLevel(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);
 
-        /// Writes one row from its record, and counts it in its block where it places an instance.
-        void placeRow(PlacementIndex slot, const InstanceRecord& record);
+    /// Writes one row from its record, and counts it in its block where it places an instance.
+    void placeRow(PlacementIndex slot, const InstanceRecord& record);
 
-        /// Whether the top level is built to be updated (`DriverProfile::mUpdatesTopLevel`).
-        bool updatesTopLevel() const;
+    /// Whether the top level is built to be updated (`DriverProfile::mUpdatesTopLevel`).
+    bool updatesTopLevel() const;
 
-        /// Makes the top level for `slots` rows, over storage grown to hold it.
-        void sizeTopLevel(std::uint32_t slots);
+    /// Makes the top level for `slots` rows, over storage grown to hold it.
+    void sizeTopLevel(std::uint32_t slots);
 
-        void recordRefit(VkCommandBuffer commands, GpuTimer* timer);
+    void recordRefit(VkCommandBuffer commands, GpuTimer* timer);
 
-        /// Packs the rows `prepareTopLevel` paid and builds the top level over them.
-        void recordTopLevel(
-            VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer);
+    /// Packs the rows `prepareTopLevel` paid and builds the top level over them.
+    void recordTopLevel(
+        VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer);
 
-        /// Writes again the row of every placement of `meshes`, whose structures stand somewhere they did not when
-        /// the rows were last written: built, copied, or dropped.
-        void placeMeshes(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-            std::span<const MeshIndex> meshes);
+    /// Writes again the row of every placement of `meshes`, whose structures stand somewhere they did not when
+    /// the rows were last written: built, copied, or dropped.
+    void placeMeshes(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::span<const MeshIndex> meshes);
 
-        const Device& mDevice;
-        const std::uint32_t mPlacementRoom;
+    const Device& mDevice;
+    const std::uint32_t mPlacementRoom;
 
-        /// Every deforming mesh's vertices as the frame tracing them sees them: what `SkinPass`
-        /// writes into every copy on arrival, and afterwards every frame a body moves. Indexed by
-        /// `DeformedBy::mBindOffset`, so the table is as long as the bodies rather than the cell — a
-        /// static mesh's vertices are `SceneBuffers`'. Blocked, so a scene that grows keeps the
-        /// poses it was given: a pose is on the device and nowhere else. A hit on a body reads its
-        /// triangle's corners out of the copy this frame traces (`trianglePositions`), and where it
-        /// stood on the previous frame out of the other (`GpuTables::mPreviousPoseBlocks`).
-        SlotBlocks<MeshIndex> mPoses;
+    /// Every deforming mesh's vertices as the frame tracing them sees them: what `SkinPass`
+    /// writes into every copy on arrival, and afterwards every frame a body moves. Indexed by
+    /// `DeformedBy::mBindOffset`, so the table is as long as the bodies rather than the cell — a
+    /// static mesh's vertices are `SceneBuffers`'. Blocked, so a scene that grows keeps the
+    /// poses it was given: a pose is on the device and nowhere else. A hit on a body reads its
+    /// triangle's corners out of the copy this frame traces (`trianglePositions`), and where it
+    /// stood on the previous frame out of the other (`GpuTables::mPreviousPoseBlocks`).
+    SlotBlocks<MeshIndex> mPoses;
 
-        /// How many placements this has prepared that posed something, which is the clock the
-        /// rebuild rota reads: a placement that poses nothing refits nothing and is not a tick of
-        /// it. And which posed mesh the last one built whole.
-        std::uint64_t mPlacements = 0;
-        std::uint64_t mRebuildCount = 0;
-        MeshIndex mRebuilt = sNoRow;
+    /// How many placements this has prepared that posed something, which is the clock the
+    /// rebuild rota reads: a placement that poses nothing refits nothing and is not a tick of
+    /// it. And which posed mesh the last one built whole.
+    std::uint64_t mPlacements = 0;
+    std::uint64_t mRebuildCount = 0;
+    MeshIndex mRebuilt = sNoRow;
 
-        BlockedBuffer mIndices;
+    BlockedBuffer mIndices;
 
-        GrowableBuffer mTopLevelStorage;
+    GrowableBuffer mTopLevelStorage;
 
-        /// The rows by slot, one copy per frame in flight, which the packing reads the top level's
-        /// rows out of. A gap is an inactive row — a reference of nought — and not a row left out,
-        /// because a row's index is the slot a hit reads back.
-        SlotTable<TopLevelPackPass::Row, PlacementIndex> mRowTable;
+    /// The rows by slot, one copy per frame in flight, which the packing reads the top level's
+    /// rows out of. A gap is an inactive row — a reference of nought — and not a row left out,
+    /// because a row's index is the slot a hit reads back.
+    SlotTable<TopLevelPackPass::Row, PlacementIndex> mRowTable;
 
-        /// Whether the next placement leaves the top level, updates it or builds it (`TopLevelPlan`): what it was last
-        /// recorded over.
-        TopLevelPlan mPlan;
+    /// Whether the next placement leaves the top level, updates it or builds it (`TopLevelPlan`): what it was last
+    /// recorded over.
+    TopLevelPlan mPlan;
 
-        /// Kept across frames and built into again, made anew only when the slot table grows
-        /// past what it was sized for: destroyed and created every frame, it would ask the driver
-        /// for a size and a handle to build the same structure it had just thrown away.
-        AccelerationStructure mTopLevel;
+    /// Kept across frames and built into again, made anew only when the slot table grows
+    /// past what it was sized for: destroyed and created every frame, it would ask the driver
+    /// for a size and a handle to build the same structure it had just thrown away.
+    AccelerationStructure mTopLevel;
 
-        /// How many rows the top level was made for.
-        std::uint32_t mTopLevelSlots = 0;
+    /// How many rows the top level was made for.
+    std::uint32_t mTopLevelSlots = 0;
 
-        /// How many rows of each block of `TOP_LEVEL_PACK_WORKGROUP` place an instance, kept as
-        /// each row is written; and, refilled for each build from those, how many the blocks before
-        /// each one place, which is where the packing puts its first. Reserved for the placement
-        /// room, as the rows are.
-        std::vector<std::uint32_t> mBlockPlaced;
-        std::vector<std::uint32_t> mBlockStarts;
+    /// How many rows of each block of `TOP_LEVEL_PACK_WORKGROUP` place an instance, kept as
+    /// each row is written; and, refilled for each build from those, how many the blocks before
+    /// each one place, which is where the packing puts its first. Reserved for the placement
+    /// room, as the rows are.
+    std::vector<std::uint32_t> mBlockPlaced;
+    std::vector<std::uint32_t> mBlockStarts;
 
-        /// What the build ranges over: the rows that place an instance, which `prepareTopLevel` sums.
-        std::uint32_t mPlacedRows = 0;
+    /// What the build ranges over: the rows that place an instance, which `prepareTopLevel` sums.
+    std::uint32_t mPlacedRows = 0;
 
-        /// How many times a row changed anything but where its instance stands (`placeRow`).
-        std::uint64_t mShapes = 0;
+    /// How many times a row changed anything but where its instance stands (`placeRow`).
+    std::uint64_t mShapes = 0;
 
-        /// The copy the next `recordTopLevel` packs and builds from, which `prepareTopLevel` paid.
-        FrameSlot mPrepared;
+    /// The copy the next `recordTopLevel` packs and builds from, which `prepareTopLevel` paid.
+    FrameSlot mPrepared;
 
-        /// The blocks' first places the host writes for a packing: one copy per frame in flight, as
-        /// the rows are, since the host writes them while the frame behind may read its own.
-        PerSlot<GrowableBuffer> mStarts;
+    /// The blocks' first places the host writes for a packing: one copy per frame in flight, as
+    /// the rows are, since the host writes them while the frame behind may read its own.
+    PerSlot<GrowableBuffer> mStarts;
 
-        /// The packed rows a build reads: **one copy**, since the pack writes it and the build reads
-        /// it on the queue, in the same command buffer, and the barrier every command buffer opens
-        /// with orders a packing after the last frame's build. A second packing in one buffer waits
-        /// for the build before it (`barrierAfterBuild`). Grown by a replacement the graveyard keeps.
-        GrowableBuffer mPacked;
+    /// The packed rows a build reads: **one copy**, since the pack writes it and the build reads
+    /// it on the queue, in the same command buffer, and the barrier every command buffer opens
+    /// with orders a packing after the last frame's build. A second packing in one buffer waits
+    /// for the build before it (`barrierAfterBuild`). Grown by a replacement the graveyard keeps.
+    GrowableBuffer mPacked;
 
-        BottomLevelStore mBottomLevel;
+    BottomLevelStore mBottomLevel;
 
-        /// Kept across frames rather than made per refit, and sized by `sizeRefitScratch`. Grown
-        /// through the graveyard and never destroyed outright: a frame places twice at a crossing,
-        /// and a buffer freed under a build in flight is a lost device.
-        GrowableBuffer mRefitScratch;
+    /// Kept across frames rather than made per refit, and sized by `sizeRefitScratch`. Grown
+    /// through the graveyard and never destroyed outright: a frame places twice at a crossing,
+    /// and a buffer freed under a build in flight is a lost device.
+    GrowableBuffer mRefitScratch;
 
-        /// Grows to the high-water mark and stays, as the storage beside it does: made per frame,
-        /// the pair was `vkAllocateMemory` twice on every frame that moved.
-        GrowableBuffer mTopLevelScratch;
+    /// Grows to the high-water mark and stays, as the storage beside it does: made per frame,
+    /// the pair was `vkAllocateMemory` twice on every frame that moved.
+    GrowableBuffer mTopLevelScratch;
 
-        /// The top-level build, prepared before a command buffer exists and recorded into one after.
-        /// Members rather than locals because `pGeometries` is a pointer the build info keeps.
-        VkAccelerationStructureGeometryKHR mTopLevelGeometry{};
-        VkAccelerationStructureBuildGeometryInfoKHR mTopLevelBuild{};
+    /// The top-level build, prepared before a command buffer exists and recorded into one after.
+    /// Members rather than locals because `pGeometries` is a pointer the build info keeps.
+    VkAccelerationStructureGeometryKHR mTopLevelGeometry{};
+    VkAccelerationStructureBuildGeometryInfoKHR mTopLevelBuild{};
 
-        /// What one run of `prepareRefit` describes.
-        StructureBuildBatch mRefit;
+    /// What one run of `prepareRefit` describes.
+    StructureBuildBatch mRefit;
 
-        /// The deformed meshes a refit rebuilds: every one the scene posed that has a structure,
-        /// because one the device had no room for is left out. Refilled per placement.
-        std::vector<MeshIndex> mRefitting;
+    /// The deformed meshes a refit rebuilds: every one the scene posed that has a structure,
+    /// because one the device had no room for is left out. Refilled per placement.
+    std::vector<MeshIndex> mRefitting;
 
-        /// The top level's size, assigned as it is sized and never added to: the bottom levels are counted by their
-        /// store.
-        VkDeviceSize mTopLevelBytes = 0;
-    };
-}
+    /// The top level's size, assigned as it is sized and never added to: the bottom levels are counted by their
+    /// store.
+    VkDeviceSize mTopLevelBytes = 0;
+};
+} // namespace Rtx

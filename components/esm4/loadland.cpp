@@ -39,38 +39,35 @@
 
 namespace
 {
-    void assignDefaultTextures(ESM4::Land& land)
-    {
-        // Note: in games after TES4 it can be configured in ini file (sDefaultLandDiffuseTexture)
-        switch (land.mGameFormat)
-        {
-            case ESM::GameFormat::TES4:
-                land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/terrainhddirt01.dds");
-                land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/terrainhddirt01_n.dds");
-                break;
-            case ESM::GameFormat::TES5:
-                land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/dirt02.dds");
-                land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/dirt02_n.dds");
-                break;
-            case ESM::GameFormat::FO4:
-                land.mDefaultDiffuseMap
-                    = VFS::Path::NormalizedView("textures/landscape/ground/commonwealthdefault01_d.dds");
-                land.mDefaultNormalMap
-                    = VFS::Path::NormalizedView("textures/landscape/ground/commonwealthdefault01_n.dds");
-                break;
-            case ESM::GameFormat::FO3:
-            case ESM::GameFormat::FNV:
-                land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/dirtwasteland01.dds");
-                land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/dirtwasteland01_n.dds");
-                break;
-            default:
-                // Nothing especially bad happens if default texture is not set (except of the missing texture of
-                // course), but we throw an error because this case is unexpected and detection logic needs to be
-                // updated.
-                throw std::runtime_error("ESM4::Land unknown ESM version");
-        }
+void assignDefaultTextures(ESM4::Land& land) {
+    // Note: in games after TES4 it can be configured in ini file (sDefaultLandDiffuseTexture)
+    switch (land.mGameFormat) {
+        case ESM::GameFormat::TES4:
+            land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/terrainhddirt01.dds");
+            land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/terrainhddirt01_n.dds");
+            break;
+        case ESM::GameFormat::TES5:
+            land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/dirt02.dds");
+            land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/dirt02_n.dds");
+            break;
+        case ESM::GameFormat::FO4:
+            land.mDefaultDiffuseMap
+                = VFS::Path::NormalizedView("textures/landscape/ground/commonwealthdefault01_d.dds");
+            land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/ground/commonwealthdefault01_n.dds");
+            break;
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            land.mDefaultDiffuseMap = VFS::Path::NormalizedView("textures/landscape/dirtwasteland01.dds");
+            land.mDefaultNormalMap = VFS::Path::NormalizedView("textures/landscape/dirtwasteland01_n.dds");
+            break;
+        default:
+            // Nothing especially bad happens if default texture is not set (except of the missing texture of
+            // course), but we throw an error because this case is unexpected and detection logic needs to be
+            // updated.
+            throw std::runtime_error("ESM4::Land unknown ESM version");
     }
 }
+} // namespace
 
 //             overlap north
 //
@@ -87,8 +84,7 @@ namespace
 //
 //             overlap south
 //
-void ESM4::Land::load(ESM4::Reader& reader)
-{
+void ESM4::Land::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
@@ -103,13 +99,10 @@ void ESM4::Land::load(ESM4::Reader& reader)
     for (auto& texture : mTextures)
         texture.base.formId = 0;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("DATA"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("DATA"): {
                 reader.get(mLandFlags);
                 break;
             }
@@ -131,11 +124,9 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 mDataTypes |= LAND_VCLR;
                 break;
             }
-            case ESM::fourCC("BTXT"):
-            {
+            case ESM::fourCC("BTXT"): {
                 BTXT base{};
-                if (reader.getExact(base))
-                {
+                if (reader.getExact(base)) {
                     if (base.quadrant >= 4)
                         throw std::runtime_error("base texture quadrant index error");
 
@@ -145,10 +136,8 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("ATXT"):
-            {
-                if (currentAddQuad != -1)
-                {
+            case ESM::fourCC("ATXT"): {
+                if (currentAddQuad != -1) {
                     // NOTE: sometimes there are no VTXT following an ATXT
                     layer.data.resize(1); // just one spot
                     layer.data.back().position = 0; // this corner
@@ -169,8 +158,7 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 currentAddQuad = static_cast<std::int8_t>(layer.texture.quadrant);
                 break;
             }
-            case ESM::fourCC("VTXT"):
-            {
+            case ESM::fourCC("VTXT"): {
                 if (currentAddQuad == -1)
                     throw std::runtime_error("VTXT without ATXT found");
 
@@ -178,8 +166,7 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 if ((reader.subRecordHeader().dataSize % sizeof(ESM4::Land::VTXT)) != 0)
                     throw std::runtime_error("ESM4::LAND VTXT data size error");
 
-                if (count)
-                {
+                if (count) {
                     layer.data.resize(count);
                     for (ESM4::Land::VTXT& vtxt : layer.data)
                         reader.get(vtxt);
@@ -200,8 +187,7 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 if ((reader.subRecordHeader().dataSize % sizeof(ESM::FormId32)) != 0)
                     throw std::runtime_error("ESM4::LAND VTEX data size error");
 
-                if (count)
-                {
+                if (count) {
                     mIds.resize(count);
                     for (ESM::FormId& id : mIds)
                         reader.getFormId(id);
@@ -216,8 +202,7 @@ void ESM4::Land::load(ESM4::Reader& reader)
         }
     }
 
-    if (currentAddQuad != -1)
-    {
+    if (currentAddQuad != -1) {
         // not sure if it happens here as well, if so just ignore
         Log(Debug::Verbose) << "ESM4::Land VTXT empty layer " << layer.texture.layerIndex << " quad "
                             << static_cast<std::uint32_t>(layer.texture.quadrant);

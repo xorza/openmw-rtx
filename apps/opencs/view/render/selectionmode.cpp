@@ -11,82 +11,75 @@
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSVRender
 {
-    SelectionMode::SelectionMode(
-        CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, std::uint32_t interactionMask)
-        : SceneToolMode(parent, "Selection mode")
-        , mWorldspaceWidget(worldspaceWidget)
-        , mInteractionMask(interactionMask)
-    {
-        addButton(":scenetoolbar/selection-mode-cube", "cube-centre",
-            "Centred cube"
-            "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
-            "select "
-            "from the centre of the selection cube outwards.</li>"
-            "<li>The selection cube is aligned to the word space axis</li>"
-            "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
-            "starting on an instance will have the same effect</li>"
-            "</ul>");
-        addButton(":scenetoolbar/selection-mode-cube-corner", "cube-corner",
-            "Cube corner to corner"
-            "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
-            "select "
-            "from one corner of the selection cube to the opposite corner</li>"
-            "<li>The selection cube is aligned to the word space axis</li>"
-            "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
-            "starting on an instance will have the same effect</li>"
-            "</ul>");
-        addButton(":scenetoolbar/selection-mode-cube-sphere", "sphere",
-            "Centred sphere"
-            "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
-            "select  "
-            "from the centre of the selection sphere outwards</li>"
-            "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
-            "starting on an instance will have the same effect</li>"
-            "</ul>");
+SelectionMode::SelectionMode(
+    CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, std::uint32_t interactionMask)
+    : SceneToolMode(parent, "Selection mode")
+    , mWorldspaceWidget(worldspaceWidget)
+    , mInteractionMask(interactionMask) {
+    addButton(":scenetoolbar/selection-mode-cube", "cube-centre",
+        "Centred cube"
+        "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
+        "select "
+        "from the centre of the selection cube outwards.</li>"
+        "<li>The selection cube is aligned to the word space axis</li>"
+        "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
+        "starting on an instance will have the same effect</li>"
+        "</ul>");
+    addButton(":scenetoolbar/selection-mode-cube-corner", "cube-corner",
+        "Cube corner to corner"
+        "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
+        "select "
+        "from one corner of the selection cube to the opposite corner</li>"
+        "<li>The selection cube is aligned to the word space axis</li>"
+        "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
+        "starting on an instance will have the same effect</li>"
+        "</ul>");
+    addButton(":scenetoolbar/selection-mode-cube-sphere", "sphere",
+        "Centred sphere"
+        "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
+        "select  "
+        "from the centre of the selection sphere outwards</li>"
+        "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
+        "starting on an instance will have the same effect</li>"
+        "</ul>");
 
-        mSelectAll = new QAction("Select all", this);
-        mDeselectAll = new QAction("Clear selection", this);
-        mInvertSelection = new QAction("Invert selection", this);
+    mSelectAll = new QAction("Select all", this);
+    mDeselectAll = new QAction("Clear selection", this);
+    mInvertSelection = new QAction("Invert selection", this);
 
-        connect(mSelectAll, &QAction::triggered, this, &SelectionMode::selectAll);
-        connect(mDeselectAll, &QAction::triggered, this, &SelectionMode::clearSelection);
-        connect(mInvertSelection, &QAction::triggered, this, &SelectionMode::invertSelection);
-    }
-
-    WorldspaceWidget& SelectionMode::getWorldspaceWidget()
-    {
-        return mWorldspaceWidget;
-    }
-
-    bool SelectionMode::createContextMenu(QMenu* menu)
-    {
-        if (menu)
-        {
-            menu->addAction(mSelectAll);
-            menu->addAction(mDeselectAll);
-            menu->addAction(mInvertSelection);
-        }
-
-        return true;
-    }
-
-    void SelectionMode::selectAll()
-    {
-        getWorldspaceWidget().selectAll(static_cast<std::int32_t>(mInteractionMask));
-    }
-
-    void SelectionMode::clearSelection()
-    {
-        getWorldspaceWidget().clearSelection(static_cast<std::int32_t>(mInteractionMask));
-    }
-
-    void SelectionMode::invertSelection()
-    {
-        getWorldspaceWidget().invertSelection(static_cast<std::int32_t>(mInteractionMask));
-    }
+    connect(mSelectAll, &QAction::triggered, this, &SelectionMode::selectAll);
+    connect(mDeselectAll, &QAction::triggered, this, &SelectionMode::clearSelection);
+    connect(mInvertSelection, &QAction::triggered, this, &SelectionMode::invertSelection);
 }
+
+WorldspaceWidget& SelectionMode::getWorldspaceWidget() {
+    return mWorldspaceWidget;
+}
+
+bool SelectionMode::createContextMenu(QMenu* menu) {
+    if (menu) {
+        menu->addAction(mSelectAll);
+        menu->addAction(mDeselectAll);
+        menu->addAction(mInvertSelection);
+    }
+
+    return true;
+}
+
+void SelectionMode::selectAll() {
+    getWorldspaceWidget().selectAll(static_cast<std::int32_t>(mInteractionMask));
+}
+
+void SelectionMode::clearSelection() {
+    getWorldspaceWidget().clearSelection(static_cast<std::int32_t>(mInteractionMask));
+}
+
+void SelectionMode::invertSelection() {
+    getWorldspaceWidget().invertSelection(static_cast<std::int32_t>(mInteractionMask));
+}
+} // namespace CSVRender

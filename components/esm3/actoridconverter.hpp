@@ -8,16 +8,16 @@
 
 namespace ESM
 {
-    class ActorIdConverter
-    {
-        std::vector<std::pair<ESM::RefNum&, std::int32_t>> mToConvert;
+class ActorIdConverter
+{
+    std::vector<std::pair<ESM::RefNum&, std::int32_t>> mToConvert;
 
-    public:
-        std::map<std::int32_t, ESM::RefNum> mMappings;
-        std::vector<std::int32_t> mGraveyard;
+public:
+    std::map<std::int32_t, ESM::RefNum> mMappings;
+    std::vector<std::int32_t> mGraveyard;
 
-        void apply();
+    void apply();
 
-        void convert(ESM::RefNum& refNum, std::int32_t actorId);
-    };
-}
+    void convert(ESM::RefNum& refNum, std::int32_t actorId);
+};
+} // namespace ESM

@@ -13,22 +13,22 @@ class QTableView;
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 }
 
 namespace CSVWorld
 {
-    class TableEditIdAction : public QAction
-    {
-        const QTableView& mTable;
-        CSMWorld::Data& mData;
-        CSMWorld::UniversalId mCurrentId;
+class TableEditIdAction : public QAction
+{
+    const QTableView& mTable;
+    CSMWorld::Data& mData;
+    CSMWorld::UniversalId mCurrentId;
 
-    public:
-        TableEditIdAction(const QTableView& table, CSMWorld::Data& data, QWidget* parent = nullptr);
+public:
+    TableEditIdAction(const QTableView& table, CSMWorld::Data& data, QWidget* parent = nullptr);
 
-        bool setCell(std::int32_t row, std::int32_t column);
+    bool setCell(std::int32_t row, std::int32_t column);
 
-        CSMWorld::UniversalId getCurrentId() const;
-    };
-}
+    CSMWorld::UniversalId getCurrentId() const;
+};
+} // namespace CSVWorld

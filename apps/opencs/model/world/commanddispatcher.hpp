@@ -15,62 +15,62 @@ class QAbstractItemModel;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher : public QObject
-    {
-        Q_OBJECT
+class CommandDispatcher : public QObject
+{
+    Q_OBJECT
 
-        bool mLocked;
-        CSMDoc::Document& mDocument;
-        UniversalId mId;
-        std::vector<std::string> mSelection;
-        std::vector<UniversalId> mExtendedTypes;
+    bool mLocked;
+    CSMDoc::Document& mDocument;
+    UniversalId mId;
+    std::vector<std::string> mSelection;
+    std::vector<UniversalId> mExtendedTypes;
 
-        std::vector<std::string> getDeletableRecords(bool firstOnly = false) const;
+    std::vector<std::string> getDeletableRecords(bool firstOnly = false) const;
 
-        std::vector<std::string> getRevertableRecords(bool firstOnly = false) const;
+    std::vector<std::string> getRevertableRecords(bool firstOnly = false) const;
 
-    public:
-        CommandDispatcher(CSMDoc::Document& document, CSMWorld::UniversalId id, QObject* parent = nullptr);
-        ///< \param id ID of the table the commands should operate on primarily.
+public:
+    CommandDispatcher(CSMDoc::Document& document, CSMWorld::UniversalId id, QObject* parent = nullptr);
+    ///< \param id ID of the table the commands should operate on primarily.
 
-        void setEditLock(bool locked);
+    void setEditLock(bool locked);
 
-        void setSelection(std::vector<std::string> selection);
+    void setSelection(std::vector<std::string> selection);
 
-        void setExtendedTypes(const std::vector<UniversalId>& types);
-        ///< Set record lists selected by the user for extended operations.
+    void setExtendedTypes(const std::vector<UniversalId>& types);
+    ///< Set record lists selected by the user for extended operations.
 
-        bool canDelete() const;
+    bool canDelete() const;
 
-        bool canRevert() const;
+    bool canRevert() const;
 
-        /// Return IDs of the record collection that can also be affected when
-        /// operating on the record collection this dispatcher is used for.
-        ///
-        /// \note The returned collection contains the ID of the record collection this
-        /// dispatcher is used for. However if that record collection does not support
-        /// the extended mode, the returned vector will be empty instead.
-        std::vector<UniversalId> getExtendedTypes() const;
+    /// Return IDs of the record collection that can also be affected when
+    /// operating on the record collection this dispatcher is used for.
+    ///
+    /// \note The returned collection contains the ID of the record collection this
+    /// dispatcher is used for. However if that record collection does not support
+    /// the extended mode, the returned vector will be empty instead.
+    std::vector<UniversalId> getExtendedTypes() const;
 
-        /// Add a modify command to the undo stack.
-        ///
-        /// \attention model must either be a model for the table operated on by this
-        /// dispatcher or a proxy of it.
-        void executeModify(QAbstractItemModel* model, const QModelIndex& index, const QVariant& newValue);
+    /// Add a modify command to the undo stack.
+    ///
+    /// \attention model must either be a model for the table operated on by this
+    /// dispatcher or a proxy of it.
+    void executeModify(QAbstractItemModel* model, const QModelIndex& index, const QVariant& newValue);
 
-    public slots:
+public slots:
 
-        void executeDelete();
+    void executeDelete();
 
-        void executeRevert();
+    void executeRevert();
 
-        void executeExtendedDelete();
+    void executeExtendedDelete();
 
-        void executeExtendedRevert();
-    };
-}
+    void executeExtendedRevert();
+};
+} // namespace CSMWorld

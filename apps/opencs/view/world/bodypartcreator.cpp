@@ -7,12 +7,10 @@
 
 #include "genericcreator.hpp"
 
-std::string CSVWorld::BodyPartCreator::getId() const
-{
+std::string CSVWorld::BodyPartCreator::getId() const {
     std::string id = CSVWorld::GenericCreator::getId();
 
-    if (mFirstPerson->isChecked())
-    {
+    if (mFirstPerson->isChecked()) {
         id += ".1st";
     }
 
@@ -21,34 +19,29 @@ std::string CSVWorld::BodyPartCreator::getId() const
 
 CSVWorld::BodyPartCreator::BodyPartCreator(
     CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
-    : GenericCreator(worldData, undoStack, id)
-{
+    : GenericCreator(worldData, undoStack, id) {
     mFirstPerson = new QCheckBox("First Person", this);
     insertBeforeButtons(mFirstPerson, false);
 
     connect(mFirstPerson, &QCheckBox::clicked, this, &BodyPartCreator::checkboxClicked);
 }
 
-std::string CSVWorld::BodyPartCreator::getErrors() const
-{
+std::string CSVWorld::BodyPartCreator::getErrors() const {
     std::string errors;
 
     std::string id = getId();
-    if (getData().hasId(id))
-    {
+    if (getData().hasId(id)) {
         errors = "ID is already in use";
     }
 
     return errors;
 }
 
-void CSVWorld::BodyPartCreator::reset()
-{
+void CSVWorld::BodyPartCreator::reset() {
     CSVWorld::GenericCreator::reset();
     mFirstPerson->setChecked(false);
 }
 
-void CSVWorld::BodyPartCreator::checkboxClicked()
-{
+void CSVWorld::BodyPartCreator::checkboxClicked() {
     update();
 }

@@ -4,17 +4,17 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    struct DIAL
-    {
-        std::int32_t mIndex; // Journal index
+struct DIAL
+{
+    std::int32_t mIndex; // Journal index
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

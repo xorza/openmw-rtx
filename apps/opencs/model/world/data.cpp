@@ -57,45 +57,39 @@
 
 namespace CSMWorld
 {
-    namespace
-    {
-        void removeDialogueInfos(
-            const ESM::RefId& dialogueId, InfoOrderByTopic& infoOrders, InfoCollection& infoCollection)
-        {
-            const auto topicInfoOrder = infoOrders.find(dialogueId);
+namespace
+{
+void removeDialogueInfos(const ESM::RefId& dialogueId, InfoOrderByTopic& infoOrders, InfoCollection& infoCollection) {
+    const auto topicInfoOrder = infoOrders.find(dialogueId);
 
-            if (topicInfoOrder == infoOrders.end())
-                return;
+    if (topicInfoOrder == infoOrders.end())
+        return;
 
-            std::vector<std::int32_t> erasedRecords;
+    std::vector<std::int32_t> erasedRecords;
 
-            for (const OrderedInfo& info : topicInfoOrder->second.getOrderedInfo())
-            {
-                const ESM::RefId id = makeCompositeInfoRefId(dialogueId, info.mId);
-                const Record<Info>& record = infoCollection.getRecord(id);
+    for (const OrderedInfo& info : topicInfoOrder->second.getOrderedInfo()) {
+        const ESM::RefId id = makeCompositeInfoRefId(dialogueId, info.mId);
+        const Record<Info>& record = infoCollection.getRecord(id);
 
-                if (record.mState == RecordBase::State_ModifiedOnly)
-                {
-                    erasedRecords.push_back(infoCollection.searchId(id));
-                    continue;
-                }
-
-                auto deletedRecord = std::make_unique<Record<Info>>(record);
-                deletedRecord->mState = RecordBase::State_Deleted;
-                infoCollection.setRecord(infoCollection.searchId(id), std::move(deletedRecord));
-            }
-
-            while (!erasedRecords.empty())
-            {
-                infoCollection.removeRows(erasedRecords.back(), 1);
-                erasedRecords.pop_back();
-            }
+        if (record.mState == RecordBase::State_ModifiedOnly) {
+            erasedRecords.push_back(infoCollection.searchId(id));
+            continue;
         }
+
+        auto deletedRecord = std::make_unique<Record<Info>>(record);
+        deletedRecord->mState = RecordBase::State_Deleted;
+        infoCollection.setRecord(infoCollection.searchId(id), std::move(deletedRecord));
+    }
+
+    while (!erasedRecords.empty()) {
+        infoCollection.removeRows(erasedRecords.back(), 1);
+        erasedRecords.pop_back();
     }
 }
+} // namespace
+} // namespace CSMWorld
 
-void CSMWorld::Data::addModel(QAbstractItemModel* model, UniversalId::Type type, bool update)
-{
+void CSMWorld::Data::addModel(QAbstractItemModel* model, UniversalId::Type type, bool update) {
     mModels.push_back(model);
     mModelIndex.insert(std::make_pair(type, model));
 
@@ -104,23 +98,20 @@ void CSMWorld::Data::addModel(QAbstractItemModel* model, UniversalId::Type type,
     if (type2 != UniversalId::Type_None)
         mModelIndex.insert(std::make_pair(type2, model));
 
-    if (update)
-    {
+    if (update) {
         connect(model, &QAbstractItemModel::dataChanged, this, &Data::dataChanged);
         connect(model, &QAbstractItemModel::rowsInserted, this, &Data::rowsChanged);
         connect(model, &QAbstractItemModel::rowsRemoved, this, &Data::rowsChanged);
     }
 }
 
-void CSMWorld::Data::appendIds(std::vector<ESM::RefId>& ids, const CollectionBase& collection, bool listDeleted)
-{
+void CSMWorld::Data::appendIds(std::vector<ESM::RefId>& ids, const CollectionBase& collection, bool listDeleted) {
     std::vector<ESM::RefId> ids2 = collection.getIds(listDeleted);
 
     ids.insert(ids.end(), ids2.begin(), ids2.end());
 }
 
-std::int32_t CSMWorld::Data::count(RecordBase::State state, const CollectionBase& collection)
-{
+std::int32_t CSMWorld::Data::count(RecordBase::State state, const CollectionBase& collection) {
     std::int32_t number = 0;
 
     for (std::int32_t i = 0; i < collection.getSize(); ++i)
@@ -140,8 +131,7 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     , mReaderIndex(0)
     , mDataPaths(std::move(dataPaths))
     , mArchives(archives)
-    , mVFS(std::make_unique<VFS::Manager>())
-{
+    , mVFS(std::make_unique<VFS::Manager>()) {
     VFS::registerArchives(
         mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder());
 
@@ -683,340 +673,273 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mRefLoadCache.clear(); // clear here rather than startLoading() and continueLoading() for multiple content files
 }
 
-CSMWorld::Data::~Data()
-{
+CSMWorld::Data::~Data() {
     for (auto* model : mModels)
         delete model;
 }
 
-std::shared_ptr<Resource::ResourceSystem> CSMWorld::Data::getResourceSystem()
-{
+std::shared_ptr<Resource::ResourceSystem> CSMWorld::Data::getResourceSystem() {
     return mResourceSystem;
 }
 
-std::shared_ptr<const Resource::ResourceSystem> CSMWorld::Data::getResourceSystem() const
-{
+std::shared_ptr<const Resource::ResourceSystem> CSMWorld::Data::getResourceSystem() const {
     return mResourceSystem;
 }
 
-const CSMWorld::IdCollection<ESM::Global>& CSMWorld::Data::getGlobals() const
-{
+const CSMWorld::IdCollection<ESM::Global>& CSMWorld::Data::getGlobals() const {
     return mGlobals;
 }
 
-CSMWorld::IdCollection<ESM::Global>& CSMWorld::Data::getGlobals()
-{
+CSMWorld::IdCollection<ESM::Global>& CSMWorld::Data::getGlobals() {
     return mGlobals;
 }
 
-const CSMWorld::IdCollection<ESM::GameSetting>& CSMWorld::Data::getGmsts() const
-{
+const CSMWorld::IdCollection<ESM::GameSetting>& CSMWorld::Data::getGmsts() const {
     return mGmsts;
 }
 
-CSMWorld::IdCollection<ESM::GameSetting>& CSMWorld::Data::getGmsts()
-{
+CSMWorld::IdCollection<ESM::GameSetting>& CSMWorld::Data::getGmsts() {
     return mGmsts;
 }
 
-const CSMWorld::IdCollection<ESM::Skill>& CSMWorld::Data::getSkills() const
-{
+const CSMWorld::IdCollection<ESM::Skill>& CSMWorld::Data::getSkills() const {
     return mSkills;
 }
 
-CSMWorld::IdCollection<ESM::Skill>& CSMWorld::Data::getSkills()
-{
+CSMWorld::IdCollection<ESM::Skill>& CSMWorld::Data::getSkills() {
     return mSkills;
 }
 
-const CSMWorld::IdCollection<ESM::Class>& CSMWorld::Data::getClasses() const
-{
+const CSMWorld::IdCollection<ESM::Class>& CSMWorld::Data::getClasses() const {
     return mClasses;
 }
 
-CSMWorld::IdCollection<ESM::Class>& CSMWorld::Data::getClasses()
-{
+CSMWorld::IdCollection<ESM::Class>& CSMWorld::Data::getClasses() {
     return mClasses;
 }
 
-const CSMWorld::IdCollection<ESM::Faction>& CSMWorld::Data::getFactions() const
-{
+const CSMWorld::IdCollection<ESM::Faction>& CSMWorld::Data::getFactions() const {
     return mFactions;
 }
 
-CSMWorld::IdCollection<ESM::Faction>& CSMWorld::Data::getFactions()
-{
+CSMWorld::IdCollection<ESM::Faction>& CSMWorld::Data::getFactions() {
     return mFactions;
 }
 
-const CSMWorld::IdCollection<ESM::Race>& CSMWorld::Data::getRaces() const
-{
+const CSMWorld::IdCollection<ESM::Race>& CSMWorld::Data::getRaces() const {
     return mRaces;
 }
 
-CSMWorld::IdCollection<ESM::Race>& CSMWorld::Data::getRaces()
-{
+CSMWorld::IdCollection<ESM::Race>& CSMWorld::Data::getRaces() {
     return mRaces;
 }
 
-const CSMWorld::IdCollection<ESM::Sound>& CSMWorld::Data::getSounds() const
-{
+const CSMWorld::IdCollection<ESM::Sound>& CSMWorld::Data::getSounds() const {
     return mSounds;
 }
 
-CSMWorld::IdCollection<ESM::Sound>& CSMWorld::Data::getSounds()
-{
+CSMWorld::IdCollection<ESM::Sound>& CSMWorld::Data::getSounds() {
     return mSounds;
 }
 
-const CSMWorld::IdCollection<ESM::Script>& CSMWorld::Data::getScripts() const
-{
+const CSMWorld::IdCollection<ESM::Script>& CSMWorld::Data::getScripts() const {
     return mScripts;
 }
 
-CSMWorld::IdCollection<ESM::Script>& CSMWorld::Data::getScripts()
-{
+CSMWorld::IdCollection<ESM::Script>& CSMWorld::Data::getScripts() {
     return mScripts;
 }
 
-const CSMWorld::IdCollection<ESM::Region>& CSMWorld::Data::getRegions() const
-{
+const CSMWorld::IdCollection<ESM::Region>& CSMWorld::Data::getRegions() const {
     return mRegions;
 }
 
-CSMWorld::IdCollection<ESM::Region>& CSMWorld::Data::getRegions()
-{
+CSMWorld::IdCollection<ESM::Region>& CSMWorld::Data::getRegions() {
     return mRegions;
 }
 
-const CSMWorld::IdCollection<ESM::BirthSign>& CSMWorld::Data::getBirthsigns() const
-{
+const CSMWorld::IdCollection<ESM::BirthSign>& CSMWorld::Data::getBirthsigns() const {
     return mBirthsigns;
 }
 
-CSMWorld::IdCollection<ESM::BirthSign>& CSMWorld::Data::getBirthsigns()
-{
+CSMWorld::IdCollection<ESM::BirthSign>& CSMWorld::Data::getBirthsigns() {
     return mBirthsigns;
 }
 
-const CSMWorld::IdCollection<ESM::Spell>& CSMWorld::Data::getSpells() const
-{
+const CSMWorld::IdCollection<ESM::Spell>& CSMWorld::Data::getSpells() const {
     return mSpells;
 }
 
-CSMWorld::IdCollection<ESM::Spell>& CSMWorld::Data::getSpells()
-{
+CSMWorld::IdCollection<ESM::Spell>& CSMWorld::Data::getSpells() {
     return mSpells;
 }
 
-const CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getTopics() const
-{
+const CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getTopics() const {
     return mTopics;
 }
 
-CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getTopics()
-{
+CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getTopics() {
     return mTopics;
 }
 
-const CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getJournals() const
-{
+const CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getJournals() const {
     return mJournals;
 }
 
-CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getJournals()
-{
+CSMWorld::IdCollection<ESM::Dialogue>& CSMWorld::Data::getJournals() {
     return mJournals;
 }
 
-const CSMWorld::InfoCollection& CSMWorld::Data::getTopicInfos() const
-{
+const CSMWorld::InfoCollection& CSMWorld::Data::getTopicInfos() const {
     return mTopicInfos;
 }
 
-CSMWorld::InfoCollection& CSMWorld::Data::getTopicInfos()
-{
+CSMWorld::InfoCollection& CSMWorld::Data::getTopicInfos() {
     return mTopicInfos;
 }
 
-const CSMWorld::InfoCollection& CSMWorld::Data::getJournalInfos() const
-{
+const CSMWorld::InfoCollection& CSMWorld::Data::getJournalInfos() const {
     return mJournalInfos;
 }
 
-CSMWorld::InfoCollection& CSMWorld::Data::getJournalInfos()
-{
+CSMWorld::InfoCollection& CSMWorld::Data::getJournalInfos() {
     return mJournalInfos;
 }
 
-const CSMWorld::IdCollection<CSMWorld::Cell>& CSMWorld::Data::getCells() const
-{
+const CSMWorld::IdCollection<CSMWorld::Cell>& CSMWorld::Data::getCells() const {
     return mCells;
 }
 
-CSMWorld::IdCollection<CSMWorld::Cell>& CSMWorld::Data::getCells()
-{
+CSMWorld::IdCollection<CSMWorld::Cell>& CSMWorld::Data::getCells() {
     return mCells;
 }
 
-const CSMWorld::RefIdCollection& CSMWorld::Data::getReferenceables() const
-{
+const CSMWorld::RefIdCollection& CSMWorld::Data::getReferenceables() const {
     return mReferenceables;
 }
 
-CSMWorld::RefIdCollection& CSMWorld::Data::getReferenceables()
-{
+CSMWorld::RefIdCollection& CSMWorld::Data::getReferenceables() {
     return mReferenceables;
 }
 
-const CSMWorld::RefCollection& CSMWorld::Data::getReferences() const
-{
+const CSMWorld::RefCollection& CSMWorld::Data::getReferences() const {
     return mRefs;
 }
 
-CSMWorld::RefCollection& CSMWorld::Data::getReferences()
-{
+CSMWorld::RefCollection& CSMWorld::Data::getReferences() {
     return mRefs;
 }
 
-const CSMWorld::IdCollection<ESM::Filter>& CSMWorld::Data::getFilters() const
-{
+const CSMWorld::IdCollection<ESM::Filter>& CSMWorld::Data::getFilters() const {
     return mFilters;
 }
 
-CSMWorld::IdCollection<ESM::Filter>& CSMWorld::Data::getFilters()
-{
+CSMWorld::IdCollection<ESM::Filter>& CSMWorld::Data::getFilters() {
     return mFilters;
 }
 
-const CSMWorld::IdCollection<ESM::Enchantment>& CSMWorld::Data::getEnchantments() const
-{
+const CSMWorld::IdCollection<ESM::Enchantment>& CSMWorld::Data::getEnchantments() const {
     return mEnchantments;
 }
 
-CSMWorld::IdCollection<ESM::Enchantment>& CSMWorld::Data::getEnchantments()
-{
+CSMWorld::IdCollection<ESM::Enchantment>& CSMWorld::Data::getEnchantments() {
     return mEnchantments;
 }
 
-const CSMWorld::IdCollection<ESM::BodyPart>& CSMWorld::Data::getBodyParts() const
-{
+const CSMWorld::IdCollection<ESM::BodyPart>& CSMWorld::Data::getBodyParts() const {
     return mBodyParts;
 }
 
-CSMWorld::IdCollection<ESM::BodyPart>& CSMWorld::Data::getBodyParts()
-{
+CSMWorld::IdCollection<ESM::BodyPart>& CSMWorld::Data::getBodyParts() {
     return mBodyParts;
 }
 
-const CSMWorld::IdCollection<ESM::DebugProfile>& CSMWorld::Data::getDebugProfiles() const
-{
+const CSMWorld::IdCollection<ESM::DebugProfile>& CSMWorld::Data::getDebugProfiles() const {
     return mDebugProfiles;
 }
 
-CSMWorld::IdCollection<ESM::DebugProfile>& CSMWorld::Data::getDebugProfiles()
-{
+CSMWorld::IdCollection<ESM::DebugProfile>& CSMWorld::Data::getDebugProfiles() {
     return mDebugProfiles;
 }
 
-CSMWorld::IdCollection<ESM::SelectionGroup>& CSMWorld::Data::getSelectionGroups()
-{
+CSMWorld::IdCollection<ESM::SelectionGroup>& CSMWorld::Data::getSelectionGroups() {
     return mSelectionGroups;
 }
 
-const CSMWorld::IdCollection<ESM::SelectionGroup>& CSMWorld::Data::getSelectionGroups() const
-{
+const CSMWorld::IdCollection<ESM::SelectionGroup>& CSMWorld::Data::getSelectionGroups() const {
     return mSelectionGroups;
 }
 
-const CSMWorld::IdCollection<CSMWorld::Land>& CSMWorld::Data::getLand() const
-{
+const CSMWorld::IdCollection<CSMWorld::Land>& CSMWorld::Data::getLand() const {
     return mLand;
 }
 
-CSMWorld::IdCollection<CSMWorld::Land>& CSMWorld::Data::getLand()
-{
+CSMWorld::IdCollection<CSMWorld::Land>& CSMWorld::Data::getLand() {
     return mLand;
 }
 
-const CSMWorld::IdCollection<ESM::LandTexture>& CSMWorld::Data::getLandTextures() const
-{
+const CSMWorld::IdCollection<ESM::LandTexture>& CSMWorld::Data::getLandTextures() const {
     return mLandTextures;
 }
 
-CSMWorld::IdCollection<ESM::LandTexture>& CSMWorld::Data::getLandTextures()
-{
+CSMWorld::IdCollection<ESM::LandTexture>& CSMWorld::Data::getLandTextures() {
     return mLandTextures;
 }
 
-const CSMWorld::IdCollection<ESM::SoundGenerator>& CSMWorld::Data::getSoundGens() const
-{
+const CSMWorld::IdCollection<ESM::SoundGenerator>& CSMWorld::Data::getSoundGens() const {
     return mSoundGens;
 }
 
-CSMWorld::IdCollection<ESM::SoundGenerator>& CSMWorld::Data::getSoundGens()
-{
+CSMWorld::IdCollection<ESM::SoundGenerator>& CSMWorld::Data::getSoundGens() {
     return mSoundGens;
 }
 
-const CSMWorld::IdCollection<ESM::MagicEffect>& CSMWorld::Data::getMagicEffects() const
-{
+const CSMWorld::IdCollection<ESM::MagicEffect>& CSMWorld::Data::getMagicEffects() const {
     return mMagicEffects;
 }
 
-CSMWorld::IdCollection<ESM::MagicEffect>& CSMWorld::Data::getMagicEffects()
-{
+CSMWorld::IdCollection<ESM::MagicEffect>& CSMWorld::Data::getMagicEffects() {
     return mMagicEffects;
 }
 
-const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& CSMWorld::Data::getPathgrids() const
-{
+const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& CSMWorld::Data::getPathgrids() const {
     return mPathgrids;
 }
 
-CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& CSMWorld::Data::getPathgrids()
-{
+CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& CSMWorld::Data::getPathgrids() {
     return mPathgrids;
 }
 
-const CSMWorld::IdCollection<ESM::StartScript>& CSMWorld::Data::getStartScripts() const
-{
+const CSMWorld::IdCollection<ESM::StartScript>& CSMWorld::Data::getStartScripts() const {
     return mStartScripts;
 }
 
-CSMWorld::IdCollection<ESM::StartScript>& CSMWorld::Data::getStartScripts()
-{
+CSMWorld::IdCollection<ESM::StartScript>& CSMWorld::Data::getStartScripts() {
     return mStartScripts;
 }
 
-const CSMWorld::Resources& CSMWorld::Data::getResources(const UniversalId& id) const
-{
+const CSMWorld::Resources& CSMWorld::Data::getResources(const UniversalId& id) const {
     return mResourcesManager.get(id.getType());
 }
 
-const CSMWorld::MetaData& CSMWorld::Data::getMetaData() const
-{
+const CSMWorld::MetaData& CSMWorld::Data::getMetaData() const {
     return mMetaData.getRecord(0).get();
 }
 
-void CSMWorld::Data::setMetaData(const MetaData& metaData)
-{
+void CSMWorld::Data::setMetaData(const MetaData& metaData) {
     mMetaData.setRecord(
         0, std::make_unique<Record<MetaData>>(Record<MetaData>(RecordBase::State_ModifiedOnly, nullptr, &metaData)));
 }
 
-QAbstractItemModel* CSMWorld::Data::getTableModel(const CSMWorld::UniversalId& id)
-{
+QAbstractItemModel* CSMWorld::Data::getTableModel(const CSMWorld::UniversalId& id) {
     auto iter = mModelIndex.find(id.getType());
 
-    if (iter == mModelIndex.end())
-    {
+    if (iter == mModelIndex.end()) {
         // try creating missing (secondary) tables on the fly
         //
         // Note: We create these tables here so we don't have to deal with them during load/initial
         // construction of the ESX data where no update signals are available.
-        if (id.getType() == UniversalId::Type_RegionMap)
-        {
+        if (id.getType() == UniversalId::Type_RegionMap) {
             RegionMap* table = nullptr;
             addModel(table = new RegionMap(*this), UniversalId::Type_RegionMap, false);
             return table;
@@ -1027,29 +950,24 @@ QAbstractItemModel* CSMWorld::Data::getTableModel(const CSMWorld::UniversalId& i
     return iter->second;
 }
 
-const CSMWorld::ActorAdapter* CSMWorld::Data::getActorAdapter() const
-{
+const CSMWorld::ActorAdapter* CSMWorld::Data::getActorAdapter() const {
     return mActorAdapter.get();
 }
 
-CSMWorld::ActorAdapter* CSMWorld::Data::getActorAdapter()
-{
+CSMWorld::ActorAdapter* CSMWorld::Data::getActorAdapter() {
     return mActorAdapter.get();
 }
 
-void CSMWorld::Data::merge()
-{
+void CSMWorld::Data::merge() {
     mGlobals.merge();
 }
 
-std::int32_t CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::path>& files)
-{
+std::int32_t CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::path>& files) {
     std::int32_t records = 0;
 
     std::unique_ptr<ESM::ESMReader> reader = std::make_unique<ESM::ESMReader>();
 
-    for (const auto& file : files)
-    {
+    for (const auto& file : files) {
         if (!std::filesystem::exists(file))
             continue;
 
@@ -1061,8 +979,7 @@ std::int32_t CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::
     return records;
 }
 
-std::int32_t CSMWorld::Data::startLoading(const std::filesystem::path& path, bool base, bool project)
-{
+std::int32_t CSMWorld::Data::startLoading(const std::filesystem::path& path, bool base, bool project) {
     Log(Debug::Info) << "Loading content file " << path;
 
     mDialogue = nullptr;
@@ -1074,8 +991,7 @@ std::int32_t CSMWorld::Data::startLoading(const std::filesystem::path& path, boo
     mBase = base;
     mProject = project;
 
-    if (!mProject && !mBase)
-    {
+    if (!mProject && !mBase) {
         MetaData metaData;
         metaData.mId = ESM::RefId::stringRefId("sys::meta");
         metaData.load(*reader);
@@ -1087,8 +1003,7 @@ std::int32_t CSMWorld::Data::startLoading(const std::filesystem::path& path, boo
     return reader->getRecordCount();
 }
 
-void CSMWorld::Data::loadFallbackEntries()
-{
+void CSMWorld::Data::loadFallbackEntries() {
     // Load default marker definitions, if game files do not have them for some reason
     static const std::pair<ESM::RefId, std::string_view> staticMarkers[] = {
         { ESM::RefId::stringRefId("DivineMarker"), "marker_divine.nif" },
@@ -1102,10 +1017,8 @@ void CSMWorld::Data::loadFallbackEntries()
         { ESM::RefId::stringRefId("PrisonMarker"), "marker_prison.nif" },
     };
 
-    for (const auto& [refId, model] : staticMarkers)
-    {
-        if (mReferenceables.searchId(refId) == -1)
-        {
+    for (const auto& [refId, model] : staticMarkers) {
+        if (mReferenceables.searchId(refId) == -1) {
             ESM::Static newMarker;
             newMarker.mId = refId;
             newMarker.mModel = model;
@@ -1117,10 +1030,8 @@ void CSMWorld::Data::loadFallbackEntries()
         }
     }
 
-    for (const auto& [refId, model] : doorMarkers)
-    {
-        if (mReferenceables.searchId(refId) == -1)
-        {
+    for (const auto& [refId, model] : doorMarkers) {
+        if (mReferenceables.searchId(refId) == -1) {
             ESM::Door newMarker;
             newMarker.mId = refId;
             newMarker.mModel = model;
@@ -1133,8 +1044,7 @@ void CSMWorld::Data::loadFallbackEntries()
     }
 }
 
-bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
-{
+bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
     if (mReaderIndex == 0)
         throw std::logic_error("can't continue loading, because no load has been started");
     ESM::ReadersCache::BusyItem reader = mReaders.get(mReaderIndex - 1);
@@ -1144,8 +1054,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
     reader->setIndex(static_cast<std::int32_t>(mReaderIndex - 1));
     reader->resolveParentFileIndices(mReaders);
 
-    if (!reader->hasMoreRecs())
-    {
+    if (!reader->hasMoreRecs()) {
         mDialogue = nullptr;
 
         loadFallbackEntries();
@@ -1158,8 +1067,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
 
     bool unhandledRecord = false;
 
-    switch (n.toInt())
-    {
+    switch (n.toInt()) {
         case ESM::REC_GLOB:
             mGlobals.load(*reader, mBase);
             break;
@@ -1220,11 +1128,9 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
             mLand.load(*reader, mBase);
             break;
 
-        case ESM::REC_CELL:
-        {
+        case ESM::REC_CELL: {
             std::int32_t index = mCells.load(*reader, mBase);
-            if (index < 0 || index >= mCells.getSize())
-            {
+            if (index < 0 || index >= mCells.getSize()) {
                 // log an error and continue loading the refs to the last loaded cell
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_None);
                 messages.add(id, "Logic error: cell index out of bounds", "", CSMDoc::Message::Severity_Error);
@@ -1296,42 +1202,30 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
             mReferenceables.load(*reader, mBase, UniversalId::Type_Weapon);
             break;
 
-        case ESM::REC_DIAL:
-        {
+        case ESM::REC_DIAL: {
             ESM::Dialogue record;
             bool isDeleted = false;
 
             record.load(*reader, isDeleted);
 
-            if (isDeleted)
-            {
+            if (isDeleted) {
                 // record vector can be shuffled around which would make pointer to record invalid
                 mDialogue = nullptr;
 
-                if (mJournals.tryDelete(record.mId))
-                {
+                if (mJournals.tryDelete(record.mId)) {
                     removeDialogueInfos(record.mId, mJournalInfoOrder, mJournalInfos);
-                }
-                else if (mTopics.tryDelete(record.mId))
-                {
+                } else if (mTopics.tryDelete(record.mId)) {
                     removeDialogueInfos(record.mId, mTopicInfoOrder, mTopicInfos);
-                }
-                else
-                {
+                } else {
                     messages.add(UniversalId::Type_None,
                         "Trying to delete dialogue record " + record.mId.getRefIdString() + " which does not exist", "",
                         CSMDoc::Message::Severity_Warning);
                 }
-            }
-            else
-            {
-                if (record.mType == ESM::Dialogue::Journal)
-                {
+            } else {
+                if (record.mType == ESM::Dialogue::Journal) {
                     mJournals.load(record, mBase);
                     mDialogue = &mJournals.getRecord(record.mId).get();
-                }
-                else
-                {
+                } else {
                     mTopics.load(record, mBase);
                     mDialogue = &mTopics.getRecord(record.mId).get();
                 }
@@ -1340,10 +1234,8 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
             break;
         }
 
-        case ESM::REC_INFO:
-        {
-            if (!mDialogue)
-            {
+        case ESM::REC_INFO: {
+            if (!mDialogue) {
                 messages.add(UniversalId::Type_None, "Found info record not following a dialogue record", "",
                     CSMDoc::Message::Severity_Error);
 
@@ -1361,8 +1253,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
 
         case ESM::REC_FILT:
 
-            if (!mProject)
-            {
+            if (!mProject) {
                 unhandledRecord = true;
                 break;
             }
@@ -1372,8 +1263,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
 
         case ESM::REC_DBGP:
 
-            if (!mProject)
-            {
+            if (!mProject) {
                 unhandledRecord = true;
                 break;
             }
@@ -1383,8 +1273,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
 
         case ESM::REC_SELG:
 
-            if (!mProject)
-            {
+            if (!mProject) {
                 unhandledRecord = true;
                 break;
             }
@@ -1397,8 +1286,7 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
             unhandledRecord = true;
     }
 
-    if (unhandledRecord)
-    {
+    if (unhandledRecord) {
         messages.add(
             UniversalId::Type_None, "Unsupported record type: " + n.toString(), "", CSMDoc::Message::Severity_Error);
 
@@ -1408,16 +1296,14 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages)
     return false;
 }
 
-void CSMWorld::Data::finishLoading()
-{
+void CSMWorld::Data::finishLoading() {
     mTopicInfos.sort(mTopicInfoOrder);
     mJournalInfos.sort(mJournalInfoOrder);
     // Release file locks so we can actually write to the file we're editing
     mReaders.clear();
 }
 
-bool CSMWorld::Data::hasId(const std::string& id) const
-{
+bool CSMWorld::Data::hasId(const std::string& id) const {
     const ESM::RefId refId = ESM::RefId::stringRefId(id);
     return getGlobals().searchId(refId) != -1 || getGmsts().searchId(refId) != -1 || getSkills().searchId(refId) != -1
         || getClasses().searchId(refId) != -1 || getFactions().searchId(refId) != -1 || getRaces().searchId(refId) != -1
@@ -1429,8 +1315,7 @@ bool CSMWorld::Data::hasId(const std::string& id) const
         || getReferenceables().searchId(refId) != -1;
 }
 
-std::int32_t CSMWorld::Data::count(RecordBase::State state) const
-{
+std::int32_t CSMWorld::Data::count(RecordBase::State state) const {
     return count(state, mGlobals) + count(state, mGmsts) + count(state, mSkills) + count(state, mClasses)
         + count(state, mFactions) + count(state, mRaces) + count(state, mSounds) + count(state, mScripts)
         + count(state, mRegions) + count(state, mBirthsigns) + count(state, mSpells) + count(state, mCells)
@@ -1440,8 +1325,7 @@ std::int32_t CSMWorld::Data::count(RecordBase::State state) const
         + count(state, mJournalInfos);
 }
 
-std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const
-{
+std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const {
     std::vector<ESM::RefId> ids;
 
     appendIds(ids, mGlobals, listDeleted);
@@ -1468,8 +1352,7 @@ std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const
     return ids;
 }
 
-void CSMWorld::Data::assetsChanged()
-{
+void CSMWorld::Data::assetsChanged() {
     mVFS.get()->reset();
     VFS::registerArchives(
         mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder());
@@ -1479,8 +1362,7 @@ void CSMWorld::Data::assetsChanged()
 
     std::size_t numAssetTables = sizeof(assetTableIds) / sizeof(UniversalId);
 
-    for (std::size_t i = 0; i < numAssetTables; ++i)
-    {
+    for (std::size_t i = 0; i < numAssetTables; ++i) {
         auto* table = static_cast<ResourceTable*>(getTableModel(assetTableIds[i]));
         table->beginReset();
     }
@@ -1488,8 +1370,7 @@ void CSMWorld::Data::assetsChanged()
     // Trigger recreation
     mResourcesManager.recreateResources();
 
-    for (std::size_t i = 0; i < numAssetTables; ++i)
-    {
+    for (std::size_t i = 0; i < numAssetTables; ++i) {
         auto* table = static_cast<ResourceTable*>(getTableModel(assetTableIds[i]));
         table->endReset();
     }
@@ -1500,18 +1381,15 @@ void CSMWorld::Data::assetsChanged()
     emit assetTablesChanged();
 }
 
-void CSMWorld::Data::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+void CSMWorld::Data::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     if (topLeft.column() <= 0)
         emit idListChanged();
 }
 
-void CSMWorld::Data::rowsChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSMWorld::Data::rowsChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     emit idListChanged();
 }
 
-const VFS::Manager* CSMWorld::Data::getVFS() const
-{
+const VFS::Manager* CSMWorld::Data::getVFS() const {
     return mVFS.get();
 }

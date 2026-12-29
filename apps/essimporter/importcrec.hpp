@@ -8,21 +8,21 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    /// Creature changes
-    struct CREC
-    {
-        std::int32_t mIndex{};
+/// Creature changes
+struct CREC
+{
+    std::int32_t mIndex{};
 
-        Inventory mInventory;
-        ESM::AIPackageList mAiPackages;
+    Inventory mInventory;
+    ESM::AIPackageList mAiPackages;
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

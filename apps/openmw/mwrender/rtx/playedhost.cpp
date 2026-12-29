@@ -10,13 +10,10 @@
 
 namespace MWRender
 {
-    PlayedHost::PlayedHost(const Files::ConfigurationManager& configuration)
-        : mConfiguration(configuration)
-    {
-    }
+PlayedHost::PlayedHost(const Files::ConfigurationManager& configuration)
+    : mConfiguration(configuration) {}
 
-    std::unique_ptr<Renderer> PlayedHost::createRenderer(const RendererSpec& spec)
-    {
-        return startRenderer([&spec] { return std::make_unique<RtxRenderer>(spec); }, mConfiguration.getLogPath());
-    }
+std::unique_ptr<Renderer> PlayedHost::createRenderer(const RendererSpec& spec) {
+    return startRenderer([&spec] { return std::make_unique<RtxRenderer>(spec); }, mConfiguration.getLogPath());
 }
+} // namespace MWRender

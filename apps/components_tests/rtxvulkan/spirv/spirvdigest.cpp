@@ -9,12 +9,12 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        /// A compute kernel that reads one storage buffer's float, takes a half off it and writes it
-        /// to another: bindings, a block, two variables of one type told apart by their decorations,
-        /// and a subtraction whose operand order is the program.
-        constexpr std::string_view sKernel = R"(OpCapability Shader
+namespace
+{
+/// A compute kernel that reads one storage buffer's float, takes a half off it and writes it
+/// to another: bindings, a block, two variables of one type told apart by their decorations,
+/// and a subtraction whose operand order is the program.
+constexpr std::string_view sKernel = R"(OpCapability Shader
 OpMemoryModel Logical GLSL450
 OpEntryPoint GLCompute %main "main" %source %target
 OpExecutionMode %main LocalSize 64 1 1
@@ -47,9 +47,9 @@ OpReturn
 OpFunctionEnd
 )";
 
-        /// A loop whose head holds four phis: `%a` and `%b` differ only in the phi each takes from
-        /// the body, and nothing but a phi reads either.
-        constexpr std::string_view sLoop = R"(OpCapability Shader
+/// A loop whose head holds four phis: `%a` and `%b` differ only in the phi each takes from
+/// the body, and nothing but a phi reads either.
+constexpr std::string_view sLoop = R"(OpCapability Shader
 OpMemoryModel Logical GLSL450
 OpEntryPoint GLCompute %main "main"
 OpExecutionMode %main LocalSize 1 1 1
@@ -81,23 +81,21 @@ OpReturn
 OpFunctionEnd
 )";
 
-        std::string replaced(std::string_view text, std::string_view from, std::string_view to)
-        {
-            std::string result(text);
-            const std::size_t at = result.find(from);
-            EXPECT_NE(at, std::string::npos) << from;
-            if (at != std::string::npos)
-                result.replace(at, from.size(), to);
-            return result;
-        }
+std::string replaced(std::string_view text, std::string_view from, std::string_view to) {
+    std::string result(text);
+    const std::size_t at = result.find(from);
+    EXPECT_NE(at, std::string::npos) << from;
+    if (at != std::string::npos)
+        result.replace(at, from.size(), to);
+    return result;
+}
 
-        /// **One program is one digest, whatever it numbers its ids by and in whatever order it
-        /// declares what has no order**: the kernel with every id renamed, its types, constants and
-        /// variables declared in another order, its decorations shuffled and its entry point's
-        /// interface turned round.
-        TEST(RtxSpirvDigestTest, aProgramIsOneDigestWhateverItsIdsAndTheOrderOfWhatHasNone)
-        {
-            constexpr std::string_view renumbered = R"(OpCapability Shader
+/// **One program is one digest, whatever it numbers its ids by and in whatever order it
+/// declares what has no order**: the kernel with every id renamed, its types, constants and
+/// variables declared in another order, its decorations shuffled and its entry point's
+/// interface turned round.
+TEST(RtxSpirvDigestTest, aProgramIsOneDigestWhateverItsIdsAndTheOrderOfWhatHasNone) {
+    constexpr std::string_view renumbered = R"(OpCapability Shader
 OpMemoryModel Logical GLSL450
 OpEntryPoint GLCompute %9 "main" %41 %40
 OpExecutionMode %9 LocalSize 64 1 1
@@ -130,40 +128,38 @@ OpReturn
 OpFunctionEnd
 )";
 
-            EXPECT_EQ(digestProgram(sKernel), digestProgram(renumbered));
-        }
+    EXPECT_EQ(digestProgram(sKernel), digestProgram(renumbered));
+}
 
-        /// **A program that does something else is another digest**, each by one change: a literal,
-        /// a binding, the operands of the subtraction swapped, the result written where the source
-        /// was read, a decoration on an instruction taken off, and one more instruction.
-        TEST(RtxSpirvDigestTest, aProgramThatDoesSomethingElseIsAnotherDigest)
-        {
-            const auto digest = digestProgram(sKernel);
-            const struct
-            {
-                std::string_view mFrom;
-                std::string_view mTo;
-            } changes[] = {
-                { "%half = OpConstant %float 0.5", "%half = OpConstant %float 0.25" },
-                { "OpDecorate %target Binding 1", "OpDecorate %target Binding 2" },
-                { "%less = OpFSub %float %value %half", "%less = OpFSub %float %half %value" },
-                { "%written = OpAccessChain %floatPointer %target %zero",
-                    "%written = OpAccessChain %floatPointer %source %zero" },
-                { "OpDecorate %less NoContraction\n", "" },
-                { "OpStore %written %less\n", "OpStore %written %less\nOpStore %written %less\n" },
-            };
+/// **A program that does something else is another digest**, each by one change: a literal,
+/// a binding, the operands of the subtraction swapped, the result written where the source
+/// was read, a decoration on an instruction taken off, and one more instruction.
+TEST(RtxSpirvDigestTest, aProgramThatDoesSomethingElseIsAnotherDigest) {
+    const auto digest = digestProgram(sKernel);
+    const struct
+    {
+        std::string_view mFrom;
+        std::string_view mTo;
+    } changes[] = {
+        { "%half = OpConstant %float 0.5", "%half = OpConstant %float 0.25" },
+        { "OpDecorate %target Binding 1", "OpDecorate %target Binding 2" },
+        { "%less = OpFSub %float %value %half", "%less = OpFSub %float %half %value" },
+        { "%written = OpAccessChain %floatPointer %target %zero",
+            "%written = OpAccessChain %floatPointer %source %zero" },
+        { "OpDecorate %less NoContraction\n", "" },
+        { "OpStore %written %less\n", "OpStore %written %less\nOpStore %written %less\n" },
+    };
 
-            for (const auto& change : changes)
-                EXPECT_NE(digestProgram(replaced(sKernel, change.mFrom, change.mTo)), digest) << change.mTo;
-        }
+    for (const auto& change : changes)
+        EXPECT_NE(digestProgram(replaced(sKernel, change.mFrom, change.mTo)), digest) << change.mTo;
+}
 
-        /// **Two globals nothing tells apart are told apart by the order the program first names
-        /// them.** Two private floats with no decoration are one colour: writing the one and reading
-        /// the other is not the program that reads back what it wrote, and swapping the two
-        /// everywhere is.
-        TEST(RtxSpirvDigestTest, globalsAlikeAreToldApartByTheOrderTheProgramNamesThem)
-        {
-            constexpr std::string_view kernel = R"(OpCapability Shader
+/// **Two globals nothing tells apart are told apart by the order the program first names
+/// them.** Two private floats with no decoration are one colour: writing the one and reading
+/// the other is not the program that reads back what it wrote, and swapping the two
+/// everywhere is.
+TEST(RtxSpirvDigestTest, globalsAlikeAreToldApartByTheOrderTheProgramNamesThem) {
+    constexpr std::string_view kernel = R"(OpCapability Shader
 OpMemoryModel Logical GLSL450
 OpEntryPoint GLCompute %main "main"
 OpExecutionMode %main LocalSize 1 1 1
@@ -183,22 +179,20 @@ OpReturn
 OpFunctionEnd
 )";
 
-            const std::string crossed
-                = replaced(kernel, "%back = OpLoad %float %first", "%back = OpLoad %float %second");
-            EXPECT_NE(digestProgram(kernel), digestProgram(crossed)) << "reading the other variable";
+    const std::string crossed = replaced(kernel, "%back = OpLoad %float %first", "%back = OpLoad %float %second");
+    EXPECT_NE(digestProgram(kernel), digestProgram(crossed)) << "reading the other variable";
 
-            std::string swapped(kernel);
-            swapped = replaced(swapped, "OpStore %first %one", "OpStore %second %one");
-            swapped = replaced(swapped, "%back = OpLoad %float %first", "%back = OpLoad %float %second");
-            swapped = replaced(swapped, "OpStore %second %back", "OpStore %first %back");
-            EXPECT_EQ(digestProgram(kernel), digestProgram(swapped)) << "the two swapped everywhere";
-        }
+    std::string swapped(kernel);
+    swapped = replaced(swapped, "OpStore %first %one", "OpStore %second %one");
+    swapped = replaced(swapped, "%back = OpLoad %float %first", "%back = OpLoad %float %second");
+    swapped = replaced(swapped, "OpStore %second %back", "OpStore %first %back");
+    EXPECT_EQ(digestProgram(kernel), digestProgram(swapped)) << "the two swapped everywhere";
+}
 
-        /// **A pointer cycle is named by what it is**: a list node holding a pointer to its own kind,
-        /// declared through `OpTypeForwardPointer`, renumbered and reordered, is one digest.
-        TEST(RtxSpirvDigestTest, aPointerCycleIsNamedByWhatItIs)
-        {
-            constexpr std::string_view list = R"(OpCapability Shader
+/// **A pointer cycle is named by what it is**: a list node holding a pointer to its own kind,
+/// declared through `OpTypeForwardPointer`, renumbered and reordered, is one digest.
+TEST(RtxSpirvDigestTest, aPointerCycleIsNamedByWhatItIs) {
+    constexpr std::string_view list = R"(OpCapability Shader
 OpCapability PhysicalStorageBufferAddresses
 OpMemoryModel PhysicalStorageBuffer64 GLSL450
 OpEntryPoint GLCompute %main "main"
@@ -220,7 +214,7 @@ OpReturn
 OpFunctionEnd
 )";
 
-            constexpr std::string_view renumbered = R"(OpCapability PhysicalStorageBufferAddresses
+    constexpr std::string_view renumbered = R"(OpCapability PhysicalStorageBufferAddresses
 OpCapability Shader
 OpMemoryModel PhysicalStorageBuffer64 GLSL450
 OpEntryPoint GLCompute %1 "main"
@@ -242,17 +236,16 @@ OpReturn
 OpFunctionEnd
 )";
 
-            EXPECT_EQ(digestProgram(list), digestProgram(renumbered));
-        }
+    EXPECT_EQ(digestProgram(list), digestProgram(renumbered));
+}
 
-        /// **A global is named by what it is to its full depth.** Both modules declare the same globals: a struct
-        /// holding a pointer to a struct holding a float, one holding a pointer to a struct holding an int, and a
-        /// variable of each. They differ only in which variable the code loads, and the two variables' types part four
-        /// levels down, which the refinement's first rounds cannot see and a refinement stopped early would name one
-        /// program.
-        TEST(RtxSpirvDigestTest, aGlobalIsNamedByWhatItIsToItsFullDepth)
-        {
-            constexpr std::string_view deep = R"(OpCapability Shader
+/// **A global is named by what it is to its full depth.** Both modules declare the same globals: a struct
+/// holding a pointer to a struct holding a float, one holding a pointer to a struct holding an int, and a
+/// variable of each. They differ only in which variable the code loads, and the two variables' types part four
+/// levels down, which the refinement's first rounds cannot see and a refinement stopped early would name one
+/// program.
+TEST(RtxSpirvDigestTest, aGlobalIsNamedByWhatItIsToItsFullDepth) {
+    constexpr std::string_view deep = R"(OpCapability Shader
 OpCapability PhysicalStorageBufferAddresses
 OpMemoryModel PhysicalStorageBuffer64 GLSL450
 OpEntryPoint GLCompute %main "main"
@@ -282,60 +275,56 @@ OpReturn
 OpFunctionEnd
 )";
 
-            EXPECT_NE(digestProgram(deep),
-                digestProgram(
-                    replaced(deep, "%kept = OpLoad %outerFloat %heldFloat", "%kept = OpLoad %outerInt %heldInt")));
-        }
+    EXPECT_NE(digestProgram(deep),
+        digestProgram(replaced(deep, "%kept = OpLoad %outerFloat %heldFloat", "%kept = OpLoad %outerInt %heldInt")));
+}
 
-        /// **The phis at a block's head and each phi's pairs have no order**: the loop with its head's phis turned
-        /// round, or with a pair turned round, is one program. Nothing but a phi reads `%a` or `%b`, so the refinement
-        /// and not the program's reads orders them. The comparison reading its two phis the other way round, or a phi
-        /// taking another from the body, is another program.
-        TEST(RtxSpirvDigestTest, thePhisOfABlockAndThePairsOfAPhiHaveNoOrder)
-        {
-            const auto digest = digestProgram(sLoop);
+/// **The phis at a block's head and each phi's pairs have no order**: the loop with its head's phis turned
+/// round, or with a pair turned round, is one program. Nothing but a phi reads `%a` or `%b`, so the refinement
+/// and not the program's reads orders them. The comparison reading its two phis the other way round, or a phi
+/// taking another from the body, is another program.
+TEST(RtxSpirvDigestTest, thePhisOfABlockAndThePairsOfAPhiHaveNoOrder) {
+    const auto digest = digestProgram(sLoop);
 
-            constexpr std::string_view phis = R"(%a = OpPhi %float %one %entry %c %body
+    constexpr std::string_view phis = R"(%a = OpPhi %float %one %entry %c %body
 %b = OpPhi %float %one %entry %d %body
 %c = OpPhi %float %one %entry %a %body
 %d = OpPhi %float %two %entry %b %body
 )";
-            constexpr std::string_view turned = R"(%d = OpPhi %float %two %entry %b %body
+    constexpr std::string_view turned = R"(%d = OpPhi %float %two %entry %b %body
 %c = OpPhi %float %one %entry %a %body
 %b = OpPhi %float %one %entry %d %body
 %a = OpPhi %float %one %entry %c %body
 )";
-            EXPECT_EQ(digestProgram(replaced(sLoop, phis, turned)), digest) << "the phis turned round";
-            EXPECT_EQ(digestProgram(replaced(
-                          sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %d %body %one %entry")),
-                digest)
-                << "a phi's pairs turned round";
+    EXPECT_EQ(digestProgram(replaced(sLoop, phis, turned)), digest) << "the phis turned round";
+    EXPECT_EQ(digestProgram(
+                  replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %d %body %one %entry")),
+        digest)
+        << "a phi's pairs turned round";
 
-            EXPECT_NE(
-                digestProgram(replaced(sLoop, "%less = OpFSub %float %c %d", "%less = OpFSub %float %d %c")), digest)
-                << "the comparison's phis read the other way round";
-            EXPECT_NE(digestProgram(replaced(
-                          sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %one %entry %c %body")),
-                digest)
-                << "another phi taken from the body";
-        }
-
-        /// **What it cannot read, it refuses, and names**: an operand nothing defines, a decoration of
-        /// nothing, a line that is not an instruction, a module with no function, a phi whose pairs
-        /// do not pair and a phi whose parent is no block of its function.
-        TEST(RtxSpirvDigestTest, whatItCannotReadItRefuses)
-        {
-            const std::string broken[] = {
-                replaced(sKernel, "%value = OpLoad %float %read", "%value = OpLoad %float %nowhere"),
-                replaced(sKernel, "OpDecorate %less NoContraction", "OpDecorate %nowhere NoContraction"),
-                replaced(sKernel, "OpReturn", "return"),
-                "OpCapability Shader\nOpMemoryModel Logical GLSL450\n",
-                replaced(sLoop, "%a = OpPhi %float %one %entry %c %body", "%a = OpPhi %float %one %entry %c"),
-                replaced(sLoop, "%a = OpPhi %float %one %entry %c %body", "%a = OpPhi %float %one %entry %c %out"),
-            };
-
-            for (const std::string& text : broken)
-                EXPECT_THROW(digestProgram(text), std::runtime_error) << text;
-        }
-    }
+    EXPECT_NE(digestProgram(replaced(sLoop, "%less = OpFSub %float %c %d", "%less = OpFSub %float %d %c")), digest)
+        << "the comparison's phis read the other way round";
+    EXPECT_NE(digestProgram(
+                  replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %one %entry %c %body")),
+        digest)
+        << "another phi taken from the body";
 }
+
+/// **What it cannot read, it refuses, and names**: an operand nothing defines, a decoration of
+/// nothing, a line that is not an instruction, a module with no function, a phi whose pairs
+/// do not pair and a phi whose parent is no block of its function.
+TEST(RtxSpirvDigestTest, whatItCannotReadItRefuses) {
+    const std::string broken[] = {
+        replaced(sKernel, "%value = OpLoad %float %read", "%value = OpLoad %float %nowhere"),
+        replaced(sKernel, "OpDecorate %less NoContraction", "OpDecorate %nowhere NoContraction"),
+        replaced(sKernel, "OpReturn", "return"),
+        "OpCapability Shader\nOpMemoryModel Logical GLSL450\n",
+        replaced(sLoop, "%a = OpPhi %float %one %entry %c %body", "%a = OpPhi %float %one %entry %c"),
+        replaced(sLoop, "%a = OpPhi %float %one %entry %c %body", "%a = OpPhi %float %one %entry %c %out"),
+    };
+
+    for (const std::string& text : broken)
+        EXPECT_THROW(digestProgram(text), std::runtime_error) << text;
+}
+} // namespace
+} // namespace Rtx

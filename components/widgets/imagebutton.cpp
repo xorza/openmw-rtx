@@ -11,154 +11,131 @@
 namespace Gui
 {
 
-    bool ImageButton::sDefaultNeedKeyFocus = true;
+bool ImageButton::sDefaultNeedKeyFocus = true;
 
-    ImageButton::ImageButton()
-        : Base()
-        , mMouseFocus(false)
-        , mMousePress(false)
-        , mKeyFocus(false)
-        , mUseWholeTexture(true)
-        , mTextureRect(MyGUI::IntCoord(0, 0, 0, 0))
-    {
-        setNeedKeyFocus(sDefaultNeedKeyFocus);
-    }
-
-    void ImageButton::setDefaultNeedKeyFocus(bool enabled)
-    {
-        sDefaultNeedKeyFocus = enabled;
-    }
-
-    void ImageButton::setTextureRect(MyGUI::IntCoord coord)
-    {
-        mTextureRect = coord;
-        mUseWholeTexture = (coord == MyGUI::IntCoord(0, 0, 0, 0));
-        updateImage();
-    }
-
-    void ImageButton::setPropertyOverride(std::string_view key, std::string_view value)
-    {
-        if (key == "ImageHighlighted")
-            mImageHighlighted = value;
-        else if (key == "ImagePushed")
-            mImagePushed = value;
-        else if (key == "ImageNormal")
-        {
-            if (mImageNormal.empty())
-            {
-                setImageTexture(value);
-            }
-            mImageNormal = value;
-        }
-        else if (key == "TextureRect")
-        {
-            mTextureRect = MyGUI::IntCoord::parse(value);
-            mUseWholeTexture = (mTextureRect == MyGUI::IntCoord(0, 0, 0, 0));
-        }
-        else
-            ImageBox::setPropertyOverride(key, value);
-    }
-
-    void ImageButton::onMouseSetFocus(MyGUI::Widget* oldWidget)
-    {
-        mMouseFocus = true;
-        updateImage();
-        Base::onMouseSetFocus(oldWidget);
-    }
-
-    void ImageButton::onMouseLostFocus(MyGUI::Widget* newWidget)
-    {
-        mMouseFocus = false;
-        updateImage();
-        Base::onMouseLostFocus(newWidget);
-    }
-
-    void ImageButton::onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
-    {
-        if (id == MyGUI::MouseButton::Left)
-        {
-            mMousePress = true;
-            updateImage();
-        }
-        Base::onMouseButtonPressed(left, top, id);
-    }
-
-    void ImageButton::updateImage()
-    {
-        std::string textureName = mImageNormal;
-        if (mMousePress)
-            textureName = mImagePushed;
-        else if (mMouseFocus || mKeyFocus)
-            textureName = mImageHighlighted;
-
-        if (!mUseWholeTexture)
-        {
-            float scale = 1.f;
-            MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(textureName);
-            if (texture && getHeight() != 0)
-                scale = static_cast<float>(texture->getHeight()) / static_cast<float>(getHeight());
-
-            const auto width = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.width) * scale));
-            const auto height = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.height) * scale));
-            setImageTile(MyGUI::IntSize(width, height));
-            MyGUI::IntCoord scaledSize(
-                static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.left) * scale)),
-                static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.top) * scale)), width, height);
-            setImageCoord(scaledSize);
-        }
-
-        setImageTexture(textureName);
-    }
-
-    MyGUI::IntSize ImageButton::getRequestedSize()
-    {
-        MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(mImageNormal);
-        if (!texture)
-        {
-            Log(Debug::Error) << "ImageButton: can't find image " << mImageNormal;
-            return MyGUI::IntSize(0, 0);
-        }
-
-        if (mUseWholeTexture)
-            return MyGUI::IntSize(texture->getWidth(), texture->getHeight());
-
-        return MyGUI::IntSize(mTextureRect.width, mTextureRect.height);
-    }
-
-    void ImageButton::setImage(const std::string& image)
-    {
-        std::size_t extpos = image.find_last_of('.');
-        std::string imageNoExt = image.substr(0, extpos);
-
-        std::string ext = image.substr(extpos);
-
-        mImageNormal = imageNoExt + "_idle" + ext;
-        mImageHighlighted = imageNoExt + "_over" + ext;
-        mImagePushed = imageNoExt + "_pressed" + ext;
-
-        updateImage();
-    }
-
-    void ImageButton::onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id)
-    {
-        if (id == MyGUI::MouseButton::Left)
-        {
-            mMousePress = false;
-            updateImage();
-        }
-
-        Base::onMouseButtonReleased(left, top, id);
-    }
-
-    void ImageButton::onKeySetFocus(MyGUI::Widget* /*newWidget*/)
-    {
-        mKeyFocus = true;
-        updateImage();
-    }
-
-    void ImageButton::onKeyLostFocus(MyGUI::Widget* /*oldWidget*/)
-    {
-        mKeyFocus = false;
-        updateImage();
-    }
+ImageButton::ImageButton()
+    : Base()
+    , mMouseFocus(false)
+    , mMousePress(false)
+    , mKeyFocus(false)
+    , mUseWholeTexture(true)
+    , mTextureRect(MyGUI::IntCoord(0, 0, 0, 0)) {
+    setNeedKeyFocus(sDefaultNeedKeyFocus);
 }
+
+void ImageButton::setDefaultNeedKeyFocus(bool enabled) {
+    sDefaultNeedKeyFocus = enabled;
+}
+
+void ImageButton::setTextureRect(MyGUI::IntCoord coord) {
+    mTextureRect = coord;
+    mUseWholeTexture = (coord == MyGUI::IntCoord(0, 0, 0, 0));
+    updateImage();
+}
+
+void ImageButton::setPropertyOverride(std::string_view key, std::string_view value) {
+    if (key == "ImageHighlighted")
+        mImageHighlighted = value;
+    else if (key == "ImagePushed")
+        mImagePushed = value;
+    else if (key == "ImageNormal") {
+        if (mImageNormal.empty()) {
+            setImageTexture(value);
+        }
+        mImageNormal = value;
+    } else if (key == "TextureRect") {
+        mTextureRect = MyGUI::IntCoord::parse(value);
+        mUseWholeTexture = (mTextureRect == MyGUI::IntCoord(0, 0, 0, 0));
+    } else
+        ImageBox::setPropertyOverride(key, value);
+}
+
+void ImageButton::onMouseSetFocus(MyGUI::Widget* oldWidget) {
+    mMouseFocus = true;
+    updateImage();
+    Base::onMouseSetFocus(oldWidget);
+}
+
+void ImageButton::onMouseLostFocus(MyGUI::Widget* newWidget) {
+    mMouseFocus = false;
+    updateImage();
+    Base::onMouseLostFocus(newWidget);
+}
+
+void ImageButton::onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    if (id == MyGUI::MouseButton::Left) {
+        mMousePress = true;
+        updateImage();
+    }
+    Base::onMouseButtonPressed(left, top, id);
+}
+
+void ImageButton::updateImage() {
+    std::string textureName = mImageNormal;
+    if (mMousePress)
+        textureName = mImagePushed;
+    else if (mMouseFocus || mKeyFocus)
+        textureName = mImageHighlighted;
+
+    if (!mUseWholeTexture) {
+        float scale = 1.f;
+        MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(textureName);
+        if (texture && getHeight() != 0)
+            scale = static_cast<float>(texture->getHeight()) / static_cast<float>(getHeight());
+
+        const auto width = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.width) * scale));
+        const auto height = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.height) * scale));
+        setImageTile(MyGUI::IntSize(width, height));
+        MyGUI::IntCoord scaledSize(static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.left) * scale)),
+            static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.top) * scale)), width, height);
+        setImageCoord(scaledSize);
+    }
+
+    setImageTexture(textureName);
+}
+
+MyGUI::IntSize ImageButton::getRequestedSize() {
+    MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(mImageNormal);
+    if (!texture) {
+        Log(Debug::Error) << "ImageButton: can't find image " << mImageNormal;
+        return MyGUI::IntSize(0, 0);
+    }
+
+    if (mUseWholeTexture)
+        return MyGUI::IntSize(texture->getWidth(), texture->getHeight());
+
+    return MyGUI::IntSize(mTextureRect.width, mTextureRect.height);
+}
+
+void ImageButton::setImage(const std::string& image) {
+    std::size_t extpos = image.find_last_of('.');
+    std::string imageNoExt = image.substr(0, extpos);
+
+    std::string ext = image.substr(extpos);
+
+    mImageNormal = imageNoExt + "_idle" + ext;
+    mImageHighlighted = imageNoExt + "_over" + ext;
+    mImagePushed = imageNoExt + "_pressed" + ext;
+
+    updateImage();
+}
+
+void ImageButton::onMouseButtonReleased(std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    if (id == MyGUI::MouseButton::Left) {
+        mMousePress = false;
+        updateImage();
+    }
+
+    Base::onMouseButtonReleased(left, top, id);
+}
+
+void ImageButton::onKeySetFocus(MyGUI::Widget* /*newWidget*/) {
+    mKeyFocus = true;
+    updateImage();
+}
+
+void ImageButton::onKeyLostFocus(MyGUI::Widget* /*oldWidget*/) {
+    mKeyFocus = false;
+    updateImage();
+}
+} // namespace Gui

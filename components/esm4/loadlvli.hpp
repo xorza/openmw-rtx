@@ -40,34 +40,34 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct LevelledItem
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct LevelledItem
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
+    std::string mEditorId;
 
-        std::int8_t mChanceNone{};
+    std::int8_t mChanceNone{};
 
-        bool mHasLvlItemFlags{};
-        std::uint8_t mLvlItemFlags{};
+    bool mHasLvlItemFlags{};
+    std::uint8_t mLvlItemFlags{};
 
-        std::uint8_t mData{};
+    std::uint8_t mData{};
 
-        std::vector<LVLO> mLvlObject;
+    std::vector<LVLO> mLvlObject;
 
-        bool calcAllLvlLessThanPlayer() const;
-        bool calcEachItemInCount() const;
-        bool useAll() const;
-        std::int8_t chanceNone() const;
+    bool calcAllLvlLessThanPlayer() const;
+    bool calcEachItemInCount() const;
+    bool useAll() const;
+    std::int8_t chanceNone() const;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LVLI4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LVLI4;
+};
+} // namespace ESM4

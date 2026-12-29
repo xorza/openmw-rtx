@@ -15,188 +15,172 @@
 
 namespace ESM
 {
-    class ESMReader;
-    struct LandTexture;
-}
+class ESMReader;
+struct LandTexture;
+} // namespace ESM
 
 namespace CSMWorld
 {
-    struct Pathgrid;
+struct Pathgrid;
 
-    /// \brief Single type collection of top level records
-    template <typename ESXRecordT>
-    class BaseIdCollection : public Collection<ESXRecordT>
-    {
-        virtual void loadRecord(ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base);
+/// \brief Single type collection of top level records
+template <typename ESXRecordT>
+class BaseIdCollection : public Collection<ESXRecordT>
+{
+    virtual void loadRecord(ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base);
 
-    public:
-        /// \return Index of loaded record (-1 if no record was loaded)
-        std::int32_t load(ESM::ESMReader& reader, bool base);
+public:
+    /// \return Index of loaded record (-1 if no record was loaded)
+    std::int32_t load(ESM::ESMReader& reader, bool base);
 
-        /// \param index Index at which the record can be found.
-        /// Special values: -2 index unknown, -1 record does not exist yet and therefore
-        /// does not have an index
-        ///
-        /// \return index
-        std::int32_t load(const ESXRecordT& record, bool base, std::int32_t index = -2);
+    /// \param index Index at which the record can be found.
+    /// Special values: -2 index unknown, -1 record does not exist yet and therefore
+    /// does not have an index
+    ///
+    /// \return index
+    std::int32_t load(const ESXRecordT& record, bool base, std::int32_t index = -2);
 
-        bool tryDelete(const ESM::RefId& id);
-        ///< Try deleting \a id. If the id does not exist or can't be deleted the call is ignored.
-        ///
-        /// \return Has the ID been deleted?
-    };
+    bool tryDelete(const ESM::RefId& id);
+    ///< Try deleting \a id. If the id does not exist or can't be deleted the call is ignored.
+    ///
+    /// \return Has the ID been deleted?
+};
 
-    template <class ESXRecordT>
-    class IdCollection : public BaseIdCollection<ESXRecordT>
-    {
-    };
+template <class ESXRecordT>
+class IdCollection : public BaseIdCollection<ESXRecordT>
+{
+};
 
-    template <>
-    class IdCollection<ESM::LandTexture> : public BaseIdCollection<ESM::LandTexture>
-    {
-        std::map<std::pair<std::int32_t, std::uint16_t>, ESM::RefId> mIndices;
+template <>
+class IdCollection<ESM::LandTexture> : public BaseIdCollection<ESM::LandTexture>
+{
+    std::map<std::pair<std::int32_t, std::uint16_t>, ESM::RefId> mIndices;
 
-        void loadRecord(ESM::LandTexture& record, ESM::ESMReader& reader, bool& isDeleted, bool base) override;
+    void loadRecord(ESM::LandTexture& record, ESM::ESMReader& reader, bool& isDeleted, bool base) override;
 
-        std::uint16_t assignNewIndex(ESM::RefId id);
+    std::uint16_t assignNewIndex(ESM::RefId id);
 
-    public:
-        const Record<ESM::LandTexture>* searchRecord(std::uint16_t index, std::int32_t plugin) const;
+public:
+    const Record<ESM::LandTexture>* searchRecord(std::uint16_t index, std::int32_t plugin) const;
 
-        const VFS::Path::Normalized* getLandTexture(std::uint16_t index, std::int32_t plugin) const;
+    const VFS::Path::Normalized* getLandTexture(std::uint16_t index, std::int32_t plugin) const;
 
-        bool touchRecord(const ESM::RefId& id) override;
+    bool touchRecord(const ESM::RefId& id) override;
 
-        void cloneRecord(
-            const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) override;
+    void cloneRecord(const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) override;
 
-        void appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) override;
+    void appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) override;
 
-        void appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type = UniversalId::Type_None) override;
+    void appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type = UniversalId::Type_None) override;
 
-        void removeRows(std::int32_t index, std::int32_t count) override;
+    void removeRows(std::int32_t index, std::int32_t count) override;
 
-        void replace(std::int32_t index, std::unique_ptr<RecordBase> record) override;
-    };
+    void replace(std::int32_t index, std::unique_ptr<RecordBase> record) override;
+};
 
-    template <typename ESXRecordT>
-    void BaseIdCollection<ESXRecordT>::loadRecord(
-        ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base)
-    {
-        record.load(reader, isDeleted);
-    }
+template <typename ESXRecordT>
+void BaseIdCollection<ESXRecordT>::loadRecord(ESXRecordT& record, ESM::ESMReader& reader, bool& isDeleted, bool base) {
+    record.load(reader, isDeleted);
+}
 
-    template <>
-    inline void BaseIdCollection<Land>::loadRecord(Land& record, ESM::ESMReader& reader, bool& isDeleted, bool base)
-    {
-        record.load(reader, isDeleted);
+template <>
+inline void BaseIdCollection<Land>::loadRecord(Land& record, ESM::ESMReader& reader, bool& isDeleted, bool base) {
+    record.load(reader, isDeleted);
 
-        // Load all land data for now. A future optimisation may only load non-base data
-        // if a suitable mechanism for avoiding race conditions can be established.
-        std::int32_t flags = ESM::Land::DATA_VHGT | ESM::Land::DATA_VNML | ESM::Land::DATA_VCLR | ESM::Land::DATA_VTEX;
-        record.loadData(flags);
+    // Load all land data for now. A future optimisation may only load non-base data
+    // if a suitable mechanism for avoiding race conditions can be established.
+    std::int32_t flags = ESM::Land::DATA_VHGT | ESM::Land::DATA_VNML | ESM::Land::DATA_VCLR | ESM::Land::DATA_VTEX;
+    record.loadData(flags);
 
-        // Prevent data from being reloaded.
-        record.mContext.filename.clear();
-        if (!base)
-            record.setPlugin(-1);
-    }
+    // Prevent data from being reloaded.
+    record.mContext.filename.clear();
+    if (!base)
+        record.setPlugin(-1);
+}
 
-    template <typename ESXRecordT>
-    std::int32_t BaseIdCollection<ESXRecordT>::load(ESM::ESMReader& reader, bool base)
-    {
-        ESXRecordT record;
-        bool isDeleted = false;
+template <typename ESXRecordT>
+std::int32_t BaseIdCollection<ESXRecordT>::load(ESM::ESMReader& reader, bool base) {
+    ESXRecordT record;
+    bool isDeleted = false;
 
-        loadRecord(record, reader, isDeleted, base);
+    loadRecord(record, reader, isDeleted, base);
 
-        ESM::RefId id = getRecordId(record);
-        std::int32_t index = this->searchId(id);
+    ESM::RefId id = getRecordId(record);
+    std::int32_t index = this->searchId(id);
 
-        if (isDeleted)
-        {
-            if (index == -1)
-            {
-                // deleting a record that does not exist
-                // ignore it for now
-                /// \todo report the problem to the user
-                return -1;
-            }
-
-            if (base)
-            {
-                this->removeRows(index, 1);
-                return -1;
-            }
-
-            auto baseRecord = std::make_unique<Record<ESXRecordT>>(this->getRecord(index));
-            baseRecord->mState = RecordBase::State_Deleted;
-            this->setRecord(index, std::move(baseRecord));
-            return index;
+    if (isDeleted) {
+        if (index == -1) {
+            // deleting a record that does not exist
+            // ignore it for now
+            /// \todo report the problem to the user
+            return -1;
         }
 
-        return load(record, base, index);
-    }
-
-    template <typename ESXRecordT>
-    std::int32_t BaseIdCollection<ESXRecordT>::load(const ESXRecordT& record, bool base, std::int32_t index)
-    {
-        if (index == -2) // index unknown
-            index = this->searchId(getRecordId(record));
-
-        if (index == -1)
-        {
-            // new record
-            auto record2 = std::make_unique<Record<ESXRecordT>>();
-            record2->mState = base ? RecordBase::State_BaseOnly : RecordBase::State_ModifiedOnly;
-            (base ? record2->mBase : record2->mModified) = record;
-
-            index = this->getSize();
-            this->appendRecord(std::move(record2));
-        }
-        else
-        {
-            // old record
-            auto record2 = std::make_unique<Record<ESXRecordT>>(Collection<ESXRecordT>::getRecord(index));
-
-            if (base)
-                record2->mBase = record;
-            else
-                record2->setModified(record);
-
-            this->setRecord(index, std::move(record2));
+        if (base) {
+            this->removeRows(index, 1);
+            return -1;
         }
 
+        auto baseRecord = std::make_unique<Record<ESXRecordT>>(this->getRecord(index));
+        baseRecord->mState = RecordBase::State_Deleted;
+        this->setRecord(index, std::move(baseRecord));
         return index;
     }
 
-    template <typename ESXRecordT>
-    bool BaseIdCollection<ESXRecordT>::tryDelete(const ESM::RefId& id)
-    {
-        std::int32_t index = this->searchId(id);
+    return load(record, base, index);
+}
 
-        if (index == -1)
-            return false;
+template <typename ESXRecordT>
+std::int32_t BaseIdCollection<ESXRecordT>::load(const ESXRecordT& record, bool base, std::int32_t index) {
+    if (index == -2) // index unknown
+        index = this->searchId(getRecordId(record));
 
-        const Record<ESXRecordT>& record = Collection<ESXRecordT>::getRecord(index);
+    if (index == -1) {
+        // new record
+        auto record2 = std::make_unique<Record<ESXRecordT>>();
+        record2->mState = base ? RecordBase::State_BaseOnly : RecordBase::State_ModifiedOnly;
+        (base ? record2->mBase : record2->mModified) = record;
 
-        if (record.isDeleted())
-            return false;
+        index = this->getSize();
+        this->appendRecord(std::move(record2));
+    } else {
+        // old record
+        auto record2 = std::make_unique<Record<ESXRecordT>>(Collection<ESXRecordT>::getRecord(index));
 
-        if (record.mState == RecordBase::State_ModifiedOnly)
-        {
-            Collection<ESXRecordT>::removeRows(index, 1);
-        }
+        if (base)
+            record2->mBase = record;
         else
-        {
-            auto record2 = std::make_unique<Record<ESXRecordT>>(Collection<ESXRecordT>::getRecord(index));
-            record2->mState = RecordBase::State_Deleted;
-            this->setRecord(index, std::move(record2));
-        }
+            record2->setModified(record);
 
-        return true;
+        this->setRecord(index, std::move(record2));
     }
 
-    template <>
-    std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base);
+    return index;
 }
+
+template <typename ESXRecordT>
+bool BaseIdCollection<ESXRecordT>::tryDelete(const ESM::RefId& id) {
+    std::int32_t index = this->searchId(id);
+
+    if (index == -1)
+        return false;
+
+    const Record<ESXRecordT>& record = Collection<ESXRecordT>::getRecord(index);
+
+    if (record.isDeleted())
+        return false;
+
+    if (record.mState == RecordBase::State_ModifiedOnly) {
+        Collection<ESXRecordT>::removeRows(index, 1);
+    } else {
+        auto record2 = std::make_unique<Record<ESXRecordT>>(Collection<ESXRecordT>::getRecord(index));
+        record2->mState = RecordBase::State_Deleted;
+        this->setRecord(index, std::move(record2));
+    }
+
+    return true;
+}
+
+template <>
+std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base);
+} // namespace CSMWorld

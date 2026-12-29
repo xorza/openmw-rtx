@@ -15,204 +15,187 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
-        constexpr std::size_t sCount = Shaders::BLUE_NOISE_PIXELS;
+namespace
+{
+constexpr std::size_t sExtent = Shaders::BLUE_NOISE_EXTENT;
+constexpr std::size_t sCount = Shaders::BLUE_NOISE_PIXELS;
 
-        /// Width of the Gaussian the cluster and void measure is taken with, in pixels —
-        /// Ulichney's figure. Too tight leaves clumps at the scale it cannot see; too wide and every
-        /// position looks alike.
-        constexpr float sSigma = 1.5f;
+/// Width of the Gaussian the cluster and void measure is taken with, in pixels —
+/// Ulichney's figure. Too tight leaves clumps at the scale it cannot see; too wide and every
+/// position looks alike.
+constexpr float sSigma = 1.5f;
 
-        /// How far the Gaussian is carried before it is dropped, in pixels: three and a third
-        /// sigma, where it is worth a part in 250 of its peak. It must stay inside the tile: a
-        /// splat wide enough to wrap onto itself would stop measuring distance.
-        constexpr std::int32_t sRadius = 5;
-        constexpr std::int32_t sSide = 2 * sRadius + 1;
-        static_assert(sSide < static_cast<std::int32_t>(sExtent));
+/// How far the Gaussian is carried before it is dropped, in pixels: three and a third
+/// sigma, where it is worth a part in 250 of its peak. It must stay inside the tile: a
+/// splat wide enough to wrap onto itself would stop measuring distance.
+constexpr std::int32_t sRadius = 5;
+constexpr std::int32_t sSide = 2 * sRadius + 1;
+static_assert(sSide < static_cast<std::int32_t>(sExtent));
 
-        /// The share of the tile the first arrangement fills: a tenth, which is sparse enough to
-        /// leave room for rearranging into something even and dense enough to say where the rest
-        /// should go.
-        constexpr std::size_t sInitialOnes = sCount / 10;
+/// The share of the tile the first arrangement fills: a tenth, which is sparse enough to
+/// leave room for rearranging into something even and dense enough to say where the rest
+/// should go.
+constexpr std::size_t sInitialOnes = sCount / 10;
 
-        /// The pattern being ranked and the field saying where its ones are crowded. The field is
-        /// carried rather than recomputed, which keeps the search quadratic rather than cubic.
-        struct Field
-        {
-            std::vector<float> mKernel;
-            std::vector<std::uint8_t> mOnes;
-            std::vector<float> mEnergy;
+/// The pattern being ranked and the field saying where its ones are crowded. The field is
+/// carried rather than recomputed, which keeps the search quadratic rather than cubic.
+struct Field
+{
+    std::vector<float> mKernel;
+    std::vector<std::uint8_t> mOnes;
+    std::vector<float> mEnergy;
 
-            Field()
-                : mKernel(static_cast<std::size_t>(sSide) * sSide)
-                , mOnes(sCount, 0)
-                , mEnergy(sCount, 0.0f)
-            {
-                for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy)
-                    for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx)
-                    {
-                        // In double and rounded once: two libraries' `exp` may differ in a double's last
-                        // place, which a float `exp` cannot absorb at a tie, and a kernel an ulp apart
-                        // breaks a tie the other way and yields another tile.
-                        const auto squared = static_cast<double>(dx * dx + dy * dy);
-                        const auto sigma = static_cast<double>(sSigma);
-                        // An index from signed steps, whole and in range before it is widened.
-                        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-                        mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))]
-                            = static_cast<float>(std::exp(-squared / (2.0 * sigma * sigma)));
-                    }
+    Field()
+        : mKernel(static_cast<std::size_t>(sSide) * sSide)
+        , mOnes(sCount, 0)
+        , mEnergy(sCount, 0.0f) {
+        for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy)
+            for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx) {
+                // In double and rounded once: two libraries' `exp` may differ in a double's last
+                // place, which a float `exp` cannot absorb at a tie, and a kernel an ulp apart
+                // breaks a tie the other way and yields another tile.
+                const auto squared = static_cast<double>(dx * dx + dy * dy);
+                const auto sigma = static_cast<double>(sSigma);
+                // An index from signed steps, whole and in range before it is widened.
+                // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+                mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))]
+                    = static_cast<float>(std::exp(-squared / (2.0 * sigma * sigma)));
             }
+    }
 
-            void set(std::size_t at, bool one)
-            {
-                assert((mOnes[at] != 0) != one);
-                mOnes[at] = one ? std::uint8_t{ 1 } : std::uint8_t{ 0 };
+    void set(std::size_t at, bool one) {
+        assert((mOnes[at] != 0) != one);
+        mOnes[at] = one ? std::uint8_t{ 1 } : std::uint8_t{ 0 };
 
-                const float sign = one ? 1.0f : -1.0f;
-                const auto cx = static_cast<std::int32_t>(at % sExtent);
-                const auto cy = static_cast<std::int32_t>(at / sExtent);
-                const auto extent = static_cast<std::int32_t>(sExtent);
+        const float sign = one ? 1.0f : -1.0f;
+        const auto cx = static_cast<std::int32_t>(at % sExtent);
+        const auto cy = static_cast<std::int32_t>(at / sExtent);
+        const auto extent = static_cast<std::int32_t>(sExtent);
 
-                for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy)
-                {
-                    const std::size_t row = static_cast<std::size_t>((cy + dy + extent) % extent) * sExtent;
-                    for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx)
-                        mEnergy[row + static_cast<std::size_t>((cx + dx + extent) % extent)]
-                            // An index from signed steps, whole and in range before it is widened.
-                            // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-                            += sign * mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))];
-                }
-            }
-
-            /// The one with the most company: the sample to take away.
-            std::size_t tightestCluster() const
-            {
-                std::size_t found = 0;
-                float most = -std::numeric_limits<float>::infinity();
-                for (std::size_t i = 0; i < sCount; ++i)
-                    if (mOnes[i] != 0 && mEnergy[i] > most)
-                    {
-                        most = mEnergy[i];
-                        found = i;
-                    }
-
-                return found;
-            }
-
-            /// Put the pattern and its field back to a state they were both in at once, so that a
-            /// rewind cannot rewind one of them.
-            void restore(const std::vector<std::uint8_t>& ones, const std::vector<float>& energy)
-            {
-                mOnes = ones;
-                mEnergy = energy;
-            }
-
-            /// The hole with the least: where the next sample goes. The same rule serves past half
-            /// full, because the zeros' own field is a constant minus this one.
-            std::size_t largestVoid() const
-            {
-                std::size_t found = 0;
-                float least = std::numeric_limits<float>::infinity();
-                for (std::size_t i = 0; i < sCount; ++i)
-                    if (mOnes[i] == 0 && mEnergy[i] < least)
-                    {
-                        least = mEnergy[i];
-                        found = i;
-                    }
-
-                return found;
-            }
-        };
-
-        /// Void-and-cluster (Ulichney 1993): one mask, as the order in which its pixels would be
-        /// filled in, so thresholding the tile anywhere leaves a pattern with no clumps and no holes.
-        /// Three passes over one starting arrangement: settle it, rank its members downward, then
-        /// rank everything else upward. `seed` is what makes the channels differ.
-        std::vector<std::uint32_t> rankMatrix(std::uint32_t seed)
-        {
-            Field field;
-
-            // **Fisher–Yates written out, and not `std::shuffle`**, whose algorithm is each standard
-            // library's own: two toolchains shuffled one seed into two tiles. `mt19937`'s words are the
-            // standard's to the bit; the bound (a word times the count, shifted down) is biased by a
-            // part in a million and is one answer on every machine.
-            std::vector<std::size_t> order(sCount);
-            std::iota(order.begin(), order.end(), std::size_t{ 0 });
-            std::mt19937 words(seed);
-            for (std::size_t last = sCount - 1; last > 0; --last)
-            {
-                const auto pick = static_cast<std::size_t>((std::uint64_t{ words() } * (last + 1)) >> 32);
-                std::swap(order[last], order[pick]);
-            }
-            for (std::size_t i = 0; i < sInitialOnes; ++i)
-                field.set(order[i], true);
-
-            // Settle: move the most crowded sample into the emptiest hole until the two are the same
-            // place, which is the definition of nothing left to improve. Ulichney proves it stops;
-            // the bound is here so that a mistake in the measure shows as an assertion rather than as
-            // a hang in the build.
-            std::size_t settling = 0;
-            for (; settling < sCount; ++settling)
-            {
-                const std::size_t from = field.tightestCluster();
-                field.set(from, false);
-
-                const std::size_t to = field.largestVoid();
-                if (to == from)
-                {
-                    field.set(from, true);
-                    break;
-                }
-
-                field.set(to, true);
-            }
-            assert(settling < sCount);
-
-            const std::vector<std::uint8_t> settled = field.mOnes;
-            const std::vector<float> settledEnergy = field.mEnergy;
-
-            // Ranking down: the last sample placed is the one whose removal leaves the evenest
-            // pattern, so removing them in that order and numbering backwards puts the most isolated
-            // one first.
-            std::vector<std::uint32_t> rank(sCount, 0);
-            for (auto r = static_cast<std::uint32_t>(sInitialOnes); r-- > 0;)
-            {
-                const std::size_t at = field.tightestCluster();
-                field.set(at, false);
-                rank[at] = r;
-            }
-
-            // And up, from the settled arrangement again, all the way to full.
-            field.restore(settled, settledEnergy);
-            for (auto r = static_cast<std::uint32_t>(sInitialOnes); r < sCount; ++r)
-            {
-                const std::size_t at = field.largestVoid();
-                field.set(at, true);
-                rank[at] = r;
-            }
-
-            return rank;
+        for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy) {
+            const std::size_t row = static_cast<std::size_t>((cy + dy + extent) % extent) * sExtent;
+            for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx)
+                mEnergy[row + static_cast<std::size_t>((cx + dx + extent) % extent)]
+                    // An index from signed steps, whole and in range before it is widened.
+                    // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+                    += sign * mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))];
         }
     }
 
-    std::vector<std::uint32_t> makeBlueNoise()
-    {
-        std::vector<std::uint32_t> words(sBlueNoiseWords);
-        for (std::uint32_t channel = 0; channel < Shaders::RANDOM_STREAMS; ++channel)
-        {
-            // A different arrangement to start from is the whole of what makes a channel its own. The
-            // seeds are fixed, so the tile is the same on every machine and a test can name its content.
-            const std::vector<std::uint32_t> rank = rankMatrix(0x9e3779b9u + channel * 0x85ebca6bu);
+    /// The one with the most company: the sample to take away.
+    std::size_t tightestCluster() const {
+        std::size_t found = 0;
+        float most = -std::numeric_limits<float>::infinity();
+        for (std::size_t i = 0; i < sCount; ++i)
+            if (mOnes[i] != 0 && mEnergy[i] > most) {
+                most = mEnergy[i];
+                found = i;
+            }
 
-            // The centre of stratum r is (2r + 1) / (2 * count). With a power-of-two count,
-            // the odd numerator recovers every bit of the float.
-            for (std::uint32_t pixel = 0; pixel < sCount; ++pixel)
-                words[Shaders::blueNoiseIndex(pixel, channel)] |= (2u * rank[pixel] + 1u)
-                    << Shaders::blueNoiseShift(channel);
+        return found;
+    }
+
+    /// Put the pattern and its field back to a state they were both in at once, so that a
+    /// rewind cannot rewind one of them.
+    void restore(const std::vector<std::uint8_t>& ones, const std::vector<float>& energy) {
+        mOnes = ones;
+        mEnergy = energy;
+    }
+
+    /// The hole with the least: where the next sample goes. The same rule serves past half
+    /// full, because the zeros' own field is a constant minus this one.
+    std::size_t largestVoid() const {
+        std::size_t found = 0;
+        float least = std::numeric_limits<float>::infinity();
+        for (std::size_t i = 0; i < sCount; ++i)
+            if (mOnes[i] == 0 && mEnergy[i] < least) {
+                least = mEnergy[i];
+                found = i;
+            }
+
+        return found;
+    }
+};
+
+/// Void-and-cluster (Ulichney 1993): one mask, as the order in which its pixels would be
+/// filled in, so thresholding the tile anywhere leaves a pattern with no clumps and no holes.
+/// Three passes over one starting arrangement: settle it, rank its members downward, then
+/// rank everything else upward. `seed` is what makes the channels differ.
+std::vector<std::uint32_t> rankMatrix(std::uint32_t seed) {
+    Field field;
+
+    // **Fisher–Yates written out, and not `std::shuffle`**, whose algorithm is each standard
+    // library's own: two toolchains shuffled one seed into two tiles. `mt19937`'s words are the
+    // standard's to the bit; the bound (a word times the count, shifted down) is biased by a
+    // part in a million and is one answer on every machine.
+    std::vector<std::size_t> order(sCount);
+    std::iota(order.begin(), order.end(), std::size_t{ 0 });
+    std::mt19937 words(seed);
+    for (std::size_t last = sCount - 1; last > 0; --last) {
+        const auto pick = static_cast<std::size_t>((std::uint64_t{ words() } * (last + 1)) >> 32);
+        std::swap(order[last], order[pick]);
+    }
+    for (std::size_t i = 0; i < sInitialOnes; ++i)
+        field.set(order[i], true);
+
+    // Settle: move the most crowded sample into the emptiest hole until the two are the same
+    // place, which is the definition of nothing left to improve. Ulichney proves it stops;
+    // the bound is here so that a mistake in the measure shows as an assertion rather than as
+    // a hang in the build.
+    std::size_t settling = 0;
+    for (; settling < sCount; ++settling) {
+        const std::size_t from = field.tightestCluster();
+        field.set(from, false);
+
+        const std::size_t to = field.largestVoid();
+        if (to == from) {
+            field.set(from, true);
+            break;
         }
 
-        return words;
+        field.set(to, true);
     }
+    assert(settling < sCount);
+
+    const std::vector<std::uint8_t> settled = field.mOnes;
+    const std::vector<float> settledEnergy = field.mEnergy;
+
+    // Ranking down: the last sample placed is the one whose removal leaves the evenest
+    // pattern, so removing them in that order and numbering backwards puts the most isolated
+    // one first.
+    std::vector<std::uint32_t> rank(sCount, 0);
+    for (auto r = static_cast<std::uint32_t>(sInitialOnes); r-- > 0;) {
+        const std::size_t at = field.tightestCluster();
+        field.set(at, false);
+        rank[at] = r;
+    }
+
+    // And up, from the settled arrangement again, all the way to full.
+    field.restore(settled, settledEnergy);
+    for (auto r = static_cast<std::uint32_t>(sInitialOnes); r < sCount; ++r) {
+        const std::size_t at = field.largestVoid();
+        field.set(at, true);
+        rank[at] = r;
+    }
+
+    return rank;
 }
+} // namespace
+
+std::vector<std::uint32_t> makeBlueNoise() {
+    std::vector<std::uint32_t> words(sBlueNoiseWords);
+    for (std::uint32_t channel = 0; channel < Shaders::RANDOM_STREAMS; ++channel) {
+        // A different arrangement to start from is the whole of what makes a channel its own. The
+        // seeds are fixed, so the tile is the same on every machine and a test can name its content.
+        const std::vector<std::uint32_t> rank = rankMatrix(0x9e3779b9u + channel * 0x85ebca6bu);
+
+        // The centre of stratum r is (2r + 1) / (2 * count). With a power-of-two count,
+        // the odd numerator recovers every bit of the float.
+        for (std::uint32_t pixel = 0; pixel < sCount; ++pixel)
+            words[Shaders::blueNoiseIndex(pixel, channel)] |= (2u * rank[pixel] + 1u)
+                << Shaders::blueNoiseShift(channel);
+    }
+
+    return words;
+}
+} // namespace Rtx

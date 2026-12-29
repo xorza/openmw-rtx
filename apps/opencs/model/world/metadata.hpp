@@ -7,25 +7,25 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
-}
+class ESMReader;
+class ESMWriter;
+} // namespace ESM
 
 namespace CSMWorld
 {
-    struct MetaData
-    {
-        static constexpr std::string_view getRecordType() { return "MetaData"; }
+struct MetaData
+{
+    static constexpr std::string_view getRecordType() { return "MetaData"; }
 
-        ESM::RefId mId;
+    ESM::RefId mId;
 
-        ESM::FormatVersion mFormatVersion{};
-        std::string mAuthor;
-        std::string mDescription;
+    ESM::FormatVersion mFormatVersion{};
+    std::string mAuthor;
+    std::string mDescription;
 
-        void blank();
+    void blank();
 
-        void load(ESM::ESMReader& esm);
-        void save(ESM::ESMWriter& esm) const;
-    };
-}
+    void load(ESM::ESMReader& esm);
+    void save(ESM::ESMWriter& esm) const;
+};
+} // namespace CSMWorld

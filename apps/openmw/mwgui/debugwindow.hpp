@@ -5,22 +5,22 @@
 namespace MWGui
 {
 
-    class DebugWindow : public WindowBase
-    {
-    public:
-        DebugWindow();
+class DebugWindow : public WindowBase
+{
+public:
+    DebugWindow();
 
-        void onFrame(float dt) override;
+    void onFrame(float dt) override;
 
-        static void startLogRecording();
+    static void startLogRecording();
 
-    private:
-        void updateLogView();
-        void updateLuaProfile();
+private:
+    void updateLogView();
+    void updateLuaProfile();
 
-        MyGUI::TabControl* mTabControl{};
-        MyGUI::EditBox* mLogView;
-        MyGUI::EditBox* mLuaProfiler;
-    };
+    MyGUI::TabControl* mTabControl{};
+    MyGUI::EditBox* mLogView;
+    MyGUI::EditBox* mLuaProfiler;
+};
 
-}
+} // namespace MWGui

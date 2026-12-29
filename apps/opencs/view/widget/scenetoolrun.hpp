@@ -12,51 +12,51 @@ class QPoint;
 
 namespace CSMWorld
 {
-    class IdTable;
+class IdTable;
 }
 
 namespace CSVWidget
 {
-    class SceneToolbar;
-    class SceneToolListPanel;
+class SceneToolbar;
+class SceneToolListPanel;
 
-    class SceneToolRun : public SceneTool
-    {
-        Q_OBJECT
+class SceneToolRun : public SceneTool
+{
+    Q_OBJECT
 
-        std::set<std::string> mProfiles;
-        std::map<std::string, bool> mManualProfiles;
-        std::set<std::string>::iterator mSelected;
-        QString mToolTip;
-        SceneToolListPanel* mPanel;
-        CSMWorld::IdTable& mDebugProfiles;
+    std::set<std::string> mProfiles;
+    std::map<std::string, bool> mManualProfiles;
+    std::set<std::string>::iterator mSelected;
+    QString mToolTip;
+    SceneToolListPanel* mPanel;
+    CSMWorld::IdTable& mDebugProfiles;
 
-    private:
-        void adjustToolTips();
+private:
+    void adjustToolTips();
 
-        void updateIcon();
+    void updateIcon();
 
-        void updatePanel();
+    void updatePanel();
 
-    public:
-        SceneToolRun(SceneToolbar* parent, QString toolTip, const QString& icon, CSMWorld::IdTable& debugProfiles);
+public:
+    SceneToolRun(SceneToolbar* parent, QString toolTip, const QString& icon, CSMWorld::IdTable& debugProfiles);
 
-        void showPanel(const QPoint& position) override;
+    void showPanel(const QPoint& position) override;
 
-        void activate() override;
+    void activate() override;
 
-        void addProfile(const std::string& profile);
+    void addProfile(const std::string& profile);
 
-        void updateProfiles();
+    void updateProfiles();
 
-    private slots:
+private slots:
 
-        void selectRow(std::int32_t row);
+    void selectRow(std::int32_t row);
 
-        void removeRow(std::int32_t row);
+    void removeRow(std::int32_t row);
 
-    signals:
+signals:
 
-        void runRequest(const std::string& profile);
-    };
-}
+    void runRequest(const std::string& profile);
+};
+} // namespace CSVWidget

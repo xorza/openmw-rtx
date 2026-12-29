@@ -15,20 +15,17 @@
 #include <components/esm3/loadgmst.hpp>
 
 CSMTools::GmstCheckStage::GmstCheckStage(const CSMWorld::IdCollection<ESM::GameSetting>& gameSettings)
-    : mGameSettings(gameSettings)
-{
+    : mGameSettings(gameSettings) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::GmstCheckStage::setup()
-{
+std::int32_t CSMTools::GmstCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mGameSettings.getSize();
 }
 
-void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::GameSetting>& record = mGameSettings.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -45,14 +42,10 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
 
     // Checking type and limits
     // optimization - compare it to lists based on naming convention (f-float,i-int,s-string)
-    if (gmst.mId.startsWith("f"))
-    {
-        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::FloatCount; ++i)
-        {
-            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Floats[i]))
-            {
-                if (gmst.mValue.getType() != ESM::VT_Float)
-                {
+    if (gmst.mId.startsWith("f")) {
+        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::FloatCount; ++i) {
+            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Floats[i])) {
+                if (gmst.mValue.getType() != ESM::VT_Float) {
                     std::ostringstream stream;
                     stream << "Expected float type for " << gmst.mId << " but found "
                            << varTypeToString(gmst.mValue.getType()) << " type";
@@ -71,15 +64,10 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
                 break; // for loop
             }
         }
-    }
-    else if (gmst.mId.startsWith("i"))
-    {
-        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::IntCount; ++i)
-        {
-            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Ints[i]))
-            {
-                if (gmst.mValue.getType() != ESM::VT_Int)
-                {
+    } else if (gmst.mId.startsWith("i")) {
+        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::IntCount; ++i) {
+            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Ints[i])) {
+                if (gmst.mValue.getType() != ESM::VT_Int) {
                     std::ostringstream stream;
                     stream << "Expected int type for " << gmst.mId << " but found "
                            << varTypeToString(gmst.mValue.getType()) << " type";
@@ -98,17 +86,12 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
                 break; // for loop
             }
         }
-    }
-    else if (gmst.mId.startsWith("s"))
-    {
-        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::StringCount; ++i)
-        {
-            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Strings[i]))
-            {
+    } else if (gmst.mId.startsWith("s")) {
+        for (std::size_t i = 0; i < CSMWorld::DefaultGmsts::StringCount; ++i) {
+            if (gmst.mId == ESM::RefId::stringRefId(CSMWorld::DefaultGmsts::Strings[i])) {
                 ESM::VarType type = gmst.mValue.getType();
 
-                if (type != ESM::VT_String && type != ESM::VT_None)
-                {
+                if (type != ESM::VT_String && type != ESM::VT_None) {
                     std::ostringstream stream;
                     stream << "Expected string or none type for " << gmstIdString << " but found "
                            << varTypeToString(gmst.mValue.getType()) << " type";
@@ -122,10 +105,8 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
     }
 }
 
-std::string CSMTools::GmstCheckStage::varTypeToString(ESM::VarType type)
-{
-    switch (type)
-    {
+std::string CSMTools::GmstCheckStage::varTypeToString(ESM::VarType type) {
+    switch (type) {
         case ESM::VT_Unknown:
             return "unknown";
         case ESM::VT_None:

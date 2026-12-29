@@ -37,49 +37,49 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct LandTexture
+struct LandTexture
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+
+    std::uint8_t mHavokFriction{};
+    std::uint8_t mHavokRestitution{};
+
+    std::uint8_t mTextureSpecular{}; // default 30
+    std::vector<ESM::FormId> mGrass;
+
+    // ------ TES4 only -----
+
+    std::string mTextureFile;
+    std::uint8_t mHavokMaterial{};
+
+    // ------ TES5, FO4 -----
+
+    ESM::FormId mTexture;
+    ESM::FormId mMaterial;
+
+    // ----------------------
+
+    // ------ SSE -----------
+
+    enum MaterialFlags
     {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-
-        std::uint8_t mHavokFriction{};
-        std::uint8_t mHavokRestitution{};
-
-        std::uint8_t mTextureSpecular{}; // default 30
-        std::vector<ESM::FormId> mGrass;
-
-        // ------ TES4 only -----
-
-        std::string mTextureFile;
-        std::uint8_t mHavokMaterial{};
-
-        // ------ TES5, FO4 -----
-
-        ESM::FormId mTexture;
-        ESM::FormId mMaterial;
-
-        // ----------------------
-
-        // ------ SSE -----------
-
-        enum MaterialFlags
-        {
-            Flag_IsSnow = 0x1,
-        };
-
-        std::uint32_t mMaterialFlags{};
-
-        // ----------------------
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LTEX4;
+        Flag_IsSnow = 0x1,
     };
-}
+
+    std::uint32_t mMaterialFlags{};
+
+    // ----------------------
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LTEX4;
+};
+} // namespace ESM4

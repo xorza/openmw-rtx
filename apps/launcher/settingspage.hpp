@@ -11,46 +11,46 @@
 
 namespace Config
 {
-    class GameSettings;
+class GameSettings;
 }
 
 namespace Launcher
 {
-    class SettingsPage : public QWidget, private Ui::SettingsPage
-    {
-        Q_OBJECT
+class SettingsPage : public QWidget, private Ui::SettingsPage
+{
+    Q_OBJECT
 
-    public:
-        explicit SettingsPage(const Files::ConfigurationManager& configurationManager,
-            Config::GameSettings& gameSettings, QWidget* parent = nullptr);
+public:
+    explicit SettingsPage(const Files::ConfigurationManager& configurationManager, Config::GameSettings& gameSettings,
+        QWidget* parent = nullptr);
 
-        bool loadSettings();
-        void saveSettings();
+    bool loadSettings();
+    void saveSettings();
 
-    public slots:
-        void slotLoadedCellsChanged(const QStringList& cellNames);
+public slots:
+    void slotLoadedCellsChanged(const QStringList& cellNames);
 
-    private slots:
-        void slotSkipMenuToggled(bool checked);
-        void on_runScriptAfterStartupBrowseButton_clicked();
-        void slotAnimSourcesToggled(bool checked);
-        void slotObjectPagingToggled(bool checked);
-        void slotControllerMenusToggled(bool checked);
-        void slotOpenFile(QTreeWidgetItem* item);
+private slots:
+    void slotSkipMenuToggled(bool checked);
+    void on_runScriptAfterStartupBrowseButton_clicked();
+    void slotAnimSourcesToggled(bool checked);
+    void slotObjectPagingToggled(bool checked);
+    void slotControllerMenusToggled(bool checked);
+    void slotOpenFile(QTreeWidgetItem* item);
 
-    private:
-        void populateLoadedConfigs();
+private:
+    void populateLoadedConfigs();
 
-        const Files::ConfigurationManager& mCfgMgr;
+    const Files::ConfigurationManager& mCfgMgr;
 
-        Config::GameSettings& mGameSettings;
-        QCompleter mCellNameCompleter;
-        QStringListModel mCellNameCompleterModel;
+    Config::GameSettings& mGameSettings;
+    QCompleter mCellNameCompleter;
+    QStringListModel mCellNameCompleterModel;
 
-        /**
-         * Load the cells associated with the given content files for use in autocomplete
-         * @param filePaths the file paths of the content files to be examined
-         */
-        void loadCellsForAutocomplete(const QStringList& cellNames);
-    };
-}
+    /**
+     * Load the cells associated with the given content files for use in autocomplete
+     * @param filePaths the file paths of the content files to be examined
+     */
+    void loadCellsForAutocomplete(const QStringList& cellNames);
+};
+} // namespace Launcher

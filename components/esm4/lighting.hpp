@@ -35,47 +35,47 @@ namespace ESM4
 {
 #pragma pack(push, 1)
 
-    // FO3/FNV version of the struct
-    struct Lighting
-    { //                                  | Aichan Prison values
-        std::uint32_t ambient = 0; //     | 16 17 19 00 (RGBA)
-        std::uint32_t directional = 0; // | 00 00 00 00 (RGBA)
-        std::uint32_t fogColor = 0; //    | 1D 1B 16 00 (RGBA)
-        float fogNear = 0; // Fog Near    | 00 00 00 00 = 0.f
-        float fogFar = 0; // Fog Far      | 00 80 3B 45 = 3000.f
-        std::int32_t rotationXY = 0; //   | 00 00 00 00 = 0
-        std::int32_t rotationZ = 0; //    | 00 00 00 00 = 0
-        float fogDirFade = 0; //          | 00 00 80 3F = 1.f
-        float fogClipDist = 0; //         | 00 80 3B 45 = 3000.f
-        float fogPower = 1.f; // TES4 doesn't have this
-    };
+// FO3/FNV version of the struct
+struct Lighting
+{ //                                  | Aichan Prison values
+    std::uint32_t ambient = 0; //     | 16 17 19 00 (RGBA)
+    std::uint32_t directional = 0; // | 00 00 00 00 (RGBA)
+    std::uint32_t fogColor = 0; //    | 1D 1B 16 00 (RGBA)
+    float fogNear = 0; // Fog Near    | 00 00 00 00 = 0.f
+    float fogFar = 0; // Fog Far      | 00 80 3B 45 = 3000.f
+    std::int32_t rotationXY = 0; //   | 00 00 00 00 = 0
+    std::int32_t rotationZ = 0; //    | 00 00 00 00 = 0
+    float fogDirFade = 0; //          | 00 00 80 3F = 1.f
+    float fogClipDist = 0; //         | 00 80 3B 45 = 3000.f
+    float fogPower = 1.f; // TES4 doesn't have this
+};
 
-    // Currently unused
-    struct Lighting_TES5
-    {
-        std::uint32_t ambient;
-        std::uint32_t directional;
-        std::uint32_t fogColor;
-        float fogNear;
-        float fogFar;
-        std::int32_t rotationXY;
-        std::int32_t rotationZ;
-        float fogDirFade;
-        float fogClipDist;
-        float fogPower;
-        std::uint32_t unknown1;
-        std::uint32_t unknown2;
-        std::uint32_t unknown3;
-        std::uint32_t unknown4;
-        std::uint32_t unknown5;
-        std::uint32_t unknown6;
-        std::uint32_t unknown7;
-        std::uint32_t unknown8;
-        std::uint32_t fogColorFar;
-        float fogMax;
-        float LightFadeStart;
-        float LightFadeEnd;
-        std::uint32_t padding;
-    };
+// Currently unused
+struct Lighting_TES5
+{
+    std::uint32_t ambient;
+    std::uint32_t directional;
+    std::uint32_t fogColor;
+    float fogNear;
+    float fogFar;
+    std::int32_t rotationXY;
+    std::int32_t rotationZ;
+    float fogDirFade;
+    float fogClipDist;
+    float fogPower;
+    std::uint32_t unknown1;
+    std::uint32_t unknown2;
+    std::uint32_t unknown3;
+    std::uint32_t unknown4;
+    std::uint32_t unknown5;
+    std::uint32_t unknown6;
+    std::uint32_t unknown7;
+    std::uint32_t unknown8;
+    std::uint32_t fogColorFar;
+    float fogMax;
+    float LightFadeStart;
+    float LightFadeEnd;
+    std::uint32_t padding;
+};
 #pragma pack(pop)
-}
+} // namespace ESM4

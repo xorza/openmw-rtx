@@ -8,14 +8,13 @@
 
 namespace MWClass
 {
-    template <class Class>
-    std::string_view getNameOrId(const MWWorld::ConstPtr& ptr)
-    {
-        const MWWorld::LiveCellRef<Class>* ref = ptr.get<Class>();
-        if (!ref->mBase->mName.empty())
-            return ref->mBase->mName;
-        if (const auto* id = ref->mBase->mId.template getIf<ESM::StringRefId>())
-            return id->getValue();
-        return {};
-    }
+template <class Class>
+std::string_view getNameOrId(const MWWorld::ConstPtr& ptr) {
+    const MWWorld::LiveCellRef<Class>* ref = ptr.get<Class>();
+    if (!ref->mBase->mName.empty())
+        return ref->mBase->mName;
+    if (const auto* id = ref->mBase->mId.template getIf<ESM::StringRefId>())
+        return id->getValue();
+    return {};
 }
+} // namespace MWClass

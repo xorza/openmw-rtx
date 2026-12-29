@@ -4,39 +4,39 @@
 
 namespace NifOsg
 {
-    class AutoTransform : public MatrixTransform
+class AutoTransform : public MatrixTransform
+{
+public:
+    enum class Mode
     {
-    public:
-        enum class Mode
-        {
-            AlwaysFaceCamera,
-            RotateAboutUp,
-            RigidFaceCamera
-        };
-
-        explicit AutoTransform(Mode mode = Mode::RigidFaceCamera);
-        explicit AutoTransform(const Nif::NiTransform& transform, Mode mode = Mode::RigidFaceCamera);
-        AutoTransform(const AutoTransform& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
-        ~AutoTransform() override = default;
-        AutoTransform& operator=(const AutoTransform&) = delete;
-
-        META_Node(NifOsg, AutoTransform)
-
-        void setMode(Mode mode) { mMode = mode; }
-        Mode getMode() const { return mMode; }
-
-        bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
-        bool computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
-
-        osg::Matrixd computeMatrix(const osg::NodeVisitor* nv) const;
-        osg::Matrixd computeMatrixForFrame(const osg::Vec3d& eye, const osg::Vec3d& look, const osg::Vec3d& up) const;
-
-        void setRotation(const osg::Quat& rotation) override;
-        void setRotation(const Nif::Matrix3& rotation) override;
-
-    private:
-        Mode mMode;
-        osg::Quat mBaseRotation;
-        mutable osg::Quat mRotation;
+        AlwaysFaceCamera,
+        RotateAboutUp,
+        RigidFaceCamera
     };
-}
+
+    explicit AutoTransform(Mode mode = Mode::RigidFaceCamera);
+    explicit AutoTransform(const Nif::NiTransform& transform, Mode mode = Mode::RigidFaceCamera);
+    AutoTransform(const AutoTransform& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
+    ~AutoTransform() override = default;
+    AutoTransform& operator=(const AutoTransform&) = delete;
+
+    META_Node(NifOsg, AutoTransform)
+
+    void setMode(Mode mode) { mMode = mode; }
+    Mode getMode() const { return mMode; }
+
+    bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
+    bool computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;
+
+    osg::Matrixd computeMatrix(const osg::NodeVisitor* nv) const;
+    osg::Matrixd computeMatrixForFrame(const osg::Vec3d& eye, const osg::Vec3d& look, const osg::Vec3d& up) const;
+
+    void setRotation(const osg::Quat& rotation) override;
+    void setRotation(const Nif::Matrix3& rotation) override;
+
+private:
+    Mode mMode;
+    osg::Quat mBaseRotation;
+    mutable osg::Quat mRotation;
+};
+} // namespace NifOsg

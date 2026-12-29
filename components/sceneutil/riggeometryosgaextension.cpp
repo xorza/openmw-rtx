@@ -14,295 +14,253 @@
 namespace SceneUtil
 {
 
-    OsgaRigGeometry::OsgaRigGeometry()
-        : osgAnimation::RigGeometry()
-    {
-        setDataVariance(osg::Object::STATIC);
+OsgaRigGeometry::OsgaRigGeometry()
+    : osgAnimation::RigGeometry() {
+    setDataVariance(osg::Object::STATIC);
+}
+
+OsgaRigGeometry::OsgaRigGeometry(const osgAnimation::RigGeometry& copy, const osg::CopyOp& copyop)
+    : osgAnimation::RigGeometry(copy, copyop) {
+    setDataVariance(osg::Object::STATIC);
+}
+
+OsgaRigGeometry::OsgaRigGeometry(const OsgaRigGeometry& copy, const osg::CopyOp& copyop)
+    : osgAnimation::RigGeometry(copy, copyop) {
+    setDataVariance(osg::Object::STATIC);
+}
+
+void OsgaRigGeometry::computeMatrixFromRootSkeleton(osg::MatrixList mtxList) {
+    if (!_root.valid()) {
+        Log(Debug::Warning) << "Warning " << className()
+                            << "::computeMatrixFromRootSkeleton if you have this message it means you miss to call "
+                               "buildTransformer(Skeleton* root), or your RigGeometry ("
+                            << getName() << ") is not attached to a Skeleton subgraph";
+        return;
+    }
+    osg::Matrix notRoot = _root->getMatrix();
+    _matrixFromSkeletonToGeometry = mtxList[0] * osg::Matrix::inverse(notRoot);
+    _invMatrixFromSkeletonToGeometry = osg::Matrix::inverse(_matrixFromSkeletonToGeometry);
+    _needToComputeMatrix = false;
+}
+
+RigGeometryHolder::RigGeometryHolder()
+    : mBackToOrigin(nullptr)
+    , mLastFrameNumber(0)
+    , mIsBodyPart(false) {}
+
+RigGeometryHolder::RigGeometryHolder(const RigGeometryHolder& copy, const osg::CopyOp& copyop)
+    : Drawable(copy, copyop)
+    , mBackToOrigin(copy.mBackToOrigin)
+    , mLastFrameNumber(0)
+    , mIsBodyPart(copy.mIsBodyPart) {
+    setUseVertexBufferObjects(true);
+
+    if (!copy.getSourceRigGeometry()) {
+        Log(Debug::Error) << "copy constructor of RigGeometryHolder partially failed (no source RigGeometry)";
+        return;
     }
 
-    OsgaRigGeometry::OsgaRigGeometry(const osgAnimation::RigGeometry& copy, const osg::CopyOp& copyop)
-        : osgAnimation::RigGeometry(copy, copyop)
-    {
-        setDataVariance(osg::Object::STATIC);
-    }
+    osg::ref_ptr<OsgaRigGeometry> rigGeometry = new OsgaRigGeometry(*copy.getSourceRigGeometry(), copyop);
+    setSourceRigGeometry(rigGeometry);
+}
 
-    OsgaRigGeometry::OsgaRigGeometry(const OsgaRigGeometry& copy, const osg::CopyOp& copyop)
-        : osgAnimation::RigGeometry(copy, copyop)
-    {
-        setDataVariance(osg::Object::STATIC);
-    }
+RigGeometryHolder::RigGeometryHolder(const osgAnimation::RigGeometry& copy, const osg::CopyOp& copyop)
+    : mBackToOrigin(nullptr)
+    , mLastFrameNumber(0)
+    , mIsBodyPart(false) {
+    setUseVertexBufferObjects(true);
 
-    void OsgaRigGeometry::computeMatrixFromRootSkeleton(osg::MatrixList mtxList)
-    {
-        if (!_root.valid())
-        {
-            Log(Debug::Warning) << "Warning " << className()
-                                << "::computeMatrixFromRootSkeleton if you have this message it means you miss to call "
-                                   "buildTransformer(Skeleton* root), or your RigGeometry ("
-                                << getName() << ") is not attached to a Skeleton subgraph";
+    osg::ref_ptr<OsgaRigGeometry> rigGeometry = new OsgaRigGeometry(copy, copyop);
+    setSourceRigGeometry(rigGeometry);
+}
+
+void RigGeometryHolder::setSourceRigGeometry(const osg::ref_ptr<OsgaRigGeometry>& sourceRigGeometry) {
+    for (std::uint32_t i = 0; i < 2; ++i)
+        mGeometry.at(i) = nullptr;
+
+    mSourceRigGeometry = sourceRigGeometry;
+
+    _boundingBox = mSourceRigGeometry->getComputeBoundingBoxCallback()->computeBound(*mSourceRigGeometry);
+    _boundingSphere = osg::BoundingSphere(_boundingBox);
+
+    for (std::uint32_t i = 0; i < 2; ++i) {
+        const OsgaRigGeometry& from = *sourceRigGeometry;
+
+        // DO NOT COPY AND PASTE THIS CODE. Cloning osg::Geometry without also cloning its contained Arrays is
+        // generally unsafe. In this specific case the operation is safe under the following two assumptions:
+        // - When Arrays are removed or replaced in the cloned geometry, the original Arrays in their place must
+        // outlive the cloned geometry regardless. (ensured by mSourceRigGeometry, possibly also
+        // RigGeometry._geometry)
+        // - Arrays that we add or replace in the cloned geometry must be explicitely forbidden from reusing
+        // BufferObjects of the original geometry.
+        mGeometry.at(i) = new OsgaRigGeometry(from, osg::CopyOp::SHALLOW_COPY);
+        mGeometry.at(i)->getOrCreateUserDataContainer()->addUserObject(mSourceRigGeometry.get());
+
+        OsgaRigGeometry& to = *mGeometry.at(i);
+        to.setSupportsDisplayList(false);
+        to.setUseVertexBufferObjects(true);
+        to.setCullingActive(false); // make sure to disable culling since that's handled by this class
+
+        to.setDataVariance(osg::Object::STATIC);
+        to.setNeedToComputeMatrix(true);
+
+        // vertices and normals are modified every frame, so we need to deep copy them.
+        // assign a dedicated VBO to make sure that modifications don't interfere with source geometry's VBO.
+        osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
+        vbo->setUsage(GL_DYNAMIC_DRAW_ARB);
+
+        osg::ref_ptr<osg::Array> vertexArray
+            = static_cast<osg::Array*>(from.getVertexArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
+        if (vertexArray) {
+            vertexArray->setVertexBufferObject(vbo);
+            to.setVertexArray(vertexArray);
+        }
+
+        if (const osg::Array* normals = from.getNormalArray()) {
+            osg::ref_ptr<osg::Array> normalArray = static_cast<osg::Array*>(normals->clone(osg::CopyOp::DEEP_COPY_ALL));
+            if (normalArray) {
+                normalArray->setVertexBufferObject(vbo);
+                to.setNormalArray(normalArray, osg::Array::BIND_PER_VERTEX);
+            }
+        }
+
+        if (const auto* tangents = dynamic_cast<const osg::Vec4Array*>(from.getTexCoordArray(7))) {
+            osg::ref_ptr<osg::Array> tangentArray
+                = static_cast<osg::Array*>(tangents->clone(osg::CopyOp::DEEP_COPY_ALL));
+            tangentArray->setVertexBufferObject(vbo);
+            to.setTexCoordArray(7, tangentArray, osg::Array::BIND_PER_VERTEX);
+        }
+    }
+}
+
+osg::ref_ptr<OsgaRigGeometry> RigGeometryHolder::getSourceRigGeometry() const {
+    return mSourceRigGeometry;
+}
+
+void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisitor* nv) {
+    if (!geom)
+        return;
+
+    if (!geom->getSkeleton() && !this->getParents().empty()) {
+        osgAnimation::RigGeometry::FindNearestParentSkeleton finder;
+        if (this->getParents().size() > 1)
+            Log(Debug::Warning) << "A RigGeometry should not have multi parent ( " << geom->getName() << " )";
+        this->getParents()[0]->accept(finder);
+
+        if (!finder._root.valid()) {
+            Log(Debug::Warning) << "A RigGeometry did not find a parent skeleton for RigGeometry ( " << geom->getName()
+                                << " )";
             return;
         }
-        osg::Matrix notRoot = _root->getMatrix();
-        _matrixFromSkeletonToGeometry = mtxList[0] * osg::Matrix::inverse(notRoot);
-        _invMatrixFromSkeletonToGeometry = osg::Matrix::inverse(_matrixFromSkeletonToGeometry);
-        _needToComputeMatrix = false;
+        geom->getRigTransformImplementation()->prepareData(*geom);
+        geom->setSkeleton(finder._root.get());
     }
 
-    RigGeometryHolder::RigGeometryHolder()
-        : mBackToOrigin(nullptr)
-        , mLastFrameNumber(0)
-        , mIsBodyPart(false)
-    {
-    }
+    if (!geom->getSkeleton())
+        return;
 
-    RigGeometryHolder::RigGeometryHolder(const RigGeometryHolder& copy, const osg::CopyOp& copyop)
-        : Drawable(copy, copyop)
-        , mBackToOrigin(copy.mBackToOrigin)
-        , mLastFrameNumber(0)
-        , mIsBodyPart(copy.mIsBodyPart)
-    {
-        setUseVertexBufferObjects(true);
-
-        if (!copy.getSourceRigGeometry())
-        {
-            Log(Debug::Error) << "copy constructor of RigGeometryHolder partially failed (no source RigGeometry)";
+    if (geom->getNeedToComputeMatrix()) {
+        osgAnimation::Skeleton* root = geom->getSkeleton();
+        if (!root) {
+            Log(Debug::Warning)
+                << "Warning: if you have this message it means you miss to call buildTransformer(Skeleton* root), "
+                   "or your RigGeometry is not attached to a Skeleton subgraph";
             return;
         }
+        osg::MatrixList mtxList
+            = root->getWorldMatrices(root); // We always assume that RigGeometries have origin at their root
+        geom->computeMatrixFromRootSkeleton(std::move(mtxList));
 
-        osg::ref_ptr<OsgaRigGeometry> rigGeometry = new OsgaRigGeometry(*copy.getSourceRigGeometry(), copyop);
-        setSourceRigGeometry(rigGeometry);
+        if (mIsBodyPart && mBackToOrigin)
+            updateBackToOriginTransform(geom);
     }
 
-    RigGeometryHolder::RigGeometryHolder(const osgAnimation::RigGeometry& copy, const osg::CopyOp& copyop)
-        : mBackToOrigin(nullptr)
-        , mLastFrameNumber(0)
-        , mIsBodyPart(false)
-    {
-        setUseVertexBufferObjects(true);
-
-        osg::ref_ptr<OsgaRigGeometry> rigGeometry = new OsgaRigGeometry(copy, copyop);
-        setSourceRigGeometry(rigGeometry);
-    }
-
-    void RigGeometryHolder::setSourceRigGeometry(const osg::ref_ptr<OsgaRigGeometry>& sourceRigGeometry)
-    {
-        for (std::uint32_t i = 0; i < 2; ++i)
-            mGeometry.at(i) = nullptr;
-
-        mSourceRigGeometry = sourceRigGeometry;
-
-        _boundingBox = mSourceRigGeometry->getComputeBoundingBoxCallback()->computeBound(*mSourceRigGeometry);
-        _boundingSphere = osg::BoundingSphere(_boundingBox);
-
-        for (std::uint32_t i = 0; i < 2; ++i)
-        {
-            const OsgaRigGeometry& from = *sourceRigGeometry;
-
-            // DO NOT COPY AND PASTE THIS CODE. Cloning osg::Geometry without also cloning its contained Arrays is
-            // generally unsafe. In this specific case the operation is safe under the following two assumptions:
-            // - When Arrays are removed or replaced in the cloned geometry, the original Arrays in their place must
-            // outlive the cloned geometry regardless. (ensured by mSourceRigGeometry, possibly also
-            // RigGeometry._geometry)
-            // - Arrays that we add or replace in the cloned geometry must be explicitely forbidden from reusing
-            // BufferObjects of the original geometry.
-            mGeometry.at(i) = new OsgaRigGeometry(from, osg::CopyOp::SHALLOW_COPY);
-            mGeometry.at(i)->getOrCreateUserDataContainer()->addUserObject(mSourceRigGeometry.get());
-
-            OsgaRigGeometry& to = *mGeometry.at(i);
-            to.setSupportsDisplayList(false);
-            to.setUseVertexBufferObjects(true);
-            to.setCullingActive(false); // make sure to disable culling since that's handled by this class
-
-            to.setDataVariance(osg::Object::STATIC);
-            to.setNeedToComputeMatrix(true);
-
-            // vertices and normals are modified every frame, so we need to deep copy them.
-            // assign a dedicated VBO to make sure that modifications don't interfere with source geometry's VBO.
-            osg::ref_ptr<osg::VertexBufferObject> vbo(new osg::VertexBufferObject);
-            vbo->setUsage(GL_DYNAMIC_DRAW_ARB);
-
-            osg::ref_ptr<osg::Array> vertexArray
-                = static_cast<osg::Array*>(from.getVertexArray()->clone(osg::CopyOp::DEEP_COPY_ALL));
-            if (vertexArray)
-            {
-                vertexArray->setVertexBufferObject(vbo);
-                to.setVertexArray(vertexArray);
-            }
-
-            if (const osg::Array* normals = from.getNormalArray())
-            {
-                osg::ref_ptr<osg::Array> normalArray
-                    = static_cast<osg::Array*>(normals->clone(osg::CopyOp::DEEP_COPY_ALL));
-                if (normalArray)
-                {
-                    normalArray->setVertexBufferObject(vbo);
-                    to.setNormalArray(normalArray, osg::Array::BIND_PER_VERTEX);
-                }
-            }
-
-            if (const auto* tangents = dynamic_cast<const osg::Vec4Array*>(from.getTexCoordArray(7)))
-            {
-                osg::ref_ptr<osg::Array> tangentArray
-                    = static_cast<osg::Array*>(tangents->clone(osg::CopyOp::DEEP_COPY_ALL));
-                tangentArray->setVertexBufferObject(vbo);
-                to.setTexCoordArray(7, tangentArray, osg::Array::BIND_PER_VERTEX);
-            }
+    if (geom->getSourceGeometry()) {
+        auto* up = dynamic_cast<osg::Drawable::UpdateCallback*>(geom->getSourceGeometry()->getUpdateCallback());
+        if (up) {
+            up->update(nv, geom->getSourceGeometry());
         }
     }
 
-    osg::ref_ptr<OsgaRigGeometry> RigGeometryHolder::getSourceRigGeometry() const
-    {
-        return mSourceRigGeometry;
+    geom->update();
+}
+
+OsgaRigGeometry* RigGeometryHolder::getGeometry(std::int32_t geometry) {
+    return mGeometry.at(static_cast<std::size_t>(geometry)).get();
+}
+
+void RigGeometryHolder::updateBackToOriginTransform(OsgaRigGeometry* geometry) {
+    osgAnimation::Skeleton* skeleton = geometry->getSkeleton();
+    if (skeleton) {
+        osg::MatrixList mtxList = mBackToOrigin->getParents()[0]->getWorldMatrices(skeleton);
+        osg::Matrix skeletonMatrix = skeleton->getMatrix();
+        osg::Matrixf matrixFromSkeletonToGeometry = mtxList[0] * osg::Matrix::inverse(skeletonMatrix);
+        osg::Matrixf invMatrixFromSkeletonToGeometry = osg::Matrix::inverse(matrixFromSkeletonToGeometry);
+        mBackToOrigin->setMatrix(invMatrixFromSkeletonToGeometry);
     }
+}
 
-    void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisitor* nv)
-    {
-        if (!geom)
-            return;
+void RigGeometryHolder::accept(osg::NodeVisitor& nv) {
+    if (!nv.validNodeMask(*this))
+        return;
 
-        if (!geom->getSkeleton() && !this->getParents().empty())
-        {
-            osgAnimation::RigGeometry::FindNearestParentSkeleton finder;
-            if (this->getParents().size() > 1)
-                Log(Debug::Warning) << "A RigGeometry should not have multi parent ( " << geom->getName() << " )";
-            this->getParents()[0]->accept(finder);
+    nv.pushOntoNodePath(this);
 
-            if (!finder._root.valid())
-            {
-                Log(Debug::Warning) << "A RigGeometry did not find a parent skeleton for RigGeometry ( "
-                                    << geom->getName() << " )";
-                return;
-            }
-            geom->getRigTransformImplementation()->prepareData(*geom);
-            geom->setSkeleton(finder._root.get());
-        }
+    if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR && mSourceRigGeometry.get()) {
+        // The cull visitor won't be applied to the node itself,
+        // but we want to use its state to render the child geometry.
+        osg::StateSet* stateset = getStateSet();
+        auto* cv = static_cast<osgUtil::CullVisitor*>(&nv);
+        if (stateset)
+            cv->pushStateSet(stateset);
 
-        if (!geom->getSkeleton())
-            return;
+        std::uint32_t traversalNumber = nv.getTraversalNumber();
+        if (mLastFrameNumber == traversalNumber) {
+            OsgaRigGeometry& geom = *getRigGeometryPerFrame(mLastFrameNumber);
 
-        if (geom->getNeedToComputeMatrix())
-        {
-            osgAnimation::Skeleton* root = geom->getSkeleton();
-            if (!root)
-            {
-                Log(Debug::Warning)
-                    << "Warning: if you have this message it means you miss to call buildTransformer(Skeleton* root), "
-                       "or your RigGeometry is not attached to a Skeleton subgraph";
-                return;
-            }
-            osg::MatrixList mtxList
-                = root->getWorldMatrices(root); // We always assume that RigGeometries have origin at their root
-            geom->computeMatrixFromRootSkeleton(std::move(mtxList));
+            nv.pushOntoNodePath(&geom);
+            nv.apply(geom);
+            nv.popFromNodePath();
+        } else {
+            mLastFrameNumber = traversalNumber;
 
-            if (mIsBodyPart && mBackToOrigin)
-                updateBackToOriginTransform(geom);
-        }
+            OsgaRigGeometry& geom = *getRigGeometryPerFrame(mLastFrameNumber);
 
-        if (geom->getSourceGeometry())
-        {
-            auto* up = dynamic_cast<osg::Drawable::UpdateCallback*>(geom->getSourceGeometry()->getUpdateCallback());
-            if (up)
-            {
-                up->update(nv, geom->getSourceGeometry());
-            }
-        }
-
-        geom->update();
-    }
-
-    OsgaRigGeometry* RigGeometryHolder::getGeometry(std::int32_t geometry)
-    {
-        return mGeometry.at(static_cast<std::size_t>(geometry)).get();
-    }
-
-    void RigGeometryHolder::updateBackToOriginTransform(OsgaRigGeometry* geometry)
-    {
-        osgAnimation::Skeleton* skeleton = geometry->getSkeleton();
-        if (skeleton)
-        {
-            osg::MatrixList mtxList = mBackToOrigin->getParents()[0]->getWorldMatrices(skeleton);
-            osg::Matrix skeletonMatrix = skeleton->getMatrix();
-            osg::Matrixf matrixFromSkeletonToGeometry = mtxList[0] * osg::Matrix::inverse(skeletonMatrix);
-            osg::Matrixf invMatrixFromSkeletonToGeometry = osg::Matrix::inverse(matrixFromSkeletonToGeometry);
-            mBackToOrigin->setMatrix(invMatrixFromSkeletonToGeometry);
-        }
-    }
-
-    void RigGeometryHolder::accept(osg::NodeVisitor& nv)
-    {
-        if (!nv.validNodeMask(*this))
-            return;
-
-        nv.pushOntoNodePath(this);
-
-        if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR && mSourceRigGeometry.get())
-        {
-            // The cull visitor won't be applied to the node itself,
-            // but we want to use its state to render the child geometry.
-            osg::StateSet* stateset = getStateSet();
-            auto* cv = static_cast<osgUtil::CullVisitor*>(&nv);
-            if (stateset)
-                cv->pushStateSet(stateset);
-
-            std::uint32_t traversalNumber = nv.getTraversalNumber();
-            if (mLastFrameNumber == traversalNumber)
-            {
-                OsgaRigGeometry& geom = *getRigGeometryPerFrame(mLastFrameNumber);
-
-                nv.pushOntoNodePath(&geom);
-                nv.apply(geom);
-                nv.popFromNodePath();
-            }
-            else
-            {
-                mLastFrameNumber = traversalNumber;
-
-                OsgaRigGeometry& geom = *getRigGeometryPerFrame(mLastFrameNumber);
-
-                if (mIsBodyPart)
-                {
-                    if (mBackToOrigin)
+            if (mIsBodyPart) {
+                if (mBackToOrigin)
+                    updateBackToOriginTransform(&geom);
+                else {
+                    Crash::contract(!getParents().empty(), "a rig geometry accepted with no parent");
+                    osg::MatrixTransform* matrixTransform = dynamic_cast<osg::MatrixTransform*>(this->getParents()[0]);
+                    if (matrixTransform) {
+                        mBackToOrigin = matrixTransform;
                         updateBackToOriginTransform(&geom);
-                    else
-                    {
-                        Crash::contract(!getParents().empty(), "a rig geometry accepted with no parent");
-                        osg::MatrixTransform* matrixTransform
-                            = dynamic_cast<osg::MatrixTransform*>(this->getParents()[0]);
-                        if (matrixTransform)
-                        {
-                            mBackToOrigin = matrixTransform;
-                            updateBackToOriginTransform(&geom);
-                        }
                     }
                 }
-
-                updateRigGeometry(&geom, &nv);
-
-                nv.pushOntoNodePath(&geom);
-                nv.apply(geom);
-                nv.popFromNodePath();
             }
 
-            if (stateset)
-                cv->popStateSet();
+            updateRigGeometry(&geom, &nv);
+
+            nv.pushOntoNodePath(&geom);
+            nv.apply(geom);
+            nv.popFromNodePath();
         }
-        else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR)
-        {
-        }
-        else
-            nv.apply(*this);
 
-        nv.popFromNodePath();
-    }
+        if (stateset)
+            cv->popStateSet();
+    } else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR) {
+    } else
+        nv.apply(*this);
 
-    void RigGeometryHolder::accept(osg::PrimitiveFunctor& func) const
-    {
-        getRigGeometryPerFrame(mLastFrameNumber)->accept(func);
-    }
-
-    OsgaRigGeometry* RigGeometryHolder::getRigGeometryPerFrame(std::uint32_t frame) const
-    {
-        return mGeometry.at(frame % 2).get();
-    }
-
+    nv.popFromNodePath();
 }
+
+void RigGeometryHolder::accept(osg::PrimitiveFunctor& func) const {
+    getRigGeometryPerFrame(mLastFrameNumber)->accept(func);
+}
+
+OsgaRigGeometry* RigGeometryHolder::getRigGeometryPerFrame(std::uint32_t frame) const {
+    return mGeometry.at(frame % 2).get();
+}
+
+} // namespace SceneUtil

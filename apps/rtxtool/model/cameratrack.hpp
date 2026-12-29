@@ -17,129 +17,129 @@
 
 namespace RtxTool
 {
-    /// When a camera track passes one point of its path, and facing where and under what: the path says where the
-    /// eye is (`PathPoint`), so a track's eyes have the one owner.
-    struct KeyTiming
+/// When a camera track passes one point of its path, and facing where and under what: the path says where the
+/// eye is (`PathPoint`), so a track's eyes have the one owner.
+struct KeyTiming
+{
+    /// Frames from the take's first, strictly increasing along a track: a whole number at the
+    /// take's last key, and between two frames wherever a flight at one speed passes a key.
+    double mFrame = 0.0;
+
+    /// The facing, as `Stand::getRotation` gives it: `(pitch, 0, yaw)` in radians.
+    osg::Vec3f mRotation{};
+
+    /// The hour of the day, from 0 up to 24.
+    float mHour = 0.0f;
+
+    Rtx::Weather mWeather = Rtx::Weather::Clear;
+
+    /// World units a frame the flight into this key cruises at, as the planner timed it: what a
+    /// key the eye flies through is passed at, the slower of its two legs'. Nought into a take's
+    /// first key and over a segment that goes nowhere.
+    double mSpeed = 0.0;
+};
+
+/// Where a track stands at one frame, and under what.
+struct TrackPose
+{
+    Misc::WorldPosition mEye;
+
+    /// `(pitch, 0, yaw)` in radians, as `KeyTiming::mRotation`.
+    osg::Vec3f mRotation;
+
+    /// Game hours since the take's first frame. Never less than the frame before's, since a
+    /// clock asked for a lesser hour runs forward to it the next day.
+    double mHoursOn = 0.0;
+
+    /// The weather the sky leaves, the one it goes to, and how far it has crossed, nought to one.
+    /// The two are the same where no crossing runs.
+    Rtx::Weather mWeather = Rtx::Weather::Clear;
+    Rtx::Weather mNextWeather = Rtx::Weather::Clear;
+    float mCrossed = 0.0f;
+};
+
+/// A sky that turns on its own through a film or a tour, whatever the keys name: the weather turned through a
+/// list, round and round. Counted in frames of the run and not of the take, so a cut keeps the turn where it
+/// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`Schedule::mClockTimes`).
+struct SkyRun
+{
+    /// The weathers turned through, or none for the crossings the keys make.
+    std::vector<Rtx::Weather> mWeathers{};
+
+    /// Frames each weather stands before the crossing into the next, and frames the crossing
+    /// takes, one at least.
+    std::uint32_t mHoldFrames = 0;
+    std::uint32_t mCrossingFrames = 1;
+
+    /// The film's frame the take's first frame is.
+    std::uint32_t mFirstFrame = 0;
+
+    /// Writes the turn over `pose`, the take's `frame`th.
+    void pose(std::uint32_t frame, TrackPose& into) const;
+
+    /// The weather the turn stands at at the film's `frame`, or the pair it crosses between and
+    /// how far, into `into`'s sky.
+    void turnAt(std::uint32_t frame, TrackPose& into) const;
+};
+
+/// The turn from `from` to `to`, in radians, the short way round: in [-π, π].
+float shortestTurn(float from, float to);
+
+/// How far a clock runs from `from` to `to`, in hours, always forward: in [0, 24).
+float hoursForward(float from, float to);
+
+/// A camera's flight through its keys, as a film's take flies it: the eye along `CameraPath` at `Cruise`'s
+/// pace, each segment at one speed eased from and to a rest, taking the frames its two keys stand apart.
+///
+/// A key between a slow leg and a fast one is passed at the slow one's speed, so speed is continuous through it
+/// and the fast leg changes within an ease; at the fast leg's the slow leg would dip below its own speed to make
+/// up the distance and stop short.
+///
+/// The facing and the hour are a cubic Hermite spline in time per channel, with Catmull-Rom tangents
+/// `(v₊ − v₋) / (f₊ − f₋)` limited by the Fritsch–Carlson conditions, because a Catmull-Rom tangent carries a
+/// fast segment's rate into a slow neighbour and overshoots: a tangent is zero where the neighbouring secants
+/// change sign or one is flat, and a segment's pair is scaled into the circle of radius three. So the hour never
+/// runs backwards and a yaw never turns past a key. The ends of a take and the sides of a hold rest, so two keys
+/// alone turn by exactly smoothstep, `3u² − 2u³`.
+class CameraTrack
+{
+public:
+    /// `path` is the line the eye flies, and `timings` when it passes each of the path's points: one a point,
+    /// in order of frame, strictly increasing, the last at a whole frame. A contract, since the planner that
+    /// times a take is what numbers its frames. `cruise` is the pace along the path in frames, and `sky` is
+    /// written over what the timings say of the sky.
+    CameraTrack(CameraPath path, std::span<const KeyTiming> timings, Cruise cruise = {}, SkyRun sky = {});
+
+    /// How many frames the take has: its last key's, and one.
+    std::uint32_t getFrames() const;
+
+    /// Where the track stands at `frame`, the last key's pose past its end.
+    TrackPose pose(std::uint32_t frame) const;
+
+private:
+    /// The yaw, the pitch, and the hours since the first key.
+    static constexpr std::size_t sChannels = 3;
+
+    struct Knot
     {
-        /// Frames from the take's first, strictly increasing along a track: a whole number at the
-        /// take's last key, and between two frames wherever a flight at one speed passes a key.
         double mFrame = 0.0;
-
-        /// The facing, as `Stand::getRotation` gives it: `(pitch, 0, yaw)` in radians.
-        osg::Vec3f mRotation{};
-
-        /// The hour of the day, from 0 up to 24.
-        float mHour = 0.0f;
-
         Rtx::Weather mWeather = Rtx::Weather::Clear;
 
-        /// World units a frame the flight into this key cruises at, as the planner timed it: what a
-        /// key the eye flies through is passed at, the slower of its two legs'. Nought into a take's
-        /// first key and over a segment that goes nowhere.
-        double mSpeed = 0.0;
+        /// The yaw unwrapped against the knot before and the hours counted forward from the
+        /// first, so each channel is continuous.
+        std::array<double, sChannels> mValue{};
+
+        /// Each channel's rate, per frame.
+        std::array<double, sChannels> mSlope{};
+
+        /// The speeds the segment leaving this knot passes its keys at, where one of them is
+        /// not its own.
+        std::optional<CruiseJoins> mJoins{};
     };
 
-    /// Where a track stands at one frame, and under what.
-    struct TrackPose
-    {
-        Misc::WorldPosition mEye;
-
-        /// `(pitch, 0, yaw)` in radians, as `KeyTiming::mRotation`.
-        osg::Vec3f mRotation;
-
-        /// Game hours since the take's first frame. Never less than the frame before's, since a
-        /// clock asked for a lesser hour runs forward to it the next day.
-        double mHoursOn = 0.0;
-
-        /// The weather the sky leaves, the one it goes to, and how far it has crossed, nought to one.
-        /// The two are the same where no crossing runs.
-        Rtx::Weather mWeather = Rtx::Weather::Clear;
-        Rtx::Weather mNextWeather = Rtx::Weather::Clear;
-        float mCrossed = 0.0f;
-    };
-
-    /// A sky that turns on its own through a film or a tour, whatever the keys name: the weather turned through a
-    /// list, round and round. Counted in frames of the run and not of the take, so a cut keeps the turn where it
-    /// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`Schedule::mClockTimes`).
-    struct SkyRun
-    {
-        /// The weathers turned through, or none for the crossings the keys make.
-        std::vector<Rtx::Weather> mWeathers{};
-
-        /// Frames each weather stands before the crossing into the next, and frames the crossing
-        /// takes, one at least.
-        std::uint32_t mHoldFrames = 0;
-        std::uint32_t mCrossingFrames = 1;
-
-        /// The film's frame the take's first frame is.
-        std::uint32_t mFirstFrame = 0;
-
-        /// Writes the turn over `pose`, the take's `frame`th.
-        void pose(std::uint32_t frame, TrackPose& into) const;
-
-        /// The weather the turn stands at at the film's `frame`, or the pair it crosses between and
-        /// how far, into `into`'s sky.
-        void turnAt(std::uint32_t frame, TrackPose& into) const;
-    };
-
-    /// The turn from `from` to `to`, in radians, the short way round: in [-π, π].
-    float shortestTurn(float from, float to);
-
-    /// How far a clock runs from `from` to `to`, in hours, always forward: in [0, 24).
-    float hoursForward(float from, float to);
-
-    /// A camera's flight through its keys, as a film's take flies it: the eye along `CameraPath` at `Cruise`'s
-    /// pace, each segment at one speed eased from and to a rest, taking the frames its two keys stand apart.
-    ///
-    /// A key between a slow leg and a fast one is passed at the slow one's speed, so speed is continuous through it
-    /// and the fast leg changes within an ease; at the fast leg's the slow leg would dip below its own speed to make
-    /// up the distance and stop short.
-    ///
-    /// The facing and the hour are a cubic Hermite spline in time per channel, with Catmull-Rom tangents
-    /// `(v₊ − v₋) / (f₊ − f₋)` limited by the Fritsch–Carlson conditions, because a Catmull-Rom tangent carries a
-    /// fast segment's rate into a slow neighbour and overshoots: a tangent is zero where the neighbouring secants
-    /// change sign or one is flat, and a segment's pair is scaled into the circle of radius three. So the hour never
-    /// runs backwards and a yaw never turns past a key. The ends of a take and the sides of a hold rest, so two keys
-    /// alone turn by exactly smoothstep, `3u² − 2u³`.
-    class CameraTrack
-    {
-    public:
-        /// `path` is the line the eye flies, and `timings` when it passes each of the path's points: one a point,
-        /// in order of frame, strictly increasing, the last at a whole frame. A contract, since the planner that
-        /// times a take is what numbers its frames. `cruise` is the pace along the path in frames, and `sky` is
-        /// written over what the timings say of the sky.
-        CameraTrack(CameraPath path, std::span<const KeyTiming> timings, Cruise cruise = {}, SkyRun sky = {});
-
-        /// How many frames the take has: its last key's, and one.
-        std::uint32_t getFrames() const;
-
-        /// Where the track stands at `frame`, the last key's pose past its end.
-        TrackPose pose(std::uint32_t frame) const;
-
-    private:
-        /// The yaw, the pitch, and the hours since the first key.
-        static constexpr std::size_t sChannels = 3;
-
-        struct Knot
-        {
-            double mFrame = 0.0;
-            Rtx::Weather mWeather = Rtx::Weather::Clear;
-
-            /// The yaw unwrapped against the knot before and the hours counted forward from the
-            /// first, so each channel is continuous.
-            std::array<double, sChannels> mValue{};
-
-            /// Each channel's rate, per frame.
-            std::array<double, sChannels> mSlope{};
-
-            /// The speeds the segment leaving this knot passes its keys at, where one of them is
-            /// not its own.
-            std::optional<CruiseJoins> mJoins{};
-        };
-
-        std::vector<Knot> mKnots;
-        CameraPath mPath;
-        Cruise mCruise;
-        SkyRun mSky;
-    };
-}
+    std::vector<Knot> mKnots;
+    CameraPath mPath;
+    Cruise mCruise;
+    SkyRun mSky;
+};
+} // namespace RtxTool

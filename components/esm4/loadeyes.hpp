@@ -37,31 +37,31 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Eyes
-    {
+struct Eyes
+{
 #pragma pack(push, 1)
-        struct Data
-        {
-            std::uint8_t flags; // 0x01 = playable?
-        };
+    struct Data
+    {
+        std::uint8_t flags; // 0x01 = playable?
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        std::string mIcon; // texture
+    std::string mEditorId;
+    std::string mFullName;
+    std::string mIcon; // texture
 
-        Data mData{};
+    Data mData{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_EYES4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_EYES4;
+};
+} // namespace ESM4

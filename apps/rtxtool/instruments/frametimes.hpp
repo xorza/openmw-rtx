@@ -16,225 +16,222 @@
 
 namespace RtxTool
 {
-    /// What a run of frame times came to, in milliseconds.
+/// What a run of frame times came to, in milliseconds.
+///
+/// A distribution and not an average: "is this build faster" is answered by the middle of the run and
+/// "does this place play badly" by its tail, and a mean hides exactly the frames that stutter.
+struct FrameTimes
+{
+    double mMean = 0.0;
+    double mMedian = 0.0;
+
+    /// The frame that only one in twenty, and one in a hundred, are worse than.
+    double mP95 = 0.0;
+    double mP99 = 0.0;
+
+    double mBest = 0.0;
+    double mWorst = 0.0;
+
+    /// Frames a second, were every frame the median one.
+    double getRate() const;
+
+    /// Frames a second at the ninety-ninth percentile — the "one per cent low" a frame rate is
+    /// usually quoted with, and the number that says whether a run was smooth.
+    double getLowRate() const;
+};
+
+/// Every figure a measured frame contributes, gathered over one run.
+///
+/// One object because they are cleared, filled and summarised together: rows kept apart are a chance for
+/// a frame to reach all but one of them. One array, because named members are an edit apiece wherever a
+/// further figure is wanted.
+struct FrameSamples
+{
+    std::array<std::vector<double>, Rtx::sTimingCount> mRows;
+
+    std::vector<double>& at(const Rtx::Timing timing) { return mRows[Rtx::indexOf(timing)]; }
+    const std::vector<double>& at(const Rtx::Timing timing) const { return mRows[Rtx::indexOf(timing)]; }
+
+    void reserve(std::uint32_t frames) {
+        for (std::vector<double>& row : mRows)
+            row.reserve(frames);
+    }
+
+    /// Cleared and refilled per place, never freed.
+    void clear() {
+        for (std::vector<double>& row : mRows)
+            row.clear();
+    }
+
+    /// What one measured frame cost, and the shares of it this fork itself owns.
     ///
-    /// A distribution and not an average: "is this build faster" is answered by the middle of the run and
-    /// "does this place play badly" by its tail, and a mean hides exactly the frames that stutter.
-    struct FrameTimes
+    /// **A loop over the rows and not a line per figure**, so every row is one sample longer
+    /// for it: the rows are read across each other, a frame at a time.
+    void add(const Rtx::FrameSpend& spend) {
+        for (const Rtx::Timing timing : Rtx::sTimings.values())
+            at(timing).push_back(spend.at(timing));
+    }
+
+    bool empty() const { return at(Rtx::Timing::Frame).empty(); }
+    std::uint32_t size() const { return static_cast<std::uint32_t>(at(Rtx::Timing::Frame).size()); }
+};
+
+/// Writes `samples` to `path` as text, a frame a line and a row a column, headed by the rows'
+/// names in `sTimings`' order: the series the report summarises, for a question the summary
+/// cannot answer — whether a tail is one mode or two, and how far apart the frames that make
+/// it are. Says why where the file could not be written.
+Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, const FrameSamples& samples);
+
+/// Sorts `times` and summarises it. At least one time, which every caller has by construction.
+///
+/// Nearest rank, a sample and never an interpolation between two: every figure is a frame that actually
+/// happened, so a percentile can be looked up in the run that produced it (the qth is the `ceil(q * n)`th
+/// shortest, counting from one). By reference and sorted in place: taking a copy loses the compiler its
+/// proof that the caller's loop pushed at least once, and indexing a vector it cannot see into is a hard
+/// warning.
+FrameTimes summarise(std::vector<double>& times);
+
+/// One stretch of the device's frame, over a run of frames.
+struct GpuZone
+{
+    Rtx::FrameZone mZone = Rtx::FrameZone::Count;
+
+    /// What the zone cost on the frames that ran it, which for an occasional pass is a
+    /// distribution over a handful of frames and not over the run.
+    FrameTimes mTimes;
+
+    /// How many frames ran it, out of how many the run measured.
+    std::uint32_t mFrames = 0;
+    std::uint32_t mOfFrames = 0;
+
+    /// What it cost the average frame: everything it spent, over every frame of the run.
+    ///
+    /// The figure a report quotes, being the only one that can be summed or set against the frame: a
+    /// pass that runs at a cell crossing alone has a median of the nineteen frames that crossed, and a row
+    /// of those medians describes no frame that happened (`blas 7.51` above a frame median of 6.73).
+    double mShareMs = 0.0;
+
+    /// The median of each of the device's counters over every run of the zone, in the order
+    /// `GpuBreakdown::counterNames` names them, and nought past those. A NaN where no run read
+    /// a number: RADV answers a hit ratio of a zone that touched no cache as NaN, nought over
+    /// nought, and such a run is left out of the median rather than sorted.
+    ///
+    /// Over each run and not each frame: a zone a frame opens more than once repeats one piece of work
+    /// (`Rtx::frameOpensMax`), a bounce ray's stages a ray, and a busy percentage summed over two runs
+    /// is no percentage.
+    std::array<double, Rtx::sMaxZoneCounters> mCounters{};
+
+    /// Whether every measured frame ran it, which is what says the share above is also what
+    /// the zone costs on a frame.
+    bool isEveryFrame() const { return mFrames == mOfFrames; }
+};
+
+/// Per-zone device times, gathered a frame at a time.
+///
+/// Kept in the order the zones first appeared, which is the order the work was recorded. A frame that
+/// skipped a pass leaves that zone one sample short rather than shifting every zone after it into the
+/// wrong row.
+class GpuBreakdown
+{
+public:
+    /// Takes one frame's zones. The names are the backend's literals and are copied on first
+    /// sight only, so a long run pushes a double per zone and nothing else, and a zone opened
+    /// more than once in the frame is summed into that frame's own sample.
+    ///
+    /// One call per measured frame, whether or not that frame reported a zone: the count it keeps is the
+    /// denominator every share below is taken over.
+    ///
+    /// @param counterNames what the device calls each counter, copied the first time there are
+    ///        any, as the zones' names are.
+    /// @param counters what they read, `counterNames.size()` a span in the order of `spans`
+    ///        (`Rtx::GpuZones::counters`).
+    void add(std::span<const Rtx::GpuSpan> spans, std::span<const std::string_view> counterNames = {},
+        std::span<const double> counters = {});
+
+    /// What the device called each counter the zones read, or nothing where they read none.
+    std::span<const std::string> counterNames() const { return mCounterNames; }
+
+    /// Summarises what was gathered, the largest share of a frame first — which is the order
+    /// the question "where did the frame go" wants read. Empty where no frame reported a zone.
+    std::span<const GpuZone> summariseZones();
+
+    bool empty() const { return mFrames == 0; }
+
+    /// Makes every row room for `frames` samples, now and as each zone first reports: the
+    /// longest stop's measured frames, so no measured frame grows a row. A growth copies every
+    /// sample taken so far, inside a frame it is timing, and reports as that frame's worst.
+    void reserve(std::uint32_t frames);
+
+    /// Empties it for the next stop, keeping the rows and the room each grew: a stop meets the
+    /// zones the last one met.
+    void clear();
+
+private:
+    /// One zone and what it has cost.
+    struct ZoneRow
     {
-        double mMean = 0.0;
-        double mMedian = 0.0;
+        /// One sample a frame, never one a span.
+        ///
+        /// Its own vector, because the rows are pushed to independently: a flat buffer shared by all of
+        /// them would be laid out again whenever one outgrew its share, inside a frame it is timing.
+        std::vector<double> mTimes{};
 
-        /// The frame that only one in twenty, and one in a hundred, are worse than.
-        double mP95 = 0.0;
-        double mP99 = 0.0;
-
-        double mBest = 0.0;
-        double mWorst = 0.0;
-
-        /// Frames a second, were every frame the median one.
-        double getRate() const;
-
-        /// Frames a second at the ninety-ninth percentile — the "one per cent low" a frame rate is
-        /// usually quoted with, and the number that says whether a run was smooth.
-        double getLowRate() const;
+        /// Which frame this was last given a sample on, so the spans of one frame land in one
+        /// of them. Nought for a zone nothing has reported yet, which is an index no frame has.
+        std::uint32_t mSeen = 0;
     };
 
-    /// Every figure a measured frame contributes, gathered over one run.
+    /// A row a zone, at the zone's own index: the set of zones is closed, so a span finds its row without a
+    /// search, and every row has its room from `reserve` on, before any frame it times.
+    std::array<ZoneRow, Rtx::sFrameZoneCount> mRows{};
+
+    /// What the counters read, `counterNames().size()` a run, every zone's runs one after
+    /// another in the order they ran, and the zone of each run.
     ///
-    /// One object because they are cleared, filled and summarised together: rows kept apart are a chance for
-    /// a frame to reach all but one of them. One array, because named members are an edit apiece wherever a
-    /// further figure is wanted.
-    struct FrameSamples
-    {
-        std::array<std::vector<double>, Rtx::sTimingCount> mRows;
+    /// One store for every zone, made room for at its bound: a frame opens at most `Rtx::sMaxGpuZones`
+    /// zones, so `reserve`'s frames times that many runs is room no measured frame outgrows. A row's own
+    /// store, sized for a run a frame, outgrew it on the first frame that opened its zone twice (`tlas`,
+    /// built in batches) and grew inside a frame it was timing.
+    std::vector<double> mReadings;
+    std::vector<std::uint8_t> mRunRows;
 
-        std::vector<double>& at(const Rtx::Timing timing) { return mRows[Rtx::indexOf(timing)]; }
-        const std::vector<double>& at(const Rtx::Timing timing) const { return mRows[Rtx::indexOf(timing)]; }
+    /// Makes `mReadings`, `mRunRows` and `mColumn` room for `mReserved` frames of runs, once
+    /// the device named the counters it reads: no room where it reads none.
+    void reserveReadings();
 
-        void reserve(std::uint32_t frames)
-        {
-            for (std::vector<double>& row : mRows)
-                row.reserve(frames);
-        }
+    /// Frames `add` was called for, which is what a zone's row is short against.
+    std::uint32_t mFrames = 0;
 
-        /// Cleared and refilled per place, never freed.
-        void clear()
-        {
-            for (std::vector<double>& row : mRows)
-                row.clear();
-        }
+    /// What `reserve` said a row is made room for.
+    std::uint32_t mReserved = 0;
 
-        /// What one measured frame cost, and the shares of it this fork itself owns.
-        ///
-        /// **A loop over the rows and not a line per figure**, so every row is one sample longer
-        /// for it: the rows are read across each other, a frame at a time.
-        void add(const Rtx::FrameSpend& spend)
-        {
-            for (const Rtx::Timing timing : Rtx::sTimings.values())
-                at(timing).push_back(spend.at(timing));
-        }
+    std::vector<GpuZone> mZones;
 
-        bool empty() const { return at(Rtx::Timing::Frame).empty(); }
-        std::uint32_t size() const { return static_cast<std::uint32_t>(at(Rtx::Timing::Frame).size()); }
-    };
+    std::vector<std::string> mCounterNames;
 
-    /// Writes `samples` to `path` as text, a frame a line and a row a column, headed by the rows'
-    /// names in `sTimings`' order: the series the report summarises, for a question the summary
-    /// cannot answer — whether a tail is one mode or two, and how far apart the frames that make
-    /// it are. Says why where the file could not be written.
-    Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, const FrameSamples& samples);
+    /// One counter's readings over a zone's runs, gathered to be summarised.
+    std::vector<double> mColumn;
+};
 
-    /// Sorts `times` and summarises it. At least one time, which every caller has by construction.
-    ///
-    /// Nearest rank, a sample and never an interpolation between two: every figure is a frame that actually
-    /// happened, so a percentile can be looked up in the run that produced it (the qth is the `ceil(q * n)`th
-    /// shortest, counting from one). By reference and sorted in place: taking a copy loses the compiler its
-    /// proof that the caller's loop pushed at least once, and indexing a vector it cannot see into is a hard
-    /// warning.
-    FrameTimes summarise(std::vector<double>& times);
+/// The host's timings as a table: a row of headings, then a row of six figures for each `Rtx::Timing`, the
+/// names' column as wide as the longest name, as `describeCounters`'s is.
+std::string describeTimings(const std::array<FrameTimes, Rtx::sTimingCount>& rows);
 
-    /// One stretch of the device's frame, over a run of frames.
-    struct GpuZone
-    {
-        Rtx::FrameZone mZone = Rtx::FrameZone::Count;
+/// One zone in a report: what it cost the average frame, and — where it did not run in every
+/// frame — what it cost when it did, on how many of them.
+std::string describeZone(const GpuZone& zone);
 
-        /// What the zone cost on the frames that ran it, which for an occasional pass is a
-        /// distribution over a handful of frames and not over the run.
-        FrameTimes mTimes;
+/// The device's own account of the frame, shares of a frame only and largest first.
+///
+/// **Six distributions would be a wall**; what this row answers is which stretch of the frame is
+/// the expensive one, and the rows above it already say how much the whole frame varies.
+std::string describeZones(std::span<const GpuZone> zones);
 
-        /// How many frames ran it, out of how many the run measured.
-        std::uint32_t mFrames = 0;
-        std::uint32_t mOfFrames = 0;
+/// The device's counters of the zones that cost the most, a counter a row and one of
+/// `sCounterZones` zones a column, largest first: each the median over the zone's runs. Nothing
+/// where no counter was read.
+std::string describeCounters(std::span<const GpuZone> zones, std::span<const std::string> names);
 
-        /// What it cost the average frame: everything it spent, over every frame of the run.
-        ///
-        /// The figure a report quotes, being the only one that can be summed or set against the frame: a
-        /// pass that runs at a cell crossing alone has a median of the nineteen frames that crossed, and a row
-        /// of those medians describes no frame that happened (`blas 7.51` above a frame median of 6.73).
-        double mShareMs = 0.0;
-
-        /// The median of each of the device's counters over every run of the zone, in the order
-        /// `GpuBreakdown::counterNames` names them, and nought past those. A NaN where no run read
-        /// a number: RADV answers a hit ratio of a zone that touched no cache as NaN, nought over
-        /// nought, and such a run is left out of the median rather than sorted.
-        ///
-        /// Over each run and not each frame: a zone a frame opens more than once repeats one piece of work
-        /// (`Rtx::frameOpensMax`), a bounce ray's stages a ray, and a busy percentage summed over two runs
-        /// is no percentage.
-        std::array<double, Rtx::sMaxZoneCounters> mCounters{};
-
-        /// Whether every measured frame ran it, which is what says the share above is also what
-        /// the zone costs on a frame.
-        bool isEveryFrame() const { return mFrames == mOfFrames; }
-    };
-
-    /// Per-zone device times, gathered a frame at a time.
-    ///
-    /// Kept in the order the zones first appeared, which is the order the work was recorded. A frame that
-    /// skipped a pass leaves that zone one sample short rather than shifting every zone after it into the
-    /// wrong row.
-    class GpuBreakdown
-    {
-    public:
-        /// Takes one frame's zones. The names are the backend's literals and are copied on first
-        /// sight only, so a long run pushes a double per zone and nothing else, and a zone opened
-        /// more than once in the frame is summed into that frame's own sample.
-        ///
-        /// One call per measured frame, whether or not that frame reported a zone: the count it keeps is the
-        /// denominator every share below is taken over.
-        ///
-        /// @param counterNames what the device calls each counter, copied the first time there are
-        ///        any, as the zones' names are.
-        /// @param counters what they read, `counterNames.size()` a span in the order of `spans`
-        ///        (`Rtx::GpuZones::counters`).
-        void add(std::span<const Rtx::GpuSpan> spans, std::span<const std::string_view> counterNames = {},
-            std::span<const double> counters = {});
-
-        /// What the device called each counter the zones read, or nothing where they read none.
-        std::span<const std::string> counterNames() const { return mCounterNames; }
-
-        /// Summarises what was gathered, the largest share of a frame first — which is the order
-        /// the question "where did the frame go" wants read. Empty where no frame reported a zone.
-        std::span<const GpuZone> summariseZones();
-
-        bool empty() const { return mFrames == 0; }
-
-        /// Makes every row room for `frames` samples, now and as each zone first reports: the
-        /// longest stop's measured frames, so no measured frame grows a row. A growth copies every
-        /// sample taken so far, inside a frame it is timing, and reports as that frame's worst.
-        void reserve(std::uint32_t frames);
-
-        /// Empties it for the next stop, keeping the rows and the room each grew: a stop meets the
-        /// zones the last one met.
-        void clear();
-
-    private:
-        /// One zone and what it has cost.
-        struct ZoneRow
-        {
-            /// One sample a frame, never one a span.
-            ///
-            /// Its own vector, because the rows are pushed to independently: a flat buffer shared by all of
-            /// them would be laid out again whenever one outgrew its share, inside a frame it is timing.
-            std::vector<double> mTimes{};
-
-            /// Which frame this was last given a sample on, so the spans of one frame land in one
-            /// of them. Nought for a zone nothing has reported yet, which is an index no frame has.
-            std::uint32_t mSeen = 0;
-        };
-
-        /// A row a zone, at the zone's own index: the set of zones is closed, so a span finds its row without a
-        /// search, and every row has its room from `reserve` on, before any frame it times.
-        std::array<ZoneRow, Rtx::sFrameZoneCount> mRows{};
-
-        /// What the counters read, `counterNames().size()` a run, every zone's runs one after
-        /// another in the order they ran, and the zone of each run.
-        ///
-        /// One store for every zone, made room for at its bound: a frame opens at most `Rtx::sMaxGpuZones`
-        /// zones, so `reserve`'s frames times that many runs is room no measured frame outgrows. A row's own
-        /// store, sized for a run a frame, outgrew it on the first frame that opened its zone twice (`tlas`,
-        /// built in batches) and grew inside a frame it was timing.
-        std::vector<double> mReadings;
-        std::vector<std::uint8_t> mRunRows;
-
-        /// Makes `mReadings`, `mRunRows` and `mColumn` room for `mReserved` frames of runs, once
-        /// the device named the counters it reads: no room where it reads none.
-        void reserveReadings();
-
-        /// Frames `add` was called for, which is what a zone's row is short against.
-        std::uint32_t mFrames = 0;
-
-        /// What `reserve` said a row is made room for.
-        std::uint32_t mReserved = 0;
-
-        std::vector<GpuZone> mZones;
-
-        std::vector<std::string> mCounterNames;
-
-        /// One counter's readings over a zone's runs, gathered to be summarised.
-        std::vector<double> mColumn;
-    };
-
-    /// The host's timings as a table: a row of headings, then a row of six figures for each `Rtx::Timing`, the
-    /// names' column as wide as the longest name, as `describeCounters`'s is.
-    std::string describeTimings(const std::array<FrameTimes, Rtx::sTimingCount>& rows);
-
-    /// One zone in a report: what it cost the average frame, and — where it did not run in every
-    /// frame — what it cost when it did, on how many of them.
-    std::string describeZone(const GpuZone& zone);
-
-    /// The device's own account of the frame, shares of a frame only and largest first.
-    ///
-    /// **Six distributions would be a wall**; what this row answers is which stretch of the frame is
-    /// the expensive one, and the rows above it already say how much the whole frame varies.
-    std::string describeZones(std::span<const GpuZone> zones);
-
-    /// The device's counters of the zones that cost the most, a counter a row and one of
-    /// `sCounterZones` zones a column, largest first: each the median over the zone's runs. Nothing
-    /// where no counter was read.
-    std::string describeCounters(std::span<const GpuZone> zones, std::span<const std::string> names);
-
-    /// How many zones `describeCounters` shows, so its table stays a screen wide.
-    inline constexpr std::size_t sCounterZones = 8;
-}
+/// How many zones `describeCounters` shows, so its table stays a screen wide.
+inline constexpr std::size_t sCounterZones = 8;
+} // namespace RtxTool

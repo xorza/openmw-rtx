@@ -26,8 +26,7 @@
 
 CSMPrefs::State* CSMPrefs::State::sThis = nullptr;
 
-void CSMPrefs::State::declare()
-{
+void CSMPrefs::State::declare() {
     declareCategory("Windows");
     declareInt(mValues->mWindows.mDefaultWidth, "Default Window Width")
         .setTooltip("Newly opened top-level windows will open with this width.")
@@ -405,22 +404,17 @@ void CSMPrefs::State::declare()
     declareString(mValues->mModels.mWolfskin, "Base Animations, Werewolf").setTooltip("Third person werewolf skin");
 }
 
-void CSMPrefs::State::declareCategory(const std::string& key)
-{
+void CSMPrefs::State::declareCategory(const std::string& key) {
     auto iter = mCategories.find(key);
 
-    if (iter != mCategories.end())
-    {
+    if (iter != mCategories.end()) {
         mCurrentCategory = iter;
-    }
-    else
-    {
+    } else {
         mCurrentCategory = mCategories.insert(std::make_pair(key, Category(this, key))).first;
     }
 }
 
-CSMPrefs::IntSetting& CSMPrefs::State::declareInt(Settings::SettingValue<std::int32_t>& value, const QString& label)
-{
+CSMPrefs::IntSetting& CSMPrefs::State::declareInt(Settings::SettingValue<std::int32_t>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -431,8 +425,7 @@ CSMPrefs::IntSetting& CSMPrefs::State::declareInt(Settings::SettingValue<std::in
     return *setting;
 }
 
-CSMPrefs::DoubleSetting& CSMPrefs::State::declareDouble(Settings::SettingValue<double>& value, const QString& label)
-{
+CSMPrefs::DoubleSetting& CSMPrefs::State::declareDouble(Settings::SettingValue<double>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -443,8 +436,7 @@ CSMPrefs::DoubleSetting& CSMPrefs::State::declareDouble(Settings::SettingValue<d
     return *setting;
 }
 
-CSMPrefs::BoolSetting& CSMPrefs::State::declareBool(Settings::SettingValue<bool>& value, const QString& label)
-{
+CSMPrefs::BoolSetting& CSMPrefs::State::declareBool(Settings::SettingValue<bool>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -455,8 +447,7 @@ CSMPrefs::BoolSetting& CSMPrefs::State::declareBool(Settings::SettingValue<bool>
     return *setting;
 }
 
-CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, const QString& label)
-{
+CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -469,8 +460,7 @@ CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, con
 }
 
 CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
-    Settings::SettingValue<std::string>& value, const QString& label)
-{
+    Settings::SettingValue<std::string>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -482,8 +472,7 @@ CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
 }
 
 CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
-    Settings::SettingValue<std::string>& value, const QString& label)
-{
+    Settings::SettingValue<std::string>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -500,8 +489,7 @@ CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
 }
 
 CSMPrefs::StringSetting& CSMPrefs::State::declareString(
-    Settings::SettingValue<std::string>& value, const QString& label)
-{
+    Settings::SettingValue<std::string>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -513,8 +501,7 @@ CSMPrefs::StringSetting& CSMPrefs::State::declareString(
 }
 
 CSMPrefs::ModifierSetting& CSMPrefs::State::declareModifier(
-    Settings::SettingValue<std::string>& value, const QString& label)
-{
+    Settings::SettingValue<std::string>& value, const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -530,8 +517,7 @@ CSMPrefs::ModifierSetting& CSMPrefs::State::declareModifier(
     return *setting;
 }
 
-void CSMPrefs::State::declareSubcategory(const QString& label)
-{
+void CSMPrefs::State::declareSubcategory(const QString& label) {
     if (mCurrentCategory == mCategories.end())
         throw std::logic_error("no category for setting");
 
@@ -545,8 +531,7 @@ CSMPrefs::State::State(const Files::ConfigurationManager& configurationManager)
     , mConfigurationManager(configurationManager)
     , mCurrentCategory(mCategories.end())
     , mIndex(std::make_unique<Settings::Index>())
-    , mValues(std::make_unique<Values>(*mIndex))
-{
+    , mValues(std::make_unique<Values>(*mIndex)) {
     if (sThis)
         throw std::logic_error("An instance of CSMPRefs::State already exists");
 
@@ -555,33 +540,27 @@ CSMPrefs::State::State(const Files::ConfigurationManager& configurationManager)
     declare();
 }
 
-CSMPrefs::State::~State()
-{
+CSMPrefs::State::~State() {
     sThis = nullptr;
 }
 
-void CSMPrefs::State::save()
-{
+void CSMPrefs::State::save() {
     Settings::Manager::saveUser(mConfigurationManager.getUserConfigPath() / mConfigFile);
 }
 
-CSMPrefs::State::Iterator CSMPrefs::State::begin()
-{
+CSMPrefs::State::Iterator CSMPrefs::State::begin() {
     return mCategories.begin();
 }
 
-CSMPrefs::State::Iterator CSMPrefs::State::end()
-{
+CSMPrefs::State::Iterator CSMPrefs::State::end() {
     return mCategories.end();
 }
 
-CSMPrefs::ShortcutManager& CSMPrefs::State::getShortcutManager()
-{
+CSMPrefs::ShortcutManager& CSMPrefs::State::getShortcutManager() {
     return mShortcutManager;
 }
 
-CSMPrefs::Category& CSMPrefs::State::operator[](const std::string& key)
-{
+CSMPrefs::Category& CSMPrefs::State::operator[](const std::string& key) {
     auto iter = mCategories.find(key);
 
     if (iter == mCategories.end())
@@ -590,41 +569,33 @@ CSMPrefs::Category& CSMPrefs::State::operator[](const std::string& key)
     return iter->second;
 }
 
-void CSMPrefs::State::update(const Setting& setting)
-{
+void CSMPrefs::State::update(const Setting& setting) {
     emit settingChanged(&setting);
 }
 
-CSMPrefs::State& CSMPrefs::State::get()
-{
+CSMPrefs::State& CSMPrefs::State::get() {
     if (!sThis)
         throw std::logic_error("No instance of CSMPrefs::State");
 
     return *sThis;
 }
 
-void CSMPrefs::State::resetCategory(const std::string& category)
-{
+void CSMPrefs::State::resetCategory(const std::string& category) {
     auto container = mCategories.find(category);
-    if (container != mCategories.end())
-    {
-        for (Setting* setting : container->second)
-        {
+    if (container != mCategories.end()) {
+        for (Setting* setting : container->second) {
             setting->reset();
             update(*setting);
         }
     }
 }
 
-void CSMPrefs::State::resetAll()
-{
-    for (auto& [categoryId, _] : mCategories)
-    {
+void CSMPrefs::State::resetAll() {
+    for (auto& [categoryId, _] : mCategories) {
         resetCategory(categoryId);
     }
 }
 
-CSMPrefs::State& CSMPrefs::get()
-{
+CSMPrefs::State& CSMPrefs::get() {
     return State::get();
 }

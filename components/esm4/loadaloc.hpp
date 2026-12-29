@@ -38,50 +38,50 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
 #pragma pack(push, 1)
-    struct MLC_Flags
-    {
-        // use day/night transition:  0 = loop, 1 = random, 2 = retrigger, 3 = none
-        // use defaults (6:00/23:54): 4 = loop, 5 = random, 6 = retrigger, 7 = none
-        std::uint8_t loopingOptions;
-        // 0 = neutral, 1 = enemy, 2 = ally, 3 = friend, 4 = location, 5 = none
-        std::uint8_t factionNotFound; // WARN: overwriting whatever is in this
-        std::uint16_t unknown; // padding?
-    };
+struct MLC_Flags
+{
+    // use day/night transition:  0 = loop, 1 = random, 2 = retrigger, 3 = none
+    // use defaults (6:00/23:54): 4 = loop, 5 = random, 6 = retrigger, 7 = none
+    std::uint8_t loopingOptions;
+    // 0 = neutral, 1 = enemy, 2 = ally, 3 = friend, 4 = location, 5 = none
+    std::uint8_t factionNotFound; // WARN: overwriting whatever is in this
+    std::uint16_t unknown; // padding?
+};
 #pragma pack(pop)
 
-    struct MediaLocationController
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct MediaLocationController
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
+    std::string mEditorId;
+    std::string mFullName;
 
-        std::vector<ESM::FormId> mBattleSets;
-        std::vector<ESM::FormId> mLocationSets;
-        std::vector<ESM::FormId> mEnemySets;
-        std::vector<ESM::FormId> mNeutralSets;
-        std::vector<ESM::FormId> mFriendSets;
-        std::vector<ESM::FormId> mAllySets;
+    std::vector<ESM::FormId> mBattleSets;
+    std::vector<ESM::FormId> mLocationSets;
+    std::vector<ESM::FormId> mEnemySets;
+    std::vector<ESM::FormId> mNeutralSets;
+    std::vector<ESM::FormId> mFriendSets;
+    std::vector<ESM::FormId> mAllySets;
 
-        MLC_Flags mMediaFlags{};
+    MLC_Flags mMediaFlags{};
 
-        ESM::FormId mConditionalFaction;
+    ESM::FormId mConditionalFaction;
 
-        float mLocationDelay{};
-        float mRetriggerDelay{};
+    float mLocationDelay{};
+    float mRetriggerDelay{};
 
-        std::uint32_t mDayStart{};
-        std::uint32_t mNightStart{};
+    std::uint32_t mDayStart{};
+    std::uint32_t mNightStart{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ALOC4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ALOC4;
+};
+} // namespace ESM4

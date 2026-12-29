@@ -13,8 +13,7 @@
 
 class QUndoStack;
 
-void CSVWorld::DialogueCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-{
+void CSVWorld::DialogueCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     std::int32_t index = getData()
                              .getTableModel<CSMWorld::IdTable>(getCollectionId())
                              .findColumnIndex(CSMWorld::Columns::ColumnId_DialogueType);
@@ -25,18 +24,14 @@ void CSVWorld::DialogueCreator::configureCreateCommand(CSMWorld::CreateCommand& 
 CSVWorld::DialogueCreator::DialogueCreator(
     CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id, std::int32_t type)
     : GenericCreator(worldData, undoStack, id, true)
-    , mType(type)
-{
-}
+    , mType(type) {}
 
 CSVWorld::Creator* CSVWorld::TopicCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return new DialogueCreator(document.getData(), document.getUndoStack(), id, ESM::Dialogue::Topic);
 }
 
 CSVWorld::Creator* CSVWorld::JournalCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return new DialogueCreator(document.getData(), document.getUndoStack(), id, ESM::Dialogue::Journal);
 }

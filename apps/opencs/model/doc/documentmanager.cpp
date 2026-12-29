@@ -13,8 +13,7 @@
 
 CSMDoc::DocumentManager::DocumentManager(const Files::ConfigurationManager& configuration)
     : mConfiguration(configuration)
-    , mEncoding(ToUTF8::WINDOWS_1252)
-{
+    , mEncoding(ToUTF8::WINDOWS_1252) {
     std::filesystem::path projectPath = configuration.getUserDataPath() / "projects";
 
     if (!std::filesystem::is_directory(projectPath))
@@ -32,8 +31,7 @@ CSMDoc::DocumentManager::DocumentManager(const Files::ConfigurationManager& conf
     connect(&mLoader, &Loader::loadMessage, this, &DocumentManager::loadMessage);
 }
 
-CSMDoc::DocumentManager::~DocumentManager()
-{
+CSMDoc::DocumentManager::~DocumentManager() {
     mLoaderThread.quit();
     mLoader.stop();
     mLoader.hasThingsToDo().wakeAll();
@@ -43,26 +41,22 @@ CSMDoc::DocumentManager::~DocumentManager()
         delete document;
 }
 
-bool CSMDoc::DocumentManager::isEmpty()
-{
+bool CSMDoc::DocumentManager::isEmpty() {
     return mDocuments.empty();
 }
 
 void CSMDoc::DocumentManager::addDocument(
-    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew)
-{
+    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew) {
     Document* document = makeDocument(files, savePath, isNew);
     insertDocument(document);
 }
 
 CSMDoc::Document* CSMDoc::DocumentManager::makeDocument(
-    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew)
-{
+    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew) {
     return new Document(mConfiguration, files, isNew, savePath, mResDir, mEncoding, mDataPaths, mArchives);
 }
 
-void CSMDoc::DocumentManager::insertDocument(CSMDoc::Document* document)
-{
+void CSMDoc::DocumentManager::insertDocument(CSMDoc::Document* document) {
     mDocuments.push_back(document);
 
     connect(document, SIGNAL(mergeDone(CSMDoc::Document*)), this, SLOT(insertDocument(CSMDoc::Document*)));
@@ -72,8 +66,7 @@ void CSMDoc::DocumentManager::insertDocument(CSMDoc::Document* document)
     mLoader.hasThingsToDo().wakeAll();
 }
 
-void CSMDoc::DocumentManager::removeDocument(CSMDoc::Document* document)
-{
+void CSMDoc::DocumentManager::removeDocument(CSMDoc::Document* document) {
     auto iter = std::find(mDocuments.begin(), mDocuments.end(), document);
 
     if (iter == mDocuments.end())
@@ -88,24 +81,20 @@ void CSMDoc::DocumentManager::removeDocument(CSMDoc::Document* document)
         emit lastDocumentDeleted();
 }
 
-void CSMDoc::DocumentManager::setResourceDir(const std::filesystem::path& parResDir)
-{
+void CSMDoc::DocumentManager::setResourceDir(const std::filesystem::path& parResDir) {
     mResDir = std::filesystem::absolute(parResDir);
 }
 
-void CSMDoc::DocumentManager::setEncoding(ToUTF8::FromType encoding)
-{
+void CSMDoc::DocumentManager::setEncoding(ToUTF8::FromType encoding) {
     mEncoding = encoding;
 }
 
-void CSMDoc::DocumentManager::documentLoaded(Document* document)
-{
+void CSMDoc::DocumentManager::documentLoaded(Document* document) {
     emit documentAdded(document);
     emit loadingStopped(document, true, "");
 }
 
-void CSMDoc::DocumentManager::documentNotLoaded(Document* document, const std::string& error)
-{
+void CSMDoc::DocumentManager::documentNotLoaded(Document* document, const std::string& error) {
     emit loadingStopped(document, false, error);
 
     if (error.empty()) // do not remove the document yet, if we have an error
@@ -113,8 +102,7 @@ void CSMDoc::DocumentManager::documentNotLoaded(Document* document, const std::s
 }
 
 void CSMDoc::DocumentManager::setFileData(
-    const Files::PathContainer& dataPaths, const std::vector<std::string>& archives)
-{
+    const Files::PathContainer& dataPaths, const std::vector<std::string>& archives) {
     mDataPaths = dataPaths;
     mArchives = archives;
 }

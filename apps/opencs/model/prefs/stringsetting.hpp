@@ -12,28 +12,28 @@ class QWidget;
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 
-    class StringSetting final : public TypedSetting<std::string>
-    {
-        Q_OBJECT
+class StringSetting final : public TypedSetting<std::string>
+{
+    Q_OBJECT
 
-        std::string mTooltip;
-        QLineEdit* mWidget;
+    std::string mTooltip;
+    QLineEdit* mWidget;
 
-    public:
-        explicit StringSetting(
-            Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+public:
+    explicit StringSetting(
+        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
 
-        StringSetting& setTooltip(const std::string& tooltip);
+    StringSetting& setTooltip(const std::string& tooltip);
 
-        /// Return label, input widget.
-        SettingWidgets makeWidgets(QWidget* parent) override;
+    /// Return label, input widget.
+    SettingWidgets makeWidgets(QWidget* parent) override;
 
-        void updateWidget() override;
+    void updateWidget() override;
 
-    private slots:
+private slots:
 
-        void textChanged(const QString& text);
-    };
-}
+    void textChanged(const QString& text);
+};
+} // namespace CSMPrefs

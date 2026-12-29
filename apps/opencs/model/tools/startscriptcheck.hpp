@@ -8,28 +8,28 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace ESM
 {
-    class Script;
-    struct StartScript;
-}
+class Script;
+struct StartScript;
+} // namespace ESM
 
 namespace CSMTools
 {
-    class StartScriptCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::StartScript>& mStartScripts;
-        const CSMWorld::IdCollection<ESM::Script>& mScripts;
-        bool mIgnoreBaseRecords;
+class StartScriptCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::StartScript>& mStartScripts;
+    const CSMWorld::IdCollection<ESM::Script>& mScripts;
+    bool mIgnoreBaseRecords;
 
-    public:
-        StartScriptCheckStage(const CSMWorld::IdCollection<ESM::StartScript>& startScripts,
-            const CSMWorld::IdCollection<ESM::Script>& scripts);
+public:
+    StartScriptCheckStage(const CSMWorld::IdCollection<ESM::StartScript>& startScripts,
+        const CSMWorld::IdCollection<ESM::Script>& scripts);
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        std::int32_t setup() override;
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    std::int32_t setup() override;
+};
+} // namespace CSMTools

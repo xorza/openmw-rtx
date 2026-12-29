@@ -7,11 +7,10 @@
 
 namespace
 {
-    std::mutex sLock;
+std::mutex sLock;
 }
 
-std::unique_lock<std::mutex> Debug::lockLog()
-{
+std::unique_lock<std::mutex> Debug::lockLog() {
     return std::unique_lock(sLock);
 }
 
@@ -19,8 +18,7 @@ Debug::Level Log::sMinDebugLevel = Debug::All;
 bool Log::sWriteLevel = false;
 
 Log::Log(Debug::Level level)
-    : mShouldLog(level <= sMinDebugLevel)
-{
+    : mShouldLog(level <= sMinDebugLevel) {
     // No need to hold the lock if there will be no logging anyway
     if (!mShouldLog)
         return;
@@ -34,8 +32,7 @@ Log::Log(Debug::Level level)
     std::cout << static_cast<char>(level);
 }
 
-Log::~Log()
-{
+Log::~Log() {
     if (!mShouldLog)
         return;
 
@@ -43,32 +40,28 @@ Log::~Log()
     sLock.unlock();
 }
 
-Log& Log::operator<<(const std::filesystem::path& rhs)
-{
+Log& Log::operator<<(const std::filesystem::path& rhs) {
     if (mShouldLog)
         std::cout << Files::pathToUnicodeString(rhs);
 
     return *this;
 }
 
-Log& Log::operator<<(const std::u8string& rhs)
-{
+Log& Log::operator<<(const std::u8string& rhs) {
     if (mShouldLog)
         std::cout << Misc::StringUtils::u8StringToString(rhs);
 
     return *this;
 }
 
-Log& Log::operator<<(const std::u8string_view rhs)
-{
+Log& Log::operator<<(const std::u8string_view rhs) {
     if (mShouldLog)
         std::cout << Misc::StringUtils::u8StringToString(rhs);
 
     return *this;
 }
 
-Log& Log::operator<<(const char8_t* rhs)
-{
+Log& Log::operator<<(const char8_t* rhs) {
     if (mShouldLog)
         std::cout << Misc::StringUtils::u8StringToString(rhs);
 

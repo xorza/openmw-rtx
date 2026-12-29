@@ -16,58 +16,50 @@
 
 namespace
 {
-    QString toLower(const QString& str)
-    {
-        return QString::fromUtf8(Misc::StringUtils::lowerCase(str.toUtf8().constData()).c_str());
-    }
+QString toLower(const QString& str) {
+    return QString::fromUtf8(Misc::StringUtils::lowerCase(str.toUtf8().constData()).c_str());
 }
+} // namespace
 
 CSMWorld::InfoTableProxyModel::InfoTableProxyModel(CSMWorld::UniversalId::Type type, QObject* parent)
     : IdTableProxyModel(parent)
     , mType(type)
     , mInfoColumnId(type == UniversalId::Type_TopicInfos ? Columns::ColumnId_Topic : Columns::ColumnId_Journal)
     , mInfoColumnIndex(-1)
-    , mLastAddedSourceRow(-1)
-{
+    , mLastAddedSourceRow(-1) {
     Q_ASSERT(type == UniversalId::Type_TopicInfos || type == UniversalId::Type_JournalInfos);
 }
 
-void CSMWorld::InfoTableProxyModel::setSourceModel(QAbstractItemModel* sourceModel)
-{
+void CSMWorld::InfoTableProxyModel::setSourceModel(QAbstractItemModel* sourceModel) {
     IdTableProxyModel::setSourceModel(sourceModel);
 
-    if (mSourceModel != nullptr)
-    {
+    if (mSourceModel != nullptr) {
         mInfoColumnIndex = mSourceModel->findColumnIndex(mInfoColumnId);
         mFirstRowCache.clear();
     }
 }
 
-bool CSMWorld::InfoTableProxyModel::lessThan(const QModelIndex& left, const QModelIndex& right) const
-{
+bool CSMWorld::InfoTableProxyModel::lessThan(const QModelIndex& left, const QModelIndex& right) const {
     Q_ASSERT(mSourceModel != nullptr);
 
     QModelIndex first = mSourceModel->index(getFirstInfoRow(left.row()), left.column());
     QModelIndex second = mSourceModel->index(getFirstInfoRow(right.row()), right.column());
 
     // If both indexes are belonged to the same Topic/Journal, compare their original rows only
-    if (first.row() == second.row())
-    {
+    if (first.row() == second.row()) {
         return sortOrder() == Qt::AscendingOrder ? left.row() < right.row() : right.row() < left.row();
     }
     return IdTableProxyModel::lessThan(first, second);
 }
 
-std::int32_t CSMWorld::InfoTableProxyModel::getFirstInfoRow(std::int32_t currentRow) const
-{
+std::int32_t CSMWorld::InfoTableProxyModel::getFirstInfoRow(std::int32_t currentRow) const {
     Q_ASSERT(mSourceModel != nullptr);
 
     std::int32_t row = currentRow;
     std::int32_t column = mInfoColumnIndex;
     QString info = toLower(mSourceModel->getData(row, column).toString());
 
-    if (mFirstRowCache.contains(info))
-    {
+    if (mFirstRowCache.contains(info)) {
         return mFirstRowCache[info];
     }
 
@@ -82,16 +74,13 @@ std::int32_t CSMWorld::InfoTableProxyModel::getFirstInfoRow(std::int32_t current
 }
 
 void CSMWorld::InfoTableProxyModel::sourceRowsRemoved(
-    const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/)
-{
+    const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/) {
     mFirstRowCache.clear();
 }
 
 void CSMWorld::InfoTableProxyModel::sourceRowsInserted(
-    const QModelIndex& parent, std::int32_t /*start*/, std::int32_t end)
-{
-    if (!parent.isValid())
-    {
+    const QModelIndex& parent, std::int32_t /*start*/, std::int32_t end) {
+    if (!parent.isValid()) {
         mFirstRowCache.clear();
         // We can't re-sort the model here, because the topic of the added row isn't set yet.
         // Store the row index for using in the first dataChanged() after this row insertion.
@@ -99,10 +88,8 @@ void CSMWorld::InfoTableProxyModel::sourceRowsInserted(
     }
 }
 
-void CSMWorld::InfoTableProxyModel::sourceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
-    if (mLastAddedSourceRow != -1 && topLeft.row() <= mLastAddedSourceRow && bottomRight.row() >= mLastAddedSourceRow)
-    {
+void CSMWorld::InfoTableProxyModel::sourceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
+    if (mLastAddedSourceRow != -1 && topLeft.row() <= mLastAddedSourceRow && bottomRight.row() >= mLastAddedSourceRow) {
         // Now the topic of the last added row is set,
         // so we can re-sort the model to ensure the corrent position of this row
         std::int32_t column = sortColumn();

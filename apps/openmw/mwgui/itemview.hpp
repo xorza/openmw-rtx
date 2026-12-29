@@ -9,56 +9,56 @@
 namespace MWGui
 {
 
-    class ItemView final : public MyGUI::Widget
-    {
-        MYGUI_RTTI_DERIVED(ItemView)
-    public:
-        ItemView();
+class ItemView final : public MyGUI::Widget
+{
+    MYGUI_RTTI_DERIVED(ItemView)
+public:
+    ItemView();
 
-        /// Register needed components with MyGUI's factory manager
-        static void registerComponents();
+    /// Register needed components with MyGUI's factory manager
+    static void registerComponents();
 
-        ItemModel* getModel() { return mModel.get(); }
+    ItemModel* getModel() { return mModel.get(); }
 
-        /// Takes ownership of \a model
-        void setModel(std::unique_ptr<ItemModel> model);
+    /// Takes ownership of \a model
+    void setModel(std::unique_ptr<ItemModel> model);
 
-        typedef MyGUI::delegates::MultiDelegate<ItemModel::ModelIndex> EventHandle_ModelIndex;
-        typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
-        /// Fired when an item was clicked
-        EventHandle_ModelIndex eventItemClicked;
-        /// Fired when the background was clicked (useful for drag and drop)
-        EventHandle_Void eventBackgroundClicked;
+    typedef MyGUI::delegates::MultiDelegate<ItemModel::ModelIndex> EventHandle_ModelIndex;
+    typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
+    /// Fired when an item was clicked
+    EventHandle_ModelIndex eventItemClicked;
+    /// Fired when the background was clicked (useful for drag and drop)
+    EventHandle_Void eventBackgroundClicked;
 
-        void update();
+    void update();
 
-        void resetScrollBars();
+    void resetScrollBars();
 
-        void setActiveControllerWindow(bool active);
-        std::int32_t getControllerFocus() { return mControllerFocus; }
-        std::int32_t getItemCount() { return mItemCount; }
-        void onControllerButton(const std::uint8_t button);
+    void setActiveControllerWindow(bool active);
+    std::int32_t getControllerFocus() { return mControllerFocus; }
+    std::int32_t getItemCount() { return mItemCount; }
+    void onControllerButton(const std::uint8_t button);
 
-    private:
-        void initialiseOverride() override;
+private:
+    void initialiseOverride() override;
 
-        void layoutWidgets();
+    void layoutWidgets();
 
-        void setSize(const MyGUI::IntSize& value) override;
-        void setCoord(const MyGUI::IntCoord& value) override;
+    void setSize(const MyGUI::IntSize& value) override;
+    void setCoord(const MyGUI::IntCoord& value) override;
 
-        void onSelectedItem(MyGUI::Widget* sender);
-        void onSelectedBackground(MyGUI::Widget* sender);
-        void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
+    void onSelectedItem(MyGUI::Widget* sender);
+    void onSelectedBackground(MyGUI::Widget* sender);
+    void onMouseWheelMoved(MyGUI::Widget* sender, std::int32_t rel);
 
-        std::unique_ptr<ItemModel> mModel;
-        MyGUI::ScrollView* mScrollView;
+    std::unique_ptr<ItemModel> mModel;
+    MyGUI::ScrollView* mScrollView;
 
-        std::int32_t mItemCount = 0;
-        std::int32_t mRows = 1;
-        std::int32_t mControllerFocus = 0;
-        bool mControllerActiveWindow;
-        void updateControllerFocus(std::int32_t prevFocus, std::int32_t newFocus);
-    };
+    std::int32_t mItemCount = 0;
+    std::int32_t mRows = 1;
+    std::int32_t mControllerFocus = 0;
+    bool mControllerActiveWindow;
+    void updateControllerFocus(std::int32_t prevFocus, std::int32_t newFocus);
+};
 
-}
+} // namespace MWGui

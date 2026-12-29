@@ -13,39 +13,39 @@ class QWidget;
 
 namespace CSMWorld
 {
-    class IdTable;
+class IdTable;
 }
 
 namespace CSVDoc
 {
-    class GlobalDebugProfileMenu : public QMenu
-    {
-        Q_OBJECT
+class GlobalDebugProfileMenu : public QMenu
+{
+    Q_OBJECT
 
-        CSMWorld::IdTable* mDebugProfiles;
-        QActionGroup* mActions;
-        bool mRunning;
+    CSMWorld::IdTable* mDebugProfiles;
+    QActionGroup* mActions;
+    bool mRunning;
 
-    private:
-        void rebuild();
+private:
+    void rebuild();
 
-    public:
-        explicit GlobalDebugProfileMenu(CSMWorld::IdTable* debugProfiles, QWidget* parent = nullptr);
+public:
+    explicit GlobalDebugProfileMenu(CSMWorld::IdTable* debugProfiles, QWidget* parent = nullptr);
 
-        void updateActions(bool running);
+    void updateActions(bool running);
 
-    private slots:
+private slots:
 
-        void profileRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end);
+    void profileRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end);
 
-        void profileInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end);
+    void profileInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end);
 
-        void profileChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
+    void profileChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-        void actionTriggered(QAction* action);
+    void actionTriggered(QAction* action);
 
-    signals:
+signals:
 
-        void triggered(const std::string& profile);
-    };
-}
+    void triggered(const std::string& profile);
+};
+} // namespace CSVDoc

@@ -6,23 +6,16 @@
 
 CSVWorld::IdValidator::IdValidator(bool relaxed, QObject* parent)
     : QValidator(parent)
-    , mRelaxed(relaxed)
-{
-}
+    , mRelaxed(relaxed) {}
 
-QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& pos) const
-{
+QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& pos) const {
     mError.clear();
 
-    if (mRelaxed)
-    {
+    if (mRelaxed) {
         if (input.indexOf('"') != -1 || input.indexOf("::") != -1 || input.indexOf("#") != -1)
             return QValidator::Invalid;
-    }
-    else
-    {
-        if (input.isEmpty())
-        {
+    } else {
+        if (input.isEmpty()) {
             mError = "Missing ID";
             return QValidator::Intermediate;
         }
@@ -33,8 +26,7 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
 
         QString::const_iterator iter = input.begin();
 
-        if (!mNamespace.empty())
-        {
+        if (!mNamespace.empty()) {
             const std::string namespaceName
                 = input.left(static_cast<std::int32_t>(mNamespace.size())).toUtf8().constData();
 
@@ -44,13 +36,10 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
             iter += namespaceName.size();
             first = false;
             prevScope = true;
-        }
-        else
-        {
+        } else {
             std::int32_t index = static_cast<std::int32_t>(input.indexOf(":"));
 
-            if (index != -1)
-            {
+            if (index != -1) {
                 const QString namespaceName = input.left(index);
 
                 if (namespaceName == "project" || namespaceName == "session")
@@ -58,30 +47,23 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
             }
         }
 
-        for (; iter != input.end(); ++iter, first = false)
-        {
-            if (*iter == ':')
-            {
+        for (; iter != input.end(); ++iter, first = false) {
+            if (*iter == ':') {
                 if (first)
                     return QValidator::Invalid; // scope operator at the beginning
 
-                if (scope)
-                {
+                if (scope) {
                     scope = false;
                     prevScope = true;
-                }
-                else
-                {
+                } else {
                     if (prevScope)
                         return QValidator::Invalid; // sequence of two scope operators
 
                     scope = true;
                 }
-            }
-            else if (scope)
+            } else if (scope)
                 return QValidator::Invalid; // incomplete scope operator
-            else
-            {
+            else {
                 prevScope = false;
 
                 if (!iter->isPrint())
@@ -89,14 +71,12 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
             }
         }
 
-        if (scope)
-        {
+        if (scope) {
             mError = "ID ending with incomplete scope operator";
             return QValidator::Intermediate;
         }
 
-        if (prevScope)
-        {
+        if (prevScope) {
             mError = "ID ending with scope operator";
             return QValidator::Intermediate;
         }
@@ -105,12 +85,10 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
     return QValidator::Acceptable;
 }
 
-void CSVWorld::IdValidator::setNamespace(const std::string& value)
-{
+void CSVWorld::IdValidator::setNamespace(const std::string& value) {
     mNamespace = Misc::StringUtils::lowerCase(value);
 }
 
-std::string CSVWorld::IdValidator::getError() const
-{
+std::string CSVWorld::IdValidator::getError() const {
     return mError;
 }

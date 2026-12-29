@@ -13,25 +13,22 @@
 
 namespace
 {
-    // from configfileparser.cpp
-    std::string trim_ws(const std::string& s)
-    {
-        std::string::size_type n = 0, n2 = 0;
-        n = s.find_first_not_of(" \t\r\n");
-        if (n == std::string::npos)
-            return std::string();
-        else
-        {
-            n2 = s.find_last_not_of(" \t\r\n");
-            return s.substr(n, n2 - n + 1);
-        }
+// from configfileparser.cpp
+std::string trim_ws(const std::string& s) {
+    std::string::size_type n = 0, n2 = 0;
+    n = s.find_first_not_of(" \t\r\n");
+    if (n == std::string::npos)
+        return std::string();
+    else {
+        n2 = s.find_last_not_of(" \t\r\n");
+        return s.substr(n, n2 - n + 1);
     }
 }
+} // namespace
 
 MwIniImporter::MwIniImporter()
     : mVerbose(false)
-    , mEncoding(ToUTF8::WINDOWS_1250)
-{
+    , mEncoding(ToUTF8::WINDOWS_1250) {
     const char* map[][2] = { { "no-sound", "General:Disable Audio" }, { nullptr, nullptr } };
     const char* fallback[] = {
 
@@ -273,24 +270,20 @@ MwIniImporter::MwIniImporter()
         nullptr
     };
 
-    for (std::int32_t i = 0; map[i][0]; i++)
-    {
+    for (std::int32_t i = 0; map[i][0]; i++) {
         mMergeMap.insert(std::make_pair<std::string, std::string>(map[i][0], map[i][1]));
     }
 
-    for (std::int32_t i = 0; fallback[i]; i++)
-    {
+    for (std::int32_t i = 0; fallback[i]; i++) {
         mMergeFallback.emplace_back(fallback[i]);
     }
 }
 
-void MwIniImporter::setVerbose(bool verbose)
-{
+void MwIniImporter::setVerbose(bool verbose) {
     mVerbose = verbose;
 }
 
-MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::path& filename) const
-{
+MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::path& filename) const {
     std::cout << "load ini file: " << Files::pathToUnicodeString(filename) << std::endl;
 
     std::string section("");
@@ -299,27 +292,22 @@ MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::pat
     ToUTF8::Utf8Encoder encoder(mEncoding);
 
     std::string line;
-    while (std::getline(file, line))
-    {
+    while (std::getline(file, line)) {
 
         std::string_view utf8 = encoder.getUtf8(line);
 
         // unify Unix-style and Windows file ending
-        if (!(utf8.empty()) && (utf8[utf8.length() - 1]) == '\r')
-        {
+        if (!(utf8.empty()) && (utf8[utf8.length() - 1]) == '\r') {
             utf8 = utf8.substr(0, utf8.length() - 1);
         }
 
-        if (utf8.empty())
-        {
+        if (utf8.empty()) {
             continue;
         }
 
-        if (utf8[0] == '[')
-        {
+        if (utf8[0] == '[') {
             auto pos = static_cast<std::int32_t>(utf8.find(']'));
-            if (pos < 2)
-            {
+            if (pos < 2) {
                 std::cout << "Warning: ini file wrongly formatted (" << utf8 << "). Line ignored." << std::endl;
                 continue;
             }
@@ -329,21 +317,18 @@ MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::pat
         }
 
         const std::string::size_type commentPos = utf8.find(';');
-        if (commentPos != std::string::npos)
-        {
+        if (commentPos != std::string::npos) {
             utf8 = utf8.substr(0, commentPos);
         }
 
         auto pos = static_cast<std::int32_t>(utf8.find('='));
-        if (pos < 1)
-        {
+        if (pos < 1) {
             continue;
         }
 
         std::string key(section + ":" + std::string(utf8.substr(0, static_cast<std::size_t>(pos))));
         const std::string_view value(utf8.substr(static_cast<std::size_t>(pos) + 1));
-        if (value.empty())
-        {
+        if (value.empty()) {
             std::cout << "Warning: ignored empty value for key '" << key << "'." << std::endl;
             continue;
         }
@@ -359,30 +344,25 @@ MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::pat
     return map;
 }
 
-MwIniImporter::multistrmap MwIniImporter::loadCfgFile(const std::filesystem::path& filename)
-{
+MwIniImporter::multistrmap MwIniImporter::loadCfgFile(const std::filesystem::path& filename) {
     std::cout << "load cfg file: " << Files::pathToUnicodeString(filename) << std::endl;
 
     MwIniImporter::multistrmap map;
     std::ifstream file(filename);
 
     std::string line;
-    while (std::getline(file, line))
-    {
+    while (std::getline(file, line)) {
         // ignore comments - keep in sync with configfileparser.cpp
-        if (line.find('#') == line.find_first_not_of(" \t\r\n"))
-        {
+        if (line.find('#') == line.find_first_not_of(" \t\r\n")) {
             continue;
         }
 
-        if (line.empty())
-        {
+        if (line.empty()) {
             continue;
         }
 
         auto pos = static_cast<std::int32_t>(line.find('='));
-        if (pos < 1)
-        {
+        if (pos < 1) {
             continue;
         }
 
@@ -391,8 +371,7 @@ MwIniImporter::multistrmap MwIniImporter::loadCfgFile(const std::filesystem::pat
         key = trim_ws(key);
         value = trim_ws(value);
 
-        if (!map.contains(key))
-        {
+        if (!map.contains(key)) {
             map.insert(std::make_pair(key, std::vector<std::string>()));
         }
         map[key].push_back(std::move(value));
@@ -401,16 +380,12 @@ MwIniImporter::multistrmap MwIniImporter::loadCfgFile(const std::filesystem::pat
     return map;
 }
 
-void MwIniImporter::merge(multistrmap& cfg, const multistrmap& ini) const
-{
+void MwIniImporter::merge(multistrmap& cfg, const multistrmap& ini) const {
     multistrmap::const_iterator iniIt;
-    for (const auto& entry : mMergeMap)
-    {
+    for (const auto& entry : mMergeMap) {
         iniIt = ini.find(entry.second);
-        if (iniIt != ini.end())
-        {
-            for (const auto& vc : iniIt->second)
-            {
+        if (iniIt != ini.end()) {
+            for (const auto& vc : iniIt->second) {
                 cfg.erase(entry.first);
                 insertMultistrmap(cfg, entry.first, vc);
             }
@@ -418,18 +393,14 @@ void MwIniImporter::merge(multistrmap& cfg, const multistrmap& ini) const
     }
 }
 
-void MwIniImporter::mergeFallback(multistrmap& cfg, const multistrmap& ini) const
-{
+void MwIniImporter::mergeFallback(multistrmap& cfg, const multistrmap& ini) const {
     cfg.erase("fallback");
 
     multistrmap::const_iterator iniIt;
-    for (const auto& entry : mMergeFallback)
-    {
+    for (const auto& entry : mMergeFallback) {
         iniIt = ini.find(entry);
-        if (iniIt != ini.end())
-        {
-            for (const auto& vc : iniIt->second)
-            {
+        if (iniIt != ini.end()) {
+            for (const auto& vc : iniIt->second) {
                 std::string value(entry);
                 std::replace(value.begin(), value.end(), ' ', '_');
                 std::replace(value.begin(), value.end(), ':', '_');
@@ -440,34 +411,28 @@ void MwIniImporter::mergeFallback(multistrmap& cfg, const multistrmap& ini) cons
     }
 }
 
-void MwIniImporter::insertMultistrmap(multistrmap& cfg, const std::string& key, const std::string& value)
-{
+void MwIniImporter::insertMultistrmap(multistrmap& cfg, const std::string& key, const std::string& value) {
     const auto it = cfg.find(key);
-    if (it == cfg.end())
-    {
+    if (it == cfg.end()) {
         cfg.insert(std::make_pair(key, std::vector<std::string>()));
     }
     cfg[key].push_back(value);
 }
 
-void MwIniImporter::importArchives(multistrmap& cfg, const multistrmap& ini) const
-{
+void MwIniImporter::importArchives(multistrmap& cfg, const multistrmap& ini) const {
     std::vector<std::string> archives;
 
     // Search archives listed in ini file
     auto it = ini.begin();
-    for (std::int32_t i = 0; it != ini.end(); i++)
-    {
+    for (std::int32_t i = 0; it != ini.end(); i++) {
         std::string archive("Archives:Archive " + std::to_string(i));
 
         it = ini.find(archive);
-        if (it == ini.end())
-        {
+        if (it == ini.end()) {
             break;
         }
 
-        for (const auto& entry : it->second)
-        {
+        for (const auto& entry : it->second) {
             archives.push_back(entry);
         }
     }
@@ -479,54 +444,44 @@ void MwIniImporter::importArchives(multistrmap& cfg, const multistrmap& ini) con
     // does not appears in the ini file
     cfg["fallback-archive"].push_back("Morrowind.bsa");
 
-    for (auto& archive : archives)
-    {
+    for (auto& archive : archives) {
         cfg["fallback-archive"].push_back(archive);
     }
 }
 
 void MwIniImporter::dependencySortStep(
-    std::string& element, MwIniImporter::dependencyList& source, std::vector<std::string>& result)
-{
+    std::string& element, MwIniImporter::dependencyList& source, std::vector<std::string>& result) {
     auto iter = std::find_if(
         source.begin(), source.end(), [&element](std::pair<std::string, std::vector<std::string>>& sourceElement) {
             return sourceElement.first == element;
         });
-    if (iter != source.end())
-    {
+    if (iter != source.end()) {
         auto foundElement = std::move(*iter);
         source.erase(iter);
-        for (auto name : foundElement.second)
-        {
+        for (auto name : foundElement.second) {
             MwIniImporter::dependencySortStep(name, source, result);
         }
         result.push_back(std::move(foundElement.first));
     }
 }
 
-std::vector<std::string> MwIniImporter::dependencySort(MwIniImporter::dependencyList source)
-{
+std::vector<std::string> MwIniImporter::dependencySort(MwIniImporter::dependencyList source) {
     std::vector<std::string> result;
-    while (!source.empty())
-    {
+    while (!source.empty()) {
         MwIniImporter::dependencySortStep(source.begin()->first, source, result);
     }
     return result;
 }
 
 std::vector<std::string>::iterator MwIniImporter::findString(
-    std::vector<std::string>& source, const std::string& string)
-{
+    std::vector<std::string>& source, const std::string& string) {
     return std::find_if(source.begin(), source.end(),
         [&string](const std::string& sourceString) { return Misc::StringUtils::ciEqual(sourceString, string); });
 }
 
-void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::vector<std::string> input)
-{
-    for (auto& path : input)
-    {
-        if (path.front() == '"')
-        {
+void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::vector<std::string> input) {
+    for (auto& path : input) {
+        if (path.front() == '"') {
             // Drop first and last characters - quotation marks
             path = path.substr(1, path.size() - 2);
         }
@@ -535,8 +490,7 @@ void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::ve
 }
 
 void MwIniImporter::importGameFiles(
-    multistrmap& cfg, const multistrmap& ini, const std::filesystem::path& iniFilename) const
-{
+    multistrmap& cfg, const multistrmap& ini, const std::filesystem::path& iniFilename) const {
     std::vector<std::pair<std::time_t, std::filesystem::path>> contentFiles;
     std::time_t defaultTime = 0;
     ToUTF8::Utf8Encoder encoder(mEncoding);
@@ -551,25 +505,20 @@ void MwIniImporter::importGameFiles(
     dataPaths.push_back(iniFilename.parent_path() /= "Data Files");
 
     auto it = ini.begin();
-    for (std::int32_t i = 0; it != ini.end(); i++)
-    {
+    for (std::int32_t i = 0; it != ini.end(); i++) {
         std::string gameFile("Game Files:GameFile" + std::to_string(i));
 
         it = ini.find(gameFile);
         if (it == ini.end())
             break;
 
-        for (const std::string& file : it->second)
-        {
-            if (Misc::StringUtils::ciEndsWith(file, "esm") || Misc::StringUtils::ciEndsWith(file, "esp"))
-            {
+        for (const std::string& file : it->second) {
+            if (Misc::StringUtils::ciEndsWith(file, "esm") || Misc::StringUtils::ciEndsWith(file, "esp")) {
                 bool found = false;
-                for (auto& dataPath : dataPaths)
-                {
+                for (auto& dataPath : dataPaths) {
                     std::filesystem::path path = dataPath / file;
                     std::time_t time = lastWriteTime(path, defaultTime);
-                    if (time != defaultTime)
-                    {
+                    if (time != defaultTime) {
                         contentFiles.emplace_back(time, std::move(path));
                         found = true;
                         break;
@@ -591,12 +540,10 @@ void MwIniImporter::importGameFiles(
 
     ESM::ESMReader reader;
     reader.setEncoder(&encoder);
-    for (auto& file : contentFiles)
-    {
+    for (auto& file : contentFiles) {
         reader.open(file.second);
         std::vector<std::string> dependencies;
-        for (auto& gameFile : reader.getGameFiles())
-        {
+        for (auto& gameFile : reader.getGameFiles()) {
             dependencies.push_back(gameFile.name);
         }
         unsortedFiles.emplace_back(Files::pathToUnicodeString(reader.getName().filename()), dependencies);
@@ -606,13 +553,11 @@ void MwIniImporter::importGameFiles(
     auto sortedFiles = dependencySort(std::move(unsortedFiles));
 
     // hard-coded dependency Morrowind - Tribunal - Bloodmoon
-    if (findString(sortedFiles, "Morrowind.esm") != sortedFiles.end())
-    {
+    if (findString(sortedFiles, "Morrowind.esm") != sortedFiles.end()) {
         auto tribunalIter = findString(sortedFiles, "Tribunal.esm");
         auto bloodmoonIter = findString(sortedFiles, "Bloodmoon.esm");
 
-        if (bloodmoonIter != sortedFiles.end() && tribunalIter != sortedFiles.end())
-        {
+        if (bloodmoonIter != sortedFiles.end() && tribunalIter != sortedFiles.end()) {
             auto bloodmoonIndex = static_cast<std::size_t>(std::distance(sortedFiles.begin(), bloodmoonIter));
             auto tribunalIndex = static_cast<std::size_t>(std::distance(sortedFiles.begin(), tribunalIter));
             if (bloodmoonIndex < tribunalIndex)
@@ -626,28 +571,22 @@ void MwIniImporter::importGameFiles(
         cfg["content"].push_back(file);
 }
 
-void MwIniImporter::writeToFile(std::ostream& out, const multistrmap& cfg)
-{
+void MwIniImporter::writeToFile(std::ostream& out, const multistrmap& cfg) {
 
-    for (const auto& each : cfg)
-    {
-        for (auto entry = each.second.begin(); entry != each.second.end(); ++entry)
-        {
+    for (const auto& each : cfg) {
+        for (auto entry = each.second.begin(); entry != each.second.end(); ++entry) {
             out << (each.first) << "=" << (*entry) << std::endl;
         }
     }
 }
 
-void MwIniImporter::setInputEncoding(const ToUTF8::FromType& encoding)
-{
+void MwIniImporter::setInputEncoding(const ToUTF8::FromType& encoding) {
     mEncoding = encoding;
 }
 
-std::time_t MwIniImporter::lastWriteTime(const std::filesystem::path& filename, std::time_t defaultTime)
-{
+std::time_t MwIniImporter::lastWriteTime(const std::filesystem::path& filename, std::time_t defaultTime) {
     std::time_t writeTime(defaultTime);
-    if (std::filesystem::exists(filename))
-    {
+    if (std::filesystem::exists(filename)) {
         std::filesystem::path resolved = std::filesystem::canonical(filename);
         const auto time = std::filesystem::last_write_time(resolved);
         writeTime = Misc::toTimeT(time);

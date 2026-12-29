@@ -15,86 +15,85 @@ class QString;
 
 namespace Files
 {
-    struct ConfigurationManager;
+struct ConfigurationManager;
 }
 
 namespace Launcher
 {
-    class GraphicsPage;
-    class DataFilesPage;
-    class ImportPage;
-    class SettingsPage;
+class GraphicsPage;
+class DataFilesPage;
+class ImportPage;
+class SettingsPage;
 
-    enum FirstRunDialogResult
-    {
-        FirstRunDialogResultFailure,
-        FirstRunDialogResultContinue,
-        FirstRunDialogResultWizard
-    };
+enum FirstRunDialogResult
+{
+    FirstRunDialogResultFailure,
+    FirstRunDialogResultContinue,
+    FirstRunDialogResultWizard
+};
 
-    class MainDialog : public QMainWindow, private Ui::MainWindow
-    {
-        Q_OBJECT
+class MainDialog : public QMainWindow, private Ui::MainWindow
+{
+    Q_OBJECT
 
-    public:
-        explicit MainDialog(const Files::ConfigurationManager& configurationManager, QWidget* parent = nullptr);
-        ~MainDialog() override;
+public:
+    explicit MainDialog(const Files::ConfigurationManager& configurationManager, QWidget* parent = nullptr);
+    ~MainDialog() override;
 
-        FirstRunDialogResult showFirstRunDialog();
+    FirstRunDialogResult showFirstRunDialog();
 
-        bool reloadSettings();
-        bool writeSettings();
+    bool reloadSettings();
+    bool writeSettings();
 
-    public slots:
-        void enableDataPage();
-        void enableGraphicsPage();
-        void enableSettingsPage();
-        void enableImportPage();
-        void play();
-        void help();
+public slots:
+    void enableDataPage();
+    void enableGraphicsPage();
+    void enableSettingsPage();
+    void enableImportPage();
+    void play();
+    void help();
 
-    protected:
-        bool event(QEvent* event) override;
+protected:
+    bool event(QEvent* event) override;
 
-    private slots:
-        void wizardStarted();
-        void wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
+private slots:
+    void wizardStarted();
+    void wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
 
-    private:
-        bool setup();
+private:
+    bool setup();
 
-        void createIcons();
-        void createPages();
+    void createIcons();
+    void createPages();
 
-        bool setupLauncherSettings();
-        bool setupGameSettings();
-        bool setupGraphicsSettings();
-        bool setupGameData();
+    bool setupLauncherSettings();
+    bool setupGameSettings();
+    bool setupGraphicsSettings();
+    bool setupGameData();
 
-        void setVersionLabel();
+    void setVersionLabel();
 
-        void loadSettings();
-        void saveSettings();
+    void loadSettings();
+    void saveSettings();
 
-        inline bool startProgram(const QString& name, bool detached = false)
-        {
-            return startProgram(name, QStringList(), detached);
-        }
-        bool startProgram(const QString& name, const QStringList& arguments, bool detached = false);
+    inline bool startProgram(const QString& name, bool detached = false) {
+        return startProgram(name, QStringList(), detached);
+    }
+    bool startProgram(const QString& name, const QStringList& arguments, bool detached = false);
 
-        void closeEvent(QCloseEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
 
-        GraphicsPage* mGraphicsPage{};
-        DataFilesPage* mDataFilesPage{};
-        ImportPage* mImportPage{};
-        SettingsPage* mSettingsPage{};
+    GraphicsPage* mGraphicsPage{};
+    DataFilesPage* mDataFilesPage{};
+    ImportPage* mImportPage{};
+    SettingsPage* mSettingsPage{};
 
-        Process::ProcessInvoker* mGameInvoker;
-        Process::ProcessInvoker* mWizardInvoker;
+    Process::ProcessInvoker* mGameInvoker;
+    Process::ProcessInvoker* mWizardInvoker;
 
-        const Files::ConfigurationManager& mCfgMgr;
+    const Files::ConfigurationManager& mCfgMgr;
 
-        Config::GameSettings mGameSettings;
-        Config::LauncherSettings mLauncherSettings;
-    };
-}
+    Config::GameSettings mGameSettings;
+    Config::LauncherSettings mLauncherSettings;
+};
+} // namespace Launcher

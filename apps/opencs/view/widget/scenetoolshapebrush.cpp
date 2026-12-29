@@ -28,17 +28,16 @@
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 CSVWidget::ShapeBrushSizeControls::ShapeBrushSizeControls(const QString& title, QWidget* parent)
-    : QGroupBox(title, parent)
-{
+    : QGroupBox(title, parent) {
     mBrushSizeSlider->setTickPosition(QSlider::TicksBothSides);
     mBrushSizeSlider->setTickInterval(10);
     mBrushSizeSlider->setRange(1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
@@ -59,8 +58,7 @@ CSVWidget::ShapeBrushSizeControls::ShapeBrushSizeControls(const QString& title, 
 
 CSVWidget::ShapeBrushWindow::ShapeBrushWindow(CSMDoc::Document& document, QWidget* parent)
     : QFrame(parent, Qt::Popup)
-    , mDocument(document)
-{
+    , mDocument(document) {
     mButtonPoint = new QPushButton(Misc::ScalableIcon::load(":scenetoolbar/brush-point"), "", this);
     mButtonSquare = new QPushButton(Misc::ScalableIcon::load(":scenetoolbar/brush-square"), "", this);
     mButtonCircle = new QPushButton(Misc::ScalableIcon::load(":scenetoolbar/brush-circle"), "", this);
@@ -134,8 +132,7 @@ CSVWidget::ShapeBrushWindow::ShapeBrushWindow(CSMDoc::Document& document, QWidge
     connect(mButtonCustom, &QPushButton::clicked, this, &ShapeBrushWindow::setBrushShape);
 }
 
-void CSVWidget::ShapeBrushWindow::configureButtonInitialSettings(QPushButton* button)
-{
+void CSVWidget::ShapeBrushWindow::configureButtonInitialSettings(QPushButton* button) {
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     button->setContentsMargins(QMargins(0, 0, 0, 0));
     button->setIconSize(QSize(48 - 6, 48 - 6));
@@ -143,14 +140,12 @@ void CSVWidget::ShapeBrushWindow::configureButtonInitialSettings(QPushButton* bu
     button->setCheckable(true);
 }
 
-void CSVWidget::ShapeBrushWindow::setBrushSize(std::int32_t brushSize)
-{
+void CSVWidget::ShapeBrushWindow::setBrushSize(std::int32_t brushSize) {
     mBrushSize = brushSize;
     emit passBrushSize(mBrushSize);
 }
 
-void CSVWidget::ShapeBrushWindow::setBrushShape()
-{
+void CSVWidget::ShapeBrushWindow::setBrushShape() {
     if (mButtonPoint->isChecked())
         mBrushShape = BrushShape_Point;
     if (mButtonSquare->isChecked())
@@ -168,19 +163,16 @@ CSVWidget::SceneToolShapeBrush::SceneToolShapeBrush(SceneToolbar* parent, QStrin
     : SceneTool(parent, Type_TopAction)
     , mToolTip(std::move(toolTip))
     , mDocument(document)
-    , mShapeBrushWindow(new ShapeBrushWindow(document, this))
-{
+    , mShapeBrushWindow(new ShapeBrushWindow(document, this)) {
     setAcceptDrops(true);
     connect(mShapeBrushWindow, &ShapeBrushWindow::passBrushShape, this, &SceneToolShapeBrush::setButtonIcon);
     setButtonIcon(mShapeBrushWindow->mBrushShape);
 }
 
-void CSVWidget::SceneToolShapeBrush::setButtonIcon(CSVWidget::BrushShape brushShape)
-{
+void CSVWidget::SceneToolShapeBrush::setButtonIcon(CSVWidget::BrushShape brushShape) {
     QString tooltip = "Change brush settings <p>Currently selected: ";
 
-    switch (brushShape)
-    {
+    switch (brushShape) {
         case BrushShape_Point:
 
             setIcon(Misc::ScalableIcon::load(":scenetoolbar/brush-point"));
@@ -211,8 +203,7 @@ void CSVWidget::SceneToolShapeBrush::setButtonIcon(CSVWidget::BrushShape brushSh
 
 void CSVWidget::SceneToolShapeBrush::showPanel(const QPoint& position) {}
 
-void CSVWidget::SceneToolShapeBrush::activate()
-{
+void CSVWidget::SceneToolShapeBrush::activate() {
     QPoint position = QCursor::pos();
     mShapeBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
         1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
@@ -222,13 +213,11 @@ void CSVWidget::SceneToolShapeBrush::activate()
     mShapeBrushWindow->show();
 }
 
-void CSVWidget::SceneToolShapeBrush::dragEnterEvent(QDragEnterEvent* event)
-{
+void CSVWidget::SceneToolShapeBrush::dragEnterEvent(QDragEnterEvent* event) {
     emit passEvent(event);
     event->accept();
 }
-void CSVWidget::SceneToolShapeBrush::dropEvent(QDropEvent* event)
-{
+void CSVWidget::SceneToolShapeBrush::dropEvent(QDropEvent* event) {
     emit passEvent(event);
     event->accept();
 }

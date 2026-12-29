@@ -16,23 +16,20 @@
 #include "scenetool.hpp"
 #include "scenetoolbar.hpp"
 
-void CSVWidget::SceneToolMode::contextMenuEvent(QContextMenuEvent* event)
-{
+void CSVWidget::SceneToolMode::contextMenuEvent(QContextMenuEvent* event) {
     QMenu menu(this);
     if (createContextMenu(&menu))
         menu.exec(event->globalPos());
 }
 
-bool CSVWidget::SceneToolMode::createContextMenu(QMenu* menu)
-{
+bool CSVWidget::SceneToolMode::createContextMenu(QMenu* menu) {
     if (mCurrent)
         return mCurrent->createContextMenu(menu);
 
     return false;
 }
 
-void CSVWidget::SceneToolMode::adjustToolTip(const ModeButton* activeMode)
-{
+void CSVWidget::SceneToolMode::adjustToolTip(const ModeButton* activeMode) {
     QString toolTip = mToolTip;
 
     toolTip += "<p>Currently selected: " + activeMode->getBaseToolTip();
@@ -45,16 +42,14 @@ void CSVWidget::SceneToolMode::adjustToolTip(const ModeButton* activeMode)
     setToolTip(toolTip);
 }
 
-void CSVWidget::SceneToolMode::setButton(std::map<ModeButton*, std::string>::iterator iter)
-{
+void CSVWidget::SceneToolMode::setButton(std::map<ModeButton*, std::string>::iterator iter) {
     for (auto iter2 = mButtons.cbegin(); iter2 != mButtons.end(); ++iter2)
         iter2->first->setChecked(iter2 == iter);
 
     setIcon(iter->first->icon());
     adjustToolTip(iter->first);
 
-    if (mCurrent != iter->first)
-    {
+    if (mCurrent != iter->first) {
         if (mCurrent)
             mCurrent->deactivate(mToolbar);
 
@@ -72,8 +67,7 @@ CSVWidget::SceneToolMode::SceneToolMode(SceneToolbar* parent, QString toolTip)
     , mToolTip(std::move(toolTip))
     , mFirst(nullptr)
     , mCurrent(nullptr)
-    , mToolbar(parent)
-{
+    , mToolbar(parent) {
     mPanel = new QFrame(this, Qt::Popup);
 
     mLayout = new QHBoxLayout(mPanel);
@@ -83,8 +77,7 @@ CSVWidget::SceneToolMode::SceneToolMode(SceneToolbar* parent, QString toolTip)
     mPanel->setLayout(mLayout);
 }
 
-void CSVWidget::SceneToolMode::showPanel(const QPoint& position)
-{
+void CSVWidget::SceneToolMode::showPanel(const QPoint& position) {
     mPanel->move(position);
     mPanel->show();
 
@@ -92,14 +85,12 @@ void CSVWidget::SceneToolMode::showPanel(const QPoint& position)
         mFirst->setFocus(Qt::OtherFocusReason);
 }
 
-void CSVWidget::SceneToolMode::addButton(const std::string& icon, const std::string& id, const QString& tooltip)
-{
+void CSVWidget::SceneToolMode::addButton(const std::string& icon, const std::string& id, const QString& tooltip) {
     auto* button = new ModeButton(Misc::ScalableIcon::load(icon.c_str()), tooltip, mPanel);
     addButton(button, id);
 }
 
-void CSVWidget::SceneToolMode::addButton(ModeButton* button, const std::string& id)
-{
+void CSVWidget::SceneToolMode::addButton(ModeButton* button, const std::string& id) {
     button->setParent(mPanel);
 
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
@@ -112,8 +103,7 @@ void CSVWidget::SceneToolMode::addButton(ModeButton* button, const std::string& 
 
     connect(button, &ModeButton::clicked, this, &SceneToolMode::selected);
 
-    if (mButtons.size() == 1)
-    {
+    if (mButtons.size() == 1) {
         mFirst = mCurrent = button;
         setIcon(button->icon());
         button->setChecked(true);
@@ -122,44 +112,36 @@ void CSVWidget::SceneToolMode::addButton(ModeButton* button, const std::string& 
     }
 }
 
-CSVWidget::ModeButton* CSVWidget::SceneToolMode::getCurrent()
-{
+CSVWidget::ModeButton* CSVWidget::SceneToolMode::getCurrent() {
     return mCurrent;
 }
 
-std::string CSVWidget::SceneToolMode::getCurrentId() const
-{
+std::string CSVWidget::SceneToolMode::getCurrentId() const {
     auto currentButton = mButtons.find(mCurrent);
     assert(currentButton != mButtons.end());
     return currentButton->second;
 }
 
-void CSVWidget::SceneToolMode::setButton(const std::string& id)
-{
+void CSVWidget::SceneToolMode::setButton(const std::string& id) {
     for (auto iter = mButtons.begin(); iter != mButtons.end(); ++iter)
-        if (iter->second == id)
-        {
+        if (iter->second == id) {
             setButton(iter);
             break;
         }
 }
 
-bool CSVWidget::SceneToolMode::event(QEvent* event)
-{
-    if (event->type() == QEvent::ToolTip)
-    {
+bool CSVWidget::SceneToolMode::event(QEvent* event) {
+    if (event->type() == QEvent::ToolTip) {
         adjustToolTip(mCurrent);
     }
 
     return SceneTool::event(event);
 }
 
-void CSVWidget::SceneToolMode::selected()
-{
+void CSVWidget::SceneToolMode::selected() {
     auto iter = mButtons.find(dynamic_cast<ModeButton*>(sender()));
 
-    if (iter != mButtons.end())
-    {
+    if (iter != mButtons.end()) {
         if (!iter->first->hasKeepOpen())
             mPanel->hide();
 

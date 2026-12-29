@@ -19,18 +19,17 @@
 
 namespace
 {
-    constexpr std::int32_t CellSize = ESM::Land::REAL_SIZE;
+constexpr std::int32_t CellSize = ESM::Land::REAL_SIZE;
 
-    /*
-        The number of vertices per cell border is equal to the number of vertices per edge
-        minus the duplicated corner vertices. An additional vertex to close the loop is NOT needed.
-    */
-    constexpr std::uint32_t VertexCount = (ESM::Land::LAND_SIZE * 4) - 4;
-}
+/*
+    The number of vertices per cell border is equal to the number of vertices per edge
+    minus the duplicated corner vertices. An additional vertex to close the loop is NOT needed.
+*/
+constexpr std::uint32_t VertexCount = (ESM::Land::LAND_SIZE * 4) - 4;
+} // namespace
 
 CSVRender::CellBorder::CellBorder(osg::Group* cellNode, const CSMWorld::CellCoordinates& coords)
-    : mParentNode(cellNode)
-{
+    : mParentNode(cellNode) {
     mBorderGeometry = new osg::Geometry();
 
     mBaseNode = new osg::PositionAttitudeTransform();
@@ -42,13 +41,11 @@ CSVRender::CellBorder::CellBorder(osg::Group* cellNode, const CSMWorld::CellCoor
     mParentNode->addChild(mBaseNode);
 }
 
-CSVRender::CellBorder::~CellBorder()
-{
+CSVRender::CellBorder::~CellBorder() {
     mParentNode->removeChild(mBaseNode);
 }
 
-void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand)
-{
+void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand) {
     const ESM::Land::LandData* landData = esmLand.getLandData(ESM::Land::DATA_VHGT);
 
     mBaseNode->removeChild(mBorderGeometry);
@@ -63,8 +60,7 @@ void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand)
         Traverse the cell border counter-clockwise starting at the SW corner vertex (0, 0).
         Each loop starts at a corner vertex and ends right before the next corner vertex.
     */
-    if (landData)
-    {
+    if (landData) {
         for (; x < ESM::Land::LAND_SIZE - 1; ++x)
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
 
@@ -79,9 +75,7 @@ void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand)
         x = 0;
         for (; y > 0; --y)
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
-    }
-    else
-    {
+    } else {
         for (; x < ESM::Land::LAND_SIZE - 1; ++x)
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), ESM::Land::DEFAULT_HEIGHT));
 
@@ -120,12 +114,10 @@ void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand)
     mBaseNode->addChild(mBorderGeometry);
 }
 
-std::size_t CSVRender::CellBorder::landIndex(std::int32_t x, std::int32_t y)
-{
+std::size_t CSVRender::CellBorder::landIndex(std::int32_t x, std::int32_t y) {
     return static_cast<std::size_t>(y) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(x);
 }
 
-float CSVRender::CellBorder::scaleToWorld(std::int32_t value)
-{
+float CSVRender::CellBorder::scaleToWorld(std::int32_t value) {
     return (CellSize + 128) * static_cast<float>(value) / ESM::Land::LAND_SIZE;
 }

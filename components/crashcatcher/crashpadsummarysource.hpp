@@ -15,81 +15,79 @@
 
 namespace Crash
 {
-    class MonitorLog;
+class MonitorLog;
 
-    /// What the last report of a session was, which an issue is filled in with: the summary the
-    /// public reads (`SummaryReaders::mPublic`).
-    struct LastReport
+/// What the last report of a session was, which an issue is filled in with: the summary the
+/// public reads (`SummaryReaders::mPublic`).
+struct LastReport
+{
+    std::string mTitle;
+    std::vector<std::string> mSummary;
+};
+
+/// **The reports of a session**: written on Crashpad's thread, read on the one that ran it once the
+/// game is gone.
+class SessionReports
+{
+public:
+    struct Taken
     {
-        std::string mTitle;
-        std::vector<std::string> mSummary;
+        std::vector<crashpad::UUID> mIds;
+
+        /// Whether a crash's report is among them.
+        bool mCrashed = false;
+
+        /// A crash is the last report of a session, and a hang the last of one the player ended.
+        LastReport mLast;
     };
 
-    /// **The reports of a session**: written on Crashpad's thread, read on the one that ran it once the
-    /// game is gone.
-    class SessionReports
+    void add(const crashpad::UUID& id, ReportKind kind);
+    void setLast(LastReport last);
+    Taken take();
+
+private:
+    std::mutex mMutex;
+    Taken mSession;
+};
+
+/// **The summary, written where the dump is**: Crashpad calls this with the snapshot a crash's
+/// dump is written from, and the monitor with the one it took of a hang, in this process and not
+/// the game, on every system alike.
+class SummarySource final : public crashpad::UserStreamDataSource
+{
+public:
+    struct Parts
     {
-    public:
-        struct Taken
-        {
-            std::vector<crashpad::UUID> mIds;
-
-            /// Whether a crash's report is among them.
-            bool mCrashed = false;
-
-            /// A crash is the last report of a session, and a hang the last of one the player ended.
-            LastReport mLast;
-        };
-
-        void add(const crashpad::UUID& id, ReportKind kind);
-        void setLast(LastReport last);
-        Taken take();
-
-    private:
-        std::mutex mMutex;
-        Taken mSession;
+        const MonitorArguments& mArguments;
+        const SharedPage& mPage;
+        MonitorLog& mLog;
+        SessionReports& mReports;
     };
 
-    /// **The summary, written where the dump is**: Crashpad calls this with the snapshot a crash's
-    /// dump is written from, and the monitor with the one it took of a hang, in this process and not
-    /// the game, on every system alike.
-    class SummarySource final : public crashpad::UserStreamDataSource
-    {
-    public:
-        struct Parts
-        {
-            const MonitorArguments& mArguments;
-            const SharedPage& mPage;
-            MonitorLog& mLog;
-            SessionReports& mReports;
-        };
+    explicit SummarySource(const Parts& parts)
+        : mParts(parts) {}
 
-        explicit SummarySource(const Parts& parts)
-            : mParts(parts)
-        {
-        }
+    SummarySource(const SummarySource&) = delete;
+    SummarySource& operator=(const SummarySource&) = delete;
+    ~SummarySource() override = default;
 
-        SummarySource(const SummarySource&) = delete;
-        SummarySource& operator=(const SummarySource&) = delete;
-        ~SummarySource() override = default;
+    /// A crash's summary, which the session counts as its report.
+    std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> ProduceStreamData(
+        crashpad::ProcessSnapshot* snapshot) override;
 
-        /// A crash's summary, which the session counts as its report.
-        std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> ProduceStreamData(
-            crashpad::ProcessSnapshot* snapshot) override;
+    /// A hang's summary, for a game that drew no frame for `stalledFor` seconds. The caller counts
+    /// the report once its dump is written.
+    std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produceHang(
+        const crashpad::ProcessSnapshot& snapshot, std::uint32_t stalledFor);
 
-        /// A hang's summary, for a game that drew no frame for `stalledFor` seconds. The caller counts
-        /// the report once its dump is written.
-        std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produceHang(
-            const crashpad::ProcessSnapshot& snapshot, std::uint32_t stalledFor);
+private:
+    std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produce(
+        const crashpad::ProcessSnapshot& snapshot, ReportKind kind, std::uint32_t stalledFor);
 
-    private:
-        std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produce(
-            const crashpad::ProcessSnapshot& snapshot, ReportKind kind, std::uint32_t stalledFor);
+    /// Fills `facts` from `process`, hands the player's summary to the log, keeps the public one
+    /// for the issue, and answers the summary the dump carries, whose file is `dump`.
+    std::string describe(const crashpad::ProcessSnapshot& process, const std::string& dump, CrashFacts& facts);
 
-        /// Fills `facts` from `process`, hands the player's summary to the log, keeps the public one
-        /// for the issue, and answers the summary the dump carries, whose file is `dump`.
-        std::string describe(const crashpad::ProcessSnapshot& process, const std::string& dump, CrashFacts& facts);
-
-        const Parts mParts;
-    };
-}
+    const Parts mParts;
+};
+} // namespace Crash

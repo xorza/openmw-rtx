@@ -7,13 +7,12 @@
 
 namespace
 {
-    struct EndiannessTest : public ::testing::Test
-    {
-    };
-}
-
-TEST_F(EndiannessTest, test_swap_endianness_inplace1)
+struct EndiannessTest : public ::testing::Test
 {
+};
+} // namespace
+
+TEST_F(EndiannessTest, test_swap_endianness_inplace1) {
     std::uint8_t zero = 0x00;
     std::uint8_t ff = 0xFF;
     std::uint8_t fortytwo = 0x42;
@@ -32,8 +31,7 @@ TEST_F(EndiannessTest, test_swap_endianness_inplace1)
     EXPECT_EQ(half, 128);
 }
 
-TEST_F(EndiannessTest, test_swap_endianness_inplace2)
-{
+TEST_F(EndiannessTest, test_swap_endianness_inplace2) {
     std::uint16_t zero = 0x0000;
     std::uint16_t ffff = 0xFFFF;
     std::uint16_t n12 = 0x0102;
@@ -60,8 +58,7 @@ TEST_F(EndiannessTest, test_swap_endianness_inplace2)
     EXPECT_EQ(fortytwo, 0x0042u);
 }
 
-TEST_F(EndiannessTest, test_swap_endianness_inplace4)
-{
+TEST_F(EndiannessTest, test_swap_endianness_inplace4) {
     std::uint32_t zero = 0x00000000;
     std::uint32_t n1234 = 0x01020304;
     std::uint32_t ffff = 0xFFFFFFFF;
@@ -82,8 +79,7 @@ TEST_F(EndiannessTest, test_swap_endianness_inplace4)
     EXPECT_EQ(ffff, 0xFFFFFFFFu);
 }
 
-TEST_F(EndiannessTest, test_swap_endianness_inplace8)
-{
+TEST_F(EndiannessTest, test_swap_endianness_inplace8) {
     std::uint64_t zero = 0x0000'0000'0000'0000;
     std::uint64_t n1234 = 0x0102'0304'0506'0708;
     std::uint64_t ffff = 0xFFFF'FFFF'FFFF'FFFF;
@@ -104,8 +100,7 @@ TEST_F(EndiannessTest, test_swap_endianness_inplace8)
     EXPECT_EQ(n1234, 0x0102'0304'0506'0708u);
 }
 
-TEST_F(EndiannessTest, test_swap_endianness_inplace_float)
-{
+TEST_F(EndiannessTest, test_swap_endianness_inplace_float) {
     const std::uint32_t original = 0x4023d70a;
     const std::uint32_t expected = 0x0ad72340;
 
@@ -119,8 +114,7 @@ TEST_F(EndiannessTest, test_swap_endianness_inplace_float)
     EXPECT_TRUE(!memcmp(&number, &expected, sizeof(expected)));
 }
 
-TEST_F(EndiannessTest, test_swap_endianness_inplace_double)
-{
+TEST_F(EndiannessTest, test_swap_endianness_inplace_double) {
     const std::uint64_t original = 0x040047ae147ae147ull;
     const std::uint64_t expected = 0x47e17a14ae470004ull;
 

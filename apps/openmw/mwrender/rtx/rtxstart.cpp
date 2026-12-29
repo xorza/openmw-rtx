@@ -13,33 +13,28 @@
 
 namespace MWRender
 {
-    std::string describeStartFailure(const std::exception& failure, const std::filesystem::path& logFolder)
-    {
-        std::string said = "Ray tracing could not start: ";
-        said += failure.what();
-        if (dynamic_cast<const Rtx::Unsupported*>(&failure) != nullptr)
-            said += "\n\nThis build draws with hardware ray tracing alone. It needs an NVIDIA GeForce RTX 20 series "
+std::string describeStartFailure(const std::exception& failure, const std::filesystem::path& logFolder) {
+    std::string said = "Ray tracing could not start: ";
+    said += failure.what();
+    if (dynamic_cast<const Rtx::Unsupported*>(&failure) != nullptr)
+        said += "\n\nThis build draws with hardware ray tracing alone. It needs an NVIDIA GeForce RTX 20 series "
                     "or later, or an AMD Radeon RX 6000 series (RDNA 2) or later, with a current graphics driver.";
-        if (dynamic_cast<const Rtx::UpscalerRefused*>(&failure) != nullptr)
-            said += "\n\nThe upscaler chosen in the launcher cannot run here. Choose FSR or Off there, or set "
+    if (dynamic_cast<const Rtx::UpscalerRefused*>(&failure) != nullptr)
+        said += "\n\nThe upscaler chosen in the launcher cannot run here. Choose FSR or Off there, or set "
                     "[RTX] upscaler to fsr in settings.cfg.";
-        said += "\n\nThe log in ";
-        said += Files::pathToUnicodeString(logFolder);
-        said += " says each step of the start.";
-        return said;
-    }
+    said += "\n\nThe log in ";
+    said += Files::pathToUnicodeString(logFolder);
+    said += " says each step of the start.";
+    return said;
+}
 
-    std::unique_ptr<Renderer> startRenderer(const RendererFactory& create, const std::filesystem::path& logFolder)
-    {
-        Log(Debug::Info) << "Renderer: " << sRayTracerName;
-        Crash::annotate("renderer", sRayTracerName);
-        try
-        {
-            return create();
-        }
-        catch (const std::exception& failure)
-        {
-            throw std::runtime_error(describeStartFailure(failure, logFolder));
-        }
+std::unique_ptr<Renderer> startRenderer(const RendererFactory& create, const std::filesystem::path& logFolder) {
+    Log(Debug::Info) << "Renderer: " << sRayTracerName;
+    Crash::annotate("renderer", sRayTracerName);
+    try {
+        return create();
+    } catch (const std::exception& failure) {
+        throw std::runtime_error(describeStartFailure(failure, logFolder));
     }
 }
+} // namespace MWRender

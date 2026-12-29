@@ -7,20 +7,20 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    /// Kill Stats
-    struct KLST
-    {
-        void load(ESM::ESMReader& esm);
+/// Kill Stats
+struct KLST
+{
+    void load(ESM::ESMReader& esm);
 
-        std::map<ESM::RefId, std::int32_t> mKillCounter;
+    std::map<ESM::RefId, std::int32_t> mKillCounter;
 
-        std::int32_t mWerewolfKills{};
-    };
+    std::int32_t mWerewolfKills{};
+};
 
-}
+} // namespace ESSImport

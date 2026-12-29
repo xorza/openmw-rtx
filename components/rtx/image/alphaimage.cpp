@@ -21,233 +21,218 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        /// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
-        /// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
-        /// pays for otherwise.
-        void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAlpha& into)
-        {
-            switch (format)
-            {
-                case TextureFormat::Bc1RgbaSrgb:
-                case TextureFormat::Bc1RgbaUnorm:
-                {
-                    // BC1 has no alpha channel — it has a fourth palette entry that means
-                    // "nothing here", and only when the endpoints are stored ascending.
-                    const ColourBlock read = ColourBlock::read(bytes.first<8>(), true);
-                    for (std::size_t texel = 0; texel < into.size(); ++texel)
-                        into[texel] = read.isTransparent(texel) ? 0 : 255;
-                    return;
-                }
-                // BC2 and BC3 put their eight bytes of alpha first.
-                case TextureFormat::Bc2Srgb:
-                case TextureFormat::Bc2Unorm:
-                    decodeBc2Alpha(bytes.first<8>(), into);
-                    return;
-                case TextureFormat::Bc3Srgb:
-                case TextureFormat::Bc3Unorm:
-                    decodeBc3Alpha(bytes.first<8>(), into);
-                    return;
-                case TextureFormat::Bc7Srgb:
-                case TextureFormat::Bc7Unorm:
-                {
-                    std::array<std::uint8_t, 64> texels{};
-                    decodeBc7(bytes.first<16>(), texels);
-                    for (std::size_t texel = 0; texel < into.size(); ++texel)
-                        into[texel] = texels[texel * 4 + 3];
-                    return;
-                }
-
-                // One and two channels of data, whose alpha a sampler hands as one.
-                case TextureFormat::Bc4Unorm:
-                case TextureFormat::Bc5Unorm:
-                    into.fill(255);
-                    return;
-
-                // Never a block: `forEachAlpha` reads a loose level itself, and `describeImage` widens or refuses the
-                // rest, so one arriving here is a contract broken and not a file.
-                case TextureFormat::Rgba8Unorm:
-                case TextureFormat::Rgba8Srgb:
-                case TextureFormat::Bgra8Srgb:
-                case TextureFormat::Bgra8Unorm:
-                case TextureFormat::Rgb565:
-                case TextureFormat::Argb1555:
-                case TextureFormat::Xrgb1555:
-                case TextureFormat::Argb4444:
-                case TextureFormat::Xrgb4444:
-                case TextureFormat::Rgb8:
-                case TextureFormat::Bgr8:
-                case TextureFormat::Xbgr8:
-                case TextureFormat::Xrgb8:
-                case TextureFormat::Luminance:
-                case TextureFormat::LuminanceAlpha:
-                case TextureFormat::Alpha8:
-                case TextureFormat::Red8:
-                case TextureFormat::Rg8:
-                case TextureFormat::Rgba16:
-                case TextureFormat::Luminance16:
-                case TextureFormat::LuminanceAlpha16:
-                case TextureFormat::Red16:
-                case TextureFormat::Rg16:
-                case TextureFormat::Red16f:
-                case TextureFormat::Rg16f:
-                case TextureFormat::Rgb16f:
-                case TextureFormat::Rgba16f:
-                case TextureFormat::Red32f:
-                case TextureFormat::Rg32f:
-                case TextureFormat::Rgb32f:
-                case TextureFormat::Rgba32f:
-                case TextureFormat::Unnamed:
-                    break;
-            }
-
-            // A format nothing above named: a new one that forgets a case lands here rather than reading as opaque.
-            Crash::fatal("an alpha read of a format no block reader decodes");
+namespace
+{
+/// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
+/// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
+/// pays for otherwise.
+void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAlpha& into) {
+    switch (format) {
+        case TextureFormat::Bc1RgbaSrgb:
+        case TextureFormat::Bc1RgbaUnorm: {
+            // BC1 has no alpha channel — it has a fourth palette entry that means
+            // "nothing here", and only when the endpoints are stored ascending.
+            const ColourBlock read = ColourBlock::read(bytes.first<8>(), true);
+            for (std::size_t texel = 0; texel < into.size(); ++texel)
+                into[texel] = read.isTransparent(texel) ? 0 : 255;
+            return;
+        }
+        // BC2 and BC3 put their eight bytes of alpha first.
+        case TextureFormat::Bc2Srgb:
+        case TextureFormat::Bc2Unorm:
+            decodeBc2Alpha(bytes.first<8>(), into);
+            return;
+        case TextureFormat::Bc3Srgb:
+        case TextureFormat::Bc3Unorm:
+            decodeBc3Alpha(bytes.first<8>(), into);
+            return;
+        case TextureFormat::Bc7Srgb:
+        case TextureFormat::Bc7Unorm: {
+            std::array<std::uint8_t, 64> texels{};
+            decodeBc7(bytes.first<16>(), texels);
+            for (std::size_t texel = 0; texel < into.size(); ++texel)
+                into[texel] = texels[texel * 4 + 3];
+            return;
         }
 
-        /// Hands `visit` every texel of one level with its alpha, in row order — a block at a time
-        /// for a block format, so a palette is built once a block — until `visit` answers true.
-        /// `bytes` begins at the level and holds it whole (`TextureData::levelsFit`). Answers
-        /// whether `visit` stopped it.
-        template <class Visit>
-        bool forEachAlpha(TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width,
-            std::uint32_t height, Visit visit)
-        {
-            const TexelLayout layout = layoutOf(format);
-            const MipLevel level{ .mOffset = 0, .mWidth = width, .mHeight = height };
-
-            if (!layout.isBlocked())
-            {
-                // Alpha is the last byte of a loose texel whichever order the three colours are
-                // stated in, and every loose format a description carries is four bytes a texel.
-                assert(layout.mBytes == 4 && "a loose texel read as four bytes that is not");
-                for (std::uint32_t y = 0; y < height; ++y)
-                    for (std::uint32_t x = 0; x < width; ++x)
-                    {
-                        const std::size_t at = level.texelOffset(x, y, layout.mBytes) + 3;
-                        if (visit(x, y, static_cast<std::uint8_t>(bytes[at])))
-                            return true;
-                    }
-
-                return false;
-            }
-
-            const std::uint32_t blocksAcross = (width + 3) / 4;
-            const std::uint32_t blocksDown = (height + 3) / 4;
-            BlockAlpha alphas;
-
-            for (std::uint32_t row = 0; row < blocksDown; ++row)
-                for (std::uint32_t column = 0; column < blocksAcross; ++column)
-                {
-                    const std::size_t block = level.blockOffset(column, row, layout.mBytes);
-                    decodeBlock(format, bytes.subspan(block, layout.mBytes), alphas);
-
-                    // The texels inside the image alone: a block past its edge pads with texels
-                    // nothing draws, and one of those must not answer for the texture.
-                    const std::uint32_t rows = std::min(4u, height - row * 4);
-                    const std::uint32_t columns = std::min(4u, width - column * 4);
-                    for (std::uint32_t dy = 0; dy < rows; ++dy)
-                        for (std::uint32_t dx = 0; dx < columns; ++dx)
-                            if (visit(column * 4 + dx, row * 4 + dy, alphas[dy * 4 + dx]))
-                                return true;
-                }
-
-            return false;
-        }
-
-        /// One level's alpha, decoded into `into` in row order.
-        void decodeLevel(TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width,
-            std::uint32_t height, std::span<std::uint8_t> into)
-        {
-            forEachAlpha(format, bytes, width, height, [&](std::uint32_t x, std::uint32_t y, std::uint8_t alpha) {
-                into[std::size_t{ y } * width + x] = alpha;
-                return false;
-            });
-        }
-    }
-
-    void AlphaImage::build(const TextureData& texture)
-    {
-        assert(texture.levelsFit() && "an alpha read of a description short of its bytes");
-        mValues.clear();
-
-        const std::size_t texels = mShape.layOutLike(texture.mLevels, TexelLayout{ .mBytes = 1 });
-        if (texels == 0)
+        // One and two channels of data, whose alpha a sampler hands as one.
+        case TextureFormat::Bc4Unorm:
+        case TextureFormat::Bc5Unorm:
+            into.fill(255);
             return;
 
-        // Reserved first, so the room is the texels on every standard library (`ChainBuild::scratchOf`).
-        mValues.reserve(texels);
-        mValues.assign(texels, std::uint8_t{ 255 });
+        // Never a block: `forEachAlpha` reads a loose level itself, and `describeImage` widens or refuses the
+        // rest, so one arriving here is a contract broken and not a file.
+        case TextureFormat::Rgba8Unorm:
+        case TextureFormat::Rgba8Srgb:
+        case TextureFormat::Bgra8Srgb:
+        case TextureFormat::Bgra8Unorm:
+        case TextureFormat::Rgb565:
+        case TextureFormat::Argb1555:
+        case TextureFormat::Xrgb1555:
+        case TextureFormat::Argb4444:
+        case TextureFormat::Xrgb4444:
+        case TextureFormat::Rgb8:
+        case TextureFormat::Bgr8:
+        case TextureFormat::Xbgr8:
+        case TextureFormat::Xrgb8:
+        case TextureFormat::Luminance:
+        case TextureFormat::LuminanceAlpha:
+        case TextureFormat::Alpha8:
+        case TextureFormat::Red8:
+        case TextureFormat::Rg8:
+        case TextureFormat::Rgba16:
+        case TextureFormat::Luminance16:
+        case TextureFormat::LuminanceAlpha16:
+        case TextureFormat::Red16:
+        case TextureFormat::Rg16:
+        case TextureFormat::Red16f:
+        case TextureFormat::Rg16f:
+        case TextureFormat::Rgb16f:
+        case TextureFormat::Rgba16f:
+        case TextureFormat::Red32f:
+        case TextureFormat::Rg32f:
+        case TextureFormat::Rgb32f:
+        case TextureFormat::Rgba32f:
+        case TextureFormat::Unnamed:
+            break;
+    }
 
-        for (std::uint32_t at = 0; at < mShape.getLevelCount(); ++at)
-        {
-            const MipLevel& into = mShape.getLevel(at);
-            const std::size_t count = std::size_t{ into.mWidth } * into.mHeight;
-            if (count == 0)
-                continue;
+    // A format nothing above named: a new one that forgets a case lands here rather than reading as opaque.
+    Crash::fatal("an alpha read of a format no block reader decodes");
+}
 
-            decodeLevel(texture.mFormat, texture.bytesOf(at), into.mWidth, into.mHeight,
-                std::span(mValues).subspan(into.mOffset, count));
+/// Hands `visit` every texel of one level with its alpha, in row order — a block at a time
+/// for a block format, so a palette is built once a block — until `visit` answers true.
+/// `bytes` begins at the level and holds it whole (`TextureData::levelsFit`). Answers
+/// whether `visit` stopped it.
+template <class Visit>
+bool forEachAlpha(
+    TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width, std::uint32_t height, Visit visit) {
+    const TexelLayout layout = layoutOf(format);
+    const MipLevel level{ .mOffset = 0, .mWidth = width, .mHeight = height };
+
+    if (!layout.isBlocked()) {
+        // Alpha is the last byte of a loose texel whichever order the three colours are
+        // stated in, and every loose format a description carries is four bytes a texel.
+        assert(layout.mBytes == 4 && "a loose texel read as four bytes that is not");
+        for (std::uint32_t y = 0; y < height; ++y)
+            for (std::uint32_t x = 0; x < width; ++x) {
+                const std::size_t at = level.texelOffset(x, y, layout.mBytes) + 3;
+                if (visit(x, y, static_cast<std::uint8_t>(bytes[at])))
+                    return true;
+            }
+
+        return false;
+    }
+
+    const std::uint32_t blocksAcross = (width + 3) / 4;
+    const std::uint32_t blocksDown = (height + 3) / 4;
+    BlockAlpha alphas;
+
+    for (std::uint32_t row = 0; row < blocksDown; ++row)
+        for (std::uint32_t column = 0; column < blocksAcross; ++column) {
+            const std::size_t block = level.blockOffset(column, row, layout.mBytes);
+            decodeBlock(format, bytes.subspan(block, layout.mBytes), alphas);
+
+            // The texels inside the image alone: a block past its edge pads with texels
+            // nothing draws, and one of those must not answer for the texture.
+            const std::uint32_t rows = std::min(4u, height - row * 4);
+            const std::uint32_t columns = std::min(4u, width - column * 4);
+            for (std::uint32_t dy = 0; dy < rows; ++dy)
+                for (std::uint32_t dx = 0; dx < columns; ++dx)
+                    if (visit(column * 4 + dx, row * 4 + dy, alphas[dy * 4 + dx]))
+                        return true;
         }
-    }
 
-    std::optional<TextureData> describeFinest(const osg::Image& image, TexelScratch& scratch)
-    {
-        scratch.mLevels.clear();
-        scratch.mTexels.clear();
+    return false;
+}
 
-        const Result<TextureData, std::string> read = describeFinestLevel(image, scratch.mLevels, scratch.mTexels);
-        if (!read.isOk())
-            return std::nullopt;
+/// One level's alpha, decoded into `into` in row order.
+void decodeLevel(TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width, std::uint32_t height,
+    std::span<std::uint8_t> into) {
+    forEachAlpha(format, bytes, width, height, [&](std::uint32_t x, std::uint32_t y, std::uint8_t alpha) {
+        into[std::size_t{ y } * width + x] = alpha;
+        return false;
+    });
+}
+} // namespace
 
-        return read.value();
-    }
+void AlphaImage::build(const TextureData& texture) {
+    assert(texture.levelsFit() && "an alpha read of a description short of its bytes");
+    mValues.clear();
 
-    bool reachesSolid(const TextureData& finest)
-    {
-        // Only as far as the first solid texel: nearly every map that reaches solid does so in its
-        // first block, so the walk that decodes the level whole is paid by the clouds alone, which
-        // never do.
-        assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
-        const MipLevel& level = finest.mLevels.front();
-        return forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
-            [](std::uint32_t, std::uint32_t, std::uint8_t alpha) { return alpha == 255; });
-    }
+    const std::size_t texels = mShape.layOutLike(texture.mLevels, TexelLayout{ .mBytes = 1 });
+    if (texels == 0)
+        return;
 
-    float cutMisstates(const TextureData& finest)
-    {
-        assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
-        const MipLevel& level = finest.mLevels.front();
+    // Reserved first, so the room is the texels on every standard library (`ChainBuild::scratchOf`).
+    mValues.reserve(texels);
+    mValues.assign(texels, std::uint8_t{ 255 });
 
-        // In bytes and exactly: the two sums are integers, so the share is one rounding of their quotient.
-        std::uint64_t misstated = 0;
-        std::uint64_t painted = 0;
-        forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
-            [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
-                misstated += std::min<std::uint32_t>(alpha, 255u - alpha);
-                painted += alpha;
-                return false;
-            });
-        return painted == 0 ? 0.0f : static_cast<float>(static_cast<double>(misstated) / static_cast<double>(painted));
-    }
+    for (std::uint32_t at = 0; at < mShape.getLevelCount(); ++at) {
+        const MipLevel& into = mShape.getLevel(at);
+        const std::size_t count = std::size_t{ into.mWidth } * into.mHeight;
+        if (count == 0)
+            continue;
 
-    AlphaRange alphaRange(const TextureData& finest)
-    {
-        assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
-        const MipLevel& level = finest.mLevels.front();
-        AlphaRange range{ .mLow = 255, .mHigh = 0 };
-        forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
-            [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
-                range.mLow = std::min(range.mLow, alpha);
-                range.mHigh = std::max(range.mHigh, alpha);
-                return false;
-            });
-
-        // A level of no texels holds no alpha, and bounds nothing tighter than the whole range.
-        if (range.mLow > range.mHigh)
-            return AlphaRange{};
-
-        return range;
+        decodeLevel(texture.mFormat, texture.bytesOf(at), into.mWidth, into.mHeight,
+            std::span(mValues).subspan(into.mOffset, count));
     }
 }
+
+std::optional<TextureData> describeFinest(const osg::Image& image, TexelScratch& scratch) {
+    scratch.mLevels.clear();
+    scratch.mTexels.clear();
+
+    const Result<TextureData, std::string> read = describeFinestLevel(image, scratch.mLevels, scratch.mTexels);
+    if (!read.isOk())
+        return std::nullopt;
+
+    return read.value();
+}
+
+bool reachesSolid(const TextureData& finest) {
+    // Only as far as the first solid texel: nearly every map that reaches solid does so in its
+    // first block, so the walk that decodes the level whole is paid by the clouds alone, which
+    // never do.
+    assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
+    const MipLevel& level = finest.mLevels.front();
+    return forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+        [](std::uint32_t, std::uint32_t, std::uint8_t alpha) { return alpha == 255; });
+}
+
+float cutMisstates(const TextureData& finest) {
+    assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
+    const MipLevel& level = finest.mLevels.front();
+
+    // In bytes and exactly: the two sums are integers, so the share is one rounding of their quotient.
+    std::uint64_t misstated = 0;
+    std::uint64_t painted = 0;
+    forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+        [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
+            misstated += std::min<std::uint32_t>(alpha, 255u - alpha);
+            painted += alpha;
+            return false;
+        });
+    return painted == 0 ? 0.0f : static_cast<float>(static_cast<double>(misstated) / static_cast<double>(painted));
+}
+
+AlphaRange alphaRange(const TextureData& finest) {
+    assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
+    const MipLevel& level = finest.mLevels.front();
+    AlphaRange range{ .mLow = 255, .mHigh = 0 };
+    forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+        [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
+            range.mLow = std::min(range.mLow, alpha);
+            range.mHigh = std::max(range.mHigh, alpha);
+            return false;
+        });
+
+    // A level of no texels holds no alpha, and bounds nothing tighter than the whole range.
+    if (range.mLow > range.mHigh)
+        return AlphaRange{};
+
+    return range;
+}
+} // namespace Rtx

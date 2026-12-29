@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::LevelledItem::load(ESM4::Reader& reader)
-{
+void ESM4::LevelledItem::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -57,22 +54,17 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader)
             case ESM::fourCC("DATA"):
                 reader.get(mData);
                 break;
-            case ESM::fourCC("LVLO"):
-            {
+            case ESM::fourCC("LVLO"): {
                 LVLO lvlo{};
-                if (subHdr.dataSize != 12)
-                {
-                    if (subHdr.dataSize == 8)
-                    {
+                if (subHdr.dataSize != 12) {
+                    if (subHdr.dataSize == 8) {
                         reader.get(lvlo.level);
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
                         break;
-                    }
-                    else
+                    } else
                         throw std::runtime_error("ESM4::LVLI::load - " + mEditorId + " LVLO size error");
-                }
-                else
+                } else
                     reader.get(lvlo);
 
                 reader.adjustFormId(lvlo.item);
@@ -99,32 +91,28 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader)
     // std::cout << "LVLI " << mEditorId << " chance none " << int(mChanceNone) << std::endl;
 }
 
-bool ESM4::LevelledItem::calcAllLvlLessThanPlayer() const
-{
+bool ESM4::LevelledItem::calcAllLvlLessThanPlayer() const {
     if (mHasLvlItemFlags)
         return (mLvlItemFlags & 0x01) != 0;
     else
         return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
 }
 
-bool ESM4::LevelledItem::calcEachItemInCount() const
-{
+bool ESM4::LevelledItem::calcEachItemInCount() const {
     if (mHasLvlItemFlags)
         return (mLvlItemFlags & 0x02) != 0;
     else
         return mData != 0;
 }
 
-std::int8_t ESM4::LevelledItem::chanceNone() const
-{
+std::int8_t ESM4::LevelledItem::chanceNone() const {
     if (mHasLvlItemFlags)
         return mChanceNone;
     else
         return static_cast<std::int8_t>((mChanceNone & 0x7f)); // FIXME: 0x80 is just a guess
 }
 
-bool ESM4::LevelledItem::useAll() const
-{
+bool ESM4::LevelledItem::useAll() const {
     if (mHasLvlItemFlags)
         return (mLvlItemFlags & 0x04) != 0;
     else

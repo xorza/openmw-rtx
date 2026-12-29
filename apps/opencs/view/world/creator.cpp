@@ -8,17 +8,15 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
-void CSVWorld::Creator::setScope(std::uint32_t scope)
-{
+void CSVWorld::Creator::setScope(std::uint32_t scope) {
     if (scope != CSMWorld::Scope_Content)
         throw std::logic_error("Invalid scope in creator");
 }
 
 CSVWorld::Creator* CSVWorld::NullCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return nullptr;
 }

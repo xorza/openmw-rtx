@@ -31,10 +31,10 @@
 
 namespace ESM4
 {
-    struct Vertex
-    {
-        float x;
-        float y;
-        float z;
-    };
-}
+struct Vertex
+{
+    float x;
+    float y;
+    float z;
+};
+} // namespace ESM4

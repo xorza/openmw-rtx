@@ -11,74 +11,71 @@
 
 namespace ESM
 {
-    class Script;
-    struct Locals;
-    class RefId;
-}
+class Script;
+struct Locals;
+class RefId;
+} // namespace ESM
 
 namespace MWScript
 {
-    class Locals
-    {
-        bool mInitialised;
-        ESM::RefId mScriptId;
+class Locals
+{
+    bool mInitialised;
+    ESM::RefId mScriptId;
 
-        void ensure(const ESM::RefId& scriptName);
+    void ensure(const ESM::RefId& scriptName);
 
-    public:
-        std::vector<Interpreter::Type_Short> mShorts;
-        std::vector<Interpreter::Type_Integer> mLongs;
-        std::vector<Interpreter::Type_Float> mFloats;
+public:
+    std::vector<Interpreter::Type_Short> mShorts;
+    std::vector<Interpreter::Type_Integer> mLongs;
+    std::vector<Interpreter::Type_Float> mFloats;
 
-        Locals();
+    Locals();
 
-        const ESM::RefId& getScriptId() const { return mScriptId; }
+    const ESM::RefId& getScriptId() const { return mScriptId; }
 
-        /// Are there any locals?
-        ///
-        /// \note Will return false, if locals have not been configured yet.
-        bool isEmpty() const;
+    /// Are there any locals?
+    ///
+    /// \note Will return false, if locals have not been configured yet.
+    bool isEmpty() const;
 
-        /// \return Did the state of *this change from uninitialised to initialised?
-        bool configure(const ESM::Script& script);
+    /// \return Did the state of *this change from uninitialised to initialised?
+    bool configure(const ESM::Script& script);
 
-        /// @note var needs to be in lowercase
-        ///
-        /// \note Locals will be automatically configured first, if necessary
-        bool setVarByInt(const ESM::RefId& script, std::string_view var, std::int32_t val)
-        {
-            return setVar(script, var, val);
-        }
-        bool setVar(const ESM::RefId& script, std::string_view var, double val);
+    /// @note var needs to be in lowercase
+    ///
+    /// \note Locals will be automatically configured first, if necessary
+    bool setVarByInt(const ESM::RefId& script, std::string_view var, std::int32_t val) {
+        return setVar(script, var, val);
+    }
+    bool setVar(const ESM::RefId& script, std::string_view var, double val);
 
-        /// \note Locals will be automatically configured first, if necessary
-        //
-        // \note If it can not be determined if the variable exists, the error will be
-        // ignored and false will be returned.
-        bool hasVar(const ESM::RefId& script, std::string_view var);
+    /// \note Locals will be automatically configured first, if necessary
+    //
+    // \note If it can not be determined if the variable exists, the error will be
+    // ignored and false will be returned.
+    bool hasVar(const ESM::RefId& script, std::string_view var);
 
-        /// if var does not exist, returns 0
-        /// @note var needs to be in lowercase
-        ///
-        /// \note Locals will be automatically configured first, if necessary
-        double getVarAsDouble(const ESM::RefId& script, std::string_view var);
-        std::int32_t getIntVar(const ESM::RefId& script, std::string_view var)
-        {
-            return static_cast<std::int32_t>(getVarAsDouble(script, var));
-        }
-        float getFloatVar(const ESM::RefId& script, std::string_view var)
-        {
-            return static_cast<float>(getVarAsDouble(script, var));
-        }
+    /// if var does not exist, returns 0
+    /// @note var needs to be in lowercase
+    ///
+    /// \note Locals will be automatically configured first, if necessary
+    double getVarAsDouble(const ESM::RefId& script, std::string_view var);
+    std::int32_t getIntVar(const ESM::RefId& script, std::string_view var) {
+        return static_cast<std::int32_t>(getVarAsDouble(script, var));
+    }
+    float getFloatVar(const ESM::RefId& script, std::string_view var) {
+        return static_cast<float>(getVarAsDouble(script, var));
+    }
 
-        std::size_t getSize(const ESM::RefId& script);
+    std::size_t getSize(const ESM::RefId& script);
 
-        /// \note If locals have not been configured yet, no data is written.
-        ///
-        /// \return Locals written?
-        bool write(ESM::Locals& locals, const ESM::RefId& script) const;
+    /// \note If locals have not been configured yet, no data is written.
+    ///
+    /// \return Locals written?
+    bool write(ESM::Locals& locals, const ESM::RefId& script) const;
 
-        /// \note Locals will be automatically configured first, if necessary
-        void read(const ESM::Locals& locals, const ESM::RefId& script);
-    };
-}
+    /// \note Locals will be automatically configured first, if necessary
+    void read(const ESM::Locals& locals, const ESM::RefId& script);
+};
+} // namespace MWScript

@@ -12,32 +12,32 @@ class QIcon;
 
 namespace CSVDoc
 {
-    class StartupDialogue : public QWidget
-    {
-        Q_OBJECT
+class StartupDialogue : public QWidget
+{
+    Q_OBJECT
 
-    private:
-        std::int32_t mWidth;
-        std::int32_t mColumn;
-        QGridLayout* mLayout{};
+private:
+    std::int32_t mWidth;
+    std::int32_t mColumn;
+    QGridLayout* mLayout{};
 
-        QPushButton* addButton(const QString& label, const QString& icon);
+    QPushButton* addButton(const QString& label, const QString& icon);
 
-        QWidget* createButtons();
+    QWidget* createButtons();
 
-        QWidget* createTools();
+    QWidget* createTools();
 
-    public:
-        StartupDialogue();
+public:
+    StartupDialogue();
 
-    signals:
+signals:
 
-        void createGame();
+    void createGame();
 
-        void createAddon();
+    void createAddon();
 
-        void loadDocument();
+    void loadDocument();
 
-        void editConfig();
-    };
-}
+    void editConfig();
+};
+} // namespace CSVDoc

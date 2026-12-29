@@ -15,127 +15,125 @@
 
 namespace osg
 {
-    class Group;
-    class Stats;
-}
+class Group;
+class Stats;
+} // namespace osg
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace Loading
 {
-    class Reporter;
+class Reporter;
 }
 
 namespace Terrain
 {
-    class Storage;
+class Storage;
 
-    class TextureManager;
-    class ChunkManager;
-    class CompositeMapRenderer;
-    class View;
-    class HeightCullCallback;
+class TextureManager;
+class ChunkManager;
+class CompositeMapRenderer;
+class View;
+class HeightCullCallback;
 
-    /**
-     * @brief The basic interface for a terrain world. How the terrain chunks are paged and displayed
-     *  is up to the implementation.
-     */
-    class World
-    {
-    public:
-        /// @note takes ownership of \a storage
-        /// @param storage Storage instance to get terrain data from (heights, normals, colors, textures..)
-        /// @param nodeMask mask for the terrain root
-        /// @param preCompileMask mask for pre compiling textures
-        explicit World(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
-            Storage* storage, std::uint32_t nodeMask, std::uint32_t preCompileMask, std::uint32_t borderMask,
-            ESM::RefId worldspace, double expiryDelay);
-        World(osg::Group* parent, Storage* storage, std::uint32_t nodeMask, ESM::RefId worldspace);
-        virtual ~World();
+/**
+ * @brief The basic interface for a terrain world. How the terrain chunks are paged and displayed
+ *  is up to the implementation.
+ */
+class World
+{
+public:
+    /// @note takes ownership of \a storage
+    /// @param storage Storage instance to get terrain data from (heights, normals, colors, textures..)
+    /// @param nodeMask mask for the terrain root
+    /// @param preCompileMask mask for pre compiling textures
+    explicit World(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
+        Storage* storage, std::uint32_t nodeMask, std::uint32_t preCompileMask, std::uint32_t borderMask,
+        ESM::RefId worldspace, double expiryDelay);
+    World(osg::Group* parent, Storage* storage, std::uint32_t nodeMask, ESM::RefId worldspace);
+    virtual ~World();
 
-        /// See CompositeMapRenderer::setTargetFrameRate
-        void setTargetFrameRate(float rate);
+    /// See CompositeMapRenderer::setTargetFrameRate
+    void setTargetFrameRate(float rate);
 
-        /// Apply the scene manager's texture filtering settings to all cached textures.
-        /// @note Thread safe.
-        void updateTextureFiltering();
+    /// Apply the scene manager's texture filtering settings to all cached textures.
+    /// @note Thread safe.
+    void updateTextureFiltering();
 
-        float getHeightAt(const osg::Vec3f& worldPos);
+    float getHeightAt(const osg::Vec3f& worldPos);
 
-        /// Clears the cached land and landtexture data.
-        /// @note Thread safe.
-        virtual void clearAssociatedCaches();
+    /// Clears the cached land and landtexture data.
+    /// @note Thread safe.
+    virtual void clearAssociatedCaches();
 
-        /// Load a terrain cell and store it in the View for later use.
-        /// @note Thread safe.
-        virtual void cacheCell(View* view, std::int32_t x, std::int32_t y) {}
+    /// Load a terrain cell and store it in the View for later use.
+    /// @note Thread safe.
+    virtual void cacheCell(View* view, std::int32_t x, std::int32_t y) {}
 
-        /// Load the cell into the scene graph.
-        /// @note Not thread safe.
-        virtual void loadCell(std::int32_t x, std::int32_t y);
+    /// Load the cell into the scene graph.
+    /// @note Not thread safe.
+    virtual void loadCell(std::int32_t x, std::int32_t y);
 
-        /// Remove the cell from the scene graph.
-        /// @note Not thread safe.
-        virtual void unloadCell(std::int32_t x, std::int32_t y);
+    /// Remove the cell from the scene graph.
+    /// @note Not thread safe.
+    virtual void unloadCell(std::int32_t x, std::int32_t y);
 
-        virtual void enable(bool enabled) {}
+    virtual void enable(bool enabled) {}
 
-        virtual void setBordersVisible(bool visible);
-        virtual bool getBordersVisible() { return mBorderVisible; }
+    virtual void setBordersVisible(bool visible);
+    virtual bool getBordersVisible() { return mBorderVisible; }
 
-        /// Create a View to use with preload feature.
-        /// @note Thread safe.
-        virtual std::unique_ptr<View> createView() { return nullptr; }
+    /// Create a View to use with preload feature.
+    /// @note Thread safe.
+    virtual std::unique_ptr<View> createView() { return nullptr; }
 
-        /// @note Thread safe, as long as you do not attempt to load into the same view from multiple threads.
+    /// @note Thread safe, as long as you do not attempt to load into the same view from multiple threads.
 
-        virtual void preload(View* view, const osg::Vec3f& viewPoint, const osg::Vec4i& cellgrid,
-            std::atomic<bool>& abort, Loading::Reporter& reporter)
-        {
-        }
+    virtual void preload(View* view, const osg::Vec3f& viewPoint, const osg::Vec4i& cellgrid, std::atomic<bool>& abort,
+        Loading::Reporter& reporter) {}
 
-        virtual void rebuildViews() {}
+    virtual void rebuildViews() {}
 
-        virtual void reportStats(std::uint32_t frameNumber, osg::Stats* stats) {}
+    virtual void reportStats(std::uint32_t frameNumber, osg::Stats* stats) {}
 
-        virtual void setViewDistance(float distance) {}
+    virtual void setViewDistance(float distance) {}
 
-        ESM::RefId getWorldspace() { return mWorldspace; }
+    ESM::RefId getWorldspace() { return mWorldspace; }
 
-        Storage* getStorage() { return mStorage; }
+    Storage* getStorage() { return mStorage; }
 
-        void enableHeightCullCallback(bool enable);
-        osg::Callback* getHeightCullCallback(float highz, std::uint32_t mask);
+    void enableHeightCullCallback(bool enable);
+    osg::Callback* getHeightCullCallback(float highz, std::uint32_t mask);
 
-        void setActiveGrid(const osg::Vec4i& grid) { mActiveGrid = grid; }
+    void setActiveGrid(const osg::Vec4i& grid) { mActiveGrid = grid; }
 
-        const osg::Vec4i& getActiveGrid() const { return mActiveGrid; }
+    const osg::Vec4i& getActiveGrid() const { return mActiveGrid; }
 
-    protected:
-        Storage* mStorage;
+protected:
+    Storage* mStorage;
 
-        osg::ref_ptr<osg::Group> mParent;
-        osg::ref_ptr<osg::Group> mTerrainRoot;
+    osg::ref_ptr<osg::Group> mParent;
+    osg::ref_ptr<osg::Group> mTerrainRoot;
 
-        osg::ref_ptr<osg::Group> mCompositeMapCamera;
-        osg::ref_ptr<CompositeMapRenderer> mCompositeMapRenderer;
+    osg::ref_ptr<osg::Group> mCompositeMapCamera;
+    osg::ref_ptr<CompositeMapRenderer> mCompositeMapRenderer;
 
-        Resource::ResourceSystem* mResourceSystem;
+    Resource::ResourceSystem* mResourceSystem;
 
-        std::unique_ptr<TextureManager> mTextureManager;
-        std::unique_ptr<ChunkManager> mChunkManager;
+    std::unique_ptr<TextureManager> mTextureManager;
+    std::unique_ptr<ChunkManager> mChunkManager;
 
-        std::unique_ptr<CellBorder> mCellBorder;
+    std::unique_ptr<CellBorder> mCellBorder;
 
-        bool mBorderVisible;
+    bool mBorderVisible;
 
-        std::set<std::pair<std::int32_t, std::int32_t>> mLoadedCells;
-        osg::ref_ptr<HeightCullCallback> mHeightCullCallback;
+    std::set<std::pair<std::int32_t, std::int32_t>> mLoadedCells;
+    osg::ref_ptr<HeightCullCallback> mHeightCullCallback;
 
-        osg::Vec4i mActiveGrid;
-        ESM::RefId mWorldspace;
-    };
-}
+    osg::Vec4i mActiveGrid;
+    ESM::RefId mWorldspace;
+};
+} // namespace Terrain

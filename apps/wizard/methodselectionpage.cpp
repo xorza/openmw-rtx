@@ -11,8 +11,7 @@
 #include "mainwizard.hpp"
 
 Wizard::MethodSelectionPage::MethodSelectionPage(QWidget* parent)
-    : QWizardPage(parent)
-{
+    : QWizardPage(parent) {
     mWizard = qobject_cast<MainWizard*>(parent);
 
     setupUi(this);
@@ -21,8 +20,7 @@ Wizard::MethodSelectionPage::MethodSelectionPage(QWidget* parent)
     folderIcon->setIcon(Misc::ScalableIcon::load(":folder"));
     buyLinkButton->setIcon(Misc::ScalableIcon::load(":dollar"));
 
-    if constexpr (!sInstallsFromDisc)
-    {
+    if constexpr (!sInstallsFromDisc) {
         retailDiscRadioButton->setEnabled(false);
         existingLocationRadioButton->setChecked(true);
     }
@@ -37,15 +35,13 @@ Wizard::MethodSelectionPage::MethodSelectionPage(QWidget* parent)
     connect(buyLinkButton, &QPushButton::released, this, &MethodSelectionPage::handleBuyButton);
 }
 
-std::int32_t Wizard::MethodSelectionPage::nextId() const
-{
+std::int32_t Wizard::MethodSelectionPage::nextId() const {
     if (field(QStringLiteral("installation.retailDisc")).toBool())
         return MainWizard::Page_InstallationTarget;
 
     return MainWizard::Page_ExistingInstallation;
 }
 
-void Wizard::MethodSelectionPage::handleBuyButton()
-{
+void Wizard::MethodSelectionPage::handleBuyButton() {
     QDesktopServices::openUrl(QUrl("https://openmw.org/faq/#do_i_need_morrowind"));
 }

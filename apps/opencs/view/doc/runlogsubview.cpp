@@ -7,8 +7,7 @@
 #include "subview.hpp"
 
 CSVDoc::RunLogSubView::RunLogSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
-    : SubView(id)
-{
+    : SubView(id) {
     auto* edit = new QTextEdit(this);
     edit->setDocument(document.getRunLog());
     edit->setReadOnly(true);
@@ -16,7 +15,6 @@ CSVDoc::RunLogSubView::RunLogSubView(const CSMWorld::UniversalId& id, CSMDoc::Do
     setWidget(edit);
 }
 
-void CSVDoc::RunLogSubView::setEditLock(bool locked)
-{
+void CSVDoc::RunLogSubView::setEditLock(bool locked) {
     // ignored since this SubView does not have editing
 }

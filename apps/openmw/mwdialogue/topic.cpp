@@ -5,64 +5,52 @@
 
 namespace MWDialogue
 {
-    Topic::Topic() {}
+Topic::Topic() {}
 
-    Topic::Topic(const ESM::RefId& topic)
-        : mTopic(topic)
-        , mName(MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic)->mStringId)
-    {
+Topic::Topic(const ESM::RefId& topic)
+    : mTopic(topic)
+    , mName(MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic)->mStringId) {}
+
+bool Topic::addEntry(const JournalEntry& entry) {
+    if (entry.mTopic != mTopic)
+        throw std::runtime_error("topic does not match: " + mTopic.toDebugString());
+
+    // bail out if we already have heard this
+    for (auto& eachEntry : mEntries) {
+        if (eachEntry.mInfoId == entry.mInfoId)
+            return false;
     }
 
-    bool Topic::addEntry(const JournalEntry& entry)
-    {
-        if (entry.mTopic != mTopic)
-            throw std::runtime_error("topic does not match: " + mTopic.toDebugString());
+    mEntries.push_back(entry); // we want slicing here
+    return false;
+}
 
-        // bail out if we already have heard this
-        for (auto& eachEntry : mEntries)
-        {
-            if (eachEntry.mInfoId == entry.mInfoId)
-                return false;
-        }
+void Topic::insertEntry(const ESM::JournalEntry& entry) {
+    mEntries.push_back(entry);
+}
 
-        mEntries.push_back(entry); // we want slicing here
-        return false;
-    }
+const ESM::RefId& Topic::getTopic() const {
+    return mTopic;
+}
 
-    void Topic::insertEntry(const ESM::JournalEntry& entry)
-    {
-        mEntries.push_back(entry);
-    }
+std::string_view Topic::getName() const {
+    return mName;
+}
 
-    const ESM::RefId& Topic::getTopic() const
-    {
-        return mTopic;
-    }
+Topic::TEntryIter Topic::begin() const {
+    return mEntries.begin();
+}
 
-    std::string_view Topic::getName() const
-    {
-        return mName;
-    }
+Topic::TEntryIter Topic::end() const {
+    return mEntries.end();
+}
 
-    Topic::TEntryIter Topic::begin() const
-    {
-        return mEntries.begin();
-    }
-
-    Topic::TEntryIter Topic::end() const
-    {
-        return mEntries.end();
-    }
-
-    void Topic::removeLastAddedResponse(std::string_view actorName)
-    {
-        for (auto it = mEntries.rbegin(); it != mEntries.rend(); ++it)
-        {
-            if (it->mActorName == actorName)
-            {
-                mEntries.erase((++it).base()); // erase doesn't take a reverse_iterator
-                return;
-            }
+void Topic::removeLastAddedResponse(std::string_view actorName) {
+    for (auto it = mEntries.rbegin(); it != mEntries.rend(); ++it) {
+        if (it->mActorName == actorName) {
+            mEntries.erase((++it).base()); // erase doesn't take a reverse_iterator
+            return;
         }
     }
 }
+} // namespace MWDialogue

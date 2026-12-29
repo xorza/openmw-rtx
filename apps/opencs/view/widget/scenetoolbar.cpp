@@ -8,8 +8,7 @@
 
 #include "scenetool.hpp"
 
-void CSVWidget::SceneToolbar::focusInEvent(QFocusEvent* event)
-{
+void CSVWidget::SceneToolbar::focusInEvent(QFocusEvent* event) {
     QWidget::focusInEvent(event);
 
     if (mLayout->count())
@@ -19,8 +18,7 @@ void CSVWidget::SceneToolbar::focusInEvent(QFocusEvent* event)
 CSVWidget::SceneToolbar::SceneToolbar(std::int32_t buttonSize, QWidget* parent)
     : QWidget(parent)
     , mButtonSize(buttonSize)
-    , mIconSize(buttonSize - 6)
-{
+    , mIconSize(buttonSize - 6) {
     setFixedWidth(mButtonSize);
 
     mLayout = new QVBoxLayout(this);
@@ -34,28 +32,23 @@ CSVWidget::SceneToolbar::SceneToolbar(std::int32_t buttonSize, QWidget* parent)
     connect(focusSceneShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &SceneToolbar::focusSceneRequest);
 }
 
-void CSVWidget::SceneToolbar::addTool(SceneTool* tool, SceneTool* insertPoint)
-{
+void CSVWidget::SceneToolbar::addTool(SceneTool* tool, SceneTool* insertPoint) {
     if (!insertPoint)
         mLayout->addWidget(tool, 0, Qt::AlignTop);
-    else
-    {
+    else {
         std::int32_t index = mLayout->indexOf(insertPoint);
         mLayout->insertWidget(index + 1, tool, 0, Qt::AlignTop);
     }
 }
 
-void CSVWidget::SceneToolbar::removeTool(SceneTool* tool)
-{
+void CSVWidget::SceneToolbar::removeTool(SceneTool* tool) {
     mLayout->removeWidget(tool);
 }
 
-std::int32_t CSVWidget::SceneToolbar::getButtonSize() const
-{
+std::int32_t CSVWidget::SceneToolbar::getButtonSize() const {
     return mButtonSize;
 }
 
-std::int32_t CSVWidget::SceneToolbar::getIconSize() const
-{
+std::int32_t CSVWidget::SceneToolbar::getIconSize() const {
     return mIconSize;
 }

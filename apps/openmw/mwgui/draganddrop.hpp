@@ -8,39 +8,39 @@
 
 namespace MyGUI
 {
-    class Widget;
+class Widget;
 }
 
 namespace MWGui
 {
 
-    class ItemView;
-    class SortFilterItemModel;
+class ItemView;
+class SortFilterItemModel;
 
-    class DragAndDrop
-    {
-    public:
-        bool mIsOnDragAndDrop;
-        ItemWidget* mDraggedWidget;
-        ItemModel* mSourceModel;
-        ItemView* mSourceView;
-        SortFilterItemModel* mSourceSortModel;
-        ItemStack mItem;
-        std::size_t mDraggedCount;
+class DragAndDrop
+{
+public:
+    bool mIsOnDragAndDrop;
+    ItemWidget* mDraggedWidget;
+    ItemModel* mSourceModel;
+    ItemView* mSourceView;
+    SortFilterItemModel* mSourceSortModel;
+    ItemStack mItem;
+    std::size_t mDraggedCount;
 
-        DragAndDrop();
+    DragAndDrop();
 
-        void startDrag(std::int32_t index, SortFilterItemModel* sortModel, ItemModel* sourceModel, ItemView* sourceView,
-            std::size_t count, bool playSound = true);
-        void drop(ItemModel* targetModel, ItemView* targetView, bool playSound = true);
-        void update();
-        void onItemConsumed();
-        void onFrame();
+    void startDrag(std::int32_t index, SortFilterItemModel* sortModel, ItemModel* sourceModel, ItemView* sourceView,
+        std::size_t count, bool playSound = true);
+    void drop(ItemModel* targetModel, ItemView* targetView, bool playSound = true);
+    void update();
+    void onItemConsumed();
+    void onFrame();
 
-        void finish();
+    void finish();
 
-    private:
-        void updateDraggedCount(std::size_t desiredCount);
-    };
+private:
+    void updateDraggedCount(std::size_t desiredCount);
+};
 
-}
+} // namespace MWGui

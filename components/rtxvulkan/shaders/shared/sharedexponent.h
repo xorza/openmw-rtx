@@ -13,23 +13,23 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Threads in the probe's workgroup.
-    const uint SHARED_EXPONENT_WORKGROUP = 64;
+/// Threads in the probe's workgroup.
+const uint SHARED_EXPONENT_WORKGROUP = 64;
 
-    /// The probe's bindings: the colours in, each packed (`packRgb9e5`), and each word unpacked
-    /// again (`unpackRgb9e5`).
-    const uint SHARED_EXPONENT_BIND_COLOURS = 0;
-    const uint SHARED_EXPONENT_BIND_PACKED = 1;
-    const uint SHARED_EXPONENT_BIND_UNPACKED = 2;
+/// The probe's bindings: the colours in, each packed (`packRgb9e5`), and each word unpacked
+/// again (`unpackRgb9e5`).
+const uint SHARED_EXPONENT_BIND_COLOURS = 0;
+const uint SHARED_EXPONENT_BIND_PACKED = 1;
+const uint SHARED_EXPONENT_BIND_UNPACKED = 2;
 
-    struct SharedExponentConstants
-    {
-        /// How many colours there are.
-        uint mCount;
-    };
+struct SharedExponentConstants
+{
+    /// How many colours there are.
+    uint mCount;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(SharedExponentConstants) == 4, "SharedExponentConstants must be scalar-packed on every side");
+static_assert(sizeof(SharedExponentConstants) == 4, "SharedExponentConstants must be scalar-packed on every side");
 }
 #endif
 

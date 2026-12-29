@@ -7,30 +7,30 @@
 
 namespace Misc
 {
-    class ScalableIcon : public QIconEngine
-    {
-    public:
-        QIconEngine* clone() const override;
+class ScalableIcon : public QIconEngine
+{
+public:
+    QIconEngine* clone() const override;
 
-        QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override;
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override;
 
-        void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override;
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override;
 
-        static void updateAllIcons();
+    static void updateAllIcons();
 
-        ~ScalableIcon() override;
-        /// A clone, registered as the original is, so that `updateAllIcons` reaches it too.
-        ScalableIcon(const ScalableIcon& other);
-        ScalableIcon& operator=(const ScalableIcon&) = delete;
+    ~ScalableIcon() override;
+    /// A clone, registered as the original is, so that `updateAllIcons` reaches it too.
+    ScalableIcon(const ScalableIcon& other);
+    ScalableIcon& operator=(const ScalableIcon&) = delete;
 
-        static QIcon load(const QString& fileName);
+    static QIcon load(const QString& fileName);
 
-    private:
-        explicit ScalableIcon(QByteArray svgContent);
+private:
+    explicit ScalableIcon(QByteArray svgContent);
 
-        void update();
+    void update();
 
-        QByteArray mTemplate;
-        QByteArray mContent;
-    };
-}
+    QByteArray mTemplate;
+    QByteArray mContent;
+};
+} // namespace Misc

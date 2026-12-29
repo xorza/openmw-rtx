@@ -4,12 +4,12 @@
 
 namespace osg
 {
-    class Node;
+class Node;
 }
 
 namespace SceneUtil
 {
 
-    void writeScene(osg::Node* node, const std::filesystem::path& filename, const std::string& format);
+void writeScene(osg::Node* node, const std::filesystem::path& filename, const std::string& format);
 
 }

@@ -13,36 +13,36 @@
 
 namespace CSMFilter
 {
-    class Node;
+class Node;
 }
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 }
 
 namespace CSVFilter
 {
-    class EditWidget;
+class EditWidget;
 
-    class RecordFilterBox : public QWidget
-    {
-        Q_OBJECT
+class RecordFilterBox : public QWidget
+{
+    Q_OBJECT
 
-        EditWidget* mEdit;
+    EditWidget* mEdit;
 
-    public:
-        explicit RecordFilterBox(CSMWorld::Data& worldData, QWidget* parent = nullptr);
+public:
+    explicit RecordFilterBox(CSMWorld::Data& worldData, QWidget* parent = nullptr);
 
-        void setFilter(const std::string& filter);
+    void setFilter(const std::string& filter);
 
-        void useFilterRequest(const std::string& idOfFilter);
+    void useFilterRequest(const std::string& idOfFilter);
 
-        void createFilterRequest(const std::vector<FilterData>& sourceFilter, Qt::DropAction action);
+    void createFilterRequest(const std::vector<FilterData>& sourceFilter, Qt::DropAction action);
 
-    signals:
+signals:
 
-        void filterChanged(std::shared_ptr<CSMFilter::Node> filter);
-    };
+    void filterChanged(std::shared_ptr<CSMFilter::Node> filter);
+};
 
-}
+} // namespace CSVFilter

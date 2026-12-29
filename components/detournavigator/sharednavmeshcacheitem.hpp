@@ -6,5 +6,5 @@
 
 namespace DetourNavigator
 {
-    using SharedNavMeshCacheItem = std::shared_ptr<GuardedNavMeshCacheItem>;
+using SharedNavMeshCacheItem = std::shared_ptr<GuardedNavMeshCacheItem>;
 }

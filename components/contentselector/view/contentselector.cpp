@@ -14,13 +14,11 @@
 
 ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts)
     : QObject(parent)
-    , ui(std::make_unique<Ui::ContentSelector>())
-{
+    , ui(std::make_unique<Ui::ContentSelector>()) {
     ui->setupUi(parent);
     ui->addonView->setDragDropMode(QAbstractItemView::InternalMove);
 
-    if (!showOMWScripts)
-    {
+    if (!showOMWScripts) {
         ui->languageComboBox->setHidden(true);
         ui->refreshButton->setHidden(true);
     }
@@ -32,15 +30,13 @@ ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool show
 
 ContentSelectorView::ContentSelector::~ContentSelector() = default;
 
-void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts)
-{
+void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts) {
     QIcon warningIcon(ui->addonView->style()->standardIcon(QStyle::SP_MessageBoxWarning));
     QIcon errorIcon(ui->addonView->style()->standardIcon(QStyle::SP_MessageBoxCritical));
     mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, errorIcon, showOMWScripts);
 }
 
-void ContentSelectorView::ContentSelector::buildGameFileView()
-{
+void ContentSelectorView::ContentSelector::buildGameFileView() {
     ui->gameFileView->addItem(tr("<No game file>"));
     ui->gameFileView->setVisible(true);
 
@@ -52,54 +48,45 @@ void ContentSelectorView::ContentSelector::buildGameFileView()
 
 namespace
 {
-    class AddOnProxyModel : public QSortFilterProxyModel
-    {
-    public:
-        explicit AddOnProxyModel(QObject* parent = nullptr)
-            : QSortFilterProxyModel(parent)
-        {
-        }
-
-        bool filterAcceptsRow(std::int32_t sourceRow, const QModelIndex& sourceParent) const override
-        {
-            static const QString contentTypeAddon
-                = QString::number(static_cast<std::int32_t>(ContentSelectorModel::ContentType_Addon));
-
-            QModelIndex nameIndex = sourceModel()->index(sourceRow, 0, sourceParent);
-            const QString userRole = sourceModel()->data(nameIndex, Qt::UserRole).toString();
-
-            return QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent) && userRole == contentTypeAddon;
-        }
-    };
-}
-
-bool ContentSelectorView::ContentSelector::isGamefileSelected() const
+class AddOnProxyModel : public QSortFilterProxyModel
 {
+public:
+    explicit AddOnProxyModel(QObject* parent = nullptr)
+        : QSortFilterProxyModel(parent) {}
+
+    bool filterAcceptsRow(std::int32_t sourceRow, const QModelIndex& sourceParent) const override {
+        static const QString contentTypeAddon
+            = QString::number(static_cast<std::int32_t>(ContentSelectorModel::ContentType_Addon));
+
+        QModelIndex nameIndex = sourceModel()->index(sourceRow, 0, sourceParent);
+        const QString userRole = sourceModel()->data(nameIndex, Qt::UserRole).toString();
+
+        return QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent) && userRole == contentTypeAddon;
+    }
+};
+} // namespace
+
+bool ContentSelectorView::ContentSelector::isGamefileSelected() const {
     return ui->gameFileView->currentIndex() > 0;
 }
 
-QWidget* ContentSelectorView::ContentSelector::uiWidget() const
-{
+QWidget* ContentSelectorView::ContentSelector::uiWidget() const {
     return ui->contentGroupBox;
 }
 
-QComboBox* ContentSelectorView::ContentSelector::languageBox() const
-{
+QComboBox* ContentSelectorView::ContentSelector::languageBox() const {
     return ui->languageComboBox;
 }
 
-QToolButton* ContentSelectorView::ContentSelector::refreshButton() const
-{
+QToolButton* ContentSelectorView::ContentSelector::refreshButton() const {
     return ui->refreshButton;
 }
 
-QLineEdit* ContentSelectorView::ContentSelector::searchFilter() const
-{
+QLineEdit* ContentSelectorView::ContentSelector::searchFilter() const {
     return ui->searchFilter;
 }
 
-void ContentSelectorView::ContentSelector::buildAddonView()
-{
+void ContentSelectorView::ContentSelector::buildAddonView() {
     ui->addonView->setVisible(true);
 
     mAddonProxyModel = new AddOnProxyModel(this);
@@ -120,8 +107,7 @@ void ContentSelectorView::ContentSelector::buildAddonView()
     buildContextMenu();
 }
 
-void ContentSelectorView::ContentSelector::buildContextMenu()
-{
+void ContentSelectorView::ContentSelector::buildContextMenu() {
     ui->addonView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui->addonView, &QTableView::customContextMenuRequested, this, &ContentSelector::slotShowContextMenu);
 
@@ -131,20 +117,17 @@ void ContentSelectorView::ContentSelector::buildContextMenu()
     mContextMenu->addAction(tr("&Copy Path(s) to Clipboard"), this, SLOT(slotCopySelectedItemsPaths()));
 }
 
-void ContentSelectorView::ContentSelector::setNonUserContent(const QStringList& fileList)
-{
+void ContentSelectorView::ContentSelector::setNonUserContent(const QStringList& fileList) {
     mContentModel->setNonUserContent(fileList);
 }
 
-void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& enabledFiles, const QStringList& order)
-{
+void ContentSelectorView::ContentSelector::setProfileContent(
+    const QStringList& enabledFiles, const QStringList& order) {
     clearCheckStates();
 
-    for (const QString& filepath : enabledFiles)
-    {
+    for (const QString& filepath : enabledFiles) {
         const ContentSelectorModel::EsmFile* file = mContentModel->item(filepath);
-        if (file && file->isGameFile())
-        {
+        if (file && file->isGameFile()) {
             setGameFile(filepath);
             break;
         }
@@ -168,18 +151,15 @@ void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& 
     setContentList(complete, true);
 }
 
-void ContentSelectorView::ContentSelector::setGameFile(const QString& filename)
-{
+void ContentSelectorView::ContentSelector::setGameFile(const QString& filename) {
     std::int32_t index = 0;
 
-    if (!filename.isEmpty())
-    {
+    if (!filename.isEmpty()) {
         const ContentSelectorModel::EsmFile* file = mContentModel->item(filename);
         index = ui->gameFileView->findText(file->fileName());
 
         // verify that the current index is also checked in the model
-        if (!mContentModel->isChecked(file) && !mContentModel->setCheckState(file, true))
-        {
+        if (!mContentModel->isChecked(file) && !mContentModel->setCheckState(file, true)) {
             // throw error in case file not found?
             return;
         }
@@ -188,48 +168,38 @@ void ContentSelectorView::ContentSelector::setGameFile(const QString& filename)
     ui->gameFileView->setCurrentIndex(index);
 }
 
-void ContentSelectorView::ContentSelector::clearCheckStates()
-{
+void ContentSelectorView::ContentSelector::clearCheckStates() {
     mContentModel->uncheckAll();
 }
 
-void ContentSelectorView::ContentSelector::setEncoding(const QString& encoding)
-{
+void ContentSelectorView::ContentSelector::setEncoding(const QString& encoding) {
     mContentModel->setEncoding(encoding);
 }
 
-QStringList ContentSelectorView::ContentSelector::userFilesInOrder() const
-{
+QStringList ContentSelectorView::ContentSelector::userFilesInOrder() const {
     return mContentModel->userFilesInOrder();
 }
 
-void ContentSelectorView::ContentSelector::setContentList(const QStringList& list, bool orderOnly)
-{
-    if (list.isEmpty() && !orderOnly)
-    {
+void ContentSelectorView::ContentSelector::setContentList(const QStringList& list, bool orderOnly) {
+    if (list.isEmpty() && !orderOnly) {
         slotCurrentGameFileIndexChanged(ui->gameFileView->currentIndex());
-    }
-    else
+    } else
         mContentModel->setContentList(list, orderOnly);
 }
 
-ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedFiles() const
-{
+ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedFiles() const {
     if (!mContentModel)
         return ContentSelectorModel::ContentFileList();
 
     return mContentModel->checkedItems();
 }
 
-void ContentSelectorView::ContentSelector::addFiles(const QString& path, bool newfiles)
-{
+void ContentSelectorView::ContentSelector::addFiles(const QString& path, bool newfiles) {
     mContentModel->addFiles(path, newfiles);
 
     // add any game files to the combo box
-    for (const QString& gameFileName : mContentModel->gameFiles())
-    {
-        if (ui->gameFileView->findText(gameFileName) == -1)
-        {
+    for (const QString& gameFileName : mContentModel->gameFiles()) {
+        if (ui->gameFileView->findText(gameFileName) == -1) {
             ui->gameFileView->addItem(gameFileName);
         }
     }
@@ -240,23 +210,19 @@ void ContentSelectorView::ContentSelector::addFiles(const QString& path, bool ne
     mContentModel->uncheckAll();
 }
 
-void ContentSelectorView::ContentSelector::sortFiles()
-{
+void ContentSelectorView::ContentSelector::sortFiles() {
     mContentModel->sortFiles();
 }
 
-bool ContentSelectorView::ContentSelector::containsDataFiles(const QString& path)
-{
+bool ContentSelectorView::ContentSelector::containsDataFiles(const QString& path) {
     return mContentModel->containsDataFiles(path);
 }
 
-void ContentSelectorView::ContentSelector::clearFiles()
-{
+void ContentSelectorView::ContentSelector::clearFiles() {
     mContentModel->clearFiles();
 }
 
-QString ContentSelectorView::ContentSelector::currentFile() const
-{
+QString ContentSelectorView::ContentSelector::currentFile() const {
     QModelIndex currentIdx = ui->addonView->currentIndex();
 
     if (!currentIdx.isValid() && ui->gameFileView->currentIndex() > 0)
@@ -266,14 +232,11 @@ QString ContentSelectorView::ContentSelector::currentFile() const
     return mContentModel->data(idx, Qt::DisplayRole).toString();
 }
 
-void ContentSelectorView::ContentSelector::slotCurrentGameFileIndexChanged(std::int32_t index)
-{
+void ContentSelectorView::ContentSelector::slotCurrentGameFileIndexChanged(std::int32_t index) {
     static std::int32_t oldIndex = -1;
 
-    if (index != oldIndex)
-    {
-        if (oldIndex > -1)
-        {
+    if (index != oldIndex) {
+        if (oldIndex > -1) {
             setGameFileSelected(oldIndex, false);
         }
 
@@ -285,20 +248,17 @@ void ContentSelectorView::ContentSelector::slotCurrentGameFileIndexChanged(std::
     emit signalCurrentGamefileIndexChanged(index);
 }
 
-void ContentSelectorView::ContentSelector::setGameFileSelected(std::int32_t index, bool selected)
-{
+void ContentSelectorView::ContentSelector::setGameFileSelected(std::int32_t index, bool selected) {
     QString fileName = ui->gameFileView->itemText(index);
     const ContentSelectorModel::EsmFile* file = mContentModel->item(fileName);
-    if (file != nullptr)
-    {
+    if (file != nullptr) {
         QModelIndex index2(mContentModel->indexFromItem(file));
         mContentModel->setData(index2, selected, Qt::UserRole + 1);
     }
     mContentModel->setCurrentGameFile(selected ? file : nullptr);
 }
 
-void ContentSelectorView::ContentSelector::slotAddonTableItemActivated(const QModelIndex& index)
-{
+void ContentSelectorView::ContentSelector::slotAddonTableItemActivated(const QModelIndex& index) {
     // toggles check state when an AddOn file is double clicked or activated by keyboard
     QModelIndex sourceIndex = mAddonProxyModel->mapToSource(index);
 
@@ -313,14 +273,12 @@ void ContentSelectorView::ContentSelector::slotAddonTableItemActivated(const QMo
     mContentModel->setData(sourceIndex, checkState, Qt::CheckStateRole);
 }
 
-void ContentSelectorView::ContentSelector::slotShowContextMenu(const QPoint& pos)
-{
+void ContentSelectorView::ContentSelector::slotShowContextMenu(const QPoint& pos) {
     QPoint globalPos = ui->addonView->viewport()->mapToGlobal(pos);
     mContextMenu->exec(globalPos);
 }
 
-void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt::CheckState checkState)
-{
+void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt::CheckState checkState) {
     const QModelIndexList selectedIndexes = ui->addonView->selectionModel()->selectedIndexes();
 
     QProgressDialog progressDialog(
@@ -328,8 +286,7 @@ void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt
     progressDialog.setWindowModality(Qt::WindowModal);
     progressDialog.setValue(0);
 
-    for (qsizetype i = 0, n = selectedIndexes.size(); i < n; ++i)
-    {
+    for (qsizetype i = 0, n = selectedIndexes.size(); i < n; ++i) {
         const QModelIndex sourceIndex = mAddonProxyModel->mapToSource(selectedIndexes[i]);
 
         if (mContentModel->data(sourceIndex, Qt::CheckStateRole).toInt() != checkState)
@@ -339,39 +296,32 @@ void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt
     }
 }
 
-void ContentSelectorView::ContentSelector::slotUncheckMultiSelectedItems()
-{
+void ContentSelectorView::ContentSelector::slotUncheckMultiSelectedItems() {
     setCheckStateForMultiSelectedItems(Qt::Unchecked);
 }
 
-void ContentSelectorView::ContentSelector::slotCheckMultiSelectedItems()
-{
+void ContentSelectorView::ContentSelector::slotCheckMultiSelectedItems() {
     setCheckStateForMultiSelectedItems(Qt::Checked);
 }
 
-void ContentSelectorView::ContentSelector::slotCopySelectedItemsPaths()
-{
+void ContentSelectorView::ContentSelector::slotCopySelectedItemsPaths() {
     QClipboard* clipboard = QApplication::clipboard();
     QStringList filepaths;
-    for (const QModelIndex& index : ui->addonView->selectionModel()->selectedIndexes())
-    {
+    for (const QModelIndex& index : ui->addonView->selectionModel()->selectedIndexes()) {
         std::int32_t row = mAddonProxyModel->mapToSource(index).row();
         const ContentSelectorModel::EsmFile* file = mContentModel->item(row);
         filepaths.push_back(file->filePath());
     }
 
-    if (!filepaths.isEmpty())
-    {
+    if (!filepaths.isEmpty()) {
         clipboard->setText(filepaths.join("\n"));
     }
 }
 
-void ContentSelectorView::ContentSelector::slotSearchFilterTextChanged(const QString& newText)
-{
+void ContentSelectorView::ContentSelector::slotSearchFilterTextChanged(const QString& newText) {
     ui->addonView->setDragEnabled(newText.isEmpty());
 }
 
-void ContentSelectorView::ContentSelector::slotRowsMoved()
-{
+void ContentSelectorView::ContentSelector::slotRowsMoved() {
     ui->addonView->selectionModel()->clearSelection();
 }

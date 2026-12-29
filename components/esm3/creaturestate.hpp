@@ -6,20 +6,20 @@
 
 namespace ESM
 {
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct CreatureState final : public ObjectState
-    {
-        InventoryState mInventory;
-        CreatureStats mCreatureStats;
+struct CreatureState final : public ObjectState
+{
+    InventoryState mInventory;
+    CreatureStats mCreatureStats;
 
-        /// Initialize to default state
-        void blank() override;
+    /// Initialize to default state
+    void blank() override;
 
-        void load(ESMReader& esm) override;
-        void save(ESMWriter& esm, bool inInventory = false) const override;
+    void load(ESMReader& esm) override;
+    void save(ESMWriter& esm, bool inInventory = false) const override;
 
-        CreatureState& asCreatureState() override { return *this; }
-        const CreatureState& asCreatureState() const override { return *this; }
-    };
-}
+    CreatureState& asCreatureState() override { return *this; }
+    const CreatureState& asCreatureState() const override { return *this; }
+};
+} // namespace ESM

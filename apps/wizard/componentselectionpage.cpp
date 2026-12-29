@@ -9,8 +9,7 @@
 #include "mainwizard.hpp"
 
 Wizard::ComponentSelectionPage::ComponentSelectionPage(QWidget* parent)
-    : QWizardPage(parent)
-{
+    : QWizardPage(parent) {
     mWizard = qobject_cast<MainWizard*>(parent);
 
     setupUi(this);
@@ -27,31 +26,25 @@ Wizard::ComponentSelectionPage::ComponentSelectionPage(QWidget* parent)
     connect(bloodmoonCheckbox, &QCheckBox::toggled, this, &ComponentSelectionPage::updateButton);
 }
 
-void Wizard::ComponentSelectionPage::updateButton()
-{
+void Wizard::ComponentSelectionPage::updateButton() {
     if (field(QStringLiteral("installation.retailDisc")).toBool())
         return;
 
-    if (!morrowindCheckbox->isChecked() && !tribunalCheckbox->isChecked() && !bloodmoonCheckbox->isChecked())
-    {
+    if (!morrowindCheckbox->isChecked() && !tribunalCheckbox->isChecked() && !bloodmoonCheckbox->isChecked()) {
         setCommitPage(false);
         setButtonText(QWizard::NextButton, tr("&Skip"));
-    }
-    else
-    {
+    } else {
         setCommitPage(true);
     }
 }
 
-void Wizard::ComponentSelectionPage::initializePage()
-{
+void Wizard::ComponentSelectionPage::initializePage() {
     const bool retailDisc = field(QStringLiteral("installation.retailDisc")).toBool();
 
     bool hasMorrowind = false;
     bool hasTribunal = false;
     bool hasBloodmoon = false;
-    if (!retailDisc)
-    {
+    if (!retailDisc) {
         const QString path = field(QStringLiteral("installation.path")).toString();
         const MainWizard::Installation& installation = mWizard->mInstallations[path];
         hasMorrowind = installation.hasMorrowind;
@@ -70,8 +63,7 @@ void Wizard::ComponentSelectionPage::initializePage()
     bloodmoonCheckbox->setEnabled(!hasBloodmoon);
 }
 
-bool Wizard::ComponentSelectionPage::validatePage()
-{
+bool Wizard::ComponentSelectionPage::validatePage() {
     if (field(QStringLiteral("installation.retailDisc")).toBool())
         return true;
 
@@ -81,8 +73,7 @@ bool Wizard::ComponentSelectionPage::validatePage()
     bool installingTribunal = field(QStringLiteral("installation.installTribunal")).toBool();
     bool installingBloodmoon = field(QStringLiteral("installation.installBloodmoon")).toBool();
 
-    if (installingTribunal && !installingBloodmoon && installation.hasBloodmoon)
-    {
+    if (installingTribunal && !installingBloodmoon && installation.hasBloodmoon) {
         QMessageBox msgBox(this);
         msgBox.setWindowTitle(tr("About to install Tribunal after Bloodmoon"));
         msgBox.setIcon(QMessageBox::Information);
@@ -96,8 +87,7 @@ bool Wizard::ComponentSelectionPage::validatePage()
         QAbstractButton* reinstallButton = msgBox.addButton(tr("Re-install &Bloodmoon"), QMessageBox::ActionRole);
         msgBox.exec();
 
-        if (msgBox.clickedButton() == reinstallButton)
-        {
+        if (msgBox.clickedButton() == reinstallButton) {
             installation.hasBloodmoon = false;
             bloodmoonCheckbox->setText(tr("Bloodmoon"));
             bloodmoonCheckbox->setChecked(true);
@@ -108,8 +98,7 @@ bool Wizard::ComponentSelectionPage::validatePage()
     return true;
 }
 
-std::int32_t Wizard::ComponentSelectionPage::nextId() const
-{
+std::int32_t Wizard::ComponentSelectionPage::nextId() const {
     if constexpr (sInstallsFromDisc)
         if (isCommitPage())
             return MainWizard::Page_Installation;

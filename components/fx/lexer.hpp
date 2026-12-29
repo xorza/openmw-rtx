@@ -11,64 +11,60 @@
 
 namespace Fx
 {
-    namespace Lexer
+namespace Lexer
+{
+struct LexerException : std::runtime_error
+{
+    explicit LexerException(const std::string& message)
+        : std::runtime_error(message) {}
+    explicit LexerException(const char* message)
+        : std::runtime_error(message) {}
+};
+
+class Lexer
+{
+public:
+    struct Block
     {
-        struct LexerException : std::runtime_error
-        {
-            explicit LexerException(const std::string& message)
-                : std::runtime_error(message)
-            {
-            }
-            explicit LexerException(const char* message)
-                : std::runtime_error(message)
-            {
-            }
-        };
+        std::size_t mLine{};
+        std::string_view mContent;
+    };
 
-        class Lexer
-        {
-        public:
-            struct Block
-            {
-                std::size_t mLine{};
-                std::string_view mContent;
-            };
+    explicit Lexer(std::string_view buffer);
+    Lexer() = delete;
 
-            explicit Lexer(std::string_view buffer);
-            Lexer() = delete;
+    Token next();
+    Token peek();
 
-            Token next();
-            Token peek();
+    // Jump ahead to next uncommented closing bracket at level zero. Assumes the head is at an opening bracket.
+    // Returns the contents of the block excluding the brackets and places cursor at closing bracket.
+    std::optional<std::string_view> jump();
 
-            // Jump ahead to next uncommented closing bracket at level zero. Assumes the head is at an opening bracket.
-            // Returns the contents of the block excluding the brackets and places cursor at closing bracket.
-            std::optional<std::string_view> jump();
+    Block getLastJumpBlock() const;
 
-            Block getLastJumpBlock() const;
+    [[noreturn]] void error(std::string_view msg);
 
-            [[noreturn]] void error(std::string_view msg);
+private:
+    void drop();
+    void advance();
+    std::uint8_t head();
+    bool peekChar(char c);
 
-        private:
-            void drop();
-            void advance();
-            std::uint8_t head();
-            bool peekChar(char c);
+    Token scanToken();
+    Token scanLiteral();
+    Token scanStringLiteral();
+    Token scanNumber();
 
-            Token scanToken();
-            Token scanLiteral();
-            Token scanStringLiteral();
-            Token scanNumber();
+    const char* mHead;
+    const char* mTail;
+    std::size_t mAbsolutePos;
+    std::size_t mColumn;
+    std::size_t mLine;
+    std::string_view mBuffer;
+    Token mLastToken;
+    std::optional<Token> mLookahead;
 
-            const char* mHead;
-            const char* mTail;
-            std::size_t mAbsolutePos;
-            std::size_t mColumn;
-            std::size_t mLine;
-            std::string_view mBuffer;
-            Token mLastToken;
-            std::optional<Token> mLookahead;
-
-            Block mLastJumpBlock;
-        };
-    }
-}
+    Block mLastJumpBlock;
+};
+} // namespace Lexer
+} // namespace Fx

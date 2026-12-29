@@ -9,48 +9,48 @@
 namespace MWGui
 {
 
-    class ItemSelectionDialog;
-    class ItemWidget;
-    class ItemChargeView;
+class ItemSelectionDialog;
+class ItemWidget;
+class ItemChargeView;
 
-    class Repair : public WindowBase
-    {
-    public:
-        Repair();
+class Repair : public WindowBase
+{
+public:
+    Repair();
 
-        void onOpen() override;
+    void onOpen() override;
 
-        void setPtr(const MWWorld::Ptr& item) override;
+    void setPtr(const MWWorld::Ptr& item) override;
 
-        std::string_view getWindowIdForLua() const override { return "Repair"; }
+    std::string_view getWindowIdForLua() const override { return "Repair"; }
 
-    protected:
-        ItemChargeView* mRepairBox{};
+protected:
+    ItemChargeView* mRepairBox{};
 
-        MyGUI::Widget* mToolBox{};
+    MyGUI::Widget* mToolBox{};
 
-        ItemWidget* mToolIcon{};
+    ItemWidget* mToolIcon{};
 
-        std::unique_ptr<ItemSelectionDialog> mItemSelectionDialog;
+    std::unique_ptr<ItemSelectionDialog> mItemSelectionDialog;
 
-        MyGUI::TextBox* mUsesLabel{};
-        MyGUI::TextBox* mQualityLabel{};
+    MyGUI::TextBox* mUsesLabel{};
+    MyGUI::TextBox* mQualityLabel{};
 
-        MyGUI::Button* mCancelButton{};
+    MyGUI::Button* mCancelButton{};
 
-        MWMechanics::Repair mRepair;
+    MWMechanics::Repair mRepair;
 
-        void updateRepairView();
+    void updateRepairView();
 
-        void onSelectItem(MyGUI::Widget* sender);
+    void onSelectItem(MyGUI::Widget* sender);
 
-        void onItemSelected(MWWorld::Ptr item);
-        void onItemCancel();
+    void onItemSelected(MWWorld::Ptr item);
+    void onItemCancel();
 
-        void onRepairItem(MyGUI::Widget* sender, const MWWorld::Ptr& ptr);
-        void onCancel(MyGUI::Widget* sender);
+    void onRepairItem(MyGUI::Widget* sender, const MWWorld::Ptr& ptr);
+    void onCancel(MyGUI::Widget* sender);
 
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
-    };
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+};
 
-}
+} // namespace MWGui

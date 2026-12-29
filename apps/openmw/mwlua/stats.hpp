@@ -4,21 +4,21 @@
 
 namespace ESM
 {
-    struct Attribute;
-    struct Skill;
-}
+struct Attribute;
+struct Skill;
+} // namespace ESM
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    void addActorStatsBindings(sol::table& actor, const Context& context);
-    void addNpcStatsBindings(sol::table& npc, const Context& context);
-    sol::table initCoreStatsBindings(const Context& context);
+void addActorStatsBindings(sol::table& actor, const Context& context);
+void addNpcStatsBindings(sol::table& npc, const Context& context);
+sol::table initCoreStatsBindings(const Context& context);
 
-    ESM::Attribute tableToAttribute(const sol::table& rec);
-    void addMutableAttributeType(sol::state_view& lua);
+ESM::Attribute tableToAttribute(const sol::table& rec);
+void addMutableAttributeType(sol::state_view& lua);
 
-    ESM::Skill tableToSkill(const sol::table& rec);
-    void addMutableSkillType(sol::state_view& lua);
-}
+ESM::Skill tableToSkill(const sol::table& rec);
+void addMutableSkillType(sol::state_view& lua);
+} // namespace MWLua

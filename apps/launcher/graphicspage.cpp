@@ -43,40 +43,37 @@
 
 namespace
 {
-    QString textOf(const std::string_view value)
-    {
-        return QString::fromUtf8(value.data(), static_cast<std::int32_t>(value.size()));
-    }
-
-    // In the context the .ui's own strings are translated in, which is where these came from
-    constexpr std::array<Rtx::MenuLabel<Rtx::Upscale>, Rtx::sUpscaleMenu.size()> sUpscaleLabels{ {
-        { Rtx::Upscale::UltraPerformance, QT_TRANSLATE_NOOP("GraphicsPage", "Ultra Performance") },
-        { Rtx::Upscale::Performance, QT_TRANSLATE_NOOP("GraphicsPage", "Performance") },
-        { Rtx::Upscale::Balanced, QT_TRANSLATE_NOOP("GraphicsPage", "Balanced") },
-        { Rtx::Upscale::Quality, QT_TRANSLATE_NOOP("GraphicsPage", "Quality") },
-        { Rtx::Upscale::Native, QT_TRANSLATE_NOOP("GraphicsPage", "Native") },
-    } };
-    static_assert(Rtx::followsMenu(sUpscaleLabels, Rtx::sUpscaleMenu));
-
-    constexpr std::array<Rtx::MenuLabel<Rtx::UpscalerChoice>, Rtx::sUpscalerMenu.size()> sUpscalerLabels{ {
-        { Rtx::UpscalerChoice::Off, QT_TRANSLATE_NOOP("GraphicsPage", "Off") },
-        { Rtx::UpscalerChoice::Fsr, QT_TRANSLATE_NOOP("GraphicsPage", "AMD FSR 3.1") },
-        { Rtx::UpscalerChoice::Dlss, QT_TRANSLATE_NOOP("GraphicsPage", "NVIDIA DLSS") },
-    } };
-    static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
-
-    template <class Enum>
-    void addMenuItems(QComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels)
-    {
-        for (const Rtx::MenuLabel<Enum>& label : labels)
-            box->addItem(QCoreApplication::translate("GraphicsPage", label.mLabel));
-    }
+QString textOf(const std::string_view value) {
+    return QString::fromUtf8(value.data(), static_cast<std::int32_t>(value.size()));
 }
+
+// In the context the .ui's own strings are translated in, which is where these came from
+constexpr std::array<Rtx::MenuLabel<Rtx::Upscale>, Rtx::sUpscaleMenu.size()> sUpscaleLabels{ {
+    { Rtx::Upscale::UltraPerformance, QT_TRANSLATE_NOOP("GraphicsPage", "Ultra Performance") },
+    { Rtx::Upscale::Performance, QT_TRANSLATE_NOOP("GraphicsPage", "Performance") },
+    { Rtx::Upscale::Balanced, QT_TRANSLATE_NOOP("GraphicsPage", "Balanced") },
+    { Rtx::Upscale::Quality, QT_TRANSLATE_NOOP("GraphicsPage", "Quality") },
+    { Rtx::Upscale::Native, QT_TRANSLATE_NOOP("GraphicsPage", "Native") },
+} };
+static_assert(Rtx::followsMenu(sUpscaleLabels, Rtx::sUpscaleMenu));
+
+constexpr std::array<Rtx::MenuLabel<Rtx::UpscalerChoice>, Rtx::sUpscalerMenu.size()> sUpscalerLabels{ {
+    { Rtx::UpscalerChoice::Off, QT_TRANSLATE_NOOP("GraphicsPage", "Off") },
+    { Rtx::UpscalerChoice::Fsr, QT_TRANSLATE_NOOP("GraphicsPage", "AMD FSR 3.1") },
+    { Rtx::UpscalerChoice::Dlss, QT_TRANSLATE_NOOP("GraphicsPage", "NVIDIA DLSS") },
+} };
+static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
+
+template <class Enum>
+void addMenuItems(QComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels) {
+    for (const Rtx::MenuLabel<Enum>& label : labels)
+        box->addItem(QCoreApplication::translate("GraphicsPage", label.mLabel));
+}
+} // namespace
 
 Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
     : QWidget(parent)
-    , mDlssFolders(std::move(dlss))
-{
+    , mDlssFolders(std::move(dlss)) {
     setObjectName("GraphicsPage");
     setupUi(this);
 
@@ -122,14 +119,11 @@ struct Launcher::GraphicsPage::DlssDownload
 
     DlssDownload(const DlssLibrary::Download& feature, const QString& target)
         : mFeature(feature)
-        , mFile(target)
-    {
-    }
+        , mFile(target) {}
 
     /// Takes what the reply has received into the file and the hash, and aborts the reply where it
     /// passes the pinned size or the file refuses it.
-    void take()
-    {
+    void take() {
         const QByteArray chunk = mReply->readAll();
         mReceived += static_cast<std::uint64_t>(chunk.size());
 
@@ -143,8 +137,7 @@ struct Launcher::GraphicsPage::DlssDownload
 
     /// Ends the download for `why`, which is ours and not the reply's. Aborting ends the reply, whose `finished` may
     /// let go of this before `abort` returns: nothing of this is read after it.
-    void end(const Ended why)
-    {
+    void end(const Ended why) {
         mEnded = why;
         mReply->abort();
     }
@@ -163,19 +156,16 @@ struct Launcher::GraphicsPage::DlssDownload
 
 Launcher::GraphicsPage::~GraphicsPage() = default;
 
-void Launcher::GraphicsPage::buildUpscalerItems()
-{
+void Launcher::GraphicsPage::buildUpscalerItems() {
     mUpscalers = Rtx::offeredUpscalers(Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia));
     addMenuItems<Rtx::UpscalerChoice>(rayTracingUpscalerComboBox, std::span(sUpscalerLabels).first(mUpscalers.size()));
     refreshDlssState();
 }
 
-void Launcher::GraphicsPage::refreshDlssState()
-{
+void Launcher::GraphicsPage::refreshDlssState() {
     mDlssInstalled = DlssLibrary::installedIn(mDlssFolders);
 
-    if (std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss) == mUpscalers.end())
-    {
+    if (std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss) == mUpscalers.end()) {
         downloadDlssButton->hide();
         dlssStatusLabel->hide();
         return;
@@ -189,8 +179,7 @@ void Launcher::GraphicsPage::refreshDlssState()
                                                   .arg(textOf(DlssLibrary::sLicenseUrl)));
 }
 
-void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled)
-{
+void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled) {
     const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
     if (found == mUpscalers.end())
         return;
@@ -201,22 +190,19 @@ void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled)
             item->setEnabled(enabled);
 }
 
-void Launcher::GraphicsPage::downloadDlss()
-{
+void Launcher::GraphicsPage::downloadDlss() {
     if (mDlssInstalled || mDlssDownload != nullptr)
         return;
 
     const std::filesystem::path& directory = mDlssFolders.mRuntime;
-    if (directory.empty())
-    {
+    if (directory.empty()) {
         QMessageBox::critical(this, tr("Download DLSS"), tr("Could not find a folder for DLSS."));
         return;
     }
 
     std::error_code errorCode;
     std::filesystem::create_directories(directory, errorCode);
-    if (errorCode)
-    {
+    if (errorCode) {
         QMessageBox::critical(this, tr("Download DLSS"),
             tr("Could not create the DLSS folder: %1").arg(QString::fromStdString(errorCode.message())));
         return;
@@ -224,8 +210,7 @@ void Launcher::GraphicsPage::downloadDlss()
 
     const DlssLibrary::Download feature = DlssLibrary::download();
     auto download = std::make_unique<DlssDownload>(feature, Files::pathToQString(directory / feature.mFileName));
-    if (!download->mFile.open(QIODevice::WriteOnly))
-    {
+    if (!download->mFile.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(
             this, tr("Download DLSS"), tr("Could not save DLSS: %1").arg(download->mFile.errorString()));
         return;
@@ -260,14 +245,12 @@ void Launcher::GraphicsPage::downloadDlss()
     progress->open();
 }
 
-void Launcher::GraphicsPage::readDlssDownload()
-{
+void Launcher::GraphicsPage::readDlssDownload() {
     if (mDlssDownload != nullptr && mDlssDownload->mEnded == DlssDownload::Ended::Reply)
         mDlssDownload->take();
 }
 
-void Launcher::GraphicsPage::finishDlssDownload()
-{
+void Launcher::GraphicsPage::finishDlssDownload() {
     if (mDlssDownload == nullptr)
         return;
 
@@ -283,8 +266,7 @@ void Launcher::GraphicsPage::finishDlssDownload()
     downloadDlssButton->setEnabled(true);
 
     const QString title = tr("Download DLSS");
-    switch (download->mEnded)
-    {
+    switch (download->mEnded) {
         case DlssDownload::Ended::Cancelled:
             return;
         case DlssDownload::Ended::TooLarge:
@@ -297,22 +279,19 @@ void Launcher::GraphicsPage::finishDlssDownload()
             break;
     }
 
-    if (download->mReply->error() != QNetworkReply::NoError)
-    {
+    if (download->mReply->error() != QNetworkReply::NoError) {
         QMessageBox::critical(this, title, tr("The download failed: %1").arg(download->mReply->errorString()));
         return;
     }
 
     const std::string_view sha256 = download->mFeature.mSha256;
     if (download->mReceived != download->mFeature.mBytes
-        || download->mHash.result().toHex() != QByteArray(sha256.data(), static_cast<qsizetype>(sha256.size())))
-    {
+        || download->mHash.result().toHex() != QByteArray(sha256.data(), static_cast<qsizetype>(sha256.size()))) {
         QMessageBox::critical(this, title, tr("The downloaded file has the wrong checksum."));
         return;
     }
 
-    if (!download->mFile.commit())
-    {
+    if (!download->mFile.commit()) {
         QMessageBox::critical(this, title, tr("Could not save DLSS: %1").arg(download->mFile.errorString()));
         return;
     }
@@ -328,19 +307,16 @@ void Launcher::GraphicsPage::finishDlssDownload()
             static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found)));
 }
 
-bool Launcher::GraphicsPage::setupSDL()
-{
+bool Launcher::GraphicsPage::setupSDL() {
     bool sdlConnectSuccessful = initSDL();
-    if (!sdlConnectSuccessful)
-    {
+    if (!sdlConnectSuccessful) {
         return false;
     }
 
     std::int32_t displays = 0;
     SDL_free(SDL_GetDisplays(&displays));
 
-    if (displays == 0)
-    {
+    if (displays == 0) {
         QMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error receiving number of screens"));
         msgBox.setIcon(QMessageBox::Critical);
@@ -352,8 +328,7 @@ bool Launcher::GraphicsPage::setupSDL()
 
     screenComboBox->clear();
     mResolutionsPerScreen.clear();
-    for (std::int32_t i = 0; i < displays; i++)
-    {
+    for (std::int32_t i = 0; i < displays; i++) {
         mResolutionsPerScreen.append(getAvailableResolutions(i));
         screenComboBox->addItem(QString(tr("Screen ")) + QString::number(i + 1));
     }
@@ -365,8 +340,7 @@ bool Launcher::GraphicsPage::setupSDL()
     return true;
 }
 
-bool Launcher::GraphicsPage::loadSettings()
-{
+bool Launcher::GraphicsPage::loadSettings() {
     if (!setupSDL())
         return false;
 
@@ -408,8 +382,7 @@ bool Launcher::GraphicsPage::loadSettings()
 
     // Native is the list's first item, and a side of nought in the settings
     const std::int32_t listed = resolutionComboBox->findText(resolution, Qt::MatchStartsWith);
-    switch (Misc::resolutionPickOf(osg::Vec2i(width, height), listed != -1))
-    {
+    switch (Misc::resolutionPickOf(osg::Vec2i(width, height), listed != -1)) {
         case Misc::ResolutionPick::Native:
             standardRadioButton->toggle();
             resolutionComboBox->setCurrentIndex(0);
@@ -426,8 +399,7 @@ bool Launcher::GraphicsPage::loadSettings()
     }
 
     const float fpsLimit = Settings::video().mFramerateLimit;
-    if (fpsLimit != 0)
-    {
+    if (fpsLimit != 0) {
         framerateLimitCheckBox->setCheckState(Qt::Checked);
         framerateLimitSpinBox->setValue(fpsLimit);
     }
@@ -435,8 +407,7 @@ bool Launcher::GraphicsPage::loadSettings()
     return true;
 }
 
-void Launcher::GraphicsPage::saveSettings()
-{
+void Launcher::GraphicsPage::saveSettings() {
     // Visuals
 
     Settings::video().mVsyncMode.set(static_cast<SDLUtil::VSyncMode>(vSyncComboBox->currentIndex()));
@@ -450,8 +421,7 @@ void Launcher::GraphicsPage::saveSettings()
             = Rtx::menuValue(Rtx::sUpscaleMenu, static_cast<std::size_t>(chosenIndex)))
             Settings::rtx().mUpscale.set(*chosen);
     if (const std::int32_t chosenUpscaler = rayTracingUpscalerComboBox->currentIndex();
-        chosenUpscaler >= 0 && std::cmp_less(chosenUpscaler, mUpscalers.size()))
-    {
+        chosenUpscaler >= 0 && std::cmp_less(chosenUpscaler, mUpscalers.size())) {
         // A disabled entry can still be the model's current row after the library was removed;
         // writing `dlss` there would leave a configuration the game must refuse to start.
         Settings::rtx().mUpscaler.set(
@@ -471,30 +441,24 @@ void Launcher::GraphicsPage::saveSettings()
     Settings::video().mResolutionY.set(picked.y());
     Settings::video().mScreen.set(screenComboBox->currentIndex());
 
-    if (framerateLimitCheckBox->checkState() != Qt::Unchecked)
-    {
+    if (framerateLimitCheckBox->checkState() != Qt::Unchecked) {
         Settings::video().mFramerateLimit.set(static_cast<float>(framerateLimitSpinBox->value()));
-    }
-    else if (Settings::video().mFramerateLimit != 0)
-    {
+    } else if (Settings::video().mFramerateLimit != 0) {
         Settings::video().mFramerateLimit.set(0);
     }
 }
 
-QStringList Launcher::GraphicsPage::getAvailableResolutions(std::int32_t screen)
-{
+QStringList Launcher::GraphicsPage::getAvailableResolutions(std::int32_t screen) {
     QStringList result;
     for (const SDLUtil::DisplayResolution& mode : SDLUtil::displayResolutions(SDLUtil::displayAt(screen)))
         result.append(QString::fromStdString(Misc::getResolutionText(mode.mWidth, mode.mHeight)));
     return result;
 }
 
-QRect Launcher::GraphicsPage::getMaximumResolution()
-{
+QRect Launcher::GraphicsPage::getMaximumResolution() {
     QRect max;
 
-    for (QScreen* screen : QGuiApplication::screens())
-    {
+    for (QScreen* screen : QGuiApplication::screens()) {
         QRect res = screen->geometry();
         if (res.width() > max.width())
             max.setWidth(static_cast<std::int32_t>(res.width() * screen->devicePixelRatio()));
@@ -504,52 +468,42 @@ QRect Launcher::GraphicsPage::getMaximumResolution()
     return max;
 }
 
-void Launcher::GraphicsPage::screenChanged(std::int32_t screen)
-{
-    if (screen >= 0)
-    {
+void Launcher::GraphicsPage::screenChanged(std::int32_t screen) {
+    if (screen >= 0) {
         resolutionComboBox->clear();
         resolutionComboBox->addItem(tr("Native"));
         resolutionComboBox->addItems(mResolutionsPerScreen[screen]);
     }
 }
 
-void Launcher::GraphicsPage::slotFullScreenChanged(std::int32_t mode)
-{
+void Launcher::GraphicsPage::slotFullScreenChanged(std::int32_t mode) {
     handleWindowModeChange(static_cast<Settings::WindowMode>(mode));
 }
 
-void Launcher::GraphicsPage::handleWindowModeChange(Settings::WindowMode mode)
-{
+void Launcher::GraphicsPage::handleWindowModeChange(Settings::WindowMode mode) {
     // The resolution is the frame's in every mode, so the border alone depends on it
     const bool windowed = mode == Settings::WindowMode::Windowed;
     windowBorderCheckBox->setEnabled(windowed);
     windowBorderCheckBox->setToolTip(windowed ? QString() : tr("Window border is available only in Windowed mode."));
 }
 
-void Launcher::GraphicsPage::slotStandardToggled(bool checked)
-{
-    if (checked)
-    {
+void Launcher::GraphicsPage::slotStandardToggled(bool checked) {
+    if (checked) {
         resolutionComboBox->setEnabled(true);
         customWidthSpinBox->setEnabled(false);
         customHeightSpinBox->setEnabled(false);
-    }
-    else
-    {
+    } else {
         resolutionComboBox->setEnabled(false);
         customWidthSpinBox->setEnabled(true);
         customHeightSpinBox->setEnabled(true);
     }
 }
 
-void Launcher::GraphicsPage::slotFramerateLimitToggled(bool checked)
-{
+void Launcher::GraphicsPage::slotFramerateLimitToggled(bool checked) {
     framerateLimitSpinBox->setEnabled(checked);
 }
 
-void Launcher::GraphicsPage::slotUpscalerChanged(std::int32_t index)
-{
+void Launcher::GraphicsPage::slotUpscalerChanged(std::int32_t index) {
     // Its value stays as it is, for when an upscaler is chosen again.
     rayTracingUpscaleComboBox->setEnabled(index < 0 || std::cmp_greater_equal(index, mUpscalers.size())
         || mUpscalers[static_cast<std::size_t>(index)] != Rtx::UpscalerChoice::Off);

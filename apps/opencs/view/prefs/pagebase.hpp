@@ -6,29 +6,29 @@ class QContextMenuEvent;
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 }
 
 namespace CSVPrefs
 {
-    class PageBase : public QScrollArea
-    {
-        Q_OBJECT
+class PageBase : public QScrollArea
+{
+    Q_OBJECT
 
-        CSMPrefs::Category& mCategory;
+    CSMPrefs::Category& mCategory;
 
-    public:
-        PageBase(CSMPrefs::Category& category, QWidget* parent);
+public:
+    PageBase(CSMPrefs::Category& category, QWidget* parent);
 
-        CSMPrefs::Category& getCategory();
+    CSMPrefs::Category& getCategory();
 
-    protected:
-        void contextMenuEvent(QContextMenuEvent*) override;
+protected:
+    void contextMenuEvent(QContextMenuEvent*) override;
 
-    private slots:
+private slots:
 
-        void resetCategory();
+    void resetCategory();
 
-        void resetAll();
-    };
-}
+    void resetAll();
+};
+} // namespace CSVPrefs

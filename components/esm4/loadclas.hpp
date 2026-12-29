@@ -37,29 +37,29 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Class
+struct Class
+{
+    struct Data
     {
-        struct Data
-        {
-            std::uint32_t attr;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        std::string mDesc;
-        std::string mIcon;
-        Data mData{};
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& reader) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_CLAS4;
+        std::uint32_t attr;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    std::string mDesc;
+    std::string mIcon;
+    Data mData{};
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& reader) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_CLAS4;
+};
+} // namespace ESM4

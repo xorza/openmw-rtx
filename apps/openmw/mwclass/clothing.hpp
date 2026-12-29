@@ -6,75 +6,75 @@
 
 namespace MWClass
 {
-    class Clothing : public MWWorld::RegisteredClass<Clothing>
-    {
-        friend MWWorld::RegisteredClass<Clothing>;
+class Clothing : public MWWorld::RegisteredClass<Clothing>
+{
+    friend MWWorld::RegisteredClass<Clothing>;
 
-        Clothing();
+    Clothing();
 
-        MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
+    MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
-    public:
-        void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-            MWRender::RenderingInterface& renderingInterface) const override;
-        ///< Add reference into a cell for rendering
+public:
+    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
+        MWRender::RenderingInterface& renderingInterface) const override;
+    ///< Add reference into a cell for rendering
 
-        std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
-        ///< \return name or ID; can return an empty string.
+    std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
+    ///< \return name or ID; can return an empty string.
 
-        bool isItem(const MWWorld::ConstPtr&) const override { return true; }
+    bool isItem(const MWWorld::ConstPtr&) const override { return true; }
 
-        std::string_view getWerewolfRefusalSoundId() const override { return "WolfItem"; }
+    std::string_view getWerewolfRefusalSoundId() const override { return "WolfItem"; }
 
-        std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override;
-        ///< Generate action for activation
+    std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override;
+    ///< Generate action for activation
 
-        ESM::RefId getScript(const MWWorld::ConstPtr& ptr) const override;
-        ///< Return name of the script attached to ptr
+    ESM::RefId getScript(const MWWorld::ConstPtr& ptr) const override;
+    ///< Return name of the script attached to ptr
 
-        std::pair<std::vector<std::int32_t>, bool> getEquipmentSlots(const MWWorld::ConstPtr& ptr) const override;
-        ///< \return first: Return IDs of the slot this object can be equipped in; second: can object
-        /// stay stacked when equipped?
+    std::pair<std::vector<std::int32_t>, bool> getEquipmentSlots(const MWWorld::ConstPtr& ptr) const override;
+    ///< \return first: Return IDs of the slot this object can be equipped in; second: can object
+    /// stay stacked when equipped?
 
-        ESM::RefId getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const override;
+    ESM::RefId getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const override;
 
-        MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const override;
-        ///< @return the content of the tool tip to be displayed. raises exception if the object has no tooltip.
+    MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const override;
+    ///< @return the content of the tool tip to be displayed. raises exception if the object has no tooltip.
 
-        std::int32_t getValue(const MWWorld::ConstPtr& ptr) const override;
-        ///< Return trade value of the object. Throws an exception, if the object can't be traded.
+    std::int32_t getValue(const MWWorld::ConstPtr& ptr) const override;
+    ///< Return trade value of the object. Throws an exception, if the object can't be traded.
 
-        const ESM::RefId& getUpSoundId(const MWWorld::ConstPtr& ptr) const override;
-        ///< Return the pick up sound Id
+    const ESM::RefId& getUpSoundId(const MWWorld::ConstPtr& ptr) const override;
+    ///< Return the pick up sound Id
 
-        const ESM::RefId& getDownSoundId(const MWWorld::ConstPtr& ptr) const override;
-        ///< Return the put down sound Id
+    const ESM::RefId& getDownSoundId(const MWWorld::ConstPtr& ptr) const override;
+    ///< Return the put down sound Id
 
-        VFS::Path::NormalizedView getInventoryIcon(const MWWorld::ConstPtr& ptr) const override;
-        ///< Return name of inventory icon.
+    VFS::Path::NormalizedView getInventoryIcon(const MWWorld::ConstPtr& ptr) const override;
+    ///< Return name of inventory icon.
 
-        ESM::RefId getEnchantment(const MWWorld::ConstPtr& ptr) const override;
-        ///< @return the enchantment ID if the object is enchanted, otherwise an empty string
+    ESM::RefId getEnchantment(const MWWorld::ConstPtr& ptr) const override;
+    ///< @return the enchantment ID if the object is enchanted, otherwise an empty string
 
-        const ESM::RefId& applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId,
-            std::int32_t enchCharge, const std::string& newName) const override;
-        ///< Creates a new record using \a ptr as template, with the given name and the given enchantment applied to it.
+    const ESM::RefId& applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge,
+        const std::string& newName) const override;
+    ///< Creates a new record using \a ptr as template, with the given name and the given enchantment applied to it.
 
-        std::pair<std::int32_t, std::string_view> canBeEquipped(
-            const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const override;
-        ///< Return 0 if player cannot equip item. 1 if can equip. 2 if it's twohanded weapon. 3 if twohanded weapon
-        ///< conflicts with that.
-        ///  Second item in the pair specifies the error message
+    std::pair<std::int32_t, std::string_view> canBeEquipped(
+        const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const override;
+    ///< Return 0 if player cannot equip item. 1 if can equip. 2 if it's twohanded weapon. 3 if twohanded weapon
+    ///< conflicts with that.
+    ///  Second item in the pair specifies the error message
 
-        std::unique_ptr<MWWorld::Action> use(const MWWorld::Ptr& ptr, bool force = false) const override;
-        ///< Generate action for using via inventory menu
+    std::unique_ptr<MWWorld::Action> use(const MWWorld::Ptr& ptr, bool force = false) const override;
+    ///< Generate action for using via inventory menu
 
-        VFS::Path::NormalizedView getModel(const MWWorld::ConstPtr& ptr) const override;
+    VFS::Path::NormalizedView getModel(const MWWorld::ConstPtr& ptr) const override;
 
-        std::int32_t getEnchantmentPoints(const MWWorld::ConstPtr& ptr) const override;
+    std::int32_t getEnchantmentPoints(const MWWorld::ConstPtr& ptr) const override;
 
-        float getWeight(const MWWorld::ConstPtr& ptr) const override;
+    float getWeight(const MWWorld::ConstPtr& ptr) const override;
 
-        bool canSell(const MWWorld::ConstPtr& item, std::int32_t npcServices) const override;
-    };
-}
+    bool canSell(const MWWorld::ConstPtr& item, std::int32_t npcServices) const override;
+};
+} // namespace MWClass

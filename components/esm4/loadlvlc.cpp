@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::LevelledCreature::load(ESM4::Reader& reader)
-{
+void ESM4::LevelledCreature::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -59,13 +56,10 @@ void ESM4::LevelledCreature::load(ESM4::Reader& reader)
             case ESM::fourCC("LVLF"):
                 reader.get(mLvlCreaFlags);
                 break;
-            case ESM::fourCC("LVLO"):
-            {
+            case ESM::fourCC("LVLO"): {
                 LVLO lvlo{};
-                if (subHdr.dataSize != 12)
-                {
-                    if (subHdr.dataSize == 8)
-                    {
+                if (subHdr.dataSize != 12) {
+                    if (subHdr.dataSize == 8) {
                         reader.get(lvlo.level);
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
@@ -75,11 +69,9 @@ void ESM4::LevelledCreature::load(ESM4::Reader& reader)
                         // LVLC TesKvatchCreature LVLO lev 1, item 1393819648, count 2
                         // 0x0001, 0x5314 0000, 0x0002
                         break;
-                    }
-                    else
+                    } else
                         throw std::runtime_error("ESM4::LVLC::load - " + mEditorId + " LVLO size error");
-                }
-                else
+                } else
                     reader.get(lvlo);
 
                 reader.adjustFormId(lvlo.item);
@@ -95,24 +87,21 @@ void ESM4::LevelledCreature::load(ESM4::Reader& reader)
     }
 }
 
-bool ESM4::LevelledCreature::calcAllLvlLessThanPlayer() const
-{
+bool ESM4::LevelledCreature::calcAllLvlLessThanPlayer() const {
     if (mHasLvlCreaFlags)
         return (mLvlCreaFlags & 0x01) != 0;
     else
         return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
 }
 
-bool ESM4::LevelledCreature::calcEachItemInCount() const
-{
+bool ESM4::LevelledCreature::calcEachItemInCount() const {
     if (mHasLvlCreaFlags)
         return (mLvlCreaFlags & 0x02) != 0;
     else
         return true; // FIXME: just a guess
 }
 
-std::int8_t ESM4::LevelledCreature::chanceNone() const
-{
+std::int8_t ESM4::LevelledCreature::chanceNone() const {
     if (mHasLvlCreaFlags)
         return mChanceNone;
     else

@@ -23,38 +23,32 @@
 
 namespace
 {
-    void prependToEachLine(QTextCursor begin, const QString& text)
-    {
-        QTextCursor end = begin;
-        begin.setPosition(begin.selectionStart());
-        begin.movePosition(QTextCursor::StartOfLine);
-        end.setPosition(end.selectionEnd());
-        end.movePosition(QTextCursor::EndOfLine);
-        begin.beginEditBlock();
-        for (; begin < end; begin.movePosition(QTextCursor::EndOfLine), begin.movePosition(QTextCursor::Right))
-        {
-            begin.insertText(text);
-        }
-        begin.endEditBlock();
+void prependToEachLine(QTextCursor begin, const QString& text) {
+    QTextCursor end = begin;
+    begin.setPosition(begin.selectionStart());
+    begin.movePosition(QTextCursor::StartOfLine);
+    end.setPosition(end.selectionEnd());
+    end.movePosition(QTextCursor::EndOfLine);
+    begin.beginEditBlock();
+    for (; begin < end; begin.movePosition(QTextCursor::EndOfLine), begin.movePosition(QTextCursor::Right)) {
+        begin.insertText(text);
     }
+    begin.endEditBlock();
 }
+} // namespace
 
 CSVWorld::ScriptEdit::ChangeLock::ChangeLock(ScriptEdit& edit)
-    : mEdit(edit)
-{
+    : mEdit(edit) {
     ++mEdit.mChangeLocked;
 }
 
-CSVWorld::ScriptEdit::ChangeLock::~ChangeLock()
-{
+CSVWorld::ScriptEdit::ChangeLock::~ChangeLock() {
     --mEdit.mChangeLocked;
 }
 
-bool CSVWorld::ScriptEdit::event(QEvent* event)
-{
+bool CSVWorld::ScriptEdit::event(QEvent* event) {
     // ignore undo and redo shortcuts
-    if (event->type() == QEvent::ShortcutOverride)
-    {
+    if (event->type() == QEvent::ShortcutOverride) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
 
         if (keyEvent->matches(QKeySequence::Undo) || keyEvent->matches(QKeySequence::Redo))
@@ -64,10 +58,8 @@ bool CSVWorld::ScriptEdit::event(QEvent* event)
     return QPlainTextEdit::event(event);
 }
 
-void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event)
-{
-    if (event->key() == Qt::Key_Backtab)
-    {
+void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event) {
+    if (event->key() == Qt::Key_Backtab) {
         QTextCursor cursor = textCursor();
         QTextCursor end = cursor;
         cursor.setPosition(cursor.selectionStart());
@@ -75,8 +67,7 @@ void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event)
         end.setPosition(end.selectionEnd());
         end.movePosition(QTextCursor::EndOfLine);
         cursor.beginEditBlock();
-        for (; cursor < end; cursor.movePosition(QTextCursor::EndOfLine), cursor.movePosition(QTextCursor::Right))
-        {
+        for (; cursor < end; cursor.movePosition(QTextCursor::EndOfLine), cursor.movePosition(QTextCursor::Right)) {
             cursor.select(QTextCursor::LineUnderCursor);
             QString line = cursor.selectedText();
 
@@ -85,27 +76,22 @@ void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event)
             qsizetype index = 0;
             if (line[0] == '\t')
                 index = 1;
-            else
-            {
+            else {
                 // Remove up to a tab worth of spaces instead
                 while (line[index].isSpace() && index < mTabCharCount && line[index] != '\t')
                     index++;
             }
 
-            if (index != 0)
-            {
+            if (index != 0) {
                 line.remove(0, index);
                 cursor.insertText(line);
             }
         }
         cursor.endEditBlock();
         return;
-    }
-    else if (event->key() == Qt::Key_Tab)
-    {
+    } else if (event->key() == Qt::Key_Tab) {
         QTextCursor cursor = textCursor();
-        if (cursor.hasSelection())
-        {
+        if (cursor.hasSelection()) {
             prependToEachLine(cursor, "\t");
             return;
         }
@@ -123,8 +109,7 @@ CSVWorld::ScriptEdit::ScriptEdit(const CSMDoc::Document& document, ScriptHighlig
     , mTabCharCount(4)
     , mMarkOccurrences(true)
     , mDocument(document)
-    , mWhiteListQuotes("^[a-zA-Z_][a-zA-Z0-9_]*$")
-{
+    , mWhiteListQuotes("^[a-zA-Z_][a-zA-Z0-9_]*$") {
     wrapLines(false);
     setTabWidth();
     setUndoRedoEnabled(false); // we use OpenCS-wide undo/redo instead
@@ -182,46 +167,38 @@ CSVWorld::ScriptEdit::ScriptEdit(const CSMDoc::Document& document, ScriptHighlig
     updateHighlighting();
 }
 
-void CSVWorld::ScriptEdit::showLineNum(bool show)
-{
-    if (show != mShowLineNum)
-    {
+void CSVWorld::ScriptEdit::showLineNum(bool show) {
+    if (show != mShowLineNum) {
         mShowLineNum = show;
         updateLineNumberAreaWidth(0);
     }
 }
 
-bool CSVWorld::ScriptEdit::isChangeLocked() const
-{
+bool CSVWorld::ScriptEdit::isChangeLocked() const {
     return mChangeLocked != 0;
 }
 
-void CSVWorld::ScriptEdit::dragEnterEvent(QDragEnterEvent* event)
-{
+void CSVWorld::ScriptEdit::dragEnterEvent(QDragEnterEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime)
         QPlainTextEdit::dragEnterEvent(event);
-    else
-    {
+    else {
         setTextCursor(cursorForPosition(event->position().toPoint()));
         event->acceptProposedAction();
     }
 }
 
-void CSVWorld::ScriptEdit::dragMoveEvent(QDragMoveEvent* event)
-{
+void CSVWorld::ScriptEdit::dragMoveEvent(QDragMoveEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime)
         QPlainTextEdit::dragMoveEvent(event);
-    else
-    {
+    else {
         setTextCursor(cursorForPosition(event->position().toPoint()));
         event->accept();
     }
 }
 
-void CSVWorld::ScriptEdit::dropEvent(QDropEvent* event)
-{
+void CSVWorld::ScriptEdit::dropEvent(QDropEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
     if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
     {
@@ -231,20 +208,14 @@ void CSVWorld::ScriptEdit::dropEvent(QDropEvent* event)
 
     setTextCursor(cursorForPosition(event->position().toPoint()));
 
-    if (mime->fromDocument(mDocument))
-    {
+    if (mime->fromDocument(mDocument)) {
         std::vector<CSMWorld::UniversalId> records(mime->getData());
 
-        for (auto& universalId : records)
-        {
-            if (mAllowedTypes.contains(universalId.getType()))
-            {
-                if (stringNeedsQuote(universalId.getId()))
-                {
+        for (auto& universalId : records) {
+            if (mAllowedTypes.contains(universalId.getType())) {
+                if (stringNeedsQuote(universalId.getId())) {
                     insertPlainText(QString::fromUtf8(('"' + universalId.getId() + '"').c_str()));
-                }
-                else
-                {
+                } else {
                     insertPlainText(QString::fromUtf8(universalId.getId().c_str()));
                 }
             }
@@ -252,58 +223,40 @@ void CSVWorld::ScriptEdit::dropEvent(QDropEvent* event)
     }
 }
 
-bool CSVWorld::ScriptEdit::stringNeedsQuote(const std::string& id) const
-{
+bool CSVWorld::ScriptEdit::stringNeedsQuote(const std::string& id) const {
     const QString string(QString::fromUtf8(id.c_str()));
     // I'm not quite sure when do we need to put quotes. To be safe we will use quotes for anything other than…
     return !(string.contains(mWhiteListQuotes));
 }
 
-void CSVWorld::ScriptEdit::setTabWidth()
-{
+void CSVWorld::ScriptEdit::setTabWidth() {
     // Set tab width to specified number of characters using current font.
     setTabStopDistance(mTabCharCount * fontMetrics().horizontalAdvance(' '));
 }
 
-void CSVWorld::ScriptEdit::wrapLines(bool wrap)
-{
-    if (wrap)
-    {
+void CSVWorld::ScriptEdit::wrapLines(bool wrap) {
+    if (wrap) {
         setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    }
-    else
-    {
+    } else {
         setLineWrapMode(QPlainTextEdit::NoWrap);
     }
 }
 
-void CSVWorld::ScriptEdit::settingChanged(const CSMPrefs::Setting* setting)
-{
+void CSVWorld::ScriptEdit::settingChanged(const CSMPrefs::Setting* setting) {
     // Determine which setting was changed.
-    if (mHighlighter->settingChanged(setting))
-    {
+    if (mHighlighter->settingChanged(setting)) {
         updateHighlighting();
-    }
-    else if (*setting == "Scripts/mono-font")
-    {
+    } else if (*setting == "Scripts/mono-font") {
         setFont(setting->isTrue() ? mMonoFont : mDefaultFont);
         setTabWidth();
-    }
-    else if (*setting == "Scripts/show-linenum")
-    {
+    } else if (*setting == "Scripts/show-linenum") {
         showLineNum(setting->isTrue());
-    }
-    else if (*setting == "Scripts/wrap-lines")
-    {
+    } else if (*setting == "Scripts/wrap-lines") {
         wrapLines(setting->isTrue());
-    }
-    else if (*setting == "Scripts/tab-width")
-    {
+    } else if (*setting == "Scripts/tab-width") {
         mTabCharCount = setting->toInt();
         setTabWidth();
-    }
-    else if (*setting == "Scripts/highlight-occurrences")
-    {
+    } else if (*setting == "Scripts/highlight-occurrences") {
         mMarkOccurrences = setting->isTrue();
         mHighlighter->setMarkedWord("");
         updateHighlighting();
@@ -311,16 +264,14 @@ void CSVWorld::ScriptEdit::settingChanged(const CSMPrefs::Setting* setting)
     }
 }
 
-void CSVWorld::ScriptEdit::idListChanged()
-{
+void CSVWorld::ScriptEdit::idListChanged() {
     mHighlighter->invalidateIds();
 
     if (!mUpdateTimer.isActive())
         mUpdateTimer.start(0);
 }
 
-void CSVWorld::ScriptEdit::updateHighlighting()
-{
+void CSVWorld::ScriptEdit::updateHighlighting() {
     if (isChangeLocked())
         return;
 
@@ -329,15 +280,13 @@ void CSVWorld::ScriptEdit::updateHighlighting()
     mHighlighter->rehighlight();
 }
 
-std::int32_t CSVWorld::ScriptEdit::lineNumberAreaWidth()
-{
+std::int32_t CSVWorld::ScriptEdit::lineNumberAreaWidth() {
     if (!mShowLineNum)
         return 0;
 
     std::int32_t digits = 1;
     std::int32_t max = qMax(1, blockCount());
-    while (max >= 10)
-    {
+    while (max >= 10) {
         max /= 10;
         ++digits;
     }
@@ -346,13 +295,11 @@ std::int32_t CSVWorld::ScriptEdit::lineNumberAreaWidth()
     return space;
 }
 
-void CSVWorld::ScriptEdit::updateLineNumberAreaWidth(std::int32_t /* newBlockCount */)
-{
+void CSVWorld::ScriptEdit::updateLineNumberAreaWidth(std::int32_t /* newBlockCount */) {
     setViewportMargins(lineNumberAreaWidth(), 0, 0, 0);
 }
 
-void CSVWorld::ScriptEdit::updateLineNumberArea(const QRect& rect, std::int32_t dy)
-{
+void CSVWorld::ScriptEdit::updateLineNumberArea(const QRect& rect, std::int32_t dy) {
     if (dy)
         mLineNumberArea->scroll(0, dy);
     else
@@ -362,10 +309,8 @@ void CSVWorld::ScriptEdit::updateLineNumberArea(const QRect& rect, std::int32_t 
         updateLineNumberAreaWidth(0);
 }
 
-void CSVWorld::ScriptEdit::markOccurrences()
-{
-    if (mMarkOccurrences)
-    {
+void CSVWorld::ScriptEdit::markOccurrences() {
+    if (mMarkOccurrences) {
         QTextCursor cursor = textCursor();
 
         // prevent infinite recursion with cursor.select(),
@@ -381,13 +326,11 @@ void CSVWorld::ScriptEdit::markOccurrences()
     }
 }
 
-void CSVWorld::ScriptEdit::commentSelection()
-{
+void CSVWorld::ScriptEdit::commentSelection() {
     prependToEachLine(textCursor(), ";");
 }
 
-void CSVWorld::ScriptEdit::uncommentSelection()
-{
+void CSVWorld::ScriptEdit::uncommentSelection() {
     QTextCursor begin = textCursor();
     QTextCursor end = begin;
     begin.setPosition(begin.selectionStart());
@@ -397,8 +340,7 @@ void CSVWorld::ScriptEdit::uncommentSelection()
     end.movePosition(QTextCursor::EndOfLine);
 
     begin.beginEditBlock();
-    for (; begin < end; begin.movePosition(QTextCursor::EndOfLine), begin.movePosition(QTextCursor::Right))
-    {
+    for (; begin < end; begin.movePosition(QTextCursor::EndOfLine), begin.movePosition(QTextCursor::Right)) {
         begin.select(QTextCursor::LineUnderCursor);
         QString line = begin.selectedText();
 
@@ -407,14 +349,12 @@ void CSVWorld::ScriptEdit::uncommentSelection()
 
         // get first nonspace character in line
         qsizetype index = 0;
-        for (index = 0; index != line.size(); ++index)
-        {
+        for (index = 0; index != line.size(); ++index) {
             if (!line[index].isSpace())
                 break;
         }
 
-        if (index != line.size() && line[index] == ';')
-        {
+        if (index != line.size() && line[index] == ';') {
             // remove the semicolon
             line.remove(index, 1);
             // put the line back
@@ -425,24 +365,20 @@ void CSVWorld::ScriptEdit::uncommentSelection()
     begin.endEditBlock();
 }
 
-void CSVWorld::ScriptEdit::resizeEvent(QResizeEvent* e)
-{
+void CSVWorld::ScriptEdit::resizeEvent(QResizeEvent* e) {
     QPlainTextEdit::resizeEvent(e);
 
     QRect cr = contentsRect();
     mLineNumberArea->setGeometry(QRect(cr.left(), cr.top(), lineNumberAreaWidth(), cr.height()));
 }
 
-void CSVWorld::ScriptEdit::contextMenuEvent(QContextMenuEvent* event)
-{
+void CSVWorld::ScriptEdit::contextMenuEvent(QContextMenuEvent* event) {
     QMenu* menu = createStandardContextMenu();
 
     // remove redo/undo since they are disabled
     QList<QAction*> menuActions = menu->actions();
-    for (auto i = menuActions.begin(); i < menuActions.end(); ++i)
-    {
-        if ((*i)->text().contains("Undo") || (*i)->text().contains("Redo"))
-        {
+    for (auto i = menuActions.begin(); i < menuActions.end(); ++i) {
+        if ((*i)->text().contains("Undo") || (*i)->text().contains("Redo")) {
             (*i)->setVisible(false);
         }
     }
@@ -453,8 +389,7 @@ void CSVWorld::ScriptEdit::contextMenuEvent(QContextMenuEvent* event)
     delete menu;
 }
 
-void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
-{
+void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event) {
     QPainter painter(mLineNumberArea);
 
     QTextBlock block = firstVisibleBlock();
@@ -464,8 +399,7 @@ void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
 
     std::int32_t startBlock = textCursor().blockNumber();
     std::int32_t endBlock = textCursor().blockNumber();
-    if (textCursor().hasSelection())
-    {
+    if (textCursor().hasSelection()) {
         QString str = textCursor().selection().toPlainText();
         std::int32_t offset = static_cast<std::int32_t>(str.count("\n"));
         if (textCursor().position() < textCursor().anchor())
@@ -478,20 +412,15 @@ void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
     QBrush background = painter.background();
     QColor textColor = QApplication::palette().text().color();
 
-    while (block.isValid() && top <= event->rect().bottom())
-    {
-        if (block.isVisible() && bottom >= event->rect().top())
-        {
+    while (block.isValid() && top <= event->rect().bottom()) {
+        if (block.isVisible() && bottom >= event->rect().top()) {
             QFont newFont = painter.font();
             QString number = QString::number(blockNumber + 1);
-            if (blockNumber >= startBlock && blockNumber <= endBlock)
-            {
+            if (blockNumber >= startBlock && blockNumber <= endBlock) {
                 painter.setBackground(Qt::cyan);
                 painter.setPen(Qt::darkMagenta);
                 newFont.setBold(true);
-            }
-            else
-            {
+            } else {
                 painter.setBackground(background);
                 painter.setPen(textColor);
             }
@@ -509,16 +438,12 @@ void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event)
 
 CSVWorld::LineNumberArea::LineNumberArea(ScriptEdit* editor)
     : QWidget(editor)
-    , mScriptEdit(editor)
-{
-}
+    , mScriptEdit(editor) {}
 
-QSize CSVWorld::LineNumberArea::sizeHint() const
-{
+QSize CSVWorld::LineNumberArea::sizeHint() const {
     return QSize(mScriptEdit->lineNumberAreaWidth(), 0);
 }
 
-void CSVWorld::LineNumberArea::paintEvent(QPaintEvent* event)
-{
+void CSVWorld::LineNumberArea::paintEvent(QPaintEvent* event) {
     mScriptEdit->lineNumberAreaPaintEvent(event);
 }

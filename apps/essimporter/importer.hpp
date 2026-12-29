@@ -5,19 +5,19 @@
 namespace ESSImport
 {
 
-    class Importer
-    {
-    public:
-        Importer(std::filesystem::path essfile, std::filesystem::path outfile, std::string encoding);
+class Importer
+{
+public:
+    Importer(std::filesystem::path essfile, std::filesystem::path outfile, std::string encoding);
 
-        void run();
+    void run();
 
-        void compare();
+    void compare();
 
-    private:
-        std::filesystem::path mEssFile;
-        std::filesystem::path mOutFile;
-        std::string mEncoding;
-    };
+private:
+    std::filesystem::path mEssFile;
+    std::filesystem::path mOutFile;
+    std::string mEncoding;
+};
 
-}
+} // namespace ESSImport

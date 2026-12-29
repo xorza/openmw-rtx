@@ -10,90 +10,85 @@
 
 namespace osg
 {
-    class Texture2D;
+class Texture2D;
 }
 
 namespace SceneUtil
 {
-    class PaintedTexture;
+class PaintedTexture;
 }
 
 namespace MyGUIPlatform
 {
 
-    /// MyGUI's render manager, plus the calls MyGUI does not declare and every backend needs.
+/// MyGUI's render manager, plus the calls MyGUI does not declare and every backend needs.
+///
+/// **Neutral, despite where it lives**: MyGUI's own interface with two lifetime hooks, the scale its view
+/// is laid out at, and one route for a picture, and no idea what draws. It is here because upstream's
+/// `Platform` owns it and calls the two hooks. A MyGUI type that names a backend — the layer that draws
+/// additively — is the backend's own, registered through `registerFactories`.
+class GuiRenderManager : public MyGUI::RenderManager
+{
+public:
+    /// @param scalingFactor how many device pixels a GUI pixel is worth.
+    explicit GuiRenderManager(float scalingFactor)
+        : mScalingFactor(scalingFactor) {
+        assert(scalingFactor > 0.f);
+    }
+
+    /// Called once, after MyGUI's log manager exists, because this logs.
+    virtual void initialise() = 0;
+
+    /// The view laid out anew at `width` × `height` device pixels, `scalingFactor` of them to a
+    /// GUI pixel: one call, so no view is ever sized at one scale and drawn at another.
+    void resizeView(std::int32_t width, std::int32_t height, float scalingFactor) {
+        assert(scalingFactor > 0.f);
+        mScalingFactor = scalingFactor;
+        setViewSize(width, height);
+    }
+
+    /// Called while whatever the backend attached itself to is still alive, which is why it is
+    /// not the destructor.
+    virtual void shutdown() = 0;
+
+    /// Registers the MyGUI types that name this backend, under the type names the layouts use:
+    /// the layer that draws additively, which casts the render manager to its own backend's.
+    /// Called once the factory manager exists, which is after `MyGUI::Gui::initialise` and so
+    /// after both hooks above.
+    virtual void registerFactories() = 0;
+
+    /// A picture the game holds as an `osg::Texture2D` over an `osg::Image`, drawn from there.
     ///
-    /// **Neutral, despite where it lives**: MyGUI's own interface with two lifetime hooks, the scale its view
-    /// is laid out at, and one route for a picture, and no idea what draws. It is here because upstream's
-    /// `Platform` owns it and calls the two hooks. A MyGUI type that names a backend — the layer that draws
-    /// additively — is the backend's own, registered through `registerFactories`.
-    class GuiRenderManager : public MyGUI::RenderManager
-    {
-    public:
-        /// @param scalingFactor how many device pixels a GUI pixel is worth.
-        explicit GuiRenderManager(float scalingFactor)
-            : mScalingFactor(scalingFactor)
-        {
-            assert(scalingFactor > 0.f);
-        }
+    /// **The one route from a picture in main memory to the interface.** The fog of war, the world map, a
+    /// save's thumbnail and a video frame are `osg::Image`s the game writes and then marks dirty. A
+    /// backend that never opens a GL context mirrors the image instead and reads it again whenever
+    /// `osg::Image::getModifiedCount` says it changed, so a caller never asks which backend it got.
+    ///
+    /// The texture and its image are the caller's to write. What comes back holds a reference to the
+    /// texture, so a picture with no other owner — a save's thumbnail — stands as long as it is drawn.
+    virtual std::unique_ptr<MyGUI::ITexture> shareTexture(osg::Texture2D& texture) = 0;
 
-        /// Called once, after MyGUI's log manager exists, because this logs.
-        virtual void initialise() = 0;
+    /// The same, for a picture whose painter says where it painted: a backend that mirrors the
+    /// image sends that rectangle instead of comparing rows for it.
+    virtual std::unique_ptr<MyGUI::ITexture> shareTexture(SceneUtil::PaintedTexture& texture) = 0;
 
-        /// The view laid out anew at `width` × `height` device pixels, `scalingFactor` of them to a
-        /// GUI pixel: one call, so no view is ever sized at one scale and drawn at another.
-        void resizeView(std::int32_t width, std::int32_t height, float scalingFactor)
-        {
-            assert(scalingFactor > 0.f);
-            mScalingFactor = scalingFactor;
-            setViewSize(width, height);
-        }
-
-        /// Called while whatever the backend attached itself to is still alive, which is why it is
-        /// not the destructor.
-        virtual void shutdown() = 0;
-
-        /// Registers the MyGUI types that name this backend, under the type names the layouts use:
-        /// the layer that draws additively, which casts the render manager to its own backend's.
-        /// Called once the factory manager exists, which is after `MyGUI::Gui::initialise` and so
-        /// after both hooks above.
-        virtual void registerFactories() = 0;
-
-        /// A picture the game holds as an `osg::Texture2D` over an `osg::Image`, drawn from there.
-        ///
-        /// **The one route from a picture in main memory to the interface.** The fog of war, the world map, a
-        /// save's thumbnail and a video frame are `osg::Image`s the game writes and then marks dirty. A
-        /// backend that never opens a GL context mirrors the image instead and reads it again whenever
-        /// `osg::Image::getModifiedCount` says it changed, so a caller never asks which backend it got.
-        ///
-        /// The texture and its image are the caller's to write. What comes back holds a reference to the
-        /// texture, so a picture with no other owner — a save's thumbnail — stands as long as it is drawn.
-        virtual std::unique_ptr<MyGUI::ITexture> shareTexture(osg::Texture2D& texture) = 0;
-
-        /// The same, for a picture whose painter says where it painted: a backend that mirrors the
-        /// image sends that rectangle instead of comparing rows for it.
-        virtual std::unique_ptr<MyGUI::ITexture> shareTexture(SceneUtil::PaintedTexture& texture) = 0;
-
-    protected:
-        /// `width` × `height` device pixels in GUI pixels, which `setViewSize` makes the view.
-        MyGUI::IntSize scaledView(std::int32_t width, std::int32_t height) const
-        {
-            return MyGUI::IntSize(static_cast<std::int32_t>(static_cast<float>(width) / mScalingFactor),
-                static_cast<std::int32_t>(static_cast<float>(height) / mScalingFactor));
-        }
-
-    private:
-        float mScalingFactor;
-    };
-
-    /// `shareTexture` on whichever render manager is up, for the callers that have no handle to it.
-    inline std::unique_ptr<MyGUI::ITexture> shareTexture(osg::Texture2D& texture)
-    {
-        return static_cast<GuiRenderManager&>(MyGUI::RenderManager::getInstance()).shareTexture(texture);
+protected:
+    /// `width` × `height` device pixels in GUI pixels, which `setViewSize` makes the view.
+    MyGUI::IntSize scaledView(std::int32_t width, std::int32_t height) const {
+        return MyGUI::IntSize(static_cast<std::int32_t>(static_cast<float>(width) / mScalingFactor),
+            static_cast<std::int32_t>(static_cast<float>(height) / mScalingFactor));
     }
 
-    inline std::unique_ptr<MyGUI::ITexture> shareTexture(SceneUtil::PaintedTexture& texture)
-    {
-        return static_cast<GuiRenderManager&>(MyGUI::RenderManager::getInstance()).shareTexture(texture);
-    }
+private:
+    float mScalingFactor;
+};
+
+/// `shareTexture` on whichever render manager is up, for the callers that have no handle to it.
+inline std::unique_ptr<MyGUI::ITexture> shareTexture(osg::Texture2D& texture) {
+    return static_cast<GuiRenderManager&>(MyGUI::RenderManager::getInstance()).shareTexture(texture);
 }
+
+inline std::unique_ptr<MyGUI::ITexture> shareTexture(SceneUtil::PaintedTexture& texture) {
+    return static_cast<GuiRenderManager&>(MyGUI::RenderManager::getInstance()).shareTexture(texture);
+}
+} // namespace MyGUIPlatform

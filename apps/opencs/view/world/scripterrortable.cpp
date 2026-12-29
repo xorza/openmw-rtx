@@ -18,8 +18,7 @@
 #include <components/compiler/scanner.hpp>
 #include <components/compiler/tokenloc.hpp>
 
-void CSVWorld::ScriptErrorTable::report(const std::string& message, const Compiler::TokenLoc& loc, Type type)
-{
+void CSVWorld::ScriptErrorTable::report(const std::string& message, const Compiler::TokenLoc& loc, Type type) {
     std::ostringstream stream;
     stream << message << " (" << loc.mLiteral << ")";
 
@@ -29,16 +28,14 @@ void CSVWorld::ScriptErrorTable::report(const std::string& message, const Compil
         loc.mLine, loc.mColumn - static_cast<std::int32_t>(loc.mLiteral.length()));
 }
 
-void CSVWorld::ScriptErrorTable::report(const std::string& message, Type type)
-{
+void CSVWorld::ScriptErrorTable::report(const std::string& message, Type type) {
     addMessage(message,
         type == Compiler::ErrorHandler::WarningMessage ? CSMDoc::Message::Severity_Warning
                                                        : CSMDoc::Message::Severity_Error);
 }
 
 void CSVWorld::ScriptErrorTable::addMessage(
-    const std::string& message, CSMDoc::Message::Severity severity, std::int32_t line, std::int32_t column)
-{
+    const std::string& message, CSMDoc::Message::Severity severity, std::int32_t line, std::int32_t column) {
     std::int32_t row = rowCount();
 
     setRowCount(row + 1);
@@ -47,8 +44,7 @@ void CSVWorld::ScriptErrorTable::addMessage(
     severityItem->setFlags(severityItem->flags() ^ Qt::ItemIsEditable);
     setItem(row, 0, severityItem);
 
-    if (line != -1)
-    {
+    if (line != -1) {
         auto* lineItem = new QTableWidgetItem;
         lineItem->setData(Qt::DisplayRole, line + 1);
         lineItem->setFlags(lineItem->flags() ^ Qt::ItemIsEditable);
@@ -58,9 +54,7 @@ void CSVWorld::ScriptErrorTable::addMessage(
         columnItem->setData(Qt::DisplayRole, column);
         columnItem->setFlags(columnItem->flags() ^ Qt::ItemIsEditable);
         setItem(row, 3, columnItem);
-    }
-    else
-    {
+    } else {
         auto* lineItem = new QTableWidgetItem;
         lineItem->setData(Qt::DisplayRole, "-");
         lineItem->setFlags(lineItem->flags() ^ Qt::ItemIsEditable);
@@ -72,8 +66,7 @@ void CSVWorld::ScriptErrorTable::addMessage(
     setItem(row, 2, messageItem);
 }
 
-void CSVWorld::ScriptErrorTable::setWarningsMode(const std::string& value)
-{
+void CSVWorld::ScriptErrorTable::setWarningsMode(const std::string& value) {
     if (value == "Ignore")
         Compiler::ErrorHandler::setWarningsMode(0);
     else if (value == "Normal")
@@ -84,8 +77,7 @@ void CSVWorld::ScriptErrorTable::setWarningsMode(const std::string& value)
 
 CSVWorld::ScriptErrorTable::ScriptErrorTable(const CSMDoc::Document& document, QWidget* parent)
     : QTableWidget(parent)
-    , mContext(document.getData())
-{
+    , mContext(document.getData()) {
     setColumnCount(4);
 
     QStringList headers;
@@ -110,12 +102,10 @@ CSVWorld::ScriptErrorTable::ScriptErrorTable(const CSMDoc::Document& document, Q
     connect(this, &QTableWidget::cellClicked, this, &ScriptErrorTable::cellClicked);
 }
 
-void CSVWorld::ScriptErrorTable::update(const std::string& source)
-{
+void CSVWorld::ScriptErrorTable::update(const std::string& source) {
     clear();
 
-    try
-    {
+    try {
         std::istringstream input(source);
 
         Compiler::Scanner scanner(*this, input, mContext.getExtensions());
@@ -123,37 +113,28 @@ void CSVWorld::ScriptErrorTable::update(const std::string& source)
         Compiler::FileParser parser(*this, mContext);
 
         scanner.scan(parser);
-    }
-    catch (const Compiler::SourceException&)
-    {
+    } catch (const Compiler::SourceException&) {
         // error has already been reported via error handler
-    }
-    catch (const std::exception& error)
-    {
+    } catch (const std::exception& error) {
         addMessage(error.what(), CSMDoc::Message::Severity_SeriousError);
     }
 }
 
-void CSVWorld::ScriptErrorTable::clear()
-{
+void CSVWorld::ScriptErrorTable::clear() {
     setRowCount(0);
 }
 
-bool CSVWorld::ScriptErrorTable::clearLocals(const std::string& script)
-{
+bool CSVWorld::ScriptErrorTable::clearLocals(const std::string& script) {
     return mContext.clearLocals(script);
 }
 
-void CSVWorld::ScriptErrorTable::settingChanged(const CSMPrefs::Setting* setting)
-{
+void CSVWorld::ScriptErrorTable::settingChanged(const CSMPrefs::Setting* setting) {
     if (*setting == "Scripts/warnings")
         setWarningsMode(setting->toString());
 }
 
-void CSVWorld::ScriptErrorTable::cellClicked(std::int32_t row, std::int32_t column)
-{
-    if (item(row, 3))
-    {
+void CSVWorld::ScriptErrorTable::cellClicked(std::int32_t row, std::int32_t column) {
+    if (item(row, 3)) {
         std::int32_t scriptLine = item(row, 1)->data(Qt::DisplayRole).toInt();
         std::int32_t scriptColumn = item(row, 3)->data(Qt::DisplayRole).toInt();
         emit highlightError(scriptLine - 1, scriptColumn);

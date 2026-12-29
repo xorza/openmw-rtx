@@ -9,14 +9,14 @@
 
 namespace Settings
 {
-    struct PostProcessingCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct PostProcessingCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<bool> mEnabled{ mIndex, "Post Processing", "enabled" };
-        SettingValue<std::vector<std::string>> mChain{ mIndex, "Post Processing", "chain" };
-        SettingValue<float> mAutoExposureSpeed{ mIndex, "Post Processing", "auto exposure speed",
-            makeMaxStrictSanitizerFloat(0.0001f) };
-        SettingValue<bool> mTransparentPostpass{ mIndex, "Post Processing", "transparent postpass" };
-    };
-}
+    SettingValue<bool> mEnabled{ mIndex, "Post Processing", "enabled" };
+    SettingValue<std::vector<std::string>> mChain{ mIndex, "Post Processing", "chain" };
+    SettingValue<float> mAutoExposureSpeed{ mIndex, "Post Processing", "auto exposure speed",
+        makeMaxStrictSanitizerFloat(0.0001f) };
+    SettingValue<bool> mTransparentPostpass{ mIndex, "Post Processing", "transparent postpass" };
+};
+} // namespace Settings

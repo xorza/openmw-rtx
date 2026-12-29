@@ -13,23 +13,23 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Threads in the probe's workgroup.
-    const uint SHARE_PROBE_WORKGROUP = 64;
+/// Threads in the probe's workgroup.
+const uint SHARE_PROBE_WORKGROUP = 64;
 
-    /// The probe's bindings: the floats in, each as a term (`sharePart`), and each term added to
-    /// itself (`addShare`).
-    const uint SHARE_PROBE_BIND_VALUES = 0;
-    const uint SHARE_PROBE_BIND_TERMS = 1;
-    const uint SHARE_PROBE_BIND_SUMS = 2;
+/// The probe's bindings: the floats in, each as a term (`sharePart`), and each term added to
+/// itself (`addShare`).
+const uint SHARE_PROBE_BIND_VALUES = 0;
+const uint SHARE_PROBE_BIND_TERMS = 1;
+const uint SHARE_PROBE_BIND_SUMS = 2;
 
-    struct ShareProbeConstants
-    {
-        /// How many floats there are.
-        uint mCount;
-    };
+struct ShareProbeConstants
+{
+    /// How many floats there are.
+    uint mCount;
+};
 
 #ifdef RTX_HOST
-    static_assert(sizeof(ShareProbeConstants) == 4, "ShareProbeConstants must be scalar-packed on every side");
+static_assert(sizeof(ShareProbeConstants) == 4, "ShareProbeConstants must be scalar-packed on every side");
 }
 #endif
 

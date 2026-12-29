@@ -5,13 +5,13 @@
 
 namespace MWWorld
 {
-    class FailedAction : public Action
-    {
-        std::string_view mMessage;
+class FailedAction : public Action
+{
+    std::string_view mMessage;
 
-        void executeImp(const Ptr& actor) override;
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        explicit FailedAction(std::string_view msg = {}, const Ptr& target = Ptr());
-    };
-}
+public:
+    explicit FailedAction(std::string_view msg = {}, const Ptr& target = Ptr());
+};
+} // namespace MWWorld

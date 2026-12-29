@@ -7,39 +7,39 @@
 
 namespace CSMPrefs
 {
-    class State;
-    class Setting;
-    class Subcategory;
+class State;
+class Setting;
+class Subcategory;
 
-    class Category
-    {
-    public:
-        typedef std::vector<Setting*> Container;
-        typedef Container::iterator Iterator;
+class Category
+{
+public:
+    typedef std::vector<Setting*> Container;
+    typedef Container::iterator Iterator;
 
-    private:
-        State* mParent;
-        std::string mKey;
-        Container mSettings;
-        std::unordered_map<std::string, Setting*> mIndex;
+private:
+    State* mParent;
+    std::string mKey;
+    Container mSettings;
+    std::unordered_map<std::string, Setting*> mIndex;
 
-    public:
-        Category(State* parent, std::string key);
+public:
+    Category(State* parent, std::string key);
 
-        const std::string& getKey() const;
+    const std::string& getKey() const;
 
-        State* getState() const;
+    State* getState() const;
 
-        void addSetting(Setting* setting);
+    void addSetting(Setting* setting);
 
-        void addSubcategory(Subcategory* setting);
+    void addSubcategory(Subcategory* setting);
 
-        Iterator begin();
+    Iterator begin();
 
-        Iterator end();
+    Iterator end();
 
-        Setting& operator[](const std::string& key);
+    Setting& operator[](const std::string& key);
 
-        void update();
-    };
-}
+    void update();
+};
+} // namespace CSMPrefs

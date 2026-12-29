@@ -14,21 +14,18 @@
 
 namespace RtxTool
 {
-    void MemoryKey::listen()
-    {
-        if (mEnd.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_END]))
-            mAsked = true;
-    }
-
-    void MemoryKey::answer(const MWRender::FrameContext& context)
-    {
-        if (!mAsked)
-            return;
-
-        mAsked = false;
-        Debug::getRawStdout() << "# memory\n  scene  " << Rtx::describeSceneHeld(context.mBackend.getSceneStats())
-                              << '\n'
-                              << Rtx::describeMemory(context.mBackend.getMemoryReport())
-                              << describeHostHeld(context.mMirror.getContentMemory()) << std::flush;
-    }
+void MemoryKey::listen() {
+    if (mEnd.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_END]))
+        mAsked = true;
 }
+
+void MemoryKey::answer(const MWRender::FrameContext& context) {
+    if (!mAsked)
+        return;
+
+    mAsked = false;
+    Debug::getRawStdout() << "# memory\n  scene  " << Rtx::describeSceneHeld(context.mBackend.getSceneStats()) << '\n'
+                          << Rtx::describeMemory(context.mBackend.getMemoryReport())
+                          << describeHostHeld(context.mMirror.getContentMemory()) << std::flush;
+}
+} // namespace RtxTool

@@ -5,29 +5,29 @@
 
 namespace CSVWorld
 {
-    class DialogueSpinBox : public QSpinBox
-    {
-        Q_OBJECT
+class DialogueSpinBox : public QSpinBox
+{
+    Q_OBJECT
 
-    public:
-        explicit DialogueSpinBox(QWidget* parent = nullptr);
+public:
+    explicit DialogueSpinBox(QWidget* parent = nullptr);
 
-    protected:
-        void focusInEvent(QFocusEvent* event) override;
-        void focusOutEvent(QFocusEvent* event) override;
-        void wheelEvent(QWheelEvent* event) override;
-    };
+protected:
+    void focusInEvent(QFocusEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+};
 
-    class DialogueDoubleSpinBox : public QDoubleSpinBox
-    {
-        Q_OBJECT
+class DialogueDoubleSpinBox : public QDoubleSpinBox
+{
+    Q_OBJECT
 
-    public:
-        explicit DialogueDoubleSpinBox(QWidget* parent = nullptr);
+public:
+    explicit DialogueDoubleSpinBox(QWidget* parent = nullptr);
 
-    protected:
-        void focusInEvent(QFocusEvent* event) override;
-        void focusOutEvent(QFocusEvent* event) override;
-        void wheelEvent(QWheelEvent* event) override;
-    };
-}
+protected:
+    void focusInEvent(QFocusEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+};
+} // namespace CSVWorld

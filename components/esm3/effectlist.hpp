@@ -7,48 +7,48 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    /** Defines a spell effect. Shared between SPEL (Spells), ALCH
-     (Potions) and ENCH (Item enchantments) records
-     */
-    struct ENAMstruct
-    {
-        // Magical effect, serialized to int16
-        ESM::RefId mEffectID;
+/** Defines a spell effect. Shared between SPEL (Spells), ALCH
+ (Potions) and ENCH (Item enchantments) records
+ */
+struct ENAMstruct
+{
+    // Magical effect, serialized to int16
+    ESM::RefId mEffectID;
 
-        // Which skills/attributes are affected (for restore/drain spells
-        // etc.)
-        ESM::RefId mSkill, mAttribute; // EmptyRefId if N/A
+    // Which skills/attributes are affected (for restore/drain spells
+    // etc.)
+    ESM::RefId mSkill, mAttribute; // EmptyRefId if N/A
 
-        // Other spell parameters
-        std::int32_t mRange{}; // 0 - self, 1 - touch, 2 - target (RangeType enum)
-        std::int32_t mArea{}, mDuration{}, mMagnMin{}, mMagnMax{};
-    };
+    // Other spell parameters
+    std::int32_t mRange{}; // 0 - self, 1 - touch, 2 - target (RangeType enum)
+    std::int32_t mArea{}, mDuration{}, mMagnMin{}, mMagnMax{};
+};
 
-    struct IndexedENAMstruct
-    {
-        bool operator!=(const IndexedENAMstruct& rhs) const;
-        bool operator==(const IndexedENAMstruct& rhs) const { return !(this->operator!=(rhs)); }
-        ENAMstruct mData;
-        std::uint32_t mIndex{};
-    };
+struct IndexedENAMstruct
+{
+    bool operator!=(const IndexedENAMstruct& rhs) const;
+    bool operator==(const IndexedENAMstruct& rhs) const { return !(this->operator!=(rhs)); }
+    ENAMstruct mData;
+    std::uint32_t mIndex{};
+};
 
-    /// EffectList, ENAM subrecord
-    struct EffectList
-    {
-        std::vector<IndexedENAMstruct> mList;
+/// EffectList, ENAM subrecord
+struct EffectList
+{
+    std::vector<IndexedENAMstruct> mList;
 
-        void populate(const std::vector<ENAMstruct>& effects);
-        void updateIndexes();
+    void populate(const std::vector<ENAMstruct>& effects);
+    void updateIndexes();
 
-        /// Load one effect, assumes subrecord name was already read
-        void add(ESMReader& esm);
+    /// Load one effect, assumes subrecord name was already read
+    void add(ESMReader& esm);
 
-        /// Load all effects
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
+    /// Load all effects
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-}
+} // namespace ESM

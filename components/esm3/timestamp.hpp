@@ -6,13 +6,13 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 
-    struct TimeStamp
-    {
-        float mHour;
-        std::int32_t mDay;
+struct TimeStamp
+{
+    float mHour;
+    std::int32_t mDay;
 
-        void load(ESMReader& esm, NAME name = "TIME");
-    };
-}
+    void load(ESMReader& esm, NAME name = "TIME");
+};
+} // namespace ESM

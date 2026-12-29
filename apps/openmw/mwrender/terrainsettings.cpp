@@ -8,11 +8,10 @@
 
 namespace MWRender
 {
-    std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources)
-    {
-        const Settings::ShadersCategory& shaders = Settings::shaders();
-        return std::make_unique<TerrainStorage>(&resources, shaders.mNormalMapPattern.get(),
-            shaders.mNormalHeightMapPattern.get(), shaders.mAutoUseTerrainNormalMaps,
-            shaders.mTerrainSpecularMapPattern.get(), shaders.mAutoUseTerrainSpecularMaps);
-    }
+std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources) {
+    const Settings::ShadersCategory& shaders = Settings::shaders();
+    return std::make_unique<TerrainStorage>(&resources, shaders.mNormalMapPattern.get(),
+        shaders.mNormalHeightMapPattern.get(), shaders.mAutoUseTerrainNormalMaps,
+        shaders.mTerrainSpecularMapPattern.get(), shaders.mAutoUseTerrainSpecularMaps);
 }
+} // namespace MWRender

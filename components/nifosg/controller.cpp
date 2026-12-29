@@ -18,809 +18,676 @@
 namespace NifOsg
 {
 
-    ControllerFunction::ControllerFunction(const Nif::NiTimeController* ctrl)
-        : mFrequency(ctrl->mFrequency)
-        , mPhase(ctrl->mPhase)
-        , mStartTime(ctrl->mTimeStart)
-        , mStopTime(ctrl->mTimeStop)
-        , mExtrapolationMode(ctrl->extrapolationMode())
-    {
-    }
+ControllerFunction::ControllerFunction(const Nif::NiTimeController* ctrl)
+    : mFrequency(ctrl->mFrequency)
+    , mPhase(ctrl->mPhase)
+    , mStartTime(ctrl->mTimeStart)
+    , mStopTime(ctrl->mTimeStop)
+    , mExtrapolationMode(ctrl->extrapolationMode()) {}
 
-    float ControllerFunction::calculate(float value) const
-    {
-        float time = mFrequency * value + mPhase;
-        if (time >= mStartTime && time <= mStopTime)
-            return time;
-        switch (mExtrapolationMode)
-        {
-            case Nif::NiTimeController::ExtrapolationMode::Cycle:
-            {
-                float delta = mStopTime - mStartTime;
-                if (delta <= 0)
-                    return mStartTime;
-                float cycles = (time - mStartTime) / delta;
-                float remainder = (cycles - std::floor(cycles)) * delta;
+float ControllerFunction::calculate(float value) const {
+    float time = mFrequency * value + mPhase;
+    if (time >= mStartTime && time <= mStopTime)
+        return time;
+    switch (mExtrapolationMode) {
+        case Nif::NiTimeController::ExtrapolationMode::Cycle: {
+            float delta = mStopTime - mStartTime;
+            if (delta <= 0)
+                return mStartTime;
+            float cycles = (time - mStartTime) / delta;
+            float remainder = (cycles - std::floor(cycles)) * delta;
+            return mStartTime + remainder;
+        }
+        case Nif::NiTimeController::ExtrapolationMode::Reverse: {
+            float delta = mStopTime - mStartTime;
+            if (delta <= 0)
+                return mStartTime;
+
+            float cycles = (time - mStartTime) / delta;
+            float remainder = (cycles - std::floor(cycles)) * delta;
+
+            // Even number of cycles?
+            if ((static_cast<std::int32_t>(std::fabs(std::floor(cycles))) % 2) == 0)
                 return mStartTime + remainder;
-            }
-            case Nif::NiTimeController::ExtrapolationMode::Reverse:
-            {
-                float delta = mStopTime - mStartTime;
-                if (delta <= 0)
-                    return mStartTime;
 
-                float cycles = (time - mStartTime) / delta;
-                float remainder = (cycles - std::floor(cycles)) * delta;
-
-                // Even number of cycles?
-                if ((static_cast<std::int32_t>(std::fabs(std::floor(cycles))) % 2) == 0)
-                    return mStartTime + remainder;
-
-                return mStopTime - remainder;
-            }
-            case Nif::NiTimeController::ExtrapolationMode::Constant:
-            default:
-            {
-                if (time < mStartTime)
-                    return mStartTime;
-                if (time > mStopTime)
-                    return mStopTime;
-                return time;
-            }
+            return mStopTime - remainder;
+        }
+        case Nif::NiTimeController::ExtrapolationMode::Constant:
+        default: {
+            if (time < mStartTime)
+                return mStartTime;
+            if (time > mStopTime)
+                return mStopTime;
+            return time;
         }
     }
-
-    float ControllerFunction::getMaximum() const
-    {
-        return mStopTime;
-    }
-
-    KeyframeController::KeyframeController() {}
-
-    KeyframeController::KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
-        : osg::Object(copy, copyop)
-        , SceneUtil::KeyframeController(copy)
-        , SceneUtil::NodeCallback<KeyframeController, NifOsg::MatrixTransform*>(copy, copyop)
-        , mRotations(copy.mRotations)
-        , mXRotations(copy.mXRotations)
-        , mYRotations(copy.mYRotations)
-        , mZRotations(copy.mZRotations)
-        , mTranslations(copy.mTranslations)
-        , mScales(copy.mScales)
-        , mPath(copy.mPath)
-        , mAxisOrder(copy.mAxisOrder)
-    {
-    }
-
-    KeyframeController::KeyframeController(const Nif::NiKeyframeController* keyctrl)
-    {
-        if (!keyctrl->mInterpolator.empty())
-        {
-            if (keyctrl->mInterpolator->mRecordType == Nif::RC_NiTransformInterpolator)
-            {
-                const auto* interp = static_cast<const Nif::NiTransformInterpolator*>(keyctrl->mInterpolator.getPtr());
-                const Nif::NiQuatTransform& defaultTransform = interp->mDefaultValue;
-                if (!interp->mData.empty())
-                {
-                    mRotations = QuaternionInterpolator(interp->mData->mRotations, defaultTransform.mRotation);
-                    mXRotations = FloatInterpolator(interp->mData->mXRotations);
-                    mYRotations = FloatInterpolator(interp->mData->mYRotations);
-                    mZRotations = FloatInterpolator(interp->mData->mZRotations);
-                    mTranslations = Vec3Interpolator(interp->mData->mTranslations, defaultTransform.mTranslation);
-                    mScales = FloatInterpolator(interp->mData->mScales, defaultTransform.mScale);
-
-                    mAxisOrder = interp->mData->mAxisOrder;
-                }
-                else
-                {
-                    mRotations = QuaternionInterpolator(Nif::QuaternionKeyMapPtr(), defaultTransform.mRotation);
-                    mTranslations = Vec3Interpolator(Nif::Vector3KeyMapPtr(), defaultTransform.mTranslation);
-                    mScales = FloatInterpolator(Nif::FloatKeyMapPtr(), defaultTransform.mScale);
-                }
-            }
-            else if (keyctrl->mInterpolator->mRecordType == Nif::RC_NiPathInterpolator)
-            {
-                mPath = PathInterpolator(static_cast<const Nif::NiPathInterpolator&>(*keyctrl->mInterpolator.getPtr()));
-            }
-        }
-        else if (!keyctrl->mData.empty())
-        {
-            const Nif::NiKeyframeData* keydata = keyctrl->mData.getPtr();
-            mRotations = QuaternionInterpolator(keydata->mRotations);
-            mXRotations = FloatInterpolator(keydata->mXRotations);
-            mYRotations = FloatInterpolator(keydata->mYRotations);
-            mZRotations = FloatInterpolator(keydata->mZRotations);
-            mTranslations = Vec3Interpolator(keydata->mTranslations);
-            mScales = FloatInterpolator(keydata->mScales, 1.f);
-
-            mAxisOrder = keydata->mAxisOrder;
-        }
-    }
-
-    osg::Quat KeyframeController::getXYZRotation(float time) const
-    {
-        float xrot = 0, yrot = 0, zrot = 0;
-        if (!mXRotations.empty())
-            xrot = mXRotations.interpKey(time);
-        if (!mYRotations.empty())
-            yrot = mYRotations.interpKey(time);
-        if (!mZRotations.empty())
-            zrot = mZRotations.interpKey(time);
-        osg::Quat xr(xrot, osg::X_AXIS);
-        osg::Quat yr(yrot, osg::Y_AXIS);
-        osg::Quat zr(zrot, osg::Z_AXIS);
-        switch (mAxisOrder)
-        {
-            case Nif::NiKeyframeData::AxisOrder::Order_XYZ:
-                return xr * yr * zr;
-            case Nif::NiKeyframeData::AxisOrder::Order_XZY:
-                return xr * zr * yr;
-            case Nif::NiKeyframeData::AxisOrder::Order_YZX:
-                return yr * zr * xr;
-            case Nif::NiKeyframeData::AxisOrder::Order_YXZ:
-                return yr * xr * zr;
-            case Nif::NiKeyframeData::AxisOrder::Order_ZXY:
-                return zr * xr * yr;
-            case Nif::NiKeyframeData::AxisOrder::Order_ZYX:
-                return zr * yr * xr;
-            case Nif::NiKeyframeData::AxisOrder::Order_XYX:
-                return xr * yr * xr;
-            case Nif::NiKeyframeData::AxisOrder::Order_YZY:
-                return yr * zr * yr;
-            case Nif::NiKeyframeData::AxisOrder::Order_ZXZ:
-                return zr * xr * zr;
-        }
-        return xr * yr * zr;
-    }
-
-    osg::Vec3f KeyframeController::getTranslation(float time) const
-    {
-        if (!mPath.empty())
-            return mPath.getTranslation(time);
-        if (!mTranslations.empty())
-            return mTranslations.interpKey(time);
-        return osg::Vec3f();
-    }
-
-    void KeyframeController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv)
-    {
-        auto [translation, rotation, scale] = getCurrentTransformation(nv);
-
-        if (rotation)
-        {
-            node->setRotation(*rotation);
-        }
-        else
-        {
-            // This is necessary to prevent first person animations glitching out due to RotationController
-            node->setRotation(node->mRotationScale);
-        }
-
-        if (translation)
-            node->setTranslation(*translation);
-
-        if (scale)
-            node->setScale(*scale);
-
-        traverse(node, nv);
-    }
-
-    KeyframeController::KfTransform KeyframeController::getCurrentTransformation(osg::NodeVisitor* nv)
-    {
-        KfTransform out;
-
-        if (hasInput())
-        {
-            float time = getInputValue(nv);
-
-            if (!mPath.empty())
-            {
-                out.mTranslation = mPath.getTranslation(time);
-                out.mRotation = mPath.getRotation(time);
-                return out;
-            }
-
-            if (!mRotations.empty())
-                out.mRotation = mRotations.interpKey(time);
-            else if (!mXRotations.empty() || !mYRotations.empty() || !mZRotations.empty())
-                out.mRotation = getXYZRotation(time);
-
-            if (!mTranslations.empty())
-                out.mTranslation = mTranslations.interpKey(time);
-
-            if (!mScales.empty())
-                out.mScale = mScales.interpKey(time);
-        }
-
-        return out;
-    }
-
-    std::uint64_t KeyframeController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mRotations.getKeyBytes(seen) + mXRotations.getKeyBytes(seen) + mYRotations.getKeyBytes(seen)
-            + mZRotations.getKeyBytes(seen) + mTranslations.getKeyBytes(seen) + mScales.getKeyBytes(seen)
-            + mPath.getKeyBytes(seen);
-    }
-
-    GeomMorpherController::GeomMorpherController() {}
-
-    GeomMorpherController::GeomMorpherController(const GeomMorpherController& copy, const osg::CopyOp& copyop)
-        : Controller(copy)
-        , SceneUtil::NodeCallback<GeomMorpherController, SceneUtil::MorphGeometry*>(copy, copyop)
-        , mKeyFrames(copy.mKeyFrames)
-        , mWeights(copy.mWeights)
-    {
-    }
-
-    GeomMorpherController::GeomMorpherController(const Nif::NiGeomMorpherController* ctrl)
-    {
-        if (ctrl->mInterpolators.empty())
-        {
-            if (!ctrl->mData.empty())
-            {
-                for (const auto& morph : ctrl->mData->mMorphs)
-                    mKeyFrames.emplace_back(morph.mKeyFrames);
-            }
-            return;
-        }
-
-        mKeyFrames.resize(ctrl->mInterpolators.size());
-        mWeights = ctrl->mWeights;
-
-        for (std::size_t i = 0, n = ctrl->mInterpolators.size(); i < n; ++i)
-        {
-            if (!ctrl->mInterpolators[i].empty() && ctrl->mInterpolators[i]->mRecordType == Nif::RC_NiFloatInterpolator)
-            {
-                auto interpolator = static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolators[i].getPtr());
-                mKeyFrames[i] = FloatInterpolator(interpolator);
-            }
-        }
-    }
-
-    void GeomMorpherController::operator()(SceneUtil::MorphGeometry* node, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            if (mKeyFrames.size() <= 1)
-                return;
-            float input = getInputValue(nv);
-            std::uint32_t i = 1;
-            for (auto it = mKeyFrames.begin() + 1; it != mKeyFrames.end(); ++it, ++i)
-            {
-                float val = 0;
-                if (!(*it).empty())
-                {
-                    val = it->interpKey(input);
-                    if (i < mWeights.size())
-                        val *= mWeights[i];
-                }
-
-                SceneUtil::MorphGeometry::MorphTarget& target = node->getMorphTarget(i);
-                if (target.getWeight() != val)
-                {
-                    target.setWeight(val);
-                    node->dirty();
-                }
-            }
-        }
-    }
-
-    std::uint64_t GeomMorpherController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        std::uint64_t bytes = std::uint64_t{ mKeyFrames.capacity() } * sizeof(FloatInterpolator)
-            + std::uint64_t{ mWeights.capacity() } * sizeof(float);
-        for (const FloatInterpolator& keys : mKeyFrames)
-            bytes += keys.getKeyBytes(seen);
-        return bytes;
-    }
-
-    UVController::UVController(const Nif::NiUVData* data, const std::set<std::uint32_t>& textureUnits)
-        : mUTrans(data->mKeyList[0], 0.f)
-        , mVTrans(data->mKeyList[1], 0.f)
-        , mUScale(data->mKeyList[2], 1.f)
-        , mVScale(data->mKeyList[3], 1.f)
-        , mTextureUnits(textureUnits)
-    {
-    }
-
-    UVController::UVController(const UVController& copy, const osg::CopyOp& copyop)
-        : osg::Object(copy, copyop)
-        , StateSetUpdater(copy, copyop)
-        , Controller(copy)
-        , mUTrans(copy.mUTrans)
-        , mVTrans(copy.mVTrans)
-        , mUScale(copy.mUScale)
-        , mVScale(copy.mVScale)
-        , mTextureUnits(copy.mTextureUnits)
-    {
-    }
-
-    void UVController::setDefaults(osg::StateSet* stateset)
-    {
-        for (std::uint32_t unit : mTextureUnits)
-            SceneUtil::setupTexMatForStateSet(*stateset, unit, osg::Matrixf{});
-    }
-
-    void UVController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            float value = getInputValue(nv);
-
-            // First scale the UV relative to its center, then apply the offset.
-            // U offset is flipped regardless of the graphics library
-            osg::Vec3f uvOrigin(0.5f, 0.5f, 0.f);
-            osg::Vec3f uvScale(mUScale.interpKey(value), mVScale.interpKey(value), 1.f);
-            osg::Vec3f uvTrans(-mUTrans.interpKey(value), mVTrans.interpKey(value), 0.f);
-
-            osg::Matrixf mat = osg::Matrixf::translate(uvOrigin);
-            mat.preMultScale(uvScale);
-            mat.preMultTranslate(-uvOrigin);
-            mat.setTrans(mat.getTrans() + uvTrans);
-
-            for (std::uint32_t unit : mTextureUnits)
-                SceneUtil::setupTexMatForStateSet(*stateset, unit, mat);
-        }
-    }
-
-    std::uint64_t UVController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mUTrans.getKeyBytes(seen) + mVTrans.getKeyBytes(seen) + mUScale.getKeyBytes(seen)
-            + mVScale.getKeyBytes(seen)
-            + std::uint64_t{ mTextureUnits.size() } * Resource::treeNodeBytes<decltype(mTextureUnits)>();
-    }
-
-    VisController::VisController(const Nif::NiVisController* ctrl, std::uint32_t mask)
-        : mMask(mask)
-    {
-        if (!ctrl->mInterpolator.empty())
-        {
-            if (ctrl->mInterpolator->mRecordType != Nif::RC_NiBoolInterpolator)
-                return;
-
-            mInterpolator = { static_cast<const Nif::NiBoolInterpolator*>(ctrl->mInterpolator.getPtr()) };
-        }
-        else if (!ctrl->mData.empty())
-            mData = ctrl->mData->mKeys;
-    }
-
-    VisController::VisController() {}
-
-    VisController::VisController(const VisController& copy, const osg::CopyOp& copyop)
-        : SceneUtil::NodeCallback<VisController>(copy, copyop)
-        , Controller(copy)
-        , mData(copy.mData)
-        , mInterpolator(copy.mInterpolator)
-        , mMask(copy.mMask)
-    {
-    }
-
-    bool VisController::calculate(float time) const
-    {
-        if (!mInterpolator.empty())
-            return mInterpolator.interpKey(time);
-
-        if (mData->empty())
-            return true;
-
-        auto iter = std::upper_bound(mData->begin(), mData->end(), time,
-            [](float t, const std::pair<float, bool>& key) { return t < key.first; });
-        if (iter != mData->begin())
-            --iter;
-        return iter->second;
-    }
-
-    void VisController::operator()(osg::Node* node, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            bool vis = calculate(getInputValue(nv));
-            node->setNodeMask(vis ? static_cast<std::uint32_t>(~0) : mMask);
-        }
-        traverse(node, nv);
-    }
-
-    std::uint64_t VisController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        std::uint64_t bytes = mInterpolator.getKeyBytes(seen);
-        if (seen.meets(mData.get()))
-            bytes += sizeof(std::vector<std::pair<float, bool>>)
-                + std::uint64_t{ mData->capacity() } * sizeof(std::pair<float, bool>);
-        return bytes;
-    }
-
-    RollController::RollController(const Nif::NiRollController* ctrl)
-    {
-        if (!ctrl->mInterpolator.empty())
-        {
-            if (ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
-                mData = FloatInterpolator(static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr()));
-        }
-        else if (!ctrl->mData.empty())
-            mData = FloatInterpolator(ctrl->mData->mKeyList, 1.f);
-    }
-
-    RollController::RollController(const RollController& copy, const osg::CopyOp& copyop)
-        : SceneUtil::NodeCallback<RollController, osg::MatrixTransform*>(copy, copyop)
-        , Controller(copy)
-        , mData(copy.mData)
-        , mStartingTime(copy.mStartingTime)
-    {
-    }
-
-    void RollController::operator()(osg::MatrixTransform* node, osg::NodeVisitor* nv)
-    {
-        traverse(node, nv);
-
-        if (hasInput())
-        {
-            double newTime = nv->getFrameStamp()->getSimulationTime();
-            double duration = newTime - mStartingTime;
-            mStartingTime = newTime;
-
-            float value = mData.interpKey(getInputValue(nv));
-
-            // Rotate around "roll" axis.
-            // Note: in original game rotation speed is the framerate-dependent in a very tricky way.
-            // Do not replicate this behaviour until we will really need it.
-            // For now consider controller's current value as an angular speed in radians per 1/60 seconds.
-            node->preMult(osg::Matrix::rotate(value * duration * 60.f, 0, 0, 1));
-
-            // Note: doing it like this means RollControllers are not compatible with KeyframeControllers.
-            // KeyframeController currently wins the conflict.
-            // However unlikely that is, NetImmerse might combine the transformations somehow.
-        }
-    }
-
-    std::uint64_t RollController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mData.getKeyBytes(seen);
-    }
-
-    AlphaController::AlphaController() {}
-
-    AlphaController::AlphaController(const Nif::NiAlphaController* ctrl)
-    {
-        if (!ctrl->mInterpolator.empty())
-        {
-            if (ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
-                mData = FloatInterpolator(static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr()));
-        }
-        else if (!ctrl->mData.empty())
-            mData = FloatInterpolator(ctrl->mData->mKeyList, 1.f);
-    }
-
-    AlphaController::AlphaController(const AlphaController& copy, const osg::CopyOp& copyop)
-        : StateSetUpdater(copy, copyop)
-        , Controller(copy)
-        , mData(copy.mData)
-    {
-    }
-
-    void AlphaController::setDefaults(osg::StateSet* stateset)
-    {
-        stateset->addUniform(new osg::Uniform("alpha", 1.f));
-    }
-
-    void AlphaController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            float value = mData.interpKey(getInputValue(nv));
-            stateset->getUniform("alpha")->set(value);
-        }
-    }
-
-    std::uint64_t AlphaController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mData.getKeyBytes(seen);
-    }
-
-    MaterialColorController::MaterialColorController() = default;
-
-    MaterialColorController::MaterialColorController(
-        const Nif::NiMaterialColorController* ctrl, const SceneUtil::Material* baseMaterial)
-        : mTargetColor(ctrl->mTargetColor)
-        , mBaseMaterial(baseMaterial)
-    {
-        if (!ctrl->mInterpolator.empty())
-        {
-            if (ctrl->mInterpolator->mRecordType == Nif::RC_NiPoint3Interpolator)
-                mData = Vec3Interpolator(static_cast<const Nif::NiPoint3Interpolator*>(ctrl->mInterpolator.getPtr()));
-        }
-        else if (!ctrl->mData.empty())
-            mData = Vec3Interpolator(ctrl->mData->mKeyList, osg::Vec3f(1, 1, 1));
-    }
-
-    MaterialColorController::MaterialColorController(const MaterialColorController& copy, const osg::CopyOp& copyop)
-        : StateSetUpdater(copy, copyop)
-        , Controller(copy)
-        , mData(copy.mData)
-        , mTargetColor(copy.mTargetColor)
-        , mBaseMaterial(copy.mBaseMaterial)
-    {
-    }
-
-    void MaterialColorController::setDefaults(osg::StateSet* stateset)
-    {
-        stateset->setAttribute(static_cast<SceneUtil::Material*>(mBaseMaterial->clone(osg::CopyOp::DEEP_COPY_ALL)),
-            osg::StateAttribute::ON);
-    }
-
-    void MaterialColorController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            osg::Vec3f value = mData.interpKey(getInputValue(nv));
-            auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
-            using TargetColor = Nif::NiMaterialColorController::TargetColor;
-            switch (mTargetColor)
-            {
-                case TargetColor::Diffuse:
-                {
-                    osg::Vec4f diffuse = mat->getDiffuse();
-                    diffuse.set(value.x(), value.y(), value.z(), diffuse.a());
-                    mat->setDiffuse(diffuse);
-                    break;
-                }
-                case TargetColor::Specular:
-                {
-                    osg::Vec4f specular = mat->getSpecular();
-                    specular.set(value.x(), value.y(), value.z(), specular.a());
-                    mat->setSpecular(specular);
-                    break;
-                }
-                case TargetColor::Emissive:
-                {
-                    osg::Vec4f emissive = mat->getEmission();
-                    emissive.set(value.x(), value.y(), value.z(), emissive.a());
-                    mat->setEmission(emissive);
-                    break;
-                }
-                case TargetColor::Ambient:
-                default:
-                {
-                    osg::Vec4f ambient = mat->getAmbient();
-                    ambient.set(value.x(), value.y(), value.z(), ambient.a());
-                    mat->setAmbient(ambient);
-                }
-            }
-            mat->updateStateSet(stateset);
-        }
-    }
-
-    std::uint64_t MaterialColorController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mData.getKeyBytes(seen);
-    }
-
-    FlipController::FlipController(
-        const Nif::NiFlipController* ctrl, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
-        : mTexSlot(0) // always affects diffuse
-        , mDelta(ctrl->mDelta)
-        , mTextures(textures)
-    {
-        if (!ctrl->mInterpolator.empty() && ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
-            mData = static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr());
-    }
-
-    FlipController::FlipController(
-        std::int32_t texSlot, float delta, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
-        : mTexSlot(texSlot)
-        , mDelta(delta)
-        , mTextures(textures)
-    {
-    }
-
-    FlipController::FlipController(const FlipController& copy, const osg::CopyOp& copyop)
-        : StateSetUpdater(copy, copyop)
-        , Controller(copy)
-        , mTexSlot(copy.mTexSlot)
-        , mDelta(copy.mDelta)
-        , mTextures(copy.mTextures)
-        , mData(copy.mData)
-    {
-    }
-
-    void FlipController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv)
-    {
-        if (hasInput() && !mTextures.empty())
-        {
-            std::int32_t curTexture = 0;
-            if (mDelta != 0)
-                curTexture = static_cast<std::int32_t>(
-                    static_cast<std::size_t>(static_cast<std::int32_t>(getInputValue(nv) / mDelta)) % mTextures.size());
-            else
-                curTexture = static_cast<std::int32_t>(
-                    static_cast<std::size_t>(static_cast<std::int32_t>(mData.interpKey(getInputValue(nv))))
-                    % mTextures.size());
-            stateset->setTextureAttribute(
-                static_cast<std::uint32_t>(mTexSlot), mTextures[static_cast<std::size_t>(curTexture)]);
-        }
-    }
-
-    std::uint64_t FlipController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return std::uint64_t{ mTextures.capacity() } * sizeof(osg::ref_ptr<osg::Texture2D>) + mData.getKeyBytes(seen);
-    }
-
-    ParticleSystemController::ParticleSystemController(const Nif::NiParticleSystemController* ctrl)
-        : mEmitStart(ctrl->mEmitStartTime)
-        , mEmitStop(ctrl->mEmitStopTime)
-    {
-    }
-
-    ParticleSystemController::ParticleSystemController(const ParticleSystemController& copy, const osg::CopyOp& copyop)
-        : SceneUtil::NodeCallback<ParticleSystemController, osgParticle::ParticleProcessor*>(copy, copyop)
-        , Controller(copy)
-        , mEmitStart(copy.mEmitStart)
-        , mEmitStop(copy.mEmitStop)
-    {
-    }
-
-    void ParticleSystemController::operator()(osgParticle::ParticleProcessor* node, osg::NodeVisitor* nv)
-    {
-        if (hasInput())
-        {
-            float time = getInputValue(nv);
-            node->getParticleSystem()->setFrozen(false);
-            node->setEnabled(time >= mEmitStart && time < mEmitStop);
-        }
-        else
-            node->getParticleSystem()->setFrozen(true);
-        traverse(node, nv);
-    }
-
-    PathController::PathController(const PathController& copy, const osg::CopyOp& copyop)
-        : SceneUtil::NodeCallback<PathController, NifOsg::MatrixTransform*>(copy, copyop)
-        , Controller(copy)
-        , mPath(copy.mPath)
-    {
-    }
-
-    PathController::PathController(const Nif::NiPathController* ctrl)
-        : mPath(*ctrl)
-    {
-    }
-
-    void PathController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv)
-    {
-        if (mPath.empty() || !hasInput())
-        {
-            traverse(node, nv);
-            return;
-        }
-
-        float time = getInputValue(nv);
-        node->setTranslation(mPath.getTranslation(time));
-        if (const std::optional<osg::Quat> rotation = mPath.getRotation(time))
-            node->setRotation(*rotation);
-
-        traverse(node, nv);
-    }
-
-    std::uint64_t PathController::getHeldBytes(Resource::SeenBlocks& seen) const
-    {
-        return mPath.getKeyBytes(seen);
-    }
-
-    LookAtController::LookAtController(const Nif::NiLookAtController& ctrl)
-        : mFlags(ctrl.mLookAtFlags)
-    {
-    }
-
-    LookAtController::LookAtController(const LookAtController& copy, const osg::CopyOp& copyop)
-        : SceneUtil::NodeCallback<LookAtController, NifOsg::MatrixTransform*>(copy, copyop)
-        , SceneUtil::Controller(copy)
-        , mFlags(copy.mFlags)
-        , mTarget(copy.mTarget)
-    {
-    }
-
-    void LookAtController::setTarget(osg::Group* target)
-    {
-        mTarget = target;
-    }
-
-    void LookAtController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv)
-    {
-        osg::ref_ptr<osg::Group> target;
-        if (!mTarget.lock(target))
-        {
-            traverse(node, nv);
-            return;
-        }
-
-        osg::MatrixList targetMats = target->getWorldMatrices();
-        if (targetMats.empty())
-        {
-            traverse(node, nv);
-            return;
-        }
-
-        const osg::NodePath& nodePath = nv->getNodePath();
-        const osg::Matrixf nodeWorldMat = osg::computeLocalToWorld(nodePath);
-        osg::Vec3f worldDir = targetMats.front().getTrans() - nodeWorldMat.getTrans();
-        float len = worldDir.length();
-        if (len < 1e-6f)
-        {
-            traverse(node, nv);
-            return;
-        }
-
-        worldDir /= len;
-
-        osg::Matrixf parentWorldInv;
-        if (nodePath.size() > 1)
-        {
-            osg::NodePath parentPath(nodePath.begin(), nodePath.end() - 1);
-            osg::Matrixf parentWorld = osg::computeLocalToWorld(parentPath);
-            if (!parentWorldInv.invert(parentWorld))
-            {
-                traverse(node, nv);
-                return;
-            }
-        }
-
-        // Build a constrained look-at rotation matrix.
-        // Which axis is "forward" depends on the flag; preferred up is world Z.
-        // Per MWSE: negate forward when flip is NOT set. No idea why.
-        osg::Vec3f forward = osg::Matrixf::transform3x3(worldDir, parentWorldInv);
-        forward.normalize();
-        if (!(mFlags & Nif::NiLookAtController::Flag_Flip))
-            forward = -forward;
-
-        osg::Vec3f up = osg::Matrixf::transform3x3(osg::Vec3f(0.f, 0.f, 1.f), parentWorldInv);
-        up.normalize();
-
-        osg::Vec3f left = up ^ forward;
-        float leftLen = left.length();
-        if (leftLen < 1e-6f)
-        {
-            traverse(node, nv);
-            return;
-        }
-
-        left /= leftLen;
-        up = forward ^ left;
-
-        osg::Vec3f rowX, rowY, rowZ;
-        if (mFlags & Nif::NiLookAtController::Flag_LookZAxis)
-        {
-            rowX = left;
-            rowY = up;
-            rowZ = forward;
-        }
-        else if (mFlags & Nif::NiLookAtController::Flag_LookYAxis)
-        {
-            rowX = forward ^ up;
-            rowY = forward;
-            rowZ = up;
-        }
-        else
-        {
-            rowX = forward;
-            rowY = left;
-            rowZ = up;
-        }
-
-        osg::Matrixf rotMat(rowX.x(), rowX.y(), rowX.z(), 0.0, rowY.x(), rowY.y(), rowY.z(), 0.0, rowZ.x(), rowZ.y(),
-            rowZ.z(), 0.0, 0.0, 0.0, 0.0, 1.0);
-
-        osg::Quat rotation;
-        rotation.set(rotMat);
-        node->setRotation(rotation);
-
-        traverse(node, nv);
-    }
-
-    void LookAtController::remapTargets(const SceneUtil::CopyOp& copyop)
-    {
-        if (!mTarget)
-            return;
-
-        if (osg::Node* clonedTarget = copyop.getClonedNode(mTarget.get()))
-            mTarget = clonedTarget->asGroup();
-    }
-
 }
+
+float ControllerFunction::getMaximum() const {
+    return mStopTime;
+}
+
+KeyframeController::KeyframeController() {}
+
+KeyframeController::KeyframeController(const KeyframeController& copy, const osg::CopyOp& copyop)
+    : osg::Object(copy, copyop)
+    , SceneUtil::KeyframeController(copy)
+    , SceneUtil::NodeCallback<KeyframeController, NifOsg::MatrixTransform*>(copy, copyop)
+    , mRotations(copy.mRotations)
+    , mXRotations(copy.mXRotations)
+    , mYRotations(copy.mYRotations)
+    , mZRotations(copy.mZRotations)
+    , mTranslations(copy.mTranslations)
+    , mScales(copy.mScales)
+    , mPath(copy.mPath)
+    , mAxisOrder(copy.mAxisOrder) {}
+
+KeyframeController::KeyframeController(const Nif::NiKeyframeController* keyctrl) {
+    if (!keyctrl->mInterpolator.empty()) {
+        if (keyctrl->mInterpolator->mRecordType == Nif::RC_NiTransformInterpolator) {
+            const auto* interp = static_cast<const Nif::NiTransformInterpolator*>(keyctrl->mInterpolator.getPtr());
+            const Nif::NiQuatTransform& defaultTransform = interp->mDefaultValue;
+            if (!interp->mData.empty()) {
+                mRotations = QuaternionInterpolator(interp->mData->mRotations, defaultTransform.mRotation);
+                mXRotations = FloatInterpolator(interp->mData->mXRotations);
+                mYRotations = FloatInterpolator(interp->mData->mYRotations);
+                mZRotations = FloatInterpolator(interp->mData->mZRotations);
+                mTranslations = Vec3Interpolator(interp->mData->mTranslations, defaultTransform.mTranslation);
+                mScales = FloatInterpolator(interp->mData->mScales, defaultTransform.mScale);
+
+                mAxisOrder = interp->mData->mAxisOrder;
+            } else {
+                mRotations = QuaternionInterpolator(Nif::QuaternionKeyMapPtr(), defaultTransform.mRotation);
+                mTranslations = Vec3Interpolator(Nif::Vector3KeyMapPtr(), defaultTransform.mTranslation);
+                mScales = FloatInterpolator(Nif::FloatKeyMapPtr(), defaultTransform.mScale);
+            }
+        } else if (keyctrl->mInterpolator->mRecordType == Nif::RC_NiPathInterpolator) {
+            mPath = PathInterpolator(static_cast<const Nif::NiPathInterpolator&>(*keyctrl->mInterpolator.getPtr()));
+        }
+    } else if (!keyctrl->mData.empty()) {
+        const Nif::NiKeyframeData* keydata = keyctrl->mData.getPtr();
+        mRotations = QuaternionInterpolator(keydata->mRotations);
+        mXRotations = FloatInterpolator(keydata->mXRotations);
+        mYRotations = FloatInterpolator(keydata->mYRotations);
+        mZRotations = FloatInterpolator(keydata->mZRotations);
+        mTranslations = Vec3Interpolator(keydata->mTranslations);
+        mScales = FloatInterpolator(keydata->mScales, 1.f);
+
+        mAxisOrder = keydata->mAxisOrder;
+    }
+}
+
+osg::Quat KeyframeController::getXYZRotation(float time) const {
+    float xrot = 0, yrot = 0, zrot = 0;
+    if (!mXRotations.empty())
+        xrot = mXRotations.interpKey(time);
+    if (!mYRotations.empty())
+        yrot = mYRotations.interpKey(time);
+    if (!mZRotations.empty())
+        zrot = mZRotations.interpKey(time);
+    osg::Quat xr(xrot, osg::X_AXIS);
+    osg::Quat yr(yrot, osg::Y_AXIS);
+    osg::Quat zr(zrot, osg::Z_AXIS);
+    switch (mAxisOrder) {
+        case Nif::NiKeyframeData::AxisOrder::Order_XYZ:
+            return xr * yr * zr;
+        case Nif::NiKeyframeData::AxisOrder::Order_XZY:
+            return xr * zr * yr;
+        case Nif::NiKeyframeData::AxisOrder::Order_YZX:
+            return yr * zr * xr;
+        case Nif::NiKeyframeData::AxisOrder::Order_YXZ:
+            return yr * xr * zr;
+        case Nif::NiKeyframeData::AxisOrder::Order_ZXY:
+            return zr * xr * yr;
+        case Nif::NiKeyframeData::AxisOrder::Order_ZYX:
+            return zr * yr * xr;
+        case Nif::NiKeyframeData::AxisOrder::Order_XYX:
+            return xr * yr * xr;
+        case Nif::NiKeyframeData::AxisOrder::Order_YZY:
+            return yr * zr * yr;
+        case Nif::NiKeyframeData::AxisOrder::Order_ZXZ:
+            return zr * xr * zr;
+    }
+    return xr * yr * zr;
+}
+
+osg::Vec3f KeyframeController::getTranslation(float time) const {
+    if (!mPath.empty())
+        return mPath.getTranslation(time);
+    if (!mTranslations.empty())
+        return mTranslations.interpKey(time);
+    return osg::Vec3f();
+}
+
+void KeyframeController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv) {
+    auto [translation, rotation, scale] = getCurrentTransformation(nv);
+
+    if (rotation) {
+        node->setRotation(*rotation);
+    } else {
+        // This is necessary to prevent first person animations glitching out due to RotationController
+        node->setRotation(node->mRotationScale);
+    }
+
+    if (translation)
+        node->setTranslation(*translation);
+
+    if (scale)
+        node->setScale(*scale);
+
+    traverse(node, nv);
+}
+
+KeyframeController::KfTransform KeyframeController::getCurrentTransformation(osg::NodeVisitor* nv) {
+    KfTransform out;
+
+    if (hasInput()) {
+        float time = getInputValue(nv);
+
+        if (!mPath.empty()) {
+            out.mTranslation = mPath.getTranslation(time);
+            out.mRotation = mPath.getRotation(time);
+            return out;
+        }
+
+        if (!mRotations.empty())
+            out.mRotation = mRotations.interpKey(time);
+        else if (!mXRotations.empty() || !mYRotations.empty() || !mZRotations.empty())
+            out.mRotation = getXYZRotation(time);
+
+        if (!mTranslations.empty())
+            out.mTranslation = mTranslations.interpKey(time);
+
+        if (!mScales.empty())
+            out.mScale = mScales.interpKey(time);
+    }
+
+    return out;
+}
+
+std::uint64_t KeyframeController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mRotations.getKeyBytes(seen) + mXRotations.getKeyBytes(seen) + mYRotations.getKeyBytes(seen)
+        + mZRotations.getKeyBytes(seen) + mTranslations.getKeyBytes(seen) + mScales.getKeyBytes(seen)
+        + mPath.getKeyBytes(seen);
+}
+
+GeomMorpherController::GeomMorpherController() {}
+
+GeomMorpherController::GeomMorpherController(const GeomMorpherController& copy, const osg::CopyOp& copyop)
+    : Controller(copy)
+    , SceneUtil::NodeCallback<GeomMorpherController, SceneUtil::MorphGeometry*>(copy, copyop)
+    , mKeyFrames(copy.mKeyFrames)
+    , mWeights(copy.mWeights) {}
+
+GeomMorpherController::GeomMorpherController(const Nif::NiGeomMorpherController* ctrl) {
+    if (ctrl->mInterpolators.empty()) {
+        if (!ctrl->mData.empty()) {
+            for (const auto& morph : ctrl->mData->mMorphs)
+                mKeyFrames.emplace_back(morph.mKeyFrames);
+        }
+        return;
+    }
+
+    mKeyFrames.resize(ctrl->mInterpolators.size());
+    mWeights = ctrl->mWeights;
+
+    for (std::size_t i = 0, n = ctrl->mInterpolators.size(); i < n; ++i) {
+        if (!ctrl->mInterpolators[i].empty() && ctrl->mInterpolators[i]->mRecordType == Nif::RC_NiFloatInterpolator) {
+            auto interpolator = static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolators[i].getPtr());
+            mKeyFrames[i] = FloatInterpolator(interpolator);
+        }
+    }
+}
+
+void GeomMorpherController::operator()(SceneUtil::MorphGeometry* node, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        if (mKeyFrames.size() <= 1)
+            return;
+        float input = getInputValue(nv);
+        std::uint32_t i = 1;
+        for (auto it = mKeyFrames.begin() + 1; it != mKeyFrames.end(); ++it, ++i) {
+            float val = 0;
+            if (!(*it).empty()) {
+                val = it->interpKey(input);
+                if (i < mWeights.size())
+                    val *= mWeights[i];
+            }
+
+            SceneUtil::MorphGeometry::MorphTarget& target = node->getMorphTarget(i);
+            if (target.getWeight() != val) {
+                target.setWeight(val);
+                node->dirty();
+            }
+        }
+    }
+}
+
+std::uint64_t GeomMorpherController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    std::uint64_t bytes = std::uint64_t{ mKeyFrames.capacity() } * sizeof(FloatInterpolator)
+        + std::uint64_t{ mWeights.capacity() } * sizeof(float);
+    for (const FloatInterpolator& keys : mKeyFrames)
+        bytes += keys.getKeyBytes(seen);
+    return bytes;
+}
+
+UVController::UVController(const Nif::NiUVData* data, const std::set<std::uint32_t>& textureUnits)
+    : mUTrans(data->mKeyList[0], 0.f)
+    , mVTrans(data->mKeyList[1], 0.f)
+    , mUScale(data->mKeyList[2], 1.f)
+    , mVScale(data->mKeyList[3], 1.f)
+    , mTextureUnits(textureUnits) {}
+
+UVController::UVController(const UVController& copy, const osg::CopyOp& copyop)
+    : osg::Object(copy, copyop)
+    , StateSetUpdater(copy, copyop)
+    , Controller(copy)
+    , mUTrans(copy.mUTrans)
+    , mVTrans(copy.mVTrans)
+    , mUScale(copy.mUScale)
+    , mVScale(copy.mVScale)
+    , mTextureUnits(copy.mTextureUnits) {}
+
+void UVController::setDefaults(osg::StateSet* stateset) {
+    for (std::uint32_t unit : mTextureUnits)
+        SceneUtil::setupTexMatForStateSet(*stateset, unit, osg::Matrixf{});
+}
+
+void UVController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        float value = getInputValue(nv);
+
+        // First scale the UV relative to its center, then apply the offset.
+        // U offset is flipped regardless of the graphics library
+        osg::Vec3f uvOrigin(0.5f, 0.5f, 0.f);
+        osg::Vec3f uvScale(mUScale.interpKey(value), mVScale.interpKey(value), 1.f);
+        osg::Vec3f uvTrans(-mUTrans.interpKey(value), mVTrans.interpKey(value), 0.f);
+
+        osg::Matrixf mat = osg::Matrixf::translate(uvOrigin);
+        mat.preMultScale(uvScale);
+        mat.preMultTranslate(-uvOrigin);
+        mat.setTrans(mat.getTrans() + uvTrans);
+
+        for (std::uint32_t unit : mTextureUnits)
+            SceneUtil::setupTexMatForStateSet(*stateset, unit, mat);
+    }
+}
+
+std::uint64_t UVController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mUTrans.getKeyBytes(seen) + mVTrans.getKeyBytes(seen) + mUScale.getKeyBytes(seen) + mVScale.getKeyBytes(seen)
+        + std::uint64_t{ mTextureUnits.size() } * Resource::treeNodeBytes<decltype(mTextureUnits)>();
+}
+
+VisController::VisController(const Nif::NiVisController* ctrl, std::uint32_t mask)
+    : mMask(mask) {
+    if (!ctrl->mInterpolator.empty()) {
+        if (ctrl->mInterpolator->mRecordType != Nif::RC_NiBoolInterpolator)
+            return;
+
+        mInterpolator = { static_cast<const Nif::NiBoolInterpolator*>(ctrl->mInterpolator.getPtr()) };
+    } else if (!ctrl->mData.empty())
+        mData = ctrl->mData->mKeys;
+}
+
+VisController::VisController() {}
+
+VisController::VisController(const VisController& copy, const osg::CopyOp& copyop)
+    : SceneUtil::NodeCallback<VisController>(copy, copyop)
+    , Controller(copy)
+    , mData(copy.mData)
+    , mInterpolator(copy.mInterpolator)
+    , mMask(copy.mMask) {}
+
+bool VisController::calculate(float time) const {
+    if (!mInterpolator.empty())
+        return mInterpolator.interpKey(time);
+
+    if (mData->empty())
+        return true;
+
+    auto iter = std::upper_bound(
+        mData->begin(), mData->end(), time, [](float t, const std::pair<float, bool>& key) { return t < key.first; });
+    if (iter != mData->begin())
+        --iter;
+    return iter->second;
+}
+
+void VisController::operator()(osg::Node* node, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        bool vis = calculate(getInputValue(nv));
+        node->setNodeMask(vis ? static_cast<std::uint32_t>(~0) : mMask);
+    }
+    traverse(node, nv);
+}
+
+std::uint64_t VisController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    std::uint64_t bytes = mInterpolator.getKeyBytes(seen);
+    if (seen.meets(mData.get()))
+        bytes += sizeof(std::vector<std::pair<float, bool>>)
+            + std::uint64_t{ mData->capacity() } * sizeof(std::pair<float, bool>);
+    return bytes;
+}
+
+RollController::RollController(const Nif::NiRollController* ctrl) {
+    if (!ctrl->mInterpolator.empty()) {
+        if (ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
+            mData = FloatInterpolator(static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr()));
+    } else if (!ctrl->mData.empty())
+        mData = FloatInterpolator(ctrl->mData->mKeyList, 1.f);
+}
+
+RollController::RollController(const RollController& copy, const osg::CopyOp& copyop)
+    : SceneUtil::NodeCallback<RollController, osg::MatrixTransform*>(copy, copyop)
+    , Controller(copy)
+    , mData(copy.mData)
+    , mStartingTime(copy.mStartingTime) {}
+
+void RollController::operator()(osg::MatrixTransform* node, osg::NodeVisitor* nv) {
+    traverse(node, nv);
+
+    if (hasInput()) {
+        double newTime = nv->getFrameStamp()->getSimulationTime();
+        double duration = newTime - mStartingTime;
+        mStartingTime = newTime;
+
+        float value = mData.interpKey(getInputValue(nv));
+
+        // Rotate around "roll" axis.
+        // Note: in original game rotation speed is the framerate-dependent in a very tricky way.
+        // Do not replicate this behaviour until we will really need it.
+        // For now consider controller's current value as an angular speed in radians per 1/60 seconds.
+        node->preMult(osg::Matrix::rotate(value * duration * 60.f, 0, 0, 1));
+
+        // Note: doing it like this means RollControllers are not compatible with KeyframeControllers.
+        // KeyframeController currently wins the conflict.
+        // However unlikely that is, NetImmerse might combine the transformations somehow.
+    }
+}
+
+std::uint64_t RollController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mData.getKeyBytes(seen);
+}
+
+AlphaController::AlphaController() {}
+
+AlphaController::AlphaController(const Nif::NiAlphaController* ctrl) {
+    if (!ctrl->mInterpolator.empty()) {
+        if (ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
+            mData = FloatInterpolator(static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr()));
+    } else if (!ctrl->mData.empty())
+        mData = FloatInterpolator(ctrl->mData->mKeyList, 1.f);
+}
+
+AlphaController::AlphaController(const AlphaController& copy, const osg::CopyOp& copyop)
+    : StateSetUpdater(copy, copyop)
+    , Controller(copy)
+    , mData(copy.mData) {}
+
+void AlphaController::setDefaults(osg::StateSet* stateset) {
+    stateset->addUniform(new osg::Uniform("alpha", 1.f));
+}
+
+void AlphaController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        float value = mData.interpKey(getInputValue(nv));
+        stateset->getUniform("alpha")->set(value);
+    }
+}
+
+std::uint64_t AlphaController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mData.getKeyBytes(seen);
+}
+
+MaterialColorController::MaterialColorController() = default;
+
+MaterialColorController::MaterialColorController(
+    const Nif::NiMaterialColorController* ctrl, const SceneUtil::Material* baseMaterial)
+    : mTargetColor(ctrl->mTargetColor)
+    , mBaseMaterial(baseMaterial) {
+    if (!ctrl->mInterpolator.empty()) {
+        if (ctrl->mInterpolator->mRecordType == Nif::RC_NiPoint3Interpolator)
+            mData = Vec3Interpolator(static_cast<const Nif::NiPoint3Interpolator*>(ctrl->mInterpolator.getPtr()));
+    } else if (!ctrl->mData.empty())
+        mData = Vec3Interpolator(ctrl->mData->mKeyList, osg::Vec3f(1, 1, 1));
+}
+
+MaterialColorController::MaterialColorController(const MaterialColorController& copy, const osg::CopyOp& copyop)
+    : StateSetUpdater(copy, copyop)
+    , Controller(copy)
+    , mData(copy.mData)
+    , mTargetColor(copy.mTargetColor)
+    , mBaseMaterial(copy.mBaseMaterial) {}
+
+void MaterialColorController::setDefaults(osg::StateSet* stateset) {
+    stateset->setAttribute(
+        static_cast<SceneUtil::Material*>(mBaseMaterial->clone(osg::CopyOp::DEEP_COPY_ALL)), osg::StateAttribute::ON);
+}
+
+void MaterialColorController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        osg::Vec3f value = mData.interpKey(getInputValue(nv));
+        auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
+        using TargetColor = Nif::NiMaterialColorController::TargetColor;
+        switch (mTargetColor) {
+            case TargetColor::Diffuse: {
+                osg::Vec4f diffuse = mat->getDiffuse();
+                diffuse.set(value.x(), value.y(), value.z(), diffuse.a());
+                mat->setDiffuse(diffuse);
+                break;
+            }
+            case TargetColor::Specular: {
+                osg::Vec4f specular = mat->getSpecular();
+                specular.set(value.x(), value.y(), value.z(), specular.a());
+                mat->setSpecular(specular);
+                break;
+            }
+            case TargetColor::Emissive: {
+                osg::Vec4f emissive = mat->getEmission();
+                emissive.set(value.x(), value.y(), value.z(), emissive.a());
+                mat->setEmission(emissive);
+                break;
+            }
+            case TargetColor::Ambient:
+            default: {
+                osg::Vec4f ambient = mat->getAmbient();
+                ambient.set(value.x(), value.y(), value.z(), ambient.a());
+                mat->setAmbient(ambient);
+            }
+        }
+        mat->updateStateSet(stateset);
+    }
+}
+
+std::uint64_t MaterialColorController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mData.getKeyBytes(seen);
+}
+
+FlipController::FlipController(
+    const Nif::NiFlipController* ctrl, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
+    : mTexSlot(0) // always affects diffuse
+    , mDelta(ctrl->mDelta)
+    , mTextures(textures) {
+    if (!ctrl->mInterpolator.empty() && ctrl->mInterpolator->mRecordType == Nif::RC_NiFloatInterpolator)
+        mData = static_cast<const Nif::NiFloatInterpolator*>(ctrl->mInterpolator.getPtr());
+}
+
+FlipController::FlipController(
+    std::int32_t texSlot, float delta, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
+    : mTexSlot(texSlot)
+    , mDelta(delta)
+    , mTextures(textures) {}
+
+FlipController::FlipController(const FlipController& copy, const osg::CopyOp& copyop)
+    : StateSetUpdater(copy, copyop)
+    , Controller(copy)
+    , mTexSlot(copy.mTexSlot)
+    , mDelta(copy.mDelta)
+    , mTextures(copy.mTextures)
+    , mData(copy.mData) {}
+
+void FlipController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
+    if (hasInput() && !mTextures.empty()) {
+        std::int32_t curTexture = 0;
+        if (mDelta != 0)
+            curTexture = static_cast<std::int32_t>(
+                static_cast<std::size_t>(static_cast<std::int32_t>(getInputValue(nv) / mDelta)) % mTextures.size());
+        else
+            curTexture = static_cast<std::int32_t>(
+                static_cast<std::size_t>(static_cast<std::int32_t>(mData.interpKey(getInputValue(nv))))
+                % mTextures.size());
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mTexSlot), mTextures[static_cast<std::size_t>(curTexture)]);
+    }
+}
+
+std::uint64_t FlipController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return std::uint64_t{ mTextures.capacity() } * sizeof(osg::ref_ptr<osg::Texture2D>) + mData.getKeyBytes(seen);
+}
+
+ParticleSystemController::ParticleSystemController(const Nif::NiParticleSystemController* ctrl)
+    : mEmitStart(ctrl->mEmitStartTime)
+    , mEmitStop(ctrl->mEmitStopTime) {}
+
+ParticleSystemController::ParticleSystemController(const ParticleSystemController& copy, const osg::CopyOp& copyop)
+    : SceneUtil::NodeCallback<ParticleSystemController, osgParticle::ParticleProcessor*>(copy, copyop)
+    , Controller(copy)
+    , mEmitStart(copy.mEmitStart)
+    , mEmitStop(copy.mEmitStop) {}
+
+void ParticleSystemController::operator()(osgParticle::ParticleProcessor* node, osg::NodeVisitor* nv) {
+    if (hasInput()) {
+        float time = getInputValue(nv);
+        node->getParticleSystem()->setFrozen(false);
+        node->setEnabled(time >= mEmitStart && time < mEmitStop);
+    } else
+        node->getParticleSystem()->setFrozen(true);
+    traverse(node, nv);
+}
+
+PathController::PathController(const PathController& copy, const osg::CopyOp& copyop)
+    : SceneUtil::NodeCallback<PathController, NifOsg::MatrixTransform*>(copy, copyop)
+    , Controller(copy)
+    , mPath(copy.mPath) {}
+
+PathController::PathController(const Nif::NiPathController* ctrl)
+    : mPath(*ctrl) {}
+
+void PathController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv) {
+    if (mPath.empty() || !hasInput()) {
+        traverse(node, nv);
+        return;
+    }
+
+    float time = getInputValue(nv);
+    node->setTranslation(mPath.getTranslation(time));
+    if (const std::optional<osg::Quat> rotation = mPath.getRotation(time))
+        node->setRotation(*rotation);
+
+    traverse(node, nv);
+}
+
+std::uint64_t PathController::getHeldBytes(Resource::SeenBlocks& seen) const {
+    return mPath.getKeyBytes(seen);
+}
+
+LookAtController::LookAtController(const Nif::NiLookAtController& ctrl)
+    : mFlags(ctrl.mLookAtFlags) {}
+
+LookAtController::LookAtController(const LookAtController& copy, const osg::CopyOp& copyop)
+    : SceneUtil::NodeCallback<LookAtController, NifOsg::MatrixTransform*>(copy, copyop)
+    , SceneUtil::Controller(copy)
+    , mFlags(copy.mFlags)
+    , mTarget(copy.mTarget) {}
+
+void LookAtController::setTarget(osg::Group* target) {
+    mTarget = target;
+}
+
+void LookAtController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv) {
+    osg::ref_ptr<osg::Group> target;
+    if (!mTarget.lock(target)) {
+        traverse(node, nv);
+        return;
+    }
+
+    osg::MatrixList targetMats = target->getWorldMatrices();
+    if (targetMats.empty()) {
+        traverse(node, nv);
+        return;
+    }
+
+    const osg::NodePath& nodePath = nv->getNodePath();
+    const osg::Matrixf nodeWorldMat = osg::computeLocalToWorld(nodePath);
+    osg::Vec3f worldDir = targetMats.front().getTrans() - nodeWorldMat.getTrans();
+    float len = worldDir.length();
+    if (len < 1e-6f) {
+        traverse(node, nv);
+        return;
+    }
+
+    worldDir /= len;
+
+    osg::Matrixf parentWorldInv;
+    if (nodePath.size() > 1) {
+        osg::NodePath parentPath(nodePath.begin(), nodePath.end() - 1);
+        osg::Matrixf parentWorld = osg::computeLocalToWorld(parentPath);
+        if (!parentWorldInv.invert(parentWorld)) {
+            traverse(node, nv);
+            return;
+        }
+    }
+
+    // Build a constrained look-at rotation matrix.
+    // Which axis is "forward" depends on the flag; preferred up is world Z.
+    // Per MWSE: negate forward when flip is NOT set. No idea why.
+    osg::Vec3f forward = osg::Matrixf::transform3x3(worldDir, parentWorldInv);
+    forward.normalize();
+    if (!(mFlags & Nif::NiLookAtController::Flag_Flip))
+        forward = -forward;
+
+    osg::Vec3f up = osg::Matrixf::transform3x3(osg::Vec3f(0.f, 0.f, 1.f), parentWorldInv);
+    up.normalize();
+
+    osg::Vec3f left = up ^ forward;
+    float leftLen = left.length();
+    if (leftLen < 1e-6f) {
+        traverse(node, nv);
+        return;
+    }
+
+    left /= leftLen;
+    up = forward ^ left;
+
+    osg::Vec3f rowX, rowY, rowZ;
+    if (mFlags & Nif::NiLookAtController::Flag_LookZAxis) {
+        rowX = left;
+        rowY = up;
+        rowZ = forward;
+    } else if (mFlags & Nif::NiLookAtController::Flag_LookYAxis) {
+        rowX = forward ^ up;
+        rowY = forward;
+        rowZ = up;
+    } else {
+        rowX = forward;
+        rowY = left;
+        rowZ = up;
+    }
+
+    osg::Matrixf rotMat(rowX.x(), rowX.y(), rowX.z(), 0.0, rowY.x(), rowY.y(), rowY.z(), 0.0, rowZ.x(), rowZ.y(),
+        rowZ.z(), 0.0, 0.0, 0.0, 0.0, 1.0);
+
+    osg::Quat rotation;
+    rotation.set(rotMat);
+    node->setRotation(rotation);
+
+    traverse(node, nv);
+}
+
+void LookAtController::remapTargets(const SceneUtil::CopyOp& copyop) {
+    if (!mTarget)
+        return;
+
+    if (osg::Node* clonedTarget = copyop.getClonedNode(mTarget.get()))
+        mTarget = clonedTarget->asGroup();
+}
+
+} // namespace NifOsg

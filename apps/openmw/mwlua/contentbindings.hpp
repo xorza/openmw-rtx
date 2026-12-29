@@ -7,17 +7,17 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    template <class T>
-    struct MutableRecord
-    {
-        MWWorld::Store<T>& mStore;
-        ESM::RefId mId;
+template <class T>
+struct MutableRecord
+{
+    MWWorld::Store<T>& mStore;
+    ESM::RefId mId;
 
-        const T& find() const { return *mStore.find(mId); }
-        T& find() { return *const_cast<T*>(mStore.find(mId)); }
-    };
+    const T& find() const { return *mStore.find(mId); }
+    T& find() { return *const_cast<T*>(mStore.find(mId)); }
+};
 
-    sol::table initContentPackage(const Context& context);
-}
+sol::table initContentPackage(const Context& context);
+} // namespace MWLua

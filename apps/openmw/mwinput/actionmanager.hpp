@@ -4,45 +4,45 @@
 
 namespace MWRender
 {
-    class Renderer;
+class Renderer;
 }
 
 namespace MWInput
 {
-    class BindingsManager;
+class BindingsManager;
 
-    class ActionManager
-    {
-    public:
-        ActionManager(BindingsManager* bindingsManager, MWRender::Renderer& renderer);
+class ActionManager
+{
+public:
+    ActionManager(BindingsManager* bindingsManager, MWRender::Renderer& renderer);
 
-        void update(float dt);
+    void update(float dt);
 
-        void executeAction(std::int32_t action);
+    void executeAction(std::int32_t action);
 
-        bool checkAllowedToUseItems() const;
+    bool checkAllowedToUseItems() const;
 
-        void toggleMainMenu();
-        void toggleConsole();
-        void screenshot();
-        void activate();
-        void rest();
-        void quickLoad();
-        void quickSave();
+    void toggleMainMenu();
+    void toggleConsole();
+    void screenshot();
+    void activate();
+    void rest();
+    void quickLoad();
+    void quickSave();
 
-        void quickKey(std::int32_t index);
+    void quickKey(std::int32_t index);
 
-        void resetIdleTime();
-        float getIdleTime() const { return mTimeIdle; }
+    void resetIdleTime();
+    float getIdleTime() const { return mTimeIdle; }
 
-        bool isSneaking() const;
+    bool isSneaking() const;
 
-    private:
-        void handleGuiArrowKey(std::int32_t action);
+private:
+    void handleGuiArrowKey(std::int32_t action);
 
-        BindingsManager* mBindingsManager;
-        MWRender::Renderer& mRenderer;
+    BindingsManager* mBindingsManager;
+    MWRender::Renderer& mRenderer;
 
-        float mTimeIdle;
-    };
-}
+    float mTimeIdle;
+};
+} // namespace MWInput

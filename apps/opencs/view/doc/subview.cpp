@@ -7,10 +7,8 @@
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-bool CSVDoc::SubView::event(QEvent* event)
-{
-    if (event->type() == QEvent::ShortcutOverride)
-    {
+bool CSVDoc::SubView::event(QEvent* event) {
+    if (event->type() == QEvent::ShortcutOverride) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
 
         if (keyEvent->key() == Qt::Key_W && keyEvent->modifiers() == (Qt::ShiftModifier | Qt::ControlModifier))
@@ -22,16 +20,14 @@ bool CSVDoc::SubView::event(QEvent* event)
 }
 
 CSVDoc::SubView::SubView(CSMWorld::UniversalId id)
-    : mUniversalId(std::move(id))
-{
+    : mUniversalId(std::move(id)) {
     /// \todo  add a button to the title bar that clones this sub view
 
     setWindowTitle(QString::fromUtf8(mUniversalId.toString().c_str()));
     setAttribute(Qt::WA_DeleteOnClose);
 }
 
-CSMWorld::UniversalId CSVDoc::SubView::getUniversalId() const
-{
+CSMWorld::UniversalId CSVDoc::SubView::getUniversalId() const {
     return mUniversalId;
 }
 
@@ -39,24 +35,20 @@ void CSVDoc::SubView::setStatusBar(bool show) {}
 
 void CSVDoc::SubView::useHint(const std::string& hint) {}
 
-void CSVDoc::SubView::setUniversalId(const CSMWorld::UniversalId& id)
-{
+void CSVDoc::SubView::setUniversalId(const CSMWorld::UniversalId& id) {
     mUniversalId = id;
     setWindowTitle(QString::fromUtf8(mUniversalId.toString().c_str()));
     emit universalIdChanged(mUniversalId);
 }
 
-void CSVDoc::SubView::closeEvent(QCloseEvent* event)
-{
+void CSVDoc::SubView::closeEvent(QCloseEvent* event) {
     emit updateSubViewIndices(this);
 }
 
-std::string CSVDoc::SubView::getTitle() const
-{
+std::string CSVDoc::SubView::getTitle() const {
     return mUniversalId.toString();
 }
 
-void CSVDoc::SubView::closeRequest()
-{
+void CSVDoc::SubView::closeRequest() {
     emit closeRequest(this);
 }

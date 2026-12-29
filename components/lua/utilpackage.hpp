@@ -9,34 +9,31 @@
 
 namespace LuaUtil
 {
-    using Vec2 = glm::vec2;
-    using Vec3 = glm::vec3;
-    using Vec4 = glm::vec4;
+using Vec2 = glm::vec2;
+using Vec3 = glm::vec3;
+using Vec4 = glm::vec4;
 
-    // For performance reasons "Transform" is implemented as 2 types with the same interface.
-    // Transform supports only composition, inversion, and applying to a 3d vector.
-    struct TransformM
-    {
-        glm::mat4 mM;
-    };
-    struct TransformQ
-    {
-        glm::quat mQ;
-    };
+// For performance reasons "Transform" is implemented as 2 types with the same interface.
+// Transform supports only composition, inversion, and applying to a 3d vector.
+struct TransformM
+{
+    glm::mat4 mM;
+};
+struct TransformQ
+{
+    glm::quat mQ;
+};
 
-    inline TransformM asTransform(const glm::mat4& m)
-    {
-        return { m };
-    }
-    inline TransformQ asTransform(const glm::quat& q)
-    {
-        return { q };
-    }
-
-    inline bool isTransform(const sol::object& obj)
-    {
-        return obj.is<TransformM>() || obj.is<TransformQ>();
-    }
-
-    sol::table initUtilPackage(lua_State* state);
+inline TransformM asTransform(const glm::mat4& m) {
+    return { m };
 }
+inline TransformQ asTransform(const glm::quat& q) {
+    return { q };
+}
+
+inline bool isTransform(const sol::object& obj) {
+    return obj.is<TransformM>() || obj.is<TransformQ>();
+}
+
+sol::table initUtilPackage(lua_State* state);
+} // namespace LuaUtil

@@ -41,38 +41,38 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct SigilStone
+struct SigilStone
+{
+    struct Data
     {
-        struct Data
-        {
-            std::uint8_t uses;
-            std::uint32_t value; // gold
-            float weight;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mIcon; // inventory
-
-        float mBoundRadius{};
-
-        std::vector<std::string> mScriptEffect; // FIXME: prob. should be in a struct
-        ESM::FormId mScriptId;
-        ScriptEffect mEffect{};
-
-        Data mData{};
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SGST4;
+        std::uint8_t uses;
+        std::uint32_t value; // gold
+        float weight;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mIcon; // inventory
+
+    float mBoundRadius{};
+
+    std::vector<std::string> mScriptEffect; // FIXME: prob. should be in a struct
+    ESM::FormId mScriptId;
+    ScriptEffect mEffect{};
+
+    Data mData{};
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SGST4;
+};
+} // namespace ESM4

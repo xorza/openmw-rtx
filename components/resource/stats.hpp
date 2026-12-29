@@ -6,68 +6,68 @@
 
 namespace osgViewer
 {
-    class ViewerBase;
+class ViewerBase;
 }
 
 namespace osg
 {
-    class Switch;
+class Switch;
 }
 
 namespace osgText
 {
-    class Font;
+class Font;
 }
 
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace Resource
 {
-    class Profiler : public osgViewer::StatsHandler
-    {
-    public:
-        explicit Profiler(bool offlineCollect, const VFS::Manager& vfs);
+class Profiler : public osgViewer::StatsHandler
+{
+public:
+    explicit Profiler(bool offlineCollect, const VFS::Manager& vfs);
 
-        bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& aa) override;
+    bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& aa) override;
 
-    private:
-        void setUpFonts();
+private:
+    void setUpFonts();
 
-        bool mInitFonts = false;
-        bool mOfflineCollect;
-        osg::ref_ptr<osgText::Font> mTextFont;
-    };
+    bool mInitFonts = false;
+    bool mOfflineCollect;
+    osg::ref_ptr<osgText::Font> mTextFont;
+};
 
-    class StatsHandler : public osgGA::GUIEventHandler
-    {
-    public:
-        explicit StatsHandler(bool offlineCollect, const VFS::Manager& vfs);
+class StatsHandler : public osgGA::GUIEventHandler
+{
+public:
+    explicit StatsHandler(bool offlineCollect, const VFS::Manager& vfs);
 
-        bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& aa) override;
+    bool handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& aa) override;
 
-        /** Get the keyboard and mouse usage of this manipulator.*/
-        void getUsage(osg::ApplicationUsage& usage) const override;
+    /** Get the keyboard and mouse usage of this manipulator.*/
+    void getUsage(osg::ApplicationUsage& usage) const override;
 
-    private:
-        std::uint32_t mPage = 0;
-        bool mInitialized = false;
-        bool mOfflineCollect;
-        osg::ref_ptr<osg::Switch> mSwitch;
-        osg::ref_ptr<osg::Camera> mCamera;
-        osg::ref_ptr<osgText::Font> mTextFont;
-        std::vector<std::string> mStatNames;
+private:
+    std::uint32_t mPage = 0;
+    bool mInitialized = false;
+    bool mOfflineCollect;
+    osg::ref_ptr<osg::Switch> mSwitch;
+    osg::ref_ptr<osg::Camera> mCamera;
+    osg::ref_ptr<osgText::Font> mTextFont;
+    std::vector<std::string> mStatNames;
 
-        void setWindowSize(std::int32_t w, std::int32_t h);
+    void setWindowSize(std::int32_t w, std::int32_t h);
 
-        void toggle(osgViewer::ViewerBase& viewer);
+    void toggle(osgViewer::ViewerBase& viewer);
 
-        void setUpHUDCamera(osgViewer::ViewerBase& viewer);
+    void setUpHUDCamera(osgViewer::ViewerBase& viewer);
 
-        void setUpScene(osgViewer::ViewerBase& viewer);
-    };
+    void setUpScene(osgViewer::ViewerBase& viewer);
+};
 
-    void collectStatistics(osgViewer::ViewerBase& viewer);
-}
+void collectStatistics(osgViewer::ViewerBase& viewer);
+} // namespace Resource

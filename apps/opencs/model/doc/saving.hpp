@@ -11,16 +11,16 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 
-    class Saving : public Operation
-    {
-        Q_OBJECT
+class Saving : public Operation
+{
+    Q_OBJECT
 
-        Document& mDocument;
-        SavingState mState;
+    Document& mDocument;
+    SavingState mState;
 
-    public:
-        Saving(Document& document, const std::filesystem::path& projectPath, ToUTF8::FromType encoding);
-    };
-}
+public:
+    Saving(Document& document, const std::filesystem::path& projectPath, ToUTF8::FromType encoding);
+};
+} // namespace CSMDoc

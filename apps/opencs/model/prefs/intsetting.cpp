@@ -17,45 +17,37 @@ CSMPrefs::IntSetting::IntSetting(
     : TypedSetting(parent, mutex, key, label, index)
     , mMin(0)
     , mMax(std::numeric_limits<std::int32_t>::max())
-    , mWidget(nullptr)
-{
-}
+    , mWidget(nullptr) {}
 
-CSMPrefs::IntSetting& CSMPrefs::IntSetting::setRange(std::int32_t min, std::int32_t max)
-{
+CSMPrefs::IntSetting& CSMPrefs::IntSetting::setRange(std::int32_t min, std::int32_t max) {
     mMin = min;
     mMax = max;
     return *this;
 }
 
-CSMPrefs::IntSetting& CSMPrefs::IntSetting::setMin(std::int32_t min)
-{
+CSMPrefs::IntSetting& CSMPrefs::IntSetting::setMin(std::int32_t min) {
     mMin = min;
     return *this;
 }
 
-CSMPrefs::IntSetting& CSMPrefs::IntSetting::setMax(std::int32_t max)
-{
+CSMPrefs::IntSetting& CSMPrefs::IntSetting::setMax(std::int32_t max) {
     mMax = max;
     return *this;
 }
 
-CSMPrefs::IntSetting& CSMPrefs::IntSetting::setTooltip(const std::string& tooltip)
-{
+CSMPrefs::IntSetting& CSMPrefs::IntSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
     return *this;
 }
 
-CSMPrefs::SettingWidgets CSMPrefs::IntSetting::makeWidgets(QWidget* parent)
-{
+CSMPrefs::SettingWidgets CSMPrefs::IntSetting::makeWidgets(QWidget* parent) {
     auto* label = new QLabel(getLabel(), parent);
 
     mWidget = new QSpinBox(parent);
     mWidget->setRange(mMin, mMax);
     mWidget->setValue(getValue());
 
-    if (!mTooltip.empty())
-    {
+    if (!mTooltip.empty()) {
         QString tooltip = QString::fromUtf8(mTooltip.c_str());
         label->setToolTip(tooltip);
         mWidget->setToolTip(tooltip);
@@ -66,14 +58,12 @@ CSMPrefs::SettingWidgets CSMPrefs::IntSetting::makeWidgets(QWidget* parent)
     return SettingWidgets{ .mLabel = label, .mInput = mWidget };
 }
 
-void CSMPrefs::IntSetting::updateWidget()
-{
+void CSMPrefs::IntSetting::updateWidget() {
     if (mWidget)
         mWidget->setValue(getValue());
 }
 
-void CSMPrefs::IntSetting::valueChanged(std::int32_t value)
-{
+void CSMPrefs::IntSetting::valueChanged(std::int32_t value) {
     setValue(value);
     getParent()->getState()->update(*this);
 }

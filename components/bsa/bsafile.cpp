@@ -45,45 +45,40 @@
 using namespace Bsa;
 
 /// Error handling
-[[noreturn]] void BSAFile::fail(const std::string& msg) const
-{
+[[noreturn]] void BSAFile::fail(const std::string& msg) const {
     throw std::runtime_error("BSA Error: " + msg + "\nArchive: " + Files::pathToUnicodeString(mFilepath));
 }
 
 namespace
 {
-    // the getHash code is from bsapack from ghostwheel
-    // the code is also the same as in
-    // https://github.com/arviceblot/bsatool_rs/commit/67cb59ec3aaeedc0849222ea387f031c33e48c81
-    BSAFile::Hash getHash(const std::string& name)
-    {
-        BSAFile::Hash hash{};
-        std::uint32_t l = (static_cast<std::uint32_t>(name.size()) >> 1);
-        std::uint32_t sum = 0, off = 0, temp = 0, i = 0, n = 0;
+// the getHash code is from bsapack from ghostwheel
+// the code is also the same as in
+// https://github.com/arviceblot/bsatool_rs/commit/67cb59ec3aaeedc0849222ea387f031c33e48c81
+BSAFile::Hash getHash(const std::string& name) {
+    BSAFile::Hash hash{};
+    std::uint32_t l = (static_cast<std::uint32_t>(name.size()) >> 1);
+    std::uint32_t sum = 0, off = 0, temp = 0, i = 0, n = 0;
 
-        for (sum = off = i = 0; i < l; i++)
-        {
-            sum ^= (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
-            off += 8;
-        }
-        hash.mLow = sum;
-
-        for (sum = off = 0; i < name.size(); i++)
-        {
-            temp = (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
-            sum ^= temp;
-            n = temp & 0x1F;
-            sum = std::rotr(sum, static_cast<std::int32_t>(n)); // binary "rotate right"
-            off += 8;
-        }
-        hash.mHigh = sum;
-        return hash;
+    for (sum = off = i = 0; i < l; i++) {
+        sum ^= (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
+        off += 8;
     }
+    hash.mLow = sum;
+
+    for (sum = off = 0; i < name.size(); i++) {
+        temp = (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
+        sum ^= temp;
+        n = temp & 0x1F;
+        sum = std::rotr(sum, static_cast<std::int32_t>(n)); // binary "rotate right"
+        off += 8;
+    }
+    hash.mHigh = sum;
+    return hash;
 }
+} // namespace
 
 /// Read header information from the input source
-void BSAFile::readHeader(std::istream& input)
-{
+void BSAFile::readHeader(std::istream& input) {
     /*
      * The layout of a BSA archive is as follows:
      *
@@ -182,8 +177,7 @@ void BSAFile::readHeader(std::istream& input)
     // Set up the the FileStruct table
     mFiles.reserve(static_cast<std::size_t>(filenum));
     std::size_t endOfNameBuffer = 0;
-    for (std::streamsize i = 0; i < filenum; i++)
-    {
+    for (std::streamsize i = 0; i < filenum; i++) {
         const std::uint32_t fileSize = offsets[static_cast<std::size_t>(i * 2)];
         const std::streamsize offset
             = static_cast<std::streamsize>(offsets[static_cast<std::size_t>(i * 2 + 1)]) + fileDataOffset;
@@ -229,8 +223,7 @@ void BSAFile::readHeader(std::istream& input)
 }
 
 /// Write header information to the output sink
-void Bsa::BSAFile::writeHeader()
-{
+void Bsa::BSAFile::writeHeader() {
     std::fstream output(mFilepath, std::ios::binary | std::ios::in | std::ios::out);
 
     std::uint32_t head[3];
@@ -251,8 +244,7 @@ void Bsa::BSAFile::writeHeader()
     std::size_t filenum = mFiles.size();
     std::vector<std::uint32_t> offsets(3 * filenum);
     std::vector<Hash> hashes(filenum);
-    for (std::size_t i = 0; i < filenum; i++)
-    {
+    for (std::size_t i = 0; i < filenum; i++) {
         auto& f = mFiles[i];
         offsets[i * 2] = f.mFileSize;
         offsets[i * 2 + 1] = static_cast<std::uint32_t>(f.mOffset - fileDataOffset);
@@ -267,20 +259,16 @@ void Bsa::BSAFile::writeHeader()
 }
 
 /// Open an archive file.
-void BSAFile::open(const std::filesystem::path& file)
-{
+void BSAFile::open(const std::filesystem::path& file) {
     if (mIsLoaded)
         close();
 
     mFilepath = file;
-    if (std::filesystem::exists(file))
-    {
+    if (std::filesystem::exists(file)) {
         std::ifstream input(mFilepath, std::ios_base::binary);
         readHeader(input);
         mIsLoaded = true;
-    }
-    else
-    {
+    } else {
         {
             std::fstream(mFilepath, std::ios::binary | std::ios::out);
         }
@@ -291,8 +279,7 @@ void BSAFile::open(const std::filesystem::path& file)
 }
 
 /// Close the archive, write the updated headers to the file
-void Bsa::BSAFile::close()
-{
+void Bsa::BSAFile::close() {
     if (mHasChanged)
         writeHeader();
 
@@ -302,19 +289,16 @@ void Bsa::BSAFile::close()
     mIsLoaded = false;
 }
 
-Files::IStreamPtr Bsa::BSAFile::getFile(const FileStruct* file)
-{
+Files::IStreamPtr Bsa::BSAFile::getFile(const FileStruct* file) {
     return openRange(file->mOffset, file->mFileSize);
 }
 
-Files::IStreamPtr Bsa::BSAFile::openRange(std::uint64_t offset, std::size_t size) const
-{
+Files::IStreamPtr Bsa::BSAFile::openRange(std::uint64_t offset, std::size_t size) const {
     assert(mFile != nullptr);
     return Files::openConstrainedFileStream(mFile, offset, size);
 }
 
-void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
-{
+void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
     if (!mIsLoaded)
         fail("Unable to add file " + filename + " the archive is not opened");
 
@@ -333,8 +317,7 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
     FileList files = mFiles;
     std::uint64_t end = std::max(archiveSize, dataStart);
     std::ptrdiff_t moved = 0;
-    for (FileStruct& entry : files)
-    {
+    for (FileStruct& entry : files) {
         if (entry.mOffset >= dataStart)
             break;
         entry.mOffset = end;
@@ -351,8 +334,7 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
 
     std::fstream stream(mFilepath, std::ios::binary | std::ios::in | std::ios::out);
     std::vector<char> buffer;
-    for (const FileStruct& entry : std::span(mFiles).first(static_cast<std::size_t>(moved)))
-    {
+    for (const FileStruct& entry : std::span(mFiles).first(static_cast<std::size_t>(moved))) {
         buffer.resize(entry.mFileSize);
         stream.seekg(static_cast<std::streamoff>(entry.mOffset), std::ios::beg);
         stream.read(buffer.data(), entry.mFileSize);
@@ -365,8 +347,7 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
     stream.close();
     // The size, as a copy between streams that ends early is no failure to either. All was written past the old end, so
     // the old length undoes it.
-    if (!stream || std::cmp_not_equal(std::filesystem::file_size(mFilepath), end + static_cast<std::uint64_t>(size)))
-    {
+    if (!stream || std::cmp_not_equal(std::filesystem::file_size(mFilepath), end + static_cast<std::uint64_t>(size))) {
         std::error_code ignored;
         std::filesystem::resize_file(mFilepath, archiveSize, ignored);
         fail("Unable to add file " + filename + ": not all of it could be written to the archive");
@@ -389,8 +370,7 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file)
     mHasChanged = true;
 }
 
-BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath)
-{
+BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath) {
     std::ifstream input(filePath, std::ios_base::binary);
 
     // Get essential header numbers
@@ -403,18 +383,15 @@ BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath)
     if (input.gcount() != sizeof(head))
         return BsaVersion::Unknown;
 
-    if (head[0] == static_cast<std::uint32_t>(BsaVersion::Uncompressed))
-    {
+    if (head[0] == static_cast<std::uint32_t>(BsaVersion::Uncompressed)) {
         return BsaVersion::Uncompressed;
     }
 
-    if (head[0] == static_cast<std::uint32_t>(BsaVersion::Compressed))
-    {
+    if (head[0] == static_cast<std::uint32_t>(BsaVersion::Compressed)) {
         return BsaVersion::Compressed;
     }
 
-    if (head[0] == ESM::fourCC("BTDX"))
-    {
+    if (head[0] == ESM::fourCC("BTDX")) {
         if (head[2] == ESM::fourCC("GNRL"))
             return BsaVersion::BA2GNRL;
         if (head[2] == ESM::fourCC("DX10"))

@@ -4,14 +4,14 @@
 
 namespace ESM
 {
-    struct Class;
+struct Class;
 }
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initClassRecordBindings(const Context& context);
-    void addMutableClassType(sol::state_view& lua);
-    ESM::Class tableToClass(const sol::table& rec);
-}
+sol::table initClassRecordBindings(const Context& context);
+void addMutableClassType(sol::state_view& lua);
+ESM::Class tableToClass(const sol::table& rec);
+} // namespace MWLua

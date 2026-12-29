@@ -2,5 +2,5 @@
 
 namespace Misc
 {
-    void setCurrentThreadIdlePriority();
+void setCurrentThreadIdlePriority();
 }

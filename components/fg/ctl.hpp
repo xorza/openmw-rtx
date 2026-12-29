@@ -33,49 +33,49 @@
 
 namespace Fg
 {
-    // A FaceGen CTL file (FRCTL001), e.g. si.ctl. Controls, densities, and slider data.
-    struct Ctl
+// A FaceGen CTL file (FRCTL001), e.g. si.ctl. Controls, densities, and slider data.
+struct Ctl
+{
+    struct LinearControl
     {
-        struct LinearControl
-        {
-            std::vector<float> mCoefficients;
-            std::string mLabel;
-        };
-
-        struct OffsetLinearControl
-        {
-            std::vector<float> mCoefficients;
-            float mOffset = 0;
-        };
-
-        struct RaceGroupControls
-        {
-            OffsetLinearControl mAgeShape;
-            OffsetLinearControl mAgeTexture;
-            OffsetLinearControl mGenderShape;
-            OffsetLinearControl mGenderTexture;
-        };
-
-        enum RaceGroup
-        {
-            RaceGroup_All,
-            RaceGroup_Afro,
-            RaceGroup_Asia,
-            RaceGroup_Eind,
-            RaceGroup_Euro,
-            RaceGroup_Count,
-        };
-
-        std::uint32_t mGeometryBasisVersion = 0;
-        std::uint32_t mTextureBasisVersion = 0;
-        std::vector<LinearControl> mSymShapeLinearControls;
-        std::vector<LinearControl> mAsymShapeLinearControls;
-        std::vector<LinearControl> mSymTextureLinearControls;
-        std::vector<LinearControl> mAsymTextureLinearControls;
-        std::array<RaceGroupControls, RaceGroup_Count> mRaceGroups;
-
-        // FIXME: add rest of the data in si.ctl
+        std::vector<float> mCoefficients;
+        std::string mLabel;
     };
 
-    Ctl readCtl(Files::IStreamPtr&& stream);
-}
+    struct OffsetLinearControl
+    {
+        std::vector<float> mCoefficients;
+        float mOffset = 0;
+    };
+
+    struct RaceGroupControls
+    {
+        OffsetLinearControl mAgeShape;
+        OffsetLinearControl mAgeTexture;
+        OffsetLinearControl mGenderShape;
+        OffsetLinearControl mGenderTexture;
+    };
+
+    enum RaceGroup
+    {
+        RaceGroup_All,
+        RaceGroup_Afro,
+        RaceGroup_Asia,
+        RaceGroup_Eind,
+        RaceGroup_Euro,
+        RaceGroup_Count,
+    };
+
+    std::uint32_t mGeometryBasisVersion = 0;
+    std::uint32_t mTextureBasisVersion = 0;
+    std::vector<LinearControl> mSymShapeLinearControls;
+    std::vector<LinearControl> mAsymShapeLinearControls;
+    std::vector<LinearControl> mSymTextureLinearControls;
+    std::vector<LinearControl> mAsymTextureLinearControls;
+    std::array<RaceGroupControls, RaceGroup_Count> mRaceGroups;
+
+    // FIXME: add rest of the data in si.ctl
+};
+
+Ctl readCtl(Files::IStreamPtr&& stream);
+} // namespace Fg

@@ -10,25 +10,25 @@
 
 namespace ESM
 {
-    struct Land;
+struct Land;
 }
 
 namespace MWRender
 {
 
-    class LandManager : public Resource::GenericResourceManager<ESM::ExteriorCellLocation,
-                            std::shared_ptr<const ESMTerrain::LandObject>>
-    {
-    public:
-        explicit LandManager(std::int32_t loadFlags);
+class LandManager
+    : public Resource::GenericResourceManager<ESM::ExteriorCellLocation, std::shared_ptr<const ESMTerrain::LandObject>>
+{
+public:
+    explicit LandManager(std::int32_t loadFlags);
 
-        /// @note Will return nullptr if not found.
-        std::shared_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellIndex);
+    /// @note Will return nullptr if not found.
+    std::shared_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellIndex);
 
-        void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
+    void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
-    private:
-        std::int32_t mLoadFlags;
-    };
+private:
+    std::int32_t mLoadFlags;
+};
 
-}
+} // namespace MWRender

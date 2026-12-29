@@ -17,73 +17,73 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Threads in the probe's workgroup.
-    const uint PROBE_WORKGROUP = 64;
+/// Threads in the probe's workgroup.
+const uint PROBE_WORKGROUP = 64;
 
-    /// `probe.comp`'s bindings: the pattern in, every reading out, the addresses of its blocks, the
-    /// two addresses a uniform block carries, and the rows out.
-    const uint PROBE_BIND_SOURCE = 0;
-    const uint PROBE_BIND_READINGS = 1;
-    const uint PROBE_BIND_BLOCKS = 2;
-    const uint PROBE_BIND_ADDRESSES = 3;
-    const uint PROBE_BIND_ROW_READINGS = 4;
+/// `probe.comp`'s bindings: the pattern in, every reading out, the addresses of its blocks, the
+/// two addresses a uniform block carries, and the rows out.
+const uint PROBE_BIND_SOURCE = 0;
+const uint PROBE_BIND_READINGS = 1;
+const uint PROBE_BIND_BLOCKS = 2;
+const uint PROBE_BIND_ADDRESSES = 3;
+const uint PROBE_BIND_ROW_READINGS = 4;
 
-    /// `traceprobe.rgen`'s one binding: the index each invocation ran at.
-    const uint PROBE_BIND_LAUNCHED = 0;
+/// `traceprobe.rgen`'s one binding: the index each invocation ran at.
+const uint PROBE_BIND_LAUNCHED = 0;
 
-    /// How many ways the probe reads one pattern, and so how many `mCount`-long runs its readings
-    /// buffer holds: through a descriptor, through a pointer the host handed over as a push
-    /// constant, through a pointer read out of a table and indexed by block, and through a pointer
-    /// read out of a uniform block.
-    const uint PROBE_READINGS = 4;
+/// How many ways the probe reads one pattern, and so how many `mCount`-long runs its readings
+/// buffer holds: through a descriptor, through a pointer the host handed over as a push
+/// constant, through a pointer read out of a table and indexed by block, and through a pointer
+/// read out of a uniform block.
+const uint PROBE_READINGS = 4;
 
-    /// What a reference to a row of `ProbeRow`s claims about every address it is constructed from.
-    ///
-    /// **Sixteen, because that is the largest claim the renderer's own tables make**, and a claim larger than
-    /// the truth is undefined behaviour with no message: `GpuLayer` is 64 bytes with two `vec4` at sixteen and
-    /// thirty-two, so its reference may claim sixteen and the compiler may load a `vec4` in one instruction.
-    const uint PROBE_ROW_ALIGN = 16;
+/// What a reference to a row of `ProbeRow`s claims about every address it is constructed from.
+///
+/// **Sixteen, because that is the largest claim the renderer's own tables make**, and a claim larger than
+/// the truth is undefined behaviour with no message: `GpuLayer` is 64 bytes with two `vec4` at sixteen and
+/// thirty-two, so its reference may claim sixteen and the compiler may load a `vec4` in one instruction.
+const uint PROBE_ROW_ALIGN = 16;
 
-    struct ProbeConstants
-    {
-        /// The same buffer bound at set 0 binding 0, by device address.
-        uint64 mSource;
+struct ProbeConstants
+{
+    /// The same buffer bound at set 0 binding 0, by device address.
+    uint64 mSource;
 
-        /// How many `vec3`s to read out of it, and how many rows out of `ProbeAddresses::mRows`.
-        uint mCount;
+    /// How many `vec3`s to read out of it, and how many rows out of `ProbeAddresses::mRows`.
+    uint mCount;
 
-        /// Elements per block in the address table at binding 2, which holds the same pattern cut
-        /// into separate buffers. This is what `SceneBuffers` would do with `VERTEX_BLOCK`.
-        uint mBlock;
-    };
+    /// Elements per block in the address table at binding 2, which holds the same pattern cut
+    /// into separate buffers. This is what `SceneBuffers` would do with `VERTEX_BLOCK`.
+    uint mBlock;
+};
 
-    /// The addresses the probe reads out of a uniform block rather than out of a push constant.
-    ///
-    /// **The construct the frame block carries the scene's tables in**, asked of the device on its
-    /// own: a `uint64_t` in a scalar-layout uniform block, converted to a reference and dereferenced.
-    struct ProbeAddresses
-    {
-        /// The same buffer `ProbeConstants::mSource` names.
-        uint64 mSource;
+/// The addresses the probe reads out of a uniform block rather than out of a push constant.
+///
+/// **The construct the frame block carries the scene's tables in**, asked of the device on its
+/// own: a `uint64_t` in a scalar-layout uniform block, converted to a reference and dereferenced.
+struct ProbeAddresses
+{
+    /// The same buffer `ProbeConstants::mSource` names.
+    uint64 mSource;
 
-        /// `mCount` rows of `ProbeRow`.
-        uint64 mRows;
-    };
+    /// `mCount` rows of `ProbeRow`.
+    uint64 mRows;
+};
 
-    /// A row of `vec4` on sixteen, as `GpuLayer`'s two are, read through a reference that claims
-    /// `PROBE_ROW_ALIGN`.
-    struct ProbeRow
-    {
-        vec4 mA;
-        vec4 mB;
-        vec4 mC;
-    };
+/// A row of `vec4` on sixteen, as `GpuLayer`'s two are, read through a reference that claims
+/// `PROBE_ROW_ALIGN`.
+struct ProbeRow
+{
+    vec4 mA;
+    vec4 mB;
+    vec4 mC;
+};
 
 #ifdef RTX_HOST
 
-    static_assert(sizeof(ProbeConstants) == 16, "ProbeConstants must be scalar-packed on every side");
-    static_assert(sizeof(ProbeAddresses) == 16, "ProbeAddresses must be scalar-packed on every side");
-    static_assert(sizeof(ProbeRow) == 48, "ProbeRow must be scalar-packed on every side");
+static_assert(sizeof(ProbeConstants) == 16, "ProbeConstants must be scalar-packed on every side");
+static_assert(sizeof(ProbeAddresses) == 16, "ProbeAddresses must be scalar-packed on every side");
+static_assert(sizeof(ProbeRow) == 48, "ProbeRow must be scalar-packed on every side");
 }
 
 #endif

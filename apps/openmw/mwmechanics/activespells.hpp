@@ -16,163 +16,163 @@
 
 namespace ESM
 {
-    struct Enchantment;
-    struct Spell;
-}
+struct Enchantment;
+struct Spell;
+} // namespace ESM
 
 namespace MWMechanics
 {
-    /// \brief Lasting spell effects
-    ///
-    /// \note The name of this class is slightly misleading, since it also handles lasting potion
-    /// effects.
-    class ActiveSpells
+/// \brief Lasting spell effects
+///
+/// \note The name of this class is slightly misleading, since it also handles lasting potion
+/// effects.
+class ActiveSpells
+{
+public:
+    using ActiveEffect = ESM::ActiveEffect;
+    class ActiveSpellParams
     {
-    public:
-        using ActiveEffect = ESM::ActiveEffect;
-        class ActiveSpellParams
-        {
-            ESM::RefId mActiveSpellId;
-            ESM::RefId mSourceSpellId;
-            std::vector<ActiveEffect> mEffects;
-            std::string mDisplayName;
-            ESM::RefNum mCaster;
-            ESM::RefNum mItem;
-            ESM::ActiveSpells::Flags mFlags;
-            std::int32_t mWorsenings;
-            MWWorld::TimeStamp mNextWorsening;
-            MWWorld::Ptr mSource;
+        ESM::RefId mActiveSpellId;
+        ESM::RefId mSourceSpellId;
+        std::vector<ActiveEffect> mEffects;
+        std::string mDisplayName;
+        ESM::RefNum mCaster;
+        ESM::RefNum mItem;
+        ESM::ActiveSpells::Flags mFlags;
+        std::int32_t mWorsenings;
+        MWWorld::TimeStamp mNextWorsening;
+        MWWorld::Ptr mSource;
 
-            explicit ActiveSpellParams(const ESM::ActiveSpells::ActiveSpellParams& params);
+        explicit ActiveSpellParams(const ESM::ActiveSpells::ActiveSpellParams& params);
 
-            ActiveSpellParams(const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances = false);
+        ActiveSpellParams(const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances = false);
 
-            ActiveSpellParams(
-                const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, const MWWorld::Ptr& actor);
+        ActiveSpellParams(
+            const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, const MWWorld::Ptr& actor);
 
-            ActiveSpellParams(const ActiveSpellParams& params, const MWWorld::Ptr& actor);
+        ActiveSpellParams(const ActiveSpellParams& params, const MWWorld::Ptr& actor);
 
-            ESM::ActiveSpells::ActiveSpellParams toEsm() const;
+        ESM::ActiveSpells::ActiveSpellParams toEsm() const;
 
-            friend class ActiveSpells;
-
-        public:
-            ActiveSpellParams(
-                const MWWorld::Ptr& caster, const ESM::RefId& id, std::string_view sourceName, ESM::RefNum item);
-
-            ESM::RefId getActiveSpellId() const { return mActiveSpellId; }
-            void setActiveSpellId(ESM::RefId id) { mActiveSpellId = id; }
-
-            const ESM::RefId& getSourceSpellId() const { return mSourceSpellId; }
-
-            const std::vector<ActiveEffect>& getEffects() const { return mEffects; }
-            std::vector<ActiveEffect>& getEffects() { return mEffects; }
-
-            ESM::RefNum getCaster() const { return mCaster; }
-
-            std::int32_t getWorsenings() const { return mWorsenings; }
-
-            const std::string& getDisplayName() const { return mDisplayName; }
-
-            ESM::RefNum getItem() const { return mItem; }
-            ESM::RefId getEnchantment() const;
-
-            const ESM::Spell* getSpell() const;
-            bool hasFlag(ESM::ActiveSpells::Flags flags) const;
-            void setFlag(ESM::ActiveSpells::Flags flags);
-
-            // Increments worsenings count and sets the next timestamp
-            void worsen();
-
-            bool shouldWorsen() const;
-
-            void resetWorsenings();
-        };
-
-        typedef std::list<ActiveSpellParams> Collection;
-        typedef Collection::const_iterator TIterator;
-
-        void readState(const ESM::ActiveSpells& state);
-        void writeState(ESM::ActiveSpells& state) const;
-
-        TIterator begin() const;
-
-        TIterator end() const;
-
-        TIterator getActiveSpellById(const ESM::RefId& id);
-
-        void update(const MWWorld::Ptr& ptr, float duration);
-
-    private:
-        using ParamsPredicate = std::function<bool(const ActiveSpellParams&)>;
-        using EffectPredicate = std::function<bool(const ActiveSpellParams&, const ESM::ActiveEffect&)>;
-        using Predicate = std::variant<ParamsPredicate, EffectPredicate>;
-
-        struct IterationGuard
-        {
-            ActiveSpells& mActiveSpells;
-
-            explicit IterationGuard(ActiveSpells& spells);
-            ~IterationGuard();
-            IterationGuard(const IterationGuard&) = delete;
-            IterationGuard& operator=(const IterationGuard&) = delete;
-        };
-        struct UpdateContext;
-
-        std::list<ActiveSpellParams> mSpells;
-        std::vector<ActiveSpellParams> mQueue;
-        std::queue<Predicate> mPurges;
-        bool mIterating;
-
-        void addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams& spell, UpdateContext& context);
-
-        bool applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellParams>::iterator* currentSpell = nullptr,
-            std::vector<ActiveEffect>::iterator* currentEffect = nullptr);
-
-        bool updateActiveSpell(
-            const MWWorld::Ptr& ptr, float duration, Collection::iterator& spellIt, UpdateContext& context);
-
-        bool initParams(const MWWorld::Ptr& ptr, const ActiveSpellParams& params, UpdateContext& context);
+        friend class ActiveSpells;
 
     public:
-        ActiveSpells();
+        ActiveSpellParams(
+            const MWWorld::Ptr& caster, const ESM::RefId& id, std::string_view sourceName, ESM::RefNum item);
 
-        /// Add lasting effects
-        ///
-        /// \brief addSpell
-        /// \param id ID for stacking purposes.
-        ///
-        void addSpell(const ActiveSpellParams& params);
+        ESM::RefId getActiveSpellId() const { return mActiveSpellId; }
+        void setActiveSpellId(ESM::RefId id) { mActiveSpellId = id; }
 
-        /// Force resistances
-        void addSpell(const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances = true);
+        const ESM::RefId& getSourceSpellId() const { return mSourceSpellId; }
 
-        /// Removes the active effects from this spell/potion/.. with \a id
-        void removeEffectsBySourceSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
-        /// Removes the active effects of a specific active spell
-        void removeEffectsByActiveSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
+        const std::vector<ActiveEffect>& getEffects() const { return mEffects; }
+        std::vector<ActiveEffect>& getEffects() { return mEffects; }
 
-        /// Remove all active effects with this effect id
-        void purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM::RefId effectArg = {});
+        ESM::RefNum getCaster() const { return mCaster; }
 
-        void purge(EffectPredicate predicate, const MWWorld::Ptr& ptr);
-        void purge(ParamsPredicate predicate, const MWWorld::Ptr& ptr);
+        std::int32_t getWorsenings() const { return mWorsenings; }
 
-        /// Remove all effects that were cast by \a actor
-        void purge(const MWWorld::Ptr& ptr, ESM::RefNum actor);
+        const std::string& getDisplayName() const { return mDisplayName; }
 
-        /// Remove all spells
-        void clear(const MWWorld::Ptr& ptr);
+        ESM::RefNum getItem() const { return mItem; }
+        ESM::RefId getEnchantment() const;
 
-        /// True if a spell associated with this id is active
-        /// \note For enchantments, this is the id of the enchanted item, not the enchantment itself
-        bool isSpellActive(const ESM::RefId& id) const;
+        const ESM::Spell* getSpell() const;
+        bool hasFlag(ESM::ActiveSpells::Flags flags) const;
+        void setFlag(ESM::ActiveSpells::Flags flags);
 
-        /// True if the enchantment is active
-        bool isEnchantmentActive(const ESM::RefId& id) const;
+        // Increments worsenings count and sets the next timestamp
+        void worsen();
 
-        void skipWorsenings(double hours);
+        bool shouldWorsen() const;
 
-        void unloadActor(const MWWorld::Ptr& ptr);
+        void resetWorsenings();
     };
-}
+
+    typedef std::list<ActiveSpellParams> Collection;
+    typedef Collection::const_iterator TIterator;
+
+    void readState(const ESM::ActiveSpells& state);
+    void writeState(ESM::ActiveSpells& state) const;
+
+    TIterator begin() const;
+
+    TIterator end() const;
+
+    TIterator getActiveSpellById(const ESM::RefId& id);
+
+    void update(const MWWorld::Ptr& ptr, float duration);
+
+private:
+    using ParamsPredicate = std::function<bool(const ActiveSpellParams&)>;
+    using EffectPredicate = std::function<bool(const ActiveSpellParams&, const ESM::ActiveEffect&)>;
+    using Predicate = std::variant<ParamsPredicate, EffectPredicate>;
+
+    struct IterationGuard
+    {
+        ActiveSpells& mActiveSpells;
+
+        explicit IterationGuard(ActiveSpells& spells);
+        ~IterationGuard();
+        IterationGuard(const IterationGuard&) = delete;
+        IterationGuard& operator=(const IterationGuard&) = delete;
+    };
+    struct UpdateContext;
+
+    std::list<ActiveSpellParams> mSpells;
+    std::vector<ActiveSpellParams> mQueue;
+    std::queue<Predicate> mPurges;
+    bool mIterating;
+
+    void addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams& spell, UpdateContext& context);
+
+    bool applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellParams>::iterator* currentSpell = nullptr,
+        std::vector<ActiveEffect>::iterator* currentEffect = nullptr);
+
+    bool updateActiveSpell(
+        const MWWorld::Ptr& ptr, float duration, Collection::iterator& spellIt, UpdateContext& context);
+
+    bool initParams(const MWWorld::Ptr& ptr, const ActiveSpellParams& params, UpdateContext& context);
+
+public:
+    ActiveSpells();
+
+    /// Add lasting effects
+    ///
+    /// \brief addSpell
+    /// \param id ID for stacking purposes.
+    ///
+    void addSpell(const ActiveSpellParams& params);
+
+    /// Force resistances
+    void addSpell(const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances = true);
+
+    /// Removes the active effects from this spell/potion/.. with \a id
+    void removeEffectsBySourceSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
+    /// Removes the active effects of a specific active spell
+    void removeEffectsByActiveSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
+
+    /// Remove all active effects with this effect id
+    void purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM::RefId effectArg = {});
+
+    void purge(EffectPredicate predicate, const MWWorld::Ptr& ptr);
+    void purge(ParamsPredicate predicate, const MWWorld::Ptr& ptr);
+
+    /// Remove all effects that were cast by \a actor
+    void purge(const MWWorld::Ptr& ptr, ESM::RefNum actor);
+
+    /// Remove all spells
+    void clear(const MWWorld::Ptr& ptr);
+
+    /// True if a spell associated with this id is active
+    /// \note For enchantments, this is the id of the enchanted item, not the enchantment itself
+    bool isSpellActive(const ESM::RefId& id) const;
+
+    /// True if the enchantment is active
+    bool isEnchantmentActive(const ESM::RefId& id) const;
+
+    void skipWorsenings(double hours);
+
+    void unloadActor(const MWWorld::Ptr& ptr);
+};
+} // namespace MWMechanics

@@ -7,18 +7,18 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    /// \brief Storage structure for local variables (only used in saved games)
-    ///
-    /// \note This is not a top-level record.
+/// \brief Storage structure for local variables (only used in saved games)
+///
+/// \note This is not a top-level record.
 
-    struct Locals
-    {
-        std::vector<std::pair<std::string, Variant>> mVariables;
+struct Locals
+{
+    std::vector<std::pair<std::string, Variant>> mVariables;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
+} // namespace ESM

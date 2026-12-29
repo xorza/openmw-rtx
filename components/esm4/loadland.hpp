@@ -39,105 +39,105 @@
 
 namespace ESM4
 {
-    class Reader;
+class Reader;
 
-    struct Land
+struct Land
+{
+    enum
     {
-        enum
-        {
-            LAND_VNML = 1,
-            LAND_VHGT = 2,
-            LAND_WNAM = 4, // only in TES3?
-            LAND_VCLR = 8,
-            LAND_VTEX = 16
-        };
+        LAND_VNML = 1,
+        LAND_VHGT = 2,
+        LAND_WNAM = 4, // only in TES3?
+        LAND_VCLR = 8,
+        LAND_VTEX = 16
+    };
 
-        // number of vertices per side
-        static constexpr std::uint32_t sVertsPerSide = 33;
+    // number of vertices per side
+    static constexpr std::uint32_t sVertsPerSide = 33;
 
-        // cell terrain size in world coords
-        static constexpr std::uint32_t sRealSize = 4096;
+    // cell terrain size in world coords
+    static constexpr std::uint32_t sRealSize = 4096;
 
-        // total number of vertices
-        static constexpr std::uint32_t sLandNumVerts = sVertsPerSide * sVertsPerSide;
+    // total number of vertices
+    static constexpr std::uint32_t sLandNumVerts = sVertsPerSide * sVertsPerSide;
 
-        static constexpr std::uint32_t sHeightScale = 8;
+    static constexpr std::uint32_t sHeightScale = 8;
 
-        // number of textures per side of a land quadrant
-        // (for TES4 - based on vanilla observations)
-        static constexpr std::uint32_t sQuadTexturePerSide = 6;
+    // number of textures per side of a land quadrant
+    // (for TES4 - based on vanilla observations)
+    static constexpr std::uint32_t sQuadTexturePerSide = 6;
 
 #pragma pack(push, 1)
-        struct VHGT
-        {
-            float heightOffset;
-            std::int8_t gradientData[sVertsPerSide * sVertsPerSide];
-            std::uint16_t unknown1;
-            std::uint8_t unknown2;
-        };
+    struct VHGT
+    {
+        float heightOffset;
+        std::int8_t gradientData[sVertsPerSide * sVertsPerSide];
+        std::uint16_t unknown1;
+        std::uint8_t unknown2;
+    };
 
-        struct BTXT
-        {
-            ESM::FormId32 formId;
-            std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
-            std::uint8_t unknown1;
-            std::uint16_t unknown2;
-        };
+    struct BTXT
+    {
+        ESM::FormId32 formId;
+        std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
+        std::uint8_t unknown1;
+        std::uint16_t unknown2;
+    };
 
-        struct ATXT
-        {
-            ESM::FormId32 formId;
-            std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
-            std::uint8_t unknown;
-            std::uint16_t layerIndex; // texture layer, 0..7
-        };
+    struct ATXT
+    {
+        ESM::FormId32 formId;
+        std::uint8_t quadrant; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
+        std::uint8_t unknown;
+        std::uint16_t layerIndex; // texture layer, 0..7
+    };
 
-        struct VTXT
-        {
-            std::uint16_t position; // 0..288 (17x17 grid)
-            std::uint8_t unknown1;
-            std::uint8_t unknown2;
-            float opacity;
-        };
+    struct VTXT
+    {
+        std::uint16_t position; // 0..288 (17x17 grid)
+        std::uint8_t unknown1;
+        std::uint8_t unknown2;
+        float opacity;
+    };
 #pragma pack(pop)
 
-        struct TxtLayer
-        {
-            ATXT texture{};
-            std::vector<VTXT> data; // alpha data
-        };
-
-        struct Texture
-        {
-            BTXT base{};
-            std::vector<TxtLayer> layers;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        std::uint32_t mLandFlags{}; // from DATA subrecord
-
-        // FIXME: lazy loading not yet implemented
-        std::int32_t mDataTypes{}; // which data types are loaded
-
-        float mHeights[sVertsPerSide * sVertsPerSide]{}; // Float value of compressed Heightmap
-        std::int8_t mVertNorm[sVertsPerSide * sVertsPerSide * 3]{}; // from VNML subrecord
-        std::uint8_t mVertColr[sVertsPerSide * sVertsPerSide * 3]{}; // from VCLR subrecord
-        VHGT mHeightMap{};
-        Texture mTextures[4]; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
-        std::vector<ESM::FormId> mIds; // land texture (LTEX) formids
-        ESM::FormId mCell;
-        VFS::Path::NormalizedView mDefaultDiffuseMap;
-        VFS::Path::NormalizedView mDefaultNormalMap;
-
-        void load(Reader& reader);
-
-        // void save(Writer& writer) const;
-
-        // void blank();
-
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_LAND4;
+    struct TxtLayer
+    {
+        ATXT texture{};
+        std::vector<VTXT> data; // alpha data
     };
-}
+
+    struct Texture
+    {
+        BTXT base{};
+        std::vector<TxtLayer> layers;
+    };
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    std::uint32_t mLandFlags{}; // from DATA subrecord
+
+    // FIXME: lazy loading not yet implemented
+    std::int32_t mDataTypes{}; // which data types are loaded
+
+    float mHeights[sVertsPerSide * sVertsPerSide]{}; // Float value of compressed Heightmap
+    std::int8_t mVertNorm[sVertsPerSide * sVertsPerSide * 3]{}; // from VNML subrecord
+    std::uint8_t mVertColr[sVertsPerSide * sVertsPerSide * 3]{}; // from VCLR subrecord
+    VHGT mHeightMap{};
+    Texture mTextures[4]; // 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right
+    std::vector<ESM::FormId> mIds; // land texture (LTEX) formids
+    ESM::FormId mCell;
+    VFS::Path::NormalizedView mDefaultDiffuseMap;
+    VFS::Path::NormalizedView mDefaultNormalMap;
+
+    void load(Reader& reader);
+
+    // void save(Writer& writer) const;
+
+    // void blank();
+
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_LAND4;
+};
+} // namespace ESM4

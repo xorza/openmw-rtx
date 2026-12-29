@@ -10,89 +10,86 @@
 namespace SDLUtil
 {
 
-    class GraphicsWindowSDL : public osgViewer::GraphicsWindow
+class GraphicsWindowSDL : public osgViewer::GraphicsWindow
+{
+    SDL_Window* mWindow;
+    SDL_GLContext mContext;
+
+    bool mValid;
+    bool mRealized;
+    bool mOwnsWindow;
+    VSyncMode mVSyncMode;
+
+    void init();
+
+    ~GraphicsWindowSDL() override;
+
+public:
+    GraphicsWindowSDL(osg::GraphicsContext::Traits* traits, VSyncMode vsyncMode);
+
+    bool isSameKindAs(const Object* object) const override {
+        return dynamic_cast<const GraphicsWindowSDL*>(object) != nullptr;
+    }
+    const char* libraryName() const override { return "osgViewer"; }
+    const char* className() const override { return "GraphicsWindowSDL"; }
+
+    bool valid() const override { return mValid; }
+
+    /** Realise the GraphicsContext.*/
+    bool realizeImplementation() override;
+
+    /** Return true if the graphics context has been realised and is ready to use.*/
+    bool isRealizedImplementation() const override { return mRealized; }
+
+    /** Close the graphics context.*/
+    void closeImplementation() override;
+
+    /** Make this graphics context current.*/
+    bool makeCurrentImplementation() override;
+
+    /** Release the graphics context.*/
+    bool releaseContextImplementation() override;
+
+    /** Swap the front and back buffers.*/
+    void swapBuffersImplementation() override;
+
+    /** Set sync-to-vblank. */
+    void setSyncToVBlank(bool on) override;
+    void setSyncToVBlank(VSyncMode mode);
+
+    /** Set Window decoration.*/
+    bool setWindowDecorationImplementation(bool flag) override;
+
+    /** Raise specified window */
+    void raiseWindow() override;
+
+    /** Set the window's position and size.*/
+    bool setWindowRectangleImplementation(
+        std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) override;
+
+    /** Set the name of the window */
+    void setWindowName(const std::string& name) override;
+
+    /** Set mouse cursor to a specific shape.*/
+    void setCursor(MouseCursor cursor) override;
+
+    /** Get focus.*/
+    void grabFocus() override {}
+
+    /** Get focus on if the pointer is in this window.*/
+    void grabFocusIfPointerInWindow() override {}
+
+    /** WindowData is used to pass in the SDL window handle attached to the GraphicsContext::Traits structure. */
+    struct WindowData : public osg::Referenced
     {
+        explicit WindowData(SDL_Window* window)
+            : mWindow(window) {}
+
         SDL_Window* mWindow;
-        SDL_GLContext mContext;
-
-        bool mValid;
-        bool mRealized;
-        bool mOwnsWindow;
-        VSyncMode mVSyncMode;
-
-        void init();
-
-        ~GraphicsWindowSDL() override;
-
-    public:
-        GraphicsWindowSDL(osg::GraphicsContext::Traits* traits, VSyncMode vsyncMode);
-
-        bool isSameKindAs(const Object* object) const override
-        {
-            return dynamic_cast<const GraphicsWindowSDL*>(object) != nullptr;
-        }
-        const char* libraryName() const override { return "osgViewer"; }
-        const char* className() const override { return "GraphicsWindowSDL"; }
-
-        bool valid() const override { return mValid; }
-
-        /** Realise the GraphicsContext.*/
-        bool realizeImplementation() override;
-
-        /** Return true if the graphics context has been realised and is ready to use.*/
-        bool isRealizedImplementation() const override { return mRealized; }
-
-        /** Close the graphics context.*/
-        void closeImplementation() override;
-
-        /** Make this graphics context current.*/
-        bool makeCurrentImplementation() override;
-
-        /** Release the graphics context.*/
-        bool releaseContextImplementation() override;
-
-        /** Swap the front and back buffers.*/
-        void swapBuffersImplementation() override;
-
-        /** Set sync-to-vblank. */
-        void setSyncToVBlank(bool on) override;
-        void setSyncToVBlank(VSyncMode mode);
-
-        /** Set Window decoration.*/
-        bool setWindowDecorationImplementation(bool flag) override;
-
-        /** Raise specified window */
-        void raiseWindow() override;
-
-        /** Set the window's position and size.*/
-        bool setWindowRectangleImplementation(
-            std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) override;
-
-        /** Set the name of the window */
-        void setWindowName(const std::string& name) override;
-
-        /** Set mouse cursor to a specific shape.*/
-        void setCursor(MouseCursor cursor) override;
-
-        /** Get focus.*/
-        void grabFocus() override {}
-
-        /** Get focus on if the pointer is in this window.*/
-        void grabFocusIfPointerInWindow() override {}
-
-        /** WindowData is used to pass in the SDL window handle attached to the GraphicsContext::Traits structure. */
-        struct WindowData : public osg::Referenced
-        {
-            explicit WindowData(SDL_Window* window)
-                : mWindow(window)
-            {
-            }
-
-            SDL_Window* mWindow;
-        };
-
-    private:
-        void setSwapInterval(VSyncMode mode);
     };
 
-}
+private:
+    void setSwapInterval(VSyncMode mode);
+};
+
+} // namespace SDLUtil

@@ -34,111 +34,111 @@ extern "C"
 
 namespace MWSound
 {
-    bool hasAudioExtension(VFS::Path::NormalizedView fname);
+bool hasAudioExtension(VFS::Path::NormalizedView fname);
 
-    class HeadCache;
+class HeadCache;
 
-    struct AVIOContextDeleter
-    {
-        void operator()(AVIOContext* ptr) const;
-    };
+struct AVIOContextDeleter
+{
+    void operator()(AVIOContext* ptr) const;
+};
 
-    using AVIOContextPtr = std::unique_ptr<AVIOContext, AVIOContextDeleter>;
+using AVIOContextPtr = std::unique_ptr<AVIOContext, AVIOContextDeleter>;
 
-    struct AVFormatContextDeleter
-    {
-        void operator()(AVFormatContext* ptr) const;
-    };
+struct AVFormatContextDeleter
+{
+    void operator()(AVFormatContext* ptr) const;
+};
 
-    using AVFormatContextPtr = std::unique_ptr<AVFormatContext, AVFormatContextDeleter>;
+using AVFormatContextPtr = std::unique_ptr<AVFormatContext, AVFormatContextDeleter>;
 
-    struct AVCodecContextDeleter
-    {
-        void operator()(AVCodecContext* ptr) const;
-    };
+struct AVCodecContextDeleter
+{
+    void operator()(AVCodecContext* ptr) const;
+};
 
-    using AVCodecContextPtr = std::unique_ptr<AVCodecContext, AVCodecContextDeleter>;
+using AVCodecContextPtr = std::unique_ptr<AVCodecContext, AVCodecContextDeleter>;
 
-    struct AVFrameDeleter
-    {
-        void operator()(AVFrame* ptr) const;
-    };
+struct AVFrameDeleter
+{
+    void operator()(AVFrame* ptr) const;
+};
 
-    using AVFramePtr = std::unique_ptr<AVFrame, AVFrameDeleter>;
+using AVFramePtr = std::unique_ptr<AVFrame, AVFrameDeleter>;
 
-    class FFmpegDecoder final : public SoundDecoder
-    {
-        AVIOContextPtr mIoCtx;
-        AVFormatContextPtr mFormatCtx;
-        AVCodecContextPtr mCodecCtx;
-        AVStream** mStream;
+class FFmpegDecoder final : public SoundDecoder
+{
+    AVIOContextPtr mIoCtx;
+    AVFormatContextPtr mFormatCtx;
+    AVCodecContextPtr mCodecCtx;
+    AVStream** mStream;
 
-        AVPacket mPacket{};
-        AVFramePtr mFrame;
+    AVPacket mPacket{};
+    AVFramePtr mFrame;
 
-        std::size_t mFrameSize;
-        std::size_t mFramePos;
+    std::size_t mFrameSize;
+    std::size_t mFramePos;
 
-        double mNextPts;
+    double mNextPts;
 
-        SwrContext* mSwr;
-        enum AVSampleFormat mOutputSampleFormat;
-        AVChannelLayout mOutputChannelLayout;
-        std::uint8_t* mDataBuf;
-        std::uint8_t** mFrameData;
-        std::int32_t mDataBufLen;
+    SwrContext* mSwr;
+    enum AVSampleFormat mOutputSampleFormat;
+    AVChannelLayout mOutputChannelLayout;
+    std::uint8_t* mDataBuf;
+    std::uint8_t** mFrameData;
+    std::int32_t mDataBufLen;
 
-        bool getNextPacket();
+    bool getNextPacket();
 
-        // Opens a format context over mDataStream and selects a usable audio
-        // stream. Returns false on failure, leaving the stream position
-        // undefined; the caller rewinds before another attempt.
-        bool openContext(const char* name, const AVInputFormat* fmt, bool limitProbe, AVIOContextPtr& ioCtx,
-            AVFormatContextPtr& formatCtx, AVStream**& stream);
+    // Opens a format context over mDataStream and selects a usable audio
+    // stream. Returns false on failure, leaving the stream position
+    // undefined; the caller rewinds before another attempt.
+    bool openContext(const char* name, const AVInputFormat* fmt, bool limitProbe, AVIOContextPtr& ioCtx,
+        AVFormatContextPtr& formatCtx, AVStream**& stream);
 
-        Files::IStreamPtr mDataStream;
+    Files::IStreamPtr mDataStream;
 
-        // Embedded cover art shims. A leading id3v2 tag is hidden behind a
-        // window starting at mStreamBase; FLAC PICTURE metadata headers are
-        // served with their type byte relabelled to PADDING (mPatchedBytes,
-        // absolute offset -> byte). Both make the demuxer seek over art it
-        // would otherwise read in full (multi-MB per file in the wild).
-        std::streamoff mStreamBase = 0;
-        std::vector<std::pair<std::streamoff, char>> mPatchedBytes;
+    // Embedded cover art shims. A leading id3v2 tag is hidden behind a
+    // window starting at mStreamBase; FLAC PICTURE metadata headers are
+    // served with their type byte relabelled to PADDING (mPatchedBytes,
+    // absolute offset -> byte). Both make the demuxer seek over art it
+    // would otherwise read in full (multi-MB per file in the wild).
+    std::streamoff mStreamBase = 0;
+    std::vector<std::pair<std::streamoff, char>> mPatchedBytes;
 
-        // Sniffs mDataStream and fills the shim state, leaving the stream
-        // positioned at mStreamBase.
-        void applyArtShims();
+    // Sniffs mDataStream and fills the shim state, leaving the stream
+    // positioned at mStreamBase.
+    void applyArtShims();
 
-        static std::int32_t readPacket(void* userData, std::uint8_t* buf, std::int32_t bufSize);
-        static std::int32_t writePacket(void* userData, const std::uint8_t* buf, std::int32_t bufSize);
-        static std::int64_t seek(void* userData, std::int64_t offset, std::int32_t whence);
+    static std::int32_t readPacket(void* userData, std::uint8_t* buf, std::int32_t bufSize);
+    static std::int32_t writePacket(void* userData, const std::uint8_t* buf, std::int32_t bufSize);
+    static std::int64_t seek(void* userData, std::int64_t offset, std::int32_t whence);
 
-        bool getAVAudioData();
-        std::size_t readAVAudioData(void* data, std::size_t length);
+    bool getAVAudioData();
+    std::size_t readAVAudioData(void* data, std::size_t length);
 
-        void open(VFS::Path::NormalizedView fname) override;
-        void close() override;
+    void open(VFS::Path::NormalizedView fname) override;
+    void close() override;
 
-        std::string getName() override;
-        void getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) override;
+    std::string getName() override;
+    void getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) override;
 
-        std::size_t read(char* buffer, std::size_t bytes) override;
-        void readAll(std::vector<char>& output) override;
-        std::size_t getSampleOffset() override;
+    std::size_t read(char* buffer, std::size_t bytes) override;
+    void readAll(std::vector<char>& output) override;
+    std::size_t getSampleOffset() override;
 
-    public:
-        FFmpegDecoder& operator=(const FFmpegDecoder& rhs) = delete;
-        FFmpegDecoder(const FFmpegDecoder& rhs) = delete;
-        explicit FFmpegDecoder(const VFS::Manager* vfs, HeadCache* headCache, bool recordHead);
+public:
+    FFmpegDecoder& operator=(const FFmpegDecoder& rhs) = delete;
+    FFmpegDecoder(const FFmpegDecoder& rhs) = delete;
+    explicit FFmpegDecoder(const VFS::Manager* vfs, HeadCache* headCache, bool recordHead);
 
-        ~FFmpegDecoder() override;
+    ~FFmpegDecoder() override;
 
-        friend class SoundManager;
-        friend class WarmQueue;
+    friend class SoundManager;
+    friend class WarmQueue;
 
-    private:
-        HeadCache* mHeadCache;
-        bool mRecordHead;
-    };
-}
+private:
+    HeadCache* mHeadCache;
+    bool mRecordHead;
+};
+} // namespace MWSound

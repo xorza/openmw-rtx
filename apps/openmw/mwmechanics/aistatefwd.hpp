@@ -2,11 +2,11 @@
 
 namespace MWMechanics
 {
-    template <class Base>
-    class DerivedClassStorage;
+template <class Base>
+class DerivedClassStorage;
 
-    struct AiTemporaryBase;
+struct AiTemporaryBase;
 
-    /// \brief Container for AI package status.
-    using AiState = DerivedClassStorage<AiTemporaryBase>;
-}
+/// \brief Container for AI package status.
+using AiState = DerivedClassStorage<AiTemporaryBase>;
+} // namespace MWMechanics

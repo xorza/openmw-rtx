@@ -13,25 +13,23 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 void CSVWorld::VarTypeDelegate::addCommands(
-    QAbstractItemModel* model, const QModelIndex& index, std::int32_t type) const
-{
+    QAbstractItemModel* model, const QModelIndex& index, std::int32_t type) const {
     QModelIndex next = model->index(index.row(), index.column() + 1);
 
     QVariant old = model->data(next);
 
     QVariant value;
 
-    switch (type)
-    {
+    switch (type) {
         case ESM::VT_Short:
         case ESM::VT_Int:
         case ESM::VT_Long:
@@ -62,13 +60,10 @@ void CSVWorld::VarTypeDelegate::addCommands(
 
 CSVWorld::VarTypeDelegate::VarTypeDelegate(const std::vector<std::pair<std::int32_t, QString>>& values,
     CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
-    : EnumDelegate(values, dispatcher, document, parent)
-{
-}
+    : EnumDelegate(values, dispatcher, document, parent) {}
 
 CSVWorld::VarTypeDelegateFactory::VarTypeDelegateFactory(
-    ESM::VarType type0, ESM::VarType type1, ESM::VarType type2, ESM::VarType type3)
-{
+    ESM::VarType type0, ESM::VarType type1, ESM::VarType type2, ESM::VarType type3) {
     if (type0 != ESM::VT_Unknown)
         add(type0);
 
@@ -83,13 +78,11 @@ CSVWorld::VarTypeDelegateFactory::VarTypeDelegateFactory(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::VarTypeDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const
-{
+    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
     return new VarTypeDelegate(mValues, dispatcher, document, parent);
 }
 
-void CSVWorld::VarTypeDelegateFactory::add(ESM::VarType type)
-{
+void CSVWorld::VarTypeDelegateFactory::add(ESM::VarType type) {
     std::vector<std::pair<std::int32_t, std::string>> enums
         = CSMWorld::Columns::getEnums(CSMWorld::Columns::ColumnId_ValueType);
 

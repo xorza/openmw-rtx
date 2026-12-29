@@ -6,30 +6,26 @@
 
 namespace MWWorld
 {
-    SafePtr::SafePtr(const Ptr& ptr)
-        : mId(ptr.getCellRef().getRefNum())
-        , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrRegistryRevision())
-    {
-        if (mId.isSet())
-            mPtr = ptr;
-    }
+SafePtr::SafePtr(const Ptr& ptr)
+    : mId(ptr.getCellRef().getRefNum())
+    , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrRegistryRevision()) {
+    if (mId.isSet())
+        mPtr = ptr;
+}
 
-    std::string SafePtr::toString() const
-    {
-        update();
-        if (mPtr.isEmpty())
-            return "object" + mId.toString() + " (not found)";
-        else
-            return mPtr.toString();
-    }
+std::string SafePtr::toString() const {
+    update();
+    if (mPtr.isEmpty())
+        return "object" + mId.toString() + " (not found)";
+    else
+        return mPtr.toString();
+}
 
-    void SafePtr::update() const
-    {
-        const WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
-        if (mLastUpdate != worldModel.getPtrRegistryRevision())
-        {
-            mPtr = worldModel.getPtr(mId);
-            mLastUpdate = worldModel.getPtrRegistryRevision();
-        }
+void SafePtr::update() const {
+    const WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+    if (mLastUpdate != worldModel.getPtrRegistryRevision()) {
+        mPtr = worldModel.getPtr(mId);
+        mLastUpdate = worldModel.getPtrRegistryRevision();
     }
 }
+} // namespace MWWorld

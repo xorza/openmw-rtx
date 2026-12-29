@@ -2,6 +2,6 @@
 
 namespace MWClass
 {
-    void registerClasses();
-    ///< register all known classes
-}
+void registerClasses();
+///< register all known classes
+} // namespace MWClass

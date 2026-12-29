@@ -34,17 +34,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Apparatus::load(ESM4::Reader& reader)
-{
+void ESM4::Apparatus::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -52,13 +49,10 @@ void ESM4::Apparatus::load(ESM4::Reader& reader)
                 reader.getLocalizedString(mFullName);
                 break;
             case ESM::fourCC("DATA"):
-                if (mGameFormat == ESM::GameFormat::TES5)
-                {
+                if (mGameFormat == ESM::GameFormat::TES5) {
                     reader.get(mData.value);
                     reader.get(mData.weight);
-                }
-                else
-                {
+                } else {
                     reader.get(mData.type);
                     reader.get(mData.value);
                     reader.get(mData.weight);

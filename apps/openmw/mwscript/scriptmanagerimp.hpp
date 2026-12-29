@@ -20,82 +20,80 @@
 
 namespace MWWorld
 {
-    class ESMStore;
+class ESMStore;
 }
 
 namespace Compiler
 {
-    class Context;
+class Context;
 }
 
 namespace Interpreter
 {
-    class Context;
-    class Interpreter;
-}
+class Context;
+class Interpreter;
+} // namespace Interpreter
 
 namespace MWScript
 {
-    class ScriptManager : public MWBase::ScriptManager
+class ScriptManager : public MWBase::ScriptManager
+{
+    Compiler::StreamErrorHandler mErrorHandler;
+    const MWWorld::ESMStore& mStore;
+    Compiler::Context& mCompilerContext;
+    Compiler::FileParser mParser;
+    Interpreter::Interpreter mInterpreter;
+
+    struct CompiledScript
     {
-        Compiler::StreamErrorHandler mErrorHandler;
-        const MWWorld::ESMStore& mStore;
-        Compiler::Context& mCompilerContext;
-        Compiler::FileParser mParser;
-        Interpreter::Interpreter mInterpreter;
+        Interpreter::Program mProgram;
+        Compiler::Locals mLocals;
+        std::set<ESM::RefId> mInactive;
 
-        struct CompiledScript
-        {
-            Interpreter::Program mProgram;
-            Compiler::Locals mLocals;
-            std::set<ESM::RefId> mInactive;
-
-            explicit CompiledScript(Interpreter::Program&& program, Compiler::Locals locals)
-                : mProgram(std::move(program))
-                , mLocals(std::move(locals))
-            {
-            }
-        };
-
-        std::unordered_map<ESM::RefId, CompiledScript> mScripts;
-        GlobalScripts mGlobalScripts;
-        std::unordered_map<ESM::RefId, Compiler::Locals> mOtherLocals;
-
-        VisibilityGates mVisibilityGates;
-
-        // Refilled by every `updateVisibilityGates`.
-        std::vector<GateChange> mGateChanges;
-
-    public:
-        ScriptManager(const MWWorld::ESMStore& store, Compiler::Context& compilerContext, std::int32_t warningsMode);
-
-        void clear() override;
-
-        bool run(const ESM::RefId& name, Interpreter::Context& interpreterContext) override;
-        ///< Run the script with the given name (compile first, if not compiled yet)
-
-        bool compile(const ESM::RefId& name) override;
-        ///< Compile script with the given namen
-        /// \return Success?
-
-        std::pair<std::int32_t, std::int32_t> compileAll() override;
-        ///< Compile all scripts
-        /// \return count, success
-
-        const Compiler::Locals& getLocals(const ESM::RefId& name) override;
-        ///< Return locals for script \a name.
-
-        GlobalScripts& getGlobalScripts() override;
-
-        void markVisibilityGates(std::span<Terrain::PagedCellRef> cell) const override { mVisibilityGates.mark(cell); }
-
-        /// Makes the gates, once the content is loaded and before a renderer reads a cell.
-        void buildVisibilityGates();
-
-        /// Runs the gates whose inputs moved and tells the world what they now say. Once a frame
-        /// while a game is on.
-        void updateVisibilityGates();
-
-        const Compiler::Extensions& getExtensions() const override;
+        explicit CompiledScript(Interpreter::Program&& program, Compiler::Locals locals)
+            : mProgram(std::move(program))
+            , mLocals(std::move(locals)) {}
     };
-}
+
+    std::unordered_map<ESM::RefId, CompiledScript> mScripts;
+    GlobalScripts mGlobalScripts;
+    std::unordered_map<ESM::RefId, Compiler::Locals> mOtherLocals;
+
+    VisibilityGates mVisibilityGates;
+
+    // Refilled by every `updateVisibilityGates`.
+    std::vector<GateChange> mGateChanges;
+
+public:
+    ScriptManager(const MWWorld::ESMStore& store, Compiler::Context& compilerContext, std::int32_t warningsMode);
+
+    void clear() override;
+
+    bool run(const ESM::RefId& name, Interpreter::Context& interpreterContext) override;
+    ///< Run the script with the given name (compile first, if not compiled yet)
+
+    bool compile(const ESM::RefId& name) override;
+    ///< Compile script with the given namen
+    /// \return Success?
+
+    std::pair<std::int32_t, std::int32_t> compileAll() override;
+    ///< Compile all scripts
+    /// \return count, success
+
+    const Compiler::Locals& getLocals(const ESM::RefId& name) override;
+    ///< Return locals for script \a name.
+
+    GlobalScripts& getGlobalScripts() override;
+
+    void markVisibilityGates(std::span<Terrain::PagedCellRef> cell) const override { mVisibilityGates.mark(cell); }
+
+    /// Makes the gates, once the content is loaded and before a renderer reads a cell.
+    void buildVisibilityGates();
+
+    /// Runs the gates whose inputs moved and tells the world what they now say. Once a frame
+    /// while a game is on.
+    void updateVisibilityGates();
+
+    const Compiler::Extensions& getExtensions() const override;
+};
+} // namespace MWScript

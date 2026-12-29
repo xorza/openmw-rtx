@@ -14,27 +14,27 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Threads in the probe's workgroup.
-    const uint SHADOW_MOMENTS_PROBE_WORKGROUP = 64;
+/// Threads in the probe's workgroup.
+const uint SHADOW_MOMENTS_PROBE_WORKGROUP = 64;
 
-    /// The probe's bindings: each frame's bits, lane after lane; each frame's damping of the count;
-    /// and each lane's moments after the last frame and the variance that frame made, four floats.
-    const uint SHADOW_MOMENTS_PROBE_BIND_BITS = 0;
-    const uint SHADOW_MOMENTS_PROBE_BIND_DAMPING = 1;
-    const uint SHADOW_MOMENTS_PROBE_BIND_MOMENTS = 2;
+/// The probe's bindings: each frame's bits, lane after lane; each frame's damping of the count;
+/// and each lane's moments after the last frame and the variance that frame made, four floats.
+const uint SHADOW_MOMENTS_PROBE_BIND_BITS = 0;
+const uint SHADOW_MOMENTS_PROBE_BIND_DAMPING = 1;
+const uint SHADOW_MOMENTS_PROBE_BIND_MOMENTS = 2;
 
-    struct ShadowMomentsProbeConstants
-    {
-        uint mLanes;
-        uint mFrames;
+struct ShadowMomentsProbeConstants
+{
+    uint mLanes;
+    uint mFrames;
 
-        /// Non-zero where the moments are packed and read back each frame.
-        uint mPacked;
-    };
+    /// Non-zero where the moments are packed and read back each frame.
+    uint mPacked;
+};
 
 #ifdef RTX_HOST
-    static_assert(
-        sizeof(ShadowMomentsProbeConstants) == 12, "ShadowMomentsProbeConstants must be scalar-packed on every side");
+static_assert(
+    sizeof(ShadowMomentsProbeConstants) == 12, "ShadowMomentsProbeConstants must be scalar-packed on every side");
 }
 #endif
 

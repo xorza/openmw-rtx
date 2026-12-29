@@ -9,33 +9,33 @@
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace Fg
 {
-    struct PartBlueprint
+struct PartBlueprint
+{
+    VFS::Path::Normalized mMesh;
+};
+
+struct FaceBlueprint
+{
+    std::vector<float> mSymShape;
+    std::vector<float> mAsymShape;
+    std::vector<PartBlueprint> mParts;
+};
+
+struct Face
+{
+    struct Part
     {
-        VFS::Path::Normalized mMesh;
+        osg::ref_ptr<osg::Node> mNode;
+        bool mSkinned;
     };
 
-    struct FaceBlueprint
-    {
-        std::vector<float> mSymShape;
-        std::vector<float> mAsymShape;
-        std::vector<PartBlueprint> mParts;
-    };
+    std::vector<Part> mParts;
+};
 
-    struct Face
-    {
-        struct Part
-        {
-            osg::ref_ptr<osg::Node> mNode;
-            bool mSkinned;
-        };
-
-        std::vector<Part> mParts;
-    };
-
-    Face buildFace(const FaceBlueprint& blueprint, Resource::ResourceSystem& resources);
-}
+Face buildFace(const FaceBlueprint& blueprint, Resource::ResourceSystem& resources);
+} // namespace Fg

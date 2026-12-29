@@ -17,8 +17,7 @@
 
 class QUndoStack;
 
-std::string CSVWorld::CellCreator::getId() const
-{
+std::string CSVWorld::CellCreator::getId() const {
     if (mType->currentIndex() == 0)
         return GenericCreator::getId();
 
@@ -29,8 +28,7 @@ std::string CSVWorld::CellCreator::getId() const
     return stream.str();
 }
 
-void CSVWorld::CellCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const
-{
+void CSVWorld::CellCreator::configureCreateCommand(CSMWorld::CreateCommand& command) const {
     CSMWorld::IdTree* model = &getData().getTableModel<CSMWorld::IdTree>(getCollectionId());
 
     std::int32_t parentIndex = model->findColumnIndex(CSMWorld::Columns::ColumnId_Cell);
@@ -39,8 +37,7 @@ void CSVWorld::CellCreator::configureCreateCommand(CSMWorld::CreateCommand& comm
 }
 
 CSVWorld::CellCreator::CellCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
-    : GenericCreator(worldData, undoStack, id)
-{
+    : GenericCreator(worldData, undoStack, id) {
     mY = new QSpinBox(this);
     mY->setVisible(false);
     mY->setMinimum(std::numeric_limits<std::int32_t>::min());
@@ -73,8 +70,7 @@ CSVWorld::CellCreator::CellCreator(CSMWorld::Data& worldData, QUndoStack& undoSt
     insertAtBeginning(mType, false);
 }
 
-void CSVWorld::CellCreator::reset()
-{
+void CSVWorld::CellCreator::reset() {
     mX->setValue(0);
     mY->setValue(0);
     mType->setCurrentIndex(0);
@@ -82,8 +78,7 @@ void CSVWorld::CellCreator::reset()
     GenericCreator::reset();
 }
 
-void CSVWorld::CellCreator::setType(std::int32_t index)
-{
+void CSVWorld::CellCreator::setType(std::int32_t index) {
     setManualEditing(index == 0);
     mXLabel->setVisible(index == 1);
     mX->setVisible(index == 1);
@@ -100,35 +95,27 @@ void CSVWorld::CellCreator::setType(std::int32_t index)
     update();
 }
 
-void CSVWorld::CellCreator::valueChanged(std::int32_t index)
-{
+void CSVWorld::CellCreator::valueChanged(std::int32_t index) {
     update();
 }
 
-void CSVWorld::CellCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::CellCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     CSVWorld::GenericCreator::cloneMode(originId, type);
     if (*(originId.begin()) == '#') // if originid points to the exterior cell
     {
         setType(1); // enable x and y controls
         mType->setCurrentIndex(1);
-    }
-    else
-    {
+    } else {
         setType(0);
         mType->setCurrentIndex(0);
     }
 }
 
-std::string CSVWorld::CellCreator::getErrors() const
-{
+std::string CSVWorld::CellCreator::getErrors() const {
     std::string errors;
-    if (mType->currentIndex() == 0)
-    {
+    if (mType->currentIndex() == 0) {
         errors = GenericCreator::getErrors();
-    }
-    else if (getData().hasId(getId()))
-    {
+    } else if (getData().hasId(getId())) {
         errors = "The Exterior Cell is already exist";
     }
     return errors;

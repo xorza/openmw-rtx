@@ -15,20 +15,17 @@
 #include "effectlistcheck.hpp"
 
 CSMTools::SpellCheckStage::SpellCheckStage(const CSMWorld::IdCollection<ESM::Spell>& spells)
-    : mSpells(spells)
-{
+    : mSpells(spells) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::SpellCheckStage::setup()
-{
+std::int32_t CSMTools::SpellCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mSpells.getSize();
 }
 
-void CSMTools::SpellCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::SpellCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Spell>& record = mSpells.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records

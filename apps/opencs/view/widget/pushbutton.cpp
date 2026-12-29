@@ -10,20 +10,17 @@
 #include <apps/opencs/model/prefs/shortcutmanager.hpp>
 #include <apps/opencs/model/prefs/state.hpp>
 
-void CSVWidget::PushButton::processShortcuts()
-{
+void CSVWidget::PushButton::processShortcuts() {
     mProcessedToolTip = CSMPrefs::State::get().getShortcutManager().processToolTip(mToolTip);
 }
 
-void CSVWidget::PushButton::setExtendedToolTip()
-{
+void CSVWidget::PushButton::setExtendedToolTip() {
     QString tooltip = mProcessedToolTip;
 
     if (tooltip.isEmpty())
         tooltip = "(Tool tip not implemented yet)";
 
-    switch (mType)
-    {
+    switch (mType) {
         case Type_TopMode:
 
             tooltip += "<p>(left click to change mode)";
@@ -56,24 +53,21 @@ void CSVWidget::PushButton::setExtendedToolTip()
     setToolTip(tooltip);
 }
 
-void CSVWidget::PushButton::keyPressEvent(QKeyEvent* event)
-{
+void CSVWidget::PushButton::keyPressEvent(QKeyEvent* event) {
     if (event->key() != Qt::Key_Shift)
         mKeepOpen = false;
 
     QPushButton::keyPressEvent(event);
 }
 
-void CSVWidget::PushButton::keyReleaseEvent(QKeyEvent* event)
-{
+void CSVWidget::PushButton::keyReleaseEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_Space)
         mKeepOpen = event->modifiers() & Qt::ShiftModifier;
 
     QPushButton::keyReleaseEvent(event);
 }
 
-void CSVWidget::PushButton::mouseReleaseEvent(QMouseEvent* event)
-{
+void CSVWidget::PushButton::mouseReleaseEvent(QMouseEvent* event) {
     mKeepOpen = event->button() == Qt::LeftButton && (event->modifiers() & Qt::ShiftModifier);
     QPushButton::mouseReleaseEvent(event);
 }
@@ -82,10 +76,8 @@ CSVWidget::PushButton::PushButton(const QIcon& icon, Type type, QString tooltip,
     : QPushButton(icon, "", parent)
     , mKeepOpen(false)
     , mType(type)
-    , mToolTip(std::move(tooltip))
-{
-    if (type == Type_Mode || type == Type_Toggle)
-    {
+    , mToolTip(std::move(tooltip)) {
+    if (type == Type_Mode || type == Type_Toggle) {
         setCheckable(true);
         connect(this, &PushButton::toggled, this, &PushButton::checkedStateChanged);
     }
@@ -100,37 +92,30 @@ CSVWidget::PushButton::PushButton(Type type, QString tooltip, QWidget* parent)
     : QPushButton(parent)
     , mKeepOpen(false)
     , mType(type)
-    , mToolTip(std::move(tooltip))
-{
+    , mToolTip(std::move(tooltip)) {
     setCheckable(type == Type_Mode || type == Type_Toggle);
     processShortcuts();
     setExtendedToolTip();
 }
 
-bool CSVWidget::PushButton::hasKeepOpen() const
-{
+bool CSVWidget::PushButton::hasKeepOpen() const {
     return mKeepOpen;
 }
 
-QString CSVWidget::PushButton::getBaseToolTip() const
-{
+QString CSVWidget::PushButton::getBaseToolTip() const {
     return mProcessedToolTip;
 }
 
-CSVWidget::PushButton::Type CSVWidget::PushButton::getType() const
-{
+CSVWidget::PushButton::Type CSVWidget::PushButton::getType() const {
     return mType;
 }
 
-void CSVWidget::PushButton::checkedStateChanged(bool checked)
-{
+void CSVWidget::PushButton::checkedStateChanged(bool checked) {
     setExtendedToolTip();
 }
 
-void CSVWidget::PushButton::settingChanged(const CSMPrefs::Setting* setting)
-{
-    if (setting->getParent()->getKey() == "Key Bindings")
-    {
+void CSVWidget::PushButton::settingChanged(const CSMPrefs::Setting* setting) {
+    if (setting->getParent()->getKey() == "Key Bindings") {
         processShortcuts();
         setExtendedToolTip();
     }

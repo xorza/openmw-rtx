@@ -27,251 +27,230 @@
 
 namespace Rtx::Testing
 {
-    /// `arrays` packed as a reader packs them (`PackedStreams::append`), shaped as `shape`, and added: the test's way
-    /// to `SceneDesc::addMesh`, each overload one of the scene's.
-    inline MeshIndex addMesh(SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape = {})
-    {
-        PackedStreams packed;
-        return scene.addMesh(packed.of(packed.append(arrays, shape)));
-    }
-
-    inline MeshIndex addMesh(
-        SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const DeformerIndex deformer)
-    {
-        PackedStreams packed;
-        return scene.addMesh(packed.of(packed.append(arrays, shape)), deformer);
-    }
-
-    inline DeformedMesh addMesh(SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const RigSpec& rig)
-    {
-        PackedStreams packed;
-        return scene.addMesh(packed.of(packed.append(arrays, shape)), rig);
-    }
-
-    inline DeformedMesh addMesh(
-        SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const MorphSpec& morph)
-    {
-        PackedStreams packed;
-        return scene.addMesh(packed.of(packed.append(arrays, shape)), morph);
-    }
-
-    /// Two triangles of a quad, wound so its face points the way its corners were listed.
-    inline constexpr std::array<std::uint32_t, 6> sQuadIndices{ 0, 1, 2, 0, 2, 3 };
-
-    /// The same quad in the same place, showing the other of its two faces: its corners read
-    /// backwards, which is the winding `sQuadIndices` reads them at reversed.
-    inline std::array<osg::Vec3f, 4> turned(std::array<osg::Vec3f, 4> quad)
-    {
-        std::reverse(quad.begin(), quad.end());
-        return quad;
-    }
-
-    /// A texture laid once across a quad, in the same corner order.
-    inline const std::array<osg::Vec2f, 4> sQuadUv{
-        osg::Vec2f(0.0f, 0.0f),
-        osg::Vec2f(1.0f, 0.0f),
-        osg::Vec2f(1.0f, 1.0f),
-        osg::Vec2f(0.0f, 1.0f),
-    };
-
-    /// The unit square in the xy plane, its first corner at the origin, wound the way
-    /// `sQuadIndices` reads it.
-    inline const std::array<osg::Vec3f, 4> sUnitQuad{
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-    };
-
-    /// The unit right triangle in the xy plane, its right angle at the origin, its second corner
-    /// along x and its third along y.
-    inline const std::array<osg::Vec3f, 3> sUnitTriangle{
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-    };
-
-    /// One triangle, wound the way its corners were listed.
-    inline constexpr std::array<std::uint32_t, 3> sTriangleIndices{ 0, 1, 2 };
-
-    /// A level square of `extent` about the origin at height `z`, facing up.
-    inline std::array<osg::Vec3f, 4> sheetAt(float extent, float z)
-    {
-        return {
-            osg::Vec3f(-extent, -extent, z),
-            osg::Vec3f(extent, -extent, z),
-            osg::Vec3f(extent, extent, z),
-            osg::Vec3f(-extent, extent, z),
-        };
-    }
-
-    /// A square in the xz plane at y = `away`, `halfExtent` either side of `centre` — its x and its
-    /// z. Its face points along -Y, back at an eye standing on the negative side and looking along
-    /// +Y, which is where every camera in these tests stands.
-    inline std::array<osg::Vec3f, 4> uprightQuadAt(float halfExtent, float away, const osg::Vec2f& centre = {})
-    {
-        const float left = centre.x() - halfExtent;
-        const float right = centre.x() + halfExtent;
-        const float bottom = centre.y() - halfExtent;
-        const float top = centre.y() + halfExtent;
-        return {
-            osg::Vec3f(left, away, bottom),
-            osg::Vec3f(right, away, bottom),
-            osg::Vec3f(right, away, top),
-            osg::Vec3f(left, away, top),
-        };
-    }
-
-    /// One such square at y = 0, four hundred units across, which is larger than any frame at the
-    /// distances most of these tests use.
-    inline const std::array<osg::Vec3f, 4> sWallQuad = uprightQuadAt(200.0f, 0.0f);
-
-    /// A wall across the view `away` units ahead of an eye at the origin looking along +Y, and
-    /// behind it where `away` is negative — so a frame either hits every pixel or none, which is
-    /// what tells the frames apart.
-    ///
-    /// Sixteen thousand units across, which fills the frame from anywhere these cameras stand.
-    inline std::array<osg::Vec3f, 4> wallAt(float away)
-    {
-        return uprightQuadAt(8000.0f, away);
-    }
-
-    /// Half the width a sixty-degree frame covers a hundred units from the eye.
-    ///
-    /// **Derived rather than pinned, because it is a fact about the camera and not a choice.** A card
-    /// built to it exactly fills the frame, so each quadrant of its texture is a quadrant of the picture
-    /// and the seams fall between pixel columns and rows rather than on them.
-    inline const float sCardHalfExtent = 100.0f * std::tan(osg::DegreesToRadians(30.0f));
-
-    /// That card, at y = `away`, so an eye a hundred units in front of it sees nothing else.
-    inline std::array<osg::Vec3f, 4> cardAt(float away)
-    {
-        return uprightQuadAt(sCardHalfExtent, away);
-    }
-
-    /// A mesh of one quad of `corners` and nothing else, unplaced.
-    /// The unit quad stood `z` up: one at each height is a mesh of its own, where one geometry is one mesh
-    /// (`SceneDesc::addMesh`).
-    inline std::array<osg::Vec3f, 4> unitQuadAt(const float z)
-    {
-        return { osg::Vec3f(0.0f, 0.0f, z), osg::Vec3f(1.0f, 0.0f, z), osg::Vec3f(1.0f, 1.0f, z),
-            osg::Vec3f(0.0f, 1.0f, z) };
-    }
-
-    inline MeshIndex addQuadMesh(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners = sUnitQuad)
-    {
-        return Testing::addMesh(scene, MeshArrays{ .mPositions = corners, .mIndices = sQuadIndices });
-    }
-
-    /// The colour of a test's plain surface: a grey of one half, which the values the tests work
-    /// out by hand are written for. Stated as a material, because a surface with no material is
-    /// white, as the game draws one, and a white floor bounces every ray at full strength.
-    inline MaterialIndex addGrey(SceneDesc& scene)
-    {
-        return scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f) });
-    }
-
-    /// A quad of `corners` placed in `scene` by `transform`, in `material`, or in a grey of its own
-    /// (`addGrey`) where it names none. `sNoRow` places it with no material at all. Returns the
-    /// placement.
-    inline PlacementIndex addQuad(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners,
-        std::optional<MaterialIndex> material = std::nullopt, const osg::Matrixf& transform = osg::Matrixf::identity())
-    {
-        const MaterialIndex worn = material.has_value() ? *material : addGrey(scene);
-        const MeshIndex mesh = addQuadMesh(scene, corners);
-        return scene.addInstance(
-            MeshInstance{ .mTransform = WorldTransform(transform), .mMesh = mesh, .mMaterial = worn });
-    }
-
-    /// A mesh, a material and the texture it names, which is how a model arrives, and where it
-    /// was placed.
-    struct Model
-    {
-        MeshIndex mMesh = MeshIndex(0);
-        MaterialIndex mMaterial = MaterialIndex(0);
-        TextureIndex mTexture = TextureIndex(0);
-        PlacementIndex mPlacement = PlacementIndex(0);
-    };
-
-    /// One triangle and one material naming `texture`, placed, so a mesh, a material and a texture
-    /// all arrive together the way a model does. The triangle stands as high as the meshes the scene has added, so
-    /// each model is a mesh of its own: one geometry is one mesh (`SceneDesc::addMesh`).
-    ///
-    /// The path is made up, and with no `image` the slot keeps none: residency fails it and the device draws the
-    /// stand-in, the description a decision needs, with no content files.
-    inline Model addModel(SceneDesc& scene, const VFS::Path::NormalizedView texture, const osg::Image* image = nullptr)
-    {
-        const auto z = static_cast<float>(scene.meshes().getRevision());
-        const osg::Vec3f positions[3] = { { 0, 0, z }, { 1, 0, z }, { 0, 1, z } };
-        const osg::Vec3f normals[3] = { { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 } };
-        const osg::Vec2f uvs[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
-        const std::uint32_t indices[3] = { 0, 1, 2 };
-
-        Model made;
-        made.mMesh = Testing::addMesh(
-            scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mTexCoords = uvs, .mIndices = indices });
-
-        made.mTexture = scene.textures().add(texture, image);
-
-        Material material;
-        material.mDiffuse = made.mTexture;
-        made.mMaterial = scene.addMaterial(material);
-        made.mPlacement = scene.addInstance(MeshInstance{ .mMesh = made.mMesh, .mMaterial = made.mMaterial });
-
-        return made;
-    }
-
-    /// A bone standing `z` up.
-    inline Shaders::GpuBone boneUp(const float z)
-    {
-        return toGpuBone(osg::Matrixf::translate(0.0f, 0.0f, z));
-    }
-
-    /// A body of `arrays` on a skin of one bone, every weight one, so a pose is the bone's own transform
-    /// and nothing else. The rig comes with the mesh, as every deformer does; `mDeformer` is what a
-    /// second body on the same skin names. Every vertex names the one influence at nought.
-    inline DeformedMesh addOneBoneBody(SceneDesc& scene, const MeshArrays& arrays)
-    {
-        const std::vector<std::uint32_t> runs(arrays.mPositions.size(), Shaders::runWord(0, 1));
-        const std::array influences{ Shaders::GpuInfluence{ .mBone = 0, .mWeight = 1.0f } };
-        return Testing::addMesh(scene, arrays, {}, RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 1 });
-    }
-
-    /// Poses a mesh on a rig by `bones` under `transform` for the skin's own, laid as the scene
-    /// takes them.
-    inline void poseRig(SceneDesc& scene, MeshIndex mesh, std::span<const Shaders::GpuBone> bones,
-        const osg::BoundingBoxf& reach, const Shaders::GpuBone& transform = toGpuBone(osg::Matrixf::identity()))
-    {
-        std::vector<PoseWord> words;
-        packRig(transform, bones, words);
-        scene.pose(mesh, words, reach);
-    }
-
-    /// Poses a mesh on a morph by `weights`, laid as the scene takes them.
-    inline void poseMorph(
-        SceneDesc& scene, MeshIndex mesh, std::span<const float> weights, const osg::BoundingBoxf& reach)
-    {
-        std::vector<PoseWord> words;
-        packWeights(weights, words);
-        scene.pose(mesh, words, reach);
-    }
-
-    /// The box a bind pose's vertices, `bind`, reach carried through `bone`: the caller's, as the game's poser
-    /// states a reach, since the host keeps no geometry past a hand-over.
-    inline osg::BoundingBoxf reachUnder(std::span<const osg::Vec3f> bind, const osg::Matrixf& bone)
-    {
-        osg::BoundingBoxf reach;
-        for (const osg::Vec3f& vertex : bind)
-            reach.expandBy(vertex * bone);
-        return reach;
-    }
-
-    /// Poses `mesh`, a mesh on a one-bone rig whose bind pose is `bind`, by `bone`, with the box `bind` reaches
-    /// carried through the same transform.
-    inline void poseByOneBone(
-        SceneDesc& scene, MeshIndex mesh, std::span<const osg::Vec3f> bind, const osg::Matrixf& bone)
-    {
-        const std::array rows{ toGpuBone(bone) };
-        poseRig(scene, mesh, rows, reachUnder(bind, bone));
-    }
+/// `arrays` packed as a reader packs them (`PackedStreams::append`), shaped as `shape`, and added: the test's way
+/// to `SceneDesc::addMesh`, each overload one of the scene's.
+inline MeshIndex addMesh(SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape = {}) {
+    PackedStreams packed;
+    return scene.addMesh(packed.of(packed.append(arrays, shape)));
 }
+
+inline MeshIndex addMesh(
+    SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const DeformerIndex deformer) {
+    PackedStreams packed;
+    return scene.addMesh(packed.of(packed.append(arrays, shape)), deformer);
+}
+
+inline DeformedMesh addMesh(SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const RigSpec& rig) {
+    PackedStreams packed;
+    return scene.addMesh(packed.of(packed.append(arrays, shape)), rig);
+}
+
+inline DeformedMesh addMesh(
+    SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const MorphSpec& morph) {
+    PackedStreams packed;
+    return scene.addMesh(packed.of(packed.append(arrays, shape)), morph);
+}
+
+/// Two triangles of a quad, wound so its face points the way its corners were listed.
+inline constexpr std::array<std::uint32_t, 6> sQuadIndices{ 0, 1, 2, 0, 2, 3 };
+
+/// The same quad in the same place, showing the other of its two faces: its corners read
+/// backwards, which is the winding `sQuadIndices` reads them at reversed.
+inline std::array<osg::Vec3f, 4> turned(std::array<osg::Vec3f, 4> quad) {
+    std::reverse(quad.begin(), quad.end());
+    return quad;
+}
+
+/// A texture laid once across a quad, in the same corner order.
+inline const std::array<osg::Vec2f, 4> sQuadUv{
+    osg::Vec2f(0.0f, 0.0f),
+    osg::Vec2f(1.0f, 0.0f),
+    osg::Vec2f(1.0f, 1.0f),
+    osg::Vec2f(0.0f, 1.0f),
+};
+
+/// The unit square in the xy plane, its first corner at the origin, wound the way
+/// `sQuadIndices` reads it.
+inline const std::array<osg::Vec3f, 4> sUnitQuad{
+    osg::Vec3f(0.0f, 0.0f, 0.0f),
+    osg::Vec3f(1.0f, 0.0f, 0.0f),
+    osg::Vec3f(1.0f, 1.0f, 0.0f),
+    osg::Vec3f(0.0f, 1.0f, 0.0f),
+};
+
+/// The unit right triangle in the xy plane, its right angle at the origin, its second corner
+/// along x and its third along y.
+inline const std::array<osg::Vec3f, 3> sUnitTriangle{
+    osg::Vec3f(0.0f, 0.0f, 0.0f),
+    osg::Vec3f(1.0f, 0.0f, 0.0f),
+    osg::Vec3f(0.0f, 1.0f, 0.0f),
+};
+
+/// One triangle, wound the way its corners were listed.
+inline constexpr std::array<std::uint32_t, 3> sTriangleIndices{ 0, 1, 2 };
+
+/// A level square of `extent` about the origin at height `z`, facing up.
+inline std::array<osg::Vec3f, 4> sheetAt(float extent, float z) {
+    return {
+        osg::Vec3f(-extent, -extent, z),
+        osg::Vec3f(extent, -extent, z),
+        osg::Vec3f(extent, extent, z),
+        osg::Vec3f(-extent, extent, z),
+    };
+}
+
+/// A square in the xz plane at y = `away`, `halfExtent` either side of `centre` — its x and its
+/// z. Its face points along -Y, back at an eye standing on the negative side and looking along
+/// +Y, which is where every camera in these tests stands.
+inline std::array<osg::Vec3f, 4> uprightQuadAt(float halfExtent, float away, const osg::Vec2f& centre = {}) {
+    const float left = centre.x() - halfExtent;
+    const float right = centre.x() + halfExtent;
+    const float bottom = centre.y() - halfExtent;
+    const float top = centre.y() + halfExtent;
+    return {
+        osg::Vec3f(left, away, bottom),
+        osg::Vec3f(right, away, bottom),
+        osg::Vec3f(right, away, top),
+        osg::Vec3f(left, away, top),
+    };
+}
+
+/// One such square at y = 0, four hundred units across, which is larger than any frame at the
+/// distances most of these tests use.
+inline const std::array<osg::Vec3f, 4> sWallQuad = uprightQuadAt(200.0f, 0.0f);
+
+/// A wall across the view `away` units ahead of an eye at the origin looking along +Y, and
+/// behind it where `away` is negative — so a frame either hits every pixel or none, which is
+/// what tells the frames apart.
+///
+/// Sixteen thousand units across, which fills the frame from anywhere these cameras stand.
+inline std::array<osg::Vec3f, 4> wallAt(float away) {
+    return uprightQuadAt(8000.0f, away);
+}
+
+/// Half the width a sixty-degree frame covers a hundred units from the eye.
+///
+/// **Derived rather than pinned, because it is a fact about the camera and not a choice.** A card
+/// built to it exactly fills the frame, so each quadrant of its texture is a quadrant of the picture
+/// and the seams fall between pixel columns and rows rather than on them.
+inline const float sCardHalfExtent = 100.0f * std::tan(osg::DegreesToRadians(30.0f));
+
+/// That card, at y = `away`, so an eye a hundred units in front of it sees nothing else.
+inline std::array<osg::Vec3f, 4> cardAt(float away) {
+    return uprightQuadAt(sCardHalfExtent, away);
+}
+
+/// A mesh of one quad of `corners` and nothing else, unplaced.
+/// The unit quad stood `z` up: one at each height is a mesh of its own, where one geometry is one mesh
+/// (`SceneDesc::addMesh`).
+inline std::array<osg::Vec3f, 4> unitQuadAt(const float z) {
+    return { osg::Vec3f(0.0f, 0.0f, z), osg::Vec3f(1.0f, 0.0f, z), osg::Vec3f(1.0f, 1.0f, z),
+        osg::Vec3f(0.0f, 1.0f, z) };
+}
+
+inline MeshIndex addQuadMesh(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners = sUnitQuad) {
+    return Testing::addMesh(scene, MeshArrays{ .mPositions = corners, .mIndices = sQuadIndices });
+}
+
+/// The colour of a test's plain surface: a grey of one half, which the values the tests work
+/// out by hand are written for. Stated as a material, because a surface with no material is
+/// white, as the game draws one, and a white floor bounces every ray at full strength.
+inline MaterialIndex addGrey(SceneDesc& scene) {
+    return scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f) });
+}
+
+/// A quad of `corners` placed in `scene` by `transform`, in `material`, or in a grey of its own
+/// (`addGrey`) where it names none. `sNoRow` places it with no material at all. Returns the
+/// placement.
+inline PlacementIndex addQuad(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners,
+    std::optional<MaterialIndex> material = std::nullopt, const osg::Matrixf& transform = osg::Matrixf::identity()) {
+    const MaterialIndex worn = material.has_value() ? *material : addGrey(scene);
+    const MeshIndex mesh = addQuadMesh(scene, corners);
+    return scene.addInstance(MeshInstance{ .mTransform = WorldTransform(transform), .mMesh = mesh, .mMaterial = worn });
+}
+
+/// A mesh, a material and the texture it names, which is how a model arrives, and where it
+/// was placed.
+struct Model
+{
+    MeshIndex mMesh = MeshIndex(0);
+    MaterialIndex mMaterial = MaterialIndex(0);
+    TextureIndex mTexture = TextureIndex(0);
+    PlacementIndex mPlacement = PlacementIndex(0);
+};
+
+/// One triangle and one material naming `texture`, placed, so a mesh, a material and a texture
+/// all arrive together the way a model does. The triangle stands as high as the meshes the scene has added, so
+/// each model is a mesh of its own: one geometry is one mesh (`SceneDesc::addMesh`).
+///
+/// The path is made up, and with no `image` the slot keeps none: residency fails it and the device draws the
+/// stand-in, the description a decision needs, with no content files.
+inline Model addModel(SceneDesc& scene, const VFS::Path::NormalizedView texture, const osg::Image* image = nullptr) {
+    const auto z = static_cast<float>(scene.meshes().getRevision());
+    const osg::Vec3f positions[3] = { { 0, 0, z }, { 1, 0, z }, { 0, 1, z } };
+    const osg::Vec3f normals[3] = { { 0, 0, 1 }, { 0, 0, 1 }, { 0, 0, 1 } };
+    const osg::Vec2f uvs[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
+    const std::uint32_t indices[3] = { 0, 1, 2 };
+
+    Model made;
+    made.mMesh = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mTexCoords = uvs, .mIndices = indices });
+
+    made.mTexture = scene.textures().add(texture, image);
+
+    Material material;
+    material.mDiffuse = made.mTexture;
+    made.mMaterial = scene.addMaterial(material);
+    made.mPlacement = scene.addInstance(MeshInstance{ .mMesh = made.mMesh, .mMaterial = made.mMaterial });
+
+    return made;
+}
+
+/// A bone standing `z` up.
+inline Shaders::GpuBone boneUp(const float z) {
+    return toGpuBone(osg::Matrixf::translate(0.0f, 0.0f, z));
+}
+
+/// A body of `arrays` on a skin of one bone, every weight one, so a pose is the bone's own transform
+/// and nothing else. The rig comes with the mesh, as every deformer does; `mDeformer` is what a
+/// second body on the same skin names. Every vertex names the one influence at nought.
+inline DeformedMesh addOneBoneBody(SceneDesc& scene, const MeshArrays& arrays) {
+    const std::vector<std::uint32_t> runs(arrays.mPositions.size(), Shaders::runWord(0, 1));
+    const std::array influences{ Shaders::GpuInfluence{ .mBone = 0, .mWeight = 1.0f } };
+    return Testing::addMesh(scene, arrays, {}, RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 1 });
+}
+
+/// Poses a mesh on a rig by `bones` under `transform` for the skin's own, laid as the scene
+/// takes them.
+inline void poseRig(SceneDesc& scene, MeshIndex mesh, std::span<const Shaders::GpuBone> bones,
+    const osg::BoundingBoxf& reach, const Shaders::GpuBone& transform = toGpuBone(osg::Matrixf::identity())) {
+    std::vector<PoseWord> words;
+    packRig(transform, bones, words);
+    scene.pose(mesh, words, reach);
+}
+
+/// Poses a mesh on a morph by `weights`, laid as the scene takes them.
+inline void poseMorph(
+    SceneDesc& scene, MeshIndex mesh, std::span<const float> weights, const osg::BoundingBoxf& reach) {
+    std::vector<PoseWord> words;
+    packWeights(weights, words);
+    scene.pose(mesh, words, reach);
+}
+
+/// The box a bind pose's vertices, `bind`, reach carried through `bone`: the caller's, as the game's poser
+/// states a reach, since the host keeps no geometry past a hand-over.
+inline osg::BoundingBoxf reachUnder(std::span<const osg::Vec3f> bind, const osg::Matrixf& bone) {
+    osg::BoundingBoxf reach;
+    for (const osg::Vec3f& vertex : bind)
+        reach.expandBy(vertex * bone);
+    return reach;
+}
+
+/// Poses `mesh`, a mesh on a one-bone rig whose bind pose is `bind`, by `bone`, with the box `bind` reaches
+/// carried through the same transform.
+inline void poseByOneBone(
+    SceneDesc& scene, MeshIndex mesh, std::span<const osg::Vec3f> bind, const osg::Matrixf& bone) {
+    const std::array rows{ toGpuBone(bone) };
+    poseRig(scene, mesh, rows, reachUnder(bind, bone));
+}
+} // namespace Rtx::Testing

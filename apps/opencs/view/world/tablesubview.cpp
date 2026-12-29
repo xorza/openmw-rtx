@@ -13,8 +13,7 @@
 
 CSVWorld::TableSubView::TableSubView(
     const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory, bool sorting)
-    : TableSubViewBase(id, document)
-{
+    : TableSubViewBase(id, document) {
     QVBoxLayout* layout = getLayout();
 
     mBottom = new TableBottomBox(creatorFactory, document, id, this);
@@ -37,23 +36,19 @@ CSVWorld::TableSubView::TableSubView(
     connect(getFilterBox(), &CSVFilter::FilterBox::recordFilterChanged, mTable, &Table::recordFilterChanged);
 }
 
-CSVWorld::Table* CSVWorld::TableSubView::getCurrentTable()
-{
+CSVWorld::Table* CSVWorld::TableSubView::getCurrentTable() {
     return mTable;
 }
 
-void CSVWorld::TableSubView::setEditLock(bool locked)
-{
+void CSVWorld::TableSubView::setEditLock(bool locked) {
     mTable->setEditLock(locked);
     mBottom->setEditLock(locked);
 }
 
-void CSVWorld::TableSubView::setStatusBar(bool show)
-{
+void CSVWorld::TableSubView::setStatusBar(bool show) {
     mBottom->setStatusBar(show);
 }
 
-void CSVWorld::TableSubView::requestFocus(const std::string& id)
-{
+void CSVWorld::TableSubView::requestFocus(const std::string& id) {
     mTable->requestFocus(id);
 }

@@ -23,28 +23,26 @@
 
 namespace CSMWorld
 {
-    namespace
-    {
-        float getLandHeight(const CSMWorld::Cell& cell, CSMWorld::Data& data)
-        {
-            const IdCollection<Land>& lands = data.getLand();
-            std::int32_t landIndex = lands.searchId(cell.mId);
-            if (landIndex == -1)
-                return 0.0f;
-
-            // If any part of land is above water, returns > 0 - otherwise returns < 0
-            const Land& land = lands.getRecord(landIndex).get();
-            if (land.getLandData())
-                return land.getLandData()->mMaxHeight - cell.mWater;
-
-            return 0.0f;
-        }
-    }
-
-}
-
-CSMWorld::RegionMap::CellDescription::CellDescription(const Record<Cell>& cell, float landHeight)
+namespace
 {
+float getLandHeight(const CSMWorld::Cell& cell, CSMWorld::Data& data) {
+    const IdCollection<Land>& lands = data.getLand();
+    std::int32_t landIndex = lands.searchId(cell.mId);
+    if (landIndex == -1)
+        return 0.0f;
+
+    // If any part of land is above water, returns > 0 - otherwise returns < 0
+    const Land& land = lands.getRecord(landIndex).get();
+    if (land.getLandData())
+        return land.getLandData()->mMaxHeight - cell.mWater;
+
+    return 0.0f;
+}
+} // namespace
+
+} // namespace CSMWorld
+
+CSMWorld::RegionMap::CellDescription::CellDescription(const Record<Cell>& cell, float landHeight) {
     const Cell& cell2 = cell.get();
 
     if (!cell2.isExterior())
@@ -56,20 +54,17 @@ CSMWorld::RegionMap::CellDescription::CellDescription(const Record<Cell>& cell, 
     mName = cell2.mName;
 }
 
-CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const QModelIndex& index) const
-{
+CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const QModelIndex& index) const {
     return mMin.move(index.column(), mMax.getY() - mMin.getY() - index.row() - 1);
 }
 
-QModelIndex CSMWorld::RegionMap::getIndex(const CellCoordinates& index) const
-{
+QModelIndex CSMWorld::RegionMap::getIndex(const CellCoordinates& index) const {
     // I hate you, Qt API naming scheme!
     return QAbstractTableModel::index(
         mMax.getY() - mMin.getY() - (index.getY() - mMin.getY()) - 1, index.getX() - mMin.getX());
 }
 
-CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const Cell& cell) const
-{
+CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const Cell& cell) const {
     std::istringstream stream(cell.mId.getRefIdString());
 
     char ignore = 0;
@@ -80,14 +75,12 @@ CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const Cell& cell) const
     return CellCoordinates(x, y);
 }
 
-void CSMWorld::RegionMap::buildRegions()
-{
+void CSMWorld::RegionMap::buildRegions() {
     const IdCollection<ESM::Region>& regions = mData.getRegions();
 
     std::int32_t size = regions.getSize();
 
-    for (std::int32_t i = 0; i < size; ++i)
-    {
+    for (std::int32_t i = 0; i < size; ++i) {
         const Record<ESM::Region>& region = regions.getRecord(i);
 
         if (!region.isDeleted())
@@ -95,20 +88,17 @@ void CSMWorld::RegionMap::buildRegions()
     }
 }
 
-void CSMWorld::RegionMap::buildMap()
-{
+void CSMWorld::RegionMap::buildMap() {
     const IdCollection<Cell>& cells = mData.getCells();
 
     std::int32_t size = cells.getSize();
 
-    for (std::int32_t i = 0; i < size; ++i)
-    {
+    for (std::int32_t i = 0; i < size; ++i) {
         const Record<Cell>& cell = cells.getRecord(i);
 
         const Cell& cell2 = cell.get();
 
-        if (cell2.isExterior())
-        {
+        if (cell2.isExterior()) {
             CellDescription description(cell, getLandHeight(cell2, mData));
 
             CellCoordinates index = getIndex(cell2);
@@ -123,16 +113,12 @@ void CSMWorld::RegionMap::buildMap()
     mMax = mapSize.second;
 }
 
-void CSMWorld::RegionMap::addCell(const CellCoordinates& index, const CellDescription& description)
-{
+void CSMWorld::RegionMap::addCell(const CellCoordinates& index, const CellDescription& description) {
     auto cell = mMap.find(index);
 
-    if (cell != mMap.end())
-    {
+    if (cell != mMap.end()) {
         cell->second = description;
-    }
-    else
-    {
+    } else {
         updateSize();
 
         mMap.insert(std::make_pair(index, description));
@@ -143,18 +129,15 @@ void CSMWorld::RegionMap::addCell(const CellCoordinates& index, const CellDescri
     dataChanged(index2, index2);
 }
 
-void CSMWorld::RegionMap::addCells(std::int32_t start, std::int32_t end)
-{
+void CSMWorld::RegionMap::addCells(std::int32_t start, std::int32_t end) {
     const IdCollection<Cell>& cells = mData.getCells();
 
-    for (std::int32_t i = start; i <= end; ++i)
-    {
+    for (std::int32_t i = start; i <= end; ++i) {
         const Record<Cell>& cell = cells.getRecord(i);
 
         const Cell& cell2 = cell.get();
 
-        if (cell2.isExterior())
-        {
+        if (cell2.isExterior()) {
             CellCoordinates index = getIndex(cell2);
 
             CellDescription description(cell, getLandHeight(cell.get(), mData));
@@ -164,12 +147,10 @@ void CSMWorld::RegionMap::addCells(std::int32_t start, std::int32_t end)
     }
 }
 
-void CSMWorld::RegionMap::removeCell(const CellCoordinates& index)
-{
+void CSMWorld::RegionMap::removeCell(const CellCoordinates& index) {
     auto cell = mMap.find(index);
 
-    if (cell != mMap.end())
-    {
+    if (cell != mMap.end()) {
         mMap.erase(cell);
 
         QModelIndex index2 = getIndex(index);
@@ -180,30 +161,25 @@ void CSMWorld::RegionMap::removeCell(const CellCoordinates& index)
     }
 }
 
-void CSMWorld::RegionMap::addRegion(const ESM::RefId& region, std::uint32_t colour)
-{
+void CSMWorld::RegionMap::addRegion(const ESM::RefId& region, std::uint32_t colour) {
     mColours[region] = colour;
 }
 
-void CSMWorld::RegionMap::removeRegion(const ESM::RefId& region)
-{
+void CSMWorld::RegionMap::removeRegion(const ESM::RefId& region) {
     auto iter(mColours.find(region));
 
     if (iter != mColours.end())
         mColours.erase(iter);
 }
 
-void CSMWorld::RegionMap::updateRegions(const std::vector<ESM::RefId>& regions)
-{
+void CSMWorld::RegionMap::updateRegions(const std::vector<ESM::RefId>& regions) {
     std::vector<ESM::RefId> regions2(regions);
 
     std::sort(regions2.begin(), regions2.end());
 
-    for (const auto& [coordinates, description] : mMap)
-    {
+    for (const auto& [coordinates, description] : mMap) {
         if (!description.mRegion.empty()
-            && std::find(regions2.begin(), regions2.end(), description.mRegion) != regions2.end())
-        {
+            && std::find(regions2.begin(), regions2.end(), description.mRegion) != regions2.end()) {
             QModelIndex index = getIndex(coordinates);
 
             dataChanged(index, index);
@@ -211,26 +187,22 @@ void CSMWorld::RegionMap::updateRegions(const std::vector<ESM::RefId>& regions)
     }
 }
 
-void CSMWorld::RegionMap::updateSize()
-{
+void CSMWorld::RegionMap::updateSize() {
     std::pair<CellCoordinates, CellCoordinates> size = getSize();
 
-    if (std::int32_t diff = size.first.getX() - mMin.getX())
-    {
+    if (std::int32_t diff = size.first.getX() - mMin.getX()) {
         beginInsertColumns(QModelIndex(), 0, std::abs(diff) - 1);
         mMin = CellCoordinates(size.first.getX(), mMin.getY());
         endInsertColumns();
     }
 
-    if (std::int32_t diff = size.first.getY() - mMin.getY())
-    {
+    if (std::int32_t diff = size.first.getY() - mMin.getY()) {
         beginInsertRows(QModelIndex(), 0, std::abs(diff) - 1);
         mMin = CellCoordinates(mMin.getX(), size.first.getY());
         endInsertRows();
     }
 
-    if (std::int32_t diff = size.second.getX() - mMax.getX())
-    {
+    if (std::int32_t diff = size.second.getX() - mMax.getX()) {
         std::int32_t columns = columnCount();
 
         if (diff > 0)
@@ -242,8 +214,7 @@ void CSMWorld::RegionMap::updateSize()
         endInsertColumns();
     }
 
-    if (std::int32_t diff = size.second.getY() - mMax.getY())
-    {
+    if (std::int32_t diff = size.second.getY() - mMax.getY()) {
         std::int32_t rows = rowCount();
 
         if (diff > 0)
@@ -256,8 +227,7 @@ void CSMWorld::RegionMap::updateSize()
     }
 }
 
-std::pair<CSMWorld::CellCoordinates, CSMWorld::CellCoordinates> CSMWorld::RegionMap::getSize() const
-{
+std::pair<CSMWorld::CellCoordinates, CSMWorld::CellCoordinates> CSMWorld::RegionMap::getSize() const {
     const IdCollection<Cell>& cells = mData.getCells();
 
     std::int32_t size = cells.getSize();
@@ -265,23 +235,18 @@ std::pair<CSMWorld::CellCoordinates, CSMWorld::CellCoordinates> CSMWorld::Region
     CellCoordinates min(0, 0);
     CellCoordinates max(0, 0);
 
-    for (std::int32_t i = 0; i < size; ++i)
-    {
+    for (std::int32_t i = 0; i < size; ++i) {
         const Record<Cell>& cell = cells.getRecord(i);
 
         const Cell& cell2 = cell.get();
 
-        if (cell2.isExterior())
-        {
+        if (cell2.isExterior()) {
             CellCoordinates index = getIndex(cell2);
 
-            if (min == max)
-            {
+            if (min == max) {
                 min = index;
                 max = min.move(1, 1);
-            }
-            else
-            {
+            } else {
                 if (index.getX() < min.getX())
                     min = CellCoordinates(index.getX(), min.getY());
                 else if (index.getX() >= max.getX())
@@ -299,8 +264,7 @@ std::pair<CSMWorld::CellCoordinates, CSMWorld::CellCoordinates> CSMWorld::Region
 }
 
 CSMWorld::RegionMap::RegionMap(Data& data)
-    : mData(data)
-{
+    : mData(data) {
     buildRegions();
     buildMap();
 
@@ -317,35 +281,30 @@ CSMWorld::RegionMap::RegionMap(Data& data)
     connect(cells, &QAbstractItemModel::dataChanged, this, &RegionMap::cellsChanged);
 }
 
-std::int32_t CSMWorld::RegionMap::rowCount(const QModelIndex& parent) const
-{
+std::int32_t CSMWorld::RegionMap::rowCount(const QModelIndex& parent) const {
     if (parent.isValid())
         return 0;
 
     return mMax.getY() - mMin.getY();
 }
 
-std::int32_t CSMWorld::RegionMap::columnCount(const QModelIndex& parent) const
-{
+std::int32_t CSMWorld::RegionMap::columnCount(const QModelIndex& parent) const {
     if (parent.isValid())
         return 0;
 
     return mMax.getX() - mMin.getX();
 }
 
-QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) const
-{
+QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) const {
     if (role == Qt::SizeHintRole)
         return QSize(16, 16);
 
-    if (role == Qt::BackgroundRole)
-    {
+    if (role == Qt::BackgroundRole) {
         /// \todo GUI class in non-GUI code. Needs to be addressed eventually.
 
         auto cell = mMap.find(getIndex(index));
 
-        if (cell != mMap.end())
-        {
+        if (cell != mMap.end()) {
             if (cell->second.mDeleted)
                 return QBrush(Qt::red, Qt::DiagCrossPattern);
 
@@ -366,8 +325,7 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
         return QBrush(Qt::DiagCrossPattern);
     }
 
-    if (role == Qt::ToolTipRole)
-    {
+    if (role == Qt::ToolTipRole) {
         CellCoordinates cellIndex = getIndex(index);
 
         std::ostringstream stream;
@@ -376,16 +334,14 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
 
         auto cell = mMap.find(cellIndex);
 
-        if (cell != mMap.end())
-        {
+        if (cell != mMap.end()) {
             if (!cell->second.mName.empty())
                 stream << " " << cell->second.mName;
 
             if (cell->second.mDeleted)
                 stream << " (deleted)";
 
-            if (!cell->second.mRegion.empty())
-            {
+            if (!cell->second.mRegion.empty()) {
                 stream << "<br>";
 
                 auto iter = mColours.find(cell->second.mRegion);
@@ -395,15 +351,13 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
                 else
                     stream << "<font color=red>" << cell->second.mRegion << "</font>";
             }
-        }
-        else
+        } else
             stream << " (no cell)";
 
         return QString::fromUtf8(stream.str().c_str());
     }
 
-    if (role == Role_Region)
-    {
+    if (role == Role_Region) {
         CellCoordinates cellIndex = getIndex(index);
 
         auto cell = mMap.find(cellIndex);
@@ -412,8 +366,7 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
             return QString::fromUtf8(cell->second.mRegion.getRefIdString().c_str());
     }
 
-    if (role == Role_CellId)
-    {
+    if (role == Role_CellId) {
         CellCoordinates cellIndex = getIndex(index);
 
         std::ostringstream stream;
@@ -425,19 +378,16 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
     return QVariant();
 }
 
-Qt::ItemFlags CSMWorld::RegionMap::flags(const QModelIndex& index) const
-{
+Qt::ItemFlags CSMWorld::RegionMap::flags(const QModelIndex& index) const {
     return Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 }
 
-void CSMWorld::RegionMap::regionsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSMWorld::RegionMap::regionsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     std::vector<ESM::RefId> update;
 
     const IdCollection<ESM::Region>& regions = mData.getRegions();
 
-    for (std::int32_t i = start; i <= end; ++i)
-    {
+    for (std::int32_t i = start; i <= end; ++i) {
         const Record<ESM::Region>& region = regions.getRecord(i);
 
         update.push_back(region.get().mId);
@@ -448,18 +398,15 @@ void CSMWorld::RegionMap::regionsAboutToBeRemoved(const QModelIndex& parent, std
     updateRegions(update);
 }
 
-void CSMWorld::RegionMap::regionsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSMWorld::RegionMap::regionsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     std::vector<ESM::RefId> update;
 
     const IdCollection<ESM::Region>& regions = mData.getRegions();
 
-    for (std::int32_t i = start; i <= end; ++i)
-    {
+    for (std::int32_t i = start; i <= end; ++i) {
         const Record<ESM::Region>& region = regions.getRecord(i);
 
-        if (!region.isDeleted())
-        {
+        if (!region.isDeleted()) {
             update.push_back(region.get().mId);
 
             addRegion(region.get().mId, static_cast<std::uint32_t>(region.get().mMapColor));
@@ -469,8 +416,7 @@ void CSMWorld::RegionMap::regionsInserted(const QModelIndex& parent, std::int32_
     updateRegions(update);
 }
 
-void CSMWorld::RegionMap::regionsChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+void CSMWorld::RegionMap::regionsChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     // Note: At this point an additional check could be inserted to see if there is any change to the
     // columns we are interested in. If not we can exit the function here and avoid all updating.
 
@@ -478,8 +424,7 @@ void CSMWorld::RegionMap::regionsChanged(const QModelIndex& topLeft, const QMode
 
     const IdCollection<ESM::Region>& regions = mData.getRegions();
 
-    for (std::int32_t i = topLeft.row(); i <= bottomRight.column(); ++i)
-    {
+    for (std::int32_t i = topLeft.row(); i <= bottomRight.column(); ++i) {
         const Record<ESM::Region>& region = regions.getRecord(i);
 
         update.push_back(region.get().mId);
@@ -493,12 +438,10 @@ void CSMWorld::RegionMap::regionsChanged(const QModelIndex& topLeft, const QMode
     updateRegions(update);
 }
 
-void CSMWorld::RegionMap::cellsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSMWorld::RegionMap::cellsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     const IdCollection<Cell>& cells = mData.getCells();
 
-    for (std::int32_t i = start; i <= end; ++i)
-    {
+    for (std::int32_t i = start; i <= end; ++i) {
         const Record<Cell>& cell = cells.getRecord(i);
 
         const Cell& cell2 = cell.get();
@@ -508,13 +451,11 @@ void CSMWorld::RegionMap::cellsAboutToBeRemoved(const QModelIndex& parent, std::
     }
 }
 
-void CSMWorld::RegionMap::cellsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSMWorld::RegionMap::cellsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     addCells(start, end);
 }
 
-void CSMWorld::RegionMap::cellsChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+void CSMWorld::RegionMap::cellsChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     // Note: At this point an additional check could be inserted to see if there is any change to the
     // columns we are interested in. If not we can exit the function here and avoid all updating.
 

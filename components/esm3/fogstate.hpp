@@ -5,39 +5,39 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct FogTexture
+struct FogTexture
+{
+    std::int32_t mX{}, mY{}; // Only used for interior cells
+    std::vector<char> mImageData;
+
+    // Saves at or below MaxOldFogOfWarFormatVersion stored these as TGA, newer ones
+    // as PNG. Set while loading so the consumer can pick a decoder; never written to
+    // a save, since saving always produces PNG.
+    bool mLegacyTgaImageData = false;
+};
+
+// format 0, saved games only
+// Fog of war state
+struct FogState
+{
+    // Only used for interior cells
+    float mNorthMarkerAngle{};
+    struct Bounds
     {
-        std::int32_t mX{}, mY{}; // Only used for interior cells
-        std::vector<char> mImageData;
+        float mMinX;
+        float mMinY;
+        float mMaxX;
+        float mMaxY;
+    } mBounds{};
+    float mCenterX{};
+    float mCenterY{};
 
-        // Saves at or below MaxOldFogOfWarFormatVersion stored these as TGA, newer ones
-        // as PNG. Set while loading so the consumer can pick a decoder; never written to
-        // a save, since saving always produces PNG.
-        bool mLegacyTgaImageData = false;
-    };
+    std::vector<FogTexture> mFogTextures;
 
-    // format 0, saved games only
-    // Fog of war state
-    struct FogState
-    {
-        // Only used for interior cells
-        float mNorthMarkerAngle{};
-        struct Bounds
-        {
-            float mMinX;
-            float mMinY;
-            float mMaxX;
-            float mMaxY;
-        } mBounds{};
-        float mCenterX{};
-        float mCenterY{};
-
-        std::vector<FogTexture> mFogTextures;
-
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm, bool interiorCell) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm, bool interiorCell) const;
+};
+} // namespace ESM

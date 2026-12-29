@@ -11,18 +11,15 @@ CSMDoc::SavingState::SavingState(Operation& operation, std::filesystem::path pro
     : mOperation(operation)
     , mEncoder(encoding)
     , mProjectPath(std::move(projectPath))
-    , mProjectFile(false)
-{
+    , mProjectFile(false) {
     mWriter.setEncoder(&mEncoder);
 }
 
-bool CSMDoc::SavingState::hasError() const
-{
+bool CSMDoc::SavingState::hasError() const {
     return mOperation.hasError();
 }
 
-void CSMDoc::SavingState::start(Document& document, bool project)
-{
+void CSMDoc::SavingState::start(Document& document, bool project) {
     mProjectFile = project;
 
     if (mStream.is_open())
@@ -44,45 +41,37 @@ void CSMDoc::SavingState::start(Document& document, bool project)
     mTmpPath /= file;
 }
 
-const std::filesystem::path& CSMDoc::SavingState::getPath() const
-{
+const std::filesystem::path& CSMDoc::SavingState::getPath() const {
     return mPath;
 }
 
-const std::filesystem::path& CSMDoc::SavingState::getTmpPath() const
-{
+const std::filesystem::path& CSMDoc::SavingState::getTmpPath() const {
     return mTmpPath;
 }
 
-std::ofstream& CSMDoc::SavingState::getStream()
-{
+std::ofstream& CSMDoc::SavingState::getStream() {
     return mStream;
 }
 
-ESM::ESMWriter& CSMDoc::SavingState::getWriter()
-{
+ESM::ESMWriter& CSMDoc::SavingState::getWriter() {
     return mWriter;
 }
 
-bool CSMDoc::SavingState::isProjectFile() const
-{
+bool CSMDoc::SavingState::isProjectFile() const {
     return mProjectFile;
 }
 
-const std::deque<std::int32_t>* CSMDoc::SavingState::findSubRecord(const ESM::RefId& refId) const
-{
+const std::deque<std::int32_t>* CSMDoc::SavingState::findSubRecord(const ESM::RefId& refId) const {
     const auto it = mSubRecords.find(refId);
     if (it == mSubRecords.end())
         return nullptr;
     return &it->second;
 }
 
-std::deque<std::int32_t>& CSMDoc::SavingState::getOrInsertSubRecord(const ESM::RefId& refId)
-{
+std::deque<std::int32_t>& CSMDoc::SavingState::getOrInsertSubRecord(const ESM::RefId& refId) {
     return mSubRecords[refId];
 }
 
-void CSMDoc::SavingState::clearSubRecords()
-{
+void CSMDoc::SavingState::clearSubRecords() {
     mSubRecords.clear();
 }

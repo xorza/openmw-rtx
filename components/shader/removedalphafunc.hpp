@@ -6,37 +6,31 @@
 
 namespace Shader
 {
-    // State attribute used when shader visitor replaces the deprecated alpha function with a shader
-    // Prevents redundant glAlphaFunc calls and lets the shadowsbin know the stateset had alpha testing
-    class RemovedAlphaFunc : public osg::AlphaFunc
-    {
-    public:
-        // Get a singleton-like instance with the right func (but a default threshold)
-        static osg::ref_ptr<RemovedAlphaFunc> getInstance(GLenum func);
+// State attribute used when shader visitor replaces the deprecated alpha function with a shader
+// Prevents redundant glAlphaFunc calls and lets the shadowsbin know the stateset had alpha testing
+class RemovedAlphaFunc : public osg::AlphaFunc
+{
+public:
+    // Get a singleton-like instance with the right func (but a default threshold)
+    static osg::ref_ptr<RemovedAlphaFunc> getInstance(GLenum func);
 
-        RemovedAlphaFunc()
-            : osg::AlphaFunc()
-        {
-        }
+    RemovedAlphaFunc()
+        : osg::AlphaFunc() {}
 
-        RemovedAlphaFunc(ComparisonFunction func, float ref)
-            : osg::AlphaFunc(func, ref)
-        {
-        }
+    RemovedAlphaFunc(ComparisonFunction func, float ref)
+        : osg::AlphaFunc(func, ref) {}
 
-        RemovedAlphaFunc(const RemovedAlphaFunc& raf, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
-            : osg::AlphaFunc(raf, copyop)
-        {
-        }
-        RemovedAlphaFunc& operator=(const RemovedAlphaFunc&) = delete;
+    RemovedAlphaFunc(const RemovedAlphaFunc& raf, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
+        : osg::AlphaFunc(raf, copyop) {}
+    RemovedAlphaFunc& operator=(const RemovedAlphaFunc&) = delete;
 
-        META_StateAttribute(Shader, RemovedAlphaFunc, ALPHAFUNC)
+    META_StateAttribute(Shader, RemovedAlphaFunc, ALPHAFUNC)
 
-        void apply(osg::State& state) const override {}
+    void apply(osg::State& state) const override {}
 
-    protected:
-        ~RemovedAlphaFunc() override = default;
+protected:
+    ~RemovedAlphaFunc() override = default;
 
-        static std::array<osg::ref_ptr<RemovedAlphaFunc>, GL_ALWAYS - GL_NEVER + 1> sInstances;
-    };
-}
+    static std::array<osg::ref_ptr<RemovedAlphaFunc>, GL_ALWAYS - GL_NEVER + 1> sInstances;
+};
+} // namespace Shader

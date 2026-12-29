@@ -31,52 +31,49 @@
 
 namespace Fg
 {
-    Ctl readCtl(Files::IStreamPtr&& stream)
-    {
-        Stream ctl(std::move(stream));
+Ctl readCtl(Files::IStreamPtr&& stream) {
+    Stream ctl(std::move(stream));
 
-        if (ctl.readFileType() != FileType::Ctl)
-            throw std::runtime_error("Fg::readCtl: not a known CTL file type");
+    if (ctl.readFileType() != FileType::Ctl)
+        throw std::runtime_error("Fg::readCtl: not a known CTL file type");
 
-        Ctl result;
-        result.mGeometryBasisVersion = ctl.read<std::uint32_t>(); // FIXME: assert that it is the same as EGM
-        result.mTextureBasisVersion = ctl.read<std::uint32_t>(); // FIXME: assert that it is the same as EGT
-        const std::size_t numSymMorphModes = ctl.read<std::uint32_t>();
-        const std::size_t numAsymMorphModes = ctl.read<std::uint32_t>();
-        const std::size_t numSymTextureModes = ctl.read<std::uint32_t>();
-        const std::size_t numAsymTextureModes = ctl.read<std::uint32_t>();
+    Ctl result;
+    result.mGeometryBasisVersion = ctl.read<std::uint32_t>(); // FIXME: assert that it is the same as EGM
+    result.mTextureBasisVersion = ctl.read<std::uint32_t>(); // FIXME: assert that it is the same as EGT
+    const std::size_t numSymMorphModes = ctl.read<std::uint32_t>();
+    const std::size_t numAsymMorphModes = ctl.read<std::uint32_t>();
+    const std::size_t numSymTextureModes = ctl.read<std::uint32_t>();
+    const std::size_t numAsymTextureModes = ctl.read<std::uint32_t>();
 
-        // The named sliders: coefficients, then a label without a null terminator
-        const auto readLinearControls = [&](std::size_t numModes, std::vector<Ctl::LinearControl>& controls) {
-            const std::size_t numControls = ctl.read<std::uint32_t>();
-            for (std::size_t i = 0; i < numControls; ++i)
-            {
-                Ctl::LinearControl& control = controls.emplace_back();
-                ctl.readArray(control.mCoefficients, numModes);
-                std::vector<char> label;
-                ctl.readArray(label, ctl.read<std::uint32_t>());
-                control.mLabel.assign(label.begin(), label.end());
-            }
-        };
-        readLinearControls(numSymMorphModes, result.mSymShapeLinearControls);
-        readLinearControls(numAsymMorphModes, result.mAsymShapeLinearControls);
-        readLinearControls(numSymTextureModes, result.mSymTextureLinearControls);
-        readLinearControls(numAsymTextureModes, result.mAsymTextureLinearControls);
-
-        const auto readOffsetLinearControl = [&](std::size_t numModes, Ctl::OffsetLinearControl& control) {
+    // The named sliders: coefficients, then a label without a null terminator
+    const auto readLinearControls = [&](std::size_t numModes, std::vector<Ctl::LinearControl>& controls) {
+        const std::size_t numControls = ctl.read<std::uint32_t>();
+        for (std::size_t i = 0; i < numControls; ++i) {
+            Ctl::LinearControl& control = controls.emplace_back();
             ctl.readArray(control.mCoefficients, numModes);
-            control.mOffset = ctl.read<float>();
-        };
-        // The age and gender controls for all races come first, then those of each race group
-        for (Ctl::RaceGroupControls& group : result.mRaceGroups)
-        {
-            readOffsetLinearControl(numSymMorphModes, group.mAgeShape);
-            readOffsetLinearControl(numSymTextureModes, group.mAgeTexture);
-            readOffsetLinearControl(numSymMorphModes, group.mGenderShape);
-            readOffsetLinearControl(numSymTextureModes, group.mGenderTexture);
+            std::vector<char> label;
+            ctl.readArray(label, ctl.read<std::uint32_t>());
+            control.mLabel.assign(label.begin(), label.end());
         }
-        // TODO: remainder of si.ctl, race morphing offset linear controls, density
-        //       distribution for each race group, etc
-        return result;
+    };
+    readLinearControls(numSymMorphModes, result.mSymShapeLinearControls);
+    readLinearControls(numAsymMorphModes, result.mAsymShapeLinearControls);
+    readLinearControls(numSymTextureModes, result.mSymTextureLinearControls);
+    readLinearControls(numAsymTextureModes, result.mAsymTextureLinearControls);
+
+    const auto readOffsetLinearControl = [&](std::size_t numModes, Ctl::OffsetLinearControl& control) {
+        ctl.readArray(control.mCoefficients, numModes);
+        control.mOffset = ctl.read<float>();
+    };
+    // The age and gender controls for all races come first, then those of each race group
+    for (Ctl::RaceGroupControls& group : result.mRaceGroups) {
+        readOffsetLinearControl(numSymMorphModes, group.mAgeShape);
+        readOffsetLinearControl(numSymTextureModes, group.mAgeTexture);
+        readOffsetLinearControl(numSymMorphModes, group.mGenderShape);
+        readOffsetLinearControl(numSymTextureModes, group.mGenderTexture);
     }
+    // TODO: remainder of si.ctl, race morphing offset linear controls, density
+    //       distribution for each race group, etc
+    return result;
 }
+} // namespace Fg

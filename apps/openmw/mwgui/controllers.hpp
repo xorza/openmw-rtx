@@ -4,18 +4,18 @@
 
 namespace MyGUI
 {
-    class Widget;
+class Widget;
 }
 
 namespace MWGui::Controllers
 {
-    /// Automatically positions a widget below the mouse cursor.
-    class ControllerFollowMouse final : public MyGUI::ControllerItem
-    {
-        MYGUI_RTTI_DERIVED(ControllerFollowMouse)
+/// Automatically positions a widget below the mouse cursor.
+class ControllerFollowMouse final : public MyGUI::ControllerItem
+{
+    MYGUI_RTTI_DERIVED(ControllerFollowMouse)
 
-    private:
-        bool addTime(MyGUI::Widget* widget, float time) override;
-        void prepareItem(MyGUI::Widget* widget) override;
-    };
-}
+private:
+    bool addTime(MyGUI::Widget* widget, float time) override;
+    void prepareItem(MyGUI::Widget* widget) override;
+};
+} // namespace MWGui::Controllers

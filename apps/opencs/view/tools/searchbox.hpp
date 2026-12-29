@@ -14,63 +14,63 @@ class QGridLayout;
 
 namespace CSMTools
 {
-    class Search;
+class Search;
 }
 
 namespace CSVTools
 {
-    class SearchBox : public QWidget
-    {
-        Q_OBJECT
+class SearchBox : public QWidget
+{
+    Q_OBJECT
 
-        QStackedWidget mInput;
-        QLineEdit mText;
-        QComboBox mRecordState;
-        QCheckBox mCaseSensitive;
-        QPushButton mSearch;
-        QGridLayout* mLayout;
-        QComboBox mMode;
-        bool mSearchEnabled;
-        bool mAllowReplace{ false };
-        QStackedWidget mReplaceInput;
-        QLineEdit mReplaceText;
-        QLabel mReplacePlaceholder;
-        QPushButton mReplace;
+    QStackedWidget mInput;
+    QLineEdit mText;
+    QComboBox mRecordState;
+    QCheckBox mCaseSensitive;
+    QPushButton mSearch;
+    QGridLayout* mLayout;
+    QComboBox mMode;
+    bool mSearchEnabled;
+    bool mAllowReplace{ false };
+    QStackedWidget mReplaceInput;
+    QLineEdit mReplaceText;
+    QLabel mReplacePlaceholder;
+    QPushButton mReplace;
 
-    private:
-        std::int32_t mSearchResultCount = 0;
+private:
+    std::int32_t mSearchResultCount = 0;
 
-        void updateSearchButtons();
+    void updateSearchButtons();
 
-    public:
-        explicit SearchBox(QWidget* parent = nullptr);
+public:
+    explicit SearchBox(QWidget* parent = nullptr);
 
-        void setEditLock(bool locked);
+    void setEditLock(bool locked);
 
-        void setSearchMode(bool enabled);
+    void setSearchMode(bool enabled);
 
-        void setSearchResultCount(std::int32_t resultCount);
+    void setSearchResultCount(std::int32_t resultCount);
 
-        CSMTools::Search getSearch() const;
+    CSMTools::Search getSearch() const;
 
-        std::string getReplaceText() const;
+    std::string getReplaceText() const;
 
-        void focus();
+    void focus();
 
-    private slots:
+private slots:
 
-        void modeSelected(std::int32_t index);
+    void modeSelected(std::int32_t index);
 
-        void textChanged(const QString& text);
+    void textChanged(const QString& text);
 
-        void startSearch(bool checked = true);
+    void startSearch(bool checked = true);
 
-        void replaceAll(bool checked);
+    void replaceAll(bool checked);
 
-    signals:
+signals:
 
-        void startSearch(const CSMTools::Search& search);
+    void startSearch(const CSMTools::Search& search);
 
-        void replaceAll();
-    };
-}
+    void replaceAll();
+};
+} // namespace CSVTools

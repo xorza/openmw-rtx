@@ -4,8 +4,8 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initCoreMagicBindings(const Context& context);
-    void addActorMagicBindings(sol::table& actor, const Context& context);
-}
+sol::table initCoreMagicBindings(const Context& context);
+void addActorMagicBindings(sol::table& actor, const Context& context);
+} // namespace MWLua

@@ -14,16 +14,14 @@
 #include <components/platform/wholefile.hpp>
 
 void Settings::SettingsFileParser::loadSettingsFile(
-    const std::filesystem::path& file, CategorySettingValueMap& settings, bool base64Encoded, bool overrideExisting)
-{
+    const std::filesystem::path& file, CategorySettingValueMap& settings, bool base64Encoded, bool overrideExisting) {
     mFile = file;
     std::ifstream fstream;
     fstream.open(file);
     auto stream = std::ref<std::istream>(fstream);
 
     std::istringstream decodedStream;
-    if (base64Encoded)
-    {
+    if (base64Encoded) {
         std::string base64String(std::istreambuf_iterator<char>(fstream), {});
         std::string decodedString;
         auto result = Base64::Base64::Decode(base64String, decodedString);
@@ -37,8 +35,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
     Log(Debug::Info) << "Loading settings file: " << file;
     std::string currentCategory;
     mLine = 0;
-    while (!stream.get().eof() && !stream.get().fail())
-    {
+    while (!stream.get().eof() && !stream.get().fail()) {
         ++mLine;
         std::string line;
         std::getline(stream.get(), line);
@@ -50,8 +47,7 @@ void Settings::SettingsFileParser::loadSettingsFile(
         if (line[i] == '#') // skip comment
             continue;
 
-        if (line[i] == '[')
-        {
+        if (line[i] == '[') {
             std::size_t end = line.find(']', i);
             if (end == std::string::npos)
                 fail("unterminated category");
@@ -86,14 +82,12 @@ void Settings::SettingsFileParser::loadSettingsFile(
 }
 
 void Settings::SettingsFileParser::saveSettingsFile(
-    const std::filesystem::path& file, const CategorySettingValueMap& settings)
-{
+    const std::filesystem::path& file, const CategorySettingValueMap& settings) {
     using CategorySettingStatusMap = std::map<CategorySetting, bool>;
 
     // No options have been written to the file yet.
     CategorySettingStatusMap written;
-    for (const auto& setting : settings)
-    {
+    for (const auto& setting : settings) {
         written[setting.first] = false;
     }
 
@@ -121,8 +115,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
     std::stringstream ostream;
 
     // For every line in the input file...
-    while (!istream.eof() && !istream.fail())
-    {
+    while (!istream.eof() && !istream.fail()) {
         std::string line;
         std::getline(istream, line);
 
@@ -130,8 +123,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
         std::size_t i = 0;
 
         // An empty line was queued.
-        if (emptyLineQueued)
-        {
+        if (emptyLineQueued) {
             emptyLineQueued = false;
             // We're still going through the current category, so we should copy it.
             if (currentCategory.empty() || istream.eof() || line[i] != '[')
@@ -143,8 +135,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
             continue;
 
         // Queue entirely blank lines to add them if desired.
-        if (!skipWhiteSpace(i, line))
-        {
+        if (!skipWhiteSpace(i, line)) {
             emptyLineQueued = true;
             continue;
         }
@@ -153,31 +144,25 @@ void Settings::SettingsFileParser::saveSettingsFile(
         existing = true;
 
         // Copy comments.
-        if (line[i] == '#')
-        {
+        if (line[i] == '#') {
             ostream << line << std::endl;
             continue;
         }
 
         // Category heading.
-        if (line[i] == '[')
-        {
+        if (line[i] == '[') {
             std::size_t end = line.find(']', i);
             // This should never happen unless the player edited the file while playing.
-            if (end == std::string::npos)
-            {
+            if (end == std::string::npos) {
                 ostream << "# unterminated category: " << line << std::endl;
                 changed = true;
                 continue;
             }
 
-            if (!currentCategory.empty())
-            {
+            if (!currentCategory.empty()) {
                 // Ensure that all options in the current category have been written.
-                for (auto& entry : written)
-                {
-                    if (entry.second == false && entry.first.first == currentCategory)
-                    {
+                for (auto& entry : written) {
+                    if (entry.second == false && entry.first.first == currentCategory) {
                         Log(Debug::Verbose) << "Added new setting: [" << currentCategory << "] " << entry.first.second
                                             << " = " << settings.at(entry.first);
                         ostream << entry.first.second << " = " << settings.at(entry.first) << std::endl;
@@ -210,8 +195,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
         // If we've found settings before the first category, something's wrong.  This
         // should never happen unless the player edited the file while playing, since
         // the loadSettingsFile() logic rejects it.
-        if (currentCategory.empty())
-        {
+        if (currentCategory.empty()) {
             ostream << "# empty category name: " << line << std::endl;
             changed = true;
             continue;
@@ -220,8 +204,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
         // Which setting was at this location in the input file?
         std::size_t settingEnd = line.find('=', i);
         // This should never happen unless the player edited the file while playing.
-        if (settingEnd == std::string::npos)
-        {
+        if (settingEnd == std::string::npos) {
             ostream << "# unterminated setting name: " << line << std::endl;
             changed = true;
             continue;
@@ -241,8 +224,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
 
         // Ideally, we'd absorb setting file changes at runtime by subscribing to filesystem
         // notifications, but alas, we do not do that yet.
-        if (finder == written.end())
-        {
+        if (finder == written.end()) {
             ostream << "# ignoring setting modified while the program was running: " << line << std::endl;
             changed = true;
             continue;
@@ -254,8 +236,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
         // Mark that setting as written.
         finder->second = true;
         // Did we really change it?
-        if (value != settings.at(key))
-        {
+        if (value != settings.at(key)) {
             Log(Debug::Verbose) << "Changed setting: [" << currentCategory << "] " << setting << " = "
                                 << settings.at(key);
             changed = true;
@@ -271,10 +252,8 @@ void Settings::SettingsFileParser::saveSettingsFile(
 
     // Ensure that all options in the current category have been written.  We must complete
     // the current category at the end of the file before moving on to any new categories.
-    for (auto& entry : written)
-    {
-        if (entry.second == false && entry.first.first == currentCategory)
-        {
+    for (auto& entry : written) {
+        if (entry.second == false && entry.first.first == currentCategory) {
             Log(Debug::Verbose) << "Added new setting: [" << entry.first.first << "] " << entry.first.second << " = "
                                 << settings.at(entry.first);
             ostream << entry.first.second << " = " << settings.at(entry.first) << std::endl;
@@ -285,23 +264,19 @@ void Settings::SettingsFileParser::saveSettingsFile(
 
     // If there was absolutely nothing in the file (or more likely the file didn't
     // exist), start the newly created file with a helpful comment.
-    if (!existing)
-    {
+    if (!existing) {
         const std::string filename = Files::pathToUnicodeString(file.filename());
         ostream << "# This is the OpenMW user '" << filename << "' file.  This file only contains" << std::endl;
         ostream << "# explicitly changed settings.  If you would like to revert a setting" << std::endl;
         ostream << "# to its default, simply remove it from this file." << std::endl;
 
-        if (filename == "settings.cfg")
-        {
+        if (filename == "settings.cfg") {
             ostream << "# For available settings, see the file 'files/settings-default.cfg' in our source repo or the "
                        "documentation at:"
                     << std::endl;
             ostream << "#" << std::endl;
             ostream << "#   https://openmw.readthedocs.io/en/master/reference/modding/settings/index.html" << std::endl;
-        }
-        else if (filename == "openmw-cs.cfg")
-        {
+        } else if (filename == "openmw-cs.cfg") {
             ostream << "# For available settings, see the file 'apps/opencs/model/prefs/values.hpp' in our source repo."
                     << std::endl;
         }
@@ -311,14 +286,11 @@ void Settings::SettingsFileParser::saveSettingsFile(
     // It's possible that there are entirely new categories, or that the input file had
     // disappeared completely, so we need ensure that all settings are written to the file
     // regardless of those issues.
-    for (auto& entry : written)
-    {
+    for (auto& entry : written) {
         // If the setting hasn't been written yet.
-        if (entry.second == false)
-        {
+        if (entry.second == false) {
             // If the catgory has changed, write a new category header.
-            if (entry.first.first != currentCategory)
-            {
+            if (entry.first.first != currentCategory) {
                 currentCategory = entry.first.first;
                 Log(Debug::Verbose) << "Created new setting section: " << entry.first.first;
                 ostream << std::endl;
@@ -333,8 +305,7 @@ void Settings::SettingsFileParser::saveSettingsFile(
     }
 
     // Now install the newly written file in the requested place.
-    if (changed)
-    {
+    if (changed) {
         Log(Debug::Info) << "Updating settings file: " << file;
         // Written whole and synced, so a crash or a full disk leaves the old file and never a part.
         const Result<void, Platform::IoError> saved
@@ -348,17 +319,14 @@ void Settings::SettingsFileParser::saveSettingsFile(
     }
 }
 
-bool Settings::SettingsFileParser::skipWhiteSpace(std::size_t& i, std::string& str)
-{
-    while (i < str.size() && std::isspace(str[i], std::locale::classic()))
-    {
+bool Settings::SettingsFileParser::skipWhiteSpace(std::size_t& i, std::string& str) {
+    while (i < str.size() && std::isspace(str[i], std::locale::classic())) {
         ++i;
     }
     return i < str.size();
 }
 
-[[noreturn]] void Settings::SettingsFileParser::fail(const std::string& message)
-{
+[[noreturn]] void Settings::SettingsFileParser::fail(const std::string& message) {
     std::stringstream error;
     error << "Error on line " << mLine << " in " << Files::pathToUnicodeString(mFile) << ":\n" << message;
     throw std::runtime_error(error.str());

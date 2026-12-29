@@ -23,26 +23,21 @@
 
 namespace CSVRender
 {
-    struct WorldspaceHitResult;
+struct WorldspaceHitResult;
 }
 
 CSVRender::CellArrowTag::CellArrowTag(CellArrow* arrow)
     : TagBase(Mask_CellArrow)
-    , mArrow(arrow)
-{
-}
+    , mArrow(arrow) {}
 
-CSVRender::CellArrow* CSVRender::CellArrowTag::getCellArrow() const
-{
+CSVRender::CellArrow* CSVRender::CellArrowTag::getCellArrow() const {
     return mArrow;
 }
 
-QString CSVRender::CellArrowTag::getToolTip(bool hideBasics, const WorldspaceHitResult& /*hit*/) const
-{
+QString CSVRender::CellArrowTag::getToolTip(bool hideBasics, const WorldspaceHitResult& /*hit*/) const {
     QString text("Direction: ");
 
-    switch (mArrow->getDirection())
-    {
+    switch (mArrow->getDirection()) {
         case CellArrow::Direction_North:
             text += "North";
             break;
@@ -57,8 +52,7 @@ QString CSVRender::CellArrowTag::getToolTip(bool hideBasics, const WorldspaceHit
             break;
     }
 
-    if (!hideBasics)
-    {
+    if (!hideBasics) {
         text +=
             "<p>"
             "Modify which cells are shown"
@@ -77,8 +71,7 @@ QString CSVRender::CellArrowTag::getToolTip(bool hideBasics, const WorldspaceHit
     return CSMPrefs::State::get().getShortcutManager().processToolTip(text);
 }
 
-void CSVRender::CellArrow::adjustTransform()
-{
+void CSVRender::CellArrow::adjustTransform() {
     // position
     const std::int32_t cellSize = Constants::CellSizeInUnits;
     const std::int32_t offset = cellSize / 2 + 600;
@@ -92,8 +85,7 @@ void CSVRender::CellArrow::adjustTransform()
 
     float angle = osg::DegreesToRadians(90.0f);
 
-    switch (mDirection)
-    {
+    switch (mDirection) {
         case Direction_North:
             y += offset;
             xr = -angle;
@@ -123,8 +115,7 @@ void CSVRender::CellArrow::adjustTransform()
     mBaseNode->setAttitude(zr2 * yr2 * xr2);
 }
 
-void CSVRender::CellArrow::buildShape()
-{
+void CSVRender::CellArrow::buildShape() {
     osg::ref_ptr<osg::Geometry> geometry(new osg::Geometry);
 
     const std::int32_t arrowWidth = 2700;
@@ -133,8 +124,7 @@ void CSVRender::CellArrow::buildShape()
 
     auto* vertices = new osg::Vec3Array;
     for (std::int32_t i2 = 0; i2 < 2; ++i2)
-        for (std::int32_t i = 0; i < 2; ++i)
-        {
+        for (std::int32_t i = 0; i < 2; ++i) {
             float height = i ? -arrowHeight / 2 : arrowHeight / 2;
             // A whole-number division on purpose.
             // NOLINTNEXTLINE(bugprone-integer-division)
@@ -202,8 +192,7 @@ void CSVRender::CellArrow::buildShape()
 CSVRender::CellArrow::CellArrow(osg::Group* cellNode, Direction direction, const CSMWorld::CellCoordinates& coordinates)
     : mDirection(direction)
     , mParentNode(cellNode)
-    , mCoordinates(coordinates)
-{
+    , mCoordinates(coordinates) {
     mBaseNode = new osg::PositionAttitudeTransform;
 
     mBaseNode->setUserData(new CellArrowTag(this));
@@ -216,17 +205,14 @@ CSVRender::CellArrow::CellArrow(osg::Group* cellNode, Direction direction, const
     buildShape();
 }
 
-CSVRender::CellArrow::~CellArrow()
-{
+CSVRender::CellArrow::~CellArrow() {
     mParentNode->removeChild(mBaseNode);
 }
 
-CSMWorld::CellCoordinates CSVRender::CellArrow::getCoordinates() const
-{
+CSMWorld::CellCoordinates CSVRender::CellArrow::getCoordinates() const {
     return mCoordinates;
 }
 
-CSVRender::CellArrow::Direction CSVRender::CellArrow::getDirection() const
-{
+CSVRender::CellArrow::Direction CSVRender::CellArrow::getDirection() const {
     return mDirection;
 }

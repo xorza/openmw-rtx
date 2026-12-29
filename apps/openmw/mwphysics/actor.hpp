@@ -17,187 +17,187 @@ class btConvexShape;
 
 namespace Resource
 {
-    struct BulletShape;
+struct BulletShape;
 }
 
 namespace MWPhysics
 {
-    class PhysicsTaskScheduler;
+class PhysicsTaskScheduler;
 
-    class Actor final : public PtrHolder
-    {
-    public:
-        Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, PhysicsTaskScheduler* scheduler,
-            bool canWaterWalk, DetourNavigator::CollisionShapeType collisionShapeType);
-        ~Actor() override;
+class Actor final : public PtrHolder
+{
+public:
+    Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, PhysicsTaskScheduler* scheduler,
+        bool canWaterWalk, DetourNavigator::CollisionShapeType collisionShapeType);
+    ~Actor() override;
 
-        Actor(const Actor&) = delete;
+    Actor(const Actor&) = delete;
 
-        Actor& operator=(const Actor&) = delete;
+    Actor& operator=(const Actor&) = delete;
 
-        /**
-         * Sets the collisionMode for this actor. If disabled, the actor can fly and clip geometry.
-         */
-        void enableCollisionMode(bool collision);
+    /**
+     * Sets the collisionMode for this actor. If disabled, the actor can fly and clip geometry.
+     */
+    void enableCollisionMode(bool collision);
 
-        bool getCollisionMode() const { return mInternalCollisionMode; }
+    bool getCollisionMode() const { return mInternalCollisionMode; }
 
-        btConvexShape* getConvexShape() const { return mConvexShape; }
+    btConvexShape* getConvexShape() const { return mConvexShape; }
 
-        /**
-         * Enables or disables the *external* collision body. If disabled, other actors will not collide with this
-         * actor.
-         */
-        void enableCollisionBody(bool collision);
+    /**
+     * Enables or disables the *external* collision body. If disabled, other actors will not collide with this
+     * actor.
+     */
+    void enableCollisionBody(bool collision);
 
-        void updateScale();
-        void setRotation(const osg::Quat& quat);
+    void updateScale();
+    void setRotation(const osg::Quat& quat);
 
-        /**
-         * Return true if the collision shape looks the same no matter how its Z rotated.
-         */
-        bool isRotationallyInvariant() const;
+    /**
+     * Return true if the collision shape looks the same no matter how its Z rotated.
+     */
+    bool isRotationallyInvariant() const;
 
-        /**
-         * Used by the physics simulation to store the simulation result. Used in conjunction with mWorldPosition
-         * to account for e.g. scripted movements
-         */
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void setSimulationPosition(const Misc::WorldPosition& position);
+    /**
+     * Used by the physics simulation to store the simulation result. Used in conjunction with mWorldPosition
+     * to account for e.g. scripted movements
+     */
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void setSimulationPosition(const Misc::WorldPosition& position);
 
-        void updateCollisionObjectPosition();
+    void updateCollisionObjectPosition();
 
-        /**
-         * Returns the half extents of the collision body (scaled according to collision scale)
-         */
-        osg::Vec3f getHalfExtents() const;
+    /**
+     * Returns the half extents of the collision body (scaled according to collision scale)
+     */
+    osg::Vec3f getHalfExtents() const;
 
-        /**
-         * Returns the half extents of the collision body (not scaled)
-         */
-        osg::Vec3f getOriginalHalfExtents() const;
+    /**
+     * Returns the half extents of the collision body (not scaled)
+     */
+    osg::Vec3f getOriginalHalfExtents() const;
 
-        /**
-         * Returns the position of the collision body
-         * @note The collision shape's origin is in its center, so the position returned can be described as center of
-         * the actor collision box in world space.
-         */
-        osg::Vec3d getCollisionObjectPosition() const;
+    /**
+     * Returns the position of the collision body
+     * @note The collision shape's origin is in its center, so the position returned can be described as center of
+     * the actor collision box in world space.
+     */
+    osg::Vec3d getCollisionObjectPosition() const;
 
-        /**
-         * Store the current position into mPreviousPosition, then move to this position.
-         * Returns true if the new position is different.
-         */
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        bool setPosition(const osg::Vec3d& position);
+    /**
+     * Store the current position into mPreviousPosition, then move to this position.
+     * Returns true if the new position is different.
+     */
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    bool setPosition(const osg::Vec3d& position);
 
-        // force set actor position to be as in Ptr::RefData
-        void updatePosition();
+    // force set actor position to be as in Ptr::RefData
+    void updatePosition();
 
-        // register a position offset that will be applied during simulation.
-        void adjustPosition(const osg::Vec3d& offset);
+    // register a position offset that will be applied during simulation.
+    void adjustPosition(const osg::Vec3d& offset);
 
-        // apply position offset. Can't be called during simulation
-        osg::Vec3d applyOffsetChange();
+    // apply position offset. Can't be called during simulation
+    osg::Vec3d applyOffsetChange();
 
-        /**
-         * Returns the half extents of the collision body (scaled according to rendering scale)
-         * @note The reason we need this extra method is because of an inconsistency in MW - NPC race scales aren't
-         * applied to the collision shape, most likely to make environment collision testing easier. However in some
-         * cases (swimming level) we want the actual scale.
-         */
-        osg::Vec3f getRenderingHalfExtents() const;
+    /**
+     * Returns the half extents of the collision body (scaled according to rendering scale)
+     * @note The reason we need this extra method is because of an inconsistency in MW - NPC race scales aren't
+     * applied to the collision shape, most likely to make environment collision testing easier. However in some
+     * cases (swimming level) we want the actual scale.
+     */
+    osg::Vec3f getRenderingHalfExtents() const;
 
-        /**
-         * Sets the current amount of inertial force (incl. gravity) affecting this physic actor
-         */
-        void setInertialForce(const osg::Vec3f& force);
+    /**
+     * Sets the current amount of inertial force (incl. gravity) affecting this physic actor
+     */
+    void setInertialForce(const osg::Vec3f& force);
 
-        /**
-         * Gets the current amount of inertial force (incl. gravity) affecting this physic actor
-         */
-        const osg::Vec3f& getInertialForce() const { return mForce; }
+    /**
+     * Gets the current amount of inertial force (incl. gravity) affecting this physic actor
+     */
+    const osg::Vec3f& getInertialForce() const { return mForce; }
 
-        void setOnGround(bool grounded);
+    void setOnGround(bool grounded);
 
-        bool getOnGround() const { return mOnGround; }
+    bool getOnGround() const { return mOnGround; }
 
-        void setOnSlope(bool slope);
+    void setOnSlope(bool slope);
 
-        bool getOnSlope() const { return mOnSlope; }
+    bool getOnSlope() const { return mOnSlope; }
 
-        /// Sets whether this actor should be able to collide with the water surface
-        void setCanWaterWalk(bool waterWalk);
+    /// Sets whether this actor should be able to collide with the water surface
+    void setCanWaterWalk(bool waterWalk);
 
-        /// Sets whether this actor has been walking on the water surface in the last frame
-        void setWalkingOnWater(bool walkingOnWater);
-        bool isWalkingOnWater() const;
+    /// Sets whether this actor has been walking on the water surface in the last frame
+    void setWalkingOnWater(bool walkingOnWater);
+    bool isWalkingOnWater() const;
 
-        MWWorld::Ptr getStandingOnPtr() const;
-        void setStandingOnPtr(const MWWorld::Ptr& ptr);
+    MWWorld::Ptr getStandingOnPtr() const;
+    void setStandingOnPtr(const MWWorld::Ptr& ptr);
 
-        std::uint32_t getStuckFrames() const { return mStuckFrames; }
-        void setStuckFrames(std::uint32_t frames) { mStuckFrames = frames; }
+    std::uint32_t getStuckFrames() const { return mStuckFrames; }
+    void setStuckFrames(std::uint32_t frames) { mStuckFrames = frames; }
 
-        const osg::Vec3d& getLastStuckPosition() const { return mLastStuckPosition; }
-        void setLastStuckPosition(osg::Vec3d position) { mLastStuckPosition = position; }
+    const osg::Vec3d& getLastStuckPosition() const { return mLastStuckPosition; }
+    void setLastStuckPosition(osg::Vec3d position) { mLastStuckPosition = position; }
 
-        bool canMoveToWaterSurface(float waterlevel, const btCollisionWorld* world) const;
+    bool canMoveToWaterSurface(float waterlevel, const btCollisionWorld* world) const;
 
-        bool isActive() const { return mActive; }
+    bool isActive() const { return mActive; }
 
-        void setActive(bool value) { mActive = value; }
+    void setActive(bool value) { mActive = value; }
 
-        DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
+    DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
 
-    private:
-        MWWorld::Ptr mStandingOnPtr;
-        /// Removes then re-adds the collision object to the dynamics world
-        void updateCollisionMask();
-        void addCollisionMask(std::int32_t collisionMask);
-        std::int32_t getCollisionMask() const;
+private:
+    MWWorld::Ptr mStandingOnPtr;
+    /// Removes then re-adds the collision object to the dynamics world
+    void updateCollisionMask();
+    void addCollisionMask(std::int32_t collisionMask);
+    std::int32_t getCollisionMask() const;
 
-        /// Returns the mesh translation, scaled and rotated as necessary
-        osg::Vec3f getScaledMeshTranslation() const;
+    /// Returns the mesh translation, scaled and rotated as necessary
+    osg::Vec3f getScaledMeshTranslation() const;
 
-        bool mCanWaterWalk;
-        bool mWalkingOnWater;
+    bool mCanWaterWalk;
+    bool mWalkingOnWater;
 
-        bool mRotationallyInvariant;
+    bool mRotationallyInvariant;
 
-        DetourNavigator::CollisionShapeType mCollisionShapeType;
+    DetourNavigator::CollisionShapeType mCollisionShapeType;
 
-        std::unique_ptr<btCollisionShape> mShape;
-        btConvexShape* mConvexShape;
+    std::unique_ptr<btCollisionShape> mShape;
+    btConvexShape* mConvexShape;
 
-        osg::Vec3f mMeshTranslation;
-        osg::Vec3f mOriginalHalfExtents;
-        osg::Vec3f mHalfExtents;
-        osg::Vec3f mRenderingHalfExtents;
-        osg::Quat mRotation;
+    osg::Vec3f mMeshTranslation;
+    osg::Vec3f mOriginalHalfExtents;
+    osg::Vec3f mHalfExtents;
+    osg::Vec3f mRenderingHalfExtents;
+    osg::Quat mRotation;
 
-        osg::Vec3f mScale;
-        osg::Vec3d mPositionOffset;
-        bool mSkipSimulation = true;
-        mutable std::mutex mPositionMutex;
+    osg::Vec3f mScale;
+    osg::Vec3d mPositionOffset;
+    bool mSkipSimulation = true;
+    mutable std::mutex mPositionMutex;
 
-        std::uint32_t mStuckFrames;
-        osg::Vec3d mLastStuckPosition;
+    std::uint32_t mStuckFrames;
+    osg::Vec3d mLastStuckPosition;
 
-        osg::Vec3f mForce;
-        bool mOnGround;
-        bool mOnSlope;
-        bool mInternalCollisionMode;
-        bool mExternalCollisionMode;
-        bool mActive;
+    osg::Vec3f mForce;
+    bool mOnGround;
+    bool mOnSlope;
+    bool mInternalCollisionMode;
+    bool mExternalCollisionMode;
+    bool mActive;
 
-        PhysicsTaskScheduler* mTaskScheduler;
+    PhysicsTaskScheduler* mTaskScheduler;
 
-        inline void updateScaleUnsafe();
+    inline void updateScaleUnsafe();
 
-        inline void updateCollisionObjectPositionUnsafe();
-    };
+    inline void updateCollisionObjectPositionUnsafe();
+};
 
-}
+} // namespace MWPhysics

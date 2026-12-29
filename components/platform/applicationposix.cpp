@@ -2,12 +2,11 @@
 
 namespace Platform
 {
-    void Application::followSystemLook() {}
+void Application::followSystemLook() {}
 
-    void Application::updateStyle(bool /*isDark*/) {}
+void Application::updateStyle(bool /*isDark*/) {}
 
-    bool Application::darkModeTurned()
-    {
-        return false;
-    }
+bool Application::darkModeTurned() {
+    return false;
 }
+} // namespace Platform

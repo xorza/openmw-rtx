@@ -26,33 +26,27 @@
 
 namespace
 {
-    float divOrMax(float dividend, float divisor)
-    {
-        return divisor == 0 ? std::numeric_limits<float>::max() * std::numeric_limits<float>::epsilon()
-                            : dividend / divisor;
-    }
-
-    float getPointTolerance(float speed, float duration, const osg::Vec3f& halfExtents)
-    {
-        const float actorTolerance = 2 * speed * duration + 1.2f * std::max(halfExtents.x(), halfExtents.y());
-        return std::max(MWMechanics::MIN_TOLERANCE, actorTolerance);
-    }
-
-    bool canOpenDoors(const MWWorld::Ptr& ptr)
-    {
-        return ptr.getClass().isBipedal(ptr) || ptr.getClass().hasInventoryStore(ptr);
-    }
+float divOrMax(float dividend, float divisor) {
+    return divisor == 0 ? std::numeric_limits<float>::max() * std::numeric_limits<float>::epsilon()
+                        : dividend / divisor;
 }
+
+float getPointTolerance(float speed, float duration, const osg::Vec3f& halfExtents) {
+    const float actorTolerance = 2 * speed * duration + 1.2f * std::max(halfExtents.x(), halfExtents.y());
+    return std::max(MWMechanics::MIN_TOLERANCE, actorTolerance);
+}
+
+bool canOpenDoors(const MWWorld::Ptr& ptr) {
+    return ptr.getClass().isBipedal(ptr) || ptr.getClass().hasInventoryStore(ptr);
+}
+} // namespace
 
 MWMechanics::AiPackage::AiPackage(AiPackageTypeId typeId, const Options& options)
     : mTypeId(typeId)
     , mOptions(options)
-    , mReaction(MWBase::Environment::get().getWorld()->getPrng())
-{
-}
+    , mReaction(MWBase::Environment::get().getWorld()->getPrng()) {}
 
-MWWorld::Ptr MWMechanics::AiPackage::getTarget() const
-{
+MWWorld::Ptr MWMechanics::AiPackage::getTarget() const {
     if (mTargetActor.isSet())
         return MWBase::Environment::get().getWorldModel()->getPtr(mTargetActor);
     if (mTargetActorRefId.empty() || mTargetNotFound)
@@ -60,16 +54,14 @@ MWWorld::Ptr MWMechanics::AiPackage::getTarget() const
     MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->searchPtr(mTargetActorRefId, false);
     if (ptr.isEmpty())
         mTargetNotFound = true;
-    else
-    {
+    else {
         MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
         mTargetActor = ptr.getCellRef().getRefNum();
     }
     return ptr;
 }
 
-bool MWMechanics::AiPackage::targetIs(const MWWorld::Ptr& ptr) const
-{
+bool MWMechanics::AiPackage::targetIs(const MWWorld::Ptr& ptr) const {
     if (ptr.isEmpty())
         return getTarget() == ptr;
     if (mTargetActor.isSet())
@@ -79,8 +71,7 @@ bool MWMechanics::AiPackage::targetIs(const MWWorld::Ptr& ptr) const
     return getTarget() == ptr;
 }
 
-void MWMechanics::AiPackage::reset()
-{
+void MWMechanics::AiPackage::reset() {
     // reset all members
     mReaction.reset();
     mIsShortcutting = false;
@@ -94,8 +85,7 @@ void MWMechanics::AiPackage::reset()
 
 bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f& dest, float duration,
     MWWorld::MovementDirectionFlags supportedMovementDirections, float destTolerance, float endTolerance,
-    PathType pathType)
-{
+    PathType pathType) {
     const Misc::TimerStatus timerStatus = mReaction.update(duration);
 
     const osg::Vec3f position = actor.getRefData().getPosition().asVec3(); // position of the actor
@@ -107,8 +97,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     //... "actors processing range" setting value units from player, and exterior cells are 8192 units long and wide.
     //... But AI processing distance may increase in the future.
     if (isNearInactiveCell(position)
-        || MWBase::Environment::get().getMechanicsManager()->checkScriptedAnimationPlaying(actor))
-    {
+        || MWBase::Environment::get().getMechanicsManager()->checkScriptedAnimationPlaying(actor)) {
         actor.getClass().getMovementSettings(actor).mPosition[0] = 0;
         actor.getClass().getMovementSettings(actor).mPosition[1] = 0;
         world->updateActorPath(actor, mPathFinder.getPath(), agentBounds, position, dest);
@@ -121,8 +110,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     const bool isDestReached = (distToTarget <= destTolerance);
     const bool actorCanMoveByZ = canActorMoveByZAxis(actor);
 
-    if (!isDestReached && timerStatus == Misc::TimerStatus::Elapsed)
-    {
+    if (!isDestReached && timerStatus == Misc::TimerStatus::Elapsed) {
         if (canOpenDoors(actor))
             openDoors(actor);
 
@@ -133,8 +121,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
         mIsShortcutting = actorCanMoveByZ
             && shortcutPath(position, dest, actor, &destInLOS, actorCanMoveByZ); // try to shortcut first
 
-        if (!mIsShortcutting)
-        {
+        if (!mIsShortcutting) {
             if (wasShortcutting || doesPathNeedRecalc(dest, actor)) // if need to rebuild path
             {
                 const ESM::Pathgrid* pathgrid
@@ -146,15 +133,13 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
                 mRotateOnTheRunChecks = 3;
 
                 // give priority to go directly on target if there is minimal opportunity
-                if (destInLOS && mPathFinder.getPath().size() > 1)
-                {
+                if (destInLOS && mPathFinder.getPath().size() > 1) {
                     // get point just before dest
                     auto pPointBeforeDest = mPathFinder.getPath().rbegin() + 1;
 
                     // if start point is closer to the target then last point of path (excluding target itself) then go
                     // straight on the target
-                    if (distance(position, dest) <= distance(dest, *pPointBeforeDest))
-                    {
+                    if (distance(position, dest) <= distance(dest, *pPointBeforeDest)) {
                         mPathFinder.clearPath();
                         mPathFinder.addPointToPath(dest);
                     }
@@ -195,8 +180,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
         smoothTurn(actor, getXAngleToPoint(position, dest), 0);
         world->removeActorPath(actor);
         return true;
-    }
-    else if (mPathFinder.getPath().empty())
+    } else if (mPathFinder.getPath().empty())
         return false;
 
     world->updateActorPath(actor, mPathFinder.getPath(), agentBounds, position, dest);
@@ -218,21 +202,18 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     const auto destination = getNextPathPoint(dest);
     mObstacleCheck.update(actor, destination, duration, supportedMovementDirections);
 
-    if (smoothMovement)
-    {
+    if (smoothMovement) {
         const float smoothTurnReservedDist = 150;
         auto& movement = actor.getClass().getMovementSettings(actor);
         float distToNextSqr = osg::Vec2f(destination.x() - position.x(), destination.y() - position.y()).length2();
         float diffAngle = zAngleToNext - actor.getRefData().getPosition().rot[2];
         if (std::cos(diffAngle) < -0.1)
             movement.mPosition[0] = movement.mPosition[1] = 0;
-        else if (distToNextSqr > smoothTurnReservedDist * smoothTurnReservedDist)
-        { // Go forward (and slowly turn towards the next path point)
+        else if (distToNextSqr > smoothTurnReservedDist
+                * smoothTurnReservedDist) { // Go forward (and slowly turn towards the next path point)
             movement.mPosition[0] = 0;
             movement.mPosition[1] = 1;
-        }
-        else
-        { // Next path point is near, so use diagonal movement to follow the path precisely.
+        } else { // Next path point is near, so use diagonal movement to follow the path precisely.
             movement.mPosition[0] = std::sin(diffAngle);
             movement.mPosition[1] = std::max(std::cos(diffAngle), 0.f);
         }
@@ -244,8 +225,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     return false;
 }
 
-void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor)
-{
+void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor) {
     // check if stuck due to obstacles
     if (!mObstacleCheck.isEvading())
         return;
@@ -253,31 +233,26 @@ void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor)
     // first check if obstacle is a door
     float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
     const MWWorld::Ptr door = getNearbyDoor(actor, distance);
-    if (!door.isEmpty() && canOpenDoors(actor))
-    {
+    if (!door.isEmpty() && canOpenDoors(actor)) {
         openDoors(actor);
-    }
-    else
-    {
+    } else {
         mObstacleCheck.takeEvasiveAction(actor.getClass().getMovementSettings(actor));
     }
 }
 
 namespace
 {
-    bool isDoorOnTheWay(const MWWorld::Ptr& actor, const MWWorld::Ptr& door, const osg::Vec3f& nextPathPoint)
-    {
-        const auto world = MWBase::Environment::get().getWorld();
-        const auto halfExtents = world->getHalfExtents(actor);
-        const auto position = actor.getRefData().getPosition().asVec3() + osg::Vec3f(0, 0, halfExtents.z());
-        const auto destination = nextPathPoint + osg::Vec3f(0, 0, halfExtents.z());
+bool isDoorOnTheWay(const MWWorld::Ptr& actor, const MWWorld::Ptr& door, const osg::Vec3f& nextPathPoint) {
+    const auto world = MWBase::Environment::get().getWorld();
+    const auto halfExtents = world->getHalfExtents(actor);
+    const auto position = actor.getRefData().getPosition().asVec3() + osg::Vec3f(0, 0, halfExtents.z());
+    const auto destination = nextPathPoint + osg::Vec3f(0, 0, halfExtents.z());
 
-        return world->hasCollisionWithDoor(door, position, destination);
-    }
+    return world->hasCollisionWithDoor(door, position, destination);
 }
+} // namespace
 
-void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
-{
+void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor) {
     // note: AiWander currently does not open doors
     if (getTypeId() == AiPackageTypeId::Wander)
         return;
@@ -290,13 +265,11 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
     if (door == MWWorld::Ptr())
         return;
 
-    if (!door.getCellRef().getTeleport() && door.getClass().getDoorState(door) == MWWorld::DoorState::Idle)
-    {
+    if (!door.getCellRef().getTeleport() && door.getClass().getDoorState(door) == MWWorld::DoorState::Idle) {
         if (!isDoorOnTheWay(actor, door, mPathFinder.getPath().front()))
             return;
 
-        if (door.getCellRef().getTrap().empty() && !door.getCellRef().isLocked())
-        {
+        if (door.getCellRef().getTrap().empty() && !door.getCellRef().isLocked()) {
             MWBase::Environment::get().getLuaManager()->objectActivated(door, actor);
             return;
         }
@@ -313,8 +286,7 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
     }
 }
 
-const MWMechanics::PathgridGraph& MWMechanics::AiPackage::getPathGridGraph(const ESM::Pathgrid* pathgrid) const
-{
+const MWMechanics::PathgridGraph& MWMechanics::AiPackage::getPathGridGraph(const ESM::Pathgrid* pathgrid) const {
     if (!pathgrid || pathgrid->mPoints.empty())
         return PathgridGraph::sEmpty;
     // static cache is OK for now, pathgrids can never change during runtime
@@ -326,10 +298,8 @@ const MWMechanics::PathgridGraph& MWMechanics::AiPackage::getPathGridGraph(const
 }
 
 bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const osg::Vec3f& endPoint,
-    const MWWorld::Ptr& actor, bool* destInLOS, bool isPathClear)
-{
-    if (!mShortcutProhibited || (mShortcutFailPos - startPoint).length() >= PATHFIND_SHORTCUT_RETRY_DIST)
-    {
+    const MWWorld::Ptr& actor, bool* destInLOS, bool isPathClear) {
+    if (!mShortcutProhibited || (mShortcutFailPos - startPoint).length() >= PATHFIND_SHORTCUT_RETRY_DIST) {
         // check if target is clearly visible
         isPathClear
             = !MWBase::Environment::get()
@@ -359,8 +329,7 @@ bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const os
 }
 
 bool MWMechanics::AiPackage::checkWayIsClearForActor(
-    const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor)
-{
+    const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor) {
     if (canActorMoveByZAxis(actor))
         return true;
 
@@ -372,19 +341,14 @@ bool MWMechanics::AiPackage::checkWayIsClearForActor(
     const float offsetXY = distToTarget > maxAvoidDist * 1.5 ? maxAvoidDist : maxAvoidDist / 2;
 
     // update shortcut prohibit state
-    if (checkWayIsClear(startPoint, endPoint, offsetXY))
-    {
-        if (mShortcutProhibited)
-        {
+    if (checkWayIsClear(startPoint, endPoint, offsetXY)) {
+        if (mShortcutProhibited) {
             mShortcutProhibited = false;
             mShortcutFailPos = osg::Vec3f();
         }
         return true;
-    }
-    else
-    {
-        if (mShortcutFailPos == osg::Vec3f())
-        {
+    } else {
+        if (mShortcutFailPos == osg::Vec3f()) {
             mShortcutProhibited = true;
             mShortcutFailPos = startPoint;
         }
@@ -393,17 +357,14 @@ bool MWMechanics::AiPackage::checkWayIsClearForActor(
     return false;
 }
 
-bool MWMechanics::AiPackage::doesPathNeedRecalc(const osg::Vec3f& newDest, const MWWorld::Ptr& actor) const
-{
+bool MWMechanics::AiPackage::doesPathNeedRecalc(const osg::Vec3f& newDest, const MWWorld::Ptr& actor) const {
     return mPathFinder.getPath().empty() || getPathDistance(actor, mPathFinder.getPath().back(), newDest) > 10
         || mPathFinder.getPathCell() != actor.getCell();
 }
 
-bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position)
-{
+bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position) {
     const MWWorld::Cell* playerCell = getPlayer().getCell()->getCell();
-    if (playerCell->isExterior())
-    {
+    if (playerCell->isExterior()) {
         // get actor's distance from origin of center cell
         Misc::makeCoordinateConverter(*playerCell).toLocal(position);
 
@@ -414,15 +375,12 @@ bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position)
         float maxThreshold = (2.0f * ESM::Land::REAL_SIZE) - distanceFromEdge;
         return (position.x() < minThreshold) || (maxThreshold < position.x()) || (position.y() < minThreshold)
             || (maxThreshold < position.y());
-    }
-    else
-    {
+    } else {
         return false;
     }
 }
 
-bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& actor, const osg::Vec3f& dest)
-{
+bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& actor, const osg::Vec3f& dest) {
     // get actor's shortest radius for moving in circle
     float speed = actor.getClass().getMaxSpeed(actor);
     speed += speed * 0.1f; // 10% real speed inaccuracy
@@ -449,8 +407,7 @@ bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& act
     return (radius <= distToDest);
 }
 
-DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const
-{
+DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const {
     const MWWorld::Class& actorClass = actor.getClass();
     DetourNavigator::Flags result = DetourNavigator::Flag_none;
 
@@ -461,8 +418,7 @@ DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::
         && actorClass.getSwimSpeed(actor) > 0)
         result |= DetourNavigator::Flag_swim;
 
-    if (actorClass.canWalk(actor) && actor.getClass().getWalkSpeed(actor) > 0)
-    {
+    if (actorClass.canWalk(actor) && actor.getClass().getWalkSpeed(actor) > 0) {
         result |= DetourNavigator::Flag_walk;
         if (getTypeId() != AiPackageTypeId::Wander)
             result |= DetourNavigator::Flag_usePathgrid;
@@ -475,8 +431,7 @@ DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::
 }
 
 DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
-    const MWWorld::Ptr& actor, DetourNavigator::Flags flags) const
-{
+    const MWWorld::Ptr& actor, DetourNavigator::Flags flags) const {
     DetourNavigator::AreaCosts costs;
     const MWWorld::Class& actorClass = actor.getClass();
 
@@ -512,14 +467,12 @@ DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
     return costs;
 }
 
-osg::Vec3f MWMechanics::AiPackage::getNextPathPoint(const osg::Vec3f& destination) const
-{
+osg::Vec3f MWMechanics::AiPackage::getNextPathPoint(const osg::Vec3f& destination) const {
     return mPathFinder.getPath().empty() ? destination : mPathFinder.getPath().front();
 }
 
 float MWMechanics::AiPackage::getNextPathPointTolerance(
-    float speed, float duration, const osg::Vec3f& halfExtents) const
-{
+    float speed, float duration, const osg::Vec3f& halfExtents) const {
     if (mPathFinder.getPathSize() <= 1)
         return std::max(DEFAULT_TOLERANCE, mLastDestinationTolerance);
     return getPointTolerance(speed, duration, halfExtents);

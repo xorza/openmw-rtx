@@ -10,11 +10,10 @@
 
 namespace
 {
-    constexpr std::int32_t operationLineHeight = 36;
+constexpr std::int32_t operationLineHeight = 36;
 }
 
-CSVDoc::Operations::Operations()
-{
+CSVDoc::Operations::Operations() {
     setFeatures(QDockWidget::NoDockWidgetFeatures);
 
     auto* widgetContainer = new QWidget(this);
@@ -29,11 +28,9 @@ CSVDoc::Operations::Operations()
     setTitleBarWidget(new QWidget(this));
 }
 
-void CSVDoc::Operations::setProgress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads)
-{
+void CSVDoc::Operations::setProgress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads) {
     for (auto& eachOperation : mOperations)
-        if (eachOperation->getType() == type)
-        {
+        if (eachOperation->getType() == type) {
             eachOperation->setProgress(current, max, threads);
             return;
         }
@@ -51,11 +48,9 @@ void CSVDoc::Operations::setProgress(std::int32_t current, std::int32_t max, std
     setVisible(true);
 }
 
-void CSVDoc::Operations::quitOperation(std::int32_t type)
-{
+void CSVDoc::Operations::quitOperation(std::int32_t type) {
     for (auto iter(mOperations.begin()); iter != mOperations.end(); ++iter)
-        if ((*iter)->getType() == type)
-        {
+        if ((*iter)->getType() == type) {
             mLayout->removeItem((*iter)->getLayout());
 
             (*iter)->deleteLater();

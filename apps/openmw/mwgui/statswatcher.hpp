@@ -12,60 +12,60 @@
 
 namespace MWGui
 {
-    class StatsListener
-    {
-    public:
-        virtual ~StatsListener() = default;
+class StatsListener
+{
+public:
+    virtual ~StatsListener() = default;
 
-        /// Set value for the given ID.
-        virtual void setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value) {}
-        virtual void setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value) {}
-        virtual void setValue(std::string_view, const std::string& value) {}
-        virtual void setValue(std::string_view, std::int32_t value) {}
-        virtual void setValue(ESM::RefId id, const MWMechanics::SkillValue& value) {}
-        virtual void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {}
-    };
+    /// Set value for the given ID.
+    virtual void setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value) {}
+    virtual void setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value) {}
+    virtual void setValue(std::string_view, const std::string& value) {}
+    virtual void setValue(std::string_view, std::int32_t value) {}
+    virtual void setValue(ESM::RefId id, const MWMechanics::SkillValue& value) {}
+    virtual void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {}
+};
 
-    class StatsWatcher
-    {
-        MWWorld::Ptr mWatched;
+class StatsWatcher
+{
+    MWWorld::Ptr mWatched;
 
-        std::map<ESM::RefId, MWMechanics::AttributeValue> mWatchedAttributes;
-        std::map<ESM::RefId, MWMechanics::SkillValue> mWatchedSkills;
+    std::map<ESM::RefId, MWMechanics::AttributeValue> mWatchedAttributes;
+    std::map<ESM::RefId, MWMechanics::SkillValue> mWatchedSkills;
 
-        MWMechanics::DynamicStat<float> mWatchedHealth;
-        MWMechanics::DynamicStat<float> mWatchedMagicka;
-        MWMechanics::DynamicStat<float> mWatchedFatigue;
+    MWMechanics::DynamicStat<float> mWatchedHealth;
+    MWMechanics::DynamicStat<float> mWatchedMagicka;
+    MWMechanics::DynamicStat<float> mWatchedFatigue;
 
-        std::string mWatchedName;
-        ESM::RefId mWatchedRace;
-        ESM::RefId mWatchedClass;
+    std::string mWatchedName;
+    ESM::RefId mWatchedRace;
+    ESM::RefId mWatchedClass;
 
-        std::int32_t mWatchedLevel;
+    std::int32_t mWatchedLevel;
 
-        float mWatchedTimeToStartDrowning;
+    float mWatchedTimeToStartDrowning;
 
-        bool mWatchedStatsEmpty;
+    bool mWatchedStatsEmpty;
 
-        std::set<StatsListener*> mListeners;
+    std::set<StatsListener*> mListeners;
 
-        void setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value);
-        void setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value);
-        void setValue(std::string_view id, const std::string& value);
-        void setValue(std::string_view id, std::int32_t value);
-        void setValue(ESM::RefId id, const MWMechanics::SkillValue& value);
-        void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor);
+    void setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value);
+    void setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value);
+    void setValue(std::string_view id, const std::string& value);
+    void setValue(std::string_view id, std::int32_t value);
+    void setValue(ESM::RefId id, const MWMechanics::SkillValue& value);
+    void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor);
 
-    public:
-        StatsWatcher();
+public:
+    StatsWatcher();
 
-        void update();
-        void addListener(StatsListener* listener);
-        void removeListener(StatsListener* listener);
+    void update();
+    void addListener(StatsListener* listener);
+    void removeListener(StatsListener* listener);
 
-        void watchActor(const MWWorld::Ptr& ptr);
-        MWWorld::Ptr getWatchedActor() const { return mWatched; }
+    void watchActor(const MWWorld::Ptr& ptr);
+    MWWorld::Ptr getWatchedActor() const { return mWatched; }
 
-        void forceUpdate() { mWatchedStatsEmpty = true; }
-    };
-}
+    void forceUpdate() { mWatchedStatsEmpty = true; }
+};
+} // namespace MWGui

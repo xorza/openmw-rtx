@@ -13,60 +13,60 @@
 
 namespace ToUTF8
 {
-    class StatelessUtf8Encoder;
+class StatelessUtf8Encoder;
 }
 
 namespace Resource
 {
-    /// @brief extract animations from OSG formats to OpenMW's animation system
-    class RetrieveAnimationsVisitor : public osg::NodeVisitor
-    {
-    public:
-        explicit RetrieveAnimationsVisitor(SceneUtil::KeyframeHolder& target,
-            osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager, VFS::Path::NormalizedView path,
-            const VFS::Manager& vfs);
+/// @brief extract animations from OSG formats to OpenMW's animation system
+class RetrieveAnimationsVisitor : public osg::NodeVisitor
+{
+public:
+    explicit RetrieveAnimationsVisitor(SceneUtil::KeyframeHolder& target,
+        osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager, VFS::Path::NormalizedView path,
+        const VFS::Manager& vfs);
 
-        bool belongsToLeftUpperExtremity(const std::string& name);
-        bool belongsToRightUpperExtremity(const std::string& name);
-        bool belongsToTorso(const std::string& name);
+    bool belongsToLeftUpperExtremity(const std::string& name);
+    bool belongsToRightUpperExtremity(const std::string& name);
+    bool belongsToTorso(const std::string& name);
 
-        void addKeyframeController(const std::string& name, const osg::Node& node);
-        void apply(osg::Node& node) override;
+    void addKeyframeController(const std::string& name, const osg::Node& node);
+    void apply(osg::Node& node) override;
 
-    private:
-        SceneUtil::KeyframeHolder& mTarget;
-        osg::ref_ptr<osgAnimation::BasicAnimationManager> mAnimationManager;
-        VFS::Path::Normalized mPath;
-        const VFS::Manager* mVFS;
-    };
-}
+private:
+    SceneUtil::KeyframeHolder& mTarget;
+    osg::ref_ptr<osgAnimation::BasicAnimationManager> mAnimationManager;
+    VFS::Path::Normalized mPath;
+    const VFS::Manager* mVFS;
+};
+} // namespace Resource
 
 namespace Resource
 {
 
-    class SceneManager;
+class SceneManager;
 
-    /// @brief Managing of keyframe resources
-    /// @note May be used from any thread.
-    class KeyframeManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::KeyframeHolder>>
-    {
-    public:
-        explicit KeyframeManager(const VFS::Manager* vfs, SceneManager* sceneManager, CacheBudget& budget,
-            const ToUTF8::StatelessUtf8Encoder* encoder);
-        ~KeyframeManager() override = default;
+/// @brief Managing of keyframe resources
+/// @note May be used from any thread.
+class KeyframeManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::KeyframeHolder>>
+{
+public:
+    explicit KeyframeManager(const VFS::Manager* vfs, SceneManager* sceneManager, CacheBudget& budget,
+        const ToUTF8::StatelessUtf8Encoder* encoder);
+    ~KeyframeManager() override = default;
 
-        /// Retrieve a read-only keyframe resource by name (case-insensitive).
-        /// @note Throws an exception if the resource is not found.
-        std::shared_ptr<const SceneUtil::KeyframeHolder> get(VFS::Path::NormalizedView name);
+    /// Retrieve a read-only keyframe resource by name (case-insensitive).
+    /// @note Throws an exception if the resource is not found.
+    std::shared_ptr<const SceneUtil::KeyframeHolder> get(VFS::Path::NormalizedView name);
 
-        void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
+    void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
-    private:
-        /// The keyframes at `name` read from the files: `get`'s one load.
-        Loaded<std::shared_ptr<const SceneUtil::KeyframeHolder>> load(VFS::Path::NormalizedView name);
+private:
+    /// The keyframes at `name` read from the files: `get`'s one load.
+    Loaded<std::shared_ptr<const SceneUtil::KeyframeHolder>> load(VFS::Path::NormalizedView name);
 
-        SceneManager* mSceneManager;
-        const ToUTF8::StatelessUtf8Encoder* mEncoder;
-    };
+    SceneManager* mSceneManager;
+    const ToUTF8::StatelessUtf8Encoder* mEncoder;
+};
 
-}
+} // namespace Resource

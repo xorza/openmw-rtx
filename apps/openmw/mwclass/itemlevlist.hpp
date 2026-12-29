@@ -4,17 +4,17 @@
 
 namespace MWClass
 {
-    class ItemLevList : public MWWorld::RegisteredClass<ItemLevList>
-    {
-        friend MWWorld::RegisteredClass<ItemLevList>;
+class ItemLevList : public MWWorld::RegisteredClass<ItemLevList>
+{
+    friend MWWorld::RegisteredClass<ItemLevList>;
 
-        ItemLevList();
+    ItemLevList();
 
-    public:
-        std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
-        ///< \return name or ID; can return an empty string.
+public:
+    std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
+    ///< \return name or ID; can return an empty string.
 
-        bool hasToolTip(const MWWorld::ConstPtr& ptr) const override;
-        ///< @return true if this object has a tooltip when focused (default implementation: true)
-    };
-}
+    bool hasToolTip(const MWWorld::ConstPtr& ptr) const override;
+    ///< @return true if this object has a tooltip when focused (default implementation: true)
+};
+} // namespace MWClass

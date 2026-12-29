@@ -20,7 +20,7 @@
 
 namespace
 {
-    constexpr char s_DefaultVertex[] = R"GLSL(
+constexpr char s_DefaultVertex[] = R"GLSL(
 #if OMW_USE_BINDINGS
     omw_In vec2 omw_Vertex;
 #endif
@@ -32,7 +32,7 @@ void main()
     omw_TexCoord = omw_Position.xy * 0.5 + 0.5;
 })GLSL";
 
-    constexpr char s_DefaultVertexMultiview[] = R"GLSL(
+constexpr char s_DefaultVertexMultiview[] = R"GLSL(
 layout(num_views = 2) in;
 #if OMW_USE_BINDINGS
     omw_In vec2 omw_Vertex;
@@ -45,22 +45,19 @@ void main()
     omw_TexCoord = omw_Position.xy * 0.5 + 0.5;
 })GLSL";
 
-}
+} // namespace
 
 namespace Fx
 {
-    Pass::Pass(Pass::Type type, Pass::Order order, bool ubo)
-        : mCompiled(false)
-        , mType(type)
-        , mOrder(order)
-        , mLegacyGLSL(true)
-        , mUBO(ubo)
-    {
-    }
+Pass::Pass(Pass::Type type, Pass::Order order, bool ubo)
+    : mCompiled(false)
+    , mType(type)
+    , mOrder(order)
+    , mLegacyGLSL(true)
+    , mUBO(ubo) {}
 
-    std::string Pass::getPassHeader(Technique& technique, std::string_view preamble, bool fragOut)
-    {
-        std::string header = R"GLSL(
+std::string Pass::getPassHeader(Technique& technique, std::string_view preamble, bool fragOut) {
+    std::string header = R"GLSL(
 #version @version @profile
 @extensions
 
@@ -262,121 +259,110 @@ float omw_EstimateFogCoverageFromUV(vec2 uv)
     }
 )GLSL";
 
-        std::stringstream extBlock;
-        for (const auto& extension : technique.getGLSLExtensions())
-            extBlock << "#ifdef " << extension << '\n'
-                     << "\t#extension " << extension << ": enable" << '\n'
-                     << "#endif" << '\n';
+    std::stringstream extBlock;
+    for (const auto& extension : technique.getGLSLExtensions())
+        extBlock << "#ifdef " << extension << '\n'
+                 << "\t#extension " << extension << ": enable" << '\n'
+                 << "#endif" << '\n';
 
-        const std::vector<std::pair<std::string, std::string>> defines
-            = { { "@pointLightCount", std::to_string(SceneUtil::PPLightBuffer::sMaxPPLightsArraySize) },
-                  { "@apiVersion", std::to_string(Version::getPostprocessingApiRevision()) },
-                  { "@version", std::to_string(technique.getGLSLVersion()) },
-                  { "@multiview", Stereo::getMultiview() ? "1" : "0" },
-                  { "@builtinSampler", Stereo::getMultiview() ? "sampler2DArray" : "sampler2D" },
-                  { "@profile", technique.getGLSLProfile() }, { "@extensions", extBlock.str() },
-                  { "@uboStruct", StateUpdater::getStructDefinition() }, { "@ubo", mUBO ? "1" : "0" },
-                  { "@normals", technique.getNormals() ? "1" : "0" },
-                  { "@reverseZ", SceneUtil::AutoDepth::isReversed() ? "1" : "0" },
-                  { "@radialFog", Settings::fog().mRadialFog ? "1" : "0" },
-                  { "@exponentialFog", Settings::fog().mExponentialFog ? "1" : "0" },
-                  { "@hdr", technique.getHDR() ? "1" : "0" }, { "@in", mLegacyGLSL ? "varying" : "in" },
-                  { "@out", mLegacyGLSL ? "varying" : "out" }, { "@position", "gl_Position" },
-                  { "@texture1D", mLegacyGLSL ? "texture1D" : "texture" },
-                  // Note, @texture2DArray must be defined before @texture2D since @texture2D is a perfect prefix of
-                  // texture2DArray
-                  { "@texture2DArray", mLegacyGLSL ? "texture2DArray" : "texture" },
-                  { "@texture2D", mLegacyGLSL ? "texture2D" : "texture" },
-                  { "@texture3D", mLegacyGLSL ? "texture3D" : "texture" },
-                  { "@vertex", mLegacyGLSL ? "gl_Vertex" : "_omw_Vertex" },
-                  { "@fragColor", mLegacyGLSL ? "gl_FragColor" : "_omw_FragColor" },
-                  { "@useBindings", mLegacyGLSL ? "0" : "1" },
-                  { "@fragBinding", mLegacyGLSL ? "" : "out vec4 omw_FragColor;" } };
+    const std::vector<std::pair<std::string, std::string>> defines = {
+        { "@pointLightCount", std::to_string(SceneUtil::PPLightBuffer::sMaxPPLightsArraySize) },
+        { "@apiVersion", std::to_string(Version::getPostprocessingApiRevision()) },
+        { "@version", std::to_string(technique.getGLSLVersion()) },
+        { "@multiview", Stereo::getMultiview() ? "1" : "0" },
+        { "@builtinSampler", Stereo::getMultiview() ? "sampler2DArray" : "sampler2D" },
+        { "@profile", technique.getGLSLProfile() }, { "@extensions", extBlock.str() },
+        { "@uboStruct", StateUpdater::getStructDefinition() }, { "@ubo", mUBO ? "1" : "0" },
+        { "@normals", technique.getNormals() ? "1" : "0" },
+        { "@reverseZ", SceneUtil::AutoDepth::isReversed() ? "1" : "0" },
+        { "@radialFog", Settings::fog().mRadialFog ? "1" : "0" },
+        { "@exponentialFog", Settings::fog().mExponentialFog ? "1" : "0" }, { "@hdr", technique.getHDR() ? "1" : "0" },
+        { "@in", mLegacyGLSL ? "varying" : "in" }, { "@out", mLegacyGLSL ? "varying" : "out" },
+        { "@position", "gl_Position" }, { "@texture1D", mLegacyGLSL ? "texture1D" : "texture" },
+        // Note, @texture2DArray must be defined before @texture2D since @texture2D is a perfect prefix of
+        // texture2DArray
+        { "@texture2DArray", mLegacyGLSL ? "texture2DArray" : "texture" },
+        { "@texture2D", mLegacyGLSL ? "texture2D" : "texture" },
+        { "@texture3D", mLegacyGLSL ? "texture3D" : "texture" },
+        { "@vertex", mLegacyGLSL ? "gl_Vertex" : "_omw_Vertex" },
+        { "@fragColor", mLegacyGLSL ? "gl_FragColor" : "_omw_FragColor" }, { "@useBindings", mLegacyGLSL ? "0" : "1" },
+        { "@fragBinding", mLegacyGLSL ? "" : "out vec4 omw_FragColor;" }
+    };
 
-        for (const auto& [define, value] : defines)
-            for (std::size_t pos = header.find(define); pos != std::string::npos; pos = header.find(define))
-                header.replace(pos, define.size(), value);
+    for (const auto& [define, value] : defines)
+        for (std::size_t pos = header.find(define); pos != std::string::npos; pos = header.find(define))
+            header.replace(pos, define.size(), value);
 
-        for (const auto& target : mRenderTargets)
-            header.append("uniform sampler2D " + target + ";");
+    for (const auto& target : mRenderTargets)
+        header.append("uniform sampler2D " + target + ";");
 
-        for (auto& uniform : technique.getUniformMap())
-            if (auto glsl = uniform->getGLSL())
-                header.append(glsl.value());
+    for (auto& uniform : technique.getUniformMap())
+        if (auto glsl = uniform->getGLSL())
+            header.append(glsl.value());
 
-        header.append(preamble);
+    header.append(preamble);
 
-        return header;
-    }
-
-    void Pass::prepareStateSet(osg::StateSet* stateSet, const std::string& name) const
-    {
-        osg::ref_ptr<osg::Program> program = new osg::Program;
-        if (mType == Type::Pixel)
-        {
-            program->addShader(new osg::Shader(*mVertex));
-            program->addShader(new osg::Shader(*mFragment));
-        }
-        else if (mType == Type::Compute)
-        {
-            program->addShader(new osg::Shader(*mCompute));
-        }
-
-        if (mUBO)
-            program->addBindUniformBlock(
-                "_data", static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor));
-
-        program->setName(name);
-
-        if (!mLegacyGLSL)
-        {
-            program->addBindFragDataLocation("_omw_FragColor", 0);
-            program->addBindAttribLocation("_omw_Vertex", 0);
-        }
-
-        stateSet->setAttribute(program);
-
-        if (mBlendSource && mBlendDest)
-            stateSet->setAttributeAndModes(new osg::BlendFunc(mBlendSource.value(), mBlendDest.value()));
-
-        if (mBlendEq)
-            stateSet->setAttributeAndModes(new osg::BlendEquation(mBlendEq.value()));
-    }
-
-    void Pass::dirty()
-    {
-        mVertex = nullptr;
-        mFragment = nullptr;
-        mCompute = nullptr;
-        mCompiled = false;
-    }
-
-    void Pass::compile(Technique& technique, std::string_view preamble)
-    {
-        if (mCompiled)
-            return;
-
-        mLegacyGLSL = technique.getGLSLVersion() < 330;
-
-        if (mType == Type::Pixel)
-        {
-            if (!mVertex)
-                mVertex = new osg::Shader(
-                    osg::Shader::VERTEX, Stereo::getMultiview() ? s_DefaultVertexMultiview : s_DefaultVertex);
-
-            mVertex->setShaderSource(getPassHeader(technique, preamble).append(mVertex->getShaderSource()));
-            mFragment->setShaderSource(getPassHeader(technique, preamble, true).append(mFragment->getShaderSource()));
-
-            mVertex->setName(mName);
-            mFragment->setName(mName);
-        }
-        else if (mType == Type::Compute)
-        {
-            mCompute->setShaderSource(getPassHeader(technique, preamble).append(mCompute->getShaderSource()));
-            mCompute->setName(mName);
-        }
-
-        mCompiled = true;
-    }
-
+    return header;
 }
+
+void Pass::prepareStateSet(osg::StateSet* stateSet, const std::string& name) const {
+    osg::ref_ptr<osg::Program> program = new osg::Program;
+    if (mType == Type::Pixel) {
+        program->addShader(new osg::Shader(*mVertex));
+        program->addShader(new osg::Shader(*mFragment));
+    } else if (mType == Type::Compute) {
+        program->addShader(new osg::Shader(*mCompute));
+    }
+
+    if (mUBO)
+        program->addBindUniformBlock(
+            "_data", static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor));
+
+    program->setName(name);
+
+    if (!mLegacyGLSL) {
+        program->addBindFragDataLocation("_omw_FragColor", 0);
+        program->addBindAttribLocation("_omw_Vertex", 0);
+    }
+
+    stateSet->setAttribute(program);
+
+    if (mBlendSource && mBlendDest)
+        stateSet->setAttributeAndModes(new osg::BlendFunc(mBlendSource.value(), mBlendDest.value()));
+
+    if (mBlendEq)
+        stateSet->setAttributeAndModes(new osg::BlendEquation(mBlendEq.value()));
+}
+
+void Pass::dirty() {
+    mVertex = nullptr;
+    mFragment = nullptr;
+    mCompute = nullptr;
+    mCompiled = false;
+}
+
+void Pass::compile(Technique& technique, std::string_view preamble) {
+    if (mCompiled)
+        return;
+
+    mLegacyGLSL = technique.getGLSLVersion() < 330;
+
+    if (mType == Type::Pixel) {
+        if (!mVertex)
+            mVertex = new osg::Shader(
+                osg::Shader::VERTEX, Stereo::getMultiview() ? s_DefaultVertexMultiview : s_DefaultVertex);
+
+        mVertex->setShaderSource(getPassHeader(technique, preamble).append(mVertex->getShaderSource()));
+        mFragment->setShaderSource(getPassHeader(technique, preamble, true).append(mFragment->getShaderSource()));
+
+        mVertex->setName(mName);
+        mFragment->setName(mName);
+    } else if (mType == Type::Compute) {
+        mCompute->setShaderSource(getPassHeader(technique, preamble).append(mCompute->getShaderSource()));
+        mCompute->setName(mName);
+    }
+
+    mCompiled = true;
+}
+
+} // namespace Fx

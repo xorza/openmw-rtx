@@ -11,12 +11,10 @@
 
 #include <components/files/qtconversion.hpp>
 
-QStringList Wizard::IniSettings::findKeys(const QString& text)
-{
+QStringList Wizard::IniSettings::findKeys(const QString& text) {
     QStringList result;
 
-    for (const QString& key : mSettings.keys())
-    {
+    for (const QString& key : mSettings.keys()) {
 
         if (key.startsWith(text))
             result << key;
@@ -25,8 +23,7 @@ QStringList Wizard::IniSettings::findKeys(const QString& text)
     return result;
 }
 
-bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encoding)
-{
+bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encoding) {
     // Look for a square bracket, "'\\["
     // that has one or more "not nothing" in it, "([^]]+)"
     // and is closed with a square bracket, "\\]"
@@ -42,13 +39,11 @@ bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encod
     ToUTF8::Utf8Encoder encoder(encoding);
 
     std::string legacyEncLine;
-    while (std::getline(stream, legacyEncLine))
-    {
+    while (std::getline(stream, legacyEncLine)) {
         std::string_view lineBuffer = encoder.getUtf8(legacyEncLine);
 
         // unify Unix-style and Windows file ending
-        if (!(lineBuffer.empty()) && (lineBuffer[lineBuffer.length() - 1]) == '\r')
-        {
+        if (!(lineBuffer.empty()) && (lineBuffer[lineBuffer.length() - 1]) == '\r') {
             lineBuffer = lineBuffer.substr(0, lineBuffer.length() - 1);
         }
 
@@ -57,15 +52,13 @@ bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encod
             continue;
 
         QRegularExpressionMatch sectionMatch = sectionRe.match(line);
-        if (sectionMatch.hasMatch())
-        {
+        if (sectionMatch.hasMatch()) {
             currentSection = sectionMatch.captured(1);
             continue;
         }
 
         QRegularExpressionMatch match = keyRe.match(line);
-        if (match.hasMatch())
-        {
+        if (match.hasMatch()) {
             QString key = match.captured(1).trimmed();
             QString value = match.captured(2).trimmed();
 
@@ -80,8 +73,7 @@ bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encod
     return true;
 }
 
-bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, ToUTF8::FromType encoding)
-{
+bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, ToUTF8::FromType encoding) {
     // Look for a square bracket, "'\\["
     // that has one or more "not nothing" in it, "([^]]+)"
     // and is closed with a square bracket, "\\]"
@@ -100,33 +92,28 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
     ToUTF8::Utf8Encoder encoder(encoding);
 
     std::string legacyEncLine;
-    while (std::getline(stream, legacyEncLine))
-    {
+    while (std::getline(stream, legacyEncLine)) {
         std::string_view lineBuffer = encoder.getUtf8(legacyEncLine);
         // unify Unix-style and Windows file ending
-        if (!(lineBuffer.empty()) && (lineBuffer[lineBuffer.length() - 1]) == '\r')
-        {
+        if (!(lineBuffer.empty()) && (lineBuffer[lineBuffer.length() - 1]) == '\r') {
             lineBuffer = lineBuffer.substr(0, lineBuffer.length() - 1);
         }
 
         const QString line = QString::fromStdString(std::string(lineBuffer));
-        if (line.isEmpty() || line.startsWith(QLatin1Char(';')))
-        {
+        if (line.isEmpty() || line.startsWith(QLatin1Char(';'))) {
             buffer.append(line + QStringLiteral("\n"));
             continue;
         }
 
         QRegularExpressionMatch sectionMatch = sectionRe.match(line);
-        if (sectionMatch.hasMatch())
-        {
+        if (sectionMatch.hasMatch()) {
             buffer.append(line + QStringLiteral("\n"));
             currentSection = sectionMatch.captured(1);
             continue;
         }
 
         QRegularExpressionMatch match = keyRe.match(line);
-        if (match.hasMatch())
-        {
+        if (match.hasMatch()) {
             QString key(match.captured(1).trimmed());
             QString lookupKey(key);
 
@@ -141,8 +128,7 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
 
     // Add the new settings to the buffer
     QHashIterator<QString, QVariant> i(mSettings);
-    while (i.hasNext())
-    {
+    while (i.hasNext()) {
         i.next();
 
         QStringList fullKey(i.key().split(QLatin1Char('/')));
@@ -152,8 +138,7 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
         const QString& key(fullKey.at(1));
 
         auto index = static_cast<std::int32_t>(buffer.lastIndexOf(section));
-        if (index == -1)
-        {
+        if (index == -1) {
             // Add the section to the end of the file, because it's not found
             buffer.append(QString("\n%1\n").arg(section));
             index = static_cast<std::int32_t>(buffer.lastIndexOf(section));
@@ -162,15 +147,12 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
         // Look for the next section
         index = static_cast<std::int32_t>(buffer.indexOf(QLatin1Char('['), index + 1));
 
-        if (index == -1)
-        {
+        if (index == -1) {
             // We are at the last section, append it to the bottom of the file
             buffer.append(QString("\n%1=%2").arg(key, i.value().toString()));
             mSettings.remove(i.key());
             continue;
-        }
-        else
-        {
+        } else {
             // Not at last section, add the key at the index
             buffer.insert(index - 1, QString("\n%1=%2").arg(key, i.value().toString()));
             mSettings.remove(i.key());
@@ -188,19 +170,16 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
     return true;
 }
 
-bool Wizard::IniSettings::parseInx(const QString& path)
-{
+bool Wizard::IniSettings::parseInx(const QString& path) {
     QFile file(path);
 
-    if (file.open(QIODevice::ReadOnly))
-    {
+    if (file.open(QIODevice::ReadOnly)) {
 
         const QByteArray data(file.readAll());
         const QByteArray pattern("\x21\x00\x1A\x01\x04\x00\x04\x97\xFF\x06", 10);
 
         std::int32_t i = 0;
-        while ((i = static_cast<std::int32_t>(data.indexOf(pattern, i))) != -1)
-        {
+        while ((i = static_cast<std::int32_t>(data.indexOf(pattern, i))) != -1) {
 
             auto next = static_cast<std::int32_t>(data.indexOf(pattern, i + 1));
             if (next == -1)
@@ -209,8 +188,7 @@ bool Wizard::IniSettings::parseInx(const QString& path)
             QByteArray array(data.mid(i, (next - i)));
 
             // Skip some invalid entries
-            if (array.contains("\x04\x96\xFF"))
-            {
+            if (array.contains("\x04\x96\xFF")) {
                 ++i;
                 continue;
             }
@@ -235,9 +213,7 @@ bool Wizard::IniSettings::parseInx(const QString& path)
         }
 
         file.close();
-    }
-    else
-    {
+    } else {
         qDebug() << "Failed to open INX file: " << path;
         return false;
     }

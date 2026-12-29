@@ -5,38 +5,32 @@
 
 namespace Misc
 {
-    template <class T, class>
-    struct StrongTypedef
-    {
-        T mValue;
+template <class T, class>
+struct StrongTypedef
+{
+    T mValue;
 
-        StrongTypedef() = default;
+    StrongTypedef() = default;
 
-        explicit StrongTypedef(const T& value)
-            : mValue(value)
-        {
-        }
+    explicit StrongTypedef(const T& value)
+        : mValue(value) {}
 
-        explicit StrongTypedef(T&& value)
-            : mValue(std::move(value))
-        {
-        }
+    explicit StrongTypedef(T&& value)
+        : mValue(std::move(value)) {}
 
-        operator const T&() const { return mValue; }
+    operator const T&() const { return mValue; }
 
-        operator T&() { return mValue; }
+    operator T&() { return mValue; }
 
-        StrongTypedef& operator++()
-        {
-            ++mValue;
-            return *this;
-        }
+    StrongTypedef& operator++() {
+        ++mValue;
+        return *this;
+    }
 
-        StrongTypedef operator++(std::int32_t)
-        {
-            StrongTypedef copy(*this);
-            operator++();
-            return copy;
-        }
-    };
-}
+    StrongTypedef operator++(std::int32_t) {
+        StrongTypedef copy(*this);
+        operator++();
+        return copy;
+    }
+};
+} // namespace Misc

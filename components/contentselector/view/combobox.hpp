@@ -7,22 +7,22 @@ class QRegularExpressionValidator;
 
 namespace ContentSelectorView
 {
-    class ComboBox : public QComboBox
-    {
-        Q_OBJECT
+class ComboBox : public QComboBox
+{
+    Q_OBJECT
 
-    public:
-        explicit ComboBox(QWidget* parent = nullptr);
+public:
+    explicit ComboBox(QWidget* parent = nullptr);
 
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void setPlaceholderText(const QString& text);
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void setPlaceholderText(const QString& text);
 
-    private:
-        QString mPlaceholderText;
+private:
+    QString mPlaceholderText;
 
-    protected:
-        void paintEvent(QPaintEvent*) override;
-        QRegularExpressionValidator* mValidator;
-    };
-}
+protected:
+    void paintEvent(QPaintEvent*) override;
+    QRegularExpressionValidator* mValidator;
+};
+} // namespace ContentSelectorView

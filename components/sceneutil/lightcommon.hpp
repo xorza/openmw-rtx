@@ -4,30 +4,30 @@
 
 namespace ESM4
 {
-    struct Light;
+struct Light;
 }
 
 namespace ESM
 {
-    struct Light;
+struct Light;
 }
 
 namespace SceneUtil
 {
-    struct LightCommon
-    {
-        explicit LightCommon(const ESM::Light& light);
-        explicit LightCommon(const ESM4::Light& light);
+struct LightCommon
+{
+    explicit LightCommon(const ESM::Light& light);
+    explicit LightCommon(const ESM4::Light& light);
 
-        bool mFlicker;
-        bool mFlickerSlow;
-        bool mNegative;
-        bool mPulse;
-        bool mPulseSlow;
-        bool mOffDefault;
+    bool mFlicker;
+    bool mFlickerSlow;
+    bool mNegative;
+    bool mPulse;
+    bool mPulseSlow;
+    bool mOffDefault;
 
-        osg::Vec4 mColor;
-        float mRadius;
-    };
+    osg::Vec4 mColor;
+    float mRadius;
+};
 
-}
+} // namespace SceneUtil

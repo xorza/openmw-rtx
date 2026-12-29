@@ -2,13 +2,13 @@
 
 namespace Misc
 {
-    template <class T>
-    class ScopeGuarded;
+template <class T>
+class ScopeGuarded;
 }
 
 namespace DetourNavigator
 {
-    class NavMeshCacheItem;
+class NavMeshCacheItem;
 
-    using GuardedNavMeshCacheItem = Misc::ScopeGuarded<NavMeshCacheItem>;
-}
+using GuardedNavMeshCacheItem = Misc::ScopeGuarded<NavMeshCacheItem>;
+} // namespace DetourNavigator

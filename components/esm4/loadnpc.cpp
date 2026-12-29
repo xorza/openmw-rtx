@@ -39,27 +39,23 @@
 
 namespace
 {
-    float getFloatOrDefault(ESM4::Reader& reader, float defaultValue)
-    {
-        float value = defaultValue;
-        reader.get(value);
-        if (!std::isfinite(value))
-            value = defaultValue;
-        return value;
-    }
+float getFloatOrDefault(ESM4::Reader& reader, float defaultValue) {
+    float value = defaultValue;
+    reader.get(value);
+    if (!std::isfinite(value))
+        value = defaultValue;
+    return value;
 }
+} // namespace
 
-void ESM4::Npc::load(ESM4::Reader& reader)
-{
+void ESM4::Npc::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -69,8 +65,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("CNTO"):
-            {
+            case ESM::fourCC("CNTO"): {
                 InventoryItem inv{}; // FIXME: use unique_ptr here?
                 reader.get(inv);
                 reader.adjustFormId(inv.item);
@@ -83,8 +78,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("PKID"):
                 reader.getFormId(mAIPackages.emplace_back());
                 break;
-            case ESM::fourCC("SNAM"):
-            {
+            case ESM::fourCC("SNAM"): {
                 // FO4, FO76
                 if (subHdr.dataSize == 5)
                     reader.get(&mFaction, 5);
@@ -113,10 +107,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.getFormId(mScriptId);
                 break;
             //
-            case ESM::fourCC("AIDT"):
-            {
-                if (subHdr.dataSize != 12)
-                {
+            case ESM::fourCC("AIDT"): {
+                if (subHdr.dataSize != 12) {
                     reader.skipSubRecordData(); // FIXME: process the subrecord rather than skip
                     break;
                 }
@@ -124,10 +116,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.get(mAIData); // TES4
                 break;
             }
-            case ESM::fourCC("ACBS"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("ACBS"): {
+                switch (subHdr.dataSize) {
                     case 20: // FO4
                     case 16: // TES4
                     case 24: // FO3/FNV, TES5
@@ -139,8 +129,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 if (subHdr.dataSize == 0)
                     break;
 
@@ -162,8 +151,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("CSDC"):
                 reader.get(mSoundChance);
                 break;
-            case ESM::fourCC("WNAM"):
-            {
+            case ESM::fourCC("WNAM"): {
                 // FIXME: should be read into mWornArmor for FO4
                 if (mGameFormat == ESM::GameFormat::TES5)
                     reader.getFormId(mWornArmor);
@@ -174,8 +162,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
-            case ESM::fourCC("KFFZ"):
-            {
+            case ESM::fourCC("KFFZ"): {
                 // Seems to be only below 3, and only happens 3 times while loading TES4:
                 //   Forward_SheogorathWithCane.kf
                 //   TurnLeft_SheogorathWithCane.kf
@@ -187,8 +174,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("LNAM"):
                 reader.get(mHairLength);
                 break;
-            case ESM::fourCC("HCLR"):
-            {
+            case ESM::fourCC("HCLR"): {
                 reader.get(mHairColour.mRed);
                 reader.get(mHairColour.mGreen);
                 reader.get(mHairColour.mBlue);
@@ -199,32 +185,28 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("TPLT"):
                 reader.getFormId(mBaseTemplate);
                 break;
-            case ESM::fourCC("FGGS"):
-            {
+            case ESM::fourCC("FGGS"): {
                 mSymShapeModeCoefficients.resize(50);
                 for (std::size_t i = 0; i < 50; ++i)
                     reader.get(mSymShapeModeCoefficients.at(i));
 
                 break;
             }
-            case ESM::fourCC("FGGA"):
-            {
+            case ESM::fourCC("FGGA"): {
                 mAsymShapeModeCoefficients.resize(30);
                 for (std::size_t i = 0; i < 30; ++i)
                     reader.get(mAsymShapeModeCoefficients.at(i));
 
                 break;
             }
-            case ESM::fourCC("FGTS"):
-            {
+            case ESM::fourCC("FGTS"): {
                 mSymTextureModeCoefficients.resize(50);
                 for (std::size_t i = 0; i < 50; ++i)
                     reader.get(mSymTextureModeCoefficients.at(i));
 
                 break;
             }
-            case ESM::fourCC("FNAM"):
-            {
+            case ESM::fourCC("FNAM"): {
                 reader.get(mFgRace);
                 // std::cout << "race " << mEditorId << " " << mRace << std::endl; // FIXME
                 // std::cout << "fg race " << mEditorId << " " << mFgRace << std::endl; // FIXME
@@ -239,8 +221,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("BCLF"):
-            {
+            case ESM::fourCC("BCLF"): {
                 reader.getFormId(mBeardColourId);
                 break;
             }
@@ -274,8 +255,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("NAM9"): // TES5 face morphs
             {
-                if (subHdr.dataSize != 19 * sizeof(float))
-                {
+                if (subHdr.dataSize != 19 * sizeof(float)) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -287,8 +267,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("NAMA"): // TES5 face parts
             {
-                if (subHdr.dataSize != 4 * sizeof(std::int32_t))
-                {
+                if (subHdr.dataSize != 4 * sizeof(std::int32_t)) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -298,8 +277,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                     reader.get(value);
                 break;
             }
-            case ESM::fourCC("QNAM"):
-            {
+            case ESM::fourCC("QNAM"): {
                 if (subHdr.dataSize != 12 && subHdr.dataSize != 16) // TES5 RGB, FO4 RGBA
                 {
                     reader.skipSubRecordData();
@@ -317,10 +295,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("TINI"): // TES5 tint layer start
                 reader.get(mTintLayers.emplace_back().mIndex);
                 break;
-            case ESM::fourCC("TINC"):
-            {
-                if (mTintLayers.empty())
-                {
+            case ESM::fourCC("TINC"): {
+                if (mTintLayers.empty()) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -332,10 +308,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.get(layer.mAlpha);
                 break;
             }
-            case ESM::fourCC("TINV"):
-            {
-                if (mTintLayers.empty())
-                {
+            case ESM::fourCC("TINV"): {
+                if (mTintLayers.empty()) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -343,10 +317,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.get(mTintLayers.back().mValue);
                 break;
             }
-            case ESM::fourCC("TIAS"):
-            {
-                if (mTintLayers.empty())
-                {
+            case ESM::fourCC("TIAS"): {
+                if (mTintLayers.empty()) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -356,8 +328,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("TETI"): // FO4 tint layer start
             {
-                if (subHdr.dataSize != 4)
-                {
+                if (subHdr.dataSize != 4) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -367,10 +338,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.get(layer.mIndex);
                 break;
             }
-            case ESM::fourCC("TEND"):
-            {
-                if (mTintLayers.empty() || (subHdr.dataSize != 1 && subHdr.dataSize != 7))
-                {
+            case ESM::fourCC("TEND"): {
+                if (mTintLayers.empty() || (subHdr.dataSize != 1 && subHdr.dataSize != 7)) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -379,8 +348,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 std::uint8_t value = 0;
                 reader.get(value);
                 layer.mValue = value;
-                if (subHdr.dataSize == 7)
-                {
+                if (subHdr.dataSize == 7) {
                     reader.get(layer.mRed);
                     reader.get(layer.mGreen);
                     reader.get(layer.mBlue);
@@ -467,10 +435,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
 //{
 // }
 
-std::uint16_t ESM4::Npc::getTemplateFlags() const
-{
-    switch (mGameFormat)
-    {
+std::uint16_t ESM4::Npc::getTemplateFlags() const {
+    switch (mGameFormat) {
         case ESM::GameFormat::FO3:
         case ESM::GameFormat::FNV:
             return mBaseConfig.fo3.templateFlags;
@@ -483,10 +449,8 @@ std::uint16_t ESM4::Npc::getTemplateFlags() const
     }
 }
 
-std::uint16_t ESM4::Npc::getFaceTemplateFlag() const
-{
-    switch (mGameFormat)
-    {
+std::uint16_t ESM4::Npc::getFaceTemplateFlag() const {
+    switch (mGameFormat) {
         case ESM::GameFormat::FO3:
         case ESM::GameFormat::FNV:
             return Template_UseModel;
@@ -495,10 +459,8 @@ std::uint16_t ESM4::Npc::getFaceTemplateFlag() const
     }
 }
 
-bool ESM4::Npc::isFemale() const
-{
-    switch (mGameFormat)
-    {
+bool ESM4::Npc::isFemale() const {
+    switch (mGameFormat) {
         case ESM::GameFormat::TES4:
             return mBaseConfig.tes4.flags & TES4_Female;
         case ESM::GameFormat::FO3:

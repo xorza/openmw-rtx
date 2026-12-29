@@ -34,28 +34,22 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::AIPackage::load(ESM4::Reader& reader)
-{
+void ESM4::AIPackage::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
-            case ESM::fourCC("PKDT"):
-            {
-                if (subHdr.dataSize == 4)
-                {
+            case ESM::fourCC("PKDT"): {
+                if (subHdr.dataSize == 4) {
                     // std::cout << "skip fallout" << mEditorId << std::endl; // FIXME
                     reader.get(mData.flags);
                     mData.type = 0; // FIXME
-                }
-                else if (subHdr.dataSize != sizeof(mData))
+                } else if (subHdr.dataSize != sizeof(mData))
                     reader.skipSubRecordData(); // FIXME: FO3
                 else
                     reader.get(mData);
@@ -71,12 +65,10 @@ void ESM4::AIPackage::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("PLDT"):
-            {
+            case ESM::fourCC("PLDT"): {
                 if (subHdr.dataSize != sizeof(mLocation))
                     reader.skipSubRecordData(); // FIXME:
-                else
-                {
+                else {
                     reader.get(mLocation); // TES4
                     if (mLocation.type != 5)
                         reader.adjustFormId(mLocation.location);
@@ -84,12 +76,10 @@ void ESM4::AIPackage::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("PTDT"):
-            {
+            case ESM::fourCC("PTDT"): {
                 if (subHdr.dataSize != sizeof(mTarget))
                     reader.skipSubRecordData(); // FIXME: FO3
-                else
-                {
+                else {
                     reader.get(mTarget); // TES4
                     if (mLocation.type != 2)
                         reader.adjustFormId(mTarget.target);
@@ -97,10 +87,8 @@ void ESM4::AIPackage::load(ESM4::Reader& reader)
 
                 break;
             }
-            case ESM::fourCC("CTDA"):
-            {
-                if (subHdr.dataSize != sizeof(CTDA))
-                {
+            case ESM::fourCC("CTDA"): {
+                if (subHdr.dataSize != sizeof(CTDA)) {
                     reader.skipSubRecordData(); // FIXME: FO3
                     break;
                 }

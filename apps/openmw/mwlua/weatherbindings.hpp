@@ -6,27 +6,27 @@
 
 namespace MWWorld
 {
-    class Weather;
-    class WeatherStore;
-}
+class Weather;
+class WeatherStore;
+} // namespace MWWorld
 
 namespace MWLua
 {
-    template <>
-    struct MutableRecord<MWWorld::Weather>
-    {
-        MWWorld::WeatherStore& mStore;
-        ESM::RefId mId;
+template <>
+struct MutableRecord<MWWorld::Weather>
+{
+    MWWorld::WeatherStore& mStore;
+    ESM::RefId mId;
 
-        const MWWorld::Weather& find() const;
-        MWWorld::Weather& find();
-    };
+    const MWWorld::Weather& find() const;
+    MWWorld::Weather& find();
+};
 
-    struct Context;
+struct Context;
 
-    sol::table initCoreWeatherBindings(const Context&);
+sol::table initCoreWeatherBindings(const Context&);
 
-    MWWorld::Weather tableToWeather(const sol::table&);
+MWWorld::Weather tableToWeather(const sol::table&);
 
-    void addMutableWeatherType(sol::state_view& lua);
-}
+void addMutableWeatherType(sol::state_view& lua);
+} // namespace MWLua

@@ -8,48 +8,48 @@
 
 namespace MWGui
 {
-    class SpellView;
+class SpellView;
 
-    class SpellWindow : public WindowPinnableBase, public NoDrop
-    {
-    public:
-        explicit SpellWindow(DragAndDrop* drag);
+class SpellWindow : public WindowPinnableBase, public NoDrop
+{
+public:
+    explicit SpellWindow(DragAndDrop* drag);
 
-        void updateSpells();
+    void updateSpells();
 
-        void onFrame(float dt) override;
+    void onFrame(float dt) override;
 
-        void refitText() override;
+    void refitText() override;
 
-        /// Cycle to next/previous spell
-        void cycle(bool next);
+    /// Cycle to next/previous spell
+    void cycle(bool next);
 
-        std::string_view getWindowIdForLua() const override { return "Magic"; }
+    std::string_view getWindowIdForLua() const override { return "Magic"; }
 
-    protected:
-        MyGUI::Widget* mEffectBox{};
+protected:
+    MyGUI::Widget* mEffectBox{};
 
-        ESM::RefId mSpellToDelete;
+    ESM::RefId mSpellToDelete;
 
-        void onEnchantedItemSelected(MWWorld::Ptr item, bool alreadyEquipped);
-        void onSpellSelected(const ESM::RefId& spellId);
-        void onModelIndexSelected(SpellModel::ModelIndex index);
-        void onFilterChanged(MyGUI::EditBox* sender);
-        void onDeleteClicked(MyGUI::Widget* widget);
-        void onDeleteSpellAccept();
-        void askDeleteSpell(const ESM::RefId& spellId);
+    void onEnchantedItemSelected(MWWorld::Ptr item, bool alreadyEquipped);
+    void onSpellSelected(const ESM::RefId& spellId);
+    void onModelIndexSelected(SpellModel::ModelIndex index);
+    void onFilterChanged(MyGUI::EditBox* sender);
+    void onDeleteClicked(MyGUI::Widget* widget);
+    void onDeleteSpellAccept();
+    void askDeleteSpell(const ESM::RefId& spellId);
 
-        void onPinToggled() override;
-        void onTitleDoubleClicked() override;
-        void onOpen() override;
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
-        void setActiveControllerWindow(bool active) override;
+    void onPinToggled() override;
+    void onTitleDoubleClicked() override;
+    void onOpen() override;
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+    void setActiveControllerWindow(bool active) override;
 
-        SpellView* mSpellView;
-        std::unique_ptr<SpellIcons> mSpellIcons;
-        MyGUI::EditBox* mFilterEdit{};
+    SpellView* mSpellView;
+    std::unique_ptr<SpellIcons> mSpellIcons;
+    MyGUI::EditBox* mFilterEdit{};
 
-    private:
-        float mUpdateTimer;
-    };
-}
+private:
+    float mUpdateTimer;
+};
+} // namespace MWGui

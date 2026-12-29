@@ -9,93 +9,92 @@
 namespace Terrain
 {
 
-    enum ChildDirection
+enum ChildDirection
+{
+    NW = 0,
+    NE = 1,
+    SW = 2,
+    SE = 3,
+    Root = 4
+};
+
+class QuadTreeNode;
+class LodCallback
+{
+public:
+    virtual ~LodCallback() = default;
+
+    enum ReturnValue
     {
-        NW = 0,
-        NE = 1,
-        SW = 2,
-        SE = 3,
-        Root = 4
+        Deeper,
+        StopTraversal,
+        StopTraversalAndUse
     };
+    virtual ReturnValue isSufficientDetail(QuadTreeNode* node, float dist) = 0;
+};
 
-    class QuadTreeNode;
-    class LodCallback
-    {
-    public:
-        virtual ~LodCallback() = default;
+class ViewData;
 
-        enum ReturnValue
-        {
-            Deeper,
-            StopTraversal,
-            StopTraversalAndUse
-        };
-        virtual ReturnValue isSufficientDetail(QuadTreeNode* node, float dist) = 0;
-    };
+float distance(const osg::BoundingBox&, const osg::Vec3f& v);
 
-    class ViewData;
+class QuadTreeNode : public osg::Group
+{
+public:
+    QuadTreeNode(QuadTreeNode* parent, ChildDirection dir, float size, const osg::Vec2f& center);
+    ~QuadTreeNode() override;
+    QuadTreeNode(const QuadTreeNode&) = delete;
+    QuadTreeNode& operator=(const QuadTreeNode&) = delete;
 
-    float distance(const osg::BoundingBox&, const osg::Vec3f& v);
+    inline QuadTreeNode* getParent() { return mParent; }
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    inline QuadTreeNode* getChild(std::uint32_t i) { return static_cast<QuadTreeNode*>(Group::getChild(i)); }
+    inline std::uint32_t getNumChildren() const override { return static_cast<std::uint32_t>(_children.size()); }
 
-    class QuadTreeNode : public osg::Group
-    {
-    public:
-        QuadTreeNode(QuadTreeNode* parent, ChildDirection dir, float size, const osg::Vec2f& center);
-        ~QuadTreeNode() override;
-        QuadTreeNode(const QuadTreeNode&) = delete;
-        QuadTreeNode& operator=(const QuadTreeNode&) = delete;
+    // osg::Group::addChild() does a lot of unrelated stuff, but we just really want to add a child node.
+    void addChildNode(QuadTreeNode* child) {
+        // QuadTree node should not contain more than 4 child nodes.
+        // Reserve enough space if this node is supposed to have child nodes.
+        _children.reserve(4);
+        _children.push_back(child);
+        child->addParent(this);
+    }
 
-        inline QuadTreeNode* getParent() { return mParent; }
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        inline QuadTreeNode* getChild(std::uint32_t i) { return static_cast<QuadTreeNode*>(Group::getChild(i)); }
-        inline std::uint32_t getNumChildren() const override { return static_cast<std::uint32_t>(_children.size()); }
+    float distance(const osg::Vec3f& v) const;
 
-        // osg::Group::addChild() does a lot of unrelated stuff, but we just really want to add a child node.
-        void addChildNode(QuadTreeNode* child)
-        {
-            // QuadTree node should not contain more than 4 child nodes.
-            // Reserve enough space if this node is supposed to have child nodes.
-            _children.reserve(4);
-            _children.push_back(child);
-            child->addParent(this);
-        }
+    /// Returns our direction relative to the parent node, or Root if we are the root node.
+    ChildDirection getDirection() { return mDirection; }
 
-        float distance(const osg::Vec3f& v) const;
+    /// Get neighbour node in this direction
+    QuadTreeNode* getNeighbour(Direction dir);
 
-        /// Returns our direction relative to the parent node, or Root if we are the root node.
-        ChildDirection getDirection() { return mDirection; }
+    /// Initialize neighbours - do this after the quadtree is built
+    void initNeighbours();
 
-        /// Get neighbour node in this direction
-        QuadTreeNode* getNeighbour(Direction dir);
+    void setBoundingBox(const osg::BoundingBox& boundingBox);
+    const osg::BoundingBox& getBoundingBox() const;
+    bool hasValidBounds() const { return mValidBounds; }
 
-        /// Initialize neighbours - do this after the quadtree is built
-        void initNeighbours();
+    /// size in cell coordinates
+    float getSize() const;
 
-        void setBoundingBox(const osg::BoundingBox& boundingBox);
-        const osg::BoundingBox& getBoundingBox() const;
-        bool hasValidBounds() const { return mValidBounds; }
+    /// center in cell coordinates
+    const osg::Vec2f& getCenter() const;
 
-        /// size in cell coordinates
-        float getSize() const;
+    /// Traverse nodes according to LOD selection.
+    void traverseNodes(ViewData* vd, const osg::Vec3f& viewPoint, LodCallback* lodCallback);
 
-        /// center in cell coordinates
-        const osg::Vec2f& getCenter() const;
+private:
+    QuadTreeNode* mParent;
 
-        /// Traverse nodes according to LOD selection.
-        void traverseNodes(ViewData* vd, const osg::Vec3f& viewPoint, LodCallback* lodCallback);
+    QuadTreeNode* mNeighbours[4]{};
 
-    private:
-        QuadTreeNode* mParent;
+    ChildDirection mDirection;
 
-        QuadTreeNode* mNeighbours[4]{};
+    osg::BoundingBox mBoundingBox;
+    bool mValidBounds;
+    float mSize;
+    osg::Vec2f mCenter;
+};
 
-        ChildDirection mDirection;
-
-        osg::BoundingBox mBoundingBox;
-        bool mValidBounds;
-        float mSize;
-        osg::Vec2f mCenter;
-    };
-
-}
+} // namespace Terrain

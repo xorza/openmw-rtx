@@ -12,38 +12,37 @@
 
 namespace Terrain
 {
-    class World;
+class World;
 }
 
 namespace MWRender
 {
-    class Groundcover;
-    class ObjectPaging;
+class Groundcover;
+class ObjectPaging;
 
-    /// The ground as the rasterizer builds it: upstream's chunked world with the paging and the
-    /// groundcover that ride on its chunks. The five answers below are upstream's, from
-    /// `RenderingManager`'s paging members, with a null paging as "object paging is off".
-    class GlGround final : public Ground
-    {
-    public:
-        GlGround(std::unique_ptr<Terrain::World> terrain, std::unique_ptr<ObjectPaging> paging,
-            std::unique_ptr<Groundcover> groundcover);
+/// The ground as the rasterizer builds it: upstream's chunked world with the paging and the
+/// groundcover that ride on its chunks. The five answers below are upstream's, from
+/// `RenderingManager`'s paging members, with a null paging as "object paging is off".
+class GlGround final : public Ground
+{
+public:
+    GlGround(std::unique_ptr<Terrain::World> terrain, std::unique_ptr<ObjectPaging> paging,
+        std::unique_ptr<Groundcover> groundcover);
 
-        /// Out of line, where the three are complete.
-        ~GlGround() override;
+    /// Out of line, where the three are complete.
+    ~GlGround() override;
 
-        Terrain::World& getTerrain() override { return *mTerrain; }
+    Terrain::World& getTerrain() override { return *mTerrain; }
 
-        bool enableReference(std::int32_t type, const MWWorld::ConstPtr& ptr, bool enabled) override;
-        void blacklistReference(
-            std::int32_t type, const MWWorld::ConstPtr& paged, const MWWorld::ConstPtr& now) override;
-        bool unlockCache() override;
-        void collectPagedRefnums(const osg::Vec4i& activeGrid, std::vector<ESM::RefNum>& out) override;
-        void clear() override;
+    bool enableReference(std::int32_t type, const MWWorld::ConstPtr& ptr, bool enabled) override;
+    void blacklistReference(std::int32_t type, const MWWorld::ConstPtr& paged, const MWWorld::ConstPtr& now) override;
+    bool unlockCache() override;
+    void collectPagedRefnums(const osg::Vec4i& activeGrid, std::vector<ESM::RefNum>& out) override;
+    void clear() override;
 
-    private:
-        std::unique_ptr<Terrain::World> mTerrain;
-        std::unique_ptr<ObjectPaging> mObjectPaging;
-        std::unique_ptr<Groundcover> mGroundcover;
-    };
-}
+private:
+    std::unique_ptr<Terrain::World> mTerrain;
+    std::unique_ptr<ObjectPaging> mObjectPaging;
+    std::unique_ptr<Groundcover> mGroundcover;
+};
+} // namespace MWRender

@@ -14,160 +14,144 @@
 namespace MWSound
 {
 
-    class MovieAudioDecoder;
-    namespace
-    {
-        class MWSoundDecoderBridge final : public SoundDecoder
-        {
-        public:
-            explicit MWSoundDecoderBridge(MWSound::MovieAudioDecoder* decoder)
-                : SoundDecoder(nullptr)
-                , mDecoder(decoder)
-            {
-            }
+class MovieAudioDecoder;
+namespace
+{
+class MWSoundDecoderBridge final : public SoundDecoder
+{
+public:
+    explicit MWSoundDecoderBridge(MWSound::MovieAudioDecoder* decoder)
+        : SoundDecoder(nullptr)
+        , mDecoder(decoder) {}
 
-        private:
-            MWSound::MovieAudioDecoder* mDecoder;
+private:
+    MWSound::MovieAudioDecoder* mDecoder;
 
-            void open(VFS::Path::NormalizedView fname) override { throw std::runtime_error("Method not implemented"); }
+    void open(VFS::Path::NormalizedView fname) override { throw std::runtime_error("Method not implemented"); }
 
-            void close() override {}
+    void close() override {}
 
-            std::string getName() override;
-            void getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) override;
-            std::size_t read(char* buffer, std::size_t bytes) override;
-            std::size_t getSampleOffset() override;
-        };
+    std::string getName() override;
+    void getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) override;
+    std::size_t read(char* buffer, std::size_t bytes) override;
+    std::size_t getSampleOffset() override;
+};
+} // namespace
+
+class MovieAudioDecoder : public Video::MovieAudioDecoder
+{
+public:
+    explicit MovieAudioDecoder(Video::VideoState* videoState)
+        : Video::MovieAudioDecoder(videoState)
+        , mAudioTrack(nullptr)
+        , mDecoderBridge(std::make_shared<MWSoundDecoderBridge>(this)) {}
+
+    std::size_t getSampleOffset() {
+        const ssize_t clockDelay = (mFrameSize - mFramePos) / mOutputChannelLayout.nb_channels
+            / av_get_bytes_per_sample(mOutputSampleFormat);
+        return static_cast<std::size_t>(static_cast<ssize_t>(mAudioClock * mAudioContext->sample_rate) - clockDelay);
     }
 
-    class MovieAudioDecoder : public Video::MovieAudioDecoder
-    {
-    public:
-        explicit MovieAudioDecoder(Video::VideoState* videoState)
-            : Video::MovieAudioDecoder(videoState)
-            , mAudioTrack(nullptr)
-            , mDecoderBridge(std::make_shared<MWSoundDecoderBridge>(this))
-        {
-        }
+    std::string getStreamName() { return std::string(); }
 
-        std::size_t getSampleOffset()
-        {
-            const ssize_t clockDelay = (mFrameSize - mFramePos) / mOutputChannelLayout.nb_channels
-                / av_get_bytes_per_sample(mOutputSampleFormat);
-            return static_cast<std::size_t>(
-                static_cast<ssize_t>(mAudioClock * mAudioContext->sample_rate) - clockDelay);
-        }
+private:
+    // MovieAudioDecoder overrides
 
-        std::string getStreamName() { return std::string(); }
-
-    private:
-        // MovieAudioDecoder overrides
-
-        double getAudioClock() override
-        {
-            return static_cast<double>(getSampleOffset()) / static_cast<double>(mAudioContext->sample_rate)
-                - MWBase::Environment::get().getSoundManager()->getTrackTimeDelay(mAudioTrack);
-        }
-
-        void adjustAudioSettings(
-            AVSampleFormat& sampleFormat, std::uint64_t& channelLayout, std::int32_t& sampleRate) override
-        {
-            if (sampleFormat == AV_SAMPLE_FMT_U8P || sampleFormat == AV_SAMPLE_FMT_U8)
-                sampleFormat = AV_SAMPLE_FMT_U8;
-            // else if (sampleFormat == AV_SAMPLE_FMT_S16P || sampleFormat == AV_SAMPLE_FMT_S16)
-            //     sampleFormat = AV_SAMPLE_FMT_S16;
-            // FIXME: check for AL_EXT_FLOAT32 support
-            // else if (sampleFormat == AV_SAMPLE_FMT_FLTP || sampleFormat == AV_SAMPLE_FMT_FLT)
-            //     sampleFormat = AV_SAMPLE_FMT_S16;
-            else
-                sampleFormat = AV_SAMPLE_FMT_S16;
-
-            // Each branch states its own case, kept apart to be read and changed as its own.
-            // NOLINTBEGIN(bugprone-branch-clone)
-            if (channelLayout == AV_CH_LAYOUT_5POINT1 || channelLayout == AV_CH_LAYOUT_7POINT1
-                || channelLayout == AV_CH_LAYOUT_QUAD) // FIXME: check for AL_EXT_MCFORMATS support
-                channelLayout = AV_CH_LAYOUT_STEREO;
-            else if (channelLayout != AV_CH_LAYOUT_MONO && channelLayout != AV_CH_LAYOUT_STEREO)
-                channelLayout = AV_CH_LAYOUT_STEREO;
-            // NOLINTEND(bugprone-branch-clone)
-        }
-
-    public:
-        ~MovieAudioDecoder() override
-        {
-            if (mAudioTrack)
-                MWBase::Environment::get().getSoundManager()->stopTrack(mAudioTrack);
-            mAudioTrack = nullptr;
-            mDecoderBridge.reset();
-        }
-
-        MWBase::SoundStream* mAudioTrack;
-        std::shared_ptr<MWSoundDecoderBridge> mDecoderBridge;
-    };
-
-    std::string MWSoundDecoderBridge::getName()
-    {
-        return mDecoder->getStreamName();
+    double getAudioClock() override {
+        return static_cast<double>(getSampleOffset()) / static_cast<double>(mAudioContext->sample_rate)
+            - MWBase::Environment::get().getSoundManager()->getTrackTimeDelay(mAudioTrack);
     }
 
-    void MWSoundDecoderBridge::getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type)
-    {
-        *samplerate = mDecoder->getOutputSampleRate();
-
-        std::uint64_t outputChannelLayout = mDecoder->getOutputChannelLayout();
-        if (outputChannelLayout == AV_CH_LAYOUT_MONO)
-            *chans = ChannelConfig_Mono;
-        else if (outputChannelLayout == AV_CH_LAYOUT_5POINT1)
-            *chans = ChannelConfig_5point1;
-        else if (outputChannelLayout == AV_CH_LAYOUT_7POINT1)
-            *chans = ChannelConfig_7point1;
-        else if (outputChannelLayout == AV_CH_LAYOUT_STEREO)
-            *chans = ChannelConfig_Stereo;
-        else if (outputChannelLayout == AV_CH_LAYOUT_QUAD)
-            *chans = ChannelConfig_Quad;
+    void adjustAudioSettings(
+        AVSampleFormat& sampleFormat, std::uint64_t& channelLayout, std::int32_t& sampleRate) override {
+        if (sampleFormat == AV_SAMPLE_FMT_U8P || sampleFormat == AV_SAMPLE_FMT_U8)
+            sampleFormat = AV_SAMPLE_FMT_U8;
+        // else if (sampleFormat == AV_SAMPLE_FMT_S16P || sampleFormat == AV_SAMPLE_FMT_S16)
+        //     sampleFormat = AV_SAMPLE_FMT_S16;
+        // FIXME: check for AL_EXT_FLOAT32 support
+        // else if (sampleFormat == AV_SAMPLE_FMT_FLTP || sampleFormat == AV_SAMPLE_FMT_FLT)
+        //     sampleFormat = AV_SAMPLE_FMT_S16;
         else
-            throw std::runtime_error("Unsupported channel layout: " + std::to_string(outputChannelLayout));
+            sampleFormat = AV_SAMPLE_FMT_S16;
 
-        AVSampleFormat outputSampleFormat = mDecoder->getOutputSampleFormat();
-        if (outputSampleFormat == AV_SAMPLE_FMT_U8)
-            *type = SampleType_UInt8;
-        else if (outputSampleFormat == AV_SAMPLE_FMT_FLT)
-            *type = SampleType_Float32;
-        else if (outputSampleFormat == AV_SAMPLE_FMT_S16)
-            *type = SampleType_Int16;
-        else
-        {
-            char str[1024];
-            av_get_sample_fmt_string(str, sizeof(str), outputSampleFormat);
-            throw std::runtime_error(std::string("Unsupported sample format: ") + str);
-        }
+        // Each branch states its own case, kept apart to be read and changed as its own.
+        // NOLINTBEGIN(bugprone-branch-clone)
+        if (channelLayout == AV_CH_LAYOUT_5POINT1 || channelLayout == AV_CH_LAYOUT_7POINT1
+            || channelLayout == AV_CH_LAYOUT_QUAD) // FIXME: check for AL_EXT_MCFORMATS support
+            channelLayout = AV_CH_LAYOUT_STEREO;
+        else if (channelLayout != AV_CH_LAYOUT_MONO && channelLayout != AV_CH_LAYOUT_STEREO)
+            channelLayout = AV_CH_LAYOUT_STEREO;
+        // NOLINTEND(bugprone-branch-clone)
     }
 
-    std::size_t MWSoundDecoderBridge::read(char* buffer, std::size_t bytes)
-    {
-        return mDecoder->read(buffer, bytes);
+public:
+    ~MovieAudioDecoder() override {
+        if (mAudioTrack)
+            MWBase::Environment::get().getSoundManager()->stopTrack(mAudioTrack);
+        mAudioTrack = nullptr;
+        mDecoderBridge.reset();
     }
 
-    std::size_t MWSoundDecoderBridge::getSampleOffset()
-    {
-        return mDecoder->getSampleOffset();
+    MWBase::SoundStream* mAudioTrack;
+    std::shared_ptr<MWSoundDecoderBridge> mDecoderBridge;
+};
+
+std::string MWSoundDecoderBridge::getName() {
+    return mDecoder->getStreamName();
+}
+
+void MWSoundDecoderBridge::getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) {
+    *samplerate = mDecoder->getOutputSampleRate();
+
+    std::uint64_t outputChannelLayout = mDecoder->getOutputChannelLayout();
+    if (outputChannelLayout == AV_CH_LAYOUT_MONO)
+        *chans = ChannelConfig_Mono;
+    else if (outputChannelLayout == AV_CH_LAYOUT_5POINT1)
+        *chans = ChannelConfig_5point1;
+    else if (outputChannelLayout == AV_CH_LAYOUT_7POINT1)
+        *chans = ChannelConfig_7point1;
+    else if (outputChannelLayout == AV_CH_LAYOUT_STEREO)
+        *chans = ChannelConfig_Stereo;
+    else if (outputChannelLayout == AV_CH_LAYOUT_QUAD)
+        *chans = ChannelConfig_Quad;
+    else
+        throw std::runtime_error("Unsupported channel layout: " + std::to_string(outputChannelLayout));
+
+    AVSampleFormat outputSampleFormat = mDecoder->getOutputSampleFormat();
+    if (outputSampleFormat == AV_SAMPLE_FMT_U8)
+        *type = SampleType_UInt8;
+    else if (outputSampleFormat == AV_SAMPLE_FMT_FLT)
+        *type = SampleType_Float32;
+    else if (outputSampleFormat == AV_SAMPLE_FMT_S16)
+        *type = SampleType_Int16;
+    else {
+        char str[1024];
+        av_get_sample_fmt_string(str, sizeof(str), outputSampleFormat);
+        throw std::runtime_error(std::string("Unsupported sample format: ") + str);
     }
+}
 
-    std::unique_ptr<Video::MovieAudioDecoder> MovieAudioFactory::createDecoder(Video::VideoState* videoState)
-    {
-        auto decoder = std::make_unique<MWSound::MovieAudioDecoder>(videoState);
-        decoder->setupFormat();
+std::size_t MWSoundDecoderBridge::read(char* buffer, std::size_t bytes) {
+    return mDecoder->read(buffer, bytes);
+}
 
-        MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-        MWBase::SoundStream* sound = sndMgr->playTrack(decoder->mDecoderBridge, MWSound::Type::Movie);
-        if (!sound)
-        {
-            decoder.reset();
-            return decoder;
-        }
+std::size_t MWSoundDecoderBridge::getSampleOffset() {
+    return mDecoder->getSampleOffset();
+}
 
-        decoder->mAudioTrack = sound;
+std::unique_ptr<Video::MovieAudioDecoder> MovieAudioFactory::createDecoder(Video::VideoState* videoState) {
+    auto decoder = std::make_unique<MWSound::MovieAudioDecoder>(videoState);
+    decoder->setupFormat();
+
+    MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
+    MWBase::SoundStream* sound = sndMgr->playTrack(decoder->mDecoderBridge, MWSound::Type::Movie);
+    if (!sound) {
+        decoder.reset();
         return decoder;
     }
 
+    decoder->mAudioTrack = sound;
+    return decoder;
 }
+
+} // namespace MWSound

@@ -12,25 +12,20 @@
 CSMPrefs::StringSetting::StringSetting(
     Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index)
     : TypedSetting(parent, mutex, key, label, index)
-    , mWidget(nullptr)
-{
-}
+    , mWidget(nullptr) {}
 
-CSMPrefs::StringSetting& CSMPrefs::StringSetting::setTooltip(const std::string& tooltip)
-{
+CSMPrefs::StringSetting& CSMPrefs::StringSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
     return *this;
 }
 
-CSMPrefs::SettingWidgets CSMPrefs::StringSetting::makeWidgets(QWidget* parent)
-{
+CSMPrefs::SettingWidgets CSMPrefs::StringSetting::makeWidgets(QWidget* parent) {
     auto* label = new QLabel(getLabel(), parent);
 
     mWidget = new QLineEdit(QString::fromStdString(getValue()), parent);
     mWidget->setMinimumWidth(300);
 
-    if (!mTooltip.empty())
-    {
+    if (!mTooltip.empty()) {
         QString tooltip = QString::fromUtf8(mTooltip.c_str());
         label->setToolTip(tooltip);
         mWidget->setToolTip(tooltip);
@@ -41,14 +36,12 @@ CSMPrefs::SettingWidgets CSMPrefs::StringSetting::makeWidgets(QWidget* parent)
     return SettingWidgets{ .mLabel = label, .mInput = mWidget };
 }
 
-void CSMPrefs::StringSetting::updateWidget()
-{
+void CSMPrefs::StringSetting::updateWidget() {
     if (mWidget)
         mWidget->setText(QString::fromStdString(getValue()));
 }
 
-void CSMPrefs::StringSetting::textChanged(const QString& text)
-{
+void CSMPrefs::StringSetting::textChanged(const QString& text) {
     setValue(text.toStdString());
     getParent()->getState()->update(*this);
 }

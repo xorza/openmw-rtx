@@ -15,12 +15,10 @@
 
 CSVWorld::PreviewSubView::PreviewSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
-    , mTitle(id.toString())
-{
+    , mTitle(id.toString()) {
     auto* layout = new QHBoxLayout;
 
-    if (document.getData().getReferenceables().searchId(ESM::RefId::stringRefId(id.getId())) == -1)
-    {
+    if (document.getData().getReferenceables().searchId(ESM::RefId::stringRefId(id.getId())) == -1) {
         std::string referenceableId = document.getData()
                                           .getReferences()
                                           .getRecord(ESM::RefId::stringRefId(id.getId()))
@@ -30,8 +28,7 @@ CSVWorld::PreviewSubView::PreviewSubView(const CSMWorld::UniversalId& id, CSMDoc
         referenceableIdChanged(referenceableId);
 
         mScene = new CSVRender::PreviewWidget(document.getData(), id.getId(), false, this);
-    }
-    else
+    } else
         mScene = new CSVRender::PreviewWidget(document.getData(), id.getId(), true, this);
 
     mScene->setExterior(true);
@@ -61,13 +58,11 @@ CSVWorld::PreviewSubView::PreviewSubView(const CSMWorld::UniversalId& id, CSMDoc
 
 void CSVWorld::PreviewSubView::setEditLock(bool locked) {}
 
-std::string CSVWorld::PreviewSubView::getTitle() const
-{
+std::string CSVWorld::PreviewSubView::getTitle() const {
     return mTitle;
 }
 
-void CSVWorld::PreviewSubView::referenceableIdChanged(const std::string& id)
-{
+void CSVWorld::PreviewSubView::referenceableIdChanged(const std::string& id) {
     if (id.empty())
         mTitle = "Preview: Reference to <nothing>";
     else

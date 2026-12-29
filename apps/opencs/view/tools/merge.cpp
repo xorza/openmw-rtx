@@ -16,22 +16,18 @@
 #include <apps/opencs/view/doc/filewidget.hpp>
 #include <components/files/qtconversion.hpp>
 
-void CSVTools::Merge::keyPressEvent(QKeyEvent* event)
-{
-    if (event->key() == Qt::Key_Escape)
-    {
+void CSVTools::Merge::keyPressEvent(QKeyEvent* event) {
+    if (event->key() == Qt::Key_Escape) {
         event->accept();
         cancel();
-    }
-    else
+    } else
         QWidget::keyPressEvent(event);
 }
 
 CSVTools::Merge::Merge(CSMDoc::DocumentManager& documentManager, QWidget* parent)
     : QWidget(parent)
     , mDocument(nullptr)
-    , mDocumentManager(documentManager)
-{
+    , mDocumentManager(documentManager) {
     setWindowTitle("Merge Content Files into a new Game File");
 
     auto* mainLayout = new QVBoxLayout;
@@ -90,8 +86,7 @@ CSVTools::Merge::Merge(CSMDoc::DocumentManager& documentManager, QWidget* parent
     mainLayout->addWidget(buttons);
 }
 
-void CSVTools::Merge::configure(CSMDoc::Document* document)
-{
+void CSVTools::Merge::configure(CSMDoc::Document* document) {
     mDocument = document;
 
     mNewFile->setName("");
@@ -106,26 +101,21 @@ void CSVTools::Merge::configure(CSMDoc::Document* document)
         mFiles->addItem(Files::pathToQString(file.filename()));
 }
 
-void CSVTools::Merge::setLocalData(const std::filesystem::path& localData)
-{
+void CSVTools::Merge::setLocalData(const std::filesystem::path& localData) {
     mAdjuster->setLocalData(localData);
 }
 
-CSMDoc::Document* CSVTools::Merge::getDocument() const
-{
+CSMDoc::Document* CSVTools::Merge::getDocument() const {
     return mDocument;
 }
 
-void CSVTools::Merge::cancel()
-{
+void CSVTools::Merge::cancel() {
     mDocument = nullptr;
     hide();
 }
 
-void CSVTools::Merge::accept()
-{
-    if ((mDocument->getState() & CSMDoc::State_Merging) == 0)
-    {
+void CSVTools::Merge::accept() {
+    if ((mDocument->getState() & CSMDoc::State_Merging) == 0) {
         std::vector<std::filesystem::path> files{ mAdjuster->getPath() };
 
         std::unique_ptr<CSMDoc::Document> target(mDocumentManager.makeDocument(files, files[0], true));
@@ -136,7 +126,6 @@ void CSVTools::Merge::accept()
     }
 }
 
-void CSVTools::Merge::stateChanged(bool valid)
-{
+void CSVTools::Merge::stateChanged(bool valid) {
     mOkay->setEnabled(valid);
 }

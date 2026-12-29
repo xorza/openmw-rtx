@@ -9,20 +9,20 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct DialogueState
-    {
-        // must be lower case topic IDs
-        std::vector<ESM::RefId> mKnownTopics;
+struct DialogueState
+{
+    // must be lower case topic IDs
+    std::vector<ESM::RefId> mKnownTopics;
 
-        // must be lower case faction IDs
-        std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> mChangedFactionReaction;
+    // must be lower case faction IDs
+    std::map<ESM::RefId, std::map<ESM::RefId, std::int32_t>> mChangedFactionReaction;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
+} // namespace ESM

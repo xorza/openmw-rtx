@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief GUI-related script functionality
-    namespace Gui
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief GUI-related script functionality
+namespace Gui
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

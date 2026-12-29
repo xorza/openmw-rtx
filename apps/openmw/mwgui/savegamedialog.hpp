@@ -7,71 +7,71 @@
 
 namespace MWState
 {
-    class Character;
-    struct Slot;
-}
+class Character;
+struct Slot;
+} // namespace MWState
 
 namespace MWGui
 {
 
-    class SaveGameDialog : public MWGui::WindowModal
-    {
-    public:
-        SaveGameDialog();
+class SaveGameDialog : public MWGui::WindowModal
+{
+public:
+    SaveGameDialog();
 
-        void onOpen() override;
-        void onClose() override;
+    void onOpen() override;
+    void onClose() override;
 
-        void setLoadOrSave(bool load);
+    void setLoadOrSave(bool load);
 
-        ControllerButtons* getControllerButtons() override;
+    ControllerButtons* getControllerButtons() override;
 
-    private:
-        void confirmDeleteSave();
+private:
+    void confirmDeleteSave();
 
-        void onKeyButtonPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char character);
-        void onCancelButtonClicked(MyGUI::Widget* sender);
-        void onOkButtonClicked(MyGUI::Widget* sender);
-        void onDeleteButtonClicked(MyGUI::Widget* sender);
-        void onCharacterSelected(MyGUI::ComboBox* sender, std::size_t pos);
-        void onCharacterAccept(MyGUI::ComboBox* sender, std::size_t pos);
-        // Slot selected (mouse click or arrow keys)
-        void onSlotSelected(MyGUI::ListBox* sender, std::size_t pos);
-        // Slot activated (double click or enter key)
-        void onSlotActivated(MyGUI::ListBox* sender, std::size_t pos);
-        // Slot clicked with mouse
-        void onSlotMouseClick(MyGUI::ListBox* sender, std::size_t pos);
+    void onKeyButtonPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char character);
+    void onCancelButtonClicked(MyGUI::Widget* sender);
+    void onOkButtonClicked(MyGUI::Widget* sender);
+    void onDeleteButtonClicked(MyGUI::Widget* sender);
+    void onCharacterSelected(MyGUI::ComboBox* sender, std::size_t pos);
+    void onCharacterAccept(MyGUI::ComboBox* sender, std::size_t pos);
+    // Slot selected (mouse click or arrow keys)
+    void onSlotSelected(MyGUI::ListBox* sender, std::size_t pos);
+    // Slot activated (double click or enter key)
+    void onSlotActivated(MyGUI::ListBox* sender, std::size_t pos);
+    // Slot clicked with mouse
+    void onSlotMouseClick(MyGUI::ListBox* sender, std::size_t pos);
 
-        void onDeleteSlotConfirmed();
-        void onDeleteSlotCancel();
+    void onDeleteSlotConfirmed();
+    void onDeleteSlotCancel();
 
-        void onEditSelectAccept(MyGUI::EditBox* sender);
-        void onSaveNameChanged(MyGUI::EditBox* sender);
-        void onConfirmationGiven();
-        void onConfirmationCancel();
+    void onEditSelectAccept(MyGUI::EditBox* sender);
+    void onSaveNameChanged(MyGUI::EditBox* sender);
+    void onConfirmationGiven();
+    void onConfirmationCancel();
 
-        void accept(bool reallySure = false);
+    void accept(bool reallySure = false);
 
-        void fillSaveList();
+    void fillSaveList();
 
-        std::unique_ptr<MyGUI::ITexture> mScreenshotTexture;
-        MyGUI::ImageBox* mScreenshot{};
-        bool mSaving;
+    std::unique_ptr<MyGUI::ITexture> mScreenshotTexture;
+    MyGUI::ImageBox* mScreenshot{};
+    bool mSaving;
 
-        MyGUI::ComboBox* mCharacterSelection{};
-        MyGUI::EditBox* mCellName{};
-        MyGUI::EditBox* mInfoText{};
-        MyGUI::Button* mOkButton{};
-        MyGUI::Button* mCancelButton{};
-        MyGUI::Button* mDeleteButton{};
-        MyGUI::ListBox* mSaveList{};
-        MyGUI::EditBox* mSaveNameEdit{};
+    MyGUI::ComboBox* mCharacterSelection{};
+    MyGUI::EditBox* mCellName{};
+    MyGUI::EditBox* mInfoText{};
+    MyGUI::Button* mOkButton{};
+    MyGUI::Button* mCancelButton{};
+    MyGUI::Button* mDeleteButton{};
+    MyGUI::ListBox* mSaveList{};
+    MyGUI::EditBox* mSaveNameEdit{};
 
-        const MWState::Character* mCurrentCharacter;
-        const MWState::Slot* mCurrentSlot;
+    const MWState::Character* mCurrentCharacter;
+    const MWState::Slot* mCurrentSlot;
 
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
-        bool mOkButtonFocus = true;
-    };
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+    bool mOkButtonFocus = true;
+};
 
-}
+} // namespace MWGui

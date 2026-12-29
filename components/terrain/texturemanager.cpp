@@ -11,55 +11,47 @@
 namespace Terrain
 {
 
-    TextureManager::TextureManager(Resource::SceneManager* sceneMgr, double expiryDelay)
-        : ResourceManager<osg::ref_ptr<osg::Texture2D>>(sceneMgr->getVFS(), expiryDelay)
-        , mSceneManager(sceneMgr)
-    {
+TextureManager::TextureManager(Resource::SceneManager* sceneMgr, double expiryDelay)
+    : ResourceManager<osg::ref_ptr<osg::Texture2D>>(sceneMgr->getVFS(), expiryDelay)
+    , mSceneManager(sceneMgr) {}
+
+namespace
+{
+struct UpdateTextureFilteringFunctor
+{
+    explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
+        : mSceneManager(sceneMgr) {}
+    Resource::SceneManager* mSceneManager;
+
+    void operator()(const std::string&, osg::Object* obj) {
+        mSceneManager->applyFilterSettings(static_cast<osg::Texture2D*>(obj));
     }
+};
+} // namespace
 
-    namespace
-    {
-        struct UpdateTextureFilteringFunctor
-        {
-            explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
-                : mSceneManager(sceneMgr)
-            {
-            }
-            Resource::SceneManager* mSceneManager;
-
-            void operator()(const std::string&, osg::Object* obj)
-            {
-                mSceneManager->applyFilterSettings(static_cast<osg::Texture2D*>(obj));
-            }
-        };
-    }
-
-    void TextureManager::updateTextureFiltering()
-    {
-        UpdateTextureFilteringFunctor f(mSceneManager);
-        mCache->call(f);
-    }
-
-    osg::ref_ptr<osg::Texture2D> TextureManager::getTexture(VFS::Path::NormalizedView name)
-    {
-        // don't bother with case folding, since there is only one way of referring to terrain textures we can assume
-        // the case is always the same
-        osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(name);
-
-        if (obj != nullptr)
-            return static_cast<osg::Texture2D*>(obj.get());
-
-        osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D(mSceneManager->getImageManager()->getImage(name)));
-        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
-        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
-        mSceneManager->applyFilterSettings(texture);
-        mCache->addEntryToObjectCache(name.value(), texture.get());
-        return texture;
-    }
-
-    void TextureManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const
-    {
-        Resource::reportStats("Terrain Texture", frameNumber, mCache->getStats(), *stats);
-    }
-
+void TextureManager::updateTextureFiltering() {
+    UpdateTextureFilteringFunctor f(mSceneManager);
+    mCache->call(f);
 }
+
+osg::ref_ptr<osg::Texture2D> TextureManager::getTexture(VFS::Path::NormalizedView name) {
+    // don't bother with case folding, since there is only one way of referring to terrain textures we can assume
+    // the case is always the same
+    osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(name);
+
+    if (obj != nullptr)
+        return static_cast<osg::Texture2D*>(obj.get());
+
+    osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D(mSceneManager->getImageManager()->getImage(name)));
+    texture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+    texture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
+    mSceneManager->applyFilterSettings(texture);
+    mCache->addEntryToObjectCache(name.value(), texture.get());
+    return texture;
+}
+
+void TextureManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {
+    Resource::reportStats("Terrain Texture", frameNumber, mCache->getStats(), *stats);
+}
+
+} // namespace Terrain

@@ -12,125 +12,125 @@
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace Rtx
 {
-    class Renderer;
-    struct ResidencyTotals;
-}
+class Renderer;
+struct ResidencyTotals;
+} // namespace Rtx
 
 namespace MWRender
 {
-    struct FrameReport;
-    class RtxRenderer;
-    class WorldMirror;
+struct FrameReport;
+class RtxRenderer;
+class WorldMirror;
 
-    /// What a measured stop may reach beyond the frame's own report. Borrowed and valid for one stop:
-    /// everything here is the renderer's own.
-    struct FrameContext
-    {
-        /// The seam a picture inside the interface is made through, and what draws those pictures
-        /// for a stop that wants one before the next frame: its phase machine is the renderer's.
-        RtxRenderer& mRenderer;
+/// What a measured stop may reach beyond the frame's own report. Borrowed and valid for one stop:
+/// everything here is the renderer's own.
+struct FrameContext
+{
+    /// The seam a picture inside the interface is made through, and what draws those pictures
+    /// for a stop that wants one before the next frame: its phase machine is the renderer's.
+    RtxRenderer& mRenderer;
 
-        /// The world as the last walk left it: the scene it handed over, the reach and the eye it
-        /// stood, the grid that disc is counted in, the ring, and what the content holds on the
-        /// host. Not const, because the ring's reader is asked under its lock.
-        WorldMirror& mMirror;
+    /// The world as the last walk left it: the scene it handed over, the reach and the eye it
+    /// stood, the grid that disc is counted in, the ring, and what the content holds on the
+    /// host. Not const, because the ring's reader is asked under its lock.
+    WorldMirror& mMirror;
 
-        /// The backend the frames and the pictures are traced into: the profile, and the reads.
-        Rtx::Renderer& mBackend;
+    /// The backend the frames and the pictures are traced into: the profile, and the reads.
+    Rtx::Renderer& mBackend;
 
-        /// What residency's frames issued so far, the frames the game stood covered for among them.
-        const Rtx::ResidencyTotals& mResidencyTotals;
+    /// What residency's frames issued so far, the frames the game stood covered for among them.
+    const Rtx::ResidencyTotals& mResidencyTotals;
 
-        /// The world's, because a frame is reported only while there is a world.
-        Resource::ResourceSystem& mResources;
-    };
+    /// The world's, because a frame is reported only while there is a world.
+    Resource::ResourceSystem& mResources;
+};
 
-    /// A run the harness drives through this renderer, as the renderer sees it per frame: what the run asks
-    /// of the frame ahead and what it is fed once the frame is drawn. What a run decides before anything is
-    /// built is data beside it in `RtxSetup`, and what it does to the world between frames is the engine
-    /// host's (`OMW::EngineHost::beforeFrame`). A played session is a run as well, `PlayedRun`, so the
-    /// renderer never asks which host it is under. An interface because the run reads the world and writes
-    /// pictures and records nothing a player asks for, so it links into the harness alone.
-    class RtxRun
-    {
-    public:
-        virtual ~RtxRun() = default;
+/// A run the harness drives through this renderer, as the renderer sees it per frame: what the run asks
+/// of the frame ahead and what it is fed once the frame is drawn. What a run decides before anything is
+/// built is data beside it in `RtxSetup`, and what it does to the world between frames is the engine
+/// host's (`OMW::EngineHost::beforeFrame`). A played session is a run as well, `PlayedRun`, so the
+/// renderer never asks which host it is under. An interface because the run reads the world and writes
+/// pictures and records nothing a player asks for, so it links into the harness alone.
+class RtxRun
+{
+public:
+    virtual ~RtxRun() = default;
 
-        /// Which sample the trace should take, or nothing while no stop is running: the stop's own count and
-        /// not the game's frame number, which carries a loading screen's frames and would put two runs of one
-        /// binary at different points in the Halton sequence.
-        virtual std::optional<std::uint32_t> getSampleFrame() const = 0;
+    /// Which sample the trace should take, or nothing while no stop is running: the stop's own count and
+    /// not the game's frame number, which carries a loading screen's frames and would put two runs of one
+    /// binary at different points in the Halton sequence.
+    virtual std::optional<std::uint32_t> getSampleFrame() const = 0;
 
-        /// How many frames have gone into the running sum, this one included, or nought where the
-        /// stop is not averaging. `RtxTool::Schedule::mAccumulate` says what that is for.
-        virtual std::uint32_t getAccumulated() const = 0;
+    /// How many frames have gone into the running sum, this one included, or nought where the
+    /// stop is not averaging. `RtxTool::Schedule::mAccumulate` says what that is for.
+    virtual std::uint32_t getAccumulated() const = 0;
 
-        /// What the frame asks of the reconstruction and of the exposure in place of the profile's, or nothing
-        /// for the profile's (`Rtx::FrameOptions`). A reference traces unfiltered and jittered, and the frames
-        /// compared with it hold the exposure it measured.
-        virtual std::optional<Rtx::ReconstructionRequest> getReconstruction() const = 0;
-        virtual std::optional<Rtx::ExposureRule> getExposure() const = 0;
+    /// What the frame asks of the reconstruction and of the exposure in place of the profile's, or nothing
+    /// for the profile's (`Rtx::FrameOptions`). A reference traces unfiltered and jittered, and the frames
+    /// compared with it hold the exposure it measured.
+    virtual std::optional<Rtx::ReconstructionRequest> getReconstruction() const = 0;
+    virtual std::optional<Rtx::ExposureRule> getExposure() const = 0;
 
-        /// What the stop upscales by in place of the settings' or the command line's, or nothing for that: a
-        /// reference is traced with no upscaler. A change rebuilds the targets, as a resize does, so a run
-        /// changes it at a stop's edge.
-        virtual std::optional<Rtx::Upscale> getUpscale() const = 0;
+    /// What the stop upscales by in place of the settings' or the command line's, or nothing for that: a
+    /// reference is traced with no upscaler. A change rebuilds the targets, as a resize does, so a run
+    /// changes it at a stop's edge.
+    virtual std::optional<Rtx::Upscale> getUpscale() const = 0;
 
-        /// Whether the stop wants the graph walked a second time, so it can report what that added.
-        virtual bool wantsSecondWalk() const = 0;
+    /// Whether the stop wants the graph walked a second time, so it can report what that added.
+    virtual bool wantsSecondWalk() const = 0;
 
-        /// Whether the frame should leave its picture for its report — `FrameOptions::mReadBack`,
-        /// which a run that hashes every frame asks for and nothing a player does ever does.
-        virtual bool wantsFrameCopy() const = 0;
+    /// Whether the frame should leave its picture for its report — `FrameOptions::mReadBack`,
+    /// which a run that hashes every frame asks for and nothing a player does ever does.
+    virtual bool wantsFrameCopy() const = 0;
 
-        /// Where the air's clocks are to stand this frame in place of where they ran to, or nothing to let them
-        /// run: a stop naming a moment holds them there until its first counted frame.
-        virtual std::optional<Rtx::AirClock> getHeldAir() const = 0;
+    /// Where the air's clocks are to stand this frame in place of where they ran to, or nothing to let them
+    /// run: a stop naming a moment holds them there until its first counted frame.
+    virtual std::optional<Rtx::AirClock> getHeldAir() const = 0;
 
-        /// Takes one traced frame, and with it whatever the device answered for an earlier one
-        /// (`FrameReport::mResult`). Every traced frame and not only the answered ones: an answer comes back
-        /// a frame or two later by whether the card had finished, so a run counting answers stood at different
-        /// points of its sequence in two runs of one build. The halves meet by frame number
-        /// (`FrameReport::mFrame`, `FrameResult::mFrame`).
-        virtual void frame(const FrameContext& context, const FrameReport& report) = 0;
+    /// Takes one traced frame, and with it whatever the device answered for an earlier one
+    /// (`FrameReport::mResult`). Every traced frame and not only the answered ones: an answer comes back
+    /// a frame or two later by whether the card had finished, so a run counting answers stood at different
+    /// points of its sequence in two runs of one build. The halves meet by frame number
+    /// (`FrameReport::mFrame`, `FrameResult::mFrame`).
+    virtual void frame(const FrameContext& context, const FrameReport& report) = 0;
 
-        /// What the window's title says after the rate, asked once a second when the title is written; empty
-        /// is a title of the rate alone. Into the run's own bytes, so nothing is allocated.
-        virtual std::string_view describeTitle() = 0;
-    };
+    /// What the window's title says after the rate, asked once a second when the title is written; empty
+    /// is a title of the rate alone. Into the run's own bytes, so nothing is allocated.
+    virtual std::string_view describeTitle() = 0;
+};
 
-    /// The run a played session is: every answer the played one, and nothing noted from any
-    /// frame. The renderer holds one for a session that installed no run of its own.
-    class PlayedRun final : public RtxRun
-    {
-    public:
-        std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
-        std::uint32_t getAccumulated() const override { return 0; }
-        std::optional<Rtx::ReconstructionRequest> getReconstruction() const override { return std::nullopt; }
-        std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
-        std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
-        bool wantsSecondWalk() const override { return false; }
-        bool wantsFrameCopy() const override { return false; }
-        std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
-        void frame(const FrameContext& context, const FrameReport& report) override {}
-        std::string_view describeTitle() override { return {}; }
-    };
+/// The run a played session is: every answer the played one, and nothing noted from any
+/// frame. The renderer holds one for a session that installed no run of its own.
+class PlayedRun final : public RtxRun
+{
+public:
+    std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
+    std::uint32_t getAccumulated() const override { return 0; }
+    std::optional<Rtx::ReconstructionRequest> getReconstruction() const override { return std::nullopt; }
+    std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
+    std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
+    bool wantsSecondWalk() const override { return false; }
+    bool wantsFrameCopy() const override { return false; }
+    std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
+    void frame(const FrameContext& context, const FrameReport& report) override {}
+    std::string_view describeTitle() override { return {}; }
+};
 
-    /// What the harness installs before the engine starts, where the harness started this process:
-    /// everything a run decides once, as data, and the run itself for what it answers per frame.
-    /// Handed to `RtxRenderer`'s constructor beside the `RendererSpec`, as a pointer the harness keeps. A
-    /// played session installs none, and `RtxRenderer` makes one from `[RTX]` and the played answers.
-    struct RtxSetup
-    {
-        /// The knobs the run was made with, every one of them stated — the request's own.
-        RunSetup mSetup;
+/// What the harness installs before the engine starts, where the harness started this process:
+/// everything a run decides once, as data, and the run itself for what it answers per frame.
+/// Handed to `RtxRenderer`'s constructor beside the `RendererSpec`, as a pointer the harness keeps. A
+/// played session installs none, and `RtxRenderer` makes one from `[RTX]` and the played answers.
+struct RtxSetup
+{
+    /// The knobs the run was made with, every one of them stated — the request's own.
+    RunSetup mSetup;
 
-        /// The run this process drives. The harness's own, and it outlives the engine.
-        RtxRun& mRun;
-    };
-}
+    /// The run this process drives. The harness's own, and it outlives the engine.
+    RtxRun& mRun;
+};
+} // namespace MWRender

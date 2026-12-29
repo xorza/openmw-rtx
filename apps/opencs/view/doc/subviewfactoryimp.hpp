@@ -6,40 +6,36 @@
 
 namespace CSVDoc
 {
-    template <class SubViewT>
-    class SubViewFactory : public SubViewFactoryBase
-    {
-    public:
-        CSVDoc::SubView* makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) override;
-    };
+template <class SubViewT>
+class SubViewFactory : public SubViewFactoryBase
+{
+public:
+    CSVDoc::SubView* makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) override;
+};
 
-    template <class SubViewT>
-    CSVDoc::SubView* SubViewFactory<SubViewT>::makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
-    {
-        return new SubViewT(id, document);
-    }
-
-    template <class SubViewT, class CreatorFactoryT>
-    class SubViewFactoryWithCreator : public SubViewFactoryBase
-    {
-        bool mSorting;
-
-    public:
-        explicit SubViewFactoryWithCreator(bool sorting = true);
-
-        CSVDoc::SubView* makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) override;
-    };
-
-    template <class SubViewT, class CreatorFactoryT>
-    SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::SubViewFactoryWithCreator(bool sorting)
-        : mSorting(sorting)
-    {
-    }
-
-    template <class SubViewT, class CreatorFactoryT>
-    CSVDoc::SubView* SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::makeSubView(
-        const CSMWorld::UniversalId& id, CSMDoc::Document& document)
-    {
-        return new SubViewT(id, document, CreatorFactoryT(), mSorting);
-    }
+template <class SubViewT>
+CSVDoc::SubView* SubViewFactory<SubViewT>::makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
+    return new SubViewT(id, document);
 }
+
+template <class SubViewT, class CreatorFactoryT>
+class SubViewFactoryWithCreator : public SubViewFactoryBase
+{
+    bool mSorting;
+
+public:
+    explicit SubViewFactoryWithCreator(bool sorting = true);
+
+    CSVDoc::SubView* makeSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document) override;
+};
+
+template <class SubViewT, class CreatorFactoryT>
+SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::SubViewFactoryWithCreator(bool sorting)
+    : mSorting(sorting) {}
+
+template <class SubViewT, class CreatorFactoryT>
+CSVDoc::SubView* SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::makeSubView(
+    const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
+    return new SubViewT(id, document, CreatorFactoryT(), mSorting);
+}
+} // namespace CSVDoc

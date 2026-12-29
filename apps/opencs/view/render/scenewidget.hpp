@@ -23,158 +23,157 @@ class CompositeOsgRenderer;
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace osg
 {
-    class Group;
-    class Camera;
-    class Geometry;
-}
+class Group;
+class Camera;
+class Geometry;
+} // namespace osg
 
 namespace osg
 {
-    class View;
+class View;
 }
 
 namespace CSVWidget
 {
-    class SceneToolMode;
-    class SceneToolbar;
-}
+class SceneToolMode;
+class SceneToolbar;
+} // namespace CSVWidget
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace SceneUtil
 {
-    class PerViewUniformStateUpdater;
-    class SharedUniformStateUpdater;
-    class StateUpdater;
-    class Light;
-}
+class PerViewUniformStateUpdater;
+class SharedUniformStateUpdater;
+class StateUpdater;
+class Light;
+} // namespace SceneUtil
 
 namespace CSVRender
 {
-    class CameraController;
-    class FreeCameraController;
-    class OrbitCameraController;
+class CameraController;
+class FreeCameraController;
+class OrbitCameraController;
 
-    class RenderWidget : public QWidget
+class RenderWidget : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit RenderWidget(const std::shared_ptr<Resource::ResourceSystem>& resourceSystem, QWidget* parent = nullptr,
+        Qt::WindowFlags f = Qt::WindowFlags());
+    ~RenderWidget() override;
+
+    /// Initiates a request to redraw the view
+    void flagAsModified();
+
+    void setVisibilityMask(std::uint32_t mask);
+
+    osg::Camera* getCamera();
+
+protected:
+    osgQOpenGLWidget* mWidget;
+    CompositeOsgRenderer* mRenderer;
+    osg::ref_ptr<osgViewer::View> mView;
+    osg::ref_ptr<osg::Group> mRootNode;
+    std::shared_ptr<SceneUtil::Light> mSunLight;
+
+    std::shared_ptr<Resource::ResourceSystem> mResourceSystem;
+
+    osg::ref_ptr<SceneUtil::StateUpdater> mStateUpdater;
+    osg::ref_ptr<SceneUtil::SharedUniformStateUpdater> mSharedUniformStateUpdater;
+    osg::ref_ptr<SceneUtil::PerViewUniformStateUpdater> mPerViewUniformStateUpdater;
+
+    void updateCameraParameters(double overrideAspect = -1.0);
+
+protected slots:
+
+    void toggleRenderStats();
+};
+
+/// Extension of RenderWidget to support lighting mode selection & toolbar
+class SceneWidget : public RenderWidget
+{
+    Q_OBJECT
+public:
+    explicit SceneWidget(std::shared_ptr<Resource::ResourceSystem> resourceSystem, QWidget* parent = nullptr,
+        Qt::WindowFlags f = Qt::WindowFlags(), bool retrieveInput = true);
+    ~SceneWidget() override;
+
+    CSVWidget::SceneToolMode* makeLightingSelector(CSVWidget::SceneToolbar* parent);
+    ///< \attention The created tool is not added to the toolbar (via addTool). Doing that
+    /// is the responsibility of the calling function.
+
+    void setDefaultAmbient(const osg::Vec4f& colour);
+    ///< \note The actual ambient colour may differ based on lighting settings.
+
+    void setExterior(bool isExterior);
+
+    void setSelectionMarkerRoot(const osg::ref_ptr<osg::PositionAttitudeTransform>& selectionMarker) {
+        mSelectionMarkerNode = selectionMarker;
+    }
+
+protected:
+    enum LightingMode
     {
-        Q_OBJECT
-
-    public:
-        explicit RenderWidget(const std::shared_ptr<Resource::ResourceSystem>& resourceSystem,
-            QWidget* parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags());
-        ~RenderWidget() override;
-
-        /// Initiates a request to redraw the view
-        void flagAsModified();
-
-        void setVisibilityMask(std::uint32_t mask);
-
-        osg::Camera* getCamera();
-
-    protected:
-        osgQOpenGLWidget* mWidget;
-        CompositeOsgRenderer* mRenderer;
-        osg::ref_ptr<osgViewer::View> mView;
-        osg::ref_ptr<osg::Group> mRootNode;
-        std::shared_ptr<SceneUtil::Light> mSunLight;
-
-        std::shared_ptr<Resource::ResourceSystem> mResourceSystem;
-
-        osg::ref_ptr<SceneUtil::StateUpdater> mStateUpdater;
-        osg::ref_ptr<SceneUtil::SharedUniformStateUpdater> mSharedUniformStateUpdater;
-        osg::ref_ptr<SceneUtil::PerViewUniformStateUpdater> mPerViewUniformStateUpdater;
-
-        void updateCameraParameters(double overrideAspect = -1.0);
-
-    protected slots:
-
-        void toggleRenderStats();
+        Bright,
+        Night,
+        Day
     };
 
-    /// Extension of RenderWidget to support lighting mode selection & toolbar
-    class SceneWidget : public RenderWidget
-    {
-        Q_OBJECT
-    public:
-        explicit SceneWidget(std::shared_ptr<Resource::ResourceSystem> resourceSystem, QWidget* parent = nullptr,
-            Qt::WindowFlags f = Qt::WindowFlags(), bool retrieveInput = true);
-        ~SceneWidget() override;
+    LightingMode mLightingMode = LightingMode::Day;
 
-        CSVWidget::SceneToolMode* makeLightingSelector(CSVWidget::SceneToolbar* parent);
-        ///< \attention The created tool is not added to the toolbar (via addTool). Doing that
-        /// is the responsibility of the calling function.
+    void setLighting(LightingMode mode);
 
-        void setDefaultAmbient(const osg::Vec4f& colour);
-        ///< \note The actual ambient colour may differ based on lighting settings.
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
-        void setExterior(bool isExterior);
+    osg::ref_ptr<osg::Geometry> createGradientRectangle(QColor& bgColour, QColor& gradientColour);
+    osg::ref_ptr<osg::Camera> createGradientCamera(QColor& bgColour, QColor& gradientColour);
+    void updateGradientCamera(QColor& bgColour, QColor& gradientColour);
 
-        void setSelectionMarkerRoot(const osg::ref_ptr<osg::PositionAttitudeTransform>& selectionMarker)
-        {
-            mSelectionMarkerNode = selectionMarker;
-        }
+    std::shared_ptr<Resource::ResourceSystem> mResourceSystem;
 
-    protected:
-        enum LightingMode
-        {
-            Bright,
-            Night,
-            Day
-        };
+    osg::ref_ptr<osg::PositionAttitudeTransform> mSelectionMarkerNode;
+    osg::ref_ptr<osg::Camera> mGradientCamera;
+    osg::Vec4f mDefaultAmbient;
+    bool mHasDefaultAmbient;
+    bool mIsExterior;
 
-        LightingMode mLightingMode = LightingMode::Day;
+    QPointF mPrevMouse;
 
-        void setLighting(LightingMode mode);
+    /// Tells update that camera isn't set
+    bool mCamPositionSet;
 
-        void mouseMoveEvent(QMouseEvent* event) override;
-        void wheelEvent(QWheelEvent* event) override;
-        void resizeEvent(QResizeEvent* event) override;
-        void showEvent(QShowEvent* event) override;
+    FreeCameraController* mFreeCamControl;
+    OrbitCameraController* mOrbitCamControl;
+    CameraController* mCurrentCamControl;
 
-        osg::ref_ptr<osg::Geometry> createGradientRectangle(QColor& bgColour, QColor& gradientColour);
-        osg::ref_ptr<osg::Camera> createGradientCamera(QColor& bgColour, QColor& gradientColour);
-        void updateGradientCamera(QColor& bgColour, QColor& gradientColour);
+public slots:
+    void update(double dt);
 
-        std::shared_ptr<Resource::ResourceSystem> mResourceSystem;
+protected slots:
 
-        osg::ref_ptr<osg::PositionAttitudeTransform> mSelectionMarkerNode;
-        osg::ref_ptr<osg::Camera> mGradientCamera;
-        osg::Vec4f mDefaultAmbient;
-        bool mHasDefaultAmbient;
-        bool mIsExterior;
+    virtual void settingChanged(const CSMPrefs::Setting* setting);
 
-        QPointF mPrevMouse;
+    void selectNavigationMode(const std::string& mode);
 
-        /// Tells update that camera isn't set
-        bool mCamPositionSet;
+private slots:
 
-        FreeCameraController* mFreeCamControl;
-        OrbitCameraController* mOrbitCamControl;
-        CameraController* mCurrentCamControl;
+    void selectLightingMode(const std::string& mode);
 
-    public slots:
-        void update(double dt);
+signals:
 
-    protected slots:
-
-        virtual void settingChanged(const CSMPrefs::Setting* setting);
-
-        void selectNavigationMode(const std::string& mode);
-
-    private slots:
-
-        void selectLightingMode(const std::string& mode);
-
-    signals:
-
-        void focusToolbarRequest();
-    };
-}
+    void focusToolbarRequest();
+};
+} // namespace CSVRender

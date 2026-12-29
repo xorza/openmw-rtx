@@ -38,12 +38,12 @@
 
 namespace ESM
 {
-    class Script;
-    struct BodyPart;
-    struct Class;
-    struct Faction;
-    struct Race;
-}
+class Script;
+struct BodyPart;
+struct Class;
+struct Faction;
+struct Race;
+} // namespace ESM
 
 CSMTools::ReferenceableCheckStage::ReferenceableCheckStage(const CSMWorld::RefIdData& referenceable,
     const CSMWorld::IdCollection<ESM::Race>& races, const CSMWorld::IdCollection<ESM::Class>& classes,
@@ -58,18 +58,15 @@ CSMTools::ReferenceableCheckStage::ReferenceableCheckStage(const CSMWorld::RefId
     , mModels(models)
     , mIcons(icons)
     , mBodyParts(bodyparts)
-    , mPlayerPresent(false)
-{
+    , mPlayerPresent(false) {
     mIgnoreBaseRecords = false;
 }
 
-void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     // Checks for books, than, when stage is above mBooksSize goes to other checks, with (stage - PrevSum) as stage.
     const std::int32_t bookSize(mReferencables.getBooks().getSize());
 
-    if (stage < bookSize)
-    {
+    if (stage < bookSize) {
         bookCheck(stage, mReferencables.getBooks(), messages);
         return;
     }
@@ -78,8 +75,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t activatorSize(mReferencables.getActivators().getSize());
 
-    if (stage < activatorSize)
-    {
+    if (stage < activatorSize) {
         activatorCheck(stage, mReferencables.getActivators(), messages);
         return;
     }
@@ -88,8 +84,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t potionSize(mReferencables.getPotions().getSize());
 
-    if (stage < potionSize)
-    {
+    if (stage < potionSize) {
         potionCheck(stage, mReferencables.getPotions(), messages);
         return;
     }
@@ -98,8 +93,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t apparatusSize(mReferencables.getApparati().getSize());
 
-    if (stage < apparatusSize)
-    {
+    if (stage < apparatusSize) {
         apparatusCheck(stage, mReferencables.getApparati(), messages);
         return;
     }
@@ -108,8 +102,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t armorSize(mReferencables.getArmors().getSize());
 
-    if (stage < armorSize)
-    {
+    if (stage < armorSize) {
         armorCheck(stage, mReferencables.getArmors(), messages);
         return;
     }
@@ -118,8 +111,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t clothingSize(mReferencables.getClothing().getSize());
 
-    if (stage < clothingSize)
-    {
+    if (stage < clothingSize) {
         clothingCheck(stage, mReferencables.getClothing(), messages);
         return;
     }
@@ -128,8 +120,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t containerSize(mReferencables.getContainers().getSize());
 
-    if (stage < containerSize)
-    {
+    if (stage < containerSize) {
         containerCheck(stage, mReferencables.getContainers(), messages);
         return;
     }
@@ -138,8 +129,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t doorSize(mReferencables.getDoors().getSize());
 
-    if (stage < doorSize)
-    {
+    if (stage < doorSize) {
         doorCheck(stage, mReferencables.getDoors(), messages);
         return;
     }
@@ -148,8 +138,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t ingredientSize(mReferencables.getIngredients().getSize());
 
-    if (stage < ingredientSize)
-    {
+    if (stage < ingredientSize) {
         ingredientCheck(stage, mReferencables.getIngredients(), messages);
         return;
     }
@@ -158,8 +147,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t creatureLevListSize(mReferencables.getCreatureLevelledLists().getSize());
 
-    if (stage < creatureLevListSize)
-    {
+    if (stage < creatureLevListSize) {
         creaturesLevListCheck(stage, mReferencables.getCreatureLevelledLists(), messages);
         return;
     }
@@ -168,8 +156,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t itemLevelledListSize(mReferencables.getItemLevelledList().getSize());
 
-    if (stage < itemLevelledListSize)
-    {
+    if (stage < itemLevelledListSize) {
         itemLevelledListCheck(stage, mReferencables.getItemLevelledList(), messages);
         return;
     }
@@ -178,8 +165,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t lightSize(mReferencables.getLights().getSize());
 
-    if (stage < lightSize)
-    {
+    if (stage < lightSize) {
         lightCheck(stage, mReferencables.getLights(), messages);
         return;
     }
@@ -188,8 +174,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t lockpickSize(mReferencables.getLocpicks().getSize());
 
-    if (stage < lockpickSize)
-    {
+    if (stage < lockpickSize) {
         lockpickCheck(stage, mReferencables.getLocpicks(), messages);
         return;
     }
@@ -198,8 +183,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t miscSize(mReferencables.getMiscellaneous().getSize());
 
-    if (stage < miscSize)
-    {
+    if (stage < miscSize) {
         miscCheck(stage, mReferencables.getMiscellaneous(), messages);
         return;
     }
@@ -208,8 +192,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t npcSize(mReferencables.getNPCs().getSize());
 
-    if (stage < npcSize)
-    {
+    if (stage < npcSize) {
         npcCheck(stage, mReferencables.getNPCs(), messages);
         return;
     }
@@ -218,8 +201,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t weaponSize(mReferencables.getWeapons().getSize());
 
-    if (stage < weaponSize)
-    {
+    if (stage < weaponSize) {
         weaponCheck(stage, mReferencables.getWeapons(), messages);
         return;
     }
@@ -228,8 +210,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t probeSize(mReferencables.getProbes().getSize());
 
-    if (stage < probeSize)
-    {
+    if (stage < probeSize) {
         probeCheck(stage, mReferencables.getProbes(), messages);
         return;
     }
@@ -238,8 +219,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t repairSize(mReferencables.getRepairs().getSize());
 
-    if (stage < repairSize)
-    {
+    if (stage < repairSize) {
         repairCheck(stage, mReferencables.getRepairs(), messages);
         return;
     }
@@ -248,8 +228,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t staticSize(mReferencables.getStatics().getSize());
 
-    if (stage < staticSize)
-    {
+    if (stage < staticSize) {
         staticCheck(stage, mReferencables.getStatics(), messages);
         return;
     }
@@ -258,8 +237,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
 
     const std::int32_t creatureSize(mReferencables.getCreatures().getSize());
 
-    if (stage < creatureSize)
-    {
+    if (stage < creatureSize) {
         creatureCheck(stage, mReferencables.getCreatures(), messages);
         return;
     }
@@ -268,8 +246,7 @@ void CSMTools::ReferenceableCheckStage::perform(std::int32_t stage, CSMDoc::Mess
     return;
 }
 
-std::int32_t CSMTools::ReferenceableCheckStage::setup()
-{
+std::int32_t CSMTools::ReferenceableCheckStage::setup() {
     mPlayerPresent = false;
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
@@ -277,8 +254,7 @@ std::int32_t CSMTools::ReferenceableCheckStage::setup()
 }
 
 void CSMTools::ReferenceableCheckStage::bookCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Book>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Book>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -295,8 +271,7 @@ void CSMTools::ReferenceableCheckStage::bookCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::activatorCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Activator>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Activator>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -317,8 +292,7 @@ void CSMTools::ReferenceableCheckStage::activatorCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::potionCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Potion>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Potion>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -337,8 +311,7 @@ void CSMTools::ReferenceableCheckStage::potionCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::apparatusCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Apparatus>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Apparatus>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -357,8 +330,7 @@ void CSMTools::ReferenceableCheckStage::apparatusCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::armorCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Armor>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Armor>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -383,8 +355,7 @@ void CSMTools::ReferenceableCheckStage::armorCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::clothingCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Clothing>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Clothing>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -400,8 +371,7 @@ void CSMTools::ReferenceableCheckStage::clothingCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::containerCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Container>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Container>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -434,8 +404,7 @@ void CSMTools::ReferenceableCheckStage::containerCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::creatureCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Creature>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Creature>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -458,8 +427,7 @@ void CSMTools::ReferenceableCheckStage::creatureCheck(
     if (creature.mData.mLevel <= 0)
         messages.add(id, "Level is non-positive", "", CSMDoc::Message::Severity_Warning);
 
-    for (const auto& [attribute, value] : creature.mData.mAttributes)
-    {
+    for (const auto& [attribute, value] : creature.mData.mAttributes) {
         if (value < 0)
             messages.add(id, attribute.toDebugString() + " is negative", {}, CSMDoc::Message::Severity_Warning);
     }
@@ -488,8 +456,7 @@ void CSMTools::ReferenceableCheckStage::creatureCheck(
     if (creature.mAiData.mFlee > 100)
         messages.add(id, "Flee rating is over 100", "", CSMDoc::Message::Severity_Warning);
 
-    for (std::int32_t i = 0; i < 6; ++i)
-    {
+    for (std::int32_t i = 0; i < 6; ++i) {
         if (creature.mData.mAttack[i] < 0)
             messages.add(id,
                 "Attack " + std::to_string(i / 2 + 1) + " has negative" + (i % 2 == 0 ? " minimum " : " maximum ")
@@ -506,8 +473,7 @@ void CSMTools::ReferenceableCheckStage::creatureCheck(
     if (creature.mScale == 0)
         messages.add(id, "Scale is equal to zero", "", CSMDoc::Message::Severity_Error);
 
-    if (!creature.mOriginal.empty())
-    {
+    if (!creature.mOriginal.empty()) {
         CSMWorld::RefIdData::LocalIndex index = mReferencables.searchId(creature.mOriginal);
         if (index.first == -1)
             messages.add(id, "Parent creature '" + creature.mOriginal.getRefIdString() + "' does not exist", "",
@@ -526,8 +492,7 @@ void CSMTools::ReferenceableCheckStage::creatureCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::doorCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Door>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Door>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -552,8 +517,7 @@ void CSMTools::ReferenceableCheckStage::doorCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::ingredientCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Ingredient>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Ingredient>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -572,8 +536,7 @@ void CSMTools::ReferenceableCheckStage::ingredientCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::creaturesLevListCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::CreatureLevList>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::CreatureLevList>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -589,8 +552,7 @@ void CSMTools::ReferenceableCheckStage::creaturesLevListCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::itemLevelledListCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::ItemLevList>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::ItemLevList>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -604,8 +566,7 @@ void CSMTools::ReferenceableCheckStage::itemLevelledListCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::lightCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Light>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Light>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -626,8 +587,7 @@ void CSMTools::ReferenceableCheckStage::lightCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::lockpickCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Lockpick>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Lockpick>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -646,8 +606,7 @@ void CSMTools::ReferenceableCheckStage::lockpickCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::miscCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Miscellaneous>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Miscellaneous>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -665,8 +624,7 @@ void CSMTools::ReferenceableCheckStage::miscCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::npcCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::NPC>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::NPC>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     if (baseRecord.isDeleted())
@@ -730,8 +688,7 @@ void CSMTools::ReferenceableCheckStage::npcCheck(
 
     if (npc.mHead.empty())
         messages.add(id, "Head is missing", "", CSMDoc::Message::Severity_Error);
-    else
-    {
+    else {
         if (mBodyParts.searchId(npc.mHead) == -1)
             messages.add(id, "Head body part '" + npc.mHead.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);
@@ -740,8 +697,7 @@ void CSMTools::ReferenceableCheckStage::npcCheck(
 
     if (npc.mHair.empty())
         messages.add(id, "Hair is missing", "", CSMDoc::Message::Severity_Error);
-    else
-    {
+    else {
         if (mBodyParts.searchId(npc.mHair) == -1)
             messages.add(id, "Hair body part '" + npc.mHair.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);
@@ -756,8 +712,7 @@ void CSMTools::ReferenceableCheckStage::npcCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::weaponCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Weapon>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Weapon>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -780,15 +735,13 @@ void CSMTools::ReferenceableCheckStage::weaponCheck(
             || weapon.mId == "VFX_MysticismBolt" || weapon.mId == "VFX_IllusionBolt" || weapon.mId == "VFX_Multiple2"
             || weapon.mId == "VFX_Multiple3" || weapon.mId == "VFX_Multiple4" || weapon.mId == "VFX_Multiple5"
             || weapon.mId == "VFX_Multiple6" || weapon.mId == "VFX_Multiple7" || weapon.mId == "VFX_Multiple8"
-            || weapon.mId == "VFX_Multiple9"))
-    {
+            || weapon.mId == "VFX_Multiple9")) {
         inventoryItemCheck<ESM::Weapon>(weapon, messages, id.toString(), true);
 
         const ESM::RefId weaponType = weapon.mData.mType;
         if (!(weaponType == ESM::WeaponType::MarksmanBow || weaponType == ESM::WeaponType::MarksmanCrossbow
                 || weaponType == ESM::WeaponType::MarksmanThrown || weaponType == ESM::WeaponType::Arrow
-                || weaponType == ESM::WeaponType::Bolt))
-        {
+                || weaponType == ESM::WeaponType::Bolt)) {
             if (weapon.mData.mSlash[0] > weapon.mData.mSlash[1])
                 messages.add(id, "Minimum slash damage higher than maximum", "", CSMDoc::Message::Severity_Warning);
 
@@ -800,8 +753,7 @@ void CSMTools::ReferenceableCheckStage::weaponCheck(
             messages.add(id, "Minimum chop damage higher than maximum", "", CSMDoc::Message::Severity_Warning);
 
         if (!(weaponType == ESM::WeaponType::Arrow || weaponType == ESM::WeaponType::Bolt
-                || weaponType == ESM::WeaponType::MarksmanThrown))
-        {
+                || weaponType == ESM::WeaponType::MarksmanThrown)) {
             // checking of health
             if (weapon.mData.mHealth == 0)
                 messages.add(id, "Durability is equal to zero", "", CSMDoc::Message::Severity_Warning);
@@ -816,8 +768,7 @@ void CSMTools::ReferenceableCheckStage::weaponCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::probeCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Probe>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Probe>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -835,8 +786,7 @@ void CSMTools::ReferenceableCheckStage::probeCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::repairCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Repair>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Repair>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -854,8 +804,7 @@ void CSMTools::ReferenceableCheckStage::repairCheck(
 }
 
 void CSMTools::ReferenceableCheckStage::staticCheck(
-    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Static>& records, CSMDoc::Messages& messages)
-{
+    std::int32_t stage, const CSMWorld::RefIdDataContainer<ESM::Static>& records, CSMDoc::Messages& messages) {
     const CSMWorld::RecordBase& baseRecord = records.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -874,29 +823,24 @@ void CSMTools::ReferenceableCheckStage::staticCheck(
 
 // final check
 
-void CSMTools::ReferenceableCheckStage::finalCheck(CSMDoc::Messages& messages)
-{
+void CSMTools::ReferenceableCheckStage::finalCheck(CSMDoc::Messages& messages) {
     if (!mPlayerPresent)
         messages.add(CSMWorld::UniversalId::Type_Referenceables, "Player record is missing", "",
             CSMDoc::Message::Severity_SeriousError);
 }
 
 void CSMTools::ReferenceableCheckStage::inventoryListCheck(
-    const std::vector<ESM::ContItem>& itemList, CSMDoc::Messages& messages, const std::string& id)
-{
-    for (const auto& contItem : itemList)
-    {
+    const std::vector<ESM::ContItem>& itemList, CSMDoc::Messages& messages, const std::string& id) {
+    for (const auto& contItem : itemList) {
         const ESM::RefId& item = contItem.mItem;
         const auto& itemName = item.getRefIdString();
         CSMWorld::RefIdData::LocalIndex localIndex = mReferencables.searchId(item);
 
         if (localIndex.first == -1)
             messages.add(id, "Item '" + itemName + "' does not exist", "", CSMDoc::Message::Severity_Error);
-        else
-        {
+        else {
             // Needs to accommodate containers, creatures, and NPCs
-            switch (localIndex.second)
-            {
+            switch (localIndex.second) {
                 case CSMWorld::UniversalId::Type_Potion:
                 case CSMWorld::UniversalId::Type_Apparatus:
                 case CSMWorld::UniversalId::Type_Armor:
@@ -922,8 +866,7 @@ void CSMTools::ReferenceableCheckStage::inventoryListCheck(
 
 template <typename Item>
 void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
-    const Item& someItem, CSMDoc::Messages& messages, const std::string& someID, bool enchantable)
-{
+    const Item& someItem, CSMDoc::Messages& messages, const std::string& someID, bool enchantable) {
     if (someItem.mName.empty())
         messages.add(someID, "Name is missing", "", CSMDoc::Message::Severity_Error);
 
@@ -945,8 +888,7 @@ void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
     // checking for icon
     if (someItem.mIcon.empty())
         messages.add(someID, "Icon is missing", "", CSMDoc::Message::Severity_Error);
-    else if (mIcons.searchId(someItem.mIcon.getOriginal()) == -1)
-    {
+    else if (mIcons.searchId(someItem.mIcon.getOriginal()) == -1) {
         std::string ddsIcon(someItem.mIcon.getOriginal());
         if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1))
             messages.add(someID, std::format("Icon '{}' does not exist", someItem.mIcon.getOriginal()), "",
@@ -959,8 +901,7 @@ void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
 
 template <typename Item>
 void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
-    const Item& someItem, CSMDoc::Messages& messages, const std::string& someID)
-{
+    const Item& someItem, CSMDoc::Messages& messages, const std::string& someID) {
     if (someItem.mName.empty())
         messages.add(someID, "Name is missing", "", CSMDoc::Message::Severity_Error);
 
@@ -982,8 +923,7 @@ void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
     // checking for icon
     if (someItem.mIcon.empty())
         messages.add(someID, "Icon is missing", "", CSMDoc::Message::Severity_Error);
-    else if (mIcons.searchId(someItem.mIcon.getOriginal()) == -1)
-    {
+    else if (mIcons.searchId(someItem.mIcon.getOriginal()) == -1) {
         std::string ddsIcon(someItem.mIcon.getOriginal());
         if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1))
             messages.add(someID, std::format("Icon '{}' does not exist", someItem.mIcon.getOriginal()), "",
@@ -993,8 +933,7 @@ void CSMTools::ReferenceableCheckStage::inventoryItemCheck(
 
 template <typename Tool>
 void CSMTools::ReferenceableCheckStage::toolCheck(
-    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID, bool canBeBroken)
-{
+    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID, bool canBeBroken) {
     if (someTool.mData.mQuality <= 0)
         messages.add(someID, "Quality is non-positive", "", CSMDoc::Message::Severity_Error);
 
@@ -1004,24 +943,20 @@ void CSMTools::ReferenceableCheckStage::toolCheck(
 
 template <typename Tool>
 void CSMTools::ReferenceableCheckStage::toolCheck(
-    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID)
-{
+    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID) {
     if (someTool.mData.mQuality <= 0)
         messages.add(someID, "Quality is non-positive", "", CSMDoc::Message::Severity_Error);
 }
 
 template <typename List>
 void CSMTools::ReferenceableCheckStage::listCheck(
-    const List& someList, CSMDoc::Messages& messages, const std::string& someID)
-{
-    if (someList.mChanceNone > 100)
-    {
+    const List& someList, CSMDoc::Messages& messages, const std::string& someID) {
+    if (someList.mChanceNone > 100) {
         messages.add(
             someID, "Chance that no object is used is over 100 percent", "", CSMDoc::Message::Severity_Warning);
     }
 
-    for (const auto& listItem : someList.mList)
-    {
+    for (const auto& listItem : someList.mList) {
         if (mReferencables.searchId(listItem.mId).first == -1)
             messages.add(someID, "Object '" + listItem.mId.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);
@@ -1034,10 +969,8 @@ void CSMTools::ReferenceableCheckStage::listCheck(
 
 template <typename Tool>
 void CSMTools::ReferenceableCheckStage::scriptCheck(
-    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID)
-{
-    if (!someTool.mScript.empty())
-    {
+    const Tool& someTool, CSMDoc::Messages& messages, const std::string& someID) {
+    if (!someTool.mScript.empty()) {
         if (mScripts.searchId(someTool.mScript) == -1)
             messages.add(someID, "Script '" + someTool.mScript.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);

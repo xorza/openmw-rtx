@@ -21,17 +21,13 @@
 
 CSVRender::CellMarkerTag::CellMarkerTag(CellMarker* marker)
     : TagBase(Mask_CellMarker)
-    , mMarker(marker)
-{
-}
+    , mMarker(marker) {}
 
-CSVRender::CellMarker* CSVRender::CellMarkerTag::getCellMarker() const
-{
+CSVRender::CellMarker* CSVRender::CellMarkerTag::getCellMarker() const {
     return mMarker;
 }
 
-void CSVRender::CellMarker::buildMarker()
-{
+void CSVRender::CellMarker::buildMarker() {
     const std::int32_t characterSize = 20;
 
     // Set up attributes of marker text.
@@ -42,12 +38,9 @@ void CSVRender::CellMarker::buildMarker()
     markerText->setDrawMode(osgText::Text::TEXT | osgText::Text::FILLEDBOUNDINGBOX);
 
     // If cell exists then show black bounding box otherwise show red.
-    if (mExists)
-    {
+    if (mExists) {
         markerText->setBoundingBoxColor(osg::Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    else
-    {
+    } else {
         markerText->setBoundingBoxColor(osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
     }
 
@@ -59,8 +52,7 @@ void CSVRender::CellMarker::buildMarker()
     mMarkerNode->addChild(markerText);
 }
 
-void CSVRender::CellMarker::positionMarker()
-{
+void CSVRender::CellMarker::positionMarker() {
     const std::int32_t cellSize = Constants::CellSizeInUnits;
     const std::int32_t markerHeight = 0;
 
@@ -74,8 +66,7 @@ CSVRender::CellMarker::CellMarker(
     osg::Group* cellNode, const CSMWorld::CellCoordinates& coordinates, const bool cellExists)
     : mCellNode(cellNode)
     , mCoordinates(coordinates)
-    , mExists(cellExists)
-{
+    , mExists(cellExists) {
     // Set up node for cell marker.
     mMarkerNode = new osg::AutoTransform();
     mMarkerNode->setAutoRotateMode(osg::AutoTransform::ROTATE_TO_SCREEN);
@@ -95,7 +86,6 @@ CSVRender::CellMarker::CellMarker(
     positionMarker();
 }
 
-CSVRender::CellMarker::~CellMarker()
-{
+CSVRender::CellMarker::~CellMarker() {
     mCellNode->removeChild(mMarkerNode);
 }

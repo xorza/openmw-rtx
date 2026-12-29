@@ -12,12 +12,9 @@ CSVWorld::TableEditIdAction::TableEditIdAction(const QTableView& table, CSMWorld
     : QAction(parent)
     , mTable(table)
     , mData(data)
-    , mCurrentId(CSMWorld::UniversalId::Type_None)
-{
-}
+    , mCurrentId(CSMWorld::UniversalId::Type_None) {}
 
-bool CSVWorld::TableEditIdAction::setCell(std::int32_t row, std::int32_t column)
-{
+bool CSVWorld::TableEditIdAction::setCell(std::int32_t row, std::int32_t column) {
     QModelIndex index = mTable.model()->index(row, column);
     if (!index.isValid())
         return false;
@@ -48,7 +45,6 @@ bool CSVWorld::TableEditIdAction::setCell(std::int32_t row, std::int32_t column)
     return true;
 }
 
-CSMWorld::UniversalId CSVWorld::TableEditIdAction::getCurrentId() const
-{
+CSMWorld::UniversalId CSVWorld::TableEditIdAction::getCurrentId() const {
     return mCurrentId;
 }

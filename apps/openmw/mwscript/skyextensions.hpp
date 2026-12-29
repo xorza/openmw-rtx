@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief sky-related script functionality
-    namespace Sky
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief sky-related script functionality
+namespace Sky
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

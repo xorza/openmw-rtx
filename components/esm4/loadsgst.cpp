@@ -34,28 +34,21 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::SigilStone::load(ESM4::Reader& reader)
-{
+void ESM4::SigilStone::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
-            case ESM::fourCC("FULL"):
-            {
-                if (mFullName.empty())
-                {
+            case ESM::fourCC("FULL"): {
+                if (mFullName.empty()) {
                     if (!reader.getZString(mFullName))
                         throw std::runtime_error("SGST FULL data read error");
-                }
-                else
-                {
+                } else {
                     // FIXME: should be part of a struct?
                     std::string scriptEffectName;
                     if (!reader.getZString(scriptEffectName))
@@ -64,8 +57,7 @@ void ESM4::SigilStone::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 reader.get(mData.uses);
                 reader.get(mData.value);
                 reader.get(mData.weight);
@@ -83,16 +75,14 @@ void ESM4::SigilStone::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
-            case ESM::fourCC("SCIT"):
-            {
+            case ESM::fourCC("SCIT"): {
                 reader.get(mEffect);
                 reader.adjustFormId(mEffect.formId);
                 break;
             }
             case ESM::fourCC("MODT"):
             case ESM::fourCC("EFID"):
-            case ESM::fourCC("EFIT"):
-            {
+            case ESM::fourCC("EFIT"): {
                 reader.skipSubRecordData();
                 break;
             }

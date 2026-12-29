@@ -34,27 +34,21 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Ingredient::load(ESM4::Reader& reader)
-{
+void ESM4::Ingredient::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
-            case ESM::fourCC("FULL"):
-            {
-                if (mFullName.empty())
-                {
+            case ESM::fourCC("FULL"): {
+                if (mFullName.empty()) {
                     reader.getLocalizedString(mFullName);
                     break;
-                }
-                else // in TES4 subsequent FULL records are script effect names
+                } else // in TES4 subsequent FULL records are script effect names
                 {
                     // FIXME: should be part of a struct?
                     std::string scriptEffectName;
@@ -66,8 +60,7 @@ void ESM4::Ingredient::load(ESM4::Reader& reader)
                     break;
                 }
             }
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 // if (format == ESM::GameFormat::TES5)
                 if (subHdr.dataSize == 8) // FO3 is size 4
                     reader.get(mData);
@@ -91,8 +84,7 @@ void ESM4::Ingredient::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
-            case ESM::fourCC("SCIT"):
-            {
+            case ESM::fourCC("SCIT"): {
                 reader.get(mEffect);
                 reader.adjustFormId(mEffect.formId);
                 break;

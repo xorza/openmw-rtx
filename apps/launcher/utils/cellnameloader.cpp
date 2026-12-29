@@ -8,18 +8,15 @@
 #include <components/files/openfile.hpp>
 #include <components/files/qtconversion.hpp>
 
-QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths)
-{
+QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
     QSet<QString> cellNames;
     ESM::ESMReader esmReader;
 
     // Loop through all content files
-    for (const QString& contentPath : contentPaths)
-    {
+    for (const QString& contentPath : contentPaths) {
         if (contentPath.endsWith(".omwscripts", Qt::CaseInsensitive))
             continue;
-        try
-        {
+        try {
             std::filesystem::path filepath = Files::pathFromQString(contentPath);
             auto stream = Files::openBinaryInputFileStream(filepath);
             if (!stream->is_open())
@@ -33,16 +30,13 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths)
             esmReader.open(std::move(stream), filepath);
 
             // Loop through all records
-            while (esmReader.hasMoreRecs())
-            {
+            while (esmReader.hasMoreRecs()) {
                 ESM::NAME recordName = esmReader.getRecName();
                 esmReader.getRecHeader();
 
-                if (isCellRecord(recordName))
-                {
+                if (isCellRecord(recordName)) {
                     QString cellName = getCellName(esmReader);
-                    if (!cellName.isEmpty())
-                    {
+                    if (!cellName.isEmpty()) {
                         cellNames.insert(cellName);
                     }
                 }
@@ -50,9 +44,7 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths)
                 // Stop loading content for this record and continue to the next
                 esmReader.skipRecord();
             }
-        }
-        catch (const std::exception& e)
-        {
+        } catch (const std::exception& e) {
             Log(Debug::Error) << "Failed to get cell names from " << contentPath.toStdString() << ": " << e.what();
         }
     }
@@ -60,13 +52,11 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths)
     return cellNames;
 }
 
-bool CellNameLoader::isCellRecord(ESM::NAME& recordName)
-{
+bool CellNameLoader::isCellRecord(ESM::NAME& recordName) {
     return recordName.toInt() == ESM::REC_CELL;
 }
 
-QString CellNameLoader::getCellName(ESM::ESMReader& esmReader)
-{
+QString CellNameLoader::getCellName(ESM::ESMReader& esmReader) {
     ESM::Cell cell;
     bool isDeleted = false;
     cell.loadNameAndData(esmReader, isDeleted);

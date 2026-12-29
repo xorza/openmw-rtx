@@ -7,24 +7,23 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        /// A guard holds the thread that built it, and takes the one that adopts it.
-        TEST(RtxOwnedByTest, aGuardHoldsTheThreadThatBuiltItUntilAnotherAdoptsIt)
-        {
-            OwnedBy owner;
-            owner.check();
+namespace
+{
+/// A guard holds the thread that built it, and takes the one that adopts it.
+TEST(RtxOwnedByTest, aGuardHoldsTheThreadThatBuiltItUntilAnotherAdoptsIt) {
+    OwnedBy owner;
+    owner.check();
 
-            std::thread other([&] {
-                owner.adopt();
-                owner.check();
-            });
-            other.join();
+    std::thread other([&] {
+        owner.adopt();
+        owner.check();
+    });
+    other.join();
 
-            Testing::expectAssertDies([&] { owner.check(); }, "a member touched from the wrong thread");
+    Testing::expectAssertDies([&] { owner.check(); }, "a member touched from the wrong thread");
 
-            owner.adopt();
-            owner.check();
-        }
-    }
+    owner.adopt();
+    owner.check();
 }
+} // namespace
+} // namespace Rtx

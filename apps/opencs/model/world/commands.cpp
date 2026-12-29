@@ -28,21 +28,17 @@ CSMWorld::TouchCommand::TouchCommand(IdTable& table, std::string id, QUndoComman
     , mTable(table)
     , mId(std::move(id))
     , mOld(nullptr)
-    , mChanged(false)
-{
+    , mChanged(false) {
     setText(("Touch " + mId).c_str());
 }
 
-void CSMWorld::TouchCommand::redo()
-{
+void CSMWorld::TouchCommand::redo() {
     mOld = mTable.getRecord(mId).clone();
     mChanged = mTable.touchRecord(mId);
 }
 
-void CSMWorld::TouchCommand::undo()
-{
-    if (mChanged)
-    {
+void CSMWorld::TouchCommand::undo() {
+    if (mChanged) {
         mTable.setRecord(mId, std::move(mOld));
         mChanged = false;
     }
@@ -53,13 +49,11 @@ CSMWorld::ImportLandTexturesCommand::ImportLandTexturesCommand(
     : QUndoCommand(parent)
     , mLands(landTable)
     , mLtexs(ltexTable)
-    , mOldState(0)
-{
+    , mOldState(0) {
     setText("Copy land textures to current plugin");
 }
 
-void CSMWorld::ImportLandTexturesCommand::redo()
-{
+void CSMWorld::ImportLandTexturesCommand::redo() {
     const std::int32_t pluginColumn = mLands.findColumnIndex(Columns::ColumnId_PluginIndex);
     const std::int32_t oldPlugin = mLands.data(mLands.getModelIndex(getOriginId(), pluginColumn)).toInt();
 
@@ -74,8 +68,7 @@ void CSMWorld::ImportLandTexturesCommand::redo()
     onRedo();
 
     std::unordered_map<std::uint16_t, std::uint16_t> indexMapping;
-    for (std::uint16_t index : mOld)
-    {
+    for (std::uint16_t index : mOld) {
         // All indices are offset by 1 for a default texture
         if (index == 0)
             continue;
@@ -83,20 +76,17 @@ void CSMWorld::ImportLandTexturesCommand::redo()
             continue;
         const CSMWorld::Record<ESM::LandTexture>* record
             = static_cast<LandTextureIdTable&>(mLtexs).searchRecord(index - 1, oldPlugin);
-        if (!record || record->isDeleted())
-        {
+        if (!record || record->isDeleted()) {
             indexMapping.emplace(index, 0);
             continue;
         }
-        if (!record->isModified())
-        {
+        if (!record->isModified()) {
             mTouchedTextures.emplace_back(record->clone());
             mLtexs.touchRecord(record->get().mId.getRefIdString());
         }
         indexMapping.emplace(index, record->get().mIndex + 1);
     }
-    for (std::int32_t i = 0; i < Land::LAND_NUM_TEXTURES; ++i)
-    {
+    for (std::int32_t i = 0; i < Land::LAND_NUM_TEXTURES; ++i) {
         std::uint16_t oldIndex = mOld[i];
         std::uint16_t newIndex = indexMapping[oldIndex];
         copy[i] = newIndex;
@@ -111,8 +101,7 @@ void CSMWorld::ImportLandTexturesCommand::redo()
     mLands.setData(mLands.getModelIndex(getDestinationId(), textureColumn), variant);
 }
 
-void CSMWorld::ImportLandTexturesCommand::undo()
-{
+void CSMWorld::ImportLandTexturesCommand::undo() {
     // Restore to previous
     std::int32_t textureColumn = mLands.findColumnIndex(Columns::ColumnId_LandTexturesIndex);
     QVariant variant;
@@ -125,8 +114,7 @@ void CSMWorld::ImportLandTexturesCommand::undo()
     // Undo copy/touch/etc...
     onUndo();
 
-    for (auto& ltex : mTouchedTextures)
-    {
+    for (auto& ltex : mTouchedTextures) {
         ESM::RefId id = static_cast<Record<ESM::LandTexture>*>(ltex.get())->get().mId;
         mLtexs.setRecord(id.getRefIdString(), std::move(ltex));
     }
@@ -137,17 +125,13 @@ CSMWorld::CopyLandTexturesCommand::CopyLandTexturesCommand(
     IdTable& landTable, IdTable& ltexTable, std::string origin, std::string dest, QUndoCommand* parent)
     : ImportLandTexturesCommand(landTable, ltexTable, parent)
     , mOriginId(std::move(origin))
-    , mDestId(std::move(dest))
-{
-}
+    , mDestId(std::move(dest)) {}
 
-const std::string& CSMWorld::CopyLandTexturesCommand::getOriginId() const
-{
+const std::string& CSMWorld::CopyLandTexturesCommand::getOriginId() const {
     return mOriginId;
 }
 
-const std::string& CSMWorld::CopyLandTexturesCommand::getDestinationId() const
-{
+const std::string& CSMWorld::CopyLandTexturesCommand::getDestinationId() const {
     return mDestId;
 }
 
@@ -156,31 +140,25 @@ CSMWorld::TouchLandCommand::TouchLandCommand(
     : ImportLandTexturesCommand(landTable, ltexTable, parent)
     , mId(std::move(id))
     , mOld(nullptr)
-    , mChanged(false)
-{
+    , mChanged(false) {
     setText(("Touch " + mId).c_str());
 }
 
-const std::string& CSMWorld::TouchLandCommand::getOriginId() const
-{
+const std::string& CSMWorld::TouchLandCommand::getOriginId() const {
     return mId;
 }
 
-const std::string& CSMWorld::TouchLandCommand::getDestinationId() const
-{
+const std::string& CSMWorld::TouchLandCommand::getDestinationId() const {
     return mId;
 }
 
-void CSMWorld::TouchLandCommand::onRedo()
-{
+void CSMWorld::TouchLandCommand::onRedo() {
     mOld = mLands.getRecord(mId).clone();
     mChanged = mLands.touchRecord(mId);
 }
 
-void CSMWorld::TouchLandCommand::onUndo()
-{
-    if (mChanged)
-    {
+void CSMWorld::TouchLandCommand::onUndo() {
+    if (mChanged) {
         mLands.setRecord(mId, std::move(mOld));
         mChanged = false;
     }
@@ -193,39 +171,31 @@ CSMWorld::ModifyCommand::ModifyCommand(
     , mIndex(index)
     , mNew(std::move(newValue))
     , mHasRecordState(false)
-    , mOldRecordState(CSMWorld::RecordBase::State_BaseOnly)
-{
-    if (auto* proxy = dynamic_cast<QAbstractProxyModel*>(mModel))
-    {
+    , mOldRecordState(CSMWorld::RecordBase::State_BaseOnly) {
+    if (auto* proxy = dynamic_cast<QAbstractProxyModel*>(mModel)) {
         // Replace proxy with actual model
         mIndex = proxy->mapToSource(mIndex);
         mModel = proxy->sourceModel();
     }
 }
 
-void CSMWorld::ModifyCommand::redo()
-{
-    if (mIndex.parent().isValid())
-    {
+void CSMWorld::ModifyCommand::redo() {
+    if (mIndex.parent().isValid()) {
         CSMWorld::IdTree* tree = &dynamic_cast<CSMWorld::IdTree&>(*mModel);
         setText("Modify "
             + tree->nestedHeaderData(mIndex.parent().column(), mIndex.column(), Qt::Horizontal, Qt::DisplayRole)
                 .toString());
-    }
-    else
-    {
+    } else {
         setText("Modify " + mModel->headerData(mIndex.column(), Qt::Horizontal, Qt::DisplayRole).toString());
     }
 
     // Remember record state before the modification
-    if (auto* table = dynamic_cast<IdTable*>(mModel))
-    {
+    if (auto* table = dynamic_cast<IdTable*>(mModel)) {
         mHasRecordState = true;
         std::int32_t stateColumnIndex = table->findColumnIndex(Columns::ColumnId_Modification);
 
         std::int32_t rowIndex = mIndex.row();
-        if (mIndex.parent().isValid())
-        {
+        if (mIndex.parent().isValid()) {
             rowIndex = mIndex.parent().row();
         }
 
@@ -237,24 +207,19 @@ void CSMWorld::ModifyCommand::redo()
     mModel->setData(mIndex, mNew);
 }
 
-void CSMWorld::ModifyCommand::undo()
-{
+void CSMWorld::ModifyCommand::undo() {
     mModel->setData(mIndex, mOld);
-    if (mHasRecordState)
-    {
+    if (mHasRecordState) {
         mModel->setData(mRecordStateIndex, mOldRecordState);
     }
 }
 
-void CSMWorld::CreateCommand::applyModifications()
-{
-    if (!mNestedValues.empty())
-    {
+void CSMWorld::CreateCommand::applyModifications() {
+    if (!mNestedValues.empty()) {
         CSMWorld::IdTree* tree = &dynamic_cast<CSMWorld::IdTree&>(mModel);
         auto current = mNestedValues.begin();
         auto end = mNestedValues.end();
-        for (; current != end; ++current)
-        {
+        for (; current != end; ++current) {
             QModelIndex index = tree->index(0, current->second.first, tree->getNestedModelIndex(mId, current->first));
             tree->setData(index, current->second.second);
         }
@@ -265,35 +230,29 @@ CSMWorld::CreateCommand::CreateCommand(IdTable& model, const std::string& id, QU
     : QUndoCommand(parent)
     , mModel(model)
     , mId(id)
-    , mType(UniversalId::Type_None)
-{
+    , mType(UniversalId::Type_None) {
     setText(("Create record " + id).c_str());
 }
 
-void CSMWorld::CreateCommand::addValue(std::int32_t column, const QVariant& value)
-{
+void CSMWorld::CreateCommand::addValue(std::int32_t column, const QVariant& value) {
     mValues[column] = value;
 }
 
 void CSMWorld::CreateCommand::addNestedValue(
-    std::int32_t parentColumn, std::int32_t nestedColumn, const QVariant& value)
-{
+    std::int32_t parentColumn, std::int32_t nestedColumn, const QVariant& value) {
     mNestedValues[parentColumn] = std::make_pair(nestedColumn, value);
 }
 
-void CSMWorld::CreateCommand::setType(UniversalId::Type type)
-{
+void CSMWorld::CreateCommand::setType(UniversalId::Type type) {
     mType = type;
 }
 
-void CSMWorld::CreateCommand::redo()
-{
+void CSMWorld::CreateCommand::redo() {
     mModel.addRecordWithData(mId, mValues, mType);
     applyModifications();
 }
 
-void CSMWorld::CreateCommand::undo()
-{
+void CSMWorld::CreateCommand::undo() {
     mModel.removeRow(mModel.getModelIndex(mId, 0).row());
 }
 
@@ -301,13 +260,11 @@ CSMWorld::RevertCommand::RevertCommand(IdTable& model, const std::string& id, QU
     : QUndoCommand(parent)
     , mModel(model)
     , mId(id)
-    , mOld(nullptr)
-{
+    , mOld(nullptr) {
     setText(("Revert record " + id).c_str());
 }
 
-void CSMWorld::RevertCommand::redo()
-{
+void CSMWorld::RevertCommand::redo() {
     mOld = mModel.getRecord(mId).clone();
 
     std::int32_t column = mModel.findColumnIndex(Columns::ColumnId_Modification);
@@ -315,18 +272,14 @@ void CSMWorld::RevertCommand::redo()
     QModelIndex index = mModel.getModelIndex(mId, column);
     RecordBase::State state = static_cast<RecordBase::State>(mModel.data(index).toInt());
 
-    if (state == RecordBase::State_ModifiedOnly)
-    {
+    if (state == RecordBase::State_ModifiedOnly) {
         mModel.removeRows(index.row(), 1);
-    }
-    else
-    {
+    } else {
         mModel.setData(index, static_cast<std::int32_t>(RecordBase::State_BaseOnly));
     }
 }
 
-void CSMWorld::RevertCommand::undo()
-{
+void CSMWorld::RevertCommand::undo() {
     mModel.setRecord(mId, std::move(mOld));
 }
 
@@ -336,13 +289,11 @@ CSMWorld::DeleteCommand::DeleteCommand(
     , mModel(model)
     , mId(id)
     , mOld(nullptr)
-    , mType(type)
-{
+    , mType(type) {
     setText(("Delete record " + id).c_str());
 }
 
-void CSMWorld::DeleteCommand::redo()
-{
+void CSMWorld::DeleteCommand::redo() {
     mOld = mModel.getRecord(mId).clone();
 
     std::int32_t column = mModel.findColumnIndex(Columns::ColumnId_Modification);
@@ -350,18 +301,14 @@ void CSMWorld::DeleteCommand::redo()
     QModelIndex index = mModel.getModelIndex(mId, column);
     RecordBase::State state = static_cast<RecordBase::State>(mModel.data(index).toInt());
 
-    if (state == RecordBase::State_ModifiedOnly)
-    {
+    if (state == RecordBase::State_ModifiedOnly) {
         mModel.removeRows(index.row(), 1);
-    }
-    else
-    {
+    } else {
         mModel.setData(index, static_cast<std::int32_t>(RecordBase::State_Deleted));
     }
 }
 
-void CSMWorld::DeleteCommand::undo()
-{
+void CSMWorld::DeleteCommand::undo() {
     mModel.setRecord(mId, std::move(mOld), mType);
 }
 
@@ -369,17 +316,13 @@ CSMWorld::ReorderRowsCommand::ReorderRowsCommand(
     IdTable& model, std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder)
     : mModel(model)
     , mBaseIndex(baseIndex)
-    , mNewOrder(newOrder)
-{
-}
+    , mNewOrder(newOrder) {}
 
-void CSMWorld::ReorderRowsCommand::redo()
-{
+void CSMWorld::ReorderRowsCommand::redo() {
     mModel.reorderRows(mBaseIndex, mNewOrder);
 }
 
-void CSMWorld::ReorderRowsCommand::undo()
-{
+void CSMWorld::ReorderRowsCommand::undo() {
     auto size = static_cast<std::int32_t>(mNewOrder.size());
     std::vector<std::int32_t> reverse(static_cast<std::size_t>(size));
 
@@ -392,40 +335,33 @@ void CSMWorld::ReorderRowsCommand::undo()
 CSMWorld::CloneCommand::CloneCommand(CSMWorld::IdTable& model, const std::string& idOrigin,
     const std::string& idDestination, const CSMWorld::UniversalId::Type type, QUndoCommand* parent)
     : CreateCommand(model, idDestination, parent)
-    , mIdOrigin(idOrigin)
-{
+    , mIdOrigin(idOrigin) {
     setType(type);
     setText(("Clone record " + idOrigin + " to the " + idDestination).c_str());
 }
 
-void CSMWorld::CloneCommand::redo()
-{
+void CSMWorld::CloneCommand::redo() {
     mModel.cloneRecord(ESM::RefId::stringRefId(mIdOrigin), ESM::RefId::stringRefId(mId), mType);
     applyModifications();
-    for (auto& value : mOverrideValues)
-    {
+    for (auto& value : mOverrideValues) {
         mModel.setData(mModel.getModelIndex(mId, value.first), value.second);
     }
 }
 
-void CSMWorld::CloneCommand::undo()
-{
+void CSMWorld::CloneCommand::undo() {
     mModel.removeRow(mModel.getModelIndex(mId, 0).row());
 }
 
-void CSMWorld::CloneCommand::setOverrideValue(std::int32_t column, const QVariant& value)
-{
+void CSMWorld::CloneCommand::setOverrideValue(std::int32_t column, const QVariant& value) {
     mOverrideValues.emplace_back(std::make_pair(column, value));
 }
 
 CSMWorld::CreatePathgridCommand::CreatePathgridCommand(IdTable& model, const std::string& id, QUndoCommand* parent)
-    : CreateCommand(model, id, parent)
-{
+    : CreateCommand(model, id, parent) {
     setType(UniversalId::Type_Pathgrid);
 }
 
-void CSMWorld::CreatePathgridCommand::redo()
-{
+void CSMWorld::CreatePathgridCommand::redo() {
     CreateCommand::redo();
 
     std::unique_ptr<Record<Pathgrid>> record
@@ -434,8 +370,7 @@ void CSMWorld::CreatePathgridCommand::redo()
     record->get().mCell = ESM::RefId::stringRefId(mId);
 
     std::pair<CellCoordinates, bool> coords = CellCoordinates::fromId(mId);
-    if (coords.second)
-    {
+    if (coords.second) {
         record->get().mData.mX = coords.first.getX();
         record->get().mData.mY = coords.first.getY();
     }
@@ -446,15 +381,12 @@ void CSMWorld::CreatePathgridCommand::redo()
 CSMWorld::UpdateCellCommand::UpdateCellCommand(IdTable& model, std::int32_t row, QUndoCommand* parent)
     : QUndoCommand(parent)
     , mModel(model)
-    , mRow(row)
-{
+    , mRow(row) {
     setText("Update cell ID");
 }
 
-void CSMWorld::UpdateCellCommand::redo()
-{
-    if (!mNew.isValid())
-    {
+void CSMWorld::UpdateCellCommand::redo() {
+    if (!mNew.isValid()) {
         std::int32_t cellColumn = mModel.searchColumnIndex(Columns::ColumnId_Cell);
         mIndex = mModel.index(mRow, cellColumn);
 
@@ -477,8 +409,7 @@ void CSMWorld::UpdateCellCommand::redo()
     mModel.setData(mIndex, mNew);
 }
 
-void CSMWorld::UpdateCellCommand::undo()
-{
+void CSMWorld::UpdateCellCommand::undo() {
     mModel.setData(mIndex, mOld);
 }
 
@@ -489,8 +420,7 @@ CSMWorld::DeleteNestedCommand::DeleteNestedCommand(
     , mModel(model)
     , mId(id)
     , mParentColumn(parentColumn)
-    , mNestedRow(nestedRow)
-{
+    , mNestedRow(nestedRow) {
     std::string title = getString(model.headerData(parentColumn, Qt::Horizontal, Qt::DisplayRole));
     setText(("Delete row in " + title + " sub-table of " + mId).c_str());
 
@@ -498,15 +428,13 @@ CSMWorld::DeleteNestedCommand::DeleteNestedCommand(
     mModifyParentCommand = new ModifyCommand(mModel, parentIndex, parentIndex.data(Qt::EditRole), this);
 }
 
-void CSMWorld::DeleteNestedCommand::redo()
-{
+void CSMWorld::DeleteNestedCommand::redo() {
     QModelIndex parentIndex = mModel.getModelIndex(mId, mParentColumn);
     mModifyParentCommand->redo();
     mModel.removeRows(mNestedRow, 1, parentIndex);
 }
 
-void CSMWorld::DeleteNestedCommand::undo()
-{
+void CSMWorld::DeleteNestedCommand::undo() {
     QModelIndex parentIndex = mModel.getModelIndex(mId, mParentColumn);
     mModel.setNestedTable(parentIndex, getOld());
     mModifyParentCommand->undo();
@@ -519,8 +447,7 @@ CSMWorld::AddNestedCommand::AddNestedCommand(
     , mModel(model)
     , mId(id)
     , mNewRow(nestedRow)
-    , mParentColumn(parentColumn)
-{
+    , mParentColumn(parentColumn) {
     std::string title = getString(model.headerData(parentColumn, Qt::Horizontal, Qt::DisplayRole));
     setText(("Add row in " + title + " sub-table of " + mId).c_str());
 
@@ -528,31 +455,25 @@ CSMWorld::AddNestedCommand::AddNestedCommand(
     mModifyParentCommand = new ModifyCommand(mModel, parentIndex, parentIndex.data(Qt::EditRole), this);
 }
 
-void CSMWorld::AddNestedCommand::redo()
-{
+void CSMWorld::AddNestedCommand::redo() {
     QModelIndex parentIndex = mModel.getModelIndex(mId, mParentColumn);
     mModifyParentCommand->redo();
     mModel.addNestedRow(parentIndex, mNewRow);
 }
 
-void CSMWorld::AddNestedCommand::undo()
-{
+void CSMWorld::AddNestedCommand::undo() {
     QModelIndex parentIndex = mModel.getModelIndex(mId, mParentColumn);
     mModel.setNestedTable(parentIndex, getOld());
     mModifyParentCommand->undo();
 }
 
 CSMWorld::NestedTableStoring::NestedTableStoring(const IdTree& model, const std::string& id, std::int32_t parentColumn)
-    : mOld(model.nestedTable(model.getModelIndex(id, parentColumn)))
-{
-}
+    : mOld(model.nestedTable(model.getModelIndex(id, parentColumn))) {}
 
-CSMWorld::NestedTableStoring::~NestedTableStoring()
-{
+CSMWorld::NestedTableStoring::~NestedTableStoring() {
     delete mOld;
 }
 
-const CSMWorld::NestedTableWrapperBase& CSMWorld::NestedTableStoring::getOld() const
-{
+const CSMWorld::NestedTableWrapperBase& CSMWorld::NestedTableStoring::getOld() const {
     return *mOld;
 }

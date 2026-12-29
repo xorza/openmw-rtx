@@ -8,21 +8,21 @@ class QObject;
 
 namespace CSMPrefs
 {
-    class Category;
-    class Setting;
-}
+class Category;
+class Setting;
+} // namespace CSMPrefs
 
 namespace CSVPrefs
 {
-    class Page : public PageBase
-    {
-        Q_OBJECT
+class Page : public PageBase
+{
+    Q_OBJECT
 
-        QGridLayout* mGrid;
+    QGridLayout* mGrid;
 
-    public:
-        Page(CSMPrefs::Category& category, QWidget* parent);
+public:
+    Page(CSMPrefs::Category& category, QWidget* parent);
 
-        void addSetting(CSMPrefs::Setting* setting);
-    };
-}
+    void addSetting(CSMPrefs::Setting* setting);
+};
+} // namespace CSVPrefs

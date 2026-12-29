@@ -34,16 +34,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Quest::load(ESM4::Reader& reader)
-{
+void ESM4::Quest::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -53,8 +50,7 @@ void ESM4::Quest::load(ESM4::Reader& reader)
             case ESM::fourCC("ICON"):
                 reader.getZString(mFileName);
                 break; // TES4 (none in FO3/FNV)
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 if (subHdr.dataSize == 2) // TES4
                 {
                     reader.get(&mData, 2);
@@ -62,8 +58,7 @@ void ESM4::Quest::load(ESM4::Reader& reader)
 
                     // if ((mData.flags & Flag_StartGameEnabled) != 0)
                     // std::cout << "start quest " << mEditorId << std::endl;
-                }
-                else
+                } else
                     reader.get(mData); // FO3
 
                 break;
@@ -79,17 +74,13 @@ void ESM4::Quest::load(ESM4::Reader& reader)
                     reader.get(&cond, 24);
                     cond.reference = 0; // unused in TES4 but keep it clean
                     mTargetConditions.push_back(cond);
-                }
-                else if (subHdr.dataSize == 28)
-                {
+                } else if (subHdr.dataSize == 28) {
                     TargetCondition cond{};
                     reader.get(cond); // FO3/FNV
                     if (cond.reference)
                         reader.adjustFormId(cond.reference);
                     mTargetConditions.push_back(cond);
-                }
-                else
-                {
+                } else {
                     // one record with size 20: EDID GenericSupMutBehemoth
                     reader.skipSubRecordData(); // FIXME
                 }

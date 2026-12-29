@@ -14,279 +14,252 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        /// The memory each kind is made in.
-        VkMemoryPropertyFlags propertiesOf(const BufferKind kind)
-        {
-            switch (kind)
-            {
-                case BufferKind::DeviceLocal:
-                case BufferKind::HostWritten:
-                    return VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
-                case BufferKind::Staging:
-                    return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-                case BufferKind::ReadBack:
-                    return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-                        | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
-                case BufferKind::Markers:
-                    return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-                        | VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD | VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD;
-            }
-
-            return 0;
-        }
-
-        /// The alignment a buffer's memory owes beyond what the driver asks for binding it: the
-        /// rules Vulkan states at the use and not at the bind, which a driver's requirement need not
-        /// cover. A scratch address must be a multiple of the scratch alignment, a shader binding
-        /// table's base of the group base alignment, and a structure's offset of 256 — each written
-        /// as an offset inside the buffer elsewhere, which is only enough where the buffer itself
-        /// starts on the boundary. **And a buffer a shader reads by address starts where its
-        /// references claim** (`sReferenceAlignment`): NVIDIA's buffers start on 256 bytes of their
-        /// own accord, and AMD's Windows driver put a pose buffer on less than the sixteen its bone
-        /// references claim. The allocator this fork had placed every range on a kilobyte,
-        /// which covered all three by accident; the library places at what it is asked.
-        VkDeviceSize alignmentOwedBy(const LogicalDevice& device, const VkBufferUsageFlags usage)
-        {
-            VkDeviceSize owed = 1;
-            if ((usage & sScratchUsage) == sScratchUsage)
-                owed = std::max(owed, device.getPhysicalDevice().getStructureScratchAlignment());
-            if ((usage & VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR) != 0)
-                owed = std::max<VkDeviceSize>(
-                    owed, device.getPhysicalDevice().getProperties().mRayTracingPipeline.shaderGroupBaseAlignment);
-            if ((usage & VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR) != 0)
-                owed = std::max(owed, sStructureOffsetAlignment);
-            if ((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
-                owed = std::max(owed, sReferenceAlignment);
-
-            return owed;
-        }
-
-        /// What a buffer of `kind` made for `usage` is made with: a host-written buffer is the
-        /// destination of the copies its writes are staged through.
-        VkBufferUsageFlags usageOf(const BufferKind kind, const VkBufferUsageFlags usage)
-        {
-            return kind == BufferKind::HostWritten ? usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT : usage;
-        }
+namespace
+{
+/// The memory each kind is made in.
+VkMemoryPropertyFlags propertiesOf(const BufferKind kind) {
+    switch (kind) {
+        case BufferKind::DeviceLocal:
+        case BufferKind::HostWritten:
+            return VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+        case BufferKind::Staging:
+            return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+        case BufferKind::ReadBack:
+            return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
+                | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+        case BufferKind::Markers:
+            return VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
+                | VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD | VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD;
     }
 
-    VkBufferCreateInfo Buffer::createInfoOf(const VkDeviceSize size, const VkBufferUsageFlags usage)
-    {
-        return VkBufferCreateInfo{
-            .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+    return 0;
+}
+
+/// The alignment a buffer's memory owes beyond what the driver asks for binding it: the
+/// rules Vulkan states at the use and not at the bind, which a driver's requirement need not
+/// cover. A scratch address must be a multiple of the scratch alignment, a shader binding
+/// table's base of the group base alignment, and a structure's offset of 256 — each written
+/// as an offset inside the buffer elsewhere, which is only enough where the buffer itself
+/// starts on the boundary. **And a buffer a shader reads by address starts where its
+/// references claim** (`sReferenceAlignment`): NVIDIA's buffers start on 256 bytes of their
+/// own accord, and AMD's Windows driver put a pose buffer on less than the sixteen its bone
+/// references claim. The allocator this fork had placed every range on a kilobyte,
+/// which covered all three by accident; the library places at what it is asked.
+VkDeviceSize alignmentOwedBy(const LogicalDevice& device, const VkBufferUsageFlags usage) {
+    VkDeviceSize owed = 1;
+    if ((usage & sScratchUsage) == sScratchUsage)
+        owed = std::max(owed, device.getPhysicalDevice().getStructureScratchAlignment());
+    if ((usage & VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR) != 0)
+        owed = std::max<VkDeviceSize>(
+            owed, device.getPhysicalDevice().getProperties().mRayTracingPipeline.shaderGroupBaseAlignment);
+    if ((usage & VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR) != 0)
+        owed = std::max(owed, sStructureOffsetAlignment);
+    if ((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
+        owed = std::max(owed, sReferenceAlignment);
+
+    return owed;
+}
+
+/// What a buffer of `kind` made for `usage` is made with: a host-written buffer is the
+/// destination of the copies its writes are staged through.
+VkBufferUsageFlags usageOf(const BufferKind kind, const VkBufferUsageFlags usage) {
+    return kind == BufferKind::HostWritten ? usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT : usage;
+}
+} // namespace
+
+VkBufferCreateInfo Buffer::createInfoOf(const VkDeviceSize size, const VkBufferUsageFlags usage) {
+    return VkBufferCreateInfo{
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+        .size = size,
+        .usage = usage,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+        .queueFamilyIndexCount = 0,
+        .pQueueFamilyIndices = nullptr,
+    };
+}
+
+Buffer::Buffer(DeviceMakers makers, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
+    const std::string_view name)
+    : mTimeline(&makers.getTimeline())
+    , mSize(std::max(size, VkDeviceSize{ 1 }))
+    , mKind(kind)
+    , mAddressable((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0) {
+    const VkBufferCreateInfo create = createInfoOf(mSize, usageOf(kind, usage));
+    mHandle = Owned<VkBuffer, vkDestroyBuffer>::make(makers.getGraveyard(), vkCreateBuffer, create, "vkCreateBuffer");
+    makers.getDevice().setName(mHandle.get(), name);
+}
+
+void Buffer::bind(const LogicalDevice& device, DeviceMemory&& memory) {
+    mMemory = std::move(memory);
+    checkVk(device, vkBindBufferMemory(device.getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
+        "vkBindBufferMemory");
+
+    if (mAddressable) {
+        const VkBufferDeviceAddressInfo info{
+            .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
             .pNext = nullptr,
-            .flags = 0,
-            .size = size,
-            .usage = usage,
-            .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-            .queueFamilyIndexCount = 0,
-            .pQueueFamilyIndices = nullptr,
-        };
-    }
-
-    Buffer::Buffer(DeviceMakers makers, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
-        const std::string_view name)
-        : mTimeline(&makers.getTimeline())
-        , mSize(std::max(size, VkDeviceSize{ 1 }))
-        , mKind(kind)
-        , mAddressable((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
-    {
-        const VkBufferCreateInfo create = createInfoOf(mSize, usageOf(kind, usage));
-        mHandle
-            = Owned<VkBuffer, vkDestroyBuffer>::make(makers.getGraveyard(), vkCreateBuffer, create, "vkCreateBuffer");
-        makers.getDevice().setName(mHandle.get(), name);
-    }
-
-    void Buffer::bind(const LogicalDevice& device, DeviceMemory&& memory)
-    {
-        mMemory = std::move(memory);
-        checkVk(device, vkBindBufferMemory(device.getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
-            "vkBindBufferMemory");
-
-        if (mAddressable)
-        {
-            const VkBufferDeviceAddressInfo info{
-                .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
-                .pNext = nullptr,
-                .buffer = mHandle.get(),
-            };
-            mAddress = vkGetBufferDeviceAddress(device.getHandle(), &info);
-        }
-    }
-
-    VkDeviceSize Buffer::bytesFor(
-        const LogicalDevice& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage)
-    {
-        return requirementsFor(device, size, usageOf(kind, usage)).size;
-    }
-
-    VkMemoryRequirements Buffer::requirementsFor(
-        const LogicalDevice& device, const VkDeviceSize size, const VkBufferUsageFlags usage)
-    {
-        const VkBufferCreateInfo create = createInfoOf(std::max(size, VkDeviceSize{ 1 }), usage);
-        const VkDeviceBufferMemoryRequirements asked{
-            .sType = VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS,
-            .pNext = nullptr,
-            .pCreateInfo = &create,
-        };
-        VkMemoryRequirements2 requirements{
-            .sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2, .pNext = nullptr, .memoryRequirements = {}
-        };
-        vkGetDeviceBufferMemoryRequirements(device.getHandle(), &asked, &requirements);
-        return requirements.memoryRequirements;
-    }
-
-    Buffer Buffer::make(const MemoryUse use, DeviceMakers makers, const BufferKind kind, const VkDeviceSize size,
-        const VkBufferUsageFlags usage, const std::string_view name)
-    {
-        Buffer made(makers, kind, size, usage, name);
-        made.bind(makers.getDevice(),
-            makers.getMemory().take(
-                made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(makers.getDevice(), usage), use, name));
-        return made;
-    }
-
-    Buffer Buffer::deviceLocal(
-        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
-    {
-        return make(MemoryUse::Essential, makers, BufferKind::DeviceLocal, size, usage, name);
-    }
-
-    Buffer Buffer::hostWritten(
-        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
-    {
-        return make(MemoryUse::Essential, makers, BufferKind::HostWritten, size, usage, name);
-    }
-
-    Buffer Buffer::staging(
-        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
-    {
-        return make(MemoryUse::Essential, makers, BufferKind::Staging, size, usage, name);
-    }
-
-    Buffer Buffer::readBack(
-        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
-    {
-        return make(MemoryUse::Essential, makers, BufferKind::ReadBack, size, usage, name);
-    }
-
-    bool Buffer::isIdle() const
-    {
-        return mTimeline == nullptr || mRead->isIdle(*mTimeline);
-    }
-
-    VkDeviceAddress Buffer::addressFor() const
-    {
-        assert(!isEmpty() && "an address of a buffer nobody made");
-
-        nameForNext();
-        return getDeviceAddress();
-    }
-
-    VkDescriptorBufferInfo Buffer::describe() const
-    {
-        return describe(0, VK_WHOLE_SIZE);
-    }
-
-    VkDescriptorBufferInfo Buffer::describe(const VkDeviceSize offset, const VkDeviceSize range) const
-    {
-        assert(!isEmpty() && "a descriptor of a buffer nobody made");
-        assert((range == VK_WHOLE_SIZE ? offset <= getSize() : offset + range <= getSize())
-            && "a descriptor past the end of the buffer");
-
-        nameForNext();
-        return VkDescriptorBufferInfo{ mHandle.get(), offset, range };
-    }
-
-    VkBufferMemoryBarrier2 Buffer::describeBarrier(const BufferUse& from, const BufferUse& to) const
-    {
-        // A barrier is a hand-out as a copy is: whatever it orders is on the queue with the buffer,
-        // and a host write over the buffer meanwhile is the hazard `isIdle` is asked about.
-        nameForNext();
-        return VkBufferMemoryBarrier2{
-            .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
-            .pNext = nullptr,
-            .srcStageMask = from.mStage,
-            .srcAccessMask = from.mAccess,
-            .dstStageMask = to.mStage,
-            .dstAccessMask = to.mAccess,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .buffer = mHandle.get(),
-            .offset = 0,
-            .size = VK_WHOLE_SIZE,
         };
-    }
-
-    void Buffer::transition(VkCommandBuffer commands, const BufferUse& from, const BufferUse& to) const
-    {
-        assert(!isEmpty() && "a barrier on a buffer nobody made");
-
-        Barriers barriers(commands);
-        barriers.add(describeBarrier(from, to));
-        barriers.flush();
-    }
-
-    void Buffer::clear(const VkCommandBuffer commands, const VkDeviceSize bytes) const
-    {
-        assert(!isEmpty() && "a clear of a buffer nobody made");
-
-        nameForNext();
-        vkCmdFillBuffer(commands, mHandle.get(), 0, bytes, 0);
-    }
-
-    void Buffer::copyTo(const VkCommandBuffer commands, const Buffer& into, const VkDeviceSize bytes) const
-    {
-        assert(!isEmpty() && "a copy out of a buffer nobody made");
-
-        assert(bytes <= mSize && "a copy of more than either buffer holds");
-        assert(bytes <= into.mSize && "a copy of more than either buffer holds");
-
-        // Both ends, because a copy takes handles and an address names nothing: a host write over
-        // either end while the copy is on the queue is the hazard `isIdle` is asked about.
-        nameForNext();
-        into.nameForNext();
-
-        const VkBufferCopy region{ .srcOffset = 0, .dstOffset = 0, .size = bytes };
-        vkCmdCopyBuffer(commands, mHandle.get(), into.mHandle.get(), 1, &region);
-    }
-
-    void Buffer::orderForHostRead(VkCommandBuffer commands) const
-    {
-        assert(!isEmpty() && "a host read of a buffer nobody made");
-
-        assert(mKind == BufferKind::ReadBack && "a host-read dependency on memory nothing reads back");
-
-        // Every way this renderer fills one: a copy out of an image, and a shader writing through
-        // the buffer's own address. Naming both here rather than at each of the callers is what
-        // stops one of them naming the wrong one.
-        transition(commands,
-            BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
-                    | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
-                VK_ACCESS_2_TRANSFER_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
-            Use::sBufferHostRead);
-    }
-
-    void Buffer::updateInline(
-        VkCommandBuffer commands, const BufferUse& readers, const std::span<const std::byte> bytes) const
-    {
-        assert(!isEmpty() && "a write into a buffer nobody made");
-
-        assert(bytes.size() <= mSize);
-        // `vkCmdUpdateBuffer`'s own limits (VUID-vkCmdUpdateBuffer-dataSize-00033 and -00037).
-        assert(bytes.size() % 4 == 0 && "an inline write of a part of a word");
-        assert(bytes.size() <= 65536 && "an inline write past what one command carries");
-
-        // Both directions, because one buffer serves every frame: the write has to wait for the
-        // last pass that read it and for the last write, and the next pass for the write.
-        transition(commands,
-            BufferUse{
-                readers.mStage | Use::sBufferClearWrite.mStage, readers.mAccess | Use::sBufferClearWrite.mAccess },
-            Use::sBufferClearWrite);
-
-        vkCmdUpdateBuffer(commands, mHandle.get(), 0, bytes.size(), bytes.data());
-
-        transition(commands, Use::sBufferClearWrite, readers);
+        mAddress = vkGetBufferDeviceAddress(device.getHandle(), &info);
     }
 }
+
+VkDeviceSize Buffer::bytesFor(
+    const LogicalDevice& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage) {
+    return requirementsFor(device, size, usageOf(kind, usage)).size;
+}
+
+VkMemoryRequirements Buffer::requirementsFor(
+    const LogicalDevice& device, const VkDeviceSize size, const VkBufferUsageFlags usage) {
+    const VkBufferCreateInfo create = createInfoOf(std::max(size, VkDeviceSize{ 1 }), usage);
+    const VkDeviceBufferMemoryRequirements asked{
+        .sType = VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS,
+        .pNext = nullptr,
+        .pCreateInfo = &create,
+    };
+    VkMemoryRequirements2 requirements{
+        .sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2, .pNext = nullptr, .memoryRequirements = {}
+    };
+    vkGetDeviceBufferMemoryRequirements(device.getHandle(), &asked, &requirements);
+    return requirements.memoryRequirements;
+}
+
+Buffer Buffer::make(const MemoryUse use, DeviceMakers makers, const BufferKind kind, const VkDeviceSize size,
+    const VkBufferUsageFlags usage, const std::string_view name) {
+    Buffer made(makers, kind, size, usage, name);
+    made.bind(makers.getDevice(),
+        makers.getMemory().take(
+            made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(makers.getDevice(), usage), use, name));
+    return made;
+}
+
+Buffer Buffer::deviceLocal(
+    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    return make(MemoryUse::Essential, makers, BufferKind::DeviceLocal, size, usage, name);
+}
+
+Buffer Buffer::hostWritten(
+    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    return make(MemoryUse::Essential, makers, BufferKind::HostWritten, size, usage, name);
+}
+
+Buffer Buffer::staging(
+    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    return make(MemoryUse::Essential, makers, BufferKind::Staging, size, usage, name);
+}
+
+Buffer Buffer::readBack(
+    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    return make(MemoryUse::Essential, makers, BufferKind::ReadBack, size, usage, name);
+}
+
+bool Buffer::isIdle() const {
+    return mTimeline == nullptr || mRead->isIdle(*mTimeline);
+}
+
+VkDeviceAddress Buffer::addressFor() const {
+    assert(!isEmpty() && "an address of a buffer nobody made");
+
+    nameForNext();
+    return getDeviceAddress();
+}
+
+VkDescriptorBufferInfo Buffer::describe() const {
+    return describe(0, VK_WHOLE_SIZE);
+}
+
+VkDescriptorBufferInfo Buffer::describe(const VkDeviceSize offset, const VkDeviceSize range) const {
+    assert(!isEmpty() && "a descriptor of a buffer nobody made");
+    assert((range == VK_WHOLE_SIZE ? offset <= getSize() : offset + range <= getSize())
+        && "a descriptor past the end of the buffer");
+
+    nameForNext();
+    return VkDescriptorBufferInfo{ mHandle.get(), offset, range };
+}
+
+VkBufferMemoryBarrier2 Buffer::describeBarrier(const BufferUse& from, const BufferUse& to) const {
+    // A barrier is a hand-out as a copy is: whatever it orders is on the queue with the buffer,
+    // and a host write over the buffer meanwhile is the hazard `isIdle` is asked about.
+    nameForNext();
+    return VkBufferMemoryBarrier2{
+        .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
+        .pNext = nullptr,
+        .srcStageMask = from.mStage,
+        .srcAccessMask = from.mAccess,
+        .dstStageMask = to.mStage,
+        .dstAccessMask = to.mAccess,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .buffer = mHandle.get(),
+        .offset = 0,
+        .size = VK_WHOLE_SIZE,
+    };
+}
+
+void Buffer::transition(VkCommandBuffer commands, const BufferUse& from, const BufferUse& to) const {
+    assert(!isEmpty() && "a barrier on a buffer nobody made");
+
+    Barriers barriers(commands);
+    barriers.add(describeBarrier(from, to));
+    barriers.flush();
+}
+
+void Buffer::clear(const VkCommandBuffer commands, const VkDeviceSize bytes) const {
+    assert(!isEmpty() && "a clear of a buffer nobody made");
+
+    nameForNext();
+    vkCmdFillBuffer(commands, mHandle.get(), 0, bytes, 0);
+}
+
+void Buffer::copyTo(const VkCommandBuffer commands, const Buffer& into, const VkDeviceSize bytes) const {
+    assert(!isEmpty() && "a copy out of a buffer nobody made");
+
+    assert(bytes <= mSize && "a copy of more than either buffer holds");
+    assert(bytes <= into.mSize && "a copy of more than either buffer holds");
+
+    // Both ends, because a copy takes handles and an address names nothing: a host write over
+    // either end while the copy is on the queue is the hazard `isIdle` is asked about.
+    nameForNext();
+    into.nameForNext();
+
+    const VkBufferCopy region{ .srcOffset = 0, .dstOffset = 0, .size = bytes };
+    vkCmdCopyBuffer(commands, mHandle.get(), into.mHandle.get(), 1, &region);
+}
+
+void Buffer::orderForHostRead(VkCommandBuffer commands) const {
+    assert(!isEmpty() && "a host read of a buffer nobody made");
+
+    assert(mKind == BufferKind::ReadBack && "a host-read dependency on memory nothing reads back");
+
+    // Every way this renderer fills one: a copy out of an image, and a shader writing through
+    // the buffer's own address. Naming both here rather than at each of the callers is what
+    // stops one of them naming the wrong one.
+    transition(commands,
+        BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
+                | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
+            VK_ACCESS_2_TRANSFER_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
+        Use::sBufferHostRead);
+}
+
+void Buffer::updateInline(
+    VkCommandBuffer commands, const BufferUse& readers, const std::span<const std::byte> bytes) const {
+    assert(!isEmpty() && "a write into a buffer nobody made");
+
+    assert(bytes.size() <= mSize);
+    // `vkCmdUpdateBuffer`'s own limits (VUID-vkCmdUpdateBuffer-dataSize-00033 and -00037).
+    assert(bytes.size() % 4 == 0 && "an inline write of a part of a word");
+    assert(bytes.size() <= 65536 && "an inline write past what one command carries");
+
+    // Both directions, because one buffer serves every frame: the write has to wait for the
+    // last pass that read it and for the last write, and the next pass for the write.
+    transition(commands,
+        BufferUse{ readers.mStage | Use::sBufferClearWrite.mStage, readers.mAccess | Use::sBufferClearWrite.mAccess },
+        Use::sBufferClearWrite);
+
+    vkCmdUpdateBuffer(commands, mHandle.get(), 0, bytes.size(), bytes.data());
+
+    transition(commands, Use::sBufferClearWrite, readers);
+}
+} // namespace Rtx

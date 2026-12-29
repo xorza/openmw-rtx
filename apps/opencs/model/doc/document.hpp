@@ -24,147 +24,147 @@ class QTextDocument;
 
 namespace CSMTools
 {
-    class ReportModel;
-    class Search;
-}
+class ReportModel;
+class Search;
+} // namespace CSMTools
 
 namespace ESM
 {
-    struct GameSetting;
-    struct Global;
-    struct MagicEffect;
-}
+struct GameSetting;
+struct Global;
+struct MagicEffect;
+} // namespace ESM
 
 namespace Files
 {
-    struct ConfigurationManager;
+struct ConfigurationManager;
 }
 
 namespace CSMDoc
 {
-    struct Message;
-    class Document : public QObject
-    {
-        Q_OBJECT
+struct Message;
+class Document : public QObject
+{
+    Q_OBJECT
 
-    private:
-        std::filesystem::path mSavePath;
-        std::vector<std::filesystem::path> mContentFiles;
-        bool mNew;
-        CSMWorld::Data mData;
-        CSMTools::Tools mTools;
-        std::filesystem::path mProjectPath;
-        Saving* mSavingOperation;
-        OperationHolder* mSaving;
-        std::filesystem::path mResDir;
-        Runner mRunner;
-        bool mDirty;
+private:
+    std::filesystem::path mSavePath;
+    std::vector<std::filesystem::path> mContentFiles;
+    bool mNew;
+    CSMWorld::Data mData;
+    CSMTools::Tools mTools;
+    std::filesystem::path mProjectPath;
+    Saving* mSavingOperation;
+    OperationHolder* mSaving;
+    std::filesystem::path mResDir;
+    Runner mRunner;
+    bool mDirty;
 
-        CSMWorld::IdCompletionManager mIdCompletionManager;
+    CSMWorld::IdCompletionManager mIdCompletionManager;
 
-        // It is important that the undo stack is declared last, because on desctruction it fires a signal, that is
-        // connected to a slot, that is using other member variables.  Unfortunately this connection is cut only in the
-        // QObject destructor, which is way too late.
-        QUndoStack mUndoStack;
+    // It is important that the undo stack is declared last, because on desctruction it fires a signal, that is
+    // connected to a slot, that is using other member variables.  Unfortunately this connection is cut only in the
+    // QObject destructor, which is way too late.
+    QUndoStack mUndoStack;
 
-        // not implemented
-        Document(const Document&);
-        Document& operator=(const Document&);
+    // not implemented
+    Document(const Document&);
+    Document& operator=(const Document&);
 
-        void createBase();
+    void createBase();
 
-        void addGmsts();
+    void addGmsts();
 
-        void addOptionalGmsts();
+    void addOptionalGmsts();
 
-        void addOptionalGlobals();
+    void addOptionalGlobals();
 
-        void addOptionalMagicEffects();
+    void addOptionalMagicEffects();
 
-        void addOptionalGmst(const ESM::GameSetting& gmst);
+    void addOptionalGmst(const ESM::GameSetting& gmst);
 
-        void addOptionalGlobal(const ESM::Global& global);
+    void addOptionalGlobal(const ESM::Global& global);
 
-        void addOptionalMagicEffect(const ESM::MagicEffect& effect);
+    void addOptionalMagicEffect(const ESM::MagicEffect& effect);
 
-    public:
-        Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files, bool isNew,
-            const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
-            const Files::PathContainer& dataPaths, const std::vector<std::string>& archives);
+public:
+    Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files, bool isNew,
+        const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
+        const Files::PathContainer& dataPaths, const std::vector<std::string>& archives);
 
-        ~Document() override = default;
+    ~Document() override = default;
 
-        QUndoStack& getUndoStack();
+    QUndoStack& getUndoStack();
 
-        std::int32_t getState() const;
+    std::int32_t getState() const;
 
-        const std::filesystem::path& getResourceDir() const;
+    const std::filesystem::path& getResourceDir() const;
 
-        const std::filesystem::path& getSavePath() const;
+    const std::filesystem::path& getSavePath() const;
 
-        const std::filesystem::path& getProjectPath() const;
+    const std::filesystem::path& getProjectPath() const;
 
-        const std::vector<std::filesystem::path>& getContentFiles() const;
-        ///< \attention The last element in this collection is the file that is being edited,
-        /// but with its original path instead of the save path.
+    const std::vector<std::filesystem::path>& getContentFiles() const;
+    ///< \attention The last element in this collection is the file that is being edited,
+    /// but with its original path instead of the save path.
 
-        bool isNew() const;
-        ///< Is this a newly created content file?
+    bool isNew() const;
+    ///< Is this a newly created content file?
 
-        void save();
+    void save();
 
-        CSMWorld::UniversalId verify(const CSMWorld::UniversalId& reportId = CSMWorld::UniversalId());
+    CSMWorld::UniversalId verify(const CSMWorld::UniversalId& reportId = CSMWorld::UniversalId());
 
-        CSMWorld::UniversalId newSearch();
+    CSMWorld::UniversalId newSearch();
 
-        void runSearch(const CSMWorld::UniversalId& searchId, const CSMTools::Search& search);
+    void runSearch(const CSMWorld::UniversalId& searchId, const CSMTools::Search& search);
 
-        void runMerge(std::unique_ptr<CSMDoc::Document> target);
+    void runMerge(std::unique_ptr<CSMDoc::Document> target);
 
-        void abortOperation(std::int32_t type);
+    void abortOperation(std::int32_t type);
 
-        const CSMWorld::Data& getData() const;
+    const CSMWorld::Data& getData() const;
 
-        CSMWorld::Data& getData();
+    CSMWorld::Data& getData();
 
-        CSMTools::ReportModel* getReport(const CSMWorld::UniversalId& id);
-        ///< The ownership of the returned report is not transferred.
+    CSMTools::ReportModel* getReport(const CSMWorld::UniversalId& id);
+    ///< The ownership of the returned report is not transferred.
 
-        void startRunning(const std::string& profile, const std::string& startupInstruction = "");
+    void startRunning(const std::string& profile, const std::string& startupInstruction = "");
 
-        void stopRunning();
+    void stopRunning();
 
-        QTextDocument* getRunLog();
+    QTextDocument* getRunLog();
 
-        CSMWorld::IdCompletionManager& getIdCompletionManager();
+    CSMWorld::IdCompletionManager& getIdCompletionManager();
 
-        void flagAsDirty();
+    void flagAsDirty();
 
-    signals:
+signals:
 
-        void stateChanged(std::int32_t state, CSMDoc::Document* document);
+    void stateChanged(std::int32_t state, CSMDoc::Document* document);
 
-        void progress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads,
-            CSMDoc::Document* document);
+    void progress(
+        std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document);
 
-        /// \attention When this signal is emitted, *this hands over the ownership of the
-        /// document. This signal must be handled to avoid a leak.
-        void mergeDone(CSMDoc::Document* document);
+    /// \attention When this signal is emitted, *this hands over the ownership of the
+    /// document. This signal must be handled to avoid a leak.
+    void mergeDone(CSMDoc::Document* document);
 
-        void operationDone(std::int32_t type, bool failed);
+    void operationDone(std::int32_t type, bool failed);
 
-    private slots:
+private slots:
 
-        void modificationStateChanged(bool clean);
+    void modificationStateChanged(bool clean);
 
-        void reportMessage(const CSMDoc::Message& message, std::int32_t type);
+    void reportMessage(const CSMDoc::Message& message, std::int32_t type);
 
-        void operationDone2(std::int32_t type, bool failed);
+    void operationDone2(std::int32_t type, bool failed);
 
-        void runStateChanged();
+    void runStateChanged();
 
-    public slots:
+public slots:
 
-        void progress(std::int32_t current, std::int32_t max, std::int32_t type);
-    };
-}
+    void progress(std::int32_t current, std::int32_t max, std::int32_t type);
+};
+} // namespace CSMDoc

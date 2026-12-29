@@ -5,27 +5,25 @@
 
 namespace ESM
 {
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct ContainerState final : public ObjectState
-    {
-        InventoryState mInventory;
+struct ContainerState final : public ObjectState
+{
+    InventoryState mInventory;
 
-        void load(ESMReader& esm) override
-        {
-            ObjectState::load(esm);
+    void load(ESMReader& esm) override {
+        ObjectState::load(esm);
 
-            mInventory.load(esm);
-        }
+        mInventory.load(esm);
+    }
 
-        void save(ESMWriter& esm, bool inInventory = false) const override
-        {
-            ObjectState::save(esm, inInventory);
+    void save(ESMWriter& esm, bool inInventory = false) const override {
+        ObjectState::save(esm, inInventory);
 
-            mInventory.save(esm);
-        }
+        mInventory.save(esm);
+    }
 
-        ContainerState& asContainerState() override { return *this; }
-        const ContainerState& asContainerState() const override { return *this; }
-    };
-}
+    ContainerState& asContainerState() override { return *this; }
+    const ContainerState& asContainerState() const override { return *this; }
+};
+} // namespace ESM

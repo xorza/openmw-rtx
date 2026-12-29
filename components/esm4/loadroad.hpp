@@ -38,51 +38,51 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Road
-    {
+struct Road
+{
 #pragma pack(push, 1)
-        // FIXME: duplicated from PGRD
-        struct PGRP
-        {
-            float x;
-            float y;
-            float z;
-            std::uint8_t numLinks;
-            std::uint8_t unknown1;
-            std::uint16_t unknown2;
-        };
-
-        // FIXME: duplicated from PGRD
-        struct PGRR
-        {
-            std::int16_t startNode;
-            std::int16_t endNode;
-        };
-
-        struct RDRP
-        {
-            float x;
-            float y;
-            float z;
-        };
-#pragma pack(pop)
-        ESM::FormId mParent; // world FormId, from the loading sequence
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-
-        std::vector<PGRP> mNodes;
-        std::vector<PGRR> mLinks;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ROAD4;
+    // FIXME: duplicated from PGRD
+    struct PGRP
+    {
+        float x;
+        float y;
+        float z;
+        std::uint8_t numLinks;
+        std::uint8_t unknown1;
+        std::uint16_t unknown2;
     };
-}
+
+    // FIXME: duplicated from PGRD
+    struct PGRR
+    {
+        std::int16_t startNode;
+        std::int16_t endNode;
+    };
+
+    struct RDRP
+    {
+        float x;
+        float y;
+        float z;
+    };
+#pragma pack(pop)
+    ESM::FormId mParent; // world FormId, from the loading sequence
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+
+    std::vector<PGRP> mNodes;
+    std::vector<PGRR> mLinks;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ROAD4;
+};
+} // namespace ESM4

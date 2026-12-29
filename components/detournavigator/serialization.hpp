@@ -6,12 +6,12 @@
 
 namespace DetourNavigator
 {
-    struct PreparedNavMeshData;
+struct PreparedNavMeshData;
 
-    constexpr char preparedNavMeshDataMagic[] = { 'p', 'n', 'a', 'v' };
-    constexpr std::uint32_t preparedNavMeshDataVersion = 1;
+constexpr char preparedNavMeshDataMagic[] = { 'p', 'n', 'a', 'v' };
+constexpr std::uint32_t preparedNavMeshDataVersion = 1;
 
-    std::vector<std::byte> serialize(const PreparedNavMeshData& value);
+std::vector<std::byte> serialize(const PreparedNavMeshData& value);
 
-    bool deserialize(const std::vector<std::byte>& data, PreparedNavMeshData& value);
-}
+bool deserialize(const std::vector<std::byte>& data, PreparedNavMeshData& value);
+} // namespace DetourNavigator

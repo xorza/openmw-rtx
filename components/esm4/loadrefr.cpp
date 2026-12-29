@@ -37,8 +37,7 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Reference::load(ESM4::Reader& reader)
-{
+void ESM4::Reference::load(ESM4::Reader& reader) {
     mId = reader.hdr().record.getFormId();
     reader.adjustFormId(mId);
     mFlags = reader.hdr().record.flags;
@@ -48,19 +47,16 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     ESM::FormId mid;
     ESM::FormId sid;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("FULL"):
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM::fourCC("NAME"):
-            {
+            case ESM::fourCC("NAME"): {
                 ESM::FormId baseId;
                 reader.getFormId(baseId);
                 mBaseObj = baseId;
@@ -79,15 +75,12 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 mIsImposter = (flags & 0x2) != 0; // others unknown
                 break;
             }
-            case ESM::fourCC("XOWN"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("XOWN"): {
+                switch (subHdr.dataSize) {
                     case 4:
                         reader.getFormId(mOwner);
                         break;
-                    case 12:
-                    {
+                    case 12: {
                         reader.getFormId(mOwner);
                         std::uint32_t dummy = 0;
                         reader.get(dummy); // Unknown
@@ -106,18 +99,15 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("XRNK"):
                 reader.get(mFactionRank);
                 break;
-            case ESM::fourCC("XESP"):
-            {
+            case ESM::fourCC("XESP"): {
                 reader.getFormId(mEsp.parent);
                 reader.get(mEsp.flags);
                 // std::cout << "REFR  parent: " << formIdToString(mEsp.parent) << " ref " << formIdToString(mFormId)
                 // << ", 0x" << std::hex << (mEsp.flags & 0xff) << std::endl;// FIXME
                 break;
             }
-            case ESM::fourCC("XTEL"):
-            {
-                switch (subHdr.dataSize)
-                {
+            case ESM::fourCC("XTEL"): {
+                switch (subHdr.dataSize) {
                     case 28:
                     case 32: // FO3, FNV, TES5
                     case 36: // FO4
@@ -125,8 +115,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                         reader.getFormId(mDoor.destDoor);
                         reader.get(mDoor.destPos);
                         mDoor.flags = 0;
-                        if (subHdr.dataSize >= 32)
-                        {
+                        if (subHdr.dataSize >= 32) {
                             reader.get(mDoor.flags);
                             if (subHdr.dataSize == 36)
                                 reader.getFormId(mDoor.transitionInterior);
@@ -139,18 +128,14 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("XSED"):
-            {
+            case ESM::fourCC("XSED"): {
                 // 1 or 4 bytes
-                if (subHdr.dataSize == 1)
-                {
+                if (subHdr.dataSize == 1) {
                     std::uint8_t data = 0;
                     reader.get(data);
                     // std::cout << "REFR XSED " << std::hex << (int)data << std::endl;
                     break;
-                }
-                else if (subHdr.dataSize == 4)
-                {
+                } else if (subHdr.dataSize == 4) {
                     std::uint32_t data = 0;
                     reader.get(data);
                     // std::cout << "REFR XSED " << std::hex << (int)data << std::endl;
@@ -165,8 +150,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             {
                 // Seems to be terrain normals. xEdit calls them "Distant LOD DATA" with unknown fields.
                 // Not used in xLODGen, and changes don't produce any observable difference in-game.
-                if (subHdr.dataSize == 12)
-                {
+                if (subHdr.dataSize == 12) {
                     float data = NAN, data2 = NAN, data3 = NAN;
                     reader.get(data);
                     reader.get(data2);
@@ -177,10 +161,8 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 reader.skipSubRecordData();
                 break;
             }
-            case ESM::fourCC("XACT"):
-            {
-                if (subHdr.dataSize == 4)
-                {
+            case ESM::fourCC("XACT"): {
+                if (subHdr.dataSize == 4) {
                     std::uint32_t data = 0;
                     reader.get(data);
                     // std::cout << "REFR XACT " << std::hex << (int)data << std::endl;
@@ -221,8 +203,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("XMRK"):
                 mIsMapMarker = true;
                 break; // all have mBaseObj 0x00000010 "MapMarker"
-            case ESM::fourCC("FNAM"):
-            {
+            case ESM::fourCC("FNAM"): {
                 // std::cout << "REFR " << ESM::printName(subHdr.typeId) << " skipping..."
                 // << subHdr.dataSize << std::endl;
                 reader.skipSubRecordData();
@@ -254,10 +235,8 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 // std::cout << "REFR SCRO : " << formIdToString(sid) << std::endl;// FIXME
                 break;
             }
-            case ESM::fourCC("XLOC"):
-            {
-                if (subHdr.dataSize != 12 && subHdr.dataSize < 16)
-                {
+            case ESM::fourCC("XLOC"): {
+                if (subHdr.dataSize != 12 && subHdr.dataSize < 16) {
                     reader.skipSubRecordData();
                     break;
                 }
@@ -267,15 +246,12 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 reader.getFormId(mKey);
 
                 std::uint8_t flags = 0;
-                if (mGameFormat == ESM::GameFormat::TES4)
-                {
+                if (mGameFormat == ESM::GameFormat::TES4) {
                     if (subHdr.dataSize >= 16)
                         reader.skipSubRecordData(4);
                     reader.get(flags);
                     reader.skipSubRecordData(3); // unused
-                }
-                else
-                {
+                } else {
                     reader.get(flags);
                     reader.skipSubRecordData(3); // unused
                     if (subHdr.dataSize >= 16)
@@ -287,8 +263,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                     reader.skipSubRecordData(subHdr.dataSize - 16u); // unknown
                 break;
             }
-            case ESM::fourCC("XCNT"):
-            {
+            case ESM::fourCC("XCNT"): {
                 reader.get(mCount);
                 break;
             }
@@ -389,8 +364,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     // std::cout << "REFR SCRO " << formIdToString(sid) << std::endl;
 }
 
-bool ESM4::Reference::isFlaggedHasFullLOD() const
-{
+bool ESM4::Reference::isFlaggedHasFullLOD() const {
     return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
         && (mFlags & ESM4::Rec_HasFullLOD) != 0;
 }

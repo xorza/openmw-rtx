@@ -8,8 +8,7 @@
 #include "filterdata.hpp"
 
 CSVFilter::RecordFilterBox::RecordFilterBox(CSMWorld::Data& worldData, QWidget* parent)
-    : QWidget(parent)
-{
+    : QWidget(parent) {
     auto* layout = new QHBoxLayout(this);
 
     layout->setContentsMargins(0, 6, 5, 0);
@@ -27,13 +26,12 @@ CSVFilter::RecordFilterBox::RecordFilterBox(CSMWorld::Data& worldData, QWidget* 
     connect(mEdit, &EditWidget::filterChanged, this, &RecordFilterBox::filterChanged);
 }
 
-void CSVFilter::RecordFilterBox::setFilter(const std::string& filter)
-{
+void CSVFilter::RecordFilterBox::setFilter(const std::string& filter) {
     mEdit->clear();
     mEdit->setText(QString::fromUtf8(filter.c_str()));
 }
 
-void CSVFilter::RecordFilterBox::createFilterRequest(const std::vector<FilterData>& sourceFilter, Qt::DropAction action)
-{
+void CSVFilter::RecordFilterBox::createFilterRequest(
+    const std::vector<FilterData>& sourceFilter, Qt::DropAction action) {
     mEdit->createFilterRequest(sourceFilter, action);
 }

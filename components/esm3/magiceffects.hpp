@@ -9,49 +9,44 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
-    struct MagicEffects
-    {
-        // <Effect Id, Base value, Modifier>
-        std::map<ESM::RefId, std::pair<std::int32_t, float>> mEffects;
+// format 0, saved games only
+struct MagicEffects
+{
+    // <Effect Id, Base value, Modifier>
+    std::map<ESM::RefId, std::pair<std::int32_t, float>> mEffects;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
 
-    struct SummonKey
-    {
-        SummonKey(ESM::RefId effectId, const ESM::RefId& sourceId, std::int32_t index)
-            : mEffectId(effectId)
-            , mSourceId(sourceId)
-            , mEffectIndex(index)
-        {
-        }
+struct SummonKey
+{
+    SummonKey(ESM::RefId effectId, const ESM::RefId& sourceId, std::int32_t index)
+        : mEffectId(effectId)
+        , mSourceId(sourceId)
+        , mEffectIndex(index) {}
 
-        ESM::RefId mEffectId;
-        ESM::RefId mSourceId;
-        std::int32_t mEffectIndex;
-    };
+    ESM::RefId mEffectId;
+    ESM::RefId mSourceId;
+    std::int32_t mEffectIndex;
+};
 
-    inline auto makeTupleRef(const SummonKey& value) noexcept
-    {
-        return std::tie(value.mEffectId, value.mSourceId, value.mEffectIndex);
-    }
-
-    // An exception here ends the process, which is what this function means.
-    // NOLINTNEXTLINE(bugprone-exception-escape)
-    inline bool operator==(const SummonKey& l, const SummonKey& r) noexcept
-    {
-        return makeTupleRef(l) == makeTupleRef(r);
-    }
-
-    // An exception here ends the process, which is what this function means.
-    // NOLINTNEXTLINE(bugprone-exception-escape)
-    inline bool operator<(const SummonKey& l, const SummonKey& r) noexcept
-    {
-        return makeTupleRef(l) < makeTupleRef(r);
-    }
+inline auto makeTupleRef(const SummonKey& value) noexcept {
+    return std::tie(value.mEffectId, value.mSourceId, value.mEffectIndex);
 }
+
+// An exception here ends the process, which is what this function means.
+// NOLINTNEXTLINE(bugprone-exception-escape)
+inline bool operator==(const SummonKey& l, const SummonKey& r) noexcept {
+    return makeTupleRef(l) == makeTupleRef(r);
+}
+
+// An exception here ends the process, which is what this function means.
+// NOLINTNEXTLINE(bugprone-exception-escape)
+inline bool operator<(const SummonKey& l, const SummonKey& r) noexcept {
+    return makeTupleRef(l) < makeTupleRef(r);
+}
+} // namespace ESM

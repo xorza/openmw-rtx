@@ -7,22 +7,22 @@
 
 namespace ESM
 {
-    class RefId;
+class RefId;
 }
 namespace MWWorld
 {
-    class Ptr;
+class Ptr;
 }
 
 namespace MWMechanics
 {
-    bool isSummoningEffect(ESM::RefId effectId);
+bool isSummoningEffect(ESM::RefId effectId);
 
-    ESM::RefId getSummonedCreature(ESM::RefId effectId);
+ESM::RefId getSummonedCreature(ESM::RefId effectId);
 
-    void purgeSummonEffect(const MWWorld::Ptr& summoner, const std::pair<ESM::RefId, ESM::RefNum>& summon);
+void purgeSummonEffect(const MWWorld::Ptr& summoner, const std::pair<ESM::RefId, ESM::RefNum>& summon);
 
-    ESM::RefNum summonCreature(ESM::RefId effectId, const MWWorld::Ptr& summoner);
+ESM::RefNum summonCreature(ESM::RefId effectId, const MWWorld::Ptr& summoner);
 
-    void updateSummons(const MWWorld::Ptr& summoner, bool cleanup);
-}
+void updateSummons(const MWWorld::Ptr& summoner, bool cleanup);
+} // namespace MWMechanics

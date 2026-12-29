@@ -11,31 +11,31 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct Player
-    {
-        NpcState mObject;
-        RefId mCellId;
-        float mLastKnownExteriorPosition[3]{};
-        std::uint8_t mHasMark{};
-        bool mSetWerewolfAcrobatics{};
-        Position mMarkedPosition;
-        RefId mMarkedCell;
-        ESM::RefId mBirthsign;
+struct Player
+{
+    NpcState mObject;
+    RefId mCellId;
+    float mLastKnownExteriorPosition[3]{};
+    std::uint8_t mHasMark{};
+    bool mSetWerewolfAcrobatics{};
+    Position mMarkedPosition;
+    RefId mMarkedCell;
+    ESM::RefId mBirthsign;
 
-        std::int32_t mCurrentCrimeId{};
-        std::int32_t mPaidCrimeId{};
+    std::int32_t mCurrentCrimeId{};
+    std::int32_t mPaidCrimeId{};
 
-        std::map<ESM::RefId, float> mSaveAttributes;
-        std::map<ESM::RefId, float> mSaveSkills;
+    std::map<ESM::RefId, float> mSaveAttributes;
+    std::map<ESM::RefId, float> mSaveSkills;
 
-        std::map<ESM::RefId, ESM::RefId> mPreviousItems; // previous equipped items, needed for bound spells
+    std::map<ESM::RefId, ESM::RefId> mPreviousItems; // previous equipped items, needed for bound spells
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
+} // namespace ESM

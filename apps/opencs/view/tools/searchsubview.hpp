@@ -10,54 +10,54 @@
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVWorld
 {
-    class TableBottomBox;
+class TableBottomBox;
 }
 
 namespace CSVTools
 {
-    class ReportTable;
+class ReportTable;
 
-    class SearchSubView : public CSVDoc::SubView
-    {
-        Q_OBJECT
+class SearchSubView : public CSVDoc::SubView
+{
+    Q_OBJECT
 
-        ReportTable* mTable;
-        SearchBox mSearchBox;
-        CSMDoc::Document& mDocument;
-        CSMTools::Search mSearch;
-        bool mAllowReplace{ false };
-        CSVWorld::TableBottomBox* mBottom;
+    ReportTable* mTable;
+    SearchBox mSearchBox;
+    CSMDoc::Document& mDocument;
+    CSMTools::Search mSearch;
+    bool mAllowReplace{ false };
+    CSVWorld::TableBottomBox* mBottom;
 
-    private:
-        void replace(bool selection);
+private:
+    void replace(bool selection);
 
-    protected:
-        void showEvent(QShowEvent* event) override;
+protected:
+    void showEvent(QShowEvent* event) override;
 
-    public:
-        SearchSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
+public:
+    SearchSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
 
-        void setEditLock(bool locked) override;
+    void setEditLock(bool locked) override;
 
-        void setStatusBar(bool show) override;
+    void setStatusBar(bool show) override;
 
-    private slots:
+private slots:
 
-        void stateChanged(std::int32_t state, CSMDoc::Document* document);
+    void stateChanged(std::int32_t state, CSMDoc::Document* document);
 
-        void startSearch(const CSMTools::Search& search);
+    void startSearch(const CSMTools::Search& search);
 
-        void replaceRequest();
+    void replaceRequest();
 
-        void replaceAllRequest();
+    void replaceAllRequest();
 
-        void tableSizeUpdate();
+    void tableSizeUpdate();
 
-        void operationDone(std::int32_t type, bool failed);
-    };
-}
+    void operationDone(std::int32_t type, bool failed);
+};
+} // namespace CSVTools

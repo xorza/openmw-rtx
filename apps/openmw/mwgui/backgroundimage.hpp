@@ -5,34 +5,32 @@
 namespace MWGui
 {
 
+/**
+ * @brief A variant of MyGUI::ImageBox with aspect ratio correction using black bars
+ */
+class BackgroundImage final : public MyGUI::ImageBox
+{
+    MYGUI_RTTI_DERIVED(BackgroundImage)
+
+public:
+    BackgroundImage()
+        : mChild(nullptr)
+        , mAspect(0) {}
+
     /**
-     * @brief A variant of MyGUI::ImageBox with aspect ratio correction using black bars
+     * @param fixedRatio Use a fixed ratio of 4:3, regardless of the image dimensions
+     * @param stretch Stretch to fill the whole screen, or add black bars?
      */
-    class BackgroundImage final : public MyGUI::ImageBox
-    {
-        MYGUI_RTTI_DERIVED(BackgroundImage)
+    void setBackgroundImage(const std::string& image, bool fixedRatio = true, bool stretch = true);
 
-    public:
-        BackgroundImage()
-            : mChild(nullptr)
-            , mAspect(0)
-        {
-        }
+    void setSize(const MyGUI::IntSize& value) override;
+    void setCoord(const MyGUI::IntCoord& value) override;
 
-        /**
-         * @param fixedRatio Use a fixed ratio of 4:3, regardless of the image dimensions
-         * @param stretch Stretch to fill the whole screen, or add black bars?
-         */
-        void setBackgroundImage(const std::string& image, bool fixedRatio = true, bool stretch = true);
+private:
+    MyGUI::ImageBox* mChild;
+    double mAspect;
 
-        void setSize(const MyGUI::IntSize& value) override;
-        void setCoord(const MyGUI::IntCoord& value) override;
+    void adjustSize();
+};
 
-    private:
-        MyGUI::ImageBox* mChild;
-        double mAspect;
-
-        void adjustSize();
-    };
-
-}
+} // namespace MWGui

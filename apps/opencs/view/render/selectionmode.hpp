@@ -8,43 +8,42 @@ class QAction;
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSVRender
 {
-    class WorldspaceWidget;
+class WorldspaceWidget;
 
-    class SelectionMode : public CSVWidget::SceneToolMode
-    {
-        Q_OBJECT
+class SelectionMode : public CSVWidget::SceneToolMode
+{
+    Q_OBJECT
 
-    public:
-        SelectionMode(
-            CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, std::uint32_t interactionMask);
+public:
+    SelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, std::uint32_t interactionMask);
 
-    protected:
-        WorldspaceWidget& getWorldspaceWidget();
+protected:
+    WorldspaceWidget& getWorldspaceWidget();
 
-        /// Add context menu items to \a menu.
-        ///
-        /// \attention menu can be a 0-pointer
-        ///
-        /// \return Have there been any menu items to be added (if menu is 0 and there
-        /// items to be added, the function must return true anyway.
-        bool createContextMenu(QMenu* menu) override;
+    /// Add context menu items to \a menu.
+    ///
+    /// \attention menu can be a 0-pointer
+    ///
+    /// \return Have there been any menu items to be added (if menu is 0 and there
+    /// items to be added, the function must return true anyway.
+    bool createContextMenu(QMenu* menu) override;
 
-    private:
-        WorldspaceWidget& mWorldspaceWidget;
-        std::uint32_t mInteractionMask;
-        QAction* mSelectAll;
-        QAction* mDeselectAll;
-        QAction* mInvertSelection;
+private:
+    WorldspaceWidget& mWorldspaceWidget;
+    std::uint32_t mInteractionMask;
+    QAction* mSelectAll;
+    QAction* mDeselectAll;
+    QAction* mInvertSelection;
 
-    protected slots:
+protected slots:
 
-        virtual void selectAll();
-        virtual void clearSelection();
-        virtual void invertSelection();
-    };
-}
+    virtual void selectAll();
+    virtual void clearSelection();
+    virtual void invertSelection();
+};
+} // namespace CSVRender

@@ -36,32 +36,25 @@ CSMWorld::RefIdColumn::RefIdColumn(
     std::int32_t columnId, Display displayType, std::int32_t flag, bool editable, bool userEditable)
     : NestableColumn(columnId, displayType, flag)
     , mEditable(editable)
-    , mUserEditable(userEditable)
-{
-}
+    , mUserEditable(userEditable) {}
 
-bool CSMWorld::RefIdColumn::isEditable() const
-{
+bool CSMWorld::RefIdColumn::isEditable() const {
     return mEditable;
 }
 
-std::vector<CSMWorld::UniversalId::Type> CSMWorld::RefIdColumn::getRecordTypes() const
-{
+std::vector<CSMWorld::UniversalId::Type> CSMWorld::RefIdColumn::getRecordTypes() const {
     return mRecordTypes;
 }
 
-void CSMWorld::RefIdColumn::addRecordType(UniversalId::Type type)
-{
+void CSMWorld::RefIdColumn::addRecordType(UniversalId::Type type) {
     mRecordTypes.push_back(type);
 }
 
-bool CSMWorld::RefIdColumn::isUserEditable() const
-{
+bool CSMWorld::RefIdColumn::isUserEditable() const {
     return mUserEditable;
 }
 
-const CSMWorld::RefIdAdapter& CSMWorld::RefIdCollection::findAdapter(UniversalId::Type type) const
-{
+const CSMWorld::RefIdAdapter& CSMWorld::RefIdCollection::findAdapter(UniversalId::Type type) const {
     const auto iter = mAdapters.find(type);
 
     if (iter == mAdapters.end())
@@ -70,8 +63,7 @@ const CSMWorld::RefIdAdapter& CSMWorld::RefIdCollection::findAdapter(UniversalId
     return *iter->second;
 }
 
-CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>& magicEffects)
-{
+CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>& magicEffects) {
     using enum Columns::ColumnId;
     using enum ColumnBase::Display;
     using enum ColumnBase::Flags;
@@ -228,8 +220,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
         { ColumnId_Trainer, ESM::NPC::Training }, { ColumnId_Spellmaking, ESM::NPC::Spellmaking },
         { ColumnId_EnchantingService, ESM::NPC::Enchanting }, { ColumnId_RepairService, ESM::NPC::Repair }, { -1, 0 } };
 
-    for (std::int32_t i = 0; sServiceTable[i].mName != -1; ++i)
-    {
+    for (std::int32_t i = 0; sServiceTable[i].mName != -1; ++i) {
         mColumns.emplace_back(sServiceTable[i].mName, Display_Boolean);
         actorsColumns.mServices.insert(std::make_pair(&mColumns.back(), sServiceTable[i].mFlag));
     }
@@ -276,13 +267,11 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     // for re-use in NPC records
     const RefIdColumn* essential = nullptr;
 
-    for (std::int32_t i = 0; sCreatureFlagTable[i].mName != -1; ++i)
-    {
+    for (std::int32_t i = 0; sCreatureFlagTable[i].mName != -1; ++i) {
         mColumns.emplace_back(sCreatureFlagTable[i].mName, Display_Boolean);
         creatureColumns.mFlags.insert(std::make_pair(&mColumns.back(), sCreatureFlagTable[i].mFlag));
 
-        switch (sCreatureFlagTable[i].mFlag)
-        {
+        switch (sCreatureFlagTable[i].mFlag) {
             case ESM::Creature::Essential:
                 essential = &mColumns.back();
                 break;
@@ -356,8 +345,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
         { ColumnId_NegativeLight, ESM::Light::Negative }, { ColumnId_Fire, ESM::Light::Fire },
         { ColumnId_OffByDefault, ESM::Light::OffDefault }, { -1, 0 } };
 
-    for (std::int32_t i = 0; sLightFlagTable[i].mName != -1; ++i)
-    {
+    for (std::int32_t i = 0; sLightFlagTable[i].mName != -1; ++i) {
         mColumns.emplace_back(sLightFlagTable[i].mName, Display_Boolean);
         lightColumns.mFlags.insert(std::make_pair(&mColumns.back(), sLightFlagTable[i].mFlag));
     }
@@ -434,13 +422,11 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
 
     weaponColumns.mReach = addColumn(ColumnId_WeaponReach, Display_Float);
 
-    for (std::int32_t i = 0; i < 3; ++i)
-    {
+    for (std::int32_t i = 0; i < 3; ++i) {
         const RefIdColumn** column
             = i == 0 ? weaponColumns.mChop : (i == 1 ? weaponColumns.mSlash : weaponColumns.mThrust);
 
-        for (std::int32_t j = 0; j < 2; ++j)
-        {
+        for (std::int32_t j = 0; j < 2; ++j) {
             column[j] = addColumn(ColumnId_MinChop + i * 2 + j, Display_Integer);
         }
     }
@@ -452,8 +438,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     } sWeaponFlagTable[]
         = { { ColumnId_Magical, ESM::Weapon::Magical }, { ColumnId_Silver, ESM::Weapon::Silver }, { -1, 0 } };
 
-    for (std::int32_t i = 0; sWeaponFlagTable[i].mName != -1; ++i)
-    {
+    for (std::int32_t i = 0; sWeaponFlagTable[i].mName != -1; ++i) {
         mColumns.emplace_back(sWeaponFlagTable[i].mName, Display_Boolean);
         weaponColumns.mFlags.insert(std::make_pair(&mColumns.back(), sWeaponFlagTable[i].mFlag));
     }
@@ -541,8 +526,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
 
         std::vector<const RefIdColumn*> used(extraColumns);
         columns.getColumns(used);
-        for (const RefIdColumn* column : used)
-        {
+        for (const RefIdColumn* column : used) {
             if (column == nullptr)
                 continue;
 
@@ -596,46 +580,39 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
             column.addRecordType(type);
 }
 
-std::int32_t CSMWorld::RefIdCollection::addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display)
-{
+std::int32_t CSMWorld::RefIdCollection::addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display) {
     const std::int32_t index = getColumns();
     addColumn(id, display, ColumnBase::Flag_Table);
     return index;
 }
 
 void CSMWorld::RefIdCollection::linkColumn(std::int32_t column, UniversalId::Type type, std::int32_t parentColumn,
-    std::int32_t row, Columns::ColumnId nestedId)
-{
+    std::int32_t row, Columns::ColumnId nestedId) {
     const std::int32_t nestedColumn = findNestedColumnIndex(parentColumn, nestedId);
     const NestedCell cell{ parentColumn, row, nestedColumn };
     mLinkedColumns[column].push_back({ type, cell });
     mColumns.at(static_cast<std::size_t>(column)).addRecordType(type);
 }
 
-CSMWorld::RefIdCollection::~RefIdCollection()
-{
+CSMWorld::RefIdCollection::~RefIdCollection() {
     for (auto& adapter : mAdapters)
         delete adapter.second;
 
-    for (auto& nestedAdapter : mNestedAdapters)
-    {
+    for (auto& nestedAdapter : mNestedAdapters) {
         for (const auto& adapter : nestedAdapter.second)
             delete adapter.second;
     }
 }
 
-std::int32_t CSMWorld::RefIdCollection::getSize() const
-{
+std::int32_t CSMWorld::RefIdCollection::getSize() const {
     return mData.getSize();
 }
 
-ESM::RefId CSMWorld::RefIdCollection::getId(std::int32_t index) const
-{
+ESM::RefId CSMWorld::RefIdCollection::getId(std::int32_t index) const {
     return getRefId(getData(index, 0));
 }
 
-std::int32_t CSMWorld::RefIdCollection::getIndex(const ESM::RefId& id) const
-{
+std::int32_t CSMWorld::RefIdCollection::getIndex(const ESM::RefId& id) const {
     std::int32_t index = searchId(id);
 
     if (index == -1)
@@ -644,18 +621,15 @@ std::int32_t CSMWorld::RefIdCollection::getIndex(const ESM::RefId& id) const
     return index;
 }
 
-std::int32_t CSMWorld::RefIdCollection::getColumns() const
-{
+std::int32_t CSMWorld::RefIdCollection::getColumns() const {
     return static_cast<std::int32_t>(mColumns.size());
 }
 
-const CSMWorld::ColumnBase& CSMWorld::RefIdCollection::getColumn(std::int32_t column) const
-{
+const CSMWorld::ColumnBase& CSMWorld::RefIdCollection::getColumn(std::int32_t column) const {
     return mColumns.at(static_cast<std::size_t>(column));
 }
 
-const CSMWorld::ColumnBase* CSMWorld::RefIdCollection::getCellColumn(std::int32_t row, std::int32_t column) const
-{
+const CSMWorld::ColumnBase* CSMWorld::RefIdCollection::getCellColumn(std::int32_t row, std::int32_t column) const {
     const auto it = mLinkedColumns.find(column);
     if (it == mLinkedColumns.end())
         return &getColumn(column);
@@ -665,11 +639,9 @@ const CSMWorld::ColumnBase* CSMWorld::RefIdCollection::getCellColumn(std::int32_
 }
 
 std::optional<CSMWorld::NestedCollection::NestedCell> CSMWorld::RefIdCollection::findLinkedCell(
-    std::int32_t row, const std::vector<LinkedSource>& sources) const
-{
+    std::int32_t row, const std::vector<LinkedSource>& sources) const {
     const auto [localRow, type] = mData.globalToLocalIndex(row);
-    for (const auto& source : sources)
-    {
+    for (const auto& source : sources) {
         if (source.mType != type)
             continue;
 
@@ -682,18 +654,14 @@ std::optional<CSMWorld::NestedCollection::NestedCell> CSMWorld::RefIdCollection:
 }
 
 std::optional<CSMWorld::NestedCollection::NestedCell> CSMWorld::RefIdCollection::getLinkedCell(
-    std::int32_t row, std::int32_t column) const
-{
+    std::int32_t row, std::int32_t column) const {
     const auto it = mLinkedColumns.find(column);
     return it == mLinkedColumns.end() ? std::nullopt : findLinkedCell(row, it->second);
 }
 
-std::int32_t CSMWorld::RefIdCollection::findLinkedColumn(std::int32_t row, const NestedCell& cell) const
-{
-    for (const auto& [column, sources] : mLinkedColumns)
-    {
-        for (const auto& source : sources)
-        {
+std::int32_t CSMWorld::RefIdCollection::findLinkedColumn(std::int32_t row, const NestedCell& cell) const {
+    for (const auto& [column, sources] : mLinkedColumns) {
+        for (const auto& source : sources) {
             if (source.mCell == cell && source.mType == mData.globalToLocalIndex(row).second)
                 return column;
         }
@@ -702,10 +670,8 @@ std::int32_t CSMWorld::RefIdCollection::findLinkedColumn(std::int32_t row, const
     return -1;
 }
 
-QVariant CSMWorld::RefIdCollection::getData(std::int32_t index, std::int32_t column) const
-{
-    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end())
-    {
+QVariant CSMWorld::RefIdCollection::getData(std::int32_t index, std::int32_t column) const {
+    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end()) {
         const auto cell = findLinkedCell(index, it->second);
         return cell ? getNestedData(index, cell->mParentColumn, cell->mRow, cell->mColumn) : QVariant();
     }
@@ -718,8 +684,7 @@ QVariant CSMWorld::RefIdCollection::getData(std::int32_t index, std::int32_t col
 }
 
 QVariant CSMWorld::RefIdCollection::getNestedData(
-    std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const
-{
+    std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -728,10 +693,8 @@ QVariant CSMWorld::RefIdCollection::getNestedData(
         &mColumns.at(static_cast<std::size_t>(column)), mData, localIndex.first, subRow, subColumn);
 }
 
-void CSMWorld::RefIdCollection::setData(std::int32_t index, std::int32_t column, const QVariant& data)
-{
-    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end())
-    {
+void CSMWorld::RefIdCollection::setData(std::int32_t index, std::int32_t column, const QVariant& data) {
+    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end()) {
         if (const auto cell = findLinkedCell(index, it->second))
             setNestedData(index, cell->mParentColumn, data, cell->mRow, cell->mColumn);
 
@@ -746,8 +709,7 @@ void CSMWorld::RefIdCollection::setData(std::int32_t index, std::int32_t column,
 }
 
 void CSMWorld::RefIdCollection::setNestedData(
-    std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow, std::int32_t subColumn)
-{
+    std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow, std::int32_t subColumn) {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -756,13 +718,11 @@ void CSMWorld::RefIdCollection::setNestedData(
         &mColumns.at(static_cast<std::size_t>(column)), mData, localIndex.first, data, subRow, subColumn);
 }
 
-void CSMWorld::RefIdCollection::removeRows(std::int32_t index, std::int32_t count)
-{
+void CSMWorld::RefIdCollection::removeRows(std::int32_t index, std::int32_t count) {
     mData.erase(index, count);
 }
 
-void CSMWorld::RefIdCollection::removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow)
-{
+void CSMWorld::RefIdCollection::removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow) {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -770,13 +730,11 @@ void CSMWorld::RefIdCollection::removeNestedRows(std::int32_t row, std::int32_t 
     nestedAdapter.removeNestedRow(&mColumns.at(static_cast<std::size_t>(column)), mData, localIndex.first, subRow);
 }
 
-void CSMWorld::RefIdCollection::appendBlankRecord(const ESM::RefId& id, UniversalId::Type type)
-{
+void CSMWorld::RefIdCollection::appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) {
     mData.appendRecord(type, id, false);
 }
 
-std::int32_t CSMWorld::RefIdCollection::searchId(const ESM::RefId& id) const
-{
+std::int32_t CSMWorld::RefIdCollection::searchId(const ESM::RefId& id) const {
     const RefIdData::LocalIndex localIndex = mData.searchId(id);
 
     if (localIndex.first == -1)
@@ -785,14 +743,12 @@ std::int32_t CSMWorld::RefIdCollection::searchId(const ESM::RefId& id) const
     return mData.localToGlobalIndex(localIndex);
 }
 
-void CSMWorld::RefIdCollection::replace(std::int32_t index, std::unique_ptr<RecordBase> record)
-{
+void CSMWorld::RefIdCollection::replace(std::int32_t index, std::unique_ptr<RecordBase> record) {
     mData.getRecord(mData.globalToLocalIndex(index)).assign(*record.release());
 }
 
 void CSMWorld::RefIdCollection::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, const CSMWorld::UniversalId::Type type)
-{
+    const ESM::RefId& origin, const ESM::RefId& destination, const CSMWorld::UniversalId::Type type) {
     std::unique_ptr<RecordBase> newRecord = mData.getRecord(mData.searchId(origin)).modifiedCopy();
     auto adapter = mAdapters.find(type);
     assert(adapter != mAdapters.end());
@@ -800,13 +756,11 @@ void CSMWorld::RefIdCollection::cloneRecord(
     mData.insertRecord(std::move(newRecord), type, destination);
 }
 
-bool CSMWorld::RefIdCollection::touchRecord(const ESM::RefId& id)
-{
+bool CSMWorld::RefIdCollection::touchRecord(const ESM::RefId& id) {
     throw std::runtime_error("RefIdCollection::touchRecord is unimplemented");
 }
 
-void CSMWorld::RefIdCollection::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type)
-{
+void CSMWorld::RefIdCollection::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type) {
     auto id = findAdapter(type).getId(*record.get());
 
     std::int32_t index = mData.getAppendIndex(type);
@@ -816,48 +770,39 @@ void CSMWorld::RefIdCollection::appendRecord(std::unique_ptr<RecordBase> record,
     mData.getRecord(mData.globalToLocalIndex(index)).assign(*record.release());
 }
 
-const CSMWorld::RecordBase& CSMWorld::RefIdCollection::getRecord(const ESM::RefId& id) const
-{
+const CSMWorld::RecordBase& CSMWorld::RefIdCollection::getRecord(const ESM::RefId& id) const {
     return mData.getRecord(mData.searchId(id));
 }
 
-const CSMWorld::RecordBase& CSMWorld::RefIdCollection::getRecord(std::int32_t index) const
-{
+const CSMWorld::RecordBase& CSMWorld::RefIdCollection::getRecord(std::int32_t index) const {
     return mData.getRecord(mData.globalToLocalIndex(index));
 }
 
-void CSMWorld::RefIdCollection::load(ESM::ESMReader& reader, bool base, UniversalId::Type type)
-{
+void CSMWorld::RefIdCollection::load(ESM::ESMReader& reader, bool base, UniversalId::Type type) {
     mData.load(reader, base, type);
 }
 
-std::int32_t CSMWorld::RefIdCollection::getAppendIndex(const ESM::RefId& id, UniversalId::Type type) const
-{
+std::int32_t CSMWorld::RefIdCollection::getAppendIndex(const ESM::RefId& id, UniversalId::Type type) const {
     return mData.getAppendIndex(type);
 }
 
-std::vector<ESM::RefId> CSMWorld::RefIdCollection::getIds(bool listDeleted) const
-{
+std::vector<ESM::RefId> CSMWorld::RefIdCollection::getIds(bool listDeleted) const {
     return mData.getIds(listDeleted);
 }
 
-bool CSMWorld::RefIdCollection::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder)
-{
+bool CSMWorld::RefIdCollection::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder) {
     return false;
 }
 
-void CSMWorld::RefIdCollection::save(std::int32_t index, ESM::ESMWriter& writer) const
-{
+void CSMWorld::RefIdCollection::save(std::int32_t index, ESM::ESMWriter& writer) const {
     mData.save(index, writer);
 }
 
-const CSMWorld::RefIdData& CSMWorld::RefIdCollection::getDataSet() const
-{
+const CSMWorld::RefIdData& CSMWorld::RefIdCollection::getDataSet() const {
     return mData;
 }
 
-std::int32_t CSMWorld::RefIdCollection::getNestedRowsCount(std::int32_t row, std::int32_t column) const
-{
+std::int32_t CSMWorld::RefIdCollection::getNestedRowsCount(std::int32_t row, std::int32_t column) const {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -865,8 +810,7 @@ std::int32_t CSMWorld::RefIdCollection::getNestedRowsCount(std::int32_t row, std
     return nestedAdapter.getNestedRowsCount(&mColumns.at(static_cast<std::size_t>(column)), mData, localIndex.first);
 }
 
-std::int32_t CSMWorld::RefIdCollection::getNestedColumnsCount(std::int32_t row, std::int32_t column) const
-{
+std::int32_t CSMWorld::RefIdCollection::getNestedColumnsCount(std::int32_t row, std::int32_t column) const {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -874,13 +818,11 @@ std::int32_t CSMWorld::RefIdCollection::getNestedColumnsCount(std::int32_t row, 
     return nestedAdapter.getNestedColumnsCount(&mColumns.at(static_cast<std::size_t>(column)), mData);
 }
 
-CSMWorld::NestableColumn* CSMWorld::RefIdCollection::getNestableColumn(std::int32_t column)
-{
+CSMWorld::NestableColumn* CSMWorld::RefIdCollection::getNestableColumn(std::int32_t column) {
     return &mColumns.at(static_cast<std::size_t>(column));
 }
 
-void CSMWorld::RefIdCollection::addNestedRow(std::int32_t row, std::int32_t col, std::int32_t position)
-{
+void CSMWorld::RefIdCollection::addNestedRow(std::int32_t row, std::int32_t col, std::int32_t position) {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(col)), localIndex.second);
@@ -889,8 +831,7 @@ void CSMWorld::RefIdCollection::addNestedRow(std::int32_t row, std::int32_t col,
 }
 
 void CSMWorld::RefIdCollection::setNestedTable(
-    std::int32_t row, std::int32_t column, const CSMWorld::NestedTableWrapperBase& nestedTable)
-{
+    std::int32_t row, std::int32_t column, const CSMWorld::NestedTableWrapperBase& nestedTable) {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -898,8 +839,7 @@ void CSMWorld::RefIdCollection::setNestedTable(
     nestedAdapter.setNestedTable(&mColumns.at(static_cast<std::size_t>(column)), mData, localIndex.first, nestedTable);
 }
 
-CSMWorld::NestedTableWrapperBase* CSMWorld::RefIdCollection::nestedTable(std::int32_t row, std::int32_t column) const
-{
+CSMWorld::NestedTableWrapperBase* CSMWorld::RefIdCollection::nestedTable(std::int32_t row, std::int32_t column) const {
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(row);
     const CSMWorld::NestedRefIdAdapterBase& nestedAdapter
         = getNestedAdapter(mColumns.at(static_cast<std::size_t>(column)), localIndex.second);
@@ -908,12 +848,9 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::RefIdCollection::nestedTable(std::in
 }
 
 const CSMWorld::NestedRefIdAdapterBase& CSMWorld::RefIdCollection::getNestedAdapter(
-    const CSMWorld::ColumnBase& column, UniversalId::Type type) const
-{
-    for (const auto& nestedAdapter : mNestedAdapters)
-    {
-        if ((nestedAdapter.first) == &column)
-        {
+    const CSMWorld::ColumnBase& column, UniversalId::Type type) const {
+    for (const auto& nestedAdapter : mNestedAdapters) {
+        if ((nestedAdapter.first) == &column) {
             const auto it = (nestedAdapter.second).find(type);
 
             if (it == (nestedAdapter.second).end())
@@ -925,7 +862,6 @@ const CSMWorld::NestedRefIdAdapterBase& CSMWorld::RefIdCollection::getNestedAdap
     throw std::runtime_error("No such column in the nestedadapters");
 }
 
-void CSMWorld::RefIdCollection::copyTo(std::int32_t index, RefIdCollection& target) const
-{
+void CSMWorld::RefIdCollection::copyTo(std::int32_t index, RefIdCollection& target) const {
     mData.copyTo(index, target.mData);
 }

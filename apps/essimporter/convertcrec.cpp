@@ -5,9 +5,8 @@
 namespace ESSImport
 {
 
-    void convertCREC(const CREC& crec, ESM::CreatureState& state)
-    {
-        convertInventory(crec.mInventory, state.mInventory);
-    }
-
+void convertCREC(const CREC& crec, ESM::CreatureState& state) {
+    convertInventory(crec.mInventory, state.mInventory);
 }
+
+} // namespace ESSImport

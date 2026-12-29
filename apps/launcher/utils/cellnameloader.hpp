@@ -7,12 +7,12 @@
 
 namespace ESM
 {
-    class ESMReader;
-    struct Cell;
-}
+class ESMReader;
+struct Cell;
+} // namespace ESM
 namespace ContentSelectorView
 {
-    class ContentSelector;
+class ContentSelector;
 }
 
 class CellNameLoader

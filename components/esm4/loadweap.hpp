@@ -39,70 +39,68 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Weapon
+struct Weapon
+{
+    struct Data
     {
-        struct Data
-        {
-            // type
-            // 0 = Blade One Hand
-            // 1 = Blade Two Hand
-            // 2 = Blunt One Hand
-            // 3 = Blunt Two Hand
-            // 4 = Staff
-            // 5 = Bow
-            std::uint32_t type;
-            float speed;
-            float reach;
-            std::uint32_t flags;
-            std::uint32_t value; // gold
-            std::uint32_t health;
-            float weight;
-            std::uint16_t damage;
-            std::uint8_t clipSize; // FO3/FNV only
+        // type
+        // 0 = Blade One Hand
+        // 1 = Blade Two Hand
+        // 2 = Blunt One Hand
+        // 3 = Blunt Two Hand
+        // 4 = Staff
+        // 5 = Bow
+        std::uint32_t type;
+        float speed;
+        float reach;
+        std::uint32_t flags;
+        std::uint32_t value; // gold
+        std::uint32_t health;
+        float weight;
+        std::uint16_t damage;
+        std::uint8_t clipSize; // FO3/FNV only
 
-            Data()
-                : type(0)
-                , speed(0.f)
-                , reach(0.f)
-                , flags(0)
-                , value(0)
-                , health(0)
-                , weight(0.f)
-                , damage(0)
-                , clipSize(0)
-            {
-            }
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mText;
-        std::string mIcon;
-        std::string mMiniIcon;
-
-        ESM::FormId mPickUpSound;
-        ESM::FormId mDropSound;
-
-        float mBoundRadius{};
-
-        ESM::FormId mScriptId;
-        std::uint16_t mEnchantmentPoints{};
-        ESM::FormId mEnchantment;
-
-        Data mData;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_WEAP4;
+        Data()
+            : type(0)
+            , speed(0.f)
+            , reach(0.f)
+            , flags(0)
+            , value(0)
+            , health(0)
+            , weight(0.f)
+            , damage(0)
+            , clipSize(0) {}
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mText;
+    std::string mIcon;
+    std::string mMiniIcon;
+
+    ESM::FormId mPickUpSound;
+    ESM::FormId mDropSound;
+
+    float mBoundRadius{};
+
+    ESM::FormId mScriptId;
+    std::uint16_t mEnchantmentPoints{};
+    ESM::FormId mEnchantment;
+
+    Data mData;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_WEAP4;
+};
+} // namespace ESM4

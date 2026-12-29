@@ -7,34 +7,34 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace ESM
 {
-    struct Race;
+struct Race;
 }
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that race records are internally consistent
-    class RaceCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::Race>& mRaces;
-        bool mPlayable;
-        bool mIgnoreBaseRecords;
+/// \brief VerifyStage: make sure that race records are internally consistent
+class RaceCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::Race>& mRaces;
+    bool mPlayable;
+    bool mIgnoreBaseRecords;
 
-        void performPerRecord(std::int32_t stage, CSMDoc::Messages& messages);
+    void performPerRecord(std::int32_t stage, CSMDoc::Messages& messages);
 
-        void performFinal(CSMDoc::Messages& messages);
+    void performFinal(CSMDoc::Messages& messages);
 
-    public:
-        explicit RaceCheckStage(const CSMWorld::IdCollection<ESM::Race>& races);
+public:
+    explicit RaceCheckStage(const CSMWorld::IdCollection<ESM::Race>& races);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

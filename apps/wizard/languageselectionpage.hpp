@@ -12,17 +12,17 @@ class QWidget;
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class LanguageSelectionPage : public QWizardPage, private Ui::LanguageSelectionPage
-    {
-        Q_OBJECT
-    public:
-        explicit LanguageSelectionPage(QWidget* parent);
+class LanguageSelectionPage : public QWizardPage, private Ui::LanguageSelectionPage
+{
+    Q_OBJECT
+public:
+    explicit LanguageSelectionPage(QWidget* parent);
 
-        std::int32_t nextId() const override;
+    std::int32_t nextId() const override;
 
-    private:
-        MainWizard* mWizard;
-    };
-}
+private:
+    MainWizard* mWizard;
+};
+} // namespace Wizard

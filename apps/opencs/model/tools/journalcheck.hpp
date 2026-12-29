@@ -8,38 +8,38 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class InfoCollection;
+class InfoCollection;
 }
 
 namespace ESM
 {
-    struct Dialogue;
+struct Dialogue;
 }
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that journal infos are good
-    class JournalCheckStage : public CSMDoc::Stage
-    {
-    public:
-        JournalCheckStage(
-            const CSMWorld::IdCollection<ESM::Dialogue>& journals, const CSMWorld::InfoCollection& journalInfos);
+/// \brief VerifyStage: make sure that journal infos are good
+class JournalCheckStage : public CSMDoc::Stage
+{
+public:
+    JournalCheckStage(
+        const CSMWorld::IdCollection<ESM::Dialogue>& journals, const CSMWorld::InfoCollection& journalInfos);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this stage will be appended to \a messages
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this stage will be appended to \a messages
 
-    private:
-        const CSMWorld::IdCollection<ESM::Dialogue>& mJournals;
-        const CSMWorld::InfoCollection& mJournalInfos;
-        bool mIgnoreBaseRecords;
-        CSMWorld::InfosRecordPtrByTopic mInfosByTopic;
-    };
-}
+private:
+    const CSMWorld::IdCollection<ESM::Dialogue>& mJournals;
+    const CSMWorld::InfoCollection& mJournalInfos;
+    bool mIgnoreBaseRecords;
+    CSMWorld::InfosRecordPtrByTopic mInfosByTopic;
+};
+} // namespace CSMTools

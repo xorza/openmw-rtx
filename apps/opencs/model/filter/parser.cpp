@@ -25,129 +25,113 @@
 
 namespace
 {
-    bool isAlpha(char c)
-    {
-        return std::isalpha(static_cast<std::uint8_t>(c));
-    }
-
-    bool isDigit(char c)
-    {
-        return std::isdigit(static_cast<std::uint8_t>(c));
-    }
+bool isAlpha(char c) {
+    return std::isalpha(static_cast<std::uint8_t>(c));
 }
+
+bool isDigit(char c) {
+    return std::isdigit(static_cast<std::uint8_t>(c));
+}
+} // namespace
 
 namespace CSMFilter
 {
-    struct Token
+struct Token
+{
+    enum Type
     {
-        enum Type
-        {
-            Type_EOS,
-            Type_None,
-            Type_String,
-            Type_Number,
-            Type_Open,
-            Type_Close,
-            Type_OpenSquare,
-            Type_CloseSquare,
-            Type_Comma,
-            Type_OneShot,
-            Type_Keyword_True, ///< \attention Keyword enums must be arranged continuously.
-            Type_Keyword_False,
-            Type_Keyword_And,
-            Type_Keyword_Or,
-            Type_Keyword_Not,
-            Type_Keyword_Text,
-            Type_Keyword_Value
-        };
-
-        Type mType;
-        std::string mString;
-        double mNumber;
-
-        // A token converts from the type, the string or the number it reads as.
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        Token(Type type = Type_None);
-
-        Token(Type type, std::string string);
-        ///< Non-string type that can also be interpreted as a string.
-
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        Token(std::string string);
-
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        Token(double number);
-
-        explicit operator bool() const;
-
-        bool isString() const;
+        Type_EOS,
+        Type_None,
+        Type_String,
+        Type_Number,
+        Type_Open,
+        Type_Close,
+        Type_OpenSquare,
+        Type_CloseSquare,
+        Type_Comma,
+        Type_OneShot,
+        Type_Keyword_True, ///< \attention Keyword enums must be arranged continuously.
+        Type_Keyword_False,
+        Type_Keyword_And,
+        Type_Keyword_Or,
+        Type_Keyword_Not,
+        Type_Keyword_Text,
+        Type_Keyword_Value
     };
 
-    Token::Token(Type type)
-        : mType(type)
-        , mNumber(0.0)
-    {
-    }
+    Type mType;
+    std::string mString;
+    double mNumber;
 
-    Token::Token(Type type, std::string string)
-        : mType(type)
-        , mString(std::move(string))
-        , mNumber(0.0)
-    {
-    }
+    // A token converts from the type, the string or the number it reads as.
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    Token(Type type = Type_None);
 
-    Token::Token(std::string string)
-        : mType(Type_String)
-        , mString(std::move(string))
-        , mNumber(0.0)
-    {
-    }
+    Token(Type type, std::string string);
+    ///< Non-string type that can also be interpreted as a string.
 
-    Token::Token(double number)
-        : mType(Type_Number)
-        , mNumber(number)
-    {
-    }
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    Token(std::string string);
 
-    bool Token::isString() const
-    {
-        return mType == Type_String || mType >= Type_Keyword_True;
-    }
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    Token(double number);
 
-    Token::operator bool() const
-    {
-        return mType != Type_None;
-    }
+    explicit operator bool() const;
 
-    // Found by argument-dependent lookup, which an unnamed namespace would hide.
-    // NOLINTBEGIN(misc-use-anonymous-namespace)
-    static bool operator==(const Token& left, const Token& right)
-    {
-        if (left.mType != right.mType)
-            return false;
+    bool isString() const;
+};
 
-        switch (left.mType)
-        {
-            case Token::Type_String:
-                return left.mString == right.mString;
-            case Token::Type_Number:
-                return left.mNumber == right.mNumber;
+Token::Token(Type type)
+    : mType(type)
+    , mNumber(0.0) {}
 
-            default:
-                return true;
-        }
-    }
-    // NOLINTEND(misc-use-anonymous-namespace)
+Token::Token(Type type, std::string string)
+    : mType(type)
+    , mString(std::move(string))
+    , mNumber(0.0) {}
+
+Token::Token(std::string string)
+    : mType(Type_String)
+    , mString(std::move(string))
+    , mNumber(0.0) {}
+
+Token::Token(double number)
+    : mType(Type_Number)
+    , mNumber(number) {}
+
+bool Token::isString() const {
+    return mType == Type_String || mType >= Type_Keyword_True;
 }
 
-CSMFilter::Token CSMFilter::Parser::getStringToken()
-{
+Token::operator bool() const {
+    return mType != Type_None;
+}
+
+// Found by argument-dependent lookup, which an unnamed namespace would hide.
+// NOLINTBEGIN(misc-use-anonymous-namespace)
+static bool operator==(const Token& left, const Token& right) {
+    if (left.mType != right.mType)
+        return false;
+
+    switch (left.mType) {
+        case Token::Type_String:
+            return left.mString == right.mString;
+        case Token::Type_Number:
+            return left.mNumber == right.mNumber;
+
+        default:
+            return true;
+    }
+}
+// NOLINTEND(misc-use-anonymous-namespace)
+} // namespace CSMFilter
+
+CSMFilter::Token CSMFilter::Parser::getStringToken() {
     std::string string;
 
     auto size = static_cast<std::int32_t>(mInput.size());
 
-    for (; mIndex < size; ++mIndex)
-    {
+    for (; mIndex < size; ++mIndex) {
         char c = mInput[static_cast<std::size_t>(mIndex)];
 
         if (isAlpha(c) || c == ':' || c == '_' || (!string.empty() && isDigit(c)) || c == '"'
@@ -156,23 +140,19 @@ CSMFilter::Token CSMFilter::Parser::getStringToken()
         else
             break;
 
-        if (c == '"' && string.size() > 1)
-        {
+        if (c == '"' && string.size() > 1) {
             ++mIndex;
             break;
         }
     };
 
-    if (!string.empty())
-    {
-        if (string[0] == '"' && (string[string.size() - 1] != '"' || string.size() < 2))
-        {
+    if (!string.empty()) {
+        if (string[0] == '"' && (string[string.size() - 1] != '"' || string.size() < 2)) {
             error();
             return Token(Token::Type_None);
         }
 
-        if (string[0] != '"' && string[string.size() - 1] == '"')
-        {
+        if (string[0] != '"' && string[string.size() - 1] == '"') {
             error();
             return Token(Token::Type_None);
         }
@@ -184,8 +164,7 @@ CSMFilter::Token CSMFilter::Parser::getStringToken()
     return checkKeywords(string);
 }
 
-CSMFilter::Token CSMFilter::Parser::getNumberToken()
-{
+CSMFilter::Token CSMFilter::Parser::getNumberToken() {
     std::string string;
 
     auto size = static_cast<std::int32_t>(mInput.size());
@@ -193,28 +172,22 @@ CSMFilter::Token CSMFilter::Parser::getNumberToken()
     bool hasDecimalPoint = false;
     bool hasDigit = false;
 
-    for (; mIndex < size; ++mIndex)
-    {
+    for (; mIndex < size; ++mIndex) {
         char c = mInput[static_cast<std::size_t>(mIndex)];
 
-        if (isDigit(c))
-        {
+        if (isDigit(c)) {
             string += c;
             hasDigit = true;
-        }
-        else if (c == '.' && !hasDecimalPoint)
-        {
+        } else if (c == '.' && !hasDecimalPoint) {
             string += c;
             hasDecimalPoint = true;
-        }
-        else if (string.empty() && c == '-')
+        } else if (string.empty() && c == '-')
             string += c;
         else
             break;
     }
 
-    if (!hasDigit)
-    {
+    if (!hasDigit) {
         error();
         return Token(Token::Type_None);
     }
@@ -226,8 +199,7 @@ CSMFilter::Token CSMFilter::Parser::getNumberToken()
     return value;
 }
 
-CSMFilter::Token CSMFilter::Parser::checkKeywords(const Token& token)
-{
+CSMFilter::Token CSMFilter::Parser::checkKeywords(const Token& token) {
     static const char* sKeywords[] = {
         "true",
         "false",
@@ -248,14 +220,12 @@ CSMFilter::Token CSMFilter::Parser::checkKeywords(const Token& token)
     return token;
 }
 
-CSMFilter::Token CSMFilter::Parser::getNextToken()
-{
+CSMFilter::Token CSMFilter::Parser::getNextToken() {
     auto size = static_cast<std::int32_t>(mInput.size());
 
     char c = 0;
 
-    for (; mIndex < size; ++mIndex)
-    {
+    for (; mIndex < size; ++mIndex) {
         c = mInput[static_cast<std::size_t>(mIndex)];
 
         if (c != ' ')
@@ -265,8 +235,7 @@ CSMFilter::Token CSMFilter::Parser::getNextToken()
     if (mIndex >= size)
         return Token(Token::Type_EOS);
 
-    switch (c)
-    {
+    switch (c) {
         case '(':
             ++mIndex;
             return Token(Token::Type_Open);
@@ -299,16 +268,13 @@ CSMFilter::Token CSMFilter::Parser::getNextToken()
     return Token(Token::Type_None);
 }
 
-std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseImp(bool allowEmpty, bool ignoreOneShot)
-{
-    if (Token token = getNextToken())
-    {
+std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseImp(bool allowEmpty, bool ignoreOneShot) {
+    if (Token token = getNextToken()) {
         if (token == Token(Token::Type_OneShot))
             token = getNextToken();
 
         if (token)
-            switch (token.mType)
-            {
+            switch (token.mType) {
                 case Token::Type_Keyword_True:
 
                     return std::make_shared<BooleanNode>(true);
@@ -322,8 +288,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseImp(bool allowEmpty, bo
 
                     return parseNAry(token);
 
-                case Token::Type_Keyword_Not:
-                {
+                case Token::Type_Keyword_Not: {
                     std::shared_ptr<CSMFilter::Node> node = parseImp();
 
                     if (mError)
@@ -356,20 +321,17 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseImp(bool allowEmpty, bo
     return std::shared_ptr<Node>();
 }
 
-std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseNAry(const Token& keyword)
-{
+std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseNAry(const Token& keyword) {
     std::vector<std::shared_ptr<Node>> nodes;
 
     Token token = getNextToken();
 
-    if (token.mType != Token::Type_Open)
-    {
+    if (token.mType != Token::Type_Open) {
         error();
         return std::shared_ptr<Node>();
     }
 
-    for (;;)
-    {
+    for (;;) {
         std::shared_ptr<Node> node = parseImp();
 
         if (mError)
@@ -379,8 +341,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseNAry(const Token& keywo
 
         token = getNextToken();
 
-        if (!token || (token.mType != Token::Type_Close && token.mType != Token::Type_Comma))
-        {
+        if (!token || (token.mType != Token::Type_Close && token.mType != Token::Type_Comma)) {
             error();
             return std::shared_ptr<Node>();
         }
@@ -389,8 +350,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseNAry(const Token& keywo
             break;
     }
 
-    switch (keyword.mType)
-    {
+    switch (keyword.mType) {
         case Token::Type_Keyword_And:
             return std::make_shared<AndNode>(nodes);
         case Token::Type_Keyword_Or:
@@ -401,12 +361,10 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseNAry(const Token& keywo
     }
 }
 
-std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText()
-{
+std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText() {
     Token token = getNextToken();
 
-    if (token.mType != Token::Type_Open)
-    {
+    if (token.mType != Token::Type_Open) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -419,26 +377,21 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText()
     // parse column ID
     std::int32_t columnId = -1;
 
-    if (token.mType == Token::Type_Number)
-    {
+    if (token.mType == Token::Type_Number) {
         if (static_cast<std::int32_t>(token.mNumber) == token.mNumber)
             columnId = static_cast<std::int32_t>(token.mNumber);
-    }
-    else if (token.isString())
-    {
+    } else if (token.isString()) {
         columnId = CSMWorld::Columns::getId(token.mString);
     }
 
-    if (columnId < 0)
-    {
+    if (columnId < 0) {
         error();
         return std::shared_ptr<Node>();
     }
 
     token = getNextToken();
 
-    if (token.mType != Token::Type_Comma)
-    {
+    if (token.mType != Token::Type_Comma) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -446,8 +399,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText()
     // parse text pattern
     token = getNextToken();
 
-    if (!token.isString())
-    {
+    if (!token.isString()) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -456,8 +408,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText()
 
     token = getNextToken();
 
-    if (token.mType != Token::Type_Close)
-    {
+    if (token.mType != Token::Type_Close) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -468,12 +419,10 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseText()
     return node;
 }
 
-std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue()
-{
+std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue() {
     Token token = getNextToken();
 
-    if (token.mType != Token::Type_Open)
-    {
+    if (token.mType != Token::Type_Open) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -486,26 +435,21 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue()
     // parse column ID
     std::int32_t columnId = -1;
 
-    if (token.mType == Token::Type_Number)
-    {
+    if (token.mType == Token::Type_Number) {
         if (static_cast<std::int32_t>(token.mNumber) == token.mNumber)
             columnId = static_cast<std::int32_t>(token.mNumber);
-    }
-    else if (token.isString())
-    {
+    } else if (token.isString()) {
         columnId = CSMWorld::Columns::getId(token.mString);
     }
 
-    if (columnId < 0)
-    {
+    if (columnId < 0) {
         error();
         return std::shared_ptr<Node>();
     }
 
     token = getNextToken();
 
-    if (token.mType != Token::Type_Comma)
-    {
+    if (token.mType != Token::Type_Comma) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -518,65 +462,50 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue()
 
     token = getNextToken();
 
-    if (token.mType == Token::Type_Number)
-    {
+    if (token.mType == Token::Type_Number) {
         // single value
         lower = upper = token.mNumber;
         lowerType = upperType = ValueNode::Type_Closed;
-    }
-    else
-    {
+    } else {
         // interval
         if (token.mType == Token::Type_OpenSquare)
             lowerType = ValueNode::Type_Closed;
-        else if (token.mType != Token::Type_CloseSquare && token.mType != Token::Type_Open)
-        {
+        else if (token.mType != Token::Type_CloseSquare && token.mType != Token::Type_Open) {
             error();
             return std::shared_ptr<Node>();
         }
 
         token = getNextToken();
 
-        if (token.mType == Token::Type_Number)
-        {
+        if (token.mType == Token::Type_Number) {
             lower = token.mNumber;
 
             token = getNextToken();
 
-            if (token.mType != Token::Type_Comma)
-            {
+            if (token.mType != Token::Type_Comma) {
                 error();
                 return std::shared_ptr<Node>();
             }
-        }
-        else if (token.mType == Token::Type_Comma)
-        {
+        } else if (token.mType == Token::Type_Comma) {
             lowerType = ValueNode::Type_Infinite;
-        }
-        else
-        {
+        } else {
             error();
             return std::shared_ptr<Node>();
         }
 
         token = getNextToken();
 
-        if (token.mType == Token::Type_Number)
-        {
+        if (token.mType == Token::Type_Number) {
             upper = token.mNumber;
 
             token = getNextToken();
-        }
-        else
+        } else
             upperType = ValueNode::Type_Infinite;
 
-        if (token.mType == Token::Type_CloseSquare)
-        {
+        if (token.mType == Token::Type_CloseSquare) {
             if (upperType != ValueNode::Type_Infinite)
                 upperType = ValueNode::Type_Closed;
-        }
-        else if (token.mType != Token::Type_OpenSquare && token.mType != Token::Type_Close)
-        {
+        } else if (token.mType != Token::Type_OpenSquare && token.mType != Token::Type_Close) {
             error();
             return std::shared_ptr<Node>();
         }
@@ -584,8 +513,7 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue()
 
     token = getNextToken();
 
-    if (token.mType != Token::Type_Close)
-    {
+    if (token.mType != Token::Type_Close) {
         error();
         return std::shared_ptr<Node>();
     }
@@ -593,20 +521,16 @@ std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::parseValue()
     return std::make_shared<ValueNode>(columnId, lowerType, upperType, lower, upper);
 }
 
-void CSMFilter::Parser::error()
-{
+void CSMFilter::Parser::error() {
     mError = true;
 }
 
 CSMFilter::Parser::Parser(const CSMWorld::Data& data)
     : mIndex(0)
     , mError(false)
-    , mData(data)
-{
-}
+    , mData(data) {}
 
-bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined)
-{
+bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined) {
     // reset
     mFilter.reset();
     mError = false;
@@ -618,28 +542,23 @@ bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined)
     if (allowPredefined)
         token = getNextToken();
 
-    if (allowPredefined && token == Token(Token::Type_EOS))
-    {
+    if (allowPredefined && token == Token(Token::Type_EOS)) {
         mFilter.reset();
         return true;
-    }
-    else if (!allowPredefined || token == Token(Token::Type_OneShot))
-    {
+    } else if (!allowPredefined || token == Token(Token::Type_OneShot)) {
         std::shared_ptr<Node> node = parseImp(true, token != Token(Token::Type_OneShot));
 
         if (mError)
             return false;
 
-        if (getNextToken() != Token(Token::Type_EOS))
-        {
+        if (getNextToken() != Token(Token::Type_EOS)) {
             error();
             return false;
         }
 
         if (node)
             mFilter = std::move(node);
-        else
-        {
+        else {
             // Empty filter string equals to filter "true".
             mFilter = std::make_shared<BooleanNode>(true);
         }
@@ -648,41 +567,34 @@ bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined)
     }
     // We do not use isString() here, because there could be a pre-defined filter with an ID that is
     // equal a filter keyword.
-    else if (token.mType == Token::Type_String)
-    {
-        if (getNextToken() != Token(Token::Type_EOS))
-        {
+    else if (token.mType == Token::Type_String) {
+        if (getNextToken() != Token(Token::Type_EOS)) {
             error();
             return false;
         }
 
         const std::int32_t index = mData.getFilters().searchId(ESM::RefId::stringRefId(token.mString));
 
-        if (index == -1)
-        {
+        if (index == -1) {
             error();
             return false;
         }
 
         const CSMWorld::Record<ESM::Filter>& record = mData.getFilters().getRecord(index);
 
-        if (record.isDeleted())
-        {
+        if (record.isDeleted()) {
             error();
             return false;
         }
 
         return parse(record.get().mFilter, false);
-    }
-    else
-    {
+    } else {
         error();
         return false;
     }
 }
 
-std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::getFilter() const
-{
+std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::getFilter() const {
     if (mError)
         throw std::logic_error("No filter available");
 

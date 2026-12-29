@@ -8,14 +8,14 @@
 
 namespace Resource
 {
-    class SptFileManager : public ResourceManager<Spt::SPTFilePtr>
-    {
-    public:
-        SptFileManager(const VFS::Manager* vfs, double expiryDelay);
-        ~SptFileManager() override = default;
+class SptFileManager : public ResourceManager<Spt::SPTFilePtr>
+{
+public:
+    SptFileManager(const VFS::Manager* vfs, double expiryDelay);
+    ~SptFileManager() override = default;
 
-        Spt::SPTFilePtr get(VFS::Path::NormalizedView name);
+    Spt::SPTFilePtr get(VFS::Path::NormalizedView name);
 
-        void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
-    };
-}
+    void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
+};
+} // namespace Resource

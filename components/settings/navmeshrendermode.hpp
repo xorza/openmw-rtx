@@ -2,9 +2,9 @@
 
 namespace Settings
 {
-    enum class NavMeshRenderMode
-    {
-        AreaType,
-        UpdateFrequency,
-    };
-}
+enum class NavMeshRenderMode
+{
+    AreaType,
+    UpdateFrequency,
+};
+} // namespace Settings

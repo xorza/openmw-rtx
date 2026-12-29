@@ -10,31 +10,31 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class CollectionBase;
+class CollectionBase;
 }
 
 namespace CSMTools
 {
-    /// \brief Verify stage: make sure that records with specific IDs exist.
-    class MandatoryIdStage : public CSMDoc::Stage
-    {
-        const CSMWorld::CollectionBase& mIdCollection;
-        CSMWorld::UniversalId mCollectionId;
-        std::vector<ESM::RefId> mIds;
+/// \brief Verify stage: make sure that records with specific IDs exist.
+class MandatoryIdStage : public CSMDoc::Stage
+{
+    const CSMWorld::CollectionBase& mIdCollection;
+    CSMWorld::UniversalId mCollectionId;
+    std::vector<ESM::RefId> mIds;
 
-    public:
-        MandatoryIdStage(const CSMWorld::CollectionBase& idCollection, CSMWorld::UniversalId collectionId,
-            const std::vector<ESM::RefId>& ids);
+public:
+    MandatoryIdStage(const CSMWorld::CollectionBase& idCollection, CSMWorld::UniversalId collectionId,
+        const std::vector<ESM::RefId>& ids);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

@@ -10,14 +10,11 @@
 
 #include <apps/opencs/model/doc/state.hpp>
 
-void CSVDoc::Operation::updateLabel(std::int32_t threads)
-{
-    if (threads == -1 || ((threads == 0) != mStalling))
-    {
+void CSVDoc::Operation::updateLabel(std::int32_t threads) {
+    if (threads == -1 || ((threads == 0) != mStalling)) {
         std::string name("Unknown operation");
 
-        switch (mType)
-        {
+        switch (mType) {
             case CSMDoc::State_Saving:
                 name = "Saving";
                 break;
@@ -37,12 +34,9 @@ void CSVDoc::Operation::updateLabel(std::int32_t threads)
         std::ostringstream stream;
 
         mStalling = threads <= 0;
-        if (mStalling)
-        {
+        if (mStalling) {
             stream << name << " (waiting for a free worker thread)";
-        }
-        else
-        {
+        } else {
             stream << name << " (%p%)";
         }
 
@@ -52,8 +46,7 @@ void CSVDoc::Operation::updateLabel(std::int32_t threads)
 
 CSVDoc::Operation::Operation(std::int32_t type, QWidget* parent)
     : mType(type)
-    , mStalling(false)
-{
+    , mStalling(false) {
     /// \todo Add a cancel button or a pop up menu with a cancel item
     initWidgets();
     setBarColor(type);
@@ -62,15 +55,13 @@ CSVDoc::Operation::Operation(std::int32_t type, QWidget* parent)
     /// \todo assign different progress bar colours to allow the user to distinguish easily between operation types
 }
 
-CSVDoc::Operation::~Operation()
-{
+CSVDoc::Operation::~Operation() {
     delete mLayout;
     delete mProgressBar;
     delete mAbortButton;
 }
 
-void CSVDoc::Operation::initWidgets()
-{
+void CSVDoc::Operation::initWidgets() {
     mProgressBar = new QProgressBar();
     mAbortButton = new QPushButton("Abort");
     mLayout = new QHBoxLayout();
@@ -82,20 +73,17 @@ void CSVDoc::Operation::initWidgets()
     connect(mAbortButton, &QPushButton::clicked, this, qOverload<>(&Operation::abortOperation));
 }
 
-void CSVDoc::Operation::setProgress(std::int32_t current, std::int32_t max, std::int32_t threads)
-{
+void CSVDoc::Operation::setProgress(std::int32_t current, std::int32_t max, std::int32_t threads) {
     updateLabel(threads);
     mProgressBar->setRange(0, max);
     mProgressBar->setValue(current);
 }
 
-std::int32_t CSVDoc::Operation::getType() const
-{
+std::int32_t CSVDoc::Operation::getType() const {
     return mType;
 }
 
-void CSVDoc::Operation::setBarColor(std::int32_t type)
-{
+void CSVDoc::Operation::setBarColor(std::int32_t type) {
     QString style
         = "QProgressBar {"
           "text-align: center;"
@@ -115,8 +103,7 @@ void CSVDoc::Operation::setBarColor(std::int32_t type)
     // colors inspired by samples from:
     // http://www.colorzilla.com/gradient-editor/
 
-    switch (type)
-    {
+    switch (type) {
         case CSMDoc::State_Saving:
 
             topColor = "#f27d6e";
@@ -155,12 +142,10 @@ void CSVDoc::Operation::setBarColor(std::int32_t type)
     mProgressBar->setStyleSheet(style.arg(topColor).arg(midTopColor).arg(midBottomColor).arg(bottomColor));
 }
 
-QHBoxLayout* CSVDoc::Operation::getLayout() const
-{
+QHBoxLayout* CSVDoc::Operation::getLayout() const {
     return mLayout;
 }
 
-void CSVDoc::Operation::abortOperation()
-{
+void CSVDoc::Operation::abortOperation() {
     emit abortOperation(mType);
 }

@@ -15,8 +15,7 @@
 
 #include <components/misc/scalableicon.hpp>
 
-QPushButton* CSVDoc::StartupDialogue::addButton(const QString& label, const QString& icon)
-{
+QPushButton* CSVDoc::StartupDialogue::addButton(const QString& label, const QString& icon) {
     std::int32_t column = mColumn--;
 
     auto* button = new QPushButton(this);
@@ -36,8 +35,7 @@ QPushButton* CSVDoc::StartupDialogue::addButton(const QString& label, const QStr
     return button;
 }
 
-QWidget* CSVDoc::StartupDialogue::createButtons()
-{
+QWidget* CSVDoc::StartupDialogue::createButtons() {
     auto* widget = new QWidget(this);
 
     mLayout = new QGridLayout(widget);
@@ -71,8 +69,7 @@ QWidget* CSVDoc::StartupDialogue::createButtons()
     return widget;
 }
 
-QWidget* CSVDoc::StartupDialogue::createTools()
-{
+QWidget* CSVDoc::StartupDialogue::createTools() {
     auto* widget = new QWidget(this);
 
     auto* layout = new QHBoxLayout(widget);
@@ -98,8 +95,7 @@ QWidget* CSVDoc::StartupDialogue::createTools()
 
 CSVDoc::StartupDialogue::StartupDialogue()
     : mWidth(0)
-    , mColumn(2)
-{
+    , mColumn(2) {
     setWindowTitle("OpenMW-CS");
 
     auto* layout = new QVBoxLayout(this);

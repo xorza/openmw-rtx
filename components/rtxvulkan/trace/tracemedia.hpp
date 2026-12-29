@@ -21,86 +21,86 @@
 
 namespace Rtx::Testing
 {
-    class RendererProbe;
+class RendererProbe;
 }
 
 namespace Rtx
 {
-    class DescriptorWrites;
-    class Device;
-    class DeviceScene;
-    class GpuTimer;
-    class SceneDesc;
-    class Uploads;
-    struct TraceSubject;
+class DescriptorWrites;
+class Device;
+class DeviceScene;
+class GpuTimer;
+class SceneDesc;
+class Uploads;
+struct TraceSubject;
 
-    /// What every trace reads beside its scene and its chain: the sea, the wake in it and the fog's
-    /// field. One of each for everything traced, the doll and the map included, because none of them
-    /// is a property of a scene.
-    class TraceMedia
-    {
-    public:
-        /// @param fog the fog's field, `sFogNoise` unless a test states another.
-        TraceMedia(const Device& device, FogField fog);
+/// What every trace reads beside its scene and its chain: the sea, the wake in it and the fog's
+/// field. One of each for everything traced, the doll and the map included, because none of them
+/// is a property of a scene.
+class TraceMedia
+{
+public:
+    /// @param fog the fog's field, `sFogNoise` unless a test states another.
+    TraceMedia(const Device& device, FogField fog);
 
-        /// Writes the media's bindings into a trace's push, in the table's order: the sea's tiles
-        /// and their curvature, the fog's field, and the wake and its curvature. Sampled from
-        /// `GENERAL` rather than moved to a read-only layout, for the reason `BloomPass` gives:
-        /// written as storage images and read as sampled ones a few dispatches apart.
-        void bindInto(DescriptorWrites& writes) const;
+    /// Writes the media's bindings into a trace's push, in the table's order: the sea's tiles
+    /// and their curvature, the fog's field, and the wake and its curvature. Sampled from
+    /// `GENERAL` rather than moved to a read-only layout, for the reason `BloomPass` gives:
+    /// written as storage images and read as sampled ones a few dispatches apart.
+    void bindInto(DescriptorWrites& writes) const;
 
-        /// Tells the frame block what the shaders divide the media's images by, off the passes that
-        /// built them rather than a second statement of the same table: each tile's width and
-        /// texel, the sea's slope and its curvature, whole and as each level resolves it; and where on each
-        /// tile the `origin` of the scene the frame is traced against lies, on the heading `described` holds.
-        void describeFrame(const SceneOrigin& origin, Shaders::VisibilityConstants& described) const;
+    /// Tells the frame block what the shaders divide the media's images by, off the passes that
+    /// built them rather than a second statement of the same table: each tile's width and
+    /// texel, the sea's slope and its curvature, whole and as each level resolves it; and where on each
+    /// tile the `origin` of the scene the frame is traced against lies, on the heading `described` holds.
+    void describeFrame(const SceneOrigin& origin, Shaders::VisibilityConstants& described) const;
 
-        const WavePass& getWaves() const { return mWaves; }
-        const RipplePass& getRipples() const { return mRipples; }
-        const FogTile& getFog() const { return mFog; }
+    const WavePass& getWaves() const { return mWaves; }
+    const RipplePass& getRipples() const { return mRipples; }
+    const FogTile& getFog() const { return mFog; }
 
-        /// Copies what the world's scene says disturbed the water, at the two places the world's
-        /// scene passes through: built and placed. A copy and not a span, because the scene's list
-        /// is cleared by the next walk and nothing here would say so.
-        void keepRipples(const SceneDesc& scene);
+    /// Copies what the world's scene says disturbed the water, at the two places the world's
+    /// scene passes through: built and placed. A copy and not a span, because the scene's list
+    /// is cleared by the next walk and nothing here would say so.
+    void keepRipples(const SceneDesc& scene);
 
-        /// Drops the wake, for a world that was replaced rather than moved through.
-        void resetRipples() { mRipples.reset(); }
+    /// Drops the wake, for a world that was replaced rather than moved through.
+    void resetRipples() { mRipples.reset(); }
 
-        /// Steps the wake under the world's frame, anchored at `eye`, and presses in what `keepRipples` kept, which it
-        /// spends. Only for a trace with a sea.
-        ///
-        /// @param eye where the eye stands in the world, which the field is laid over.
-        /// @param timer null where the run is not being timed.
-        void stepRipples(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, const osg::Vec2d& eye,
-            double waterSeconds, GpuTimer* timer);
+    /// Steps the wake under the world's frame, anchored at `eye`, and presses in what `keepRipples` kept, which it
+    /// spends. Only for a trace with a sea.
+    ///
+    /// @param eye where the eye stands in the world, which the field is laid over.
+    /// @param timer null where the run is not being timed.
+    void stepRipples(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, const osg::Vec2d& eye,
+        double waterSeconds, GpuTimer* timer);
 
-        /// Synthesises the sea's tiles at `seconds`, where they stand at another moment (`WavePass::holds`): one
-        /// synthesis serves every ray, and every trace at the same moment. Before any chain that reads them records,
-        /// and only for a trace with a sea: none is most interiors, and a fifth of a millisecond in each of them.
-        /// Outside the trace's zone, because the sea is a function of the clock and of nothing the camera does.
-        ///
-        /// @param timer null where the run is not being timed.
-        void synthesiseSea(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
+    /// Synthesises the sea's tiles at `seconds`, where they stand at another moment (`WavePass::holds`): one
+    /// synthesis serves every ray, and every trace at the same moment. Before any chain that reads them records,
+    /// and only for a trace with a sea: none is most interiors, and a fifth of a millisecond in each of them.
+    /// Outside the trace's zone, because the sea is a function of the clock and of nothing the camera does.
+    ///
+    /// @param timer null where the run is not being timed.
+    void synthesiseSea(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
 
-        /// Tells `sampled` where the wake's field lies in the space of the scene about `origin`, as the last step
-        /// left it.
-        void placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const;
+    /// Tells `sampled` where the wake's field lies in the space of the scene about `origin`, as the last step
+    /// left it.
+    void placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const;
 
-    private:
-        /// Draws another sea or another fog field under a renderer that stands, which the game never does: its sea
-        /// and its fog field are the ones the media is made with.
-        friend class Testing::RendererProbe;
+private:
+    /// Draws another sea or another fog field under a renderer that stands, which the game never does: its sea
+    /// and its fog field are the ones the media is made with.
+    friend class Testing::RendererProbe;
 
-        WavePass mWaves;
-        RipplePass mRipples;
+    WavePass mWaves;
+    RipplePass mRipples;
 
-        /// Refilled and never freed.
-        std::vector<RippleImpulse> mImpulses;
+    /// Refilled and never freed.
+    std::vector<RippleImpulse> mImpulses;
 
-        /// Drawn once for the life of the device. Nothing about it turns on the weather or the cell
-        /// — those decide the extinction and the layer's height, which are numbers the shader
-        /// already has.
-        FogTile mFog;
-    };
-}
+    /// Drawn once for the life of the device. Nothing about it turns on the weather or the cell
+    /// — those decide the extinction and the layer's height, which are numbers the shader
+    /// already has.
+    FogTile mFog;
+};
+} // namespace Rtx

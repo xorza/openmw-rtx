@@ -38,894 +38,814 @@
 
 namespace
 {
-    class WrapAroundOperator : public osgParticle::Operator
-    {
-    public:
-        WrapAroundOperator(osg::Camera* camera, const osg::Vec3& wrapRange)
-            : osgParticle::Operator()
-            , mCamera(camera)
-            , mWrapRange(wrapRange)
-            , mHalfWrapRange(mWrapRange / 2.0)
-        {
-            mPreviousCameraPosition = getCameraPosition();
+class WrapAroundOperator : public osgParticle::Operator
+{
+public:
+    WrapAroundOperator(osg::Camera* camera, const osg::Vec3& wrapRange)
+        : osgParticle::Operator()
+        , mCamera(camera)
+        , mWrapRange(wrapRange)
+        , mHalfWrapRange(mWrapRange / 2.0) {
+        mPreviousCameraPosition = getCameraPosition();
+    }
+
+    osg::Object* cloneType() const override { return nullptr; }
+
+    osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
+
+    void operate(osgParticle::Particle* particle, double dt) override {}
+
+    void operateParticles(osgParticle::ParticleSystem* ps, double dt) override {
+        osg::Vec3 position = getCameraPosition();
+        osg::Vec3 positionDifference = position - mPreviousCameraPosition;
+
+        osg::Matrix toWorld, toLocal;
+
+        std::vector<osg::Matrix> worldMatrices = ps->getWorldMatrices();
+
+        if (!worldMatrices.empty()) {
+            toWorld = worldMatrices[0];
+            toLocal.invert(toWorld);
         }
 
-        osg::Object* cloneType() const override { return nullptr; }
+        for (std::int32_t i = 0; i < ps->numParticles(); ++i) {
+            osgParticle::Particle* p = ps->getParticle(i);
+            p->setPosition(toWorld.preMult(p->getPosition()));
+            p->setPosition(p->getPosition() - positionDifference);
 
-        osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
-
-        void operate(osgParticle::Particle* particle, double dt) override {}
-
-        void operateParticles(osgParticle::ParticleSystem* ps, double dt) override
-        {
-            osg::Vec3 position = getCameraPosition();
-            osg::Vec3 positionDifference = position - mPreviousCameraPosition;
-
-            osg::Matrix toWorld, toLocal;
-
-            std::vector<osg::Matrix> worldMatrices = ps->getWorldMatrices();
-
-            if (!worldMatrices.empty())
+            for (std::int32_t j = 0; j < 3; ++j) // wrap-around in all 3 dimensions
             {
-                toWorld = worldMatrices[0];
-                toLocal.invert(toWorld);
+                osg::Vec3 pos = p->getPosition();
+
+                if (pos[j] < -mHalfWrapRange[j])
+                    pos[j] = mHalfWrapRange[j] + fmod(pos[j] - mHalfWrapRange[j], mWrapRange[j]);
+                else if (pos[j] > mHalfWrapRange[j])
+                    pos[j] = fmod(pos[j] + mHalfWrapRange[j], mWrapRange[j]) - mHalfWrapRange[j];
+
+                p->setPosition(pos);
             }
 
-            for (std::int32_t i = 0; i < ps->numParticles(); ++i)
-            {
-                osgParticle::Particle* p = ps->getParticle(i);
-                p->setPosition(toWorld.preMult(p->getPosition()));
-                p->setPosition(p->getPosition() - positionDifference);
-
-                for (std::int32_t j = 0; j < 3; ++j) // wrap-around in all 3 dimensions
-                {
-                    osg::Vec3 pos = p->getPosition();
-
-                    if (pos[j] < -mHalfWrapRange[j])
-                        pos[j] = mHalfWrapRange[j] + fmod(pos[j] - mHalfWrapRange[j], mWrapRange[j]);
-                    else if (pos[j] > mHalfWrapRange[j])
-                        pos[j] = fmod(pos[j] + mHalfWrapRange[j], mWrapRange[j]) - mHalfWrapRange[j];
-
-                    p->setPosition(pos);
-                }
-
-                p->setPosition(toLocal.preMult(p->getPosition()));
-            }
-
-            mPreviousCameraPosition = position;
+            p->setPosition(toLocal.preMult(p->getPosition()));
         }
 
-    protected:
-        osg::Camera* mCamera;
-        osg::Vec3 mPreviousCameraPosition;
-        osg::Vec3 mWrapRange;
-        osg::Vec3 mHalfWrapRange;
+        mPreviousCameraPosition = position;
+    }
 
-        osg::Vec3 getCameraPosition() { return mCamera->getInverseViewMatrix().getTrans(); }
-    };
+protected:
+    osg::Camera* mCamera;
+    osg::Vec3 mPreviousCameraPosition;
+    osg::Vec3 mWrapRange;
+    osg::Vec3 mHalfWrapRange;
 
-    class WeatherAlphaOperator : public osgParticle::Operator
-    {
-    public:
-        WeatherAlphaOperator(float& alpha, bool rain)
-            : mAlpha(alpha)
-            , mIsRain(rain)
-        {
-        }
+    osg::Vec3 getCameraPosition() { return mCamera->getInverseViewMatrix().getTrans(); }
+};
 
-        osg::Object* cloneType() const override { return nullptr; }
+class WeatherAlphaOperator : public osgParticle::Operator
+{
+public:
+    WeatherAlphaOperator(float& alpha, bool rain)
+        : mAlpha(alpha)
+        , mIsRain(rain) {}
 
-        osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
+    osg::Object* cloneType() const override { return nullptr; }
 
-        void operate(osgParticle::Particle* particle, double dt) override
-        {
-            constexpr float rainThreshold = 0.6f; // Rain_Threshold?
-            float alpha = mIsRain ? mAlpha * rainThreshold : mAlpha;
-            particle->setAlphaRange(osgParticle::rangef(alpha, alpha));
-        }
+    osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
 
-    private:
-        float& mAlpha;
-        bool mIsRain;
-    };
+    void operate(osgParticle::Particle* particle, double dt) override {
+        constexpr float rainThreshold = 0.6f; // Rain_Threshold?
+        float alpha = mIsRain ? mAlpha * rainThreshold : mAlpha;
+        particle->setAlphaRange(osgParticle::rangef(alpha, alpha));
+    }
 
-    // Updater for alpha value on a node's StateSet. Assumes the node has an existing Material StateAttribute.
-    class AlphaFader : public SceneUtil::StateSetUpdater
-    {
-    public:
-        /// @param alpha the variable alpha value is recovered from
-        explicit AlphaFader(const float& alpha)
-            : mAlpha(alpha)
-        {
-        }
+private:
+    float& mAlpha;
+    bool mIsRain;
+};
 
-        void setDefaults(osg::StateSet* stateset) override
-        {
-            // need to create a deep copy of StateAttributes we will modify
-            auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
-            stateset->setAttribute(osg::clone(mat, osg::CopyOp::DEEP_COPY_ALL), osg::StateAttribute::ON);
-        }
+// Updater for alpha value on a node's StateSet. Assumes the node has an existing Material StateAttribute.
+class AlphaFader : public SceneUtil::StateSetUpdater
+{
+public:
+    /// @param alpha the variable alpha value is recovered from
+    explicit AlphaFader(const float& alpha)
+        : mAlpha(alpha) {}
 
-        void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override
-        {
-            auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
-            mat->setDiffuse(osg::Vec4f(0.f, 0.f, 0.f, mAlpha));
-        }
+    void setDefaults(osg::StateSet* stateset) override {
+        // need to create a deep copy of StateAttributes we will modify
+        auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
+        stateset->setAttribute(osg::clone(mat, osg::CopyOp::DEEP_COPY_ALL), osg::StateAttribute::ON);
+    }
 
-    protected:
-        const float& mAlpha;
-    };
+    void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override {
+        auto* mat = static_cast<SceneUtil::Material*>(stateset->getAttribute(osg::StateAttribute::MATERIAL));
+        mat->setDiffuse(osg::Vec4f(0.f, 0.f, 0.f, mAlpha));
+    }
 
-    // Helper for adding AlphaFaders to a subgraph
-    class SetupVisitor : public osg::NodeVisitor
-    {
-    public:
-        explicit SetupVisitor(const float& alpha)
-            : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-            , mAlpha(alpha)
-        {
-        }
+protected:
+    const float& mAlpha;
+};
 
-        void apply(osg::Node& node) override
-        {
-            if (osg::StateSet* stateset = node.getStateSet())
-            {
-                if (stateset->getAttribute(osg::StateAttribute::MATERIAL))
-                {
-                    SceneUtil::CompositeStateSetUpdater* composite = nullptr;
-                    osg::Callback* callback = node.getUpdateCallback();
+// Helper for adding AlphaFaders to a subgraph
+class SetupVisitor : public osg::NodeVisitor
+{
+public:
+    explicit SetupVisitor(const float& alpha)
+        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+        , mAlpha(alpha) {}
 
-                    while (callback)
-                    {
-                        composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback);
-                        if (composite)
-                            break;
+    void apply(osg::Node& node) override {
+        if (osg::StateSet* stateset = node.getStateSet()) {
+            if (stateset->getAttribute(osg::StateAttribute::MATERIAL)) {
+                SceneUtil::CompositeStateSetUpdater* composite = nullptr;
+                osg::Callback* callback = node.getUpdateCallback();
 
-                        callback = callback->getNestedCallback();
-                    }
-
-                    osg::ref_ptr<AlphaFader> alphaFader = new AlphaFader(mAlpha);
-
+                while (callback) {
+                    composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback);
                     if (composite)
-                        composite->addController(alphaFader);
-                    else
-                        node.addUpdateCallback(alphaFader);
+                        break;
+
+                    callback = callback->getNestedCallback();
                 }
+
+                osg::ref_ptr<AlphaFader> alphaFader = new AlphaFader(mAlpha);
+
+                if (composite)
+                    composite->addController(alphaFader);
+                else
+                    node.addUpdateCallback(alphaFader);
             }
-
-            traverse(node);
         }
 
-    private:
-        const float& mAlpha;
-    };
+        traverse(node);
+    }
 
-    class SkyRTT : public SceneUtil::RTTNode
-    {
-    public:
-        SkyRTT(osg::Vec2f size, osg::Group* earlyRenderBinRoot)
-            : RTTNode(static_cast<std::uint32_t>(static_cast<std::int32_t>(size.x())),
-                  static_cast<std::uint32_t>(static_cast<std::int32_t>(size.y())), 0, false, 1, StereoAwareness::Aware,
-                  MWRender::shouldAddMSAAIntermediateTarget())
-            , mEarlyRenderBinRoot(earlyRenderBinRoot)
-        {
-            setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
-        }
+private:
+    const float& mAlpha;
+};
 
-        void setDefaults(osg::Camera* camera) override
-        {
-            camera->setReferenceFrame(osg::Camera::RELATIVE_RF);
-            camera->setName("SkyCamera");
-            camera->setNodeMask(MWRender::Mask_RenderToTexture);
-            camera->setCullMask(MWRender::Mask_Sky);
-            camera->addChild(mEarlyRenderBinRoot);
-            SceneUtil::ShadowManager::instance().disableShadowsForStateSet(*camera->getOrCreateStateSet());
-        }
+class SkyRTT : public SceneUtil::RTTNode
+{
+public:
+    SkyRTT(osg::Vec2f size, osg::Group* earlyRenderBinRoot)
+        : RTTNode(static_cast<std::uint32_t>(static_cast<std::int32_t>(size.x())),
+              static_cast<std::uint32_t>(static_cast<std::int32_t>(size.y())), 0, false, 1, StereoAwareness::Aware,
+              MWRender::shouldAddMSAAIntermediateTarget())
+        , mEarlyRenderBinRoot(earlyRenderBinRoot) {
+        setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
+    }
 
-    private:
-        osg::ref_ptr<osg::Group> mEarlyRenderBinRoot;
-    };
+    void setDefaults(osg::Camera* camera) override {
+        camera->setReferenceFrame(osg::Camera::RELATIVE_RF);
+        camera->setName("SkyCamera");
+        camera->setNodeMask(MWRender::Mask_RenderToTexture);
+        camera->setCullMask(MWRender::Mask_Sky);
+        camera->addChild(mEarlyRenderBinRoot);
+        SceneUtil::ShadowManager::instance().disableShadowsForStateSet(*camera->getOrCreateStateSet());
+    }
 
-}
+private:
+    osg::ref_ptr<osg::Group> mEarlyRenderBinRoot;
+};
+
+} // namespace
 
 namespace MWRender
 {
-    SkyManager::SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager, bool enableSkyRTT)
-        : mSceneManager(sceneManager)
-        , mCreated(false)
-        , mIsStorm(false)
-        , mTimescaleClouds(Fallback::Map::getBool("Weather_Timescale_Clouds"))
-        , mCloudAnimationTimer(0.f)
-        , mStormDirection(MWWorld::Weather::defaultDirection())
-        , mCloudBlendFactor(0.f)
-        , mCloudSpeed(0.f)
-        , mStarsOpacity(0.f)
-        , mEnabled(true)
-        , mSunglareEnabled(true)
-    {
-        mSkyRootNode = new CameraRelativeTransform;
-        mSkyRootNode->setName("Sky Root");
-        mSceneManager->setUpNormalsRTForStateSet(mSkyRootNode->getOrCreateStateSet(), false);
-        SceneUtil::ShadowManager::instance().disableShadowsForStateSet(*mSkyRootNode->getOrCreateStateSet());
-        parentNode->addChild(mSkyRootNode);
+SkyManager::SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager, bool enableSkyRTT)
+    : mSceneManager(sceneManager)
+    , mCreated(false)
+    , mIsStorm(false)
+    , mTimescaleClouds(Fallback::Map::getBool("Weather_Timescale_Clouds"))
+    , mCloudAnimationTimer(0.f)
+    , mStormDirection(MWWorld::Weather::defaultDirection())
+    , mCloudBlendFactor(0.f)
+    , mCloudSpeed(0.f)
+    , mStarsOpacity(0.f)
+    , mEnabled(true)
+    , mSunglareEnabled(true) {
+    mSkyRootNode = new CameraRelativeTransform;
+    mSkyRootNode->setName("Sky Root");
+    mSceneManager->setUpNormalsRTForStateSet(mSkyRootNode->getOrCreateStateSet(), false);
+    SceneUtil::ShadowManager::instance().disableShadowsForStateSet(*mSkyRootNode->getOrCreateStateSet());
+    parentNode->addChild(mSkyRootNode);
 
-        mEarlyRenderBinRoot = new osg::Group;
-        // render before the world is rendered
-        mEarlyRenderBinRoot->getOrCreateStateSet()->setRenderBinDetails(RenderBin_Sky, "RenderBin");
-        // Prevent unwanted clipping by water reflection camera's clipping plane
-        mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_CLIP_PLANE0, osg::StateAttribute::OFF);
+    mEarlyRenderBinRoot = new osg::Group;
+    // render before the world is rendered
+    mEarlyRenderBinRoot->getOrCreateStateSet()->setRenderBinDetails(RenderBin_Sky, "RenderBin");
+    // Prevent unwanted clipping by water reflection camera's clipping plane
+    mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_CLIP_PLANE0, osg::StateAttribute::OFF);
 
-        if (enableSkyRTT)
-        {
-            mSkyRTT = new SkyRTT(Misc::Convert::toOsg(Settings::fog().mSkyRttResolution.get()), mEarlyRenderBinRoot);
-            mSkyRootNode->addChild(mSkyRTT);
-        }
-
-        mSkyNode = new osg::Group;
-        mSkyNode->setNodeMask(Mask_Sky);
-        mSkyNode->addChild(mEarlyRenderBinRoot);
-        mSkyRootNode->addChild(mSkyNode);
+    if (enableSkyRTT) {
+        mSkyRTT = new SkyRTT(Misc::Convert::toOsg(Settings::fog().mSkyRttResolution.get()), mEarlyRenderBinRoot);
+        mSkyRootNode->addChild(mSkyRTT);
     }
 
-    void SkyManager::create()
-    {
-        assert(!mCreated);
+    mSkyNode = new osg::Group;
+    mSkyNode->setNodeMask(Mask_Sky);
+    mSkyNode->addChild(mEarlyRenderBinRoot);
+    mSkyRootNode->addChild(mSkyNode);
+}
 
-        mAtmosphereDay = mSceneManager->getInstance(Settings::models().mSkyatmosphere.get(), mEarlyRenderBinRoot);
-        ModVertexAlphaVisitor modAtmosphere(ModVertexAlphaVisitor::Atmosphere);
-        mAtmosphereDay->accept(modAtmosphere);
+void SkyManager::create() {
+    assert(!mCreated);
 
-        mAtmosphereUpdater = new AtmosphereUpdater;
-        mAtmosphereDay->addUpdateCallback(mAtmosphereUpdater);
+    mAtmosphereDay = mSceneManager->getInstance(Settings::models().mSkyatmosphere.get(), mEarlyRenderBinRoot);
+    ModVertexAlphaVisitor modAtmosphere(ModVertexAlphaVisitor::Atmosphere);
+    mAtmosphereDay->accept(modAtmosphere);
 
-        mAtmosphereNightNode = new osg::PositionAttitudeTransform;
-        mAtmosphereNightNode->setNodeMask(0);
-        mEarlyRenderBinRoot->addChild(mAtmosphereNightNode);
+    mAtmosphereUpdater = new AtmosphereUpdater;
+    mAtmosphereDay->addUpdateCallback(mAtmosphereUpdater);
 
-        osg::ref_ptr<osg::Node> atmosphereNight;
-        if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
-            atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight02.get(), mAtmosphereNightNode);
-        else
-            atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight01.get(), mAtmosphereNightNode);
+    mAtmosphereNightNode = new osg::PositionAttitudeTransform;
+    mAtmosphereNightNode->setNodeMask(0);
+    mEarlyRenderBinRoot->addChild(mAtmosphereNightNode);
 
-        ModVertexAlphaVisitor modStars(ModVertexAlphaVisitor::Stars);
-        atmosphereNight->accept(modStars);
-        mAtmosphereNightUpdater = new AtmosphereNightUpdater(mSceneManager->getImageManager());
-        atmosphereNight->addUpdateCallback(mAtmosphereNightUpdater);
+    osg::ref_ptr<osg::Node> atmosphereNight;
+    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
+        atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight02.get(), mAtmosphereNightNode);
+    else
+        atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight01.get(), mAtmosphereNightNode);
 
-        mSun = std::make_unique<Sun>(mEarlyRenderBinRoot, *mSceneManager);
-        mSun->setSunglare(mSunglareEnabled);
-        mMasser = std::make_unique<Moon>(
-            mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Masser_Size") / 115, Moon::Type_Masser);
-        mSecunda = std::make_unique<Moon>(mEarlyRenderBinRoot, *mSceneManager,
-            Fallback::Map::getFloat("Moons_Secunda_Size") / 115, Moon::Type_Secunda);
+    ModVertexAlphaVisitor modStars(ModVertexAlphaVisitor::Stars);
+    atmosphereNight->accept(modStars);
+    mAtmosphereNightUpdater = new AtmosphereNightUpdater(mSceneManager->getImageManager());
+    atmosphereNight->addUpdateCallback(mAtmosphereNightUpdater);
 
-        mCloudNode = new osg::Group;
-        mEarlyRenderBinRoot->addChild(mCloudNode);
+    mSun = std::make_unique<Sun>(mEarlyRenderBinRoot, *mSceneManager);
+    mSun->setSunglare(mSunglareEnabled);
+    mMasser = std::make_unique<Moon>(
+        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Masser_Size") / 115, Moon::Type_Masser);
+    mSecunda = std::make_unique<Moon>(
+        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Secunda_Size") / 115, Moon::Type_Secunda);
 
-        mCloudMesh = new osg::PositionAttitudeTransform;
-        osg::ref_ptr<osg::Node> cloudMeshChild
-            = mSceneManager->getInstance(Settings::models().mSkyclouds.get(), mCloudMesh);
-        mCloudUpdater = new CloudUpdater();
-        mCloudUpdater->setOpacity(1.f);
-        cloudMeshChild->addUpdateCallback(mCloudUpdater);
-        mCloudMesh->addChild(cloudMeshChild);
+    mCloudNode = new osg::Group;
+    mEarlyRenderBinRoot->addChild(mCloudNode);
 
-        mNextCloudMesh = new osg::PositionAttitudeTransform;
-        osg::ref_ptr<osg::Node> nextCloudMeshChild
-            = mSceneManager->getInstance(Settings::models().mSkyclouds.get(), mNextCloudMesh);
-        mNextCloudUpdater = new CloudUpdater();
-        mNextCloudUpdater->setOpacity(0.f);
-        nextCloudMeshChild->addUpdateCallback(mNextCloudUpdater);
-        mNextCloudMesh->setNodeMask(0);
-        mNextCloudMesh->addChild(nextCloudMeshChild);
+    mCloudMesh = new osg::PositionAttitudeTransform;
+    osg::ref_ptr<osg::Node> cloudMeshChild
+        = mSceneManager->getInstance(Settings::models().mSkyclouds.get(), mCloudMesh);
+    mCloudUpdater = new CloudUpdater();
+    mCloudUpdater->setOpacity(1.f);
+    cloudMeshChild->addUpdateCallback(mCloudUpdater);
+    mCloudMesh->addChild(cloudMeshChild);
 
-        mCloudNode->addChild(mCloudMesh);
-        mCloudNode->addChild(mNextCloudMesh);
+    mNextCloudMesh = new osg::PositionAttitudeTransform;
+    osg::ref_ptr<osg::Node> nextCloudMeshChild
+        = mSceneManager->getInstance(Settings::models().mSkyclouds.get(), mNextCloudMesh);
+    mNextCloudUpdater = new CloudUpdater();
+    mNextCloudUpdater->setOpacity(0.f);
+    nextCloudMeshChild->addUpdateCallback(mNextCloudUpdater);
+    mNextCloudMesh->setNodeMask(0);
+    mNextCloudMesh->addChild(nextCloudMeshChild);
 
-        ModVertexAlphaVisitor modClouds(ModVertexAlphaVisitor::Clouds);
-        mCloudMesh->accept(modClouds);
-        mNextCloudMesh->accept(modClouds);
+    mCloudNode->addChild(mCloudMesh);
+    mCloudNode->addChild(mNextCloudMesh);
 
-        Shader::ShaderManager::DefineMap defines = {};
-        Stereo::shaderStereoDefines(defines);
-        auto program = mSceneManager->getShaderManager().getProgram("sky", defines);
-        mEarlyRenderBinRoot->getOrCreateStateSet()->addUniform(new osg::Uniform("pass", -1));
-        mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(
-            program, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+    ModVertexAlphaVisitor modClouds(ModVertexAlphaVisitor::Clouds);
+    mCloudMesh->accept(modClouds);
+    mNextCloudMesh->accept(modClouds);
 
-        osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth;
-        depth->setWriteMask(false);
-        mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(depth);
-        mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
+    Shader::ShaderManager::DefineMap defines = {};
+    Stereo::shaderStereoDefines(defines);
+    auto program = mSceneManager->getShaderManager().getProgram("sky", defines);
+    mEarlyRenderBinRoot->getOrCreateStateSet()->addUniform(new osg::Uniform("pass", -1));
+    mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(
+        program, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
 
-        mMoonScriptColor = Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"));
+    osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth;
+    depth->setWriteMask(false);
+    mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(depth);
+    mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
 
-        mCreated = true;
+    mMoonScriptColor = Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"));
+
+    mCreated = true;
+}
+
+Precipitation::Precipitation(osg::Group* parentNode, osg::Camera* camera, Resource::SceneManager* sceneManager)
+    : mSceneManager(sceneManager)
+    , mCamera(camera)
+    , mIsStorm(false)
+    , mStormParticleDirection(MWWorld::Weather::defaultDirection())
+    , mRainSpeed(0.f)
+    , mRainDiameter(0.f)
+    , mRainMinHeight(0.f)
+    , mRainMaxHeight(0.f)
+    , mRainEntranceSpeed(1.f)
+    , mRainMaxRaindrops(0)
+    , mWindSpeed(0.f)
+    , mPrecipitationAlpha(0.f)
+    , mShelters(Settings::shaders().mWeatherParticleOcclusion) {
+    mRoot = new CameraRelativeTransform;
+    mRoot->setName("Precipitation Root");
+    mRoot->setNodeMask(Mask_Sky);
+    parentNode->addChild(mRoot);
+
+    mUnderwaterSwitch = new UnderwaterSwitchCallback(mRoot);
+}
+
+Precipitation::~Precipitation() {
+    if (mRoot) {
+        mRoot->getParent(0)->removeChild(mRoot);
+        mRoot = nullptr;
+    }
+}
+
+void Precipitation::createRain() {
+    if (mRainNode)
+        return;
+
+    mRainNode = new osg::Group;
+
+    mRainParticleSystem = new NifOsg::ParticleSystem;
+    osg::Vec3 rainRange = osg::Vec3(mRainDiameter, mRainDiameter, (mRainMinHeight + mRainMaxHeight) / 2.f);
+
+    mRainParticleSystem->setParticleAlignment(osgParticle::ParticleSystem::FIXED);
+    // Vertical placement with some horizontal compression.
+    // Z-down alignment is used so that the UV uses Y-down convention
+    mRainParticleSystem->setAlignVectors(osg::Vec3f(0.1f, 0, 0), osg::Vec3f(0, 0, -1.f));
+
+    osg::ref_ptr<osg::StateSet> stateset = mRainParticleSystem->getOrCreateStateSet();
+
+    constexpr VFS::Path::NormalizedView raindropImage("textures/tx_raindrop_01.dds");
+    osg::ref_ptr<osg::Texture2D> raindropTex
+        = new osg::Texture2D(mSceneManager->getImageManager()->getImage(raindropImage));
+    raindropTex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+    raindropTex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+
+    stateset->setTextureAttribute(0, raindropTex);
+    // Named, so a renderer that reads what a surface is finds the drop's texture
+    stateset->setTextureAttribute(0, new SceneUtil::TextureType("diffuseMap"), osg::StateAttribute::ON);
+    stateset->setNestRenderBins(false);
+    stateset->setRenderingHint(osg::StateSet::TRANSPARENT_BIN);
+    stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+    stateset->setMode(GL_BLEND, osg::StateAttribute::ON);
+
+    osg::ref_ptr<SceneUtil::Material> mat = new SceneUtil::Material;
+    mat->setAmbient(osg::Vec4f(1, 1, 1, 1));
+    mat->setDiffuse(osg::Vec4f(1, 1, 1, 1));
+    mat->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
+    stateset->setAttributeAndModes(mat);
+
+    osgParticle::Particle& particleTemplate = mRainParticleSystem->getDefaultParticleTemplate();
+    particleTemplate.setSizeRange(osgParticle::rangef(5.f, 15.f));
+    particleTemplate.setAlphaRange(osgParticle::rangef(1.f, 1.f));
+    particleTemplate.setLifeTime(1);
+
+    osg::ref_ptr<osgParticle::ModularEmitter> emitter = new osgParticle::ModularEmitter;
+    emitter->setParticleSystem(mRainParticleSystem);
+
+    osg::ref_ptr<NifOsg::BoxPlacer> placer = new NifOsg::BoxPlacer;
+    placer->setXRange(-rainRange.x() / 2, rainRange.x() / 2);
+    placer->setYRange(-rainRange.y() / 2, rainRange.y() / 2);
+    placer->setZRange(-rainRange.z() / 2, rainRange.z() / 2);
+    emitter->setPlacer(placer);
+    mPlacer = placer;
+
+    // FIXME: vanilla engine does not use a particle system to handle rain, it uses a NIF-file with 20 raindrops in
+    // it. It spawns the (maxRaindrops-getParticleSystem()->numParticles())*dt/rainEntranceSpeed batches every frame
+    // (near 1-2). Since the rain is a regular geometry, it produces water ripples, also in theory it can be removed
+    // if collides with something.
+    osg::ref_ptr<RainCounter> counter = new RainCounter;
+    counter->setNumberOfParticlesPerSecondToCreate(static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20);
+    emitter->setCounter(counter);
+    mCounter = counter;
+
+    osg::ref_ptr<RainShooter> shooter = new RainShooter;
+    mRainShooter = shooter;
+    emitter->setShooter(shooter);
+
+    osg::ref_ptr<osgParticle::ParticleSystemUpdater> updater = new osgParticle::ParticleSystemUpdater;
+    updater->addParticleSystem(mRainParticleSystem);
+
+    osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
+    program->addOperator(new WrapAroundOperator(mCamera, rainRange));
+    program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, true));
+    program->setParticleSystem(mRainParticleSystem);
+    mRainNode->addChild(program);
+
+    mRainNode->addChild(emitter);
+    mRainNode->addChild(mRainParticleSystem);
+    mRainNode->addChild(updater);
+
+    // Note: if we ever switch to regular geometry rain, it'll need to use an AlphaFader.
+    mRainNode->addCullCallback(mUnderwaterSwitch);
+    mRainNode->setNodeMask(Mask_WeatherParticles);
+
+    mRainParticleSystem->setUserValue("simpleLighting", true);
+    mRainParticleSystem->setUserValue("particleOcclusion", true);
+    mSceneManager->recreateShaders(mRainNode);
+
+    mRoot->addChild(mRainNode);
+    mOccluded = true;
+}
+
+void Precipitation::destroyRain() {
+    if (!mRainNode)
+        return;
+
+    mRoot->removeChild(mRainNode);
+    mRainNode = nullptr;
+    mPlacer = nullptr;
+    mCounter = nullptr;
+    mRainParticleSystem = nullptr;
+    mRainShooter = nullptr;
+    mOccluded = false;
+}
+
+SkyManager::~SkyManager() {
+    if (mSkyRootNode) {
+        mSkyRootNode->getParent(0)->removeChild(mSkyRootNode);
+        mSkyRootNode = nullptr;
+    }
+}
+
+bool Precipitation::hasRain() const {
+    return mRainNode != nullptr;
+}
+
+bool Precipitation::getRainRipplesEnabled() const {
+    return mEnabled && mRipplesEnabled;
+}
+
+float Precipitation::getRainOnWater() const {
+    return getRainRipplesEnabled() ? mPrecipitationAlpha : 0.0f;
+}
+
+void Precipitation::update() {
+    if (!mEnabled)
+        return;
+
+    switchUnderwaterRain();
+}
+
+void SkyManager::update(float duration) {
+    if (!mEnabled)
+        return;
+
+    const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
+
+    mCloudAnimationTimer = Sky::scrollClouds(mCloudAnimationTimer,
+        Sky::cloudScrollStep(duration, mCloudSpeed, timeManager.getGameTimeScale(), mTimescaleClouds));
+
+    mNextCloudUpdater->setTextureCoord(mCloudAnimationTimer);
+    mCloudUpdater->setTextureCoord(mCloudAnimationTimer);
+
+    // morrowind rotates each cloud mesh independently
+    osg::Quat rotation;
+    rotation.makeRotate(MWWorld::Weather::defaultDirection(), mStormDirection);
+    mCloudMesh->setAttitude(rotation);
+
+    if (mNextCloudMesh->getNodeMask()) {
+        rotation.makeRotate(MWWorld::Weather::defaultDirection(), mNextStormDirection);
+        mNextCloudMesh->setAttitude(rotation);
     }
 
-    Precipitation::Precipitation(osg::Group* parentNode, osg::Camera* camera, Resource::SceneManager* sceneManager)
-        : mSceneManager(sceneManager)
-        , mCamera(camera)
-        , mIsStorm(false)
-        , mStormParticleDirection(MWWorld::Weather::defaultDirection())
-        , mRainSpeed(0.f)
-        , mRainDiameter(0.f)
-        , mRainMinHeight(0.f)
-        , mRainMaxHeight(0.f)
-        , mRainEntranceSpeed(1.f)
-        , mRainMaxRaindrops(0)
-        , mWindSpeed(0.f)
-        , mPrecipitationAlpha(0.f)
-        , mShelters(Settings::shaders().mWeatherParticleOcclusion)
-    {
-        mRoot = new CameraRelativeTransform;
-        mRoot->setName("Precipitation Root");
-        mRoot->setNodeMask(Mask_Sky);
-        parentNode->addChild(mRoot);
+    if (mAtmosphereNightNode->getNodeMask() != 0)
+        mAtmosphereNightNode->setAttitude(osg::Quat(Sky::starRoll(timeManager.getGameTime()), osg::Vec3f(0, 0, 1)));
+}
 
-        mUnderwaterSwitch = new UnderwaterSwitchCallback(mRoot);
+void SkyManager::setEnabled(bool enabled) {
+    if (enabled && !mCreated)
+        create();
+
+    const osg::Node::NodeMask mask = enabled ? Mask_Sky : 0u;
+
+    mEarlyRenderBinRoot->setNodeMask(mask);
+    mSkyNode->setNodeMask(mask);
+
+    mEnabled = enabled;
+}
+
+void Precipitation::setEnabled(bool enabled) {
+    const osg::Node::NodeMask mask = enabled ? Mask_Sky : 0u;
+
+    mRoot->setNodeMask(mask);
+
+    if (!enabled && mParticleNode && mParticleEffect) {
+        mCurrentParticleEffect.clear();
+        mDirtyParticlesEffect = true;
     }
 
-    Precipitation::~Precipitation()
-    {
-        if (mRoot)
-        {
-            mRoot->getParent(0)->removeChild(mRoot);
-            mRoot = nullptr;
-        }
-    }
+    mEnabled = enabled;
+}
 
-    void Precipitation::createRain()
-    {
-        if (mRainNode)
-            return;
+void SkyManager::setMoonColour(bool red) {
+    if (!mCreated)
+        return;
+    mSecunda->setColor(red ? mMoonScriptColor : osg::Vec4f(1, 1, 1, 1));
+}
 
-        mRainNode = new osg::Group;
+void Precipitation::updateRainParameters() {
+    if (mRainShooter) {
+        float angle = -std::atan(mWindSpeed / 50.f);
+        mRainShooter->setVelocity(osg::Vec3f(0, mRainSpeed * std::sin(angle), -mRainSpeed / std::cos(angle)));
+        mRainShooter->setAngle(angle);
 
-        mRainParticleSystem = new NifOsg::ParticleSystem;
         osg::Vec3 rainRange = osg::Vec3(mRainDiameter, mRainDiameter, (mRainMinHeight + mRainMaxHeight) / 2.f);
 
-        mRainParticleSystem->setParticleAlignment(osgParticle::ParticleSystem::FIXED);
-        // Vertical placement with some horizontal compression.
-        // Z-down alignment is used so that the UV uses Y-down convention
-        mRainParticleSystem->setAlignVectors(osg::Vec3f(0.1f, 0, 0), osg::Vec3f(0, 0, -1.f));
+        mPlacer->setXRange(-rainRange.x() / 2, rainRange.x() / 2);
+        mPlacer->setYRange(-rainRange.y() / 2, rainRange.y() / 2);
+        mPlacer->setZRange(-rainRange.z() / 2, rainRange.z() / 2);
 
-        osg::ref_ptr<osg::StateSet> stateset = mRainParticleSystem->getOrCreateStateSet();
-
-        constexpr VFS::Path::NormalizedView raindropImage("textures/tx_raindrop_01.dds");
-        osg::ref_ptr<osg::Texture2D> raindropTex
-            = new osg::Texture2D(mSceneManager->getImageManager()->getImage(raindropImage));
-        raindropTex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-        raindropTex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-
-        stateset->setTextureAttribute(0, raindropTex);
-        // Named, so a renderer that reads what a surface is finds the drop's texture
-        stateset->setTextureAttribute(0, new SceneUtil::TextureType("diffuseMap"), osg::StateAttribute::ON);
-        stateset->setNestRenderBins(false);
-        stateset->setRenderingHint(osg::StateSet::TRANSPARENT_BIN);
-        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
-        stateset->setMode(GL_BLEND, osg::StateAttribute::ON);
-
-        osg::ref_ptr<SceneUtil::Material> mat = new SceneUtil::Material;
-        mat->setAmbient(osg::Vec4f(1, 1, 1, 1));
-        mat->setDiffuse(osg::Vec4f(1, 1, 1, 1));
-        mat->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
-        stateset->setAttributeAndModes(mat);
-
-        osgParticle::Particle& particleTemplate = mRainParticleSystem->getDefaultParticleTemplate();
-        particleTemplate.setSizeRange(osgParticle::rangef(5.f, 15.f));
-        particleTemplate.setAlphaRange(osgParticle::rangef(1.f, 1.f));
-        particleTemplate.setLifeTime(1);
-
-        osg::ref_ptr<osgParticle::ModularEmitter> emitter = new osgParticle::ModularEmitter;
-        emitter->setParticleSystem(mRainParticleSystem);
-
-        osg::ref_ptr<NifOsg::BoxPlacer> placer = new NifOsg::BoxPlacer;
-        placer->setXRange(-rainRange.x() / 2, rainRange.x() / 2);
-        placer->setYRange(-rainRange.y() / 2, rainRange.y() / 2);
-        placer->setZRange(-rainRange.z() / 2, rainRange.z() / 2);
-        emitter->setPlacer(placer);
-        mPlacer = placer;
-
-        // FIXME: vanilla engine does not use a particle system to handle rain, it uses a NIF-file with 20 raindrops in
-        // it. It spawns the (maxRaindrops-getParticleSystem()->numParticles())*dt/rainEntranceSpeed batches every frame
-        // (near 1-2). Since the rain is a regular geometry, it produces water ripples, also in theory it can be removed
-        // if collides with something.
-        osg::ref_ptr<RainCounter> counter = new RainCounter;
-        counter->setNumberOfParticlesPerSecondToCreate(static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20);
-        emitter->setCounter(counter);
-        mCounter = counter;
-
-        osg::ref_ptr<RainShooter> shooter = new RainShooter;
-        mRainShooter = shooter;
-        emitter->setShooter(shooter);
-
-        osg::ref_ptr<osgParticle::ParticleSystemUpdater> updater = new osgParticle::ParticleSystemUpdater;
-        updater->addParticleSystem(mRainParticleSystem);
-
-        osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
-        program->addOperator(new WrapAroundOperator(mCamera, rainRange));
-        program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, true));
-        program->setParticleSystem(mRainParticleSystem);
-        mRainNode->addChild(program);
-
-        mRainNode->addChild(emitter);
-        mRainNode->addChild(mRainParticleSystem);
-        mRainNode->addChild(updater);
-
-        // Note: if we ever switch to regular geometry rain, it'll need to use an AlphaFader.
-        mRainNode->addCullCallback(mUnderwaterSwitch);
-        mRainNode->setNodeMask(Mask_WeatherParticles);
-
-        mRainParticleSystem->setUserValue("simpleLighting", true);
-        mRainParticleSystem->setUserValue("particleOcclusion", true);
-        mSceneManager->recreateShaders(mRainNode);
-
-        mRoot->addChild(mRainNode);
-        mOccluded = true;
+        mCounter->setNumberOfParticlesPerSecondToCreate(
+            static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20);
+        mOcclusionRange = rainRange;
     }
+}
 
-    void Precipitation::destroyRain()
-    {
-        if (!mRainNode)
-            return;
+void Precipitation::switchUnderwaterRain() {
+    if (!mRainParticleSystem)
+        return;
 
-        mRoot->removeChild(mRainNode);
-        mRainNode = nullptr;
-        mPlacer = nullptr;
-        mCounter = nullptr;
-        mRainParticleSystem = nullptr;
-        mRainShooter = nullptr;
-        mOccluded = false;
-    }
+    bool freeze = mUnderwaterSwitch->isUnderwater();
+    mRainParticleSystem->setFrozen(freeze);
+}
 
-    SkyManager::~SkyManager()
-    {
-        if (mSkyRootNode)
-        {
-            mSkyRootNode->getParent(0)->removeChild(mSkyRootNode);
-            mSkyRootNode = nullptr;
+void Precipitation::setWeather(const SkyState& sky) {
+    const WeatherResult& weather = sky.mWeather;
+    mStormParticleDirection = weather.mStormParticleDirection;
+
+    mRainEntranceSpeed = weather.getRainEntranceSpeed();
+    mRainMaxRaindrops = weather.getRainMaxRaindrops();
+    mRainDiameter = weather.getRainDiameter();
+    mRainMinHeight = weather.getRainMinHeight();
+    mRainMaxHeight = weather.getRainMaxHeight();
+    mRainSpeed = weather.getRainSpeed();
+    mWindSpeed = weather.mWindSpeed;
+    mRipplesEnabled = weather.getRipplesEnabled();
+
+    if (mRainEffect != weather.getRainEffect()) {
+        mRainEffect = weather.getRainEffect();
+        if (!mRainEffect.empty()) {
+            createRain();
+        } else {
+            destroyRain();
         }
     }
 
-    bool Precipitation::hasRain() const
-    {
-        return mRainNode != nullptr;
-    }
+    updateRainParameters();
 
-    bool Precipitation::getRainRipplesEnabled() const
-    {
-        return mEnabled && mRipplesEnabled;
-    }
+    mIsStorm = weather.getIsStorm();
 
-    float Precipitation::getRainOnWater() const
-    {
-        return getRainRipplesEnabled() ? mPrecipitationAlpha : 0.0f;
-    }
+    if (mDirtyParticlesEffect || mCurrentParticleEffect != weather.getParticleEffect()
+        || mParticleOcclusion != weather.getOcclusionEnabled()) {
+        mDirtyParticlesEffect = false;
+        mCurrentParticleEffect = weather.getParticleEffect();
+        mParticleOcclusion = weather.getOcclusionEnabled();
 
-    void Precipitation::update()
-    {
-        if (!mEnabled)
-            return;
-
-        switchUnderwaterRain();
-    }
-
-    void SkyManager::update(float duration)
-    {
-        if (!mEnabled)
-            return;
-
-        const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
-
-        mCloudAnimationTimer = Sky::scrollClouds(mCloudAnimationTimer,
-            Sky::cloudScrollStep(duration, mCloudSpeed, timeManager.getGameTimeScale(), mTimescaleClouds));
-
-        mNextCloudUpdater->setTextureCoord(mCloudAnimationTimer);
-        mCloudUpdater->setTextureCoord(mCloudAnimationTimer);
-
-        // morrowind rotates each cloud mesh independently
-        osg::Quat rotation;
-        rotation.makeRotate(MWWorld::Weather::defaultDirection(), mStormDirection);
-        mCloudMesh->setAttitude(rotation);
-
-        if (mNextCloudMesh->getNodeMask())
-        {
-            rotation.makeRotate(MWWorld::Weather::defaultDirection(), mNextStormDirection);
-            mNextCloudMesh->setAttitude(rotation);
+        // cleanup old particles
+        if (mParticleEffect) {
+            mParticleNode->removeChild(mParticleEffect);
+            mParticleEffect = nullptr;
         }
 
-        if (mAtmosphereNightNode->getNodeMask() != 0)
-            mAtmosphereNightNode->setAttitude(osg::Quat(Sky::starRoll(timeManager.getGameTime()), osg::Vec3f(0, 0, 1)));
-    }
-
-    void SkyManager::setEnabled(bool enabled)
-    {
-        if (enabled && !mCreated)
-            create();
-
-        const osg::Node::NodeMask mask = enabled ? Mask_Sky : 0u;
-
-        mEarlyRenderBinRoot->setNodeMask(mask);
-        mSkyNode->setNodeMask(mask);
-
-        mEnabled = enabled;
-    }
-
-    void Precipitation::setEnabled(bool enabled)
-    {
-        const osg::Node::NodeMask mask = enabled ? Mask_Sky : 0u;
-
-        mRoot->setNodeMask(mask);
-
-        if (!enabled && mParticleNode && mParticleEffect)
-        {
-            mCurrentParticleEffect.clear();
-            mDirtyParticlesEffect = true;
-        }
-
-        mEnabled = enabled;
-    }
-
-    void SkyManager::setMoonColour(bool red)
-    {
-        if (!mCreated)
-            return;
-        mSecunda->setColor(red ? mMoonScriptColor : osg::Vec4f(1, 1, 1, 1));
-    }
-
-    void Precipitation::updateRainParameters()
-    {
-        if (mRainShooter)
-        {
-            float angle = -std::atan(mWindSpeed / 50.f);
-            mRainShooter->setVelocity(osg::Vec3f(0, mRainSpeed * std::sin(angle), -mRainSpeed / std::cos(angle)));
-            mRainShooter->setAngle(angle);
-
-            osg::Vec3 rainRange = osg::Vec3(mRainDiameter, mRainDiameter, (mRainMinHeight + mRainMaxHeight) / 2.f);
-
-            mPlacer->setXRange(-rainRange.x() / 2, rainRange.x() / 2);
-            mPlacer->setYRange(-rainRange.y() / 2, rainRange.y() / 2);
-            mPlacer->setZRange(-rainRange.z() / 2, rainRange.z() / 2);
-
-            mCounter->setNumberOfParticlesPerSecondToCreate(
-                static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20);
-            mOcclusionRange = rainRange;
-        }
-    }
-
-    void Precipitation::switchUnderwaterRain()
-    {
-        if (!mRainParticleSystem)
-            return;
-
-        bool freeze = mUnderwaterSwitch->isUnderwater();
-        mRainParticleSystem->setFrozen(freeze);
-    }
-
-    void Precipitation::setWeather(const SkyState& sky)
-    {
-        const WeatherResult& weather = sky.mWeather;
-        mStormParticleDirection = weather.mStormParticleDirection;
-
-        mRainEntranceSpeed = weather.getRainEntranceSpeed();
-        mRainMaxRaindrops = weather.getRainMaxRaindrops();
-        mRainDiameter = weather.getRainDiameter();
-        mRainMinHeight = weather.getRainMinHeight();
-        mRainMaxHeight = weather.getRainMaxHeight();
-        mRainSpeed = weather.getRainSpeed();
-        mWindSpeed = weather.mWindSpeed;
-        mRipplesEnabled = weather.getRipplesEnabled();
-
-        if (mRainEffect != weather.getRainEffect())
-        {
-            mRainEffect = weather.getRainEffect();
-            if (!mRainEffect.empty())
-            {
-                createRain();
+        if (mCurrentParticleEffect.empty()) {
+            if (mParticleNode) {
+                mRoot->removeChild(mParticleNode);
+                mParticleNode = nullptr;
             }
-            else
-            {
-                destroyRain();
+            if (mRainEffect.empty()) {
+                mOccluded = false;
             }
-        }
-
-        updateRainParameters();
-
-        mIsStorm = weather.getIsStorm();
-
-        if (mDirtyParticlesEffect || mCurrentParticleEffect != weather.getParticleEffect()
-            || mParticleOcclusion != weather.getOcclusionEnabled())
-        {
-            mDirtyParticlesEffect = false;
-            mCurrentParticleEffect = weather.getParticleEffect();
-            mParticleOcclusion = weather.getOcclusionEnabled();
-
-            // cleanup old particles
-            if (mParticleEffect)
-            {
-                mParticleNode->removeChild(mParticleEffect);
-                mParticleEffect = nullptr;
+        } else {
+            if (!mParticleNode) {
+                mParticleNode = new osg::PositionAttitudeTransform;
+                mParticleNode->addCullCallback(mUnderwaterSwitch);
+                mParticleNode->setNodeMask(Mask_WeatherParticles);
+                mRoot->addChild(mParticleNode);
             }
 
-            if (mCurrentParticleEffect.empty())
-            {
-                if (mParticleNode)
-                {
-                    mRoot->removeChild(mParticleNode);
-                    mParticleNode = nullptr;
-                }
-                if (mRainEffect.empty())
-                {
-                    mOccluded = false;
-                }
-            }
-            else
-            {
-                if (!mParticleNode)
-                {
-                    mParticleNode = new osg::PositionAttitudeTransform;
-                    mParticleNode->addCullCallback(mUnderwaterSwitch);
-                    mParticleNode->setNodeMask(Mask_WeatherParticles);
-                    mRoot->addChild(mParticleNode);
-                }
+            mParticleEffect = mSceneManager->getInstance(mCurrentParticleEffect, mParticleNode);
 
-                mParticleEffect = mSceneManager->getInstance(mCurrentParticleEffect, mParticleNode);
+            SceneUtil::AssignControllerSourcesVisitor assignVisitor(std::make_shared<SceneUtil::FrameTimeSource>());
+            mParticleEffect->accept(assignVisitor);
 
-                SceneUtil::AssignControllerSourcesVisitor assignVisitor(std::make_shared<SceneUtil::FrameTimeSource>());
-                mParticleEffect->accept(assignVisitor);
+            SetupVisitor alphaFaderSetupVisitor(mPrecipitationAlpha);
+            mParticleEffect->accept(alphaFaderSetupVisitor);
 
-                SetupVisitor alphaFaderSetupVisitor(mPrecipitationAlpha);
-                mParticleEffect->accept(alphaFaderSetupVisitor);
+            SceneUtil::FindByClassVisitor findPSVisitor("ParticleSystem");
+            mParticleEffect->accept(findPSVisitor);
 
-                SceneUtil::FindByClassVisitor findPSVisitor("ParticleSystem");
-                mParticleEffect->accept(findPSVisitor);
+            const osg::Vec3 defaultWrapRange = osg::Vec3(1024, 1024, 800);
 
-                const osg::Vec3 defaultWrapRange = osg::Vec3(1024, 1024, 800);
+            for (auto& foundNode : findPSVisitor.mFoundNodes) {
+                auto* ps = static_cast<osgParticle::ParticleSystem*>(foundNode);
 
-                for (auto& foundNode : findPSVisitor.mFoundNodes)
-                {
-                    auto* ps = static_cast<osgParticle::ParticleSystem*>(foundNode);
+                osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
+                if (mParticleOcclusion)
+                    program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
+                program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
+                program->setParticleSystem(ps);
+                mParticleNode->addChild(program);
 
-                    osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
-                    if (mParticleOcclusion)
-                        program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
-                    program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
-                    program->setParticleSystem(ps);
-                    mParticleNode->addChild(program);
-
-                    for (std::int32_t particleIndex = 0; particleIndex < ps->numParticles(); ++particleIndex)
-                    {
-                        ps->getParticle(particleIndex)
-                            ->setAlphaRange(osgParticle::rangef(mPrecipitationAlpha, mPrecipitationAlpha));
-                        ps->getParticle(particleIndex)->update(0, true);
-                    }
-
-                    ps->setUserValue("simpleLighting", true);
-
-                    if (mParticleOcclusion)
-                        ps->setUserValue("particleOcclusion", true);
+                for (std::int32_t particleIndex = 0; particleIndex < ps->numParticles(); ++particleIndex) {
+                    ps->getParticle(particleIndex)
+                        ->setAlphaRange(osgParticle::rangef(mPrecipitationAlpha, mPrecipitationAlpha));
+                    ps->getParticle(particleIndex)->update(0, true);
                 }
 
-                mSceneManager->recreateShaders(mParticleNode);
+                ps->setUserValue("simpleLighting", true);
 
                 if (mParticleOcclusion)
-                {
-                    mOccluded = true;
-                    mOcclusionRange = defaultWrapRange;
-                }
+                    ps->setUserValue("particleOcclusion", true);
             }
-        }
 
-        mPrecipitationAlpha = weather.mPrecipitationAlpha;
+            mSceneManager->recreateShaders(mParticleNode);
 
-        if (mIsStorm && mParticleNode)
-        {
-            osg::Quat quat;
-            quat.makeRotate(weather.getStormParticleRotation(), mStormParticleDirection);
-            mParticleNode->setAttitude(quat);
+            if (mParticleOcclusion) {
+                mOccluded = true;
+                mOcclusionRange = defaultWrapRange;
+            }
         }
     }
 
-    void SkyManager::setWeather(const WeatherResult& weather)
-    {
-        if (!mCreated)
-            return;
+    mPrecipitationAlpha = weather.mPrecipitationAlpha;
 
-        mIsStorm = weather.getIsStorm();
+    if (mIsStorm && mParticleNode) {
+        osg::Quat quat;
+        quat.makeRotate(weather.getStormParticleRotation(), mStormParticleDirection);
+        mParticleNode->setAttitude(quat);
+    }
+}
 
-        if (mIsStorm)
-            mStormDirection = weather.mStormDirection;
+void SkyManager::setWeather(const WeatherResult& weather) {
+    if (!mCreated)
+        return;
 
-        if (mClouds != weather.mCloudTexture)
-        {
-            mClouds = weather.mCloudTexture;
+    mIsStorm = weather.getIsStorm();
 
+    if (mIsStorm)
+        mStormDirection = weather.mStormDirection;
+
+    if (mClouds != weather.mCloudTexture) {
+        mClouds = weather.mCloudTexture;
+
+        osg::ref_ptr<osg::Texture2D> cloudTex = new osg::Texture2D(mSceneManager->getImageManager()->getImage(mClouds));
+        cloudTex->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+        cloudTex->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
+
+        mCloudUpdater->setTexture(cloudTex);
+    }
+
+    if (mStormDirection != weather.mStormDirection)
+        mStormDirection = weather.mStormDirection;
+
+    if (mNextStormDirection != weather.mNextStormDirection)
+        mNextStormDirection = weather.mNextStormDirection;
+
+    if (mNextClouds != weather.mNextCloudTexture) {
+        mNextClouds = weather.mNextCloudTexture;
+
+        if (!mNextClouds.empty()) {
             osg::ref_ptr<osg::Texture2D> cloudTex
-                = new osg::Texture2D(mSceneManager->getImageManager()->getImage(mClouds));
+                = new osg::Texture2D(mSceneManager->getImageManager()->getImage(mNextClouds));
             cloudTex->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
             cloudTex->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
 
-            mCloudUpdater->setTexture(cloudTex);
+            mNextCloudUpdater->setTexture(cloudTex);
+            mNextStormDirection = weather.mStormDirection;
         }
-
-        if (mStormDirection != weather.mStormDirection)
-            mStormDirection = weather.mStormDirection;
-
-        if (mNextStormDirection != weather.mNextStormDirection)
-            mNextStormDirection = weather.mNextStormDirection;
-
-        if (mNextClouds != weather.mNextCloudTexture)
-        {
-            mNextClouds = weather.mNextCloudTexture;
-
-            if (!mNextClouds.empty())
-            {
-                osg::ref_ptr<osg::Texture2D> cloudTex
-                    = new osg::Texture2D(mSceneManager->getImageManager()->getImage(mNextClouds));
-                cloudTex->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
-                cloudTex->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
-
-                mNextCloudUpdater->setTexture(cloudTex);
-                mNextStormDirection = weather.mStormDirection;
-            }
-        }
-
-        if (mCloudBlendFactor != weather.mCloudBlendFactor)
-        {
-            mCloudBlendFactor = std::clamp(weather.mCloudBlendFactor, 0.f, 1.f);
-
-            mCloudUpdater->setOpacity(1.f - mCloudBlendFactor);
-            mNextCloudUpdater->setOpacity(mCloudBlendFactor);
-            mNextCloudMesh->setNodeMask(mCloudBlendFactor > 0.f ? ~0u : 0);
-        }
-
-        if (mCloudColour != weather.mFogColor)
-        {
-            osg::Vec4f clr(weather.mFogColor);
-            clr += osg::Vec4f(0.13f, 0.13f, 0.13f, 0.f);
-
-            mCloudUpdater->setEmissionColor(clr);
-            mNextCloudUpdater->setEmissionColor(clr);
-
-            mCloudColour = weather.mFogColor;
-        }
-
-        if (mSkyColour != weather.mSkyColor)
-        {
-            mSkyColour = weather.mSkyColor;
-
-            mAtmosphereUpdater->setEmissionColor(mSkyColour);
-            mMasser->setAtmosphereColor(mSkyColour);
-            mSecunda->setAtmosphereColor(mSkyColour);
-        }
-
-        if (mFogColour != weather.mFogColor)
-        {
-            mFogColour = weather.mFogColor;
-        }
-
-        mCloudSpeed = weather.mCloudSpeed;
-
-        mMasser->adjustTransparency(weather.mGlareView);
-        mSecunda->adjustTransparency(weather.mGlareView);
-
-        mSun->setColor(weather.mSunDiscColor);
-        mSun->adjustTransparency(weather.mGlareView * weather.mSunDiscColor.a());
-
-        float nextStarsOpacity = weather.mNightFade * weather.mGlareView;
-
-        if (weather.mNight && mStarsOpacity != nextStarsOpacity)
-        {
-            mStarsOpacity = nextStarsOpacity;
-
-            mAtmosphereNightUpdater->setFade(mStarsOpacity);
-        }
-
-        mAtmosphereNightNode->setNodeMask(weather.mNight ? ~0u : 0);
     }
 
-    void SkyManager::setSunglare(bool enabled)
-    {
-        mSunglareEnabled = enabled;
+    if (mCloudBlendFactor != weather.mCloudBlendFactor) {
+        mCloudBlendFactor = std::clamp(weather.mCloudBlendFactor, 0.f, 1.f);
 
-        if (mSun)
-            mSun->setSunglare(mSunglareEnabled);
+        mCloudUpdater->setOpacity(1.f - mCloudBlendFactor);
+        mNextCloudUpdater->setOpacity(mCloudBlendFactor);
+        mNextCloudMesh->setNodeMask(mCloudBlendFactor > 0.f ? ~0u : 0);
     }
 
-    void SkyManager::sunEnable()
-    {
-        if (!mCreated)
-            return;
+    if (mCloudColour != weather.mFogColor) {
+        osg::Vec4f clr(weather.mFogColor);
+        clr += osg::Vec4f(0.13f, 0.13f, 0.13f, 0.f);
 
-        mSun->setVisible(true);
+        mCloudUpdater->setEmissionColor(clr);
+        mNextCloudUpdater->setEmissionColor(clr);
+
+        mCloudColour = weather.mFogColor;
     }
 
-    void SkyManager::sunDisable()
-    {
-        if (!mCreated)
-            return;
+    if (mSkyColour != weather.mSkyColor) {
+        mSkyColour = weather.mSkyColor;
 
-        mSun->setVisible(false);
+        mAtmosphereUpdater->setEmissionColor(mSkyColour);
+        mMasser->setAtmosphereColor(mSkyColour);
+        mSecunda->setAtmosphereColor(mSkyColour);
     }
 
-    void SkyManager::setSunDirection(const osg::Vec3f& direction)
-    {
-        if (!mCreated)
-            return;
-
-        mSun->setDirection(direction);
+    if (mFogColour != weather.mFogColor) {
+        mFogColour = weather.mFogColor;
     }
 
-    void SkyManager::setMasserState(const MoonState& state)
-    {
-        if (!mCreated)
-            return;
+    mCloudSpeed = weather.mCloudSpeed;
 
-        mMasser->setState(state);
+    mMasser->adjustTransparency(weather.mGlareView);
+    mSecunda->adjustTransparency(weather.mGlareView);
+
+    mSun->setColor(weather.mSunDiscColor);
+    mSun->adjustTransparency(weather.mGlareView * weather.mSunDiscColor.a());
+
+    float nextStarsOpacity = weather.mNightFade * weather.mGlareView;
+
+    if (weather.mNight && mStarsOpacity != nextStarsOpacity) {
+        mStarsOpacity = nextStarsOpacity;
+
+        mAtmosphereNightUpdater->setFade(mStarsOpacity);
     }
 
-    void SkyManager::setSecundaState(const MoonState& state)
-    {
-        if (!mCreated)
-            return;
-
-        mSecunda->setState(state);
-    }
-
-    void SkyManager::setGlareTimeOfDayFade(float val)
-    {
-        mSun->setGlareTimeOfDayFade(val);
-    }
-
-    void Precipitation::setWaterHeight(float height)
-    {
-        mUnderwaterSwitch->setWaterLevel(height);
-    }
-
-    void SkyManager::listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures)
-    {
-        models.push_back(Settings::models().mSkyatmosphere);
-        if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
-            models.push_back(Settings::models().mSkynight02);
-        models.push_back(Settings::models().mSkynight01);
-        models.push_back(Settings::models().mSkyclouds);
-
-        textures.emplace_back("textures/tx_mooncircle_full_s.dds");
-        textures.emplace_back("textures/tx_mooncircle_full_m.dds");
-
-        textures.emplace_back("textures/tx_masser_new.dds");
-        textures.emplace_back("textures/tx_masser_one_wax.dds");
-        textures.emplace_back("textures/tx_masser_half_wax.dds");
-        textures.emplace_back("textures/tx_masser_three_wax.dds");
-        textures.emplace_back("textures/tx_masser_one_wan.dds");
-        textures.emplace_back("textures/tx_masser_half_wan.dds");
-        textures.emplace_back("textures/tx_masser_three_wan.dds");
-        textures.emplace_back("textures/tx_masser_full.dds");
-
-        textures.emplace_back("textures/tx_secunda_new.dds");
-        textures.emplace_back("textures/tx_secunda_one_wax.dds");
-        textures.emplace_back("textures/tx_secunda_half_wax.dds");
-        textures.emplace_back("textures/tx_secunda_three_wax.dds");
-        textures.emplace_back("textures/tx_secunda_one_wan.dds");
-        textures.emplace_back("textures/tx_secunda_half_wan.dds");
-        textures.emplace_back("textures/tx_secunda_three_wan.dds");
-        textures.emplace_back("textures/tx_secunda_full.dds");
-
-        textures.emplace_back("textures/tx_sun_05.dds");
-        textures.emplace_back("textures/tx_sun_flash_grey_05.dds");
-    }
-
-    void Precipitation::listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& /*models*/, std::vector<VFS::Path::Normalized>& textures)
-    {
-        textures.emplace_back("textures/tx_raindrop_01.dds");
-    }
-
-    void Precipitation::setWaterEnabled(bool enabled)
-    {
-        mUnderwaterSwitch->setEnabled(enabled);
-    }
+    mAtmosphereNightNode->setNodeMask(weather.mNight ? ~0u : 0);
 }
+
+void SkyManager::setSunglare(bool enabled) {
+    mSunglareEnabled = enabled;
+
+    if (mSun)
+        mSun->setSunglare(mSunglareEnabled);
+}
+
+void SkyManager::sunEnable() {
+    if (!mCreated)
+        return;
+
+    mSun->setVisible(true);
+}
+
+void SkyManager::sunDisable() {
+    if (!mCreated)
+        return;
+
+    mSun->setVisible(false);
+}
+
+void SkyManager::setSunDirection(const osg::Vec3f& direction) {
+    if (!mCreated)
+        return;
+
+    mSun->setDirection(direction);
+}
+
+void SkyManager::setMasserState(const MoonState& state) {
+    if (!mCreated)
+        return;
+
+    mMasser->setState(state);
+}
+
+void SkyManager::setSecundaState(const MoonState& state) {
+    if (!mCreated)
+        return;
+
+    mSecunda->setState(state);
+}
+
+void SkyManager::setGlareTimeOfDayFade(float val) {
+    mSun->setGlareTimeOfDayFade(val);
+}
+
+void Precipitation::setWaterHeight(float height) {
+    mUnderwaterSwitch->setWaterLevel(height);
+}
+
+void SkyManager::listAssetsToPreload(
+    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    models.push_back(Settings::models().mSkyatmosphere);
+    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
+        models.push_back(Settings::models().mSkynight02);
+    models.push_back(Settings::models().mSkynight01);
+    models.push_back(Settings::models().mSkyclouds);
+
+    textures.emplace_back("textures/tx_mooncircle_full_s.dds");
+    textures.emplace_back("textures/tx_mooncircle_full_m.dds");
+
+    textures.emplace_back("textures/tx_masser_new.dds");
+    textures.emplace_back("textures/tx_masser_one_wax.dds");
+    textures.emplace_back("textures/tx_masser_half_wax.dds");
+    textures.emplace_back("textures/tx_masser_three_wax.dds");
+    textures.emplace_back("textures/tx_masser_one_wan.dds");
+    textures.emplace_back("textures/tx_masser_half_wan.dds");
+    textures.emplace_back("textures/tx_masser_three_wan.dds");
+    textures.emplace_back("textures/tx_masser_full.dds");
+
+    textures.emplace_back("textures/tx_secunda_new.dds");
+    textures.emplace_back("textures/tx_secunda_one_wax.dds");
+    textures.emplace_back("textures/tx_secunda_half_wax.dds");
+    textures.emplace_back("textures/tx_secunda_three_wax.dds");
+    textures.emplace_back("textures/tx_secunda_one_wan.dds");
+    textures.emplace_back("textures/tx_secunda_half_wan.dds");
+    textures.emplace_back("textures/tx_secunda_three_wan.dds");
+    textures.emplace_back("textures/tx_secunda_full.dds");
+
+    textures.emplace_back("textures/tx_sun_05.dds");
+    textures.emplace_back("textures/tx_sun_flash_grey_05.dds");
+}
+
+void Precipitation::listAssetsToPreload(
+    std::vector<VFS::Path::Normalized>& /*models*/, std::vector<VFS::Path::Normalized>& textures) {
+    textures.emplace_back("textures/tx_raindrop_01.dds");
+}
+
+void Precipitation::setWaterEnabled(bool enabled) {
+    mUnderwaterSwitch->setEnabled(enabled);
+}
+} // namespace MWRender

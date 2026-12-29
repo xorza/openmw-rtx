@@ -9,27 +9,27 @@
 
 namespace osg
 {
-    class Node;
+class Node;
 }
 
 namespace Resource
 {
-    class ImageManager;
+class ImageManager;
 }
 
 namespace SptOsg
 {
-    class Loader
-    {
-    public:
-        static osg::ref_ptr<osg::Node> load(
-            const Spt::SPTFile& file, VFS::Path::NormalizedView path, Resource::ImageManager* imageManager);
+class Loader
+{
+public:
+    static osg::ref_ptr<osg::Node> load(
+        const Spt::SPTFile& file, VFS::Path::NormalizedView path, Resource::ImageManager* imageManager);
 
-        // Set the mask to use for billboards, so they can be kept out of the shadow pass. The default is the default
-        // node mask.
-        static void setBillboardNodeMask(std::uint32_t mask);
+    // Set the mask to use for billboards, so they can be kept out of the shadow pass. The default is the default
+    // node mask.
+    static void setBillboardNodeMask(std::uint32_t mask);
 
-    private:
-        static std::uint32_t sBillboardNodeMask;
-    };
-}
+private:
+    static std::uint32_t sBillboardNodeMask;
+};
+} // namespace SptOsg

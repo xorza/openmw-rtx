@@ -10,26 +10,26 @@
 namespace ESM
 {
 
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct Activator
-    {
-        constexpr static RecNameInts sRecordId = REC_ACTI;
+struct Activator
+{
+    constexpr static RecNameInts sRecordId = REC_ACTI;
 
-        /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
-        static std::string_view getRecordType() { return "Activator"; }
+    /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
+    static std::string_view getRecordType() { return "Activator"; }
 
-        std::uint32_t mRecordFlags{};
-        RefId mId, mScript;
-        std::string mName;
-        Path mModel;
+    std::uint32_t mRecordFlags{};
+    RefId mId, mScript;
+    std::string mName;
+    Path mModel;
 
-        void load(ESMReader& esm, bool& isDeleted);
-        void save(ESMWriter& esm, bool isDeleted = false) const;
+    void load(ESMReader& esm, bool& isDeleted);
+    void save(ESMWriter& esm, bool isDeleted = false) const;
 
-        void blank();
-        ///< Set record to default state (does not touch the ID).
-    };
+    void blank();
+    ///< Set record to default state (does not touch the ID).
+};
 
-}
+} // namespace ESM

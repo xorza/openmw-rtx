@@ -9,8 +9,7 @@
 #include "recast.hpp"
 #include "ref.hpp"
 
-inline bool operator==(const rcPolyMesh& lhs, const rcPolyMesh& rhs) noexcept
-{
+inline bool operator==(const rcPolyMesh& lhs, const rcPolyMesh& rhs) noexcept {
     const auto makeTuple = [](const rcPolyMesh& v) {
         using namespace DetourNavigator;
         return std::tuple(Span(v.verts, static_cast<std::int32_t>(getVertsLength(v))),
@@ -23,8 +22,7 @@ inline bool operator==(const rcPolyMesh& lhs, const rcPolyMesh& rhs) noexcept
     return makeTuple(lhs) == makeTuple(rhs);
 }
 
-inline bool operator==(const rcPolyMeshDetail& lhs, const rcPolyMeshDetail& rhs) noexcept
-{
+inline bool operator==(const rcPolyMeshDetail& lhs, const rcPolyMeshDetail& rhs) noexcept {
     const auto makeTuple = [](const rcPolyMeshDetail& v) {
         using namespace DetourNavigator;
         return std::tuple(Span(v.meshes, static_cast<std::int32_t>(getMeshesLength(v))),
@@ -36,8 +34,7 @@ inline bool operator==(const rcPolyMeshDetail& lhs, const rcPolyMeshDetail& rhs)
 
 namespace DetourNavigator
 {
-    inline auto makeTuple(const PreparedNavMeshData& v) noexcept
-    {
-        return std::tuple(v.mUserId, v.mCellHeight, v.mCellSize, Ref(v.mPolyMesh), Ref(v.mPolyMeshDetail));
-    }
+inline auto makeTuple(const PreparedNavMeshData& v) noexcept {
+    return std::tuple(v.mUserId, v.mCellHeight, v.mCellSize, Ref(v.mPolyMesh), Ref(v.mPolyMeshDetail));
 }
+} // namespace DetourNavigator

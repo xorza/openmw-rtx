@@ -11,59 +11,58 @@ class QModelIndex;
 
 namespace osg
 {
-    class Geometry;
-    class Group;
-    class PositionAttitudeTransform;
-}
+class Geometry;
+class Group;
+class PositionAttitudeTransform;
+} // namespace osg
 
 namespace CSMWorld
 {
-    struct Cell;
-    class CellCoordinates;
-    class Data;
+struct Cell;
+class CellCoordinates;
+class Data;
 
-    template <typename ESXRecordT>
-    struct Record;
-}
+template <typename ESXRecordT>
+struct Record;
+} // namespace CSMWorld
 
 namespace CSVRender
 {
-    /// For exterior cells, this adds a patch of water to fit the size of the cell. For interior cells with water, this
-    /// adds a large patch of water much larger than the typical size of a cell.
-    class CellWater : public QObject
-    {
-        Q_OBJECT
+/// For exterior cells, this adds a patch of water to fit the size of the cell. For interior cells with water, this
+/// adds a large patch of water much larger than the typical size of a cell.
+class CellWater : public QObject
+{
+    Q_OBJECT
 
-    public:
-        CellWater(
-            CSMWorld::Data& data, osg::Group* cellNode, std::string id, const CSMWorld::CellCoordinates& cellCoords);
+public:
+    CellWater(CSMWorld::Data& data, osg::Group* cellNode, std::string id, const CSMWorld::CellCoordinates& cellCoords);
 
-        ~CellWater() override;
+    ~CellWater() override;
 
-        void updateCellData(const CSMWorld::Record<CSMWorld::Cell>& cellRecord);
+    void updateCellData(const CSMWorld::Record<CSMWorld::Cell>& cellRecord);
 
-        void reloadAssets();
+    void reloadAssets();
 
-    private slots:
+private slots:
 
-        void cellDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
+    void cellDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-    private:
-        void recreate();
+private:
+    void recreate();
 
-        static const std::int32_t CellSize;
+    static const std::int32_t CellSize;
 
-        CSMWorld::Data& mData;
-        std::string mId;
+    CSMWorld::Data& mData;
+    std::string mId;
 
-        osg::Group* mParentNode;
+    osg::Group* mParentNode;
 
-        osg::ref_ptr<osg::PositionAttitudeTransform> mWaterTransform;
-        osg::ref_ptr<osg::Group> mWaterGroup;
-        osg::ref_ptr<osg::Geometry> mWaterGeometry;
+    osg::ref_ptr<osg::PositionAttitudeTransform> mWaterTransform;
+    osg::ref_ptr<osg::Group> mWaterGroup;
+    osg::ref_ptr<osg::Geometry> mWaterGeometry;
 
-        bool mDeleted;
-        bool mExterior;
-        bool mHasWater;
-    };
-}
+    bool mDeleted;
+    bool mExterior;
+    bool mHasWater;
+};
+} // namespace CSVRender

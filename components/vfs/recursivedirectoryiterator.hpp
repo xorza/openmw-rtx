@@ -7,47 +7,42 @@
 
 namespace VFS
 {
-    class RecursiveDirectoryIterator
-    {
-    public:
-        // An iterator converts from the map iterator it wraps.
-        // NOLINTNEXTLINE(google-explicit-constructor)
-        RecursiveDirectoryIterator(FileMap::const_iterator it)
-            : mIt(it)
-        {
-        }
+class RecursiveDirectoryIterator
+{
+public:
+    // An iterator converts from the map iterator it wraps.
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    RecursiveDirectoryIterator(FileMap::const_iterator it)
+        : mIt(it) {}
 
-        const Path::Normalized& operator*() const { return mIt->first; }
+    const Path::Normalized& operator*() const { return mIt->first; }
 
-        const Path::Normalized* operator->() const { return &mIt->first; }
+    const Path::Normalized* operator->() const { return &mIt->first; }
 
-        RecursiveDirectoryIterator& operator++()
-        {
-            ++mIt;
-            return *this;
-        }
+    RecursiveDirectoryIterator& operator++() {
+        ++mIt;
+        return *this;
+    }
 
-        friend bool operator==(const RecursiveDirectoryIterator& lhs, const RecursiveDirectoryIterator& rhs) = default;
+    friend bool operator==(const RecursiveDirectoryIterator& lhs, const RecursiveDirectoryIterator& rhs) = default;
 
-    private:
-        FileMap::const_iterator mIt;
-    };
+private:
+    FileMap::const_iterator mIt;
+};
 
-    class RecursiveDirectoryRange
-    {
-    public:
-        RecursiveDirectoryRange(RecursiveDirectoryIterator first, RecursiveDirectoryIterator last)
-            : mBegin(first)
-            , mEnd(last)
-        {
-        }
+class RecursiveDirectoryRange
+{
+public:
+    RecursiveDirectoryRange(RecursiveDirectoryIterator first, RecursiveDirectoryIterator last)
+        : mBegin(first)
+        , mEnd(last) {}
 
-        RecursiveDirectoryIterator begin() const { return mBegin; }
+    RecursiveDirectoryIterator begin() const { return mBegin; }
 
-        RecursiveDirectoryIterator end() const { return mEnd; }
+    RecursiveDirectoryIterator end() const { return mEnd; }
 
-    private:
-        RecursiveDirectoryIterator mBegin;
-        RecursiveDirectoryIterator mEnd;
-    };
-}
+private:
+    RecursiveDirectoryIterator mBegin;
+    RecursiveDirectoryIterator mEnd;
+};
+} // namespace VFS

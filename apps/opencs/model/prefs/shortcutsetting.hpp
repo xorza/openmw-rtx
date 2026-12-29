@@ -17,39 +17,39 @@ class QWidget;
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 
-    class ShortcutSetting final : public TypedSetting<std::string>
-    {
-        Q_OBJECT
+class ShortcutSetting final : public TypedSetting<std::string>
+{
+    Q_OBJECT
 
-    public:
-        explicit ShortcutSetting(
-            Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+public:
+    explicit ShortcutSetting(
+        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
 
-        SettingWidgets makeWidgets(QWidget* parent) override;
+    SettingWidgets makeWidgets(QWidget* parent) override;
 
-        void updateWidget() override;
+    void updateWidget() override;
 
-    protected:
-        bool eventFilter(QObject* target, QEvent* event) override;
+protected:
+    bool eventFilter(QObject* target, QEvent* event) override;
 
-    private:
-        bool handleEvent(QObject* target, std::int32_t mod, std::int32_t value, bool active);
+private:
+    bool handleEvent(QObject* target, std::int32_t mod, std::int32_t value, bool active);
 
-        void storeValue(const QKeySequence& sequence);
-        void resetState();
+    void storeValue(const QKeySequence& sequence);
+    void resetState();
 
-        static constexpr std::int32_t MaxKeys = 4;
+    static constexpr std::int32_t MaxKeys = 4;
 
-        QPushButton* mButton;
+    QPushButton* mButton;
 
-        bool mEditorActive;
-        std::int32_t mEditorPos;
-        std::int32_t mEditorKeys[MaxKeys]{};
+    bool mEditorActive;
+    std::int32_t mEditorPos;
+    std::int32_t mEditorKeys[MaxKeys]{};
 
-    private slots:
+private slots:
 
-        void buttonToggled(bool checked);
-    };
-}
+    void buttonToggled(bool checked);
+};
+} // namespace CSMPrefs

@@ -10,195 +10,181 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// How this renderer weighs a colour into a brightness: Rec. 709, which is what these primaries
-    /// are.
-    ///
-    /// **Shared because two shaders decide something by it**, and weights that disagreed would be two
-    /// ideas of which of two things is brighter: the exposure histogram measures the frame with it,
-    /// and the trace asks whether the sprites over a pixel put more light into it than the surface
-    /// behind them left.
-    const vec3 LUMINANCE_WEIGHTS = vec3(0.2126f, 0.7152f, 0.0722f);
+/// How this renderer weighs a colour into a brightness: Rec. 709, which is what these primaries
+/// are.
+///
+/// **Shared because two shaders decide something by it**, and weights that disagreed would be two
+/// ideas of which of two things is brighter: the exposure histogram measures the frame with it,
+/// and the trace asks whether the sprites over a pixel put more light into it than the surface
+/// behind them left.
+const vec3 LUMINANCE_WEIGHTS = vec3(0.2126f, 0.7152f, 0.0722f);
 
-    /// One channel of a colour carried toward its luminance: nought gives the luminance, one the
-    /// channel, and past one the channel further from it — `TONE_SATURATION`'s grade.
-    ///
-    /// **Two products, so that one gives the channel back to the bit.** The usual
-    /// `luminance + saturation * (channel - luminance)` rounds twice there. Held at nought past one,
-    /// where a channel under the luminance is carried below nothing.
-    RTX_SHADER float saturatedChannel(float channel, float luminance, float saturation)
-    {
-        const float carried = channel * saturation + luminance * (1.0f - saturation);
-        return saturation > 1.0f ? max(carried, 0.0f) : carried;
-    }
+/// One channel of a colour carried toward its luminance: nought gives the luminance, one the
+/// channel, and past one the channel further from it — `TONE_SATURATION`'s grade.
+///
+/// **Two products, so that one gives the channel back to the bit.** The usual
+/// `luminance + saturation * (channel - luminance)` rounds twice there. Held at nought past one,
+/// where a channel under the luminance is carried below nothing.
+RTX_SHADER float saturatedChannel(float channel, float luminance, float saturation) {
+    const float carried = channel * saturation + luminance * (1.0f - saturation);
+    return saturation > 1.0f ? max(carried, 0.0f) : carried;
+}
 
-    /// What a colour of `luminance` is multiplied by to put it `contrast` times as many stops from
-    /// `EXPOSURE_KEY` — `TONE_CONTRAST`'s grade.
-    ///
-    /// **A contrast of one is one without the power**, which a device evaluates to a bound and not
-    /// exactly, so a contrast of one changes no picture. Nothing is moved under the smallest normal
-    /// float either, which a device may flush to nought — and the logarithm of nought is an infinity
-    /// the power turns into a NaN.
-    RTX_SHADER float contrastScale(float luminance, float contrast)
-    {
-        const float smallestNormal = 1.17549435e-38f;
-        if (contrast == 1.0f || !(luminance >= smallestNormal))
-            return 1.0f;
+/// What a colour of `luminance` is multiplied by to put it `contrast` times as many stops from
+/// `EXPOSURE_KEY` — `TONE_CONTRAST`'s grade.
+///
+/// **A contrast of one is one without the power**, which a device evaluates to a bound and not
+/// exactly, so a contrast of one changes no picture. Nothing is moved under the smallest normal
+/// float either, which a device may flush to nought — and the logarithm of nought is an infinity
+/// the power turns into a NaN.
+RTX_SHADER float contrastScale(float luminance, float contrast) {
+    const float smallestNormal = 1.17549435e-38f;
+    if (contrast == 1.0f || !(luminance >= smallestNormal))
+        return 1.0f;
 
-        return exp2((contrast - 1.0f) * log2(luminance / EXPOSURE_KEY));
-    }
+    return exp2((contrast - 1.0f) * log2(luminance / EXPOSURE_KEY));
+}
 
-    /// The sRGB transfer curve, linear radiance to what a display expects of a byte. The piecewise
-    /// form and not the 2.2 approximation, which differs by several per cent in the darks.
-    ///
-    /// **Per component, and a ternary rather than a vector select.** GLSL picks a side with `mix`
-    /// over a `bvec3`, which the host has no spelling for. A select with a boolean weight picks a
-    /// side rather than blending toward one. The host's `Rtx::toEncoded` is this, clamped.
-    RTX_SHADER float encodeSrgb(float linear)
-    {
-        if (linear <= 0.0031308f)
-            return linear * 12.92f;
+/// The sRGB transfer curve, linear radiance to what a display expects of a byte. The piecewise
+/// form and not the 2.2 approximation, which differs by several per cent in the darks.
+///
+/// **Per component, and a ternary rather than a vector select.** GLSL picks a side with `mix`
+/// over a `bvec3`, which the host has no spelling for. A select with a boolean weight picks a
+/// side rather than blending toward one. The host's `Rtx::toEncoded` is this, clamped.
+RTX_SHADER float encodeSrgb(float linear) {
+    if (linear <= 0.0031308f)
+        return linear * 12.92f;
 
-        return 1.055f * pow(max(linear, 0.0f), 1.0f / 2.4f) - 0.055f;
-    }
+    return 1.055f * pow(max(linear, 0.0f), 1.0f / 2.4f) - 0.055f;
+}
 
-    /// The curve the other way: a stored value back to the linear radiance it stands for, which is
-    /// what a sampler does to a display-encoded texel and what a dispatch reading the bytes through
-    /// a `UNORM` view has to do itself. The host's `Rtx::toLinear` is this, off a table for bytes.
-    RTX_SHADER float decodeSrgb(float encoded)
-    {
-        if (encoded <= 0.04045f)
-            return encoded / 12.92f;
+/// The curve the other way: a stored value back to the linear radiance it stands for, which is
+/// what a sampler does to a display-encoded texel and what a dispatch reading the bytes through
+/// a `UNORM` view has to do itself. The host's `Rtx::toLinear` is this, off a table for bytes.
+RTX_SHADER float decodeSrgb(float encoded) {
+    if (encoded <= 0.04045f)
+        return encoded / 12.92f;
 
-        return pow((encoded + 0.055f) / 1.055f, 2.4f);
-    }
+    return pow((encoded + 0.055f) / 1.055f, 2.4f);
+}
 
-    /// What a blend in display values draws of a glow `glow`, linear and at most one, at a coverage of
-    /// `alpha` over black, as a share of what a blend in linear light draws: `decode(alpha encode(glow))`
-    /// over `alpha glow`. **`objects.frag` adds a see-through surface's glow to its colour and blends the
-    /// two in display values**, where the curve lifts nothing, and a trace blends in linear light: a glow
-    /// texel of 145 at an alpha of two levels draws 1.1 levels over black there, and 7.3 here.
-    ///
-    /// **One where the blend is all there**, which a round trip through the curve would only nearly give.
-    /// Where `alpha glow` is nought, the share's limit: one where the glow is in the curve's straight foot,
-    /// which nought is, and `encode(glow) / 12.92 glow` for a glow at no coverage.
-    RTX_SHADER float displayBlendShare(float glow, float alpha)
-    {
-        if (!(alpha < 1.0f))
-            return 1.0f;
+/// What a blend in display values draws of a glow `glow`, linear and at most one, at a coverage of
+/// `alpha` over black, as a share of what a blend in linear light draws: `decode(alpha encode(glow))`
+/// over `alpha glow`. **`objects.frag` adds a see-through surface's glow to its colour and blends the
+/// two in display values**, where the curve lifts nothing, and a trace blends in linear light: a glow
+/// texel of 145 at an alpha of two levels draws 1.1 levels over black there, and 7.3 here.
+///
+/// **One where the blend is all there**, which a round trip through the curve would only nearly give.
+/// Where `alpha glow` is nought, the share's limit: one where the glow is in the curve's straight foot,
+/// which nought is, and `encode(glow) / 12.92 glow` for a glow at no coverage.
+RTX_SHADER float displayBlendShare(float glow, float alpha) {
+    if (!(alpha < 1.0f))
+        return 1.0f;
 
-        const float bounded = min(glow, 1.0f);
-        const float linear = alpha * bounded;
-        if (linear > 0.0f)
-            return decodeSrgb(alpha * encodeSrgb(bounded)) / linear;
+    const float bounded = min(glow, 1.0f);
+    const float linear = alpha * bounded;
+    if (linear > 0.0f)
+        return decodeSrgb(alpha * encodeSrgb(bounded)) / linear;
 
-        return bounded > 0.0f ? encodeSrgb(bounded) / (12.92f * bounded) : 1.0f;
-    }
+    return bounded > 0.0f ? encodeSrgb(bounded) / (12.92f * bounded) : 1.0f;
+}
 
-    /// `[Video] gamma` over a display-encoded value: the value to the power of `inverseGamma`, one over the
-    /// setting, so a gamma over one lifts the darks and leaves black and white where they are. What stands
-    /// over white, which an HDR picture alone holds, keeps its distance from it: a power would move the
-    /// display's peak with the player's darks. The curve upstream's hardware ramp applied at scan-out, which SDL3
-    /// no longer offers.
-    ///
-    /// **A gamma of one is the value without the power**, for the reason `contrastScale` gives: a
-    /// device evaluates the power to a bound and not exactly, and a byte on a rounding edge would
-    /// move in a picture nobody asked to change.
-    RTX_SHADER float displayGamma(float encoded, float inverseGamma)
-    {
-        if (inverseGamma == 1.0f)
-            return encoded;
+/// `[Video] gamma` over a display-encoded value: the value to the power of `inverseGamma`, one over the
+/// setting, so a gamma over one lifts the darks and leaves black and white where they are. What stands
+/// over white, which an HDR picture alone holds, keeps its distance from it: a power would move the
+/// display's peak with the player's darks. The curve upstream's hardware ramp applied at scan-out, which SDL3
+/// no longer offers.
+///
+/// **A gamma of one is the value without the power**, for the reason `contrastScale` gives: a
+/// device evaluates the power to a bound and not exactly, and a byte on a rounding edge would
+/// move in a picture nobody asked to change.
+RTX_SHADER float displayGamma(float encoded, float inverseGamma) {
+    if (inverseGamma == 1.0f)
+        return encoded;
 
-        return pow(min(encoded, 1.0f), inverseGamma) + max(encoded - 1.0f, 0.0f);
-    }
+    return pow(min(encoded, 1.0f), inverseGamma) + max(encoded - 1.0f, 0.0f);
+}
 
-    /// A linear colour as luma and two chroma differences, `(Y, Co, Cg)`: `Y = (R + 2G + B) / 4`,
-    /// `Co = (R - B) / 2`, `Cg = (2G - R - B) / 4`. **The space a history is clamped in**, as
-    /// ReLAX's is (`RELAX_HistoryClamping`): a box over its three axes holds a colour's brightness
-    /// apart from its hue, where RGB's three would let a change of hue through at one brightness.
-    /// Every coefficient a power of two, so the transform and `rgbOfYcocg` are exact inverses up to
-    /// a float's rounding of the sums.
-    RTX_SHADER vec3 ycocgOf(vec3 rgb)
-    {
-        return vec3(0.25f * rgb[0] + 0.5f * rgb[1] + 0.25f * rgb[2], 0.5f * rgb[0] - 0.5f * rgb[2],
-            0.5f * rgb[1] - 0.25f * rgb[0] - 0.25f * rgb[2]);
-    }
+/// A linear colour as luma and two chroma differences, `(Y, Co, Cg)`: `Y = (R + 2G + B) / 4`,
+/// `Co = (R - B) / 2`, `Cg = (2G - R - B) / 4`. **The space a history is clamped in**, as
+/// ReLAX's is (`RELAX_HistoryClamping`): a box over its three axes holds a colour's brightness
+/// apart from its hue, where RGB's three would let a change of hue through at one brightness.
+/// Every coefficient a power of two, so the transform and `rgbOfYcocg` are exact inverses up to
+/// a float's rounding of the sums.
+RTX_SHADER vec3 ycocgOf(vec3 rgb) {
+    return vec3(0.25f * rgb[0] + 0.5f * rgb[1] + 0.25f * rgb[2], 0.5f * rgb[0] - 0.5f * rgb[2],
+        0.5f * rgb[1] - 0.25f * rgb[0] - 0.25f * rgb[2]);
+}
 
-    /// The colour `ycocgOf` gave `ycocg` for.
-    RTX_SHADER vec3 rgbOfYcocg(vec3 ycocg)
-    {
-        return vec3(ycocg[0] + ycocg[1] - ycocg[2], ycocg[0] + ycocg[2], ycocg[0] - ycocg[1] - ycocg[2]);
-    }
+/// The colour `ycocgOf` gave `ycocg` for.
+RTX_SHADER vec3 rgbOfYcocg(vec3 ycocg) {
+    return vec3(ycocg[0] + ycocg[1] - ycocg[2], ycocg[0] + ycocg[2], ycocg[0] - ycocg[1] - ycocg[2]);
+}
 
-    /// How much `toneMap` takes off a colour whose darkest channel is `darkest`: the shadow offset,
-    /// ramped in over the first three times it, for the reason `toneMap` gives.
-    RTX_SHADER float toneShadowOf(float darkest)
-    {
-        return TONE_SHADOW_OFFSET * clamp(darkest / (3.0f * TONE_SHADOW_OFFSET), 0.0f, 1.0f);
-    }
+/// How much `toneMap` takes off a colour whose darkest channel is `darkest`: the shadow offset,
+/// ramped in over the first three times it, for the reason `toneMap` gives.
+RTX_SHADER float toneShadowOf(float darkest) {
+    return TONE_SHADOW_OFFSET * clamp(darkest / (3.0f * TONE_SHADOW_OFFSET), 0.0f, 1.0f);
+}
 
-    /// Where `toneMap` brings a colour whose brightest channel is `peak`, at or past
-    /// `TONE_COMPRESSION_START`: a hyperbola through the compression point, asymptotic to `headroom`, so
-    /// the whole range above it is brought inside the display's without ever reaching the end of it.
-    ///
-    /// @param headroom the brightest the display shows over white: one in SDR.
-    RTX_SHADER float toneBrought(float peak, float headroom)
-    {
-        // The headroom over one apart, so that at one the span is the constant's own rounding.
-        const float span = (headroom - 1.0f) + (1.0f - TONE_COMPRESSION_START);
-        return headroom - span * span / (peak + span - TONE_COMPRESSION_START);
-    }
+/// Where `toneMap` brings a colour whose brightest channel is `peak`, at or past
+/// `TONE_COMPRESSION_START`: a hyperbola through the compression point, asymptotic to `headroom`, so
+/// the whole range above it is brought inside the display's without ever reaching the end of it.
+///
+/// @param headroom the brightest the display shows over white: one in SDR.
+RTX_SHADER float toneBrought(float peak, float headroom) {
+    // The headroom over one apart, so that at one the span is the constant's own rounding.
+    const float span = (headroom - 1.0f) + (1.0f - TONE_COMPRESSION_START);
+    return headroom - span * span / (peak + span - TONE_COMPRESSION_START);
+}
 
-    /// The headroom that takes a colour `toneBrought` brought under `headroom`, over one, the rest of the way to
-    /// where it stands in SDR: `toneBrought(toneBrought(p, headroom), sdrHeadroomOf(headroom))` is
-    /// `toneBrought(p, 1)`.
-    ///
-    /// **Exact, because the curves compose.** With `x` past the compression's start and `s` the span,
-    /// `toneBrought` is `s x / (s + x)`, whose reciprocal is `1/s + 1/x`: one curve after another adds the
-    /// reciprocals of their spans, and this span's is SDR's less the display's.
-    RTX_SHADER float sdrHeadroomOf(float headroom)
-    {
-        return TONE_COMPRESSION_START
-            + (1.0f - TONE_COMPRESSION_START) * (headroom - TONE_COMPRESSION_START) / (headroom - 1.0f);
-    }
+/// The headroom that takes a colour `toneBrought` brought under `headroom`, over one, the rest of the way to
+/// where it stands in SDR: `toneBrought(toneBrought(p, headroom), sdrHeadroomOf(headroom))` is
+/// `toneBrought(p, 1)`.
+///
+/// **Exact, because the curves compose.** With `x` past the compression's start and `s` the span,
+/// `toneBrought` is `s x / (s + x)`, whose reciprocal is `1/s + 1/x`: one curve after another adds the
+/// reciprocals of their spans, and this span's is SDR's less the display's.
+RTX_SHADER float sdrHeadroomOf(float headroom) {
+    return TONE_COMPRESSION_START
+        + (1.0f - TONE_COMPRESSION_START) * (headroom - TONE_COMPRESSION_START) / (headroom - 1.0f);
+}
 
-    /// `toneMap` of a grey at `level`, whose channels it moves alike and does not desaturate: the
-    /// offset ramped off, then the compression past its start.
-    RTX_SHADER float toneMapGrey(float level, float headroom)
-    {
-        const float lifted = level - toneShadowOf(level);
-        return lifted < TONE_COMPRESSION_START ? lifted : toneBrought(lifted, headroom);
-    }
+/// `toneMap` of a grey at `level`, whose channels it moves alike and does not desaturate: the
+/// offset ramped off, then the compression past its start.
+RTX_SHADER float toneMapGrey(float level, float headroom) {
+    const float lifted = level - toneShadowOf(level);
+    return lifted < TONE_COMPRESSION_START ? lifted : toneBrought(lifted, headroom);
+}
 
-    /// The most the PQ curve can say, in nits (SMPTE ST 2084).
-    const float PQ_PEAK_NITS = 10000.0f;
+/// The most the PQ curve can say, in nits (SMPTE ST 2084).
+const float PQ_PEAK_NITS = 10000.0f;
 
-    /// The PQ curve of SMPTE ST 2084, light as a share of `PQ_PEAK_NITS` to what an HDR10 image holds.
-    RTX_SHADER float encodePq(float share)
-    {
-        // The standard's own fractions, each of which a float holds exactly.
-        const float m1 = 0.1593017578125f; // 2610 / 16384
-        const float m2 = 78.84375f; // 2523 / 4096 * 128
-        const float c1 = 0.8359375f; // 3424 / 4096
-        const float c2 = 18.8515625f; // 2413 / 4096 * 32
-        const float c3 = 18.6875f; // 2392 / 4096 * 32
+/// The PQ curve of SMPTE ST 2084, light as a share of `PQ_PEAK_NITS` to what an HDR10 image holds.
+RTX_SHADER float encodePq(float share) {
+    // The standard's own fractions, each of which a float holds exactly.
+    const float m1 = 0.1593017578125f; // 2610 / 16384
+    const float m2 = 78.84375f; // 2523 / 4096 * 128
+    const float c1 = 0.8359375f; // 3424 / 4096
+    const float c2 = 18.8515625f; // 2413 / 4096 * 32
+    const float c3 = 18.6875f; // 2392 / 4096 * 32
 
-        const float raised = pow(max(share, 0.0f), m1);
-        return pow((c1 + c2 * raised) / (1.0f + c3 * raised), m2);
-    }
+    const float raised = pow(max(share, 0.0f), m1);
+    return pow((c1 + c2 * raised) / (1.0f + c3 * raised), m2);
+}
 
-    /// Each of Rec. 2020's primaries as a weight of Rec. 709's three, which these colours are in: the two
-    /// spaces' matrices to XYZ, one the inverse of the other's (`RtxRec2020Test` derives them from the
-    /// primaries). A row sums to one, so a grey stays the grey it was.
-    const vec3 REC2020_RED = vec3(0.6274039f, 0.3292830f, 0.0433131f);
-    const vec3 REC2020_GREEN = vec3(0.0690973f, 0.9195404f, 0.0113623f);
-    const vec3 REC2020_BLUE = vec3(0.0163914f, 0.0880133f, 0.8955953f);
+/// Each of Rec. 2020's primaries as a weight of Rec. 709's three, which these colours are in: the two
+/// spaces' matrices to XYZ, one the inverse of the other's (`RtxRec2020Test` derives them from the
+/// primaries). A row sums to one, so a grey stays the grey it was.
+const vec3 REC2020_RED = vec3(0.6274039f, 0.3292830f, 0.0433131f);
+const vec3 REC2020_GREEN = vec3(0.0690973f, 0.9195404f, 0.0113623f);
+const vec3 REC2020_BLUE = vec3(0.0163914f, 0.0880133f, 0.8955953f);
 
-    RTX_SHADER vec3 rec2020Of(vec3 rgb)
-    {
-        return vec3(REC2020_RED[0] * rgb[0] + REC2020_RED[1] * rgb[1] + REC2020_RED[2] * rgb[2],
-            REC2020_GREEN[0] * rgb[0] + REC2020_GREEN[1] * rgb[1] + REC2020_GREEN[2] * rgb[2],
-            REC2020_BLUE[0] * rgb[0] + REC2020_BLUE[1] * rgb[1] + REC2020_BLUE[2] * rgb[2]);
-    }
+RTX_SHADER vec3 rec2020Of(vec3 rgb) {
+    return vec3(REC2020_RED[0] * rgb[0] + REC2020_RED[1] * rgb[1] + REC2020_RED[2] * rgb[2],
+        REC2020_GREEN[0] * rgb[0] + REC2020_GREEN[1] * rgb[1] + REC2020_GREEN[2] * rgb[2],
+        REC2020_BLUE[0] * rgb[0] + REC2020_BLUE[1] * rgb[1] + REC2020_BLUE[2] * rgb[2]);
+}
 
 #ifdef RTX_HOST
 }
@@ -211,8 +197,7 @@ namespace Rtx::Shaders
 ///
 /// **Not the luminance above**: a luminance asks how bright something looks and weighs the channels
 /// by the eye; this asks how much of a colour there is at all, which is what a threshold wants.
-RTX_SHADER float brightest(vec3 colour)
-{
+RTX_SHADER float brightest(vec3 colour) {
     return max(colour.x, max(colour.y, colour.z));
 }
 
@@ -221,8 +206,7 @@ RTX_SHADER float brightest(vec3 colour)
 ///
 /// One luminance for both, because the spread scales every channel alike and so scales the
 /// luminance by the same number.
-RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation)
-{
+RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation) {
     const float luminance = dot(colour, LUMINANCE_WEIGHTS);
     const float scale = contrastScale(luminance, contrast);
     const vec3 spread = colour * scale;
@@ -235,8 +219,7 @@ RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation)
 
 /// The part of `toneMap` past `TONE_COMPRESSION_START`: the brightest channel brought under `headroom`, and
 /// the colour carried toward white by how far that moved it.
-RTX_SHADER vec3 toneCompressed(vec3 colour, float headroom)
-{
+RTX_SHADER vec3 toneCompressed(vec3 colour, float headroom) {
     const float peak = max(colour.x, max(colour.y, colour.z));
     if (peak < TONE_COMPRESSION_START)
         return colour;
@@ -263,39 +246,32 @@ RTX_SHADER vec3 toneCompressed(vec3 colour, float headroom)
 /// guarantee that does not apply here; removing it outright loses real shadow contrast by day.
 /// Ramping the amount away with the colour keeps that: black stays black, and above three times the
 /// offset this is the published curve bit for bit.
-RTX_SHADER vec3 toneMap(vec3 colour, float headroom)
-{
+RTX_SHADER vec3 toneMap(vec3 colour, float headroom) {
     return toneCompressed(colour - toneShadowOf(min(colour.x, min(colour.y, colour.z))), headroom);
 }
 
-RTX_SHADER vec3 encodeSrgb(vec3 linear)
-{
+RTX_SHADER vec3 encodeSrgb(vec3 linear) {
     return clamp(vec3(encodeSrgb(linear.x), encodeSrgb(linear.y), encodeSrgb(linear.z)), vec3(0.0), vec3(1.0));
 }
 
 /// The curve carried on past white, for a picture whose store can hold what stands over it.
-RTX_SHADER vec3 encodeSrgbOverWhite(vec3 linear)
-{
+RTX_SHADER vec3 encodeSrgbOverWhite(vec3 linear) {
     return vec3(encodeSrgb(linear.x), encodeSrgb(linear.y), encodeSrgb(linear.z));
 }
 
-RTX_SHADER vec3 encodePq(vec3 share)
-{
+RTX_SHADER vec3 encodePq(vec3 share) {
     return vec3(encodePq(share.x), encodePq(share.y), encodePq(share.z));
 }
 
-RTX_SHADER vec3 decodeSrgb(vec3 encoded)
-{
+RTX_SHADER vec3 decodeSrgb(vec3 encoded) {
     return vec3(decodeSrgb(encoded.x), decodeSrgb(encoded.y), decodeSrgb(encoded.z));
 }
 
-RTX_SHADER vec3 displayBlendShare(vec3 glow, float alpha)
-{
+RTX_SHADER vec3 displayBlendShare(vec3 glow, float alpha) {
     return vec3(displayBlendShare(glow.x, alpha), displayBlendShare(glow.y, alpha), displayBlendShare(glow.z, alpha));
 }
 
-RTX_SHADER vec3 displayGamma(vec3 encoded, float inverseGamma)
-{
+RTX_SHADER vec3 displayGamma(vec3 encoded, float inverseGamma) {
     return vec3(displayGamma(encoded.x, inverseGamma), displayGamma(encoded.y, inverseGamma),
         displayGamma(encoded.z, inverseGamma));
 }

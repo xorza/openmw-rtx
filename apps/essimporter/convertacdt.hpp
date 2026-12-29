@@ -12,13 +12,13 @@
 namespace ESSImport
 {
 
-    // OpenMW uses Health,Magicka,Fatigue, MW uses Health,Fatigue,Magicka
-    std::int32_t translateDynamicIndex(std::int32_t mwIndex);
+// OpenMW uses Health,Magicka,Fatigue, MW uses Health,Fatigue,Magicka
+std::int32_t translateDynamicIndex(std::int32_t mwIndex);
 
-    void convertACDT(const ACDT& acdt, ESM::CreatureStats& cStats);
-    void convertACSC(const ACSC& acsc, ESM::CreatureStats& cStats);
+void convertACDT(const ACDT& acdt, ESM::CreatureStats& cStats);
+void convertACSC(const ACSC& acsc, ESM::CreatureStats& cStats);
 
-    void convertNpcData(const ActorData& actorData, ESM::NpcStats& npcStats);
+void convertNpcData(const ActorData& actorData, ESM::NpcStats& npcStats);
 
-    void convertANIS(const ANIS& anis, ESM::AnimationState& state);
-}
+void convertANIS(const ANIS& anis, ESM::AnimationState& state);
+} // namespace ESSImport

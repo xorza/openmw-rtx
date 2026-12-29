@@ -23,48 +23,39 @@
 #include "scripthighlighter.hpp"
 
 CSVWorld::NastyTableModelHack::NastyTableModelHack(QAbstractItemModel& model)
-    : mModel(model)
-{
-}
+    : mModel(model) {}
 
-std::int32_t CSVWorld::NastyTableModelHack::rowCount(const QModelIndex& parent) const
-{
+std::int32_t CSVWorld::NastyTableModelHack::rowCount(const QModelIndex& parent) const {
     return mModel.rowCount(parent);
 }
 
-std::int32_t CSVWorld::NastyTableModelHack::columnCount(const QModelIndex& parent) const
-{
+std::int32_t CSVWorld::NastyTableModelHack::columnCount(const QModelIndex& parent) const {
     return mModel.columnCount(parent);
 }
 
-QVariant CSVWorld::NastyTableModelHack::data(const QModelIndex& index, std::int32_t role) const
-{
+QVariant CSVWorld::NastyTableModelHack::data(const QModelIndex& index, std::int32_t role) const {
     return mModel.data(index, role);
 }
 
-bool CSVWorld::NastyTableModelHack::setData(const QModelIndex& index, const QVariant& value, std::int32_t role)
-{
+bool CSVWorld::NastyTableModelHack::setData(const QModelIndex& index, const QVariant& value, std::int32_t role) {
     mData = value;
     return true;
 }
 
-QVariant CSVWorld::NastyTableModelHack::getData() const
-{
+QVariant CSVWorld::NastyTableModelHack::getData() const {
     return mData;
 }
 
 CSVWorld::CommandDelegateFactoryCollection* CSVWorld::CommandDelegateFactoryCollection::sThis = nullptr;
 
-CSVWorld::CommandDelegateFactoryCollection::CommandDelegateFactoryCollection()
-{
+CSVWorld::CommandDelegateFactoryCollection::CommandDelegateFactoryCollection() {
     if (sThis)
         throw std::logic_error("multiple instances of CSVWorld::CommandDelegateFactoryCollection");
 
     sThis = this;
 }
 
-CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection()
-{
+CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection() {
     sThis = nullptr;
 
     for (auto& [_, factory] : mFactories)
@@ -72,15 +63,13 @@ CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection()
 }
 
 void CSVWorld::CommandDelegateFactoryCollection::add(
-    CSMWorld::ColumnBase::Display display, CommandDelegateFactory* factory)
-{
+    CSMWorld::ColumnBase::Display display, CommandDelegateFactory* factory) {
     mFactories.insert(std::make_pair(display, factory));
 }
 
 CSVWorld::CommandDelegate* CSVWorld::CommandDelegateFactoryCollection::makeDelegate(
     CSMWorld::ColumnBase::Display display, CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document,
-    QObject* parent) const
-{
+    QObject* parent) const {
     auto iter = mFactories.find(display);
 
     if (iter != mFactories.end())
@@ -89,33 +78,28 @@ CSVWorld::CommandDelegate* CSVWorld::CommandDelegateFactoryCollection::makeDeleg
     return new CommandDelegate(dispatcher, document, parent);
 }
 
-const CSVWorld::CommandDelegateFactoryCollection& CSVWorld::CommandDelegateFactoryCollection::get()
-{
+const CSVWorld::CommandDelegateFactoryCollection& CSVWorld::CommandDelegateFactoryCollection::get() {
     if (!sThis)
         throw std::logic_error("no instance of CSVWorld::CommandDelegateFactoryCollection");
 
     return *sThis;
 }
 
-QUndoStack& CSVWorld::CommandDelegate::getUndoStack() const
-{
+QUndoStack& CSVWorld::CommandDelegate::getUndoStack() const {
     return mDocument.getUndoStack();
 }
 
-CSMDoc::Document& CSVWorld::CommandDelegate::getDocument() const
-{
+CSMDoc::Document& CSVWorld::CommandDelegate::getDocument() const {
     return mDocument;
 }
 
-CSMWorld::ColumnBase::Display CSVWorld::CommandDelegate::getDisplayTypeFromIndex(const QModelIndex& index) const
-{
+CSMWorld::ColumnBase::Display CSVWorld::CommandDelegate::getDisplayTypeFromIndex(const QModelIndex& index) const {
     std::int32_t rawDisplay = index.data(CSMWorld::ColumnBase::Role_Display).toInt();
     return static_cast<CSMWorld::ColumnBase::Display>(rawDisplay);
 }
 
 void CSVWorld::CommandDelegate::setModelDataImp(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const
-{
+    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
     if (!mCommandDispatcher)
         return;
 
@@ -123,12 +107,9 @@ void CSVWorld::CommandDelegate::setModelDataImp(
 
     // Color columns use a custom editor, so we need to fetch selected color from it.
     auto* colorEditor = qobject_cast<CSVWidget::ColorEditor*>(editor);
-    if (colorEditor != nullptr)
-    {
+    if (colorEditor != nullptr) {
         variant = colorEditor->colorInt();
-    }
-    else
-    {
+    } else {
         NastyTableModelHack hack(*model);
         QStyledItemDelegate::setModelData(editor, &hack, index);
         variant = hack.getData();
@@ -143,22 +124,18 @@ CSVWorld::CommandDelegate::CommandDelegate(
     : QStyledItemDelegate(parent)
     , mEditLock(false)
     , mCommandDispatcher(commandDispatcher)
-    , mDocument(document)
-{
-}
+    , mDocument(document) {}
 
-QString CSVWorld::CommandDelegate::displayText(const QVariant& value, const QLocale& locale) const
-{
+QString CSVWorld::CommandDelegate::displayText(const QVariant& value, const QLocale& locale) const {
     if (value.userType() == QMetaType::Bool)
         return value.toBool() ? tr("True") : tr("False");
 
     return QStyledItemDelegate::displayText(value, locale);
 }
 
-void CSVWorld::CommandDelegate::setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const
-{
-    if (!mEditLock)
-    {
+void CSVWorld::CommandDelegate::setModelData(
+    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    if (!mEditLock) {
         setModelDataImp(editor, model, index);
     }
 
@@ -166,77 +143,64 @@ void CSVWorld::CommandDelegate::setModelData(QWidget* editor, QAbstractItemModel
 }
 
 QWidget* CSVWorld::CommandDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
+    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     CSMWorld::ColumnBase::Display display = getDisplayTypeFromIndex(index);
 
     // This createEditor() method is called implicitly from tables.
     // For boolean values in tables use the default editor (combobox).
     // Checkboxes is looking ugly in the table view.
     // TODO: Find a better solution?
-    if (display == CSMWorld::ColumnBase::Display_Boolean)
-    {
+    if (display == CSMWorld::ColumnBase::Display_Boolean) {
         return QItemEditorFactory::defaultFactory()->createEditor(QMetaType::Bool, parent);
     }
     // For tables the pop-up of the color editor should appear immediately after the editor creation
     // (the third parameter of ColorEditor's constructor)
-    else if (display == CSMWorld::ColumnBase::Display_Colour)
-    {
+    else if (display == CSMWorld::ColumnBase::Display_Colour) {
         return new CSVWidget::ColorEditor(index.data().toInt(), parent, true);
     }
     return createEditor(parent, option, index, display);
 }
 
 QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
-    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const
-{
+    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
     QVariant variant = index.data();
-    if (!variant.isValid())
-    {
+    if (!variant.isValid()) {
         variant = index.data(Qt::DisplayRole);
-        if (!variant.isValid())
-        {
+        if (!variant.isValid()) {
             return nullptr;
         }
     }
 
     // NOTE: for each editor type (e.g. QLineEdit) there needs to be a corresponding
     // entry in CSVWorld::DialogueDelegateDispatcher::makeEditor()
-    switch (display)
-    {
-        case CSMWorld::ColumnBase::Display_Colour:
-        {
+    switch (display) {
+        case CSMWorld::ColumnBase::Display_Colour: {
             return new CSVWidget::ColorEditor(variant.toInt(), parent);
         }
-        case CSMWorld::ColumnBase::Display_Integer:
-        {
+        case CSMWorld::ColumnBase::Display_Integer: {
             auto* sb = new DialogueSpinBox(parent);
             sb->setRange(std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::max());
             return sb;
         }
 
-        case CSMWorld::ColumnBase::Display_SignedInteger8:
-        {
+        case CSMWorld::ColumnBase::Display_SignedInteger8: {
             auto* sb = new DialogueSpinBox(parent);
             sb->setRange(std::numeric_limits<std::int8_t>::min(), std::numeric_limits<std::int8_t>::max());
             return sb;
         }
-        case CSMWorld::ColumnBase::Display_SignedInteger16:
-        {
+        case CSMWorld::ColumnBase::Display_SignedInteger16: {
             auto* sb = new DialogueSpinBox(parent);
             sb->setRange(std::numeric_limits<std::int16_t>::min(), std::numeric_limits<std::int16_t>::max());
             return sb;
         }
 
-        case CSMWorld::ColumnBase::Display_UnsignedInteger8:
-        {
+        case CSMWorld::ColumnBase::Display_UnsignedInteger8: {
             auto* sb = new DialogueSpinBox(parent);
             sb->setRange(0, std::numeric_limits<std::uint8_t>::max());
             return sb;
         }
 
-        case CSMWorld::ColumnBase::Display_UnsignedInteger16:
-        {
+        case CSMWorld::ColumnBase::Display_UnsignedInteger16: {
             auto* sb = new DialogueSpinBox(parent);
             sb->setRange(0, std::numeric_limits<std::uint16_t>::max());
             return sb;
@@ -246,8 +210,7 @@ QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOp
 
             return new QLineEdit(parent);
 
-        case CSMWorld::ColumnBase::Display_Float:
-        {
+        case CSMWorld::ColumnBase::Display_Float: {
             auto* dsb = new DialogueDoubleSpinBox(parent);
             dsb->setRange(-std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
             dsb->setSingleStep(0.01f);
@@ -255,8 +218,7 @@ QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOp
             return dsb;
         }
 
-        case CSMWorld::ColumnBase::Display_Double:
-        {
+        case CSMWorld::ColumnBase::Display_Double: {
             auto* dsb = new DialogueDoubleSpinBox(parent);
             dsb->setRange(-std::numeric_limits<double>::max(), std::numeric_limits<double>::max());
             dsb->setSingleStep(0.01f);
@@ -266,8 +228,7 @@ QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOp
 
         /// \todo implement size limit. QPlainTextEdit does not support a size limit.
         case CSMWorld::ColumnBase::Display_LongString:
-        case CSMWorld::ColumnBase::Display_LongString256:
-        {
+        case CSMWorld::ColumnBase::Display_LongString256: {
             auto* edit = new QPlainTextEdit(parent);
             edit->setUndoRedoEnabled(false);
             return edit;
@@ -286,16 +247,14 @@ QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOp
 
             return new CSVWidget::DropLineEdit(display, parent);
 
-        case CSMWorld::ColumnBase::Display_String32:
-        {
+        case CSMWorld::ColumnBase::Display_String32: {
             // For other Display types (that represent record IDs) with drop support IdCompletionDelegate is used
             auto* widget = new CSVWidget::DropLineEdit(display, parent);
             widget->setMaxLength(32);
             return widget;
         }
 
-        case CSMWorld::ColumnBase::Display_String64:
-        {
+        case CSMWorld::ColumnBase::Display_String64: {
             // For other Display types (that represent record IDs) with drop support IdCompletionDelegate is used
             auto* widget = new CSVWidget::DropLineEdit(display, parent);
             widget->setMaxLength(64);
@@ -308,39 +267,31 @@ QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOp
     }
 }
 
-void CSVWorld::CommandDelegate::setEditLock(bool locked)
-{
+void CSVWorld::CommandDelegate::setEditLock(bool locked) {
     mEditLock = locked;
 }
 
-bool CSVWorld::CommandDelegate::isEditLocked() const
-{
+bool CSVWorld::CommandDelegate::isEditLocked() const {
     return mEditLock;
 }
 
-void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex& index) const
-{
+void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex& index) const {
     setEditorData(editor, index, false);
 }
 
-void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex& index, bool tryDisplay) const
-{
+void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex& index, bool tryDisplay) const {
     QVariant variant = index.data(Qt::EditRole);
-    if (tryDisplay)
-    {
-        if (!variant.isValid())
-        {
+    if (tryDisplay) {
+        if (!variant.isValid()) {
             variant = index.data(Qt::DisplayRole);
-            if (!variant.isValid())
-            {
+            if (!variant.isValid()) {
                 return;
             }
         }
         auto* plainTextEdit = qobject_cast<QPlainTextEdit*>(editor);
         if (plainTextEdit) // for some reason it is easier to brake the loop here
         {
-            if (plainTextEdit->toPlainText() == variant.toString())
-            {
+            if (plainTextEdit->toPlainText() == variant.toString()) {
                 return;
             }
         }
@@ -348,24 +299,21 @@ void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex
 
     // Color columns use a custom editor, so we need explicitly set a data for it
     auto* colorEditor = qobject_cast<CSVWidget::ColorEditor*>(editor);
-    if (colorEditor != nullptr)
-    {
+    if (colorEditor != nullptr) {
         colorEditor->setColor(variant.toInt());
         return;
     }
 
     QByteArray n = editor->metaObject()->userProperty().name();
 
-    if (n == "dateTime")
-    {
+    if (n == "dateTime") {
         if (editor->inherits("QTimeEdit"))
             n = "time";
         else if (editor->inherits("QDateEdit"))
             n = "date";
     }
 
-    if (!n.isEmpty())
-    {
+    if (!n.isEmpty()) {
         if (!variant.isValid())
             variant = QVariant(editor->property(n.constData()).metaType(), static_cast<const void*>(nullptr));
         editor->setProperty(n.constData(), variant);

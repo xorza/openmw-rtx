@@ -29,8 +29,7 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
     : QWizard(parent)
     , mCfgMgr(cfgMgr)
     , mImporterInvoker(new Process::ProcessInvoker())
-    , mGameSettings(mCfgMgr)
-{
+    , mGameSettings(mCfgMgr) {
     setWizardStyle(QWizard::ModernStyle);
 
     setWindowTitle(tr("OpenMW RTX Wizard"));
@@ -48,8 +47,7 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
     std::filesystem::create_directories(mCfgMgr.getUserConfigPath());
 
     const QString userPath(Files::pathToQString(mCfgMgr.getUserConfigPath()));
-    if (!QDir(userPath).exists())
-    {
+    if (!QDir(userPath).exists()) {
         const QString title = tr("Error creating OpenMW configuration directory");
         const QString message = tr(
             "<html><head/><body><p><b>Could not create %1</b></p>"
@@ -66,16 +64,14 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
     setupInstallations();
     setupPages();
 
-    for (const std::filesystem::path& installationPath : mCfgMgr.getInstallPaths())
-    {
+    for (const std::filesystem::path& installationPath : mCfgMgr.getInstallPaths()) {
         addInstallation(Files::pathToQString(installationPath / "Data Files"));
     }
 }
 
 Wizard::MainWizard::~MainWizard() = default;
 
-void Wizard::MainWizard::setupGameSettings()
-{
+void Wizard::MainWizard::setupGameSettings() {
     const QString title = tr("Error opening OpenMW configuration file");
     const QString message = tr(
         "<html><head/><body><p><b>Could not open %1 for reading</b></p>"
@@ -88,10 +84,8 @@ void Wizard::MainWizard::setupGameSettings()
 
     qDebug() << "Loading config file:" << path.toUtf8().constData();
 
-    if (file.exists())
-    {
-        if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-        {
+    if (file.exists()) {
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             QMessageBox::critical(nullptr, title, message.arg(file.fileName().toHtmlEscaped()));
             QApplication::quit();
             return;
@@ -106,15 +100,12 @@ void Wizard::MainWizard::setupGameSettings()
     // Now the rest
     const QStringList paths = Files::getActiveConfigPathsQString(mCfgMgr);
 
-    for (const QString& path2 : paths)
-    {
+    for (const QString& path2 : paths) {
         qDebug() << "Loading config file:" << path2.toUtf8().constData();
 
         file.setFileName(path2);
-        if (file.exists())
-        {
-            if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-            {
+        if (file.exists()) {
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
                 QMessageBox::critical(nullptr, title, message.arg(file.fileName().toHtmlEscaped()));
                 QApplication::quit();
                 return;
@@ -128,8 +119,7 @@ void Wizard::MainWizard::setupGameSettings()
     }
 }
 
-void Wizard::MainWizard::setupLauncherSettings()
-{
+void Wizard::MainWizard::setupLauncherSettings() {
     const std::filesystem::path configPath = mCfgMgr.getUserConfigPath();
     const QString path(Files::pathToQString(configPath / Config::LauncherSettings::sLauncherConfigFileName));
 
@@ -137,10 +127,8 @@ void Wizard::MainWizard::setupLauncherSettings()
 
     qDebug() << "Loading config file:" << path.toUtf8().constData();
 
-    if (file.exists())
-    {
-        if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-        {
+    if (file.exists()) {
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             const QString title = tr("Error opening OpenMW configuration file");
             const QString message = tr(
                 "<html><head/><body><p><b>Could not open %1 for reading</b></p>"
@@ -157,18 +145,15 @@ void Wizard::MainWizard::setupLauncherSettings()
     }
 }
 
-void Wizard::MainWizard::setupInstallations()
-{
+void Wizard::MainWizard::setupInstallations() {
     // Check if the paths actually contain a Morrowind installation
-    for (const auto& path : mGameSettings.getDataDirs())
-    {
+    for (const auto& path : mGameSettings.getDataDirs()) {
         if (findFiles(QStringLiteral("Morrowind"), path.value))
             addInstallation(path.value);
     }
 }
 
-void Wizard::MainWizard::runSettingsImporter()
-{
+void Wizard::MainWizard::runSettingsImporter() {
     const QString path(field(QStringLiteral("installation.path")).toString());
     const bool retailDisc(field(QStringLiteral("installation.retailDisc")).toBool());
 
@@ -191,12 +176,9 @@ void Wizard::MainWizard::runSettingsImporter()
     // Now the paths
     arguments.append(QStringLiteral("--ini"));
 
-    if (retailDisc)
-    {
+    if (retailDisc) {
         arguments.append(QDir(path).filePath(QStringLiteral("Morrowind.ini")));
-    }
-    else
-    {
+    } else {
         arguments.append(mInstallations[path].iniPath);
     }
 
@@ -207,8 +189,7 @@ void Wizard::MainWizard::runSettingsImporter()
         return qApp->quit();
 }
 
-void Wizard::MainWizard::addInstallation(const QString& path)
-{
+void Wizard::MainWizard::addInstallation(const QString& path) {
     QDir dir(path);
     if (!dir.exists())
         return;
@@ -232,8 +213,7 @@ void Wizard::MainWizard::addInstallation(const QString& path)
     mInstallations.insert(QDir::toNativeSeparators(path), install);
 }
 
-void Wizard::MainWizard::setupPages()
-{
+void Wizard::MainWizard::setupPages() {
     setPage(Page_Intro, new IntroPage(this));
     setPage(Page_MethodSelection, new MethodSelectionPage(this));
     setPage(Page_LanguageSelection, new LanguageSelectionPage(this));
@@ -247,8 +227,7 @@ void Wizard::MainWizard::setupPages()
     setStartId(Page_Intro);
 }
 
-void Wizard::MainWizard::importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus)
-{
+void Wizard::MainWizard::importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
     if (exitCode != 0 || exitStatus == QProcess::CrashExit)
         return;
 
@@ -256,22 +235,19 @@ void Wizard::MainWizard::importerFinished(std::int32_t exitCode, QProcess::ExitS
     setupGameSettings();
 }
 
-void Wizard::MainWizard::accept()
-{
+void Wizard::MainWizard::accept() {
     writeSettings();
     QWizard::accept();
 }
 
-void Wizard::MainWizard::reject()
-{
+void Wizard::MainWizard::reject() {
     const QString title = tr("Quit Wizard");
     const QString message = tr("Are you sure you want to exit the Wizard?");
     if (QMessageBox::question(this, title, message) == QMessageBox::Yes)
         QWizard::reject();
 }
 
-void Wizard::MainWizard::writeSettings()
-{
+void Wizard::MainWizard::writeSettings() {
     // Write the encoding and language settings
     const QString language(field(QStringLiteral("installation.language")).toString());
     mLauncherSettings.setLanguage(language);
@@ -296,8 +272,7 @@ void Wizard::MainWizard::writeSettings()
         "<p>Please make sure you have the right permissions "
         "and try again.</p></body></html>");
 
-    if (!file.open(QIODevice::ReadWrite | QIODevice::Text))
-    {
+    if (!file.open(QIODevice::ReadWrite | QIODevice::Text)) {
         QMessageBox::critical(this, writeTitle, writeMessage.arg(file.fileName().toHtmlEscaped()));
         QApplication::quit();
         return;
@@ -310,8 +285,7 @@ void Wizard::MainWizard::writeSettings()
     file.setFileName(
         Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName));
 
-    if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate))
-    {
+    if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         QMessageBox::critical(this, writeTitle, writeMessage.arg(file.fileName().toHtmlEscaped()));
         QApplication::quit();
         return;
@@ -324,8 +298,7 @@ void Wizard::MainWizard::writeSettings()
     file.close();
 }
 
-bool Wizard::MainWizard::findFiles(const QString& name, const QString& path)
-{
+bool Wizard::MainWizard::findFiles(const QString& name, const QString& path) {
     const QDir dir(path);
 
     if (!dir.exists())

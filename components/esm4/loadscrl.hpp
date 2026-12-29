@@ -38,34 +38,34 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Scroll
+struct Scroll
+{
+    struct Data
     {
-        struct Data
-        {
-            std::uint32_t value;
-            float weight;
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mText;
-
-        ESM::FormId mPickUpSound;
-        ESM::FormId mDropSound;
-
-        Data mData{};
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SCRL4;
+        std::uint32_t value;
+        float weight;
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mText;
+
+    ESM::FormId mPickUpSound;
+    ESM::FormId mDropSound;
+
+    Data mData{};
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SCRL4;
+};
+} // namespace ESM4

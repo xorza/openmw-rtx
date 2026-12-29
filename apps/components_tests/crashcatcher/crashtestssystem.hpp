@@ -12,92 +12,92 @@
 /// `crashtestswin32.cpp`.
 namespace CrashTests
 {
-    /// What one mode must leave: the summary's first line holds `mHeadline` and one of `mRaised`
-    /// where that is not empty, and a dump carries the same summary. A mode the game lives through
-    /// leaves `mFollows` after it, and a mode that reports nothing leaves no line. A crash ends the
-    /// game with a status other than nought, a mode that throws with one, and every other mode with
-    /// nought, but where `mEndsBy` names the signal.
-    struct Mode
-    {
-        std::string_view mName;
-        std::string_view mHeadline;
-        std::vector<std::string_view> mRaised;
-        std::string_view mFollows = {};
-        bool mReports = true;
+/// What one mode must leave: the summary's first line holds `mHeadline` and one of `mRaised`
+/// where that is not empty, and a dump carries the same summary. A mode the game lives through
+/// leaves `mFollows` after it, and a mode that reports nothing leaves no line. A crash ends the
+/// game with a status other than nought, a mode that throws with one, and every other mode with
+/// nought, but where `mEndsBy` names the signal.
+struct Mode
+{
+    std::string_view mName;
+    std::string_view mHeadline;
+    std::vector<std::string_view> mRaised;
+    std::string_view mFollows = {};
+    bool mReports = true;
 
-        /// How the note of the thread the report is about is marked, where that thread noted what it
-        /// was doing: the main thread does, before any mode.
-        std::string_view mMarked = {};
+    /// How the note of the thread the report is about is marked, where that thread noted what it
+    /// was doing: the main thread does, before any mode.
+    std::string_view mMarked = {};
 
-        /// Whether the dump must carry `sHeapMarker`, which lies on the heap and which only the
-        /// crashing stack points at.
-        bool mHeap = false;
+    /// Whether the dump must carry `sHeapMarker`, which lies on the heap and which only the
+    /// crashing stack points at.
+    bool mHeap = false;
 
-        /// The signal the run must end by, or nought. A shell that runs the mode as its child says
-        /// it as `128 + mEndsBy`.
-        std::int32_t mEndsBy = 0;
+    /// The signal the run must end by, or nought. A shell that runs the mode as its child says
+    /// it as `128 + mEndsBy`.
+    std::int32_t mEndsBy = 0;
 
-        /// Whether the mode runs under an AppImage's keeper (`Crash::keepImageMounted`), whose run
-        /// ends only once the monitor has: the package then stands when the run ends, not after.
-        bool mKept = false;
+    /// Whether the mode runs under an AppImage's keeper (`Crash::keepImageMounted`), whose run
+    /// ends only once the monitor has: the package then stands when the run ends, not after.
+    bool mKept = false;
 
-        /// Why the catcher must refuse to start, where it must: the log says so, says no catcher
-        /// works, and the game goes on without one.
-        std::string_view mRefusal = {};
+    /// Why the catcher must refuse to start, where it must: the log says so, says no catcher
+    /// works, and the game goes on without one.
+    std::string_view mRefusal = {};
 
-        /// Whether the application throws, which `wrapApplication` catches and ends with one.
-        bool mThrows = false;
+    /// Whether the application throws, which `wrapApplication` catches and ends with one.
+    bool mThrows = false;
 
-        /// Whether the session is packaged with no summary and the log alone in it: a crash whose
-        /// dump could not be written.
-        bool mLogAlone = false;
+    /// Whether the session is packaged with no summary and the log alone in it: a crash whose
+    /// dump could not be written.
+    bool mLogAlone = false;
 
-        /// Whether no `OPENMW_CRASH_REPORTS` names the reports' folder, so they go to `crashes/` in the user data
-        /// folder `setupLogging` is handed, `<folder>/configured`, as a program that reads a configuration sends them.
-        bool mConfigured = false;
-    };
+    /// Whether no `OPENMW_CRASH_REPORTS` names the reports' folder, so they go to `crashes/` in the user data
+    /// folder `setupLogging` is handed, `<folder>/configured`, as a program that reads a configuration sends them.
+    bool mConfigured = false;
+};
 
-    /// How this system names what the modes every system has raise, one of each list.
-    struct Raised
-    {
-        std::vector<std::string_view> mFault;
-        std::vector<std::string_view> mOverflow;
-        std::vector<std::string_view> mIllegal;
+/// How this system names what the modes every system has raise, one of each list.
+struct Raised
+{
+    std::vector<std::string_view> mFault;
+    std::vector<std::string_view> mOverflow;
+    std::vector<std::string_view> mIllegal;
 
-        /// Whether Crashpad keeps what the crashing stack points at, which it scans for on Windows
-        /// alone.
-        bool mStackScanned = false;
-    };
+    /// Whether Crashpad keeps what the crashing stack points at, which it scans for on Windows
+    /// alone.
+    bool mStackScanned = false;
+};
 
-    Raised raisedOnThisSystem();
+Raised raisedOnThisSystem();
 
-    /// Appends this system's own modes, and `abort`, which every system has and each names its own
-    /// way. `crashed` marks the note of the thread that crashed.
-    void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed);
+/// Appends this system's own modes, and `abort`, which every system has and each names its own
+/// way. `crashed` marks the note of the thread that crashed.
+void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed);
 
-    /// What `mode` needs of the process before `wrapApplication` starts it, where it is one of this
-    /// system's own.
-    void prepareModeOfThisSystem(std::string_view mode);
+/// What `mode` needs of the process before `wrapApplication` starts it, where it is one of this
+/// system's own.
+void prepareModeOfThisSystem(std::string_view mode);
 
-    /// Runs `mode` where it is one of this system's own, and answers what the process exits with;
-    /// nothing where it is none of them.
-    std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode);
+/// Runs `mode` where it is one of this system's own, and answers what the process exits with;
+/// nothing where it is none of them.
+std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode);
 
-    /// What is wrong with what `mode`, one of this system's own, left in `folder` beyond what the
-    /// shared check reads; nothing where all holds, or where it is none of them.
-    std::optional<std::string> checkModeOfThisSystem(std::string_view mode, const std::filesystem::path& folder);
+/// What is wrong with what `mode`, one of this system's own, left in `folder` beyond what the
+/// shared check reads; nothing where all holds, or where it is none of them.
+std::optional<std::string> checkModeOfThisSystem(std::string_view mode, const std::filesystem::path& folder);
 
-    /// An instruction the processor refuses.
-    void illegalInstruction();
+/// An instruction the processor refuses.
+void illegalInstruction();
 
-    /// The system's file that reads as empty, every mode's input: no mode then runs at a terminal,
-    /// whatever runs the matrix, as the game a launcher starts does not.
-    std::string_view nullDevice();
+/// The system's file that reads as empty, every mode's input: no mode then runs at a terminal,
+/// whatever runs the matrix, as the game a launcher starts does not.
+std::string_view nullDevice();
 
-    /// What a mode the game lives through ends with: the line saying so, and nought. The shared
-    /// file's.
-    std::int32_t livedOn();
+/// What a mode the game lives through ends with: the line saying so, and nought. The shared
+/// file's.
+std::int32_t livedOn();
 
-    /// The whole of the file at `path`, or nothing where it cannot be read. The shared file's.
-    std::optional<std::string> contentsOf(const std::filesystem::path& path);
-}
+/// The whole of the file at `path`, or nothing where it cannot be read. The shared file's.
+std::optional<std::string> contentsOf(const std::filesystem::path& path);
+} // namespace CrashTests

@@ -2,19 +2,19 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    /// \brief player controls-related script functionality
-    namespace Control
-    {
-        void installOpcodes(Interpreter::Interpreter& interpreter);
-    }
+/// \brief player controls-related script functionality
+namespace Control
+{
+void installOpcodes(Interpreter::Interpreter& interpreter);
 }
+} // namespace MWScript

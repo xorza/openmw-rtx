@@ -2,12 +2,12 @@
 
 namespace MWRender
 {
-    class Objects;
+class Objects;
 
-    class RenderingInterface
-    {
-    public:
-        virtual MWRender::Objects& getObjects() = 0;
-        virtual ~RenderingInterface() = default;
-    };
-}
+class RenderingInterface
+{
+public:
+    virtual MWRender::Objects& getObjects() = 0;
+    virtual ~RenderingInterface() = default;
+};
+} // namespace MWRender

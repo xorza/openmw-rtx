@@ -7,14 +7,13 @@
 namespace MWDialogue
 {
 
-    namespace ScriptTest
-    {
+namespace ScriptTest
+{
 
-        /// Attempt to compile all dialogue scripts, use for verification purposes
-        /// @return A pair containing <total number of scripts, number of successfully compiled scripts>
-        std::pair<std::int32_t, std::int32_t> compileAll(
-            const Compiler::Extensions* extensions, std::int32_t warningsMode);
+/// Attempt to compile all dialogue scripts, use for verification purposes
+/// @return A pair containing <total number of scripts, number of successfully compiled scripts>
+std::pair<std::int32_t, std::int32_t> compileAll(const Compiler::Extensions* extensions, std::int32_t warningsMode);
 
-    }
+} // namespace ScriptTest
 
-}
+} // namespace MWDialogue

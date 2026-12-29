@@ -8,53 +8,44 @@
 
 namespace
 {
-    template <typename T1, typename T2>
-    bool selectCompareImp(ESM::DialogueCondition::Comparison comp, T1 first, T2 second)
-    {
-        using Common = std::common_type_t<T1, T2>;
-        const auto value1 = static_cast<Common>(first);
-        const auto value2 = static_cast<Common>(second);
-        switch (comp)
-        {
-            case ESM::DialogueCondition::Comp_Eq:
-                return value1 == value2;
-            case ESM::DialogueCondition::Comp_Ne:
-                return value1 != value2;
-            case ESM::DialogueCondition::Comp_Gt:
-                return value1 > value2;
-            case ESM::DialogueCondition::Comp_Ge:
-                return value1 >= value2;
-            case ESM::DialogueCondition::Comp_Ls:
-                return value1 < value2;
-            case ESM::DialogueCondition::Comp_Le:
-                return value1 <= value2;
-            default:
-                throw std::runtime_error("unknown compare type in dialogue info select");
-        }
-    }
-
-    template <typename T>
-    bool selectCompareImp(const ESM::DialogueCondition& select, T value1)
-    {
-        return std::visit(
-            [&](auto value) { return selectCompareImp(select.mComparison, value1, value); }, select.mValue);
+template <typename T1, typename T2>
+bool selectCompareImp(ESM::DialogueCondition::Comparison comp, T1 first, T2 second) {
+    using Common = std::common_type_t<T1, T2>;
+    const auto value1 = static_cast<Common>(first);
+    const auto value2 = static_cast<Common>(second);
+    switch (comp) {
+        case ESM::DialogueCondition::Comp_Eq:
+            return value1 == value2;
+        case ESM::DialogueCondition::Comp_Ne:
+            return value1 != value2;
+        case ESM::DialogueCondition::Comp_Gt:
+            return value1 > value2;
+        case ESM::DialogueCondition::Comp_Ge:
+            return value1 >= value2;
+        case ESM::DialogueCondition::Comp_Ls:
+            return value1 < value2;
+        case ESM::DialogueCondition::Comp_Le:
+            return value1 <= value2;
+        default:
+            throw std::runtime_error("unknown compare type in dialogue info select");
     }
 }
+
+template <typename T>
+bool selectCompareImp(const ESM::DialogueCondition& select, T value1) {
+    return std::visit([&](auto value) { return selectCompareImp(select.mComparison, value1, value); }, select.mValue);
+}
+} // namespace
 
 MWDialogue::SelectWrapper::SelectWrapper(const ESM::DialogueCondition& select)
-    : mSelect(select)
-{
-}
+    : mSelect(select) {}
 
-ESM::DialogueCondition::Function MWDialogue::SelectWrapper::getFunction() const
-{
+ESM::DialogueCondition::Function MWDialogue::SelectWrapper::getFunction() const {
     return mSelect.mFunction;
 }
 
-std::int32_t MWDialogue::SelectWrapper::getArgument() const
-{
-    switch (mSelect.mFunction)
-    {
+std::int32_t MWDialogue::SelectWrapper::getArgument() const {
+    switch (mSelect.mFunction) {
         // AI settings
         case ESM::DialogueCondition::Function_Fight:
             return 1;
@@ -150,10 +141,8 @@ std::int32_t MWDialogue::SelectWrapper::getArgument() const
     }
 }
 
-MWDialogue::SelectWrapper::Type MWDialogue::SelectWrapper::getType() const
-{
-    switch (mSelect.mFunction)
-    {
+MWDialogue::SelectWrapper::Type MWDialogue::SelectWrapper::getType() const {
+    switch (mSelect.mFunction) {
         case ESM::DialogueCondition::Function_Journal:
         case ESM::DialogueCondition::Function_Item:
         case ESM::DialogueCondition::Function_Dead:
@@ -248,32 +237,26 @@ MWDialogue::SelectWrapper::Type MWDialogue::SelectWrapper::getType() const
     };
 }
 
-bool MWDialogue::SelectWrapper::selectCompare(std::int32_t value) const
-{
+bool MWDialogue::SelectWrapper::selectCompare(std::int32_t value) const {
     return selectCompareImp(mSelect, value);
 }
 
-bool MWDialogue::SelectWrapper::selectCompare(float value) const
-{
+bool MWDialogue::SelectWrapper::selectCompare(float value) const {
     return selectCompareImp(mSelect, value);
 }
 
-bool MWDialogue::SelectWrapper::selectCompare(bool value) const
-{
+bool MWDialogue::SelectWrapper::selectCompare(bool value) const {
     return selectCompareImp(mSelect, static_cast<std::int32_t>(value));
 }
 
-std::string MWDialogue::SelectWrapper::getName() const
-{
+std::string MWDialogue::SelectWrapper::getName() const {
     return Misc::StringUtils::lowerCase(mSelect.mVariable);
 }
 
-std::string_view MWDialogue::SelectWrapper::getCellName() const
-{
+std::string_view MWDialogue::SelectWrapper::getCellName() const {
     return mSelect.mVariable;
 }
 
-ESM::RefId MWDialogue::SelectWrapper::getId() const
-{
+ESM::RefId MWDialogue::SelectWrapper::getId() const {
     return ESM::RefId::stringRefId(mSelect.mVariable);
 }

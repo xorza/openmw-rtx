@@ -11,28 +11,24 @@
 class QShowEvent;
 
 CSVWidget::ColorEditor::ColorEditor(const QColor& color, QWidget* parent, const bool popupOnStart)
-    : ColorEditor(parent, popupOnStart)
-{
+    : ColorEditor(parent, popupOnStart) {
     setColor(color);
 }
 
 CSVWidget::ColorEditor::ColorEditor(const std::int32_t colorInt, QWidget* parent, const bool popupOnStart)
-    : ColorEditor(parent, popupOnStart)
-{
+    : ColorEditor(parent, popupOnStart) {
     setColor(colorInt);
 }
 
 CSVWidget::ColorEditor::ColorEditor(QWidget* parent, const bool popupOnStart)
     : QPushButton(parent)
     , mColorPicker(new ColorPickerPopup(this))
-    , mPopupOnStart(popupOnStart)
-{
+    , mPopupOnStart(popupOnStart) {
     connect(this, &ColorEditor::clicked, this, &ColorEditor::showPicker);
     connect(mColorPicker, &ColorPickerPopup::colorChanged, this, &ColorEditor::pickerColorChanged);
 }
 
-void CSVWidget::ColorEditor::paintEvent(QPaintEvent* event)
-{
+void CSVWidget::ColorEditor::paintEvent(QPaintEvent* event) {
     QPushButton::paintEvent(event);
 
     QRect buttonRect = rect();
@@ -44,55 +40,46 @@ void CSVWidget::ColorEditor::paintEvent(QPaintEvent* event)
     painter.drawRect(coloredRect);
 }
 
-void CSVWidget::ColorEditor::showEvent(QShowEvent* event)
-{
+void CSVWidget::ColorEditor::showEvent(QShowEvent* event) {
     QPushButton::showEvent(event);
-    if (isVisible() && mPopupOnStart)
-    {
+    if (isVisible() && mPopupOnStart) {
         setChecked(true);
         showPicker();
         mPopupOnStart = false;
     }
 }
 
-QColor CSVWidget::ColorEditor::color() const
-{
+QColor CSVWidget::ColorEditor::color() const {
     return mColor;
 }
 
-std::int32_t CSVWidget::ColorEditor::colorInt() const
-{
+std::int32_t CSVWidget::ColorEditor::colorInt() const {
     return (mColor.blue() << 16) | (mColor.green() << 8) | (mColor.red());
 }
 
-void CSVWidget::ColorEditor::setColor(const QColor& color)
-{
+void CSVWidget::ColorEditor::setColor(const QColor& color) {
     mColor = color;
     update();
 }
 
-void CSVWidget::ColorEditor::setColor(const std::int32_t colorInt)
-{
+void CSVWidget::ColorEditor::setColor(const std::int32_t colorInt) {
     // Color RGB values are stored in given integer.
     // First byte is red, second byte is green, third byte is blue.
     QColor color = QColor(colorInt & 0xff, (colorInt >> 8) & 0xff, (colorInt >> 16) & 0xff);
     setColor(color);
 }
 
-void CSVWidget::ColorEditor::showPicker()
-{
+void CSVWidget::ColorEditor::showPicker() {
     mColorPicker->showPicker(calculatePopupPosition(), mColor);
     emit pickingFinished();
 }
 
-void CSVWidget::ColorEditor::pickerColorChanged(const QColor& color)
-{
+void CSVWidget::ColorEditor::pickerColorChanged(const QColor& color) {
     mColor = color;
     update();
 }
 
-QPoint CSVWidget::ColorEditor::calculatePopupPosition()
-{
+QPoint CSVWidget::ColorEditor::calculatePopupPosition() {
     QRect editorGeometry = geometry();
     QRect popupGeometry = mColorPicker->geometry();
     QRect screenGeometry = QGuiApplication::primaryScreen()->geometry();
@@ -103,16 +90,12 @@ QPoint CSVWidget::ColorEditor::calculatePopupPosition()
     QPoint popupPosition = mapToGlobal(QPoint(localPopupX, editorGeometry.height()));
 
     // Make sure that the popup isn't out of the screen
-    if (popupPosition.x() < screenGeometry.left())
-    {
+    if (popupPosition.x() < screenGeometry.left()) {
         popupPosition.setX(screenGeometry.left() + 1);
-    }
-    else if (popupPosition.x() + popupGeometry.width() > screenGeometry.right())
-    {
+    } else if (popupPosition.x() + popupGeometry.width() > screenGeometry.right()) {
         popupPosition.setX(screenGeometry.right() - popupGeometry.width() - 1);
     }
-    if (popupPosition.y() + popupGeometry.height() > screenGeometry.bottom())
-    {
+    if (popupPosition.y() + popupGeometry.height() > screenGeometry.bottom()) {
         // Place the popup above the editor
         popupPosition.setY(popupPosition.y() - popupGeometry.height() - editorGeometry.height() - 1);
     }

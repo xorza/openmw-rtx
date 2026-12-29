@@ -27,13 +27,11 @@ CSMTools::ReferenceCheckStage::ReferenceCheckStage(const CSMWorld::RefCollection
     , mDataSet(referencables.getDataSet())
     , mCells(cells)
     , mFactions(factions)
-    , mBodyParts(bodyparts)
-{
+    , mBodyParts(bodyparts) {
     mIgnoreBaseRecords = false;
 }
 
-void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<CSMWorld::CellRef>& record = mReferences.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -56,16 +54,12 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     // Check reference id
     if (cellRef.mRefID.empty())
         messages.add(id, "Instance is not based on an object", "", CSMDoc::Message::Severity_Error);
-    else
-    {
+    else {
         // Check for non existing referenced object
-        if (mObjects.searchId(cellRef.mRefID) == -1 && mBodyParts.searchId(cellRef.mRefID) == -1)
-        {
+        if (mObjects.searchId(cellRef.mRefID) == -1 && mBodyParts.searchId(cellRef.mRefID) == -1) {
             messages.add(id, "Instance of a non-existent object '" + cellRef.mRefID.getRefIdString() + "'", "",
                 CSMDoc::Message::Severity_Error);
-        }
-        else
-        {
+        } else {
             // Check if reference charge is valid for it's proper referenced type
             CSMWorld::RefIdData::LocalIndex localIndex = mDataSet.searchId(cellRef.mRefID);
             bool isLight = localIndex.second == CSMWorld::UniversalId::Type_Light;
@@ -85,13 +79,10 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
             messages.add(id, "Trapped soul object '" + cellRef.mSoul.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);
 
-    if (cellRef.mFaction.empty())
-    {
+    if (cellRef.mFaction.empty()) {
         if (cellRef.mFactionRank != -2)
             messages.add(id, "Reference without a faction has a faction rank", "", CSMDoc::Message::Severity_Error);
-    }
-    else
-    {
+    } else {
         if (mFactions.searchId(cellRef.mFaction) == -1)
             messages.add(id, "Faction '" + cellRef.mFaction.getRefIdString() + "' does not exist", "",
                 CSMDoc::Message::Severity_Error);
@@ -114,8 +105,7 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
         messages.add(id, "Reference without count", {}, CSMDoc::Message::Severity_Error);
 }
 
-std::int32_t CSMTools::ReferenceCheckStage::setup()
-{
+std::int32_t CSMTools::ReferenceCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
     mUsedReferenceIDs.clear();
 

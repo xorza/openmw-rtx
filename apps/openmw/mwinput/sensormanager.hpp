@@ -12,45 +12,45 @@
 
 namespace SDLUtil
 {
-    class InputWrapper;
+class InputWrapper;
 }
 
 namespace MWWorld
 {
-    class Player;
+class Player;
 }
 
 namespace MWInput
 {
-    class SensorManager : public SDLUtil::SensorListener
-    {
-    public:
-        explicit SensorManager(SDL_Window* window);
+class SensorManager : public SDLUtil::SensorListener
+{
+public:
+    explicit SensorManager(SDL_Window* window);
 
-        ~SensorManager() override;
-        SensorManager(const SensorManager&) = delete;
-        SensorManager& operator=(const SensorManager&) = delete;
+    ~SensorManager() override;
+    SensorManager(const SensorManager&) = delete;
+    SensorManager& operator=(const SensorManager&) = delete;
 
-        void init();
+    void init();
 
-        void update(float dt);
+    void update(float dt);
 
-        void sensorUpdated(const SDL_SensorEvent& arg) override;
-        void displayOrientationChanged() override;
-        void processChangedSettings(const Settings::CategorySettingVector& changed);
+    void sensorUpdated(const SDL_SensorEvent& arg) override;
+    void displayOrientationChanged() override;
+    void processChangedSettings(const Settings::CategorySettingVector& changed);
 
-        bool isGyroAvailable() const;
-        std::array<float, 3> getGyroValues() const;
+    bool isGyroAvailable() const;
+    std::array<float, 3> getGyroValues() const;
 
-    private:
-        void updateSensors();
-        void correctGyroscopeAxes();
+private:
+    void updateSensors();
+    void correctGyroscopeAxes();
 
-        osg::Matrixf mRotation;
-        osg::Vec3f mGyroValues;
-        float mGyroUpdateTimer;
+    osg::Matrixf mRotation;
+    osg::Vec3f mGyroValues;
+    float mGyroUpdateTimer;
 
-        SDL_Sensor* mGyroscope;
-        SDL_Window* mWindow;
-    };
-}
+    SDL_Sensor* mGyroscope;
+    SDL_Window* mWindow;
+};
+} // namespace MWInput

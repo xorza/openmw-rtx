@@ -4,22 +4,22 @@
 
 namespace Interpreter
 {
-    class Runtime;
+class Runtime;
 }
 
 namespace MWScript
 {
-    struct ExplicitRef
-    {
-        static constexpr bool implicit = false;
+struct ExplicitRef
+{
+    static constexpr bool implicit = false;
 
-        MWWorld::Ptr operator()(Interpreter::Runtime& runtime, bool required = true, bool activeOnly = false) const;
-    };
+    MWWorld::Ptr operator()(Interpreter::Runtime& runtime, bool required = true, bool activeOnly = false) const;
+};
 
-    struct ImplicitRef
-    {
-        static constexpr bool implicit = true;
+struct ImplicitRef
+{
+    static constexpr bool implicit = true;
 
-        MWWorld::Ptr operator()(Interpreter::Runtime& runtime, bool required = true, bool activeOnly = false) const;
-    };
-}
+    MWWorld::Ptr operator()(Interpreter::Runtime& runtime, bool required = true, bool activeOnly = false) const;
+};
+} // namespace MWScript

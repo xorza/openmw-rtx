@@ -12,60 +12,60 @@ class QUndoStack;
 
 namespace CSMWorld
 {
-    class IdCompletionManager;
-    class CreateCommand;
-    class Data;
-}
+class IdCompletionManager;
+class CreateCommand;
+class Data;
+} // namespace CSMWorld
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSVWidget
 {
-    class DropLineEdit;
+class DropLineEdit;
 }
 
 namespace CSVWorld
 {
 
-    class ReferenceCreator : public GenericCreator
-    {
-        Q_OBJECT
+class ReferenceCreator : public GenericCreator
+{
+    Q_OBJECT
 
-        CSVWidget::DropLineEdit* mCell;
-        std::string mId;
+    CSVWidget::DropLineEdit* mCell;
+    std::string mId;
 
-    private:
-        std::string getId() const override;
+private:
+    std::string getId() const override;
 
-        void configureCreateCommand(CSMWorld::CreateCommand& command) const override;
+    void configureCreateCommand(CSMWorld::CreateCommand& command) const override;
 
-    public:
-        explicit ReferenceCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
-            CSMWorld::IdCompletionManager& completionManager);
+public:
+    explicit ReferenceCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
+        CSMWorld::IdCompletionManager& completionManager);
 
-        void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
+    void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
 
-        void reset() override;
+    void reset() override;
 
-        std::string getErrors() const override;
-        ///< Return formatted error descriptions for the current state of the creator. if an empty
-        /// string is returned, there is no error.
+    std::string getErrors() const override;
+    ///< Return formatted error descriptions for the current state of the creator. if an empty
+    /// string is returned, there is no error.
 
-        /// Focus main input widget
-        void focus() override;
+    /// Focus main input widget
+    void focus() override;
 
-    private slots:
+private slots:
 
-        void cellChanged();
-    };
+    void cellChanged();
+};
 
-    class ReferenceCreatorFactory : public CreatorFactoryBase
-    {
-    public:
-        Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
-        ///< The ownership of the returned Creator is transferred to the caller.
-    };
-}
+class ReferenceCreatorFactory : public CreatorFactoryBase
+{
+public:
+    Creator* makeCreator(CSMDoc::Document& document, const CSMWorld::UniversalId& id) const override;
+    ///< The ownership of the returned Creator is transferred to the caller.
+};
+} // namespace CSVWorld

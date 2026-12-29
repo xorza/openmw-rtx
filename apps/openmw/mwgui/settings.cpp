@@ -4,9 +4,8 @@
 
 namespace MWGui
 {
-    WindowSettingValues makeAlchemyWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeAlchemyWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mAlchemyX,
                 .mY = Settings::windows().mAlchemyY,
@@ -21,11 +20,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mAlchemyMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeBarterWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeBarterWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mBarterX,
                 .mY = Settings::windows().mBarterY,
@@ -40,11 +38,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mBarterMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeCompanionWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeCompanionWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mCompanionX,
                 .mY = Settings::windows().mCompanionY,
@@ -59,11 +56,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mCompanionMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeConsoleWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeConsoleWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mConsoleX,
                 .mY = Settings::windows().mConsoleY,
@@ -78,11 +74,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mConsoleMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeContainerWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeContainerWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mContainerX,
                 .mY = Settings::windows().mContainerY,
@@ -97,11 +92,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mContainerMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeDebugWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeDebugWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mDebugX,
                 .mY = Settings::windows().mDebugY,
@@ -116,11 +110,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mDebugMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeDialogueWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeDialogueWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mDialogueX,
                 .mY = Settings::windows().mDialogueY,
@@ -135,11 +128,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mDialogueMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeInventoryWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeInventoryWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mInventoryX,
                 .mY = Settings::windows().mInventoryY,
@@ -154,11 +146,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mInventoryMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeInventoryBarterWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeInventoryBarterWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mInventoryBarterX,
                 .mY = Settings::windows().mInventoryBarterY,
@@ -173,11 +164,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mInventoryBarterMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeInventoryCompanionWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeInventoryCompanionWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mInventoryCompanionX,
                 .mY = Settings::windows().mInventoryCompanionY,
@@ -192,11 +182,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mInventoryCompanionMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeInventoryContainerWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeInventoryContainerWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mInventoryContainerX,
                 .mY = Settings::windows().mInventoryContainerY,
@@ -211,11 +200,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mInventoryContainerMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeMapWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeMapWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mMapX,
                 .mY = Settings::windows().mMapY,
@@ -230,11 +218,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mMapMaximized,
         };
-    }
+}
 
-    WindowSettingValues makePostprocessorWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makePostprocessorWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mPostprocessorX,
                 .mY = Settings::windows().mPostprocessorY,
@@ -249,11 +236,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mPostprocessorMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeSettingsWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeSettingsWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mSettingsX,
                 .mY = Settings::windows().mSettingsY,
@@ -268,11 +254,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mSettingsMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeSpellsWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeSpellsWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mSpellsX,
                 .mY = Settings::windows().mSpellsY,
@@ -287,11 +272,10 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mSpellsMaximized,
         };
-    }
+}
 
-    WindowSettingValues makeStatsWindowSettingValues()
-    {
-        return WindowSettingValues{
+WindowSettingValues makeStatsWindowSettingValues() {
+    return WindowSettingValues{
             .mRegular = WindowRectSettingValues {
                 .mX = Settings::windows().mStatsX,
                 .mY = Settings::windows().mStatsY,
@@ -306,6 +290,6 @@ namespace MWGui
             },
             .mIsMaximized = Settings::windows().mStatsMaximized,
         };
-    }
-
 }
+
+} // namespace MWGui

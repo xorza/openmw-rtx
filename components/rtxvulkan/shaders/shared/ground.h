@@ -15,44 +15,43 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Where `groundcomposite.comp` binds what it reads and writes in set 0, and how many there
-    /// are. The shader's layout and the pass's own layout and writes are numbered by these and by
-    /// nothing else, so the two cannot drift apart.
-    const uint GROUND_COMPOSITE_BIND_ALBEDO = 0;
-    const uint GROUND_COMPOSITE_BIND_GLOSS = 1;
-    const uint GROUND_COMPOSITE_BINDINGS = 2;
+/// Where `groundcomposite.comp` binds what it reads and writes in set 0, and how many there
+/// are. The shader's layout and the pass's own layout and writes are numbered by these and by
+/// nothing else, so the two cannot drift apart.
+const uint GROUND_COMPOSITE_BIND_ALBEDO = 0;
+const uint GROUND_COMPOSITE_BIND_GLOSS = 1;
+const uint GROUND_COMPOSITE_BINDINGS = 2;
 
-    /// The bake's workgroup, square.
-    const uint GROUND_COMPOSITE_WORKGROUP = 16u;
+/// The bake's workgroup, square.
+const uint GROUND_COMPOSITE_WORKGROUP = 16u;
 
-    /// What a bake writes, as bits: the chunk's albedo, its gloss — how much of the ground reflects
-    /// in red and its roughness in green, `CompositeQueue` says why a flattened chunk needs both — or
-    /// both from the one sum, which is what a chunk that arrived with both is baked as.
-    const uint GROUND_COMPOSITE_ALBEDO = 1u;
-    const uint GROUND_COMPOSITE_GLOSS = 2u;
+/// What a bake writes, as bits: the chunk's albedo, its gloss — how much of the ground reflects
+/// in red and its roughness in green, `CompositeQueue` says why a flattened chunk needs both — or
+/// both from the one sum, which is what a chunk that arrived with both is baked as.
+const uint GROUND_COMPOSITE_ALBEDO = 1u;
+const uint GROUND_COMPOSITE_GLOSS = 2u;
 
-    /// What one bake is told: the three tables the sum reads, by address as the frame's block
-    /// carries them, which chunk, which of its two images, and the array's texel counts, which say
-    /// which layer textures stand in.
-    struct GroundCompositeConstants
-    {
-        uint64 mMaterials;
-        uint64 mLayers;
-        uint64 mMasks;
+/// What one bake is told: the three tables the sum reads, by address as the frame's block
+/// carries them, which chunk, which of its two images, and the array's texel counts, which say
+/// which layer textures stand in.
+struct GroundCompositeConstants
+{
+    uint64 mMaterials;
+    uint64 mLayers;
+    uint64 mMasks;
 
-        /// The chunk's material row, whose layers are summed.
-        uint mMaterial;
+    /// The chunk's material row, whose layers are summed.
+    uint mMaterial;
 
-        /// `GROUND_COMPOSITE_ALBEDO`, `GROUND_COMPOSITE_GLOSS` or both.
-        uint mOutputs;
+    /// `GROUND_COMPOSITE_ALBEDO`, `GROUND_COMPOSITE_GLOSS` or both.
+    uint mOutputs;
 
-        /// `GpuTables::mTextureTexels`.
-        uint64 mTexels;
-    };
+    /// `GpuTables::mTextureTexels`.
+    uint64 mTexels;
+};
 
 #ifdef RTX_HOST
-    static_assert(
-        sizeof(GroundCompositeConstants) == 40, "GroundCompositeConstants must be scalar-packed on every side");
+static_assert(sizeof(GroundCompositeConstants) == 40, "GroundCompositeConstants must be scalar-packed on every side");
 }
 #endif
 

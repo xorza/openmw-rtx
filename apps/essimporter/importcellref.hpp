@@ -8,29 +8,29 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    struct CellRef : public ESM::CellRef
-    {
-        std::string mIndexedRefId;
+struct CellRef : public ESM::CellRef
+{
+    std::string mIndexedRefId;
 
-        std::string mScript;
+    std::string mScript;
 
-        bool mEnabled{};
+    bool mEnabled{};
 
-        bool mDeleted{};
+    bool mDeleted{};
 
-        ActorData mActorData;
+    ActorData mActorData;
 
-        void load(ESM::ESMReader& esm);
+    void load(ESM::ESMReader& esm);
 
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        ~CellRef() = default;
-    };
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    ~CellRef() = default;
+};
 
-}
+} // namespace ESSImport

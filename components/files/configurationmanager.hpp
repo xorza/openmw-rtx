@@ -11,9 +11,9 @@
 // NOLINTBEGIN(readability-identifier-naming)
 namespace boost::program_options
 {
-    class options_description;
-    class variables_map;
-}
+class options_description;
+class variables_map;
+} // namespace boost::program_options
 // NOLINTEND(readability-identifier-naming)
 
 /**
@@ -21,83 +21,82 @@ namespace boost::program_options
  */
 namespace Files
 {
-    inline constexpr std::string_view openmwCfgFile = "openmw.cfg";
+inline constexpr std::string_view openmwCfgFile = "openmw.cfg";
 
-    /**
-     * \struct ConfigurationManager
-     */
-    struct ConfigurationManager
-    {
-        explicit ConfigurationManager(bool silent = false); /// @param silent Emit log messages to cout?
-        virtual ~ConfigurationManager();
+/**
+ * \struct ConfigurationManager
+ */
+struct ConfigurationManager
+{
+    explicit ConfigurationManager(bool silent = false); /// @param silent Emit log messages to cout?
+    virtual ~ConfigurationManager();
 
-        void readConfiguration(boost::program_options::variables_map& variables,
-            const boost::program_options::options_description& description, bool quiet = false);
+    void readConfiguration(boost::program_options::variables_map& variables,
+        const boost::program_options::options_description& description, bool quiet = false);
 
-        void filterOutNonExistingPaths(Files::PathContainer& dataDirs) const;
+    void filterOutNonExistingPaths(Files::PathContainer& dataDirs) const;
 
-        // Replaces tokens (`?local?`, `?global?`, etc.) in paths. Adds `basePath` prefix for relative paths.
-        void processPath(std::filesystem::path& path, const std::filesystem::path& basePath) const;
-        void processPaths(Files::PathContainer& dataDirs, const std::filesystem::path& basePath) const;
-        void processPaths(
-            boost::program_options::variables_map& variables, const std::filesystem::path& basePath) const;
+    // Replaces tokens (`?local?`, `?global?`, etc.) in paths. Adds `basePath` prefix for relative paths.
+    void processPath(std::filesystem::path& path, const std::filesystem::path& basePath) const;
+    void processPaths(Files::PathContainer& dataDirs, const std::filesystem::path& basePath) const;
+    void processPaths(boost::program_options::variables_map& variables, const std::filesystem::path& basePath) const;
 
-        /**< Fixed paths */
-        const std::filesystem::path& getGlobalPath() const;
-        const std::filesystem::path& getLocalPath() const;
+    /**< Fixed paths */
+    const std::filesystem::path& getGlobalPath() const;
+    const std::filesystem::path& getLocalPath() const;
 
-        const std::filesystem::path& getUserConfigPath() const;
-        const std::filesystem::path& getUserDataPath() const;
-        std::vector<std::filesystem::path> getInstallPaths() const;
-        const std::vector<std::filesystem::path>& getActiveConfigPaths() const { return mActiveConfigPaths; }
+    const std::filesystem::path& getUserConfigPath() const;
+    const std::filesystem::path& getUserDataPath() const;
+    std::vector<std::filesystem::path> getInstallPaths() const;
+    const std::vector<std::filesystem::path>& getActiveConfigPaths() const { return mActiveConfigPaths; }
 
-        const std::filesystem::path& getCachePath() const;
-        const std::filesystem::path& getUserLocalDataPath() const;
+    const std::filesystem::path& getCachePath() const;
+    const std::filesystem::path& getUserLocalDataPath() const;
 
-        const std::filesystem::path& getLogPath() const { return getUserConfigPath(); }
-        const std::filesystem::path& getScreenshotPath() const;
+    const std::filesystem::path& getLogPath() const { return getUserConfigPath(); }
+    const std::filesystem::path& getScreenshotPath() const;
 
-        static void addCommonOptions(boost::program_options::options_description& description);
+    static void addCommonOptions(boost::program_options::options_description& description);
 
-    private:
-        typedef Files::FixedPath<> FixedPathType;
+private:
+    typedef Files::FixedPath<> FixedPathType;
 
-        std::optional<boost::program_options::variables_map> loadConfig(
-            const std::filesystem::path& path, const boost::program_options::options_description& description) const;
+    std::optional<boost::program_options::variables_map> loadConfig(
+        const std::filesystem::path& path, const boost::program_options::options_description& description) const;
 
-        void addExtraConfigDirs(
-            std::stack<std::filesystem::path>& dirs, const boost::program_options::variables_map& variables) const;
+    void addExtraConfigDirs(
+        std::stack<std::filesystem::path>& dirs, const boost::program_options::variables_map& variables) const;
 
-        std::vector<std::filesystem::path> mActiveConfigPaths;
+    std::vector<std::filesystem::path> mActiveConfigPaths;
 
-        FixedPathType mFixedPath;
+    FixedPathType mFixedPath;
 
-        std::filesystem::path mUserDataPath;
-        std::filesystem::path mScreenshotPath;
+    std::filesystem::path mUserDataPath;
+    std::filesystem::path mScreenshotPath;
 
-        bool mSilent;
-    };
+    bool mSilent;
+};
 
-    boost::program_options::variables_map separateComposingVariables(boost::program_options::variables_map& variables,
-        const boost::program_options::options_description& description);
+boost::program_options::variables_map separateComposingVariables(
+    boost::program_options::variables_map& variables, const boost::program_options::options_description& description);
 
-    void mergeComposingVariables(boost::program_options::variables_map& first,
-        boost::program_options::variables_map& second, const boost::program_options::options_description& description);
+void mergeComposingVariables(boost::program_options::variables_map& first,
+    boost::program_options::variables_map& second, const boost::program_options::options_description& description);
 
-    void parseArgs(std::int32_t argc, const char* const argv[], boost::program_options::variables_map& variables,
-        const boost::program_options::options_description& description);
+void parseArgs(std::int32_t argc, const char* const argv[], boost::program_options::variables_map& variables,
+    const boost::program_options::options_description& description);
 
-    void parseConfig(std::istream& stream, boost::program_options::variables_map& variables,
-        const boost::program_options::options_description& description);
+void parseConfig(std::istream& stream, boost::program_options::variables_map& variables,
+    const boost::program_options::options_description& description);
 
-    class MaybeQuotedPath : public std::filesystem::path
-    {
-    };
+class MaybeQuotedPath : public std::filesystem::path
+{
+};
 
-    std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value);
+std::istream& operator>>(std::istream& istream, MaybeQuotedPath& value);
 
-    typedef std::vector<MaybeQuotedPath> MaybeQuotedPathContainer;
+typedef std::vector<MaybeQuotedPath> MaybeQuotedPathContainer;
 
-    PathContainer asPathContainer(const MaybeQuotedPathContainer& value);
+PathContainer asPathContainer(const MaybeQuotedPathContainer& value);
 
 } /* namespace Files */

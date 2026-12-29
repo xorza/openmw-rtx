@@ -16,32 +16,28 @@ class QTextDocument;
 
 namespace CSMWorld
 {
-    class Data;
+class Data;
 }
 
 bool CSVWorld::ScriptHighlighter::parseInt(
-    std::int32_t value, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+    std::int32_t value, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     highlight(loc, Type_Int);
     return true;
 }
 
-bool CSVWorld::ScriptHighlighter::parseFloat(float value, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+bool CSVWorld::ScriptHighlighter::parseFloat(float value, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     highlight(loc, Type_Float);
     return true;
 }
 
 bool CSVWorld::ScriptHighlighter::parseName(
-    const std::string& name, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+    const std::string& name, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     highlight(loc, mContext.isId(ESM::RefId::stringRefId(name)) ? Type_Id : Type_Name);
     return true;
 }
 
 bool CSVWorld::ScriptHighlighter::parseKeyword(
-    std::int32_t keyword, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+    std::int32_t keyword, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     if (((mMode == Mode_Console || mMode == Mode_Dialogue)
             && (keyword == Compiler::Scanner::K_begin || keyword == Compiler::Scanner::K_end
                 || keyword == Compiler::Scanner::K_short || keyword == Compiler::Scanner::K_long
@@ -57,23 +53,20 @@ bool CSVWorld::ScriptHighlighter::parseKeyword(
 }
 
 bool CSVWorld::ScriptHighlighter::parseSpecial(
-    std::int32_t code, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+    std::int32_t code, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     highlight(loc, Type_Special);
     return true;
 }
 
 bool CSVWorld::ScriptHighlighter::parseComment(
-    const std::string& comment, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner)
-{
+    const std::string& comment, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
     highlight(loc, Type_Comment);
     return true;
 }
 
 void CSVWorld::ScriptHighlighter::parseEOF(Compiler::Scanner& scanner) {}
 
-void CSVWorld::ScriptHighlighter::highlight(const Compiler::TokenLoc& loc, Type type)
-{
+void CSVWorld::ScriptHighlighter::highlight(const Compiler::TokenLoc& loc, Type type) {
     // We should take in account multibyte characters
     std::int32_t length = 0;
     const char* token = loc.mLiteral.c_str();
@@ -97,8 +90,7 @@ CSVWorld::ScriptHighlighter::ScriptHighlighter(const CSMWorld::Data& data, Mode 
     , Compiler::Parser(mErrorHandler, mContext)
     , mContext(data)
     , mMode(mode)
-    , mMarkOccurrences(false)
-{
+    , mMarkOccurrences(false) {
     QColor color("black");
     QTextCharFormat format;
     format.setForeground(color);
@@ -111,48 +103,39 @@ CSVWorld::ScriptHighlighter::ScriptHighlighter(const CSMWorld::Data& data, Mode 
     mContext.setExtensions(&mExtensions);
 }
 
-void CSVWorld::ScriptHighlighter::highlightBlock(const QString& text)
-{
+void CSVWorld::ScriptHighlighter::highlightBlock(const QString& text) {
     std::istringstream stream(text.toUtf8().constData());
 
     Compiler::Scanner scanner(mErrorHandler, stream, mContext.getExtensions());
 
-    try
-    {
+    try {
         scanner.scan(*this);
     }
     // A script that does not parse is highlighted as far as it scanned.
     // NOLINTNEXTLINE(bugprone-empty-catch)
-    catch (...)
-    {
+    catch (...) {
     } // ignore syntax errors
 }
 
-void CSVWorld::ScriptHighlighter::setMarkOccurrences(bool flag)
-{
+void CSVWorld::ScriptHighlighter::setMarkOccurrences(bool flag) {
     mMarkOccurrences = flag;
 }
 
-void CSVWorld::ScriptHighlighter::setMarkedWord(const std::string& name)
-{
+void CSVWorld::ScriptHighlighter::setMarkedWord(const std::string& name) {
     mMarkedWord = name;
 }
 
-void CSVWorld::ScriptHighlighter::invalidateIds()
-{
+void CSVWorld::ScriptHighlighter::invalidateIds() {
     mContext.invalidateIds();
 }
 
-bool CSVWorld::ScriptHighlighter::settingChanged(const CSMPrefs::Setting* setting)
-{
-    if (setting->getParent()->getKey() == "Scripts")
-    {
+bool CSVWorld::ScriptHighlighter::settingChanged(const CSMPrefs::Setting* setting) {
+    if (setting->getParent()->getKey() == "Scripts") {
         static const char* const colours[Type_Id + 2] = { "colour-int", "colour-float", "colour-name", "colour-keyword",
             "colour-special", "colour-comment", "colour-highlight", "colour-id", nullptr };
 
         for (std::int32_t i = 0; colours[i]; ++i)
-            if (setting->getKey() == colours[i])
-            {
+            if (setting->getKey() == colours[i]) {
                 QTextCharFormat format;
                 if (i == Type_Highlight)
                     format.setBackground(setting->toColor());

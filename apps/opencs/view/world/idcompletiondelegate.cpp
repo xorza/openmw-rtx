@@ -11,7 +11,7 @@
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 class QObject;
@@ -19,65 +19,50 @@ class QWidget;
 
 CSVWorld::IdCompletionDelegate::IdCompletionDelegate(
     CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
-    : CommandDelegate(dispatcher, document, parent)
-{
-}
+    : CommandDelegate(dispatcher, document, parent) {}
 
 QWidget* CSVWorld::IdCompletionDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
+    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     return createEditor(parent, option, index, getDisplayTypeFromIndex(index));
 }
 
 QWidget* CSVWorld::IdCompletionDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
-    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const
-{
-    if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid())
-    {
+    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
+    if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid()) {
         return nullptr;
     }
 
     // The completer for InfoCondVar needs to return a completer based on the first column
-    if (display == CSMWorld::ColumnBase::Display_InfoCondVar)
-    {
+    if (display == CSMWorld::ColumnBase::Display_InfoCondVar) {
         QModelIndex sibling = index.sibling(index.row(), 0);
         std::int32_t conditionFunction = sibling.model()->data(sibling, Qt::EditRole).toInt();
 
-        switch (conditionFunction)
-        {
-            case ESM::DialogueCondition::Function_Global:
-            {
+        switch (conditionFunction) {
+            case ESM::DialogueCondition::Function_Global: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_GlobalVariable);
             }
-            case ESM::DialogueCondition::Function_Journal:
-            {
+            case ESM::DialogueCondition::Function_Journal: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Journal);
             }
             case ESM::DialogueCondition::Function_Item:
             case ESM::DialogueCondition::Function_Dead:
-            case ESM::DialogueCondition::Function_NotId:
-            {
+            case ESM::DialogueCondition::Function_NotId: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Referenceable);
             }
-            case ESM::DialogueCondition::Function_NotFaction:
-            {
+            case ESM::DialogueCondition::Function_NotFaction: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Faction);
             }
-            case ESM::DialogueCondition::Function_NotClass:
-            {
+            case ESM::DialogueCondition::Function_NotClass: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Class);
             }
-            case ESM::DialogueCondition::Function_NotRace:
-            {
+            case ESM::DialogueCondition::Function_NotRace: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Race);
             }
-            case ESM::DialogueCondition::Function_NotCell:
-            {
+            case ESM::DialogueCondition::Function_NotCell: {
                 return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_Cell);
             }
             case ESM::DialogueCondition::Function_Local:
-            case ESM::DialogueCondition::Function_NotLocal:
-            {
+            case ESM::DialogueCondition::Function_NotLocal: {
                 return new CSVWidget::DropLineEdit(display, parent);
             }
             default:
@@ -94,12 +79,9 @@ QWidget* CSVWorld::IdCompletionDelegate::createEditor(QWidget* parent, const QSt
     // The script name is limited to 32 characters. (ESM::Script::SCHD::mName)
     // The cell name is limited to 64 characters. (ESM::Header::GMDT::mCurrentCell)
     if (display == CSMWorld::ColumnBase::Display_Faction || display == CSMWorld::ColumnBase::Display_Sound
-        || display == CSMWorld::ColumnBase::Display_Script || display == CSMWorld::ColumnBase::Display_Referenceable)
-    {
+        || display == CSMWorld::ColumnBase::Display_Script || display == CSMWorld::ColumnBase::Display_Referenceable) {
         editor->setMaxLength(32);
-    }
-    else if (display == CSMWorld::ColumnBase::Display_Cell)
-    {
+    } else if (display == CSMWorld::ColumnBase::Display_Cell) {
         editor->setMaxLength(64);
     }
 
@@ -107,7 +89,6 @@ QWidget* CSVWorld::IdCompletionDelegate::createEditor(QWidget* parent, const QSt
 }
 
 CSVWorld::CommandDelegate* CSVWorld::IdCompletionDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const
-{
+    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
     return new IdCompletionDelegate(dispatcher, document, parent);
 }

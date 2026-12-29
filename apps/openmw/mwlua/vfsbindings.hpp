@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initVFSPackage(const Context& context);
-}
+sol::table initVFSPackage(const Context& context);
+} // namespace MWLua

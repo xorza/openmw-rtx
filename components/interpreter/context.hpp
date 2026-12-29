@@ -9,87 +9,86 @@
 
 namespace Interpreter
 {
-    class Context
-    {
-    public:
-        virtual ~Context() = default;
+class Context
+{
+public:
+    virtual ~Context() = default;
 
-        virtual ESM::RefId getTarget() const = 0;
+    virtual ESM::RefId getTarget() const = 0;
 
-        virtual std::int32_t getLocalShort(std::int32_t index) const = 0;
+    virtual std::int32_t getLocalShort(std::int32_t index) const = 0;
 
-        virtual std::int32_t getLocalLong(std::int32_t index) const = 0;
+    virtual std::int32_t getLocalLong(std::int32_t index) const = 0;
 
-        virtual float getLocalFloat(std::int32_t index) const = 0;
+    virtual float getLocalFloat(std::int32_t index) const = 0;
 
-        virtual void setLocalShort(std::int32_t index, std::int32_t value) = 0;
+    virtual void setLocalShort(std::int32_t index, std::int32_t value) = 0;
 
-        virtual void setLocalLong(std::int32_t index, std::int32_t value) = 0;
+    virtual void setLocalLong(std::int32_t index, std::int32_t value) = 0;
 
-        virtual void setLocalFloat(std::int32_t index, float value) = 0;
+    virtual void setLocalFloat(std::int32_t index, float value) = 0;
 
-        virtual void messageBox(std::string_view message, const std::vector<std::string>& buttons) = 0;
+    virtual void messageBox(std::string_view message, const std::vector<std::string>& buttons) = 0;
 
-        void messageBox(std::string_view message)
-        {
-            std::vector<std::string> empty;
-            messageBox(message, empty);
-        }
+    void messageBox(std::string_view message) {
+        std::vector<std::string> empty;
+        messageBox(message, empty);
+    }
 
-        virtual void report(const std::string& message) = 0;
+    virtual void report(const std::string& message) = 0;
 
-        virtual std::int32_t getGlobalShort(std::string_view name) const = 0;
+    virtual std::int32_t getGlobalShort(std::string_view name) const = 0;
 
-        virtual std::int32_t getGlobalLong(std::string_view name) const = 0;
+    virtual std::int32_t getGlobalLong(std::string_view name) const = 0;
 
-        virtual float getGlobalFloat(std::string_view name) const = 0;
+    virtual float getGlobalFloat(std::string_view name) const = 0;
 
-        virtual void setGlobalShort(std::string_view name, std::int32_t value) = 0;
+    virtual void setGlobalShort(std::string_view name, std::int32_t value) = 0;
 
-        virtual void setGlobalLong(std::string_view name, std::int32_t value) = 0;
+    virtual void setGlobalLong(std::string_view name, std::int32_t value) = 0;
 
-        virtual void setGlobalFloat(std::string_view name, float value) = 0;
+    virtual void setGlobalFloat(std::string_view name, float value) = 0;
 
-        virtual std::vector<std::string> getGlobals() const = 0;
+    virtual std::vector<std::string> getGlobals() const = 0;
 
-        virtual char getGlobalType(std::string_view name) const = 0;
+    virtual char getGlobalType(std::string_view name) const = 0;
 
-        virtual std::string getActionBinding(std::string_view action) const = 0;
+    virtual std::string getActionBinding(std::string_view action) const = 0;
 
-        virtual std::string_view getActorName() const = 0;
+    virtual std::string_view getActorName() const = 0;
 
-        virtual std::string_view getNPCRace() const = 0;
+    virtual std::string_view getNPCRace() const = 0;
 
-        virtual std::string_view getNPCClass() const = 0;
+    virtual std::string_view getNPCClass() const = 0;
 
-        virtual std::string_view getNPCFaction() const = 0;
+    virtual std::string_view getNPCFaction() const = 0;
 
-        virtual std::string_view getNPCRank() const = 0;
+    virtual std::string_view getNPCRank() const = 0;
 
-        virtual std::string_view getPCName() const = 0;
+    virtual std::string_view getPCName() const = 0;
 
-        virtual std::string_view getPCRace() const = 0;
+    virtual std::string_view getPCRace() const = 0;
 
-        virtual std::string_view getPCClass() const = 0;
+    virtual std::string_view getPCClass() const = 0;
 
-        virtual std::string_view getPCRank() const = 0;
+    virtual std::string_view getPCRank() const = 0;
 
-        virtual std::string_view getPCNextRank() const = 0;
+    virtual std::string_view getPCNextRank() const = 0;
 
-        virtual std::int32_t getPCBounty() const = 0;
+    virtual std::int32_t getPCBounty() const = 0;
 
-        virtual std::string_view getCurrentCellName() const = 0;
+    virtual std::string_view getCurrentCellName() const = 0;
 
-        virtual std::int32_t getMemberShort(ESM::RefId id, std::string_view name, bool global) const = 0;
+    virtual std::int32_t getMemberShort(ESM::RefId id, std::string_view name, bool global) const = 0;
 
-        virtual std::int32_t getMemberLong(ESM::RefId id, std::string_view name, bool global) const = 0;
+    virtual std::int32_t getMemberLong(ESM::RefId id, std::string_view name, bool global) const = 0;
 
-        virtual float getMemberFloat(ESM::RefId id, std::string_view name, bool global) const = 0;
+    virtual float getMemberFloat(ESM::RefId id, std::string_view name, bool global) const = 0;
 
-        virtual void setMemberShort(ESM::RefId id, std::string_view name, std::int32_t value, bool global) = 0;
+    virtual void setMemberShort(ESM::RefId id, std::string_view name, std::int32_t value, bool global) = 0;
 
-        virtual void setMemberLong(ESM::RefId id, std::string_view name, std::int32_t value, bool global) = 0;
+    virtual void setMemberLong(ESM::RefId id, std::string_view name, std::int32_t value, bool global) = 0;
 
-        virtual void setMemberFloat(ESM::RefId id, std::string_view name, float value, bool global) = 0;
-    };
-}
+    virtual void setMemberFloat(ESM::RefId id, std::string_view name, float value, bool global) = 0;
+};
+} // namespace Interpreter

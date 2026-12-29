@@ -5,19 +5,17 @@
 
 namespace Rtx
 {
-    class Device;
+class Device;
 
-    /// The dispatches a texture is made with as it arrives, which the renderer owns once and every
-    /// array is handed together: a normal map's spread and a sprite's own light bake.
-    struct TexturePasses
-    {
-        explicit TexturePasses(const Device& device)
-            : mSpread(device)
-            , mBake(device)
-        {
-        }
+/// The dispatches a texture is made with as it arrives, which the renderer owns once and every
+/// array is handed together: a normal map's spread and a sprite's own light bake.
+struct TexturePasses
+{
+    explicit TexturePasses(const Device& device)
+        : mSpread(device)
+        , mBake(device) {}
 
-        NormalSpreadPass mSpread;
-        SpriteLightPass mBake;
-    };
-}
+    NormalSpreadPass mSpread;
+    SpriteLightPass mBake;
+};
+} // namespace Rtx

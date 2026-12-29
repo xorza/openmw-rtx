@@ -9,19 +9,18 @@
 
 namespace
 {
-    constexpr std::uint16_t textures[ESM::LandRecordData::sLandNumTextures]{ 0 };
+constexpr std::uint16_t textures[ESM::LandRecordData::sLandNumTextures]{ 0 };
 
-    std::unique_ptr<const ESM::LandRecordData> loadData(const ESM::Land& land, std::int32_t loadFlags)
-    {
-        std::unique_ptr<ESM::LandRecordData> result = std::make_unique<ESM::LandRecordData>();
-        land.loadData(loadFlags, *result);
-        return result;
-    }
+std::unique_ptr<const ESM::LandRecordData> loadData(const ESM::Land& land, std::int32_t loadFlags) {
+    std::unique_ptr<ESM::LandRecordData> result = std::make_unique<ESM::LandRecordData>();
+    land.loadData(loadFlags, *result);
+    return result;
 }
+} // namespace
 
 namespace ESM
 {
-    LandData::LandData() = default;
+LandData::LandData() = default;
 }
 
 ESM::LandData::LandData(const ESM::Land& land, std::int32_t loadFlags)
@@ -35,9 +34,7 @@ ESM::LandData::LandData(const ESM::Land& land, std::int32_t loadFlags)
     , mMaxHeight(mData->mMaxHeight)
     , mSize(Constants::CellSizeInUnits)
     , mLandSize(ESM::Land::LAND_SIZE)
-    , mPlugin(land.getPlugin())
-{
-}
+    , mPlugin(land.getPlugin()) {}
 
 ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
     : mHeightsData(ESM4::Land::sLandNumVerts)
@@ -50,11 +47,9 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
     , mSize(Constants::ESM4CellSizeInUnits)
     , mLandSize(ESM4::Land::sVertsPerSide)
     , mPlugin(land.mId.mContentFile)
-    , mIsEsm4(true)
-{
+    , mIsEsm4(true) {
     float rowOffset = land.mHeightMap.heightOffset;
-    for (std::int32_t y = 0; y < mLandSize; y++)
-    {
+    for (std::int32_t y = 0; y < mLandSize; y++) {
         rowOffset += static_cast<float>(land.mHeightMap.gradientData[static_cast<std::ptrdiff_t>(y * mLandSize)]);
 
         const float heightY = rowOffset * ESM4::Land::sHeightScale;
@@ -63,8 +58,7 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
         mMaxHeight = std::max(mMaxHeight, heightY);
 
         float colOffset = rowOffset;
-        for (std::int32_t x = 1; x < mLandSize; x++)
-        {
+        for (std::int32_t x = 1; x < mLandSize; x++) {
             colOffset += static_cast<float>(land.mHeightMap.gradientData[y * mLandSize + x]);
             const float heightX = colOffset * ESM4::Land::sHeightScale;
             mMinHeight = std::min(mMinHeight, heightX);
@@ -82,5 +76,5 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
 
 namespace ESM
 {
-    LandData::~LandData() = default;
+LandData::~LandData() = default;
 }

@@ -5,21 +5,17 @@
 #include <cstdint>
 #include <cstring>
 
-std::string ESM::FormId::toString(std::string_view prefix) const
-{
+std::string ESM::FormId::toString(std::string_view prefix) const {
     std::string res;
     res.resize(prefix.length() + 20);
     std::memcpy(res.data(), prefix.data(), prefix.size());
     char* buf = res.data() + prefix.size();
     std::uint64_t value = 0;
-    if (hasContentFile())
-    {
+    if (hasContentFile()) {
         if ((mIndex & 0xff000000) != 0)
             throw std::invalid_argument("Invalid FormId index value: " + std::to_string(mIndex));
         value = mIndex | (static_cast<std::uint64_t>(mContentFile) << 24);
-    }
-    else
-    {
+    } else {
         *(buf++) = '@';
         value = mIndex | (static_cast<std::uint64_t>(-mContentFile - 1) << 32);
     }
@@ -32,8 +28,7 @@ std::string ESM::FormId::toString(std::string_view prefix) const
     return res;
 }
 
-std::uint32_t ESM::FormId::toUint32() const
-{
+std::uint32_t ESM::FormId::toUint32() const {
     if (isSet() && !hasContentFile())
         throw std::runtime_error("Generated FormId can not be converted to 32bit format");
     if (mContentFile > 0xfe)

@@ -7,43 +7,43 @@
 
 namespace CSMDoc
 {
-    class Operation;
-    struct Message;
+class Operation;
+struct Message;
 
-    class OperationHolder : public QObject
-    {
-        Q_OBJECT
+class OperationHolder : public QObject
+{
+    Q_OBJECT
 
-        QThread mThread;
-        Operation* mOperation;
+    QThread mThread;
+    Operation* mOperation;
 
-    public:
-        OperationHolder(QObject* parent, Operation* operation);
+public:
+    OperationHolder(QObject* parent, Operation* operation);
 
-        ~OperationHolder() override;
+    ~OperationHolder() override;
 
-        bool isRunning() const;
+    bool isRunning() const;
 
-        void start();
+    void start();
 
-        void abort();
+    void abort();
 
-        /// Stop the operation, wait for the thread to finish, and delete the operation.
-        /// Safe to call multiple times.
-        void quit();
+    /// Stop the operation, wait for the thread to finish, and delete the operation.
+    /// Safe to call multiple times.
+    void quit();
 
-    private slots:
+private slots:
 
-        void doneSlot(std::int32_t type, bool failed);
+    void doneSlot(std::int32_t type, bool failed);
 
-    signals:
+signals:
 
-        void progress(std::int32_t current, std::int32_t max, std::int32_t type);
+    void progress(std::int32_t current, std::int32_t max, std::int32_t type);
 
-        void reportMessage(const CSMDoc::Message& message, std::int32_t type);
+    void reportMessage(const CSMDoc::Message& message, std::int32_t type);
 
-        void done(std::int32_t type, bool failed);
+    void done(std::int32_t type, bool failed);
 
-        void abortSignal();
-    };
-}
+    void abortSignal();
+};
+} // namespace CSMDoc

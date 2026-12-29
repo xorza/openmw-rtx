@@ -13,106 +13,95 @@
 
 namespace osg
 {
-    class State;
+class State;
 }
 
 namespace Resource
 {
 
-    /// @brief Cache for "non reusable" objects. Templated on its value type for the
-    /// same reason GenericObjectCache is; see objectcache.hpp.
-    template <class ValueType>
-    class MultiObjectCache
-    {
-    public:
-        void removeUnreferencedObjectsInCache()
+/// @brief Cache for "non reusable" objects. Templated on its value type for the
+/// same reason GenericObjectCache is; see objectcache.hpp.
+template <class ValueType>
+class MultiObjectCache
+{
+public:
+    void removeUnreferencedObjectsInCache() {
+        std::vector<ValueType> objectsToRemove;
         {
-            std::vector<ValueType> objectsToRemove;
-            {
-                std::scoped_lock lock(mObjectCacheMutex);
+            std::scoped_lock lock(mObjectCacheMutex);
 
-                auto oitr = mObjectCache.begin();
-                while (oitr != mObjectCache.end())
-                {
-                    if (useCount(oitr->second) <= 1)
-                    {
-                        objectsToRemove.push_back(oitr->second);
-                        mObjectCache.erase(oitr++);
-                        ++mExpired;
-                    }
-                    else
-                    {
-                        ++oitr;
-                    }
+            auto oitr = mObjectCache.begin();
+            while (oitr != mObjectCache.end()) {
+                if (useCount(oitr->second) <= 1) {
+                    objectsToRemove.push_back(oitr->second);
+                    mObjectCache.erase(oitr++);
+                    ++mExpired;
+                } else {
+                    ++oitr;
                 }
             }
-
-            // note, actual release happens outside of the lock
-            objectsToRemove.clear();
         }
 
-        /** Remove all objects from the cache. */
-        void clear()
-        {
-            std::scoped_lock lock(mObjectCacheMutex);
-            mObjectCache.clear();
+        // note, actual release happens outside of the lock
+        objectsToRemove.clear();
+    }
+
+    /** Remove all objects from the cache. */
+    void clear() {
+        std::scoped_lock lock(mObjectCacheMutex);
+        mObjectCache.clear();
+    }
+
+    void addEntryToObjectCache(VFS::Path::NormalizedView filename, ValueType object) {
+        if (object == nullptr) {
+            Log(Debug::Warning) << "Trying to add NULL object to cache for " << filename;
+            return;
+        }
+        std::scoped_lock lock(mObjectCacheMutex);
+        mObjectCache.emplace(filename, std::move(object));
+    }
+
+    /** Take an object from cache. Return nullptr if no object found. */
+    ValueType takeFromObjectCache(VFS::Path::NormalizedView fileName) {
+        std::scoped_lock lock(mObjectCacheMutex);
+        ++mGet;
+        const auto it = mObjectCache.find(fileName);
+        if (it != mObjectCache.end()) {
+            ValueType object = std::move(it->second);
+            mObjectCache.erase(it);
+            ++mHit;
+            return object;
         }
 
-        void addEntryToObjectCache(VFS::Path::NormalizedView filename, ValueType object)
-        {
-            if (object == nullptr)
-            {
-                Log(Debug::Warning) << "Trying to add NULL object to cache for " << filename;
-                return;
-            }
-            std::scoped_lock lock(mObjectCacheMutex);
-            mObjectCache.emplace(filename, std::move(object));
-        }
+        return ValueType();
+    }
 
-        /** Take an object from cache. Return nullptr if no object found. */
-        ValueType takeFromObjectCache(VFS::Path::NormalizedView fileName)
-        {
-            std::scoped_lock lock(mObjectCacheMutex);
-            ++mGet;
-            const auto it = mObjectCache.find(fileName);
-            if (it != mObjectCache.end())
-            {
-                ValueType object = std::move(it->second);
-                mObjectCache.erase(it);
-                ++mHit;
-                return object;
-            }
+    /** call releaseGLObjects on all objects attached to the object cache. */
+    void releaseGLObjects(osg::State* state)
+        requires ReleasesGLObjects<ValueType>
+    {
+        std::scoped_lock lock(mObjectCacheMutex);
+        for (const auto& [key, value] : mObjectCache)
+            value->releaseGLObjects(state);
+    }
 
-            return ValueType();
-        }
+    CacheStats getStats() const {
+        std::scoped_lock lock(mObjectCacheMutex);
+        return CacheStats{
+            .mSize = mObjectCache.size(),
+            .mGet = mGet,
+            .mHit = mHit,
+            .mExpired = mExpired,
+        };
+    }
 
-        /** call releaseGLObjects on all objects attached to the object cache. */
-        void releaseGLObjects(osg::State* state)
-            requires ReleasesGLObjects<ValueType>
-        {
-            std::scoped_lock lock(mObjectCacheMutex);
-            for (const auto& [key, value] : mObjectCache)
-                value->releaseGLObjects(state);
-        }
+protected:
+    using ObjectCacheMap = std::multimap<VFS::Path::Normalized, ValueType, std::less<>>;
 
-        CacheStats getStats() const
-        {
-            std::scoped_lock lock(mObjectCacheMutex);
-            return CacheStats{
-                .mSize = mObjectCache.size(),
-                .mGet = mGet,
-                .mHit = mHit,
-                .mExpired = mExpired,
-            };
-        }
-
-    protected:
-        using ObjectCacheMap = std::multimap<VFS::Path::Normalized, ValueType, std::less<>>;
-
-        ObjectCacheMap mObjectCache;
-        mutable std::mutex mObjectCacheMutex;
-        std::size_t mGet = 0;
-        std::size_t mHit = 0;
-        std::size_t mExpired = 0;
-    };
-}
+    ObjectCacheMap mObjectCache;
+    mutable std::mutex mObjectCacheMutex;
+    std::size_t mGet = 0;
+    std::size_t mHit = 0;
+    std::size_t mExpired = 0;
+};
+} // namespace Resource

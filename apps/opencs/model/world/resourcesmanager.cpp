@@ -7,27 +7,22 @@
 #include "universalid.hpp"
 
 CSMWorld::ResourcesManager::ResourcesManager()
-    : mVFS(nullptr)
-{
-}
+    : mVFS(nullptr) {}
 
 CSMWorld::ResourcesManager::~ResourcesManager() = default;
 
-void CSMWorld::ResourcesManager::addResources(const Resources& resources)
-{
+void CSMWorld::ResourcesManager::addResources(const Resources& resources) {
     mResources.insert(std::make_pair(resources.getType(), resources));
     mResources.insert(std::make_pair(UniversalId::getParentType(resources.getType()), resources));
 }
 
-const char* const* CSMWorld::ResourcesManager::getMeshExtensions()
-{
+const char* const* CSMWorld::ResourcesManager::getMeshExtensions() {
     // maybe we could go over the osgDB::Registry to list all supported node formats
     static const char* const sMeshTypes[] = { "nif", "osg", "osgt", "osgb", "osgx", "osg2", "dae", nullptr };
     return sMeshTypes;
 }
 
-void CSMWorld::ResourcesManager::setVFS(const VFS::Manager* vfs)
-{
+void CSMWorld::ResourcesManager::setVFS(const VFS::Manager* vfs) {
     mVFS = vfs;
     mResources.clear();
 
@@ -39,16 +34,13 @@ void CSMWorld::ResourcesManager::setVFS(const VFS::Manager* vfs)
     addResources(Resources(vfs, "video", UniversalId::Type_Video));
 }
 
-const VFS::Manager* CSMWorld::ResourcesManager::getVFS() const
-{
+const VFS::Manager* CSMWorld::ResourcesManager::getVFS() const {
     return mVFS;
 }
 
-void CSMWorld::ResourcesManager::recreateResources()
-{
+void CSMWorld::ResourcesManager::recreateResources() {
     auto it = mResources.begin();
-    for (; it != mResources.end(); ++it)
-    {
+    for (; it != mResources.end(); ++it) {
         if (it->first == UniversalId::Type_Mesh)
             it->second.recreate(mVFS, getMeshExtensions());
         else
@@ -56,8 +48,7 @@ void CSMWorld::ResourcesManager::recreateResources()
     }
 }
 
-const CSMWorld::Resources& CSMWorld::ResourcesManager::get(UniversalId::Type type) const
-{
+const CSMWorld::Resources& CSMWorld::ResourcesManager::get(UniversalId::Type type) const {
     auto iter = mResources.find(type);
 
     if (iter == mResources.end())

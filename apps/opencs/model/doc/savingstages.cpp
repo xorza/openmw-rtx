@@ -39,17 +39,13 @@
 CSMDoc::OpenSaveStage::OpenSaveStage(Document& document, SavingState& state, bool projectFile)
     : mDocument(document)
     , mState(state)
-    , mProjectFile(projectFile)
-{
-}
+    , mProjectFile(projectFile) {}
 
-std::int32_t CSMDoc::OpenSaveStage::setup()
-{
+std::int32_t CSMDoc::OpenSaveStage::setup() {
     return 1;
 }
 
-void CSMDoc::OpenSaveStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::OpenSaveStage::perform(std::int32_t stage, Messages& messages) {
     mState.start(mDocument, mProjectFile);
 
     mState.getStream().open(mProjectFile ? mState.getPath() : mState.getTmpPath(), std::ios::binary);
@@ -61,23 +57,18 @@ void CSMDoc::OpenSaveStage::perform(std::int32_t stage, Messages& messages)
 CSMDoc::WriteHeaderStage::WriteHeaderStage(Document& document, SavingState& state, bool simple)
     : mDocument(document)
     , mState(state)
-    , mSimple(simple)
-{
-}
+    , mSimple(simple) {}
 
-std::int32_t CSMDoc::WriteHeaderStage::setup()
-{
+std::int32_t CSMDoc::WriteHeaderStage::setup() {
     return 1;
 }
 
-void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages) {
     mState.getWriter().setVersion();
 
     mState.getWriter().clearMaster();
 
-    if (mSimple)
-    {
+    if (mSimple) {
         mState.getWriter().setAuthor("");
         mState.getWriter().setDescription("");
         mState.getWriter().setRecordCount(0);
@@ -85,9 +76,7 @@ void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages)
         // ESM::Header::CurrentFormat is `1` but since new records are not yet used in opencs
         // we use the format `0` for compatibility with old versions.
         mState.getWriter().setFormatVersion(ESM::DefaultFormatVersion);
-    }
-    else
-    {
+    } else {
         mDocument.getData().getMetaData().save(mState.getWriter());
         mState.getWriter().setRecordCount(mDocument.getData().count(CSMWorld::RecordBase::State_Modified)
             + mDocument.getData().count(CSMWorld::RecordBase::State_ModifiedOnly)
@@ -97,8 +86,7 @@ void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages)
         std::vector<std::filesystem::path> dependencies = mDocument.getContentFiles();
         std::vector<std::filesystem::path>::const_iterator end(--dependencies.end());
 
-        for (auto iter(dependencies.cbegin()); iter != end; ++iter)
-        {
+        for (auto iter(dependencies.cbegin()); iter != end; ++iter) {
             auto name = Files::pathToUnicodeString(iter->filename());
             auto size = std::filesystem::file_size(*iter);
 
@@ -112,23 +100,18 @@ void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages)
 CSMDoc::WriteDialogueCollectionStage::WriteDialogueCollectionStage(Document& document, SavingState& state, bool journal)
     : mState(state)
     , mTopics(journal ? document.getData().getJournals() : document.getData().getTopics())
-    , mInfos(journal ? document.getData().getJournalInfos() : document.getData().getTopicInfos())
-{
-}
+    , mInfos(journal ? document.getData().getJournalInfos() : document.getData().getTopicInfos()) {}
 
-std::int32_t CSMDoc::WriteDialogueCollectionStage::setup()
-{
+std::int32_t CSMDoc::WriteDialogueCollectionStage::setup() {
     mInfosByTopic = mInfos.getInfosByTopic();
     return mTopics.getSize();
 }
 
-void CSMDoc::WriteDialogueCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteDialogueCollectionStage::perform(std::int32_t stage, Messages& messages) {
     ESM::ESMWriter& writer = mState.getWriter();
     const CSMWorld::Record<ESM::Dialogue>& topic = mTopics.getRecord(stage);
 
-    if (topic.mState == CSMWorld::RecordBase::State_Deleted)
-    {
+    if (topic.mState == CSMWorld::RecordBase::State_Deleted) {
         // if the topic is deleted, we do not need to bother with INFO records.
         const ESM::Dialogue& dialogue = topic.get();
         writer.startRecord(dialogue.sRecordId);
@@ -141,45 +124,35 @@ void CSMDoc::WriteDialogueCollectionStage::perform(std::int32_t stage, Messages&
     bool infoModified = false;
     const auto topicInfos = mInfosByTopic.find(topic.get().mId);
 
-    if (topicInfos != mInfosByTopic.end())
-    {
-        for (const auto& record : topicInfos->second)
-        {
-            if (record->isModified() || record->mState == CSMWorld::RecordBase::State_Deleted)
-            {
+    if (topicInfos != mInfosByTopic.end()) {
+        for (const auto& record : topicInfos->second) {
+            if (record->isModified() || record->mState == CSMWorld::RecordBase::State_Deleted) {
                 infoModified = true;
                 break;
             }
         }
     }
 
-    if (topic.isModified() || infoModified)
-    {
+    if (topic.isModified() || infoModified) {
         if (infoModified && topic.mState != CSMWorld::RecordBase::State_Modified
-            && topic.mState != CSMWorld::RecordBase::State_ModifiedOnly)
-        {
+            && topic.mState != CSMWorld::RecordBase::State_ModifiedOnly) {
             mState.getWriter().startRecord(topic.mBase.sRecordId);
             topic.mBase.save(mState.getWriter(), topic.mState == CSMWorld::RecordBase::State_Deleted);
             mState.getWriter().endRecord(topic.mBase.sRecordId);
-        }
-        else
-        {
+        } else {
             mState.getWriter().startRecord(topic.mModified.sRecordId);
             topic.mModified.save(mState.getWriter(), topic.mState == CSMWorld::RecordBase::State_Deleted);
             mState.getWriter().endRecord(topic.mModified.sRecordId);
         }
 
         // write modified selected info records
-        if (topicInfos != mInfosByTopic.end())
-        {
+        if (topicInfos != mInfosByTopic.end()) {
             const std::vector<const CSMWorld::Record<CSMWorld::Info>*>& infos = topicInfos->second;
 
-            for (auto iter = infos.begin(); iter != infos.end(); ++iter)
-            {
+            for (auto iter = infos.begin(); iter != infos.end(); ++iter) {
                 const CSMWorld::Record<CSMWorld::Info>& record = **iter;
 
-                if (record.isModified() || record.mState == CSMWorld::RecordBase::State_Deleted)
-                {
+                if (record.isModified() || record.mState == CSMWorld::RecordBase::State_Deleted) {
                     ESM::DialInfo info = record.get();
                     info.mId = record.get().mOriginalId;
                     info.mData.mType = topic.get().mType;
@@ -207,28 +180,21 @@ void CSMDoc::WriteDialogueCollectionStage::perform(std::int32_t stage, Messages&
 
 CSMDoc::WriteRefIdCollectionStage::WriteRefIdCollectionStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::WriteRefIdCollectionStage::setup()
-{
+std::int32_t CSMDoc::WriteRefIdCollectionStage::setup() {
     return mDocument.getData().getReferenceables().getSize();
 }
 
-void CSMDoc::WriteRefIdCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteRefIdCollectionStage::perform(std::int32_t stage, Messages& messages) {
     mDocument.getData().getReferenceables().save(stage, mState.getWriter());
 }
 
 CSMDoc::CollectionReferencesStage::CollectionReferencesStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::CollectionReferencesStage::setup()
-{
+std::int32_t CSMDoc::CollectionReferencesStage::setup() {
     mState.clearSubRecords();
 
     std::int32_t size = mDocument.getData().getReferences().getSize();
@@ -240,16 +206,13 @@ std::int32_t CSMDoc::CollectionReferencesStage::setup()
     return steps;
 }
 
-void CSMDoc::CollectionReferencesStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::CollectionReferencesStage::perform(std::int32_t stage, Messages& messages) {
     std::int32_t size = mDocument.getData().getReferences().getSize();
 
-    for (std::int32_t i = stage * 100; i < stage * 100 + 100 && i < size; ++i)
-    {
+    for (std::int32_t i = stage * 100; i < stage * 100 + 100 && i < size; ++i) {
         const CSMWorld::Record<CSMWorld::CellRef>& record = mDocument.getData().getReferences().getRecord(i);
 
-        if (record.isModified() || record.mState == CSMWorld::RecordBase::State_Deleted)
-        {
+        if (record.isModified() || record.mState == CSMWorld::RecordBase::State_Deleted) {
             ESM::RefId cellId = record.get().mOriginalCell.empty() ? record.get().mCell : record.get().mOriginalCell;
 
             std::deque<std::int32_t>& indices = mState.getOrInsertSubRecord(cellId);
@@ -258,8 +221,7 @@ void CSMDoc::CollectionReferencesStage::perform(std::int32_t stage, Messages& me
 
             const bool interior = !cellId.startsWith("#");
             std::ostringstream stream;
-            if (!interior)
-            {
+            if (!interior) {
                 // recalculate the ref's cell location
                 std::pair<std::int32_t, std::int32_t> index = record.get().getCellIndex();
                 cellId = ESM::RefId::stringRefId(ESM::RefId::esm3ExteriorCell(index.first, index.second).toString());
@@ -278,25 +240,19 @@ void CSMDoc::CollectionReferencesStage::perform(std::int32_t stage, Messages& me
 
 CSMDoc::WriteCellCollectionStage::WriteCellCollectionStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::WriteCellCollectionStage::setup()
-{
+std::int32_t CSMDoc::WriteCellCollectionStage::setup() {
     return mDocument.getData().getCells().getSize();
 }
 
-void CSMDoc::WriteCellCollectionStage::writeReferences(const std::deque<std::int32_t>& references, bool interior)
-{
+void CSMDoc::WriteCellCollectionStage::writeReferences(const std::deque<std::int32_t>& references, bool interior) {
     ESM::ESMWriter& writer = mState.getWriter();
 
-    for (std::int32_t refIndex : references)
-    {
+    for (std::int32_t refIndex : references) {
         const CSMWorld::Record<CSMWorld::CellRef>& ref = mDocument.getData().getReferences().getRecord(refIndex);
 
-        if (ref.isModified() || ref.mState == CSMWorld::RecordBase::State_Deleted)
-        {
+        if (ref.isModified() || ref.mState == CSMWorld::RecordBase::State_Deleted) {
             CSMWorld::CellRef refRecord = ref.get();
 
             const bool isLocal = refRecord.mRefNum.mContentFile == -1;
@@ -306,16 +262,14 @@ void CSMDoc::WriteCellCollectionStage::writeReferences(const std::deque<std::int
 
             // recalculate the ref's cell location
             std::ostringstream stream;
-            if (!interior)
-            {
+            if (!interior) {
                 std::pair<std::int32_t, std::int32_t> index = refRecord.getCellIndex();
                 stream << "#" << index.first << " " << index.second;
             }
 
             ESM::RefId streamId = ESM::RefId::stringRefId(stream.str());
             if (!isLocal && (refRecord.mOriginalCell.empty() ? refRecord.mCell : refRecord.mOriginalCell) != streamId
-                && !interior)
-            {
+                && !interior) {
                 // An empty mOriginalCell is meant to indicate that it is the same as
                 // the current cell.  It is possible that a moved ref is moved again.
 
@@ -337,8 +291,7 @@ void CSMDoc::WriteCellCollectionStage::writeReferences(const std::deque<std::int
     }
 }
 
-void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& messages) {
     ESM::ESMWriter& writer = mState.getWriter();
     const CSMWorld::Record<CSMWorld::Cell>& cell = mDocument.getData().getCells().getRecord(stage);
     const CSMWorld::RefIdCollection& referenceables = mDocument.getData().getReferenceables();
@@ -349,15 +302,12 @@ void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& mes
 
     const std::deque<std::int32_t>* references = mState.findSubRecord(cell.get().mId);
 
-    if (cell.isModified() || cell.mState == CSMWorld::RecordBase::State_Deleted || references != nullptr)
-    {
+    if (cell.isModified() || cell.mState == CSMWorld::RecordBase::State_Deleted || references != nullptr) {
         CSMWorld::Cell cellRecord = cell.get();
         const bool interior = !cellRecord.mId.startsWith("#");
 
-        if (references != nullptr)
-        {
-            for (std::int32_t refIndex : *references)
-            {
+        if (references != nullptr) {
+            for (std::int32_t refIndex : *references) {
                 const CSMWorld::Record<CSMWorld::CellRef>& ref
                     = mDocument.getData().getReferences().getRecord(refIndex);
 
@@ -388,8 +338,7 @@ void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& mes
 
         if (interior)
             cellRecord.mData.mFlags |= ESM::Cell::Interior;
-        else
-        {
+        else {
             cellRecord.mData.mFlags &= ~ESM::Cell::Interior;
 
             std::istringstream stream(cellRecord.mId.getRefIdString().c_str());
@@ -400,8 +349,7 @@ void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& mes
         cellRecord.save(writer, cell.mState == CSMWorld::RecordBase::State_Deleted);
 
         // write references
-        if (references != nullptr)
-        {
+        if (references != nullptr) {
             writeReferences(persistentRefs, interior);
             cellRecord.saveTempMarker(writer, static_cast<std::int32_t>(references->size() - persistentRefs.size()));
             writeReferences(tempRefs, interior);
@@ -413,30 +361,23 @@ void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& mes
 
 CSMDoc::WritePathgridCollectionStage::WritePathgridCollectionStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::WritePathgridCollectionStage::setup()
-{
+std::int32_t CSMDoc::WritePathgridCollectionStage::setup() {
     return mDocument.getData().getPathgrids().getSize();
 }
 
-void CSMDoc::WritePathgridCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WritePathgridCollectionStage::perform(std::int32_t stage, Messages& messages) {
     ESM::ESMWriter& writer = mState.getWriter();
     const CSMWorld::Record<CSMWorld::Pathgrid>& pathgrid = mDocument.getData().getPathgrids().getRecord(stage);
 
-    if (pathgrid.isModified() || pathgrid.mState == CSMWorld::RecordBase::State_Deleted)
-    {
+    if (pathgrid.isModified() || pathgrid.mState == CSMWorld::RecordBase::State_Deleted) {
         CSMWorld::Pathgrid record = pathgrid.get();
-        if (record.mId.startsWith("#"))
-        {
+        if (record.mId.startsWith("#")) {
             std::istringstream stream(record.mId.getRefIdString());
             char ignore = 0;
             stream >> ignore >> record.mData.mX >> record.mData.mY;
-        }
-        else
+        } else
             record.mCell = record.mId;
 
         writer.startRecord(record.sRecordId);
@@ -447,22 +388,17 @@ void CSMDoc::WritePathgridCollectionStage::perform(std::int32_t stage, Messages&
 
 CSMDoc::WriteLandCollectionStage::WriteLandCollectionStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::WriteLandCollectionStage::setup()
-{
+std::int32_t CSMDoc::WriteLandCollectionStage::setup() {
     return mDocument.getData().getLand().getSize();
 }
 
-void CSMDoc::WriteLandCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteLandCollectionStage::perform(std::int32_t stage, Messages& messages) {
     ESM::ESMWriter& writer = mState.getWriter();
     const CSMWorld::Record<CSMWorld::Land>& land = mDocument.getData().getLand().getRecord(stage);
 
-    if (land.isModified() || land.mState == CSMWorld::RecordBase::State_Deleted)
-    {
+    if (land.isModified() || land.mState == CSMWorld::RecordBase::State_Deleted) {
         CSMWorld::Land record = land.get();
         writer.startRecord(record.sRecordId);
         record.save(writer, land.mState == CSMWorld::RecordBase::State_Deleted);
@@ -472,22 +408,17 @@ void CSMDoc::WriteLandCollectionStage::perform(std::int32_t stage, Messages& mes
 
 CSMDoc::WriteLandTextureCollectionStage::WriteLandTextureCollectionStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::WriteLandTextureCollectionStage::setup()
-{
+std::int32_t CSMDoc::WriteLandTextureCollectionStage::setup() {
     return mDocument.getData().getLandTextures().getSize();
 }
 
-void CSMDoc::WriteLandTextureCollectionStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::WriteLandTextureCollectionStage::perform(std::int32_t stage, Messages& messages) {
     ESM::ESMWriter& writer = mState.getWriter();
     const CSMWorld::Record<ESM::LandTexture>& landTexture = mDocument.getData().getLandTextures().getRecord(stage);
 
-    if (landTexture.isModified() || landTexture.mState == CSMWorld::RecordBase::State_Deleted)
-    {
+    if (landTexture.isModified() || landTexture.mState == CSMWorld::RecordBase::State_Deleted) {
         ESM::LandTexture record = landTexture.get();
         writer.startRecord(record.sRecordId);
         record.save(writer, landTexture.mState == CSMWorld::RecordBase::State_Deleted);
@@ -496,17 +427,13 @@ void CSMDoc::WriteLandTextureCollectionStage::perform(std::int32_t stage, Messag
 }
 
 CSMDoc::CloseSaveStage::CloseSaveStage(SavingState& state)
-    : mState(state)
-{
-}
+    : mState(state) {}
 
-std::int32_t CSMDoc::CloseSaveStage::setup()
-{
+std::int32_t CSMDoc::CloseSaveStage::setup() {
     return 1;
 }
 
-void CSMDoc::CloseSaveStage::perform(std::int32_t stage, Messages& messages)
-{
+void CSMDoc::CloseSaveStage::perform(std::int32_t stage, Messages& messages) {
     mState.getStream().close();
 
     if (!mState.getStream())
@@ -515,27 +442,20 @@ void CSMDoc::CloseSaveStage::perform(std::int32_t stage, Messages& messages)
 
 CSMDoc::FinalSavingStage::FinalSavingStage(Document& document, SavingState& state)
     : mDocument(document)
-    , mState(state)
-{
-}
+    , mState(state) {}
 
-std::int32_t CSMDoc::FinalSavingStage::setup()
-{
+std::int32_t CSMDoc::FinalSavingStage::setup() {
     return 1;
 }
 
-void CSMDoc::FinalSavingStage::perform(std::int32_t stage, Messages& messages)
-{
-    if (mState.hasError())
-    {
+void CSMDoc::FinalSavingStage::perform(std::int32_t stage, Messages& messages) {
+    if (mState.hasError()) {
         mState.getWriter().close();
         mState.getStream().close();
 
         if (std::filesystem::exists(mState.getTmpPath()))
             std::filesystem::remove(mState.getTmpPath());
-    }
-    else if (!mState.isProjectFile())
-    {
+    } else if (!mState.isProjectFile()) {
         if (std::filesystem::exists(mState.getPath()))
             std::filesystem::remove(mState.getPath());
 

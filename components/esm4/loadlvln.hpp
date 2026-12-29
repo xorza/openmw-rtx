@@ -42,32 +42,32 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct LevelledNpc
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+struct LevelledNpc
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        std::string mEditorId;
-        ESM::Path mModel;
+    std::string mEditorId;
+    ESM::Path mModel;
 
-        std::int8_t mChanceNone{};
-        std::uint8_t mLvlActorFlags{};
+    std::int8_t mChanceNone{};
+    std::uint8_t mLvlActorFlags{};
 
-        std::uint8_t mListCount{};
-        std::vector<LVLO> mLvlObject;
+    std::uint8_t mListCount{};
+    std::vector<LVLO> mLvlObject;
 
-        inline bool calcAllLvlLessThanPlayer() const { return (mLvlActorFlags & 0x01) != 0; }
-        inline bool calcEachItemInCount() const { return (mLvlActorFlags & 0x02) != 0; }
-        inline std::int8_t chanceNone() const { return mChanceNone; }
+    inline bool calcAllLvlLessThanPlayer() const { return (mLvlActorFlags & 0x01) != 0; }
+    inline bool calcEachItemInCount() const { return (mLvlActorFlags & 0x02) != 0; }
+    inline std::int8_t chanceNone() const { return mChanceNone; }
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LVLN4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_LVLN4;
+};
+} // namespace ESM4

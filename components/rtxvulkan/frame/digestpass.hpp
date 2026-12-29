@@ -16,47 +16,47 @@
 
 namespace Rtx
 {
-    class Device;
-    class GpuTimer;
+class Device;
+class GpuTimer;
 
-    /// The frame's images folded into `FrameDigest`'s words on the device — `shaders/digest.h`.
-    /// One shader, whatever the images' formats, because the load converts from each view's and the
-    /// digest takes the bits of what came out; a dispatch a run of slots (`DIGEST_FLOAT_SLOTS`).
-    class DigestPass
-    {
-    public:
-        /// What `record` copies into its buffer, which is what that buffer has to have room for.
-        static constexpr VkDeviceSize sBytes = sizeof(std::uint32_t) * DigestImages::sCount * Shaders::DIGEST_LANES;
+/// The frame's images folded into `FrameDigest`'s words on the device — `shaders/digest.h`.
+/// One shader, whatever the images' formats, because the load converts from each view's and the
+/// digest takes the bits of what came out; a dispatch a run of slots (`DIGEST_FLOAT_SLOTS`).
+class DigestPass
+{
+public:
+    /// What `record` copies into its buffer, which is what that buffer has to have room for.
+    static constexpr VkDeviceSize sBytes = sizeof(std::uint32_t) * DigestImages::sCount * Shaders::DIGEST_LANES;
 
-        explicit DigestPass(const Device& device);
+    explicit DigestPass(const Device& device);
 
-        /// `images` into `into`, ordered for a host read last: image `i` of the floats fills the
-        /// `DIGEST_LANES` words from `i * DIGEST_LANES`, and the words follow (`lanesOf`). Each is a storage
-        /// image in `GENERAL`; the denoiser's are ordered here behind the passes that wrote them. `frame` is
-        /// the frame's sample number, which says how its fields lie.
-        void record(VkCommandBuffer commands, const DigestImages& images, std::uint32_t frame, const Buffer& into,
-            GpuTimer* timer) const;
+    /// `images` into `into`, ordered for a host read last: image `i` of the floats fills the
+    /// `DIGEST_LANES` words from `i * DIGEST_LANES`, and the words follow (`lanesOf`). Each is a storage
+    /// image in `GENERAL`; the denoiser's are ordered here behind the passes that wrote them. `frame` is
+    /// the frame's sample number, which says how its fields lie.
+    void record(VkCommandBuffer commands, const DigestImages& images, std::uint32_t frame, const Buffer& into,
+        GpuTimer* timer) const;
 
-        /// The words `record` copied into `lanes`, into `into`: the channels', and the denoiser's
-        /// where `into.mDenoiserTaken` says it took them.
-        static void unpack(const Buffer& lanes, FrameDigest& into);
+    /// The words `record` copied into `lanes`, into `into`: the channels', and the denoiser's
+    /// where `into.mDenoiserTaken` says it took them.
+    static void unpack(const Buffer& lanes, FrameDigest& into);
 
-    private:
-        /// Where image `image` of the frame's words lie in the lanes, counted in images.
-        static std::size_t lanesOf(std::size_t image);
+private:
+    /// Where image `image` of the frame's words lie in the lanes, counted in images.
+    static std::size_t lanesOf(std::size_t image);
 
-        PipelineLayout mLayout;
-        ComputePipeline<Shaders::DigestConstants> mPipeline;
+    PipelineLayout mLayout;
+    ComputePipeline<Shaders::DigestConstants> mPipeline;
 
-        /// Where the words are folded, in the device's own memory, and copied out of once: folded
-        /// straight into the host-visible read-back buffer every atomic is a transaction across the
-        /// bus (twenty-four milliseconds a frame). One, and not one a frame in flight, because the
-        /// copy out of it stands in the queue before the next frame's clear.
-        Buffer mLanes;
+    /// Where the words are folded, in the device's own memory, and copied out of once: folded
+    /// straight into the host-visible read-back buffer every atomic is a transaction across the
+    /// bus (twenty-four milliseconds a frame). One, and not one a frame in flight, because the
+    /// copy out of it stands in the queue before the next frame's clear.
+    Buffer mLanes;
 
-        /// What a denoiser image the frame wrote none of is bound as, a float view and a word one,
-        /// which the dispatch is told not to read.
-        Image mNoFloats;
-        Image mNoWords;
-    };
-}
+    /// What a denoiser image the frame wrote none of is bound as, a float view and a word one,
+    /// which the dispatch is told not to read.
+    Image mNoFloats;
+    Image mNoWords;
+};
+} // namespace Rtx

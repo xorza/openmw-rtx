@@ -9,17 +9,14 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 CSMTools::SearchStage::SearchStage(const CSMWorld::IdTableBase* model)
     : mModel(model)
-    , mOperation(nullptr)
-{
-}
+    , mOperation(nullptr) {}
 
-std::int32_t CSMTools::SearchStage::setup()
-{
+std::int32_t CSMTools::SearchStage::setup() {
     if (mOperation)
         mSearch = mOperation->getSearch();
 
@@ -28,12 +25,10 @@ std::int32_t CSMTools::SearchStage::setup()
     return mModel->rowCount();
 }
 
-void CSMTools::SearchStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::SearchStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     mSearch.searchRow(mModel, stage, messages);
 }
 
-void CSMTools::SearchStage::setOperation(const SearchOperation* operation)
-{
+void CSMTools::SearchStage::setOperation(const SearchOperation* operation) {
     mOperation = operation;
 }

@@ -4,14 +4,14 @@
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace MWRender
 {
-    class TerrainStorage;
+class TerrainStorage;
 
-    /// The game's terrain storage, as `[Shaders]` names its maps: the one place the five settings are read for it,
-    /// so the storage the content's preparation asks its layers of follows the rule the game's ground is made with.
-    std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources);
-}
+/// The game's terrain storage, as `[Shaders]` names its maps: the one place the five settings are read for it,
+/// so the storage the content's preparation asks its layers of follows the rule the game's ground is made with.
+std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources);
+} // namespace MWRender

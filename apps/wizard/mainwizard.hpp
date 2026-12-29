@@ -11,71 +11,71 @@
 
 namespace Process
 {
-    class ProcessInvoker;
+class ProcessInvoker;
 }
 
 namespace Wizard
 {
-    class MainWizard : public QWizard
+class MainWizard : public QWizard
+{
+    Q_OBJECT
+
+public:
+    struct Installation
     {
-        Q_OBJECT
+        bool hasMorrowind{};
+        bool hasTribunal{};
+        bool hasBloodmoon{};
 
-    public:
-        struct Installation
-        {
-            bool hasMorrowind{};
-            bool hasTribunal{};
-            bool hasBloodmoon{};
-
-            QString iniPath;
-        };
-
-        enum
-        {
-            Page_Intro,
-            Page_MethodSelection,
-            Page_LanguageSelection,
-            Page_ExistingInstallation,
-            Page_InstallationTarget,
-            Page_ComponentSelection,
-            Page_Installation,
-            Page_Import,
-            Page_Conclusion
-        };
-
-        explicit MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* parent = nullptr);
-        ~MainWizard() override;
-
-        static bool findFiles(const QString& name, const QString& path);
-
-        void addInstallation(const QString& path);
-        void runSettingsImporter();
-
-        QMap<QString, Installation> mInstallations;
-
-        Files::ConfigurationManager mCfgMgr;
-
-        std::unique_ptr<Process::ProcessInvoker> mImporterInvoker;
-
-        bool mError{ false };
-
-    private:
-        void setupGameSettings();
-        void setupLauncherSettings();
-        void setupInstallations();
-        void setupPages();
-
-        void writeSettings();
-
-        Config::GameSettings mGameSettings;
-        Config::LauncherSettings mLauncherSettings;
-
-    private slots:
-
-        void importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
-
-        void accept() override;
-        void reject() override;
+        QString iniPath;
     };
 
-}
+    enum
+    {
+        Page_Intro,
+        Page_MethodSelection,
+        Page_LanguageSelection,
+        Page_ExistingInstallation,
+        Page_InstallationTarget,
+        Page_ComponentSelection,
+        Page_Installation,
+        Page_Import,
+        Page_Conclusion
+    };
+
+    explicit MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* parent = nullptr);
+    ~MainWizard() override;
+
+    static bool findFiles(const QString& name, const QString& path);
+
+    void addInstallation(const QString& path);
+    void runSettingsImporter();
+
+    QMap<QString, Installation> mInstallations;
+
+    Files::ConfigurationManager mCfgMgr;
+
+    std::unique_ptr<Process::ProcessInvoker> mImporterInvoker;
+
+    bool mError{ false };
+
+private:
+    void setupGameSettings();
+    void setupLauncherSettings();
+    void setupInstallations();
+    void setupPages();
+
+    void writeSettings();
+
+    Config::GameSettings mGameSettings;
+    Config::LauncherSettings mLauncherSettings;
+
+private slots:
+
+    void importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus);
+
+    void accept() override;
+    void reject() override;
+};
+
+} // namespace Wizard

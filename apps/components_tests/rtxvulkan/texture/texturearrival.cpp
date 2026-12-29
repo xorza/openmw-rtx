@@ -16,40 +16,38 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        struct RtxTextureArrivalTest : Testing::DeviceTest
-        {
-            /// Stands `count` textures of `file` in one run and says how many barrier commands the
-            /// run recorded.
-            std::size_t barriersFor(const TextureData& file, std::size_t count)
-            {
-                Device& device = getDevice();
-                const TexturePasses passes(device);
+namespace
+{
+struct RtxTextureArrivalTest : Testing::DeviceTest
+{
+    /// Stands `count` textures of `file` in one run and says how many barrier commands the
+    /// run recorded.
+    std::size_t barriersFor(const TextureData& file, std::size_t count) {
+        Device& device = getDevice();
+        const TexturePasses passes(device);
 
-                Batch upload(getPool());
-                TextureArrival arrival(device);
+        Batch upload(getPool());
+        TextureArrival arrival(device);
 
-                // Sized before anything stands, so no texture moves under the work naming it.
-                std::vector<Texture> textures(count);
-                std::vector<VkBufferImageCopy> regions;
-                for (Texture& texture : textures)
-                    texture.standFile(device, upload, arrival, file, 0, "arrival test", regions, TexturePlace{});
+        // Sized before anything stands, so no texture moves under the work naming it.
+        std::vector<Texture> textures(count);
+        std::vector<VkBufferImageCopy> regions;
+        for (Texture& texture : textures)
+            texture.standFile(device, upload, arrival, file, 0, "arrival test", regions, TexturePlace{});
 
-                arrival.record(upload, passes, nullptr);
-                upload.flush();
-                return arrival.getRecordedBarriers();
-            }
-        };
-
-        /// **A run's barriers are its phases', whatever its length.** Colours uploaded take two
-        /// commands however many there are: the copies' way in, and their way out to the sampler.
-        TEST_F(RtxTextureArrivalTest, aRunsBarriersAreItsPhasesWhateverItsLength)
-        {
-            Testing::TestTexture painted;
-            Testing::paintLevels(painted, 128, 128, 1, "one level");
-            EXPECT_EQ(barriersFor(painted.mData, 1), 2u);
-            EXPECT_EQ(barriersFor(painted.mData, 8), 2u);
-        }
+        arrival.record(upload, passes, nullptr);
+        upload.flush();
+        return arrival.getRecordedBarriers();
     }
+};
+
+/// **A run's barriers are its phases', whatever its length.** Colours uploaded take two
+/// commands however many there are: the copies' way in, and their way out to the sampler.
+TEST_F(RtxTextureArrivalTest, aRunsBarriersAreItsPhasesWhateverItsLength) {
+    Testing::TestTexture painted;
+    Testing::paintLevels(painted, 128, 128, 1, "one level");
+    EXPECT_EQ(barriersFor(painted.mData, 1), 2u);
+    EXPECT_EQ(barriersFor(painted.mData, 8), 2u);
 }
+} // namespace
+} // namespace Rtx

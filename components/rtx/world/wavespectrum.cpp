@@ -4,63 +4,57 @@
 
 namespace Rtx
 {
-    namespace
-    {
-        /// Donelan-Banner's spread parameter, against how far above the peak a band sits. Large is
-        /// narrow: the swell comes out around two and a half, the chop near four tenths.
-        float donelanSpread(float relative)
-        {
-            if (relative < 0.95f)
-                return 2.61f * std::pow(relative, 1.3f);
-            if (relative < 1.6f)
-                return 2.28f * std::pow(relative, -1.3f);
+namespace
+{
+/// Donelan-Banner's spread parameter, against how far above the peak a band sits. Large is
+/// narrow: the swell comes out around two and a half, the chop near four tenths.
+float donelanSpread(float relative) {
+    if (relative < 0.95f)
+        return 2.61f * std::pow(relative, 1.3f);
+    if (relative < 1.6f)
+        return 2.28f * std::pow(relative, -1.3f);
 
-            const float exponent = -0.4f + 0.8393f * std::exp(-0.567f * std::log(relative * relative));
-            return std::pow(10.0f, exponent);
-        }
-
-        /// Kitaigorodskii's attenuation, which is what makes this TMA rather than JONSWAP: a shelf
-        /// cannot carry a wave whose orbit reaches the bottom.
-        float getDepthFactor(float frequency, float depth)
-        {
-            const float scaled = frequency * std::sqrt(depth / sGravity);
-            if (scaled <= 1.0f)
-                return 0.5f * scaled * scaled;
-            if (scaled < 2.0f)
-                return 1.0f - 0.5f * (2.0f - scaled) * (2.0f - scaled);
-
-            return 1.0f;
-        }
-
-        /// The TMA spectrum: JONSWAP shaped by how much of it a shelf this deep will carry.
-        /// JONSWAP's `alpha` is left at one, because it is a constant multiplier and the table is
-        /// scaled to a significant height instead.
-        float tmaDensity(float frequency, float peak, float depth)
-        {
-            const float width = frequency <= peak ? 0.07f : 0.09f;
-            const float offset = (frequency - peak) / (width * peak);
-            const float sharpening = std::pow(3.3f, std::exp(-0.5f * offset * offset));
-            const float ratio = peak / frequency;
-            const float tail = std::exp(-1.25f * ratio * ratio * ratio * ratio);
-            const float jonswap
-                = sGravity * sGravity / (frequency * frequency * frequency * frequency * frequency) * tail * sharpening;
-
-            return jonswap * getDepthFactor(frequency, depth);
-        }
-    }
-
-    float SeaState::getFrequency(float wavenumber) const
-    {
-        return std::sqrt(sGravity * wavenumber * std::tanh(wavenumber * mDepth));
-    }
-
-    float SeaState::getEnergy(float frequency) const
-    {
-        return tmaDensity(frequency, getPeak(), mDepth);
-    }
-
-    float SeaState::getSpread(float frequency) const
-    {
-        return donelanSpread(frequency / getPeak());
-    }
+    const float exponent = -0.4f + 0.8393f * std::exp(-0.567f * std::log(relative * relative));
+    return std::pow(10.0f, exponent);
 }
+
+/// Kitaigorodskii's attenuation, which is what makes this TMA rather than JONSWAP: a shelf
+/// cannot carry a wave whose orbit reaches the bottom.
+float getDepthFactor(float frequency, float depth) {
+    const float scaled = frequency * std::sqrt(depth / sGravity);
+    if (scaled <= 1.0f)
+        return 0.5f * scaled * scaled;
+    if (scaled < 2.0f)
+        return 1.0f - 0.5f * (2.0f - scaled) * (2.0f - scaled);
+
+    return 1.0f;
+}
+
+/// The TMA spectrum: JONSWAP shaped by how much of it a shelf this deep will carry.
+/// JONSWAP's `alpha` is left at one, because it is a constant multiplier and the table is
+/// scaled to a significant height instead.
+float tmaDensity(float frequency, float peak, float depth) {
+    const float width = frequency <= peak ? 0.07f : 0.09f;
+    const float offset = (frequency - peak) / (width * peak);
+    const float sharpening = std::pow(3.3f, std::exp(-0.5f * offset * offset));
+    const float ratio = peak / frequency;
+    const float tail = std::exp(-1.25f * ratio * ratio * ratio * ratio);
+    const float jonswap
+        = sGravity * sGravity / (frequency * frequency * frequency * frequency * frequency) * tail * sharpening;
+
+    return jonswap * getDepthFactor(frequency, depth);
+}
+} // namespace
+
+float SeaState::getFrequency(float wavenumber) const {
+    return std::sqrt(sGravity * wavenumber * std::tanh(wavenumber * mDepth));
+}
+
+float SeaState::getEnergy(float frequency) const {
+    return tmaDensity(frequency, getPeak(), mDepth);
+}
+
+float SeaState::getSpread(float frequency) const {
+    return donelanSpread(frequency / getPeak());
+}
+} // namespace Rtx

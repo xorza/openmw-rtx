@@ -46,15 +46,14 @@
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 CSVWidget::BrushSizeControls::BrushSizeControls(const QString& title, QWidget* parent)
     : QGroupBox(title, parent)
     , mLayoutSliderSize(new QHBoxLayout)
     , mBrushSizeSlider(new QSlider(Qt::Horizontal))
-    , mBrushSizeSpinBox(new QSpinBox)
-{
+    , mBrushSizeSpinBox(new QSpinBox) {
     mBrushSizeSlider->setTickPosition(QSlider::TicksBothSides);
     mBrushSizeSlider->setTickInterval(10);
     mBrushSizeSlider->setRange(1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt());
@@ -74,8 +73,7 @@ CSVWidget::BrushSizeControls::BrushSizeControls(const QString& title, QWidget* p
 
 CSVWidget::TextureBrushWindow::TextureBrushWindow(CSMDoc::Document& document, QWidget* parent)
     : QFrame(parent, Qt::Popup)
-    , mDocument(document)
-{
+    , mDocument(document) {
     mSelectedBrush = new QLabel(getBrushTextureLabel());
 
     mSelectedBrush->setTextFormat(Qt::PlainText);
@@ -133,8 +131,7 @@ CSVWidget::TextureBrushWindow::TextureBrushWindow(CSMDoc::Document& document, QW
     connect(mButtonCustom, &QPushButton::clicked, this, &TextureBrushWindow::setBrushShape);
 }
 
-void CSVWidget::TextureBrushWindow::configureButtonInitialSettings(QPushButton* button)
-{
+void CSVWidget::TextureBrushWindow::configureButtonInitialSettings(QPushButton* button) {
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     button->setContentsMargins(QMargins(0, 0, 0, 0));
     button->setIconSize(QSize(48 - 6, 48 - 6));
@@ -142,8 +139,7 @@ void CSVWidget::TextureBrushWindow::configureButtonInitialSettings(QPushButton* 
     button->setCheckable(true);
 }
 
-void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
-{
+void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture) {
     CSMWorld::IdTable& ltexTable = dynamic_cast<CSMWorld::IdTable&>(
         *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures));
     QUndoStack& undoStack = mDocument.getUndoStack();
@@ -154,11 +150,9 @@ void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
 
     const CSMWorld::Record<ESM::LandTexture>* record = row != -1 ? &landtexturesCollection.getRecord(row) : nullptr;
 
-    if (record != nullptr && !record->isDeleted())
-    {
+    if (record != nullptr && !record->isDeleted()) {
         // Ensure the texture is defined by the current plugin
-        if (!record->isModified())
-        {
+        if (!record->isModified()) {
             CSMWorld::CommandMacro macro(undoStack);
             macro.push(new CSMWorld::TouchCommand(ltexTable, brushTexture.getRefIdString()));
         }
@@ -171,14 +165,12 @@ void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
     emit passBrushShape(mBrushShape); // updates the icon tooltip
 }
 
-void CSVWidget::TextureBrushWindow::setBrushSize(std::int32_t brushSize)
-{
+void CSVWidget::TextureBrushWindow::setBrushSize(std::int32_t brushSize) {
     mBrushSize = brushSize;
     emit passBrushSize(mBrushSize);
 }
 
-void CSVWidget::TextureBrushWindow::setBrushShape()
-{
+void CSVWidget::TextureBrushWindow::setBrushShape() {
     if (mButtonPoint->isChecked())
         mBrushShape = CSVWidget::BrushShape_Point;
     if (mButtonSquare->isChecked())
@@ -190,15 +182,13 @@ void CSVWidget::TextureBrushWindow::setBrushShape()
     emit passBrushShape(mBrushShape);
 }
 
-QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const
-{
+QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const {
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
     const std::int32_t landTextureFilename
         = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
     const std::int32_t index = landtexturesCollection.searchId(mBrushTexture);
 
-    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
-    {
+    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted()) {
         const auto textureName = landtexturesCollection.getData(index, landTextureFilename).value<QString>();
         return "Selected texture: " + QString::fromStdString(mBrushTexture.getRefIdString()) + " [" + textureName + "]";
     }
@@ -209,8 +199,7 @@ QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const
     return "Invalid texture";
 }
 
-void CSVWidget::SceneToolTextureBrush::adjustToolTips()
-{
+void CSVWidget::SceneToolTextureBrush::adjustToolTips() {
     mTextureBrushWindow->mSelectedBrush->setText(mTextureBrushWindow->getBrushTextureLabel());
     setButtonIcon(mTextureBrushWindow->mBrushShape);
 }
@@ -221,8 +210,7 @@ CSVWidget::SceneToolTextureBrush::SceneToolTextureBrush(
     , mToolTip(std::move(toolTip))
     , mDocument(document)
     , mPanel(new SceneToolListPanel(2, this))
-    , mTextureBrushWindow(new TextureBrushWindow(document, this))
-{
+    , mTextureBrushWindow(new TextureBrushWindow(document, this)) {
     setAcceptDrops(true);
     connect(mTextureBrushWindow, &TextureBrushWindow::passBrushShape, this, &SceneToolTextureBrush::setButtonIcon);
     setButtonIcon(mTextureBrushWindow->mBrushShape);
@@ -236,12 +224,10 @@ CSVWidget::SceneToolTextureBrush::SceneToolTextureBrush(
     connect(landTextures, &QAbstractItemModel::rowsInserted, this, &SceneToolTextureBrush::adjustToolTips);
 }
 
-void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brushShape)
-{
+void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brushShape) {
     QString tooltip = "Change brush settings <p>Currently selected: ";
 
-    switch (brushShape)
-    {
+    switch (brushShape) {
         case BrushShape_Point:
 
             setIcon(Misc::ScalableIcon::load(":scenetoolbar/brush-point"));
@@ -275,14 +261,12 @@ void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brush
     setToolTip(tooltip);
 }
 
-void CSVWidget::SceneToolTextureBrush::showPanel(const QPoint& position)
-{
+void CSVWidget::SceneToolTextureBrush::showPanel(const QPoint& position) {
     updatePanel();
     mPanel->showAt(position);
 }
 
-void CSVWidget::SceneToolTextureBrush::updatePanel()
-{
+void CSVWidget::SceneToolTextureBrush::updatePanel() {
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
     const std::int32_t landTextureFilename
         = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
@@ -291,8 +275,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
     rows.reserve(static_cast<qsizetype>(mBrushHistory.size()) + 1);
     rows.push_back(QStringList{ "No texture", QString::fromLatin1(ESM::Land::sDefaultTexture.value()) });
 
-    for (const ESM::RefId& brushTexture : mBrushHistory)
-    {
+    for (const ESM::RefId& brushTexture : mBrushHistory) {
         const std::int32_t index = landtexturesCollection.searchId(brushTexture);
         QString filename = "Invalid/deleted texture";
 
@@ -304,8 +287,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
 
     mPanel->setRows(rows);
 
-    if (auto* table = mPanel->findChild<QTableWidget*>())
-    {
+    if (auto* table = mPanel->findChild<QTableWidget*>()) {
         // Last item in the first row is a remove button for a non-removable No texture row.
         // Remove its icon, it is a no-op anyway.
         if (QTableWidgetItem* removeItem = table->item(0, table->columnCount() - 1))
@@ -313,8 +295,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
     }
 }
 
-void CSVWidget::SceneToolTextureBrush::updateBrushHistory(ESM::RefId brushTexture)
-{
+void CSVWidget::SceneToolTextureBrush::updateBrushHistory(ESM::RefId brushTexture) {
     if (brushTexture.empty())
         return;
 
@@ -323,10 +304,8 @@ void CSVWidget::SceneToolTextureBrush::updateBrushHistory(ESM::RefId brushTextur
         mBrushHistory.pop_back();
 }
 
-void CSVWidget::SceneToolTextureBrush::selectRow(std::int32_t row)
-{
-    if (row == 0)
-    {
+void CSVWidget::SceneToolTextureBrush::selectRow(std::int32_t row) {
+    if (row == 0) {
         mTextureBrushWindow->setBrushTexture(ESM::RefId{});
         emit passTextureId(mTextureBrushWindow->mBrushTexture);
         return;
@@ -339,8 +318,7 @@ void CSVWidget::SceneToolTextureBrush::selectRow(std::int32_t row)
     emit passTextureId(mTextureBrushWindow->mBrushTexture);
 }
 
-void CSVWidget::SceneToolTextureBrush::removeRow(std::int32_t row)
-{
+void CSVWidget::SceneToolTextureBrush::removeRow(std::int32_t row) {
     if (row == 0)
         return;
 
@@ -348,8 +326,7 @@ void CSVWidget::SceneToolTextureBrush::removeRow(std::int32_t row)
     updatePanel();
 }
 
-void CSVWidget::SceneToolTextureBrush::activate()
-{
+void CSVWidget::SceneToolTextureBrush::activate() {
     QPoint position = QCursor::pos();
     mTextureBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
         1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt());
@@ -359,13 +336,11 @@ void CSVWidget::SceneToolTextureBrush::activate()
     mTextureBrushWindow->show();
 }
 
-void CSVWidget::SceneToolTextureBrush::dragEnterEvent(QDragEnterEvent* event)
-{
+void CSVWidget::SceneToolTextureBrush::dragEnterEvent(QDragEnterEvent* event) {
     emit passEvent(event);
     event->accept();
 }
-void CSVWidget::SceneToolTextureBrush::dropEvent(QDropEvent* event)
-{
+void CSVWidget::SceneToolTextureBrush::dropEvent(QDropEvent* event) {
     emit passEvent(event);
     event->accept();
 }

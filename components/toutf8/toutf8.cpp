@@ -49,64 +49,55 @@ using namespace ToUTF8;
 
 namespace
 {
-    std::string_view::iterator skipAscii(std::string_view input)
-    {
-        return std::find_if(input.begin(), input.end(), [](std::uint8_t v) { return v == 0 || v >= 128; });
+std::string_view::iterator skipAscii(std::string_view input) {
+    return std::find_if(input.begin(), input.end(), [](std::uint8_t v) { return v == 0 || v >= 128; });
+}
+
+std::span<const std::int8_t> getTranslationArray(FromType sourceEncoding) {
+    switch (sourceEncoding) {
+        case ToUTF8::WINDOWS_1252:
+            return { ToUTF8::windows_1252, std::size(ToUTF8::windows_1252) };
+        case ToUTF8::WINDOWS_1250:
+            return { ToUTF8::windows_1250, std::size(ToUTF8::windows_1250) };
+        case ToUTF8::WINDOWS_1251:
+            return { ToUTF8::windows_1251, std::size(ToUTF8::windows_1251) };
+        case ToUTF8::CP437:
+            return { ToUTF8::cp437, std::size(ToUTF8::cp437) };
+    }
+    throw std::logic_error("Invalid source encoding: " + std::to_string(sourceEncoding));
+}
+
+// Make sure the output vector is large enough for 'size' bytes,
+// including a terminating zero after it.
+void resize(std::size_t size, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) {
+    if (buffer.size() > size) {
+        buffer[size] = 0;
+        return;
     }
 
-    std::span<const std::int8_t> getTranslationArray(FromType sourceEncoding)
-    {
-        switch (sourceEncoding)
-        {
-            case ToUTF8::WINDOWS_1252:
-                return { ToUTF8::windows_1252, std::size(ToUTF8::windows_1252) };
-            case ToUTF8::WINDOWS_1250:
-                return { ToUTF8::windows_1250, std::size(ToUTF8::windows_1250) };
-            case ToUTF8::WINDOWS_1251:
-                return { ToUTF8::windows_1251, std::size(ToUTF8::windows_1251) };
-            case ToUTF8::CP437:
-                return { ToUTF8::cp437, std::size(ToUTF8::cp437) };
-        }
-        throw std::logic_error("Invalid source encoding: " + std::to_string(sourceEncoding));
-    }
+    if (buffer.size() == size)
+        return;
 
-    // Make sure the output vector is large enough for 'size' bytes,
-    // including a terminating zero after it.
-    void resize(std::size_t size, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer)
-    {
-        if (buffer.size() > size)
-        {
+    switch (bufferAllocationPolicy) {
+        case BufferAllocationPolicy::FitToRequiredSize:
+            buffer.resize(size);
+            break;
+        case BufferAllocationPolicy::UseGrowFactor:
+            // Add some extra padding to reduce the chance of having to resize
+            // again later.
+            buffer.resize(3 * size);
+            // And make sure the string is zero terminated
             buffer[size] = 0;
-            return;
-        }
-
-        if (buffer.size() == size)
-            return;
-
-        switch (bufferAllocationPolicy)
-        {
-            case BufferAllocationPolicy::FitToRequiredSize:
-                buffer.resize(size);
-                break;
-            case BufferAllocationPolicy::UseGrowFactor:
-                // Add some extra padding to reduce the chance of having to resize
-                // again later.
-                buffer.resize(3 * size);
-                // And make sure the string is zero terminated
-                buffer[size] = 0;
-                break;
-        }
+            break;
     }
 }
+} // namespace
 
 StatelessUtf8Encoder::StatelessUtf8Encoder(FromType sourceEncoding)
-    : mTranslationArray(getTranslationArray(sourceEncoding))
-{
-}
+    : mTranslationArray(getTranslationArray(sourceEncoding)) {}
 
 std::string_view StatelessUtf8Encoder::getUtf8(
-    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const
-{
+    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const {
     if (input.empty())
         return input;
 
@@ -145,8 +136,7 @@ std::string_view StatelessUtf8Encoder::getUtf8(
 }
 
 std::string_view StatelessUtf8Encoder::getLegacyEnc(
-    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const
-{
+    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const {
     if (input.empty())
         return input;
 
@@ -194,8 +184,7 @@ std::string_view StatelessUtf8Encoder::getLegacyEnc(
   is the case, then the ascii parameter is set to true, and the
   caller can optimize for this case.
  */
-std::pair<std::size_t, bool> StatelessUtf8Encoder::getLength(std::string_view input) const
-{
+std::pair<std::size_t, bool> StatelessUtf8Encoder::getLength(std::string_view input) const {
     // Do away with the ascii part of the string first (this is almost
     // always the entire string.)
     auto it = skipAscii(input);
@@ -208,8 +197,7 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLength(std::string_view in
 
     auto len = static_cast<std::size_t>(it - input.begin());
 
-    do
-    {
+    do {
         // Find the translated length of this character in the
         // lookup table.
         len += static_cast<std::size_t>(
@@ -222,11 +210,9 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLength(std::string_view in
 
 // Translate one character 'ch' using the translation array 'arr', and
 // advance the output pointer accordingly.
-void StatelessUtf8Encoder::copyFromArray(std::uint8_t ch, char*& out) const
-{
+void StatelessUtf8Encoder::copyFromArray(std::uint8_t ch, char*& out) const {
     // Optimize for ASCII values
-    if (ch < 128)
-    {
+    if (ch < 128) {
         *(out++) = static_cast<char>(ch);
         return;
     }
@@ -237,8 +223,7 @@ void StatelessUtf8Encoder::copyFromArray(std::uint8_t ch, char*& out) const
     out += len;
 }
 
-std::pair<std::size_t, bool> StatelessUtf8Encoder::getLengthLegacyEnc(std::string_view input) const
-{
+std::pair<std::size_t, bool> StatelessUtf8Encoder::getLengthLegacyEnc(std::string_view input) const {
     // Do away with the ascii part of the string first (this is almost
     // always the entire string.)
     auto it = skipAscii(input);
@@ -252,13 +237,11 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLengthLegacyEnc(std::strin
     auto len = static_cast<std::size_t>(it - input.begin());
     std::size_t symbolLen = 0;
 
-    do
-    {
+    do {
         symbolLen += 1;
         // Find the translated length of this character in the
         // lookup table.
-        switch (static_cast<std::uint8_t>(*it))
-        {
+        switch (static_cast<std::uint8_t>(*it)) {
             case 0xe2:
                 symbolLen -= 2;
                 break;
@@ -286,19 +269,16 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLengthLegacyEnc(std::strin
 }
 
 void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
-    std::string_view::iterator& chp, std::string_view::iterator end, char*& out) const
-{
+    std::string_view::iterator& chp, std::string_view::iterator end, char*& out) const {
     auto ch = static_cast<std::uint8_t>(*(chp++));
     // Optimize for ASCII values
-    if (ch < 128)
-    {
+    if (ch < 128) {
         *(out++) = static_cast<char>(ch);
         return;
     }
 
     std::int32_t len = 1;
-    switch (ch)
-    {
+    switch (ch) {
         case 0xe2:
             len = 3;
             break;
@@ -328,20 +308,17 @@ void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
 
     auto ch2 = static_cast<std::uint8_t>(*(chp++));
     std::uint8_t ch3 = '\0';
-    if (len == 3)
-    {
+    if (len == 3) {
         if (chp == end)
             return;
         ch3 = static_cast<std::uint8_t>(*(chp++));
     }
 
-    for (std::int32_t i = 128; i < 256; i++)
-    {
+    for (std::int32_t i = 128; i < 256; i++) {
         auto b1 = static_cast<std::uint8_t>(mTranslationArray[static_cast<std::size_t>(i) * 6 + 1]),
              b2 = static_cast<std::uint8_t>(mTranslationArray[static_cast<std::size_t>(i) * 6 + 2]),
              b3 = static_cast<std::uint8_t>(mTranslationArray[static_cast<std::size_t>(i) * 6 + 3]);
-        if (b1 == ch && b2 == ch2 && (len != 3 || b3 == ch3))
-        {
+        if (b1 == ch && b2 == ch2 && (len != 3 || b3 == ch3)) {
             *(out++) = static_cast<char>(i);
             return;
         }
@@ -355,22 +332,17 @@ void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
 
 Utf8Encoder::Utf8Encoder(FromType sourceEncoding)
     : mBuffer(50 * 1024, '\0')
-    , mImpl(sourceEncoding)
-{
-}
+    , mImpl(sourceEncoding) {}
 
-std::string_view Utf8Encoder::getUtf8(std::string_view input)
-{
+std::string_view Utf8Encoder::getUtf8(std::string_view input) {
     return mImpl.getUtf8(input, BufferAllocationPolicy::UseGrowFactor, mBuffer);
 }
 
-std::string_view Utf8Encoder::getLegacyEnc(std::string_view input)
-{
+std::string_view Utf8Encoder::getLegacyEnc(std::string_view input) {
     return mImpl.getLegacyEnc(input, BufferAllocationPolicy::UseGrowFactor, mBuffer);
 }
 
-ToUTF8::FromType ToUTF8::calculateEncoding(std::string_view encodingName)
-{
+ToUTF8::FromType ToUTF8::calculateEncoding(std::string_view encodingName) {
     if (encodingName == "win1250")
         return ToUTF8::WINDOWS_1250;
     else if (encodingName == "win1251")
@@ -382,8 +354,7 @@ ToUTF8::FromType ToUTF8::calculateEncoding(std::string_view encodingName)
             "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options.");
 }
 
-std::string ToUTF8::encodingUsingMessage(std::string_view encodingName)
-{
+std::string ToUTF8::encodingUsingMessage(std::string_view encodingName) {
     if (encodingName == "win1250")
         return "Using Central and Eastern European font encoding.";
     else if (encodingName == "win1251")

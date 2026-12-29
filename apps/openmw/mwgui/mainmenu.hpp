@@ -10,75 +10,75 @@
 
 namespace Gui
 {
-    class ImageButton;
+class ImageButton;
 }
 
 namespace VFS
 {
-    class Manager;
+class Manager;
 }
 
 namespace MWGui
 {
 
-    class BackgroundImage;
-    class VideoWidget;
-    class MenuVideo
-    {
-        MyGUI::ImageBox* mVideoBackground;
-        VideoWidget* mVideo;
-        std::thread mThread;
-        bool mRunning;
+class BackgroundImage;
+class VideoWidget;
+class MenuVideo
+{
+    MyGUI::ImageBox* mVideoBackground;
+    VideoWidget* mVideo;
+    std::thread mThread;
+    bool mRunning;
 
-        void run();
+    void run();
 
-    public:
-        explicit MenuVideo(const VFS::Manager* vfs);
-        void resize(std::int32_t screenWidth, std::int32_t screenHeight);
-        void commitFrame();
-        ~MenuVideo();
-    };
+public:
+    explicit MenuVideo(const VFS::Manager* vfs);
+    void resize(std::int32_t screenWidth, std::int32_t screenHeight);
+    void commitFrame();
+    ~MenuVideo();
+};
 
-    class MainMenu : public WindowBase
-    {
-        std::int32_t mWidth;
-        std::int32_t mHeight;
+class MainMenu : public WindowBase
+{
+    std::int32_t mWidth;
+    std::int32_t mHeight;
 
-        bool mHasAnimatedMenu;
+    bool mHasAnimatedMenu;
 
-    public:
-        MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, const std::string& versionDescription);
+public:
+    MainMenu(std::int32_t w, std::int32_t h, const VFS::Manager* vfs, const std::string& versionDescription);
 
-        void onResChange(std::int32_t w, std::int32_t h) override;
-        bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
+    void onResChange(std::int32_t w, std::int32_t h) override;
+    bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
 
-        void setVisible(bool visible) override;
+    void setVisible(bool visible) override;
 
-        void onFrame(float) override;
+    void onFrame(float) override;
 
-        bool exit() override;
+    bool exit() override;
 
-    private:
-        const VFS::Manager* mVFS;
+private:
+    const VFS::Manager* mVFS;
 
-        MyGUI::Widget* mButtonBox;
-        MyGUI::TextBox* mVersionText{};
+    MyGUI::Widget* mButtonBox;
+    MyGUI::TextBox* mVersionText{};
 
-        BackgroundImage* mBackground;
+    BackgroundImage* mBackground;
 
-        std::optional<MenuVideo> mVideo; // For animated main menus
+    std::optional<MenuVideo> mVideo; // For animated main menus
 
-        std::map<std::string, Gui::ImageButton*, std::less<>> mButtons;
+    std::map<std::string, Gui::ImageButton*, std::less<>> mButtons;
 
-        void onButtonClicked(MyGUI::Widget* sender);
-        void onNewGameConfirmed();
-        void onExitConfirmed();
+    void onButtonClicked(MyGUI::Widget* sender);
+    void onNewGameConfirmed();
+    void onExitConfirmed();
 
-        void showBackground(bool show);
+    void showBackground(bool show);
 
-        void updateMenu();
+    void updateMenu();
 
-        std::unique_ptr<SaveGameDialog> mSaveGameDialog;
-    };
+    std::unique_ptr<SaveGameDialog> mSaveGameDialog;
+};
 
-}
+} // namespace MWGui

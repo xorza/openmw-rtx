@@ -9,24 +9,19 @@
 
 namespace RtxBuild
 {
-    void blueNoise(const Arguments arguments)
-    {
-        Rtx::writeTable(std::filesystem::path(arguments[0]),
-            Rtx::TableName{ .mHeader = "components/rtx/frame/bluenoise.hpp", .mName = "sBlueNoise" },
-            Rtx::makeBlueNoise());
-    }
-
-    void fogNoise(const Arguments arguments)
-    {
-        Rtx::writeTable(std::filesystem::path(arguments[0]),
-            Rtx::TableName{ .mHeader = "components/rtx/world/fognoise.hpp", .mName = "sFogNoise" },
-            Rtx::makeFogNoise());
-    }
-
-    void specularAlbedo(const Arguments arguments)
-    {
-        Rtx::writeTable(std::filesystem::path(arguments[0]),
-            Rtx::TableName{ .mHeader = "components/rtx/frame/specularalbedo.hpp", .mName = "sSpecularAlbedo" },
-            Rtx::makeSpecularAlbedo());
-    }
+void blueNoise(const Arguments arguments) {
+    Rtx::writeTable(std::filesystem::path(arguments[0]),
+        Rtx::TableName{ .mHeader = "components/rtx/frame/bluenoise.hpp", .mName = "sBlueNoise" }, Rtx::makeBlueNoise());
 }
+
+void fogNoise(const Arguments arguments) {
+    Rtx::writeTable(std::filesystem::path(arguments[0]),
+        Rtx::TableName{ .mHeader = "components/rtx/world/fognoise.hpp", .mName = "sFogNoise" }, Rtx::makeFogNoise());
+}
+
+void specularAlbedo(const Arguments arguments) {
+    Rtx::writeTable(std::filesystem::path(arguments[0]),
+        Rtx::TableName{ .mHeader = "components/rtx/frame/specularalbedo.hpp", .mName = "sSpecularAlbedo" },
+        Rtx::makeSpecularAlbedo());
+}
+} // namespace RtxBuild

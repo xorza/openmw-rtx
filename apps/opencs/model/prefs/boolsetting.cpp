@@ -12,23 +12,18 @@
 CSMPrefs::BoolSetting::BoolSetting(
     Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index)
     : TypedSetting(parent, mutex, key, label, index)
-    , mWidget(nullptr)
-{
-}
+    , mWidget(nullptr) {}
 
-CSMPrefs::BoolSetting& CSMPrefs::BoolSetting::setTooltip(const std::string& tooltip)
-{
+CSMPrefs::BoolSetting& CSMPrefs::BoolSetting::setTooltip(const std::string& tooltip) {
     mTooltip = tooltip;
     return *this;
 }
 
-CSMPrefs::SettingWidgets CSMPrefs::BoolSetting::makeWidgets(QWidget* parent)
-{
+CSMPrefs::SettingWidgets CSMPrefs::BoolSetting::makeWidgets(QWidget* parent) {
     mWidget = new QCheckBox(getLabel(), parent);
     mWidget->setCheckState(getValue() ? Qt::Checked : Qt::Unchecked);
 
-    if (!mTooltip.empty())
-    {
+    if (!mTooltip.empty()) {
         QString tooltip = QString::fromUtf8(mTooltip.c_str());
         mWidget->setToolTip(tooltip);
     }
@@ -38,16 +33,13 @@ CSMPrefs::SettingWidgets CSMPrefs::BoolSetting::makeWidgets(QWidget* parent)
     return SettingWidgets{ .mLabel = nullptr, .mInput = mWidget };
 }
 
-void CSMPrefs::BoolSetting::updateWidget()
-{
-    if (mWidget)
-    {
+void CSMPrefs::BoolSetting::updateWidget() {
+    if (mWidget) {
         mWidget->setCheckState(getValue() ? Qt::Checked : Qt::Unchecked);
     }
 }
 
-void CSMPrefs::BoolSetting::valueChanged(std::int32_t value)
-{
+void CSMPrefs::BoolSetting::valueChanged(std::int32_t value) {
     setValue(value != Qt::Unchecked);
     getParent()->getState()->update(*this);
 }

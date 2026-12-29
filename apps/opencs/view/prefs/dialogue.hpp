@@ -8,37 +8,37 @@ class QListWidgetItem;
 
 namespace CSVPrefs
 {
-    class PageBase;
+class PageBase;
 
-    class Dialogue : public QMainWindow
-    {
-        Q_OBJECT
+class Dialogue : public QMainWindow
+{
+    Q_OBJECT
 
-        QStackedWidget* mContent{};
+    QStackedWidget* mContent{};
 
-    private:
-        void buildCategorySelector(QSplitter* main);
+private:
+    void buildCategorySelector(QSplitter* main);
 
-        void buildContentArea(QSplitter* main);
+    void buildContentArea(QSplitter* main);
 
-        PageBase* makePage(const std::string& key);
+    PageBase* makePage(const std::string& key);
 
-    public:
-        Dialogue();
+public:
+    Dialogue();
 
-        ~Dialogue() override;
+    ~Dialogue() override;
 
-    protected:
-        void closeEvent(QCloseEvent* event) override;
+protected:
+    void closeEvent(QCloseEvent* event) override;
 
-    public slots:
+public slots:
 
-        // Hides the base's member on purpose: it is called through the derived type.
-        // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void show();
+    // Hides the base's member on purpose: it is called through the derived type.
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
+    void show();
 
-    private slots:
+private slots:
 
-        void selectionChanged(QListWidgetItem* current, QListWidgetItem* previous);
-    };
-}
+    void selectionChanged(QListWidgetItem* current, QListWidgetItem* previous);
+};
+} // namespace CSVPrefs

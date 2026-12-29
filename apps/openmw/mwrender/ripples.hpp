@@ -11,92 +11,92 @@
 
 namespace Resource
 {
-    class ResourceSystem;
+class ResourceSystem;
 }
 
 namespace osg
 {
-    class Camera;
-    class Geometry;
-    class Program;
-    class Texture;
-    class StateSet;
-    class NodeVisitor;
-    class Texture;
-    class Texture2D;
-    class FrameBufferObject;
-}
+class Camera;
+class Geometry;
+class Program;
+class Texture;
+class StateSet;
+class NodeVisitor;
+class Texture;
+class Texture2D;
+class FrameBufferObject;
+} // namespace osg
 
 namespace MWRender
 {
-    class RipplesSurface : public osg::Geometry
+class RipplesSurface : public osg::Geometry
+{
+public:
+    explicit RipplesSurface(Resource::ResourceSystem* resourceSystem);
+
+    osg::Texture* getColorTexture() const;
+
+    void emit(const osg::Vec3f pos, float sizeInCellUnits);
+
+    void drawImplementation(osg::RenderInfo& renderInfo) const override;
+
+    void setPaused(bool paused) { mPaused = paused; }
+
+    void traverse(osg::NodeVisitor& nv) override;
+
+    void releaseGLObjects(osg::State* state) const override;
+
+    static constexpr std::size_t sRTTSize = 1024;
+    // e.g. texel to cell unit ratio
+    static constexpr float sWorldScaleFactor = 2.5;
+
+private:
+    struct State
     {
-    public:
-        explicit RipplesSurface(Resource::ResourceSystem* resourceSystem);
-
-        osg::Texture* getColorTexture() const;
-
-        void emit(const osg::Vec3f pos, float sizeInCellUnits);
-
-        void drawImplementation(osg::RenderInfo& renderInfo) const override;
-
-        void setPaused(bool paused) { mPaused = paused; }
-
-        void traverse(osg::NodeVisitor& nv) override;
-
-        void releaseGLObjects(osg::State* state) const override;
-
-        static constexpr std::size_t sRTTSize = 1024;
-        // e.g. texel to cell unit ratio
-        static constexpr float sWorldScaleFactor = 2.5;
-
-    private:
-        struct State
-        {
-            bool mPaused = true;
-            osg::ref_ptr<osg::StateSet> mStateset;
-        };
-
-        void setupFragmentPipeline();
-
-        void setupComputePipeline();
-
-        inline void updateState(const osg::FrameStamp& frameStamp, State& state);
-
-        Resource::ResourceSystem* mResourceSystem;
-
-        std::size_t mPositionCount = 0;
-        std::array<osg::Vec3f, 100> mPositions;
-
-        std::array<State, 2> mState;
-
-        osg::Vec2f mCurrentPlayerPos;
-        osg::Vec2f mLastPlayerPos;
-
-        std::array<osg::ref_ptr<osg::Texture2D>, 2> mTextures;
-        std::array<osg::ref_ptr<osg::FrameBufferObject>, 2> mFBOs;
-
-        osg::ref_ptr<osg::Program> mProgramBlobber;
-        osg::ref_ptr<osg::Program> mProgramSimulation;
-
-        bool mPaused = false;
-        bool mUseCompute = false;
-
-        double mLastSimulationTime = 0;
-        double mRemainingWaveTime = 0;
+        bool mPaused = true;
+        osg::ref_ptr<osg::StateSet> mStateset;
     };
 
-    class Ripples : public osg::Camera
-    {
-    public:
-        explicit Ripples(Resource::ResourceSystem* resourceSystem);
+    void setupFragmentPipeline();
 
-        osg::Texture* getColorTexture() const;
+    void setupComputePipeline();
 
-        void emit(const osg::Vec3f pos, float sizeInCellUnits);
+    inline void updateState(const osg::FrameStamp& frameStamp, State& state);
 
-        void setPaused(bool paused);
+    Resource::ResourceSystem* mResourceSystem;
 
-        osg::ref_ptr<RipplesSurface> mRipples;
-    };
-}
+    std::size_t mPositionCount = 0;
+    std::array<osg::Vec3f, 100> mPositions;
+
+    std::array<State, 2> mState;
+
+    osg::Vec2f mCurrentPlayerPos;
+    osg::Vec2f mLastPlayerPos;
+
+    std::array<osg::ref_ptr<osg::Texture2D>, 2> mTextures;
+    std::array<osg::ref_ptr<osg::FrameBufferObject>, 2> mFBOs;
+
+    osg::ref_ptr<osg::Program> mProgramBlobber;
+    osg::ref_ptr<osg::Program> mProgramSimulation;
+
+    bool mPaused = false;
+    bool mUseCompute = false;
+
+    double mLastSimulationTime = 0;
+    double mRemainingWaveTime = 0;
+};
+
+class Ripples : public osg::Camera
+{
+public:
+    explicit Ripples(Resource::ResourceSystem* resourceSystem);
+
+    osg::Texture* getColorTexture() const;
+
+    void emit(const osg::Vec3f pos, float sizeInCellUnits);
+
+    void setPaused(bool paused);
+
+    osg::ref_ptr<RipplesSurface> mRipples;
+};
+} // namespace MWRender

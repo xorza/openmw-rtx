@@ -8,44 +8,44 @@ class QLabel;
 
 namespace CSVDoc
 {
-    enum ContentAction
-    {
-        ContentAction_New,
-        ContentAction_Edit,
-        ContentAction_Undefined
-    };
+enum ContentAction
+{
+    ContentAction_New,
+    ContentAction_Edit,
+    ContentAction_Undefined
+};
 
-    class AdjusterWidget : public QWidget
-    {
-        Q_OBJECT
+class AdjusterWidget : public QWidget
+{
+    Q_OBJECT
 
-    public:
-        std::filesystem::path mLocalData;
-        QLabel* mMessage;
-        QLabel* mIcon;
-        bool mValid;
-        std::filesystem::path mResultPath;
-        ContentAction mAction;
-        bool mDoFilenameCheck{};
+public:
+    std::filesystem::path mLocalData;
+    QLabel* mMessage;
+    QLabel* mIcon;
+    bool mValid;
+    std::filesystem::path mResultPath;
+    ContentAction mAction;
+    bool mDoFilenameCheck{};
 
-    public:
-        explicit AdjusterWidget(QWidget* parent = nullptr);
+public:
+    explicit AdjusterWidget(QWidget* parent = nullptr);
 
-        void setLocalData(const std::filesystem::path& localData);
-        void setAction(ContentAction action);
+    void setLocalData(const std::filesystem::path& localData);
+    void setAction(ContentAction action);
 
-        void setFilenameCheck(bool doCheck);
-        bool isValid() const;
+    void setFilenameCheck(bool doCheck);
+    bool isValid() const;
 
-        std::filesystem::path getPath() const;
-        ///< This function must not be called if there is no valid path.
+    std::filesystem::path getPath() const;
+    ///< This function must not be called if there is no valid path.
 
-    public slots:
+public slots:
 
-        void setName(const QString& name, bool addon);
+    void setName(const QString& name, bool addon);
 
-    signals:
+signals:
 
-        void stateChanged(bool valid);
-    };
-}
+    void stateChanged(bool valid);
+};
+} // namespace CSVDoc

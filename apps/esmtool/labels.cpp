@@ -20,10 +20,8 @@
 #include <components/esm3/loadspel.hpp>
 #include <components/esm3/loadweap.hpp>
 
-std::string_view bodyPartLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 26)
-    {
+std::string_view bodyPartLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 26) {
         static constexpr std::string_view bodyPartLabels[] = {
             "Head",
             "Hair",
@@ -54,15 +52,12 @@ std::string_view bodyPartLabel(std::int32_t idx)
             "Tail",
         };
         return bodyPartLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view meshPartLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= ESM::BodyPart::MP_Tail)
-    {
+std::string_view meshPartLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= ESM::BodyPart::MP_Tail) {
         static constexpr std::string_view meshPartLabels[] = {
             "Head",
             "Hair",
@@ -81,30 +76,24 @@ std::string_view meshPartLabel(std::int32_t idx)
             "Tail",
         };
         return meshPartLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view meshTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= ESM::BodyPart::MT_Armor)
-    {
+std::string_view meshTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= ESM::BodyPart::MT_Armor) {
         static constexpr std::string_view meshTypeLabels[] = {
             "Skin",
             "Clothing",
             "Armor",
         };
         return meshTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view clothingTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 9)
-    {
+std::string_view clothingTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 9) {
         static constexpr std::string_view clothingTypeLabels[] = {
             "Pants",
             "Shoes",
@@ -118,15 +107,12 @@ std::string_view clothingTypeLabel(std::int32_t idx)
             "Amulet",
         };
         return clothingTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view armorTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 10)
-    {
+std::string_view armorTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 10) {
         static constexpr std::string_view armorTypeLabels[] = {
             "Helmet",
             "Cuirass",
@@ -141,15 +127,12 @@ std::string_view armorTypeLabel(std::int32_t idx)
             "Right Bracer",
         };
         return armorTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view dialogTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 4)
-    {
+std::string_view dialogTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 4) {
         static constexpr std::string_view dialogTypeLabels[] = {
             "Topic",
             "Voice",
@@ -158,17 +141,14 @@ std::string_view dialogTypeLabel(std::int32_t idx)
             "Journal",
         };
         return dialogTypeLabels[idx];
-    }
-    else if (idx == -1)
+    } else if (idx == -1)
         return "Deleted";
     else
         return "Invalid";
 }
 
-std::string_view questStatusLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 4)
-    {
+std::string_view questStatusLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 4) {
         static constexpr std::string_view questStatusLabels[] = {
             "None",
             "Name",
@@ -177,15 +157,12 @@ std::string_view questStatusLabel(std::int32_t idx)
             "Deleted",
         };
         return questStatusLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view creatureTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 3)
-    {
+std::string_view creatureTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 3) {
         static constexpr std::string_view creatureTypeLabels[] = {
             "Creature",
             "Daedra",
@@ -193,15 +170,12 @@ std::string_view creatureTypeLabel(std::int32_t idx)
             "Humanoid",
         };
         return creatureTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view soundTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 7)
-    {
+std::string_view soundTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 7) {
         static constexpr std::string_view soundTypeLabels[] = {
             "Left Foot",
             "Right Foot",
@@ -213,15 +187,12 @@ std::string_view soundTypeLabel(std::int32_t idx)
             "Land",
         };
         return soundTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view weaponTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 13)
-    {
+std::string_view weaponTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 13) {
         static constexpr std::string_view weaponTypeLabels[] = {
             "Short Blade One Hand",
             "Long Blade One Hand",
@@ -239,15 +210,12 @@ std::string_view weaponTypeLabel(std::int32_t idx)
             "Bolt",
         };
         return weaponTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view aiTypeLabel(ESM::AiPackageType type)
-{
-    switch (type)
-    {
+std::string_view aiTypeLabel(ESM::AiPackageType type) {
+    switch (type) {
         case ESM::AI_Wander:
             return "Wander";
         case ESM::AI_Travel:
@@ -264,10 +232,8 @@ std::string_view aiTypeLabel(ESM::AiPackageType type)
     return "Invalid";
 }
 
-std::string_view spellTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 5)
-    {
+std::string_view spellTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 5) {
         static constexpr std::string_view spellTypeLabels[] = {
             "Spells",
             "Abilities",
@@ -277,30 +243,24 @@ std::string_view spellTypeLabel(std::int32_t idx)
             "Powers",
         };
         return spellTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view specializationLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 2)
-    {
+std::string_view specializationLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 2) {
         static constexpr std::string_view specializationLabels[] = {
             "Combat",
             "Magic",
             "Stealth",
         };
         return specializationLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view apparatusTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 3)
-    {
+std::string_view apparatusTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 3) {
         static constexpr std::string_view apparatusTypeLabels[] = {
             "Mortar",
             "Alembic",
@@ -308,30 +268,24 @@ std::string_view apparatusTypeLabel(std::int32_t idx)
             "Retort",
         };
         return apparatusTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view rangeTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 2)
-    {
+std::string_view rangeTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 2) {
         static constexpr std::string_view rangeTypeLabels[] = {
             "Self",
             "Touch",
             "Target",
         };
         return rangeTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view schoolLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 5)
-    {
+std::string_view schoolLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 5) {
         static constexpr std::string_view schoolLabels[] = {
             "Alteration",
             "Conjuration",
@@ -341,15 +295,12 @@ std::string_view schoolLabel(std::int32_t idx)
             "Restoration",
         };
         return schoolLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view enchantTypeLabel(std::int32_t idx)
-{
-    if (idx >= 0 && idx <= 3)
-    {
+std::string_view enchantTypeLabel(std::int32_t idx) {
+    if (idx >= 0 && idx <= 3) {
         static constexpr std::string_view enchantTypeLabels[] = {
             "Cast Once",
             "Cast When Strikes",
@@ -357,16 +308,13 @@ std::string_view enchantTypeLabel(std::int32_t idx)
             "Constant Effect",
         };
         return enchantTypeLabels[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
-std::string_view ruleFunction(std::int32_t idx)
-{
+std::string_view ruleFunction(std::int32_t idx) {
     if (idx >= ESM::DialogueCondition::Function_FacReactionLowest
-        && idx <= ESM::DialogueCondition::Function_PcWerewolfKills)
-    {
+        && idx <= ESM::DialogueCondition::Function_PcWerewolfKills) {
         static constexpr std::string_view ruleFunctions[] = {
             "Lowest Faction Reaction",
             "Highest Faction Reaction",
@@ -444,8 +392,7 @@ std::string_view ruleFunction(std::int32_t idx)
             "Werewolf Kills",
         };
         return ruleFunctions[idx];
-    }
-    else
+    } else
         return "Invalid";
 }
 
@@ -453,8 +400,7 @@ std::string_view ruleFunction(std::int32_t idx)
 // defined bits in the ESM component.  The names of the flag bits are
 // very inconsistent.
 
-std::string bodyPartFlags(std::int32_t flags)
-{
+std::string bodyPartFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -470,8 +416,7 @@ std::string bodyPartFlags(std::int32_t flags)
     return properties;
 }
 
-std::string cellFlags(std::int32_t flags)
-{
+std::string cellFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -494,8 +439,7 @@ std::string cellFlags(std::int32_t flags)
     return properties;
 }
 
-std::string containerFlags(std::int32_t flags)
-{
+std::string containerFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -513,8 +457,7 @@ std::string containerFlags(std::int32_t flags)
     return properties;
 }
 
-std::string creatureFlags(std::int32_t flags)
-{
+std::string creatureFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -543,8 +486,7 @@ std::string creatureFlags(std::int32_t flags)
     return properties;
 }
 
-std::string enchantmentFlags(std::int32_t flags)
-{
+std::string enchantmentFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -556,8 +498,7 @@ std::string enchantmentFlags(std::int32_t flags)
     return properties;
 }
 
-std::string factionFlags(std::int32_t flags)
-{
+std::string factionFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -567,8 +508,7 @@ std::string factionFlags(std::int32_t flags)
     return properties;
 }
 
-std::string landFlags(std::uint32_t flags)
-{
+std::string landFlags(std::uint32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -586,8 +526,7 @@ std::string landFlags(std::uint32_t flags)
     return properties;
 }
 
-std::string itemListFlags(std::int32_t flags)
-{
+std::string itemListFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -602,8 +541,7 @@ std::string itemListFlags(std::int32_t flags)
     return properties;
 }
 
-std::string creatureListFlags(std::int32_t flags)
-{
+std::string creatureListFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -616,8 +554,7 @@ std::string creatureListFlags(std::int32_t flags)
     return properties;
 }
 
-std::string lightFlags(std::int32_t flags)
-{
+std::string lightFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -648,8 +585,7 @@ std::string lightFlags(std::int32_t flags)
     return properties;
 }
 
-std::string magicEffectFlags(std::int32_t flags)
-{
+std::string magicEffectFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -696,8 +632,7 @@ std::string magicEffectFlags(std::int32_t flags)
     return properties;
 }
 
-std::string npcFlags(std::int32_t flags)
-{
+std::string npcFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -721,8 +656,7 @@ std::string npcFlags(std::int32_t flags)
     return properties;
 }
 
-std::string raceFlags(std::int32_t flags)
-{
+std::string raceFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -738,8 +672,7 @@ std::string raceFlags(std::int32_t flags)
     return properties;
 }
 
-std::string spellFlags(std::int32_t flags)
-{
+std::string spellFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -757,8 +690,7 @@ std::string spellFlags(std::int32_t flags)
     return properties;
 }
 
-std::string weaponFlags(std::int32_t flags)
-{
+std::string weaponFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -776,8 +708,7 @@ std::string weaponFlags(std::int32_t flags)
     return properties;
 }
 
-std::string recordFlags(std::uint32_t flags)
-{
+std::string recordFlags(std::uint32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";
@@ -796,8 +727,7 @@ std::string recordFlags(std::uint32_t flags)
     return properties;
 }
 
-std::string potionFlags(std::int32_t flags)
-{
+std::string potionFlags(std::int32_t flags) {
     std::string properties;
     if (flags == 0)
         properties += "[None] ";

@@ -40,51 +40,51 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct Potion
-    {
+struct Potion
+{
 #pragma pack(push, 1)
-        struct Data
-        {
-            float weight;
-        };
+    struct Data
+    {
+        float weight;
+    };
 
-        struct EnchantedItem
-        {
-            std::int32_t value;
-            std::uint32_t flags;
-            ESM::FormId32 withdrawl;
-            float chanceAddition;
-            ESM::FormId32 sound;
-        };
+    struct EnchantedItem
+    {
+        std::int32_t value;
+        std::uint32_t flags;
+        ESM::FormId32 withdrawl;
+        float chanceAddition;
+        ESM::FormId32 sound;
+    };
 #pragma pack(pop)
 
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mIcon; // inventory
-        std::string mMiniIcon; // inventory
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mIcon; // inventory
+    std::string mMiniIcon; // inventory
 
-        ESM::FormId mPickUpSound;
-        ESM::FormId mDropSound;
+    ESM::FormId mPickUpSound;
+    ESM::FormId mDropSound;
 
-        ESM::FormId mScriptId;
-        ScriptEffect mEffect{};
+    ESM::FormId mScriptId;
+    ScriptEffect mEffect{};
 
-        float mBoundRadius{};
+    float mBoundRadius{};
 
-        Data mData{};
-        EnchantedItem mItem{};
+    Data mData{};
+    EnchantedItem mItem{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ALCH4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_ALCH4;
+};
+} // namespace ESM4

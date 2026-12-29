@@ -7,171 +7,169 @@
 
 namespace ESM
 {
-    struct MagicEffect;
+struct MagicEffect;
 }
 
 namespace MWMechanics
 {
-    class NpcStats;
+class NpcStats;
 }
 
 namespace MWWorld
 {
-    class InventoryStoreListener
-    {
-    public:
-        /**
-         * Fired when items are equipped or unequipped
-         */
-        virtual void equipmentChanged() {}
+class InventoryStoreListener
+{
+public:
+    /**
+     * Fired when items are equipped or unequipped
+     */
+    virtual void equipmentChanged() {}
 
-        virtual ~InventoryStoreListener() = default;
-    };
+    virtual ~InventoryStoreListener() = default;
+};
 
-    ///< \brief Variant of the ContainerStore for NPCs
-    class InventoryStore : public ContainerStore
-    {
-    public:
-        static constexpr std::int32_t Slot_Helmet = 0;
-        static constexpr std::int32_t Slot_Cuirass = 1;
-        static constexpr std::int32_t Slot_Greaves = 2;
-        static constexpr std::int32_t Slot_LeftPauldron = 3;
-        static constexpr std::int32_t Slot_RightPauldron = 4;
-        static constexpr std::int32_t Slot_LeftGauntlet = 5;
-        static constexpr std::int32_t Slot_RightGauntlet = 6;
-        static constexpr std::int32_t Slot_Boots = 7;
-        static constexpr std::int32_t Slot_Shirt = 8;
-        static constexpr std::int32_t Slot_Pants = 9;
-        static constexpr std::int32_t Slot_Skirt = 10;
-        static constexpr std::int32_t Slot_Robe = 11;
-        static constexpr std::int32_t Slot_LeftRing = 12;
-        static constexpr std::int32_t Slot_RightRing = 13;
-        static constexpr std::int32_t Slot_Amulet = 14;
-        static constexpr std::int32_t Slot_Belt = 15;
-        static constexpr std::int32_t Slot_CarriedRight = 16;
-        static constexpr std::int32_t Slot_CarriedLeft = 17;
-        static constexpr std::int32_t Slot_Ammunition = 18;
+///< \brief Variant of the ContainerStore for NPCs
+class InventoryStore : public ContainerStore
+{
+public:
+    static constexpr std::int32_t Slot_Helmet = 0;
+    static constexpr std::int32_t Slot_Cuirass = 1;
+    static constexpr std::int32_t Slot_Greaves = 2;
+    static constexpr std::int32_t Slot_LeftPauldron = 3;
+    static constexpr std::int32_t Slot_RightPauldron = 4;
+    static constexpr std::int32_t Slot_LeftGauntlet = 5;
+    static constexpr std::int32_t Slot_RightGauntlet = 6;
+    static constexpr std::int32_t Slot_Boots = 7;
+    static constexpr std::int32_t Slot_Shirt = 8;
+    static constexpr std::int32_t Slot_Pants = 9;
+    static constexpr std::int32_t Slot_Skirt = 10;
+    static constexpr std::int32_t Slot_Robe = 11;
+    static constexpr std::int32_t Slot_LeftRing = 12;
+    static constexpr std::int32_t Slot_RightRing = 13;
+    static constexpr std::int32_t Slot_Amulet = 14;
+    static constexpr std::int32_t Slot_Belt = 15;
+    static constexpr std::int32_t Slot_CarriedRight = 16;
+    static constexpr std::int32_t Slot_CarriedLeft = 17;
+    static constexpr std::int32_t Slot_Ammunition = 18;
 
-        static constexpr std::int32_t Slots = 19;
+    static constexpr std::int32_t Slots = 19;
 
-        static constexpr std::int32_t Slot_NoSlot = -1;
+    static constexpr std::int32_t Slot_NoSlot = -1;
 
-    private:
-        InventoryStoreListener* mInventoryListener = nullptr;
+private:
+    InventoryStoreListener* mInventoryListener = nullptr;
 
-        // Enables updates of magic effects and actor model whenever items are equipped or unequipped.
-        // This is disabled during autoequip to avoid excessive updates
-        bool mUpdatesEnabled = true;
+    // Enables updates of magic effects and actor model whenever items are equipped or unequipped.
+    // This is disabled during autoequip to avoid excessive updates
+    bool mUpdatesEnabled = true;
 
-        bool mFirstAutoEquip = true;
+    bool mFirstAutoEquip = true;
 
-        typedef std::vector<ContainerStoreIterator> TSlots;
+    typedef std::vector<ContainerStoreIterator> TSlots;
 
-        TSlots mSlots;
+    TSlots mSlots;
 
-        void autoEquipWeapon(TSlots& slots);
-        void autoEquipArmor(TSlots& slots);
+    void autoEquipWeapon(TSlots& slots);
+    void autoEquipArmor(TSlots& slots);
 
-        void copySlots(const InventoryStore& store);
+    void copySlots(const InventoryStore& store);
 
-        void initSlots(TSlots& slots);
+    void initSlots(TSlots& slots);
 
-        void fireEquipmentChangedEvent();
+    void fireEquipmentChangedEvent();
 
-        void storeEquipmentState(
-            const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const override;
-        void readEquipmentState(const MWWorld::ContainerStoreIterator& iter, std::size_t index,
-            const ESM::InventoryState& inventory) override;
+    void storeEquipmentState(
+        const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const override;
+    void readEquipmentState(
+        const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) override;
 
-        ContainerStoreIterator findSlot(std::int32_t slot) const;
+    ContainerStoreIterator findSlot(std::int32_t slot) const;
 
-    public:
-        InventoryStore();
-        InventoryStore(const InventoryStore& store);
-        InventoryStore(InventoryStore&& store) noexcept;
+public:
+    InventoryStore();
+    InventoryStore(const InventoryStore& store);
+    InventoryStore(InventoryStore&& store) noexcept;
 
-        InventoryStore& operator=(const InventoryStore& store);
-        InventoryStore& operator=(InventoryStore&& store) noexcept;
-        ~InventoryStore() override = default;
+    InventoryStore& operator=(const InventoryStore& store);
+    InventoryStore& operator=(InventoryStore&& store) noexcept;
+    ~InventoryStore() override = default;
 
-        std::unique_ptr<ContainerStore> clone() override
-        {
-            auto res = std::make_unique<InventoryStore>(*this);
-            res->updateRefNums();
-            return res;
-        }
+    std::unique_ptr<ContainerStore> clone() override {
+        auto res = std::make_unique<InventoryStore>(*this);
+        res->updateRefNums();
+        return res;
+    }
 
-        ContainerStoreIterator add(
-            const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip = true, bool resolve = true) override;
-        ///< Add the item pointed to by \a ptr to this container. (Stacks automatically if needed)
-        /// Auto-equip items if specific conditions are fulfilled and allowAutoEquip is true (see the implementation).
-        ///
-        /// \note The item pointed to is not required to exist beyond this function call.
-        ///
-        /// \attention Do not add items to an existing stack by increasing the count instead of
-        /// calling this function!
-        ///
-        /// @return if stacking happened, return iterator to the item that was stacked against, otherwise iterator to
-        /// the newly inserted item.
+    ContainerStoreIterator add(
+        const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip = true, bool resolve = true) override;
+    ///< Add the item pointed to by \a ptr to this container. (Stacks automatically if needed)
+    /// Auto-equip items if specific conditions are fulfilled and allowAutoEquip is true (see the implementation).
+    ///
+    /// \note The item pointed to is not required to exist beyond this function call.
+    ///
+    /// \attention Do not add items to an existing stack by increasing the count instead of
+    /// calling this function!
+    ///
+    /// @return if stacking happened, return iterator to the item that was stacked against, otherwise iterator to
+    /// the newly inserted item.
 
-        void equip(std::int32_t slot, const ContainerStoreIterator& iterator);
-        ///< \warning \a iterator can not be an end()-iterator, use unequip function instead
+    void equip(std::int32_t slot, const ContainerStoreIterator& iterator);
+    ///< \warning \a iterator can not be an end()-iterator, use unequip function instead
 
-        bool isEquipped(const MWWorld::ConstPtr& item);
-        bool isEquipped(const ESM::RefId& id);
-        ///< Utility function, returns true if the given item is equipped in any slot
+    bool isEquipped(const MWWorld::ConstPtr& item);
+    bool isEquipped(const ESM::RefId& id);
+    ///< Utility function, returns true if the given item is equipped in any slot
 
-        ContainerStoreIterator getSlot(std::int32_t slot);
-        ConstContainerStoreIterator getSlot(std::int32_t slot) const;
+    ContainerStoreIterator getSlot(std::int32_t slot);
+    ConstContainerStoreIterator getSlot(std::int32_t slot) const;
 
-        ContainerStoreIterator getPreferredShield();
+    ContainerStoreIterator getPreferredShield();
 
-        void unequipAll();
-        ///< Unequip all currently equipped items.
+    void unequipAll();
+    ///< Unequip all currently equipped items.
 
-        void autoEquip();
-        ///< Auto equip items according to stats and item value.
+    void autoEquip();
+    ///< Auto equip items according to stats and item value.
 
-        bool stacks(const ConstPtr& ptr1, const ConstPtr& ptr2) const override;
-        ///< @return true if the two specified objects can stack with each other
+    bool stacks(const ConstPtr& ptr1, const ConstPtr& ptr2) const override;
+    ///< @return true if the two specified objects can stack with each other
 
-        using ContainerStore::remove;
-        std::int32_t remove(
-            const Ptr& item, std::int32_t count, bool equipReplacement = 0, bool resolve = true) override;
-        ///< Remove \a count item(s) designated by \a item from this inventory.
-        ///
-        /// @return the number of items actually removed
+    using ContainerStore::remove;
+    std::int32_t remove(const Ptr& item, std::int32_t count, bool equipReplacement = 0, bool resolve = true) override;
+    ///< Remove \a count item(s) designated by \a item from this inventory.
+    ///
+    /// @return the number of items actually removed
 
-        ContainerStoreIterator unequipSlot(std::int32_t slot, bool applyUpdates = true);
-        ///< Unequip \a slot.
-        ///
-        /// @return an iterator to the item that was previously in the slot
+    ContainerStoreIterator unequipSlot(std::int32_t slot, bool applyUpdates = true);
+    ///< Unequip \a slot.
+    ///
+    /// @return an iterator to the item that was previously in the slot
 
-        ContainerStoreIterator unequipItem(const Ptr& item);
-        ///< Unequip an item identified by its Ptr. An exception is thrown
-        /// if the item is not currently equipped.
-        ///
-        /// @return an iterator to the item that was previously in the slot
-        /// (it can be re-stacked so its count may be different than when it
-        /// was equipped).
+    ContainerStoreIterator unequipItem(const Ptr& item);
+    ///< Unequip an item identified by its Ptr. An exception is thrown
+    /// if the item is not currently equipped.
+    ///
+    /// @return an iterator to the item that was previously in the slot
+    /// (it can be re-stacked so its count may be different than when it
+    /// was equipped).
 
-        ContainerStoreIterator unequipItemQuantity(const Ptr& item, std::int32_t count);
-        ///< Unequip a specific quantity of an item identified by its Ptr.
-        /// An exception is thrown if the item is not currently equipped,
-        /// if count <= 0, or if count > the item stack size.
-        ///
-        /// @return an iterator to the unequipped items that were previously
-        /// in the slot (they can be re-stacked so its count may be different
-        /// than the requested count).
+    ContainerStoreIterator unequipItemQuantity(const Ptr& item, std::int32_t count);
+    ///< Unequip a specific quantity of an item identified by its Ptr.
+    /// An exception is thrown if the item is not currently equipped,
+    /// if count <= 0, or if count > the item stack size.
+    ///
+    /// @return an iterator to the unequipped items that were previously
+    /// in the slot (they can be re-stacked so its count may be different
+    /// than the requested count).
 
-        void setInvListener(InventoryStoreListener* listener);
-        ///< Set a listener for various events, see \a InventoryStoreListener
+    void setInvListener(InventoryStoreListener* listener);
+    ///< Set a listener for various events, see \a InventoryStoreListener
 
-        InventoryStoreListener* getInvListener() const;
+    InventoryStoreListener* getInvListener() const;
 
-        void clear() override;
-        ///< Empty container.
+    void clear() override;
+    ///< Empty container.
 
-        bool isFirstEquip();
-    };
-}
+    bool isFirstEquip();
+};
+} // namespace MWWorld

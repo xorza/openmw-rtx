@@ -2,7 +2,7 @@
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 
-    void installOpcodes(Interpreter& interpreter);
-}
+void installOpcodes(Interpreter& interpreter);
+} // namespace Interpreter

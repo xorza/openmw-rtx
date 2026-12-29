@@ -30,733 +30,633 @@
 
 namespace Shader
 {
-    /**
-     * Miniature version of osg::StateSet used to track state added by the shader visitor which should be ignored when
-     * it's applied a second time, and removed when shaders are removed.
-     * Actual StateAttributes aren't kept as they're recoverable from the StateSet this is attached to - we just want
-     * the TypeMemberPair as that uniquely identifies which of those StateAttributes it was we're tracking.
-     * Not all StateSet features have been added yet - we implement an equivalently-named method to each of the StateSet
-     * methods called in createProgram, and implement new ones as they're needed.
-     */
-    namespace
-    {
-        class AddedState : public osg::Object
-        {
-        public:
-            AddedState() = default;
-            AddedState(const AddedState& rhs, const osg::CopyOp& copyOp)
-                : osg::Object(rhs, copyOp)
-                , mUniforms(rhs.mUniforms)
-                , mModes(rhs.mModes)
-                , mAttributes(rhs.mAttributes)
-            {
-            }
+/**
+ * Miniature version of osg::StateSet used to track state added by the shader visitor which should be ignored when
+ * it's applied a second time, and removed when shaders are removed.
+ * Actual StateAttributes aren't kept as they're recoverable from the StateSet this is attached to - we just want
+ * the TypeMemberPair as that uniquely identifies which of those StateAttributes it was we're tracking.
+ * Not all StateSet features have been added yet - we implement an equivalently-named method to each of the StateSet
+ * methods called in createProgram, and implement new ones as they're needed.
+ */
+namespace
+{
+class AddedState : public osg::Object
+{
+public:
+    AddedState() = default;
+    AddedState(const AddedState& rhs, const osg::CopyOp& copyOp)
+        : osg::Object(rhs, copyOp)
+        , mUniforms(rhs.mUniforms)
+        , mModes(rhs.mModes)
+        , mAttributes(rhs.mAttributes) {}
 
-            void addUniform(const std::string& name) { mUniforms.emplace(name); }
-            void setMode(osg::StateAttribute::GLMode mode) { mModes.emplace(mode); }
-            void setAttribute(osg::StateAttribute::TypeMemberPair typeMemberPair)
-            {
-                mAttributes.emplace(typeMemberPair);
-            }
+    void addUniform(const std::string& name) { mUniforms.emplace(name); }
+    void setMode(osg::StateAttribute::GLMode mode) { mModes.emplace(mode); }
+    void setAttribute(osg::StateAttribute::TypeMemberPair typeMemberPair) { mAttributes.emplace(typeMemberPair); }
 
-            void setAttribute(const osg::StateAttribute* attribute)
-            {
-                mAttributes.emplace(attribute->getTypeMemberPair());
-            }
-            template <typename T>
-            void setAttribute(const osg::ref_ptr<T>& attribute)
-            {
-                setAttribute(attribute.get());
-            }
-
-            void setAttributeAndModes(const osg::StateAttribute* attribute)
-            {
-                setAttribute(attribute);
-                InterrogateModesHelper helper(this);
-                attribute->getModeUsage(helper);
-            }
-            template <typename T>
-            void setAttributeAndModes(const osg::ref_ptr<T>& attribute)
-            {
-                setAttributeAndModes(attribute.get());
-            }
-
-            void setTextureAttribute(std::int32_t unit, osg::StateAttribute::TypeMemberPair typeMemberPair)
-            {
-                mTextureAttributes[static_cast<std::uint32_t>(unit)].emplace(typeMemberPair);
-            }
-
-            void setTextureAttribute(std::uint32_t unit, const osg::StateAttribute* attribute)
-            {
-                mTextureAttributes[unit].emplace(attribute->getTypeMemberPair());
-            }
-            template <typename T>
-            void setTextureAttribute(std::uint32_t unit, osg::ref_ptr<T> attribute)
-            {
-                setTextureAttribute(unit, attribute.get());
-            }
-
-            bool hasUniform(const std::string& name) { return mUniforms.contains(name); }
-            bool hasMode(osg::StateAttribute::GLMode mode) { return mModes.contains(mode); }
-            bool hasAttribute(const osg::StateAttribute::TypeMemberPair& typeMemberPair)
-            {
-                return mAttributes.contains(typeMemberPair);
-            }
-            bool hasAttribute(osg::StateAttribute::Type type, std::uint32_t member)
-            {
-                return hasAttribute(osg::StateAttribute::TypeMemberPair(type, member));
-            }
-
-            const std::set<osg::StateAttribute::TypeMemberPair>& getAttributes() { return mAttributes; }
-            const std::unordered_map<std::uint32_t, std::set<osg::StateAttribute::TypeMemberPair>>&
-            getTextureAttributes()
-            {
-                return mTextureAttributes;
-            }
-
-            bool empty()
-            {
-                return mUniforms.empty() && mModes.empty() && mAttributes.empty() && mTextureAttributes.empty();
-            }
-
-            META_Object(Shader, AddedState)
-
-        private:
-            class InterrogateModesHelper : public osg::StateAttribute::ModeUsage
-            {
-            public:
-                explicit InterrogateModesHelper(AddedState* tracker)
-                    : mTracker(tracker)
-                {
-                }
-                void usesMode(osg::StateAttribute::GLMode mode) override { mTracker->setMode(mode); }
-                void usesTextureMode(osg::StateAttribute::GLMode mode) override {}
-
-            private:
-                AddedState* mTracker;
-            };
-
-            using ModeSet = std::unordered_set<osg::StateAttribute::GLMode>;
-            using AttributeSet = std::set<osg::StateAttribute::TypeMemberPair>;
-
-            std::unordered_set<std::string> mUniforms;
-            ModeSet mModes;
-            AttributeSet mAttributes;
-            std::unordered_map<std::uint32_t, AttributeSet> mTextureAttributes;
-        };
+    void setAttribute(const osg::StateAttribute* attribute) { mAttributes.emplace(attribute->getTypeMemberPair()); }
+    template <typename T>
+    void setAttribute(const osg::ref_ptr<T>& attribute) {
+        setAttribute(attribute.get());
     }
 
-    ShaderVisitor::ShaderRequirements::ShaderRequirements()
-        : mAlphaTestOverridden(false)
-        , mAlphaBlendOverridden(false)
-        , mAlphaFunc(GL_ALWAYS)
-        , mAlphaRef(1.0)
-        , mAlphaBlend(false)
-        , mBlendFuncOverridden(false)
-        , mAdditiveBlending(false)
-        , mDiffuseHeight(false)
-        , mNormalHeight(false)
-        , mReconstructNormalZ(false)
-        , mTexStageRequiringTangents(-1)
-        , mSoftParticles(false)
-        , mNode(nullptr)
-    {
+    void setAttributeAndModes(const osg::StateAttribute* attribute) {
+        setAttribute(attribute);
+        InterrogateModesHelper helper(this);
+        attribute->getModeUsage(helper);
+    }
+    template <typename T>
+    void setAttributeAndModes(const osg::ref_ptr<T>& attribute) {
+        setAttributeAndModes(attribute.get());
     }
 
-    ShaderVisitor::ShaderVisitor(
-        ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix)
-        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-        , mAllowedToModifyStateSets(true)
-        , mConvertAlphaTestToAlphaToCoverage(false)
-        , mAdjustCoverageForAlphaTest(false)
-        , mSupportsNormalsRT(false)
-        , mShaderManager(shaderManager)
-        , mImageManager(imageManager)
-        , mDefaultShaderPrefix(std::move(defaultShaderPrefix))
-    {
+    void setTextureAttribute(std::int32_t unit, osg::StateAttribute::TypeMemberPair typeMemberPair) {
+        mTextureAttributes[static_cast<std::uint32_t>(unit)].emplace(typeMemberPair);
     }
 
-    void ShaderVisitor::apply(osg::Node& node)
-    {
-        bool needPop = false;
-        if (node.getStateSet() || mRequirements.empty())
-        {
-            needPop = true;
-            pushRequirements(node);
-            if (node.getStateSet())
-                applyStateSet(node.getStateSet(), node);
-        }
-        traverse(node);
-        if (needPop)
-            popRequirements();
+    void setTextureAttribute(std::uint32_t unit, const osg::StateAttribute* attribute) {
+        mTextureAttributes[unit].emplace(attribute->getTypeMemberPair());
+    }
+    template <typename T>
+    void setTextureAttribute(std::uint32_t unit, osg::ref_ptr<T> attribute) {
+        setTextureAttribute(unit, attribute.get());
     }
 
-    namespace
-    {
-        osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object)
-        {
-            if (!object.getUserDataContainer())
-                return object.getOrCreateUserDataContainer();
-
-            osg::ref_ptr<osg::UserDataContainer> newUserData
-                = static_cast<osg::UserDataContainer*>(object.getUserDataContainer()->clone(osg::CopyOp::SHALLOW_COPY));
-            object.setUserDataContainer(newUserData);
-            return newUserData.get();
-        }
-
-        osg::StateSet* getRemovedState(osg::StateSet& stateSet)
-        {
-            if (!stateSet.getUserDataContainer())
-                return nullptr;
-
-            return static_cast<osg::StateSet*>(stateSet.getUserDataContainer()->getUserObject("removedState"));
-        }
-
-        void updateRemovedState(osg::UserDataContainer& userData, osg::StateSet* removedState)
-        {
-            std::uint32_t index = userData.getUserObjectIndex("removedState");
-            if (index < userData.getNumUserObjects())
-                userData.setUserObject(index, removedState);
-            else
-                userData.addUserObject(removedState);
-            removedState->setName("removedState");
-        }
-
-        AddedState* getAddedState(osg::StateSet& stateSet)
-        {
-            if (!stateSet.getUserDataContainer())
-                return nullptr;
-
-            return static_cast<AddedState*>(stateSet.getUserDataContainer()->getUserObject("addedState"));
-        }
-
-        void updateAddedState(osg::UserDataContainer& userData, AddedState* addedState)
-        {
-            std::uint32_t index = userData.getUserObjectIndex("addedState");
-            if (index < userData.getNumUserObjects())
-                userData.setUserObject(index, addedState);
-            else
-                userData.addUserObject(addedState);
-            addedState->setName("addedState");
-        }
+    bool hasUniform(const std::string& name) { return mUniforms.contains(name); }
+    bool hasMode(osg::StateAttribute::GLMode mode) { return mModes.contains(mode); }
+    bool hasAttribute(const osg::StateAttribute::TypeMemberPair& typeMemberPair) {
+        return mAttributes.contains(typeMemberPair);
+    }
+    bool hasAttribute(osg::StateAttribute::Type type, std::uint32_t member) {
+        return hasAttribute(osg::StateAttribute::TypeMemberPair(type, member));
     }
 
-    void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, osg::Node& node)
+    const std::set<osg::StateAttribute::TypeMemberPair>& getAttributes() { return mAttributes; }
+    const std::unordered_map<std::uint32_t, std::set<osg::StateAttribute::TypeMemberPair>>& getTextureAttributes() {
+        return mTextureAttributes;
+    }
+
+    bool empty() { return mUniforms.empty() && mModes.empty() && mAttributes.empty() && mTextureAttributes.empty(); }
+
+    META_Object(Shader, AddedState)
+
+private:
+    class InterrogateModesHelper : public osg::StateAttribute::ModeUsage
     {
-        osg::StateSet* writableStateSet = nullptr;
-        if (mAllowedToModifyStateSets)
-            writableStateSet = node.getStateSet();
-        const osg::StateSet::TextureAttributeList& texAttributes = stateset->getTextureAttributeList();
+    public:
+        explicit InterrogateModesHelper(AddedState* tracker)
+            : mTracker(tracker) {}
+        void usesMode(osg::StateAttribute::GLMode mode) override { mTracker->setMode(mode); }
+        void usesTextureMode(osg::StateAttribute::GLMode mode) override {}
 
-        bool softEffect = false;
-        if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect)
-            mRequirements.back().mSoftParticles = true;
+    private:
+        AddedState* mTracker;
+    };
 
-        // Make sure to disregard any state that came from a previous call to createProgram
-        osg::ref_ptr<AddedState> addedState = getAddedState(*stateset);
+    using ModeSet = std::unordered_set<osg::StateAttribute::GLMode>;
+    using AttributeSet = std::set<osg::StateAttribute::TypeMemberPair>;
 
-        if (!texAttributes.empty())
-        {
-            const osg::Texture* diffuseMap = nullptr;
-            const osg::Texture* normalMap = nullptr;
-            const osg::Texture* specularMap = nullptr;
-            const osg::Texture* bumpMap = nullptr;
-            for (std::uint32_t unit = 0; unit < texAttributes.size(); ++unit)
-            {
-                const osg::StateAttribute* attr = stateset->getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
-                if (attr)
-                {
-                    const osg::Texture* texture = attr->asTexture();
-                    if (texture)
-                    {
-                        std::string texName(textureNameAt(*stateset, *texture, unit));
+    std::unordered_set<std::string> mUniforms;
+    ModeSet mModes;
+    AttributeSet mAttributes;
+    std::unordered_map<std::uint32_t, AttributeSet> mTextureAttributes;
+};
+} // namespace
 
-                        if (texName == "normalHeightMap")
-                        {
-                            mRequirements.back().mNormalHeight = true;
-                            texName = "normalMap";
-                        }
+ShaderVisitor::ShaderRequirements::ShaderRequirements()
+    : mAlphaTestOverridden(false)
+    , mAlphaBlendOverridden(false)
+    , mAlphaFunc(GL_ALWAYS)
+    , mAlphaRef(1.0)
+    , mAlphaBlend(false)
+    , mBlendFuncOverridden(false)
+    , mAdditiveBlending(false)
+    , mDiffuseHeight(false)
+    , mNormalHeight(false)
+    , mReconstructNormalZ(false)
+    , mTexStageRequiringTangents(-1)
+    , mSoftParticles(false)
+    , mNode(nullptr) {}
 
-                        if (!texName.empty())
-                        {
-                            mRequirements.back().mTextures[static_cast<std::int32_t>(unit)] = texName;
-                            if (texName == "normalMap")
-                            {
+ShaderVisitor::ShaderVisitor(
+    ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix)
+    : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+    , mAllowedToModifyStateSets(true)
+    , mConvertAlphaTestToAlphaToCoverage(false)
+    , mAdjustCoverageForAlphaTest(false)
+    , mSupportsNormalsRT(false)
+    , mShaderManager(shaderManager)
+    , mImageManager(imageManager)
+    , mDefaultShaderPrefix(std::move(defaultShaderPrefix)) {}
+
+void ShaderVisitor::apply(osg::Node& node) {
+    bool needPop = false;
+    if (node.getStateSet() || mRequirements.empty()) {
+        needPop = true;
+        pushRequirements(node);
+        if (node.getStateSet())
+            applyStateSet(node.getStateSet(), node);
+    }
+    traverse(node);
+    if (needPop)
+        popRequirements();
+}
+
+namespace
+{
+osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object) {
+    if (!object.getUserDataContainer())
+        return object.getOrCreateUserDataContainer();
+
+    osg::ref_ptr<osg::UserDataContainer> newUserData
+        = static_cast<osg::UserDataContainer*>(object.getUserDataContainer()->clone(osg::CopyOp::SHALLOW_COPY));
+    object.setUserDataContainer(newUserData);
+    return newUserData.get();
+}
+
+osg::StateSet* getRemovedState(osg::StateSet& stateSet) {
+    if (!stateSet.getUserDataContainer())
+        return nullptr;
+
+    return static_cast<osg::StateSet*>(stateSet.getUserDataContainer()->getUserObject("removedState"));
+}
+
+void updateRemovedState(osg::UserDataContainer& userData, osg::StateSet* removedState) {
+    std::uint32_t index = userData.getUserObjectIndex("removedState");
+    if (index < userData.getNumUserObjects())
+        userData.setUserObject(index, removedState);
+    else
+        userData.addUserObject(removedState);
+    removedState->setName("removedState");
+}
+
+AddedState* getAddedState(osg::StateSet& stateSet) {
+    if (!stateSet.getUserDataContainer())
+        return nullptr;
+
+    return static_cast<AddedState*>(stateSet.getUserDataContainer()->getUserObject("addedState"));
+}
+
+void updateAddedState(osg::UserDataContainer& userData, AddedState* addedState) {
+    std::uint32_t index = userData.getUserObjectIndex("addedState");
+    if (index < userData.getNumUserObjects())
+        userData.setUserObject(index, addedState);
+    else
+        userData.addUserObject(addedState);
+    addedState->setName("addedState");
+}
+} // namespace
+
+void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, osg::Node& node) {
+    osg::StateSet* writableStateSet = nullptr;
+    if (mAllowedToModifyStateSets)
+        writableStateSet = node.getStateSet();
+    const osg::StateSet::TextureAttributeList& texAttributes = stateset->getTextureAttributeList();
+
+    bool softEffect = false;
+    if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect)
+        mRequirements.back().mSoftParticles = true;
+
+    // Make sure to disregard any state that came from a previous call to createProgram
+    osg::ref_ptr<AddedState> addedState = getAddedState(*stateset);
+
+    if (!texAttributes.empty()) {
+        const osg::Texture* diffuseMap = nullptr;
+        const osg::Texture* normalMap = nullptr;
+        const osg::Texture* specularMap = nullptr;
+        const osg::Texture* bumpMap = nullptr;
+        for (std::uint32_t unit = 0; unit < texAttributes.size(); ++unit) {
+            const osg::StateAttribute* attr = stateset->getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
+            if (attr) {
+                const osg::Texture* texture = attr->asTexture();
+                if (texture) {
+                    std::string texName(textureNameAt(*stateset, *texture, unit));
+
+                    if (texName == "normalHeightMap") {
+                        mRequirements.back().mNormalHeight = true;
+                        texName = "normalMap";
+                    }
+
+                    if (!texName.empty()) {
+                        mRequirements.back().mTextures[static_cast<std::int32_t>(unit)] = texName;
+                        if (texName == "normalMap") {
+                            mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
+                            normalMap = texture;
+                        } else if (texName == "diffuseMap") {
+                            std::int32_t applyMode = 0;
+                            // Oblivion parallax
+                            if (node.getUserValue("applyMode", applyMode) && applyMode == 4) {
+                                mRequirements.back().mDiffuseHeight = true;
                                 mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
-                                normalMap = texture;
                             }
-                            else if (texName == "diffuseMap")
-                            {
-                                std::int32_t applyMode = 0;
-                                // Oblivion parallax
-                                if (node.getUserValue("applyMode", applyMode) && applyMode == 4)
-                                {
-                                    mRequirements.back().mDiffuseHeight = true;
-                                    mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
-                                }
-                                diffuseMap = texture;
-                            }
-                            else if (texName == "specularMap")
-                                specularMap = texture;
-                            else if (texName == "bumpMap")
-                            {
-                                bumpMap = texture;
-                            }
+                            diffuseMap = texture;
+                        } else if (texName == "specularMap")
+                            specularMap = texture;
+                        else if (texName == "bumpMap") {
+                            bumpMap = texture;
                         }
-                        else
-                            Log(Debug::Error) << "ShaderVisitor encountered unknown texture " << texture;
-                    }
-                }
-            }
-
-            if (diffuseMap != nullptr)
-            {
-                const AttachedMaps attached = attachAutoMaps(mAutoMaps, mImageManager, *diffuseMap, normalMap,
-                    specularMap, bumpMap, texAttributes, writableStateSet, node);
-                if (attached.mNormalMap != nullptr)
-                {
-                    normalMap = attached.mNormalMap;
-                    mRequirements.back().mTextures[attached.mNormalUnit] = "normalMap";
-                    mRequirements.back().mTexStageRequiringTangents = attached.mNormalUnit;
-                    mRequirements.back().mNormalHeight = attached.mNormalHeight;
-                }
-                if (attached.mSpecularUnit >= 0)
-                    mRequirements.back().mTextures[attached.mSpecularUnit] = "specularMap";
-            }
-
-            if (normalMap != nullptr && normalMap->getImage(0))
-            {
-                // Special handling for red-green normal maps (e.g. BC5 or R8G8)
-                switch (SceneUtil::computeUnsizedPixelFormat(normalMap->getImage(0)->getPixelFormat()))
-                {
-                    case GL_RG:
-                    case GL_RG_INTEGER:
-                    {
-                        mRequirements.back().mReconstructNormalZ = true;
-                        mRequirements.back().mNormalHeight = false;
-                        break;
-                    }
-                    default:
-                        break;
+                    } else
+                        Log(Debug::Error) << "ShaderVisitor encountered unknown texture " << texture;
                 }
             }
         }
 
-        const osg::StateSet::AttributeList& attributes = stateset->getAttributeList();
-        osg::StateSet::AttributeList removedAttributes;
-        if (osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateset))
-            removedAttributes = removedState->getAttributeList();
-
-        for (const auto* attributeMap :
-            std::initializer_list<const osg::StateSet::AttributeList*>{ &attributes, &removedAttributes })
-        {
-            for (auto it = attributeMap->begin(); it != attributeMap->end(); ++it)
-            {
-                if (addedState && attributeMap != &removedAttributes && addedState->hasAttribute(it->first))
-                    continue;
-                if (it->first.first == osg::StateAttribute::MATERIAL)
-                {
-                    if (!writableStateSet)
-                        writableStateSet = getWritableStateSet(node);
-                    static_cast<const SceneUtil::Material*>(it->second.first.get())
-                        ->setStateSet(writableStateSet, it->second.second);
-                }
-                else if (it->first.first == osg::StateAttribute::ALPHAFUNC)
-                {
-                    if (!mRequirements.back().mAlphaTestOverridden
-                        || it->second.second & osg::StateAttribute::PROTECTED)
-                    {
-                        if (it->second.second & osg::StateAttribute::OVERRIDE)
-                            mRequirements.back().mAlphaTestOverridden = true;
-
-                        const auto* alpha = static_cast<const osg::AlphaFunc*>(it->second.first.get());
-                        mRequirements.back().mAlphaFunc = alpha->getFunction();
-                        mRequirements.back().mAlphaRef = alpha->getReferenceValue();
-                    }
-                }
-                else if (it->first.first == osg::StateAttribute::BLENDFUNC)
-                {
-                    if (!mRequirements.back().mBlendFuncOverridden
-                        || it->second.second & osg::StateAttribute::PROTECTED)
-                    {
-                        if (it->second.second & osg::StateAttribute::OVERRIDE)
-                            mRequirements.back().mBlendFuncOverridden = true;
-
-                        const auto* blend = static_cast<const osg::BlendFunc*>(it->second.first.get());
-                        mRequirements.back().mAdditiveBlending = blend->getSource() == osg::BlendFunc::SRC_ALPHA
-                            && blend->getDestination() == osg::BlendFunc::ONE;
-                    }
-                }
+        if (diffuseMap != nullptr) {
+            const AttachedMaps attached = attachAutoMaps(mAutoMaps, mImageManager, *diffuseMap, normalMap, specularMap,
+                bumpMap, texAttributes, writableStateSet, node);
+            if (attached.mNormalMap != nullptr) {
+                normalMap = attached.mNormalMap;
+                mRequirements.back().mTextures[attached.mNormalUnit] = "normalMap";
+                mRequirements.back().mTexStageRequiringTangents = attached.mNormalUnit;
+                mRequirements.back().mNormalHeight = attached.mNormalHeight;
             }
+            if (attached.mSpecularUnit >= 0)
+                mRequirements.back().mTextures[attached.mSpecularUnit] = "specularMap";
         }
 
-        std::uint32_t alphaBlend = stateset->getMode(GL_BLEND);
-        if (alphaBlend != osg::StateAttribute::INHERIT
-            && (!mRequirements.back().mAlphaBlendOverridden || alphaBlend & osg::StateAttribute::PROTECTED))
-        {
-            if (alphaBlend & osg::StateAttribute::OVERRIDE)
-                mRequirements.back().mAlphaBlendOverridden = true;
-
-            mRequirements.back().mAlphaBlend = alphaBlend & osg::StateAttribute::ON;
+        if (normalMap != nullptr && normalMap->getImage(0)) {
+            // Special handling for red-green normal maps (e.g. BC5 or R8G8)
+            switch (SceneUtil::computeUnsizedPixelFormat(normalMap->getImage(0)->getPixelFormat())) {
+                case GL_RG:
+                case GL_RG_INTEGER: {
+                    mRequirements.back().mReconstructNormalZ = true;
+                    mRequirements.back().mNormalHeight = false;
+                    break;
+                }
+                default:
+                    break;
+            }
         }
     }
 
-    void ShaderVisitor::pushRequirements(osg::Node& node)
-    {
-        if (mRequirements.empty())
-            mRequirements.emplace_back();
-        else
-            mRequirements.push_back(mRequirements.back());
-        mRequirements.back().mNode = &node;
+    const osg::StateSet::AttributeList& attributes = stateset->getAttributeList();
+    osg::StateSet::AttributeList removedAttributes;
+    if (osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateset))
+        removedAttributes = removedState->getAttributeList();
+
+    for (const auto* attributeMap :
+        std::initializer_list<const osg::StateSet::AttributeList*>{ &attributes, &removedAttributes }) {
+        for (auto it = attributeMap->begin(); it != attributeMap->end(); ++it) {
+            if (addedState && attributeMap != &removedAttributes && addedState->hasAttribute(it->first))
+                continue;
+            if (it->first.first == osg::StateAttribute::MATERIAL) {
+                if (!writableStateSet)
+                    writableStateSet = getWritableStateSet(node);
+                static_cast<const SceneUtil::Material*>(it->second.first.get())
+                    ->setStateSet(writableStateSet, it->second.second);
+            } else if (it->first.first == osg::StateAttribute::ALPHAFUNC) {
+                if (!mRequirements.back().mAlphaTestOverridden || it->second.second & osg::StateAttribute::PROTECTED) {
+                    if (it->second.second & osg::StateAttribute::OVERRIDE)
+                        mRequirements.back().mAlphaTestOverridden = true;
+
+                    const auto* alpha = static_cast<const osg::AlphaFunc*>(it->second.first.get());
+                    mRequirements.back().mAlphaFunc = alpha->getFunction();
+                    mRequirements.back().mAlphaRef = alpha->getReferenceValue();
+                }
+            } else if (it->first.first == osg::StateAttribute::BLENDFUNC) {
+                if (!mRequirements.back().mBlendFuncOverridden || it->second.second & osg::StateAttribute::PROTECTED) {
+                    if (it->second.second & osg::StateAttribute::OVERRIDE)
+                        mRequirements.back().mBlendFuncOverridden = true;
+
+                    const auto* blend = static_cast<const osg::BlendFunc*>(it->second.first.get());
+                    mRequirements.back().mAdditiveBlending = blend->getSource() == osg::BlendFunc::SRC_ALPHA
+                        && blend->getDestination() == osg::BlendFunc::ONE;
+                }
+            }
+        }
     }
 
-    void ShaderVisitor::popRequirements()
-    {
-        mRequirements.pop_back();
+    std::uint32_t alphaBlend = stateset->getMode(GL_BLEND);
+    if (alphaBlend != osg::StateAttribute::INHERIT
+        && (!mRequirements.back().mAlphaBlendOverridden || alphaBlend & osg::StateAttribute::PROTECTED)) {
+        if (alphaBlend & osg::StateAttribute::OVERRIDE)
+            mRequirements.back().mAlphaBlendOverridden = true;
+
+        mRequirements.back().mAlphaBlend = alphaBlend & osg::StateAttribute::ON;
+    }
+}
+
+void ShaderVisitor::pushRequirements(osg::Node& node) {
+    if (mRequirements.empty())
+        mRequirements.emplace_back();
+    else
+        mRequirements.push_back(mRequirements.back());
+    mRequirements.back().mNode = &node;
+}
+
+void ShaderVisitor::popRequirements() {
+    mRequirements.pop_back();
+}
+
+void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
+    /**
+     * The shader visitor is supposed to be idempotent and undoable.
+     * That means we need to back up state we've removed (so it can be restored and/or considered by further
+     * applications of the visitor) and track which state we added (so it can be removed and/or ignored by further
+     * applications of the visitor).
+     * Before editing writableStateSet in a way that explicitly removes state or might overwrite existing state, it
+     * should be copied to removedState, another StateSet, unless it's there already or was added by a previous
+     * application of the visitor (is in previousAddedState).
+     * If it's a new class of state that's not already handled by ReinstateRemovedStateVisitor::apply, make sure to
+     * add handling there.
+     * Similarly, any time new state is added to writableStateSet, the equivalent method should be called on
+     * addedState.
+     * If that method doesn't exist yet, implement it - we don't use a full StateSet as we only need to check
+     * existence, not equality, and don't need to actually get the value as we can get it from writableStateSet
+     * instead.
+     */
+    osg::Node& node = *reqs.mNode;
+    osg::StateSet* writableStateSet = nullptr;
+    if (mAllowedToModifyStateSets)
+        writableStateSet = node.getOrCreateStateSet();
+    else
+        writableStateSet = getWritableStateSet(node);
+    osg::ref_ptr<AddedState> addedState = new AddedState;
+    osg::ref_ptr<AddedState> previousAddedState = getAddedState(*writableStateSet);
+    if (!previousAddedState)
+        previousAddedState = new AddedState;
+
+    ShaderManager::DefineMap defineMap;
+    for (const std::string_view name : sDefaultTextures) {
+        defineMap[std::string(name)] = "0";
+        defineMap[std::string(name) + std::string("UV")] = "0";
+    }
+    for (const auto& texture : reqs.mTextures) {
+        defineMap[texture.second] = "1";
+        defineMap[texture.second + std::string("UV")] = std::to_string(texture.first);
     }
 
-    void ShaderVisitor::createProgram(const ShaderRequirements& reqs)
-    {
-        /**
-         * The shader visitor is supposed to be idempotent and undoable.
-         * That means we need to back up state we've removed (so it can be restored and/or considered by further
-         * applications of the visitor) and track which state we added (so it can be removed and/or ignored by further
-         * applications of the visitor).
-         * Before editing writableStateSet in a way that explicitly removes state or might overwrite existing state, it
-         * should be copied to removedState, another StateSet, unless it's there already or was added by a previous
-         * application of the visitor (is in previousAddedState).
-         * If it's a new class of state that's not already handled by ReinstateRemovedStateVisitor::apply, make sure to
-         * add handling there.
-         * Similarly, any time new state is added to writableStateSet, the equivalent method should be called on
-         * addedState.
-         * If that method doesn't exist yet, implement it - we don't use a full StateSet as we only need to check
-         * existence, not equality, and don't need to actually get the value as we can get it from writableStateSet
-         * instead.
-         */
-        osg::Node& node = *reqs.mNode;
-        osg::StateSet* writableStateSet = nullptr;
-        if (mAllowedToModifyStateSets)
-            writableStateSet = node.getOrCreateStateSet();
-        else
-            writableStateSet = getWritableStateSet(node);
-        osg::ref_ptr<AddedState> addedState = new AddedState;
-        osg::ref_ptr<AddedState> previousAddedState = getAddedState(*writableStateSet);
-        if (!previousAddedState)
-            previousAddedState = new AddedState;
+    if (defineMap["diffuseMap"] == "0") {
+        writableStateSet->addUniform(new osg::Uniform("useDiffuseMapForShadowAlpha", false));
+        addedState->addUniform("useDiffuseMapForShadowAlpha");
+    }
 
-        ShaderManager::DefineMap defineMap;
-        for (const std::string_view name : sDefaultTextures)
-        {
-            defineMap[std::string(name)] = "0";
-            defineMap[std::string(name) + std::string("UV")] = "0";
-        }
-        for (const auto& texture : reqs.mTextures)
-        {
-            defineMap[texture.second] = "1";
-            defineMap[texture.second + std::string("UV")] = std::to_string(texture.first);
-        }
+    defineMap["diffuseParallax"] = reqs.mDiffuseHeight ? "1" : "0";
+    defineMap["parallax"] = reqs.mNormalHeight ? "1" : "0";
+    defineMap["reconstructNormalZ"] = reqs.mReconstructNormalZ ? "1" : "0";
+    defineMap["alphaFunc"] = std::to_string(reqs.mAlphaFunc);
+    defineMap["additiveBlending"] = reqs.mAdditiveBlending ? "1" : "0";
 
-        if (defineMap["diffuseMap"] == "0")
-        {
-            writableStateSet->addUniform(new osg::Uniform("useDiffuseMapForShadowAlpha", false));
-            addedState->addUniform("useDiffuseMapForShadowAlpha");
+    osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*writableStateSet);
+    if (removedState && !mAllowedToModifyStateSets)
+        removedState = new osg::StateSet(*removedState, osg::CopyOp::SHALLOW_COPY);
+    if (!removedState)
+        removedState = new osg::StateSet();
+
+    defineMap["alphaToCoverage"] = "0";
+    defineMap["adjustCoverage"] = "0";
+    if (reqs.mAlphaFunc != osg::AlphaFunc::ALWAYS) {
+        writableStateSet->addUniform(new osg::Uniform("alphaRef", reqs.mAlphaRef));
+        addedState->addUniform("alphaRef");
+
+        if (!removedState->getAttributePair(osg::StateAttribute::ALPHAFUNC)) {
+            const auto* alphaFunc = writableStateSet->getAttributePair(osg::StateAttribute::ALPHAFUNC);
+            if (alphaFunc && !previousAddedState->hasAttribute(osg::StateAttribute::ALPHAFUNC, 0))
+                removedState->setAttribute(alphaFunc->first, alphaFunc->second);
+        }
+        // This prevents redundant glAlphaFunc calls while letting the shadows bin still see the test
+        writableStateSet->setAttribute(
+            RemovedAlphaFunc::getInstance(reqs.mAlphaFunc), osg::StateAttribute::ON | osg::StateAttribute::PROTECTED);
+        addedState->setAttribute(RemovedAlphaFunc::getInstance(reqs.mAlphaFunc));
+
+        // Blending won't work with A2C as we use the alpha channel for coverage. gl_SampleCoverage from
+        // ARB_sample_shading would save the day, but requires GLSL 130
+        if (mConvertAlphaTestToAlphaToCoverage && !reqs.mAlphaBlend) {
+            writableStateSet->setMode(GL_SAMPLE_ALPHA_TO_COVERAGE_ARB, osg::StateAttribute::ON);
+            addedState->setMode(GL_SAMPLE_ALPHA_TO_COVERAGE_ARB);
+            defineMap["alphaToCoverage"] = "1";
         }
 
-        defineMap["diffuseParallax"] = reqs.mDiffuseHeight ? "1" : "0";
-        defineMap["parallax"] = reqs.mNormalHeight ? "1" : "0";
-        defineMap["reconstructNormalZ"] = reqs.mReconstructNormalZ ? "1" : "0";
-        defineMap["alphaFunc"] = std::to_string(reqs.mAlphaFunc);
-        defineMap["additiveBlending"] = reqs.mAdditiveBlending ? "1" : "0";
+        // Adjusting coverage isn't safe with blending on as blending requires the alpha to be intact.
+        // Maybe we could also somehow (e.g. userdata) detect when the diffuse map has coverage-preserving mip maps
+        // in the future
+        if (mAdjustCoverageForAlphaTest && !reqs.mAlphaBlend) {
+            defineMap["adjustCoverage"] = "1";
 
-        osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*writableStateSet);
-        if (removedState && !mAllowedToModifyStateSets)
-            removedState = new osg::StateSet(*removedState, osg::CopyOp::SHALLOW_COPY);
-        if (!removedState)
-            removedState = new osg::StateSet();
-
-        defineMap["alphaToCoverage"] = "0";
-        defineMap["adjustCoverage"] = "0";
-        if (reqs.mAlphaFunc != osg::AlphaFunc::ALWAYS)
-        {
-            writableStateSet->addUniform(new osg::Uniform("alphaRef", reqs.mAlphaRef));
-            addedState->addUniform("alphaRef");
-
-            if (!removedState->getAttributePair(osg::StateAttribute::ALPHAFUNC))
-            {
-                const auto* alphaFunc = writableStateSet->getAttributePair(osg::StateAttribute::ALPHAFUNC);
-                if (alphaFunc && !previousAddedState->hasAttribute(osg::StateAttribute::ALPHAFUNC, 0))
-                    removedState->setAttribute(alphaFunc->first, alphaFunc->second);
-            }
-            // This prevents redundant glAlphaFunc calls while letting the shadows bin still see the test
-            writableStateSet->setAttribute(RemovedAlphaFunc::getInstance(reqs.mAlphaFunc),
-                osg::StateAttribute::ON | osg::StateAttribute::PROTECTED);
-            addedState->setAttribute(RemovedAlphaFunc::getInstance(reqs.mAlphaFunc));
-
-            // Blending won't work with A2C as we use the alpha channel for coverage. gl_SampleCoverage from
-            // ARB_sample_shading would save the day, but requires GLSL 130
-            if (mConvertAlphaTestToAlphaToCoverage && !reqs.mAlphaBlend)
-            {
-                writableStateSet->setMode(GL_SAMPLE_ALPHA_TO_COVERAGE_ARB, osg::StateAttribute::ON);
-                addedState->setMode(GL_SAMPLE_ALPHA_TO_COVERAGE_ARB);
-                defineMap["alphaToCoverage"] = "1";
-            }
-
-            // Adjusting coverage isn't safe with blending on as blending requires the alpha to be intact.
-            // Maybe we could also somehow (e.g. userdata) detect when the diffuse map has coverage-preserving mip maps
-            // in the future
-            if (mAdjustCoverageForAlphaTest && !reqs.mAlphaBlend)
-            {
-                defineMap["adjustCoverage"] = "1";
-
-                // Preventing alpha tested stuff shrinking as lower mip levels are used requires knowing the texture
-                // size
-                if (SceneUtil::getGLExtensions().isGpuShader4Supported)
-                    defineMap["useGPUShader4"] = "1";
-                // We could fall back to a texture size uniform if EXT_gpu_shader4 is missing
-            }
+            // Preventing alpha tested stuff shrinking as lower mip levels are used requires knowing the texture
+            // size
+            if (SceneUtil::getGLExtensions().isGpuShader4Supported)
+                defineMap["useGPUShader4"] = "1";
+            // We could fall back to a texture size uniform if EXT_gpu_shader4 is missing
         }
+    }
 
-        bool isParticle = dynamic_cast<osgParticle::ParticleSystem*>(&node);
-        defineMap["particle"] = isParticle ? "1" : "0";
+    bool isParticle = dynamic_cast<osgParticle::ParticleSystem*>(&node);
+    defineMap["particle"] = isParticle ? "1" : "0";
 
-        bool simpleLighting = false;
-        node.getUserValue("simpleLighting", simpleLighting);
+    bool simpleLighting = false;
+    node.getUserValue("simpleLighting", simpleLighting);
 
-        if (simpleLighting)
-            defineMap["simpleLighting"] = "1";
+    if (simpleLighting)
+        defineMap["simpleLighting"] = "1";
 
-        if (simpleLighting || isParticle)
-            defineMap["forcePPL"] = "0";
+    if (simpleLighting || isParticle)
+        defineMap["forcePPL"] = "0";
 
-        const bool billboard = dynamic_cast<const SceneUtil::BillboardGeometry*>(&node) != nullptr;
-        defineMap["billboard"] = billboard ? "1" : "0";
+    const bool billboard = dynamic_cast<const SceneUtil::BillboardGeometry*>(&node) != nullptr;
+    defineMap["billboard"] = billboard ? "1" : "0";
 
-        bool particleOcclusion = false;
-        node.getUserValue("particleOcclusion", particleOcclusion);
-        defineMap["particleOcclusion"] = particleOcclusion && mWeatherParticleOcclusion ? "1" : "0";
+    bool particleOcclusion = false;
+    node.getUserValue("particleOcclusion", particleOcclusion);
+    defineMap["particleOcclusion"] = particleOcclusion && mWeatherParticleOcclusion ? "1" : "0";
 
-        if (reqs.mAlphaBlend && mSupportsNormalsRT)
-        {
-            if (reqs.mSoftParticles)
-                defineMap["disableNormals"] = "1";
-            auto colorMask = new osg::ColorMaski(1, false, false, false, false);
-            writableStateSet->setAttribute(colorMask);
-            addedState->setAttribute(colorMask);
-        }
-
+    if (reqs.mAlphaBlend && mSupportsNormalsRT) {
         if (reqs.mSoftParticles)
-        {
-            const std::int32_t unitSoftEffect
-                = mShaderManager.reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueDepthTexture);
-            writableStateSet->addUniform(new osg::Uniform("opaqueDepthTex", unitSoftEffect));
-            addedState->addUniform("opaqueDepthTex");
-        }
-
-        if (writableStateSet->getMode(GL_ALPHA_TEST) != osg::StateAttribute::INHERIT
-            && !previousAddedState->hasMode(GL_ALPHA_TEST))
-            removedState->setMode(GL_ALPHA_TEST, writableStateSet->getMode(GL_ALPHA_TEST));
-        // This disables the deprecated fixed-function alpha test
-        writableStateSet->setMode(GL_ALPHA_TEST, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED);
-        addedState->setMode(GL_ALPHA_TEST);
-
-        if (!removedState->getModeList().empty() || !removedState->getAttributeList().empty())
-        {
-            // user data is normally shallow copied so shared with the original stateset
-            osg::ref_ptr<osg::UserDataContainer> writableUserData;
-            if (mAllowedToModifyStateSets)
-                writableUserData = writableStateSet->getOrCreateUserDataContainer();
-            else
-                writableUserData = getWritableUserDataContainer(*writableStateSet);
-
-            updateRemovedState(*writableUserData, removedState);
-        }
-
-        defineMap["softParticles"] = reqs.mSoftParticles ? "1" : "0";
-
-        Stereo::shaderStereoDefines(defineMap);
-
-        std::string shaderPrefix;
-        if (!node.getUserValue("shaderPrefix", shaderPrefix))
-            shaderPrefix = mDefaultShaderPrefix;
-
-        ShaderManager::SamplerBindingMap samplers;
-        for (const auto& [unit, name] : reqs.mTextures)
-            samplers[name] = unit;
-
-        osg::ref_ptr<const osg::Program> programTemplate = mProgramTemplate;
-        if (billboard)
-        {
-            // Only reaches the program the first time it's made, the billboard define keeps it apart from the others
-            const osg::Program* base = programTemplate ? programTemplate.get() : mShaderManager.getProgramTemplate();
-            osg::ref_ptr<osg::Program> billboardTemplate
-                = base ? ShaderManager::cloneProgram(base) : osg::ref_ptr<osg::Program>(new osg::Program);
-            SceneUtil::BillboardGeometry::addAttribLocations(*billboardTemplate);
-            programTemplate = std::move(billboardTemplate);
-        }
-
-        auto program = mShaderManager.getProgram(shaderPrefix, defineMap, programTemplate, samplers);
-        writableStateSet->setAttributeAndModes(program, osg::StateAttribute::ON);
-        addedState->setAttributeAndModes(program);
-
-        if (!addedState->empty())
-        {
-            // user data is normally shallow copied so shared with the original stateset
-            osg::ref_ptr<osg::UserDataContainer> writableUserData;
-            if (mAllowedToModifyStateSets)
-                writableUserData = writableStateSet->getOrCreateUserDataContainer();
-            else
-                writableUserData = getWritableUserDataContainer(*writableStateSet);
-
-            updateAddedState(*writableUserData, addedState);
-        }
+            defineMap["disableNormals"] = "1";
+        auto colorMask = new osg::ColorMaski(1, false, false, false, false);
+        writableStateSet->setAttribute(colorMask);
+        addedState->setAttribute(colorMask);
     }
 
-    bool ShaderVisitor::adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRequirements& reqs)
-    {
-        bool changed = false;
+    if (reqs.mSoftParticles) {
+        const std::int32_t unitSoftEffect
+            = mShaderManager.reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueDepthTexture);
+        writableStateSet->addUniform(new osg::Uniform("opaqueDepthTex", unitSoftEffect));
+        addedState->addUniform("opaqueDepthTex");
+    }
 
+    if (writableStateSet->getMode(GL_ALPHA_TEST) != osg::StateAttribute::INHERIT
+        && !previousAddedState->hasMode(GL_ALPHA_TEST))
+        removedState->setMode(GL_ALPHA_TEST, writableStateSet->getMode(GL_ALPHA_TEST));
+    // This disables the deprecated fixed-function alpha test
+    writableStateSet->setMode(GL_ALPHA_TEST, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED);
+    addedState->setMode(GL_ALPHA_TEST);
+
+    if (!removedState->getModeList().empty() || !removedState->getAttributeList().empty()) {
+        // user data is normally shallow copied so shared with the original stateset
+        osg::ref_ptr<osg::UserDataContainer> writableUserData;
         if (mAllowedToModifyStateSets)
-        {
-            // make sure that all UV sets are there
-            // it's not safe to assume there's one for slot zero, so try and use one from another slot if possible
-            // if there are none at all, bail.
-            // the TangentSpaceGenerator would bail, but getTangentArray would give an empty array, which is enough to
-            // bypass null checks, but feeds the driver a bad pointer
-            const std::optional<std::uint32_t> first = coordinatesFor(sourceGeometry, 0);
-            if (!first.has_value())
-                return changed;
-            if (*first != 0)
-                sourceGeometry.setTexCoordArray(0, sourceGeometry.getTexCoordArray(*first));
+            writableUserData = writableStateSet->getOrCreateUserDataContainer();
+        else
+            writableUserData = getWritableUserDataContainer(*writableStateSet);
 
-            for (const auto& [unit, name] : reqs.mTextures)
-            {
-                if (sourceGeometry.getTexCoordArray(static_cast<std::uint32_t>(unit)) == nullptr)
-                {
-                    sourceGeometry.setTexCoordArray(
-                        static_cast<std::uint32_t>(unit), sourceGeometry.getTexCoordArray(0));
-                    changed = true;
-                }
-            }
+        updateRemovedState(*writableUserData, removedState);
+    }
 
-            if (reqs.mTexStageRequiringTangents != -1)
-            {
-                generateTangents(sourceGeometry, static_cast<std::uint32_t>(reqs.mTexStageRequiringTangents));
+    defineMap["softParticles"] = reqs.mSoftParticles ? "1" : "0";
+
+    Stereo::shaderStereoDefines(defineMap);
+
+    std::string shaderPrefix;
+    if (!node.getUserValue("shaderPrefix", shaderPrefix))
+        shaderPrefix = mDefaultShaderPrefix;
+
+    ShaderManager::SamplerBindingMap samplers;
+    for (const auto& [unit, name] : reqs.mTextures)
+        samplers[name] = unit;
+
+    osg::ref_ptr<const osg::Program> programTemplate = mProgramTemplate;
+    if (billboard) {
+        // Only reaches the program the first time it's made, the billboard define keeps it apart from the others
+        const osg::Program* base = programTemplate ? programTemplate.get() : mShaderManager.getProgramTemplate();
+        osg::ref_ptr<osg::Program> billboardTemplate
+            = base ? ShaderManager::cloneProgram(base) : osg::ref_ptr<osg::Program>(new osg::Program);
+        SceneUtil::BillboardGeometry::addAttribLocations(*billboardTemplate);
+        programTemplate = std::move(billboardTemplate);
+    }
+
+    auto program = mShaderManager.getProgram(shaderPrefix, defineMap, programTemplate, samplers);
+    writableStateSet->setAttributeAndModes(program, osg::StateAttribute::ON);
+    addedState->setAttributeAndModes(program);
+
+    if (!addedState->empty()) {
+        // user data is normally shallow copied so shared with the original stateset
+        osg::ref_ptr<osg::UserDataContainer> writableUserData;
+        if (mAllowedToModifyStateSets)
+            writableUserData = writableStateSet->getOrCreateUserDataContainer();
+        else
+            writableUserData = getWritableUserDataContainer(*writableStateSet);
+
+        updateAddedState(*writableUserData, addedState);
+    }
+}
+
+bool ShaderVisitor::adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRequirements& reqs) {
+    bool changed = false;
+
+    if (mAllowedToModifyStateSets) {
+        // make sure that all UV sets are there
+        // it's not safe to assume there's one for slot zero, so try and use one from another slot if possible
+        // if there are none at all, bail.
+        // the TangentSpaceGenerator would bail, but getTangentArray would give an empty array, which is enough to
+        // bypass null checks, but feeds the driver a bad pointer
+        const std::optional<std::uint32_t> first = coordinatesFor(sourceGeometry, 0);
+        if (!first.has_value())
+            return changed;
+        if (*first != 0)
+            sourceGeometry.setTexCoordArray(0, sourceGeometry.getTexCoordArray(*first));
+
+        for (const auto& [unit, name] : reqs.mTextures) {
+            if (sourceGeometry.getTexCoordArray(static_cast<std::uint32_t>(unit)) == nullptr) {
+                sourceGeometry.setTexCoordArray(static_cast<std::uint32_t>(unit), sourceGeometry.getTexCoordArray(0));
                 changed = true;
             }
         }
-        return changed;
-    }
 
-    void ShaderVisitor::apply(osg::Geometry& geometry)
-    {
-        bool needPop = geometry.getStateSet() || mRequirements.empty();
-        if (needPop)
-            pushRequirements(geometry);
-
-        if (geometry.getStateSet()) // TODO: check if stateset affects shader permutation before pushing it
-            applyStateSet(geometry.getStateSet(), geometry);
-
-        if (!mRequirements.empty())
-        {
-            const ShaderRequirements& reqs = mRequirements.back();
-
-            adjustGeometry(geometry, reqs);
-
-            createProgram(reqs);
+        if (reqs.mTexStageRequiringTangents != -1) {
+            generateTangents(sourceGeometry, static_cast<std::uint32_t>(reqs.mTexStageRequiringTangents));
+            changed = true;
         }
-
-        if (needPop)
-            popRequirements();
     }
-
-    void ShaderVisitor::apply(osg::Drawable& drawable)
-    {
-        bool needPop = drawable.getStateSet() || mRequirements.empty();
-
-        // We need to push and pop a requirements object because particle systems can have
-        // different shader requirements to other drawables, so might need a different shader variant.
-        if (!needPop && dynamic_cast<osgParticle::ParticleSystem*>(&drawable))
-            needPop = true;
-
-        if (needPop)
-        {
-            pushRequirements(drawable);
-
-            if (drawable.getStateSet())
-                applyStateSet(drawable.getStateSet(), drawable);
-        }
-
-        const ShaderRequirements& reqs = mRequirements.back();
-        createProgram(reqs);
-
-        adjustSourceGeometry(
-            drawable, [&](osg::Geometry& sourceGeometry) { return adjustGeometry(sourceGeometry, reqs); });
-
-        if (needPop)
-            popRequirements();
-    }
-
-    void ShaderVisitor::setAllowedToModifyStateSets(bool allowed)
-    {
-        mAllowedToModifyStateSets = allowed;
-    }
-
-    void ShaderVisitor::setAutoMaps(const AutoMapRules& rules)
-    {
-        mAutoMaps = rules;
-    }
-
-    void ShaderVisitor::setConvertAlphaTestToAlphaToCoverage(bool convert)
-    {
-        mConvertAlphaTestToAlphaToCoverage = convert;
-    }
-
-    void ShaderVisitor::setAdjustCoverageForAlphaTest(bool adjustCoverage)
-    {
-        mAdjustCoverageForAlphaTest = adjustCoverage;
-    }
-
-    ReinstateRemovedStateVisitor::ReinstateRemovedStateVisitor(bool allowedToModifyStateSets)
-        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-        , mAllowedToModifyStateSets(allowedToModifyStateSets)
-    {
-    }
-
-    void ReinstateRemovedStateVisitor::apply(osg::Node& node)
-    {
-        // TODO: this may eventually need to remove added state.
-        // If so, we can migrate from explicitly copying removed state to just calling osg::StateSet::merge.
-        // Not everything is transferred from removedState yet - implement more when createProgram starts marking more
-        // as removed.
-        if (osg::StateSet* stateSet = node.getStateSet())
-        {
-            osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateSet);
-            if (removedState)
-            {
-                osg::ref_ptr<osg::StateSet> writableStateSet;
-                if (mAllowedToModifyStateSets)
-                    writableStateSet = stateSet;
-                else
-                    writableStateSet = getWritableStateSet(node);
-
-                // user data is normally shallow copied so shared with the original stateset
-                osg::ref_ptr<osg::UserDataContainer> writableUserData;
-                if (mAllowedToModifyStateSets)
-                    writableUserData = writableStateSet->getUserDataContainer();
-                else
-                    writableUserData = getWritableUserDataContainer(*writableStateSet);
-                std::uint32_t index = writableUserData->getUserObjectIndex("removedState");
-                writableUserData->removeUserObject(index);
-
-                for (const auto& [mode, value] : removedState->getModeList())
-                    writableStateSet->setMode(mode, value);
-
-                for (const auto& attribute : removedState->getAttributeList())
-                    writableStateSet->setAttribute(attribute.second.first, attribute.second.second);
-            }
-        }
-
-        traverse(node);
-    }
-
+    return changed;
 }
+
+void ShaderVisitor::apply(osg::Geometry& geometry) {
+    bool needPop = geometry.getStateSet() || mRequirements.empty();
+    if (needPop)
+        pushRequirements(geometry);
+
+    if (geometry.getStateSet()) // TODO: check if stateset affects shader permutation before pushing it
+        applyStateSet(geometry.getStateSet(), geometry);
+
+    if (!mRequirements.empty()) {
+        const ShaderRequirements& reqs = mRequirements.back();
+
+        adjustGeometry(geometry, reqs);
+
+        createProgram(reqs);
+    }
+
+    if (needPop)
+        popRequirements();
+}
+
+void ShaderVisitor::apply(osg::Drawable& drawable) {
+    bool needPop = drawable.getStateSet() || mRequirements.empty();
+
+    // We need to push and pop a requirements object because particle systems can have
+    // different shader requirements to other drawables, so might need a different shader variant.
+    if (!needPop && dynamic_cast<osgParticle::ParticleSystem*>(&drawable))
+        needPop = true;
+
+    if (needPop) {
+        pushRequirements(drawable);
+
+        if (drawable.getStateSet())
+            applyStateSet(drawable.getStateSet(), drawable);
+    }
+
+    const ShaderRequirements& reqs = mRequirements.back();
+    createProgram(reqs);
+
+    adjustSourceGeometry(drawable, [&](osg::Geometry& sourceGeometry) { return adjustGeometry(sourceGeometry, reqs); });
+
+    if (needPop)
+        popRequirements();
+}
+
+void ShaderVisitor::setAllowedToModifyStateSets(bool allowed) {
+    mAllowedToModifyStateSets = allowed;
+}
+
+void ShaderVisitor::setAutoMaps(const AutoMapRules& rules) {
+    mAutoMaps = rules;
+}
+
+void ShaderVisitor::setConvertAlphaTestToAlphaToCoverage(bool convert) {
+    mConvertAlphaTestToAlphaToCoverage = convert;
+}
+
+void ShaderVisitor::setAdjustCoverageForAlphaTest(bool adjustCoverage) {
+    mAdjustCoverageForAlphaTest = adjustCoverage;
+}
+
+ReinstateRemovedStateVisitor::ReinstateRemovedStateVisitor(bool allowedToModifyStateSets)
+    : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+    , mAllowedToModifyStateSets(allowedToModifyStateSets) {}
+
+void ReinstateRemovedStateVisitor::apply(osg::Node& node) {
+    // TODO: this may eventually need to remove added state.
+    // If so, we can migrate from explicitly copying removed state to just calling osg::StateSet::merge.
+    // Not everything is transferred from removedState yet - implement more when createProgram starts marking more
+    // as removed.
+    if (osg::StateSet* stateSet = node.getStateSet()) {
+        osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateSet);
+        if (removedState) {
+            osg::ref_ptr<osg::StateSet> writableStateSet;
+            if (mAllowedToModifyStateSets)
+                writableStateSet = stateSet;
+            else
+                writableStateSet = getWritableStateSet(node);
+
+            // user data is normally shallow copied so shared with the original stateset
+            osg::ref_ptr<osg::UserDataContainer> writableUserData;
+            if (mAllowedToModifyStateSets)
+                writableUserData = writableStateSet->getUserDataContainer();
+            else
+                writableUserData = getWritableUserDataContainer(*writableStateSet);
+            std::uint32_t index = writableUserData->getUserObjectIndex("removedState");
+            writableUserData->removeUserObject(index);
+
+            for (const auto& [mode, value] : removedState->getModeList())
+                writableStateSet->setMode(mode, value);
+
+            for (const auto& attribute : removedState->getAttributeList())
+                writableStateSet->setAttribute(attribute.second.first, attribute.second.second);
+        }
+    }
+
+    traverse(node);
+}
+
+} // namespace Shader

@@ -19,20 +19,17 @@
 
 class QUndoStack;
 
-std::string CSVWorld::PathgridCreator::getId() const
-{
+std::string CSVWorld::PathgridCreator::getId() const {
     return mCell->text().toUtf8().constData();
 }
 
-CSMWorld::IdTable& CSVWorld::PathgridCreator::getPathgridsTable() const
-{
+CSMWorld::IdTable& CSVWorld::PathgridCreator::getPathgridsTable() const {
     return getData().getTableModel<CSMWorld::IdTable>(getCollectionId());
 }
 
 CSVWorld::PathgridCreator::PathgridCreator(CSMWorld::Data& worldData, QUndoStack& undoStack,
     const CSMWorld::UniversalId& id, CSMWorld::IdCompletionManager& completionManager)
-    : GenericCreator(worldData, undoStack, id)
-{
+    : GenericCreator(worldData, undoStack, id) {
     setManualEditing(false);
 
     auto* label = new QLabel("Cell", this);
@@ -49,8 +46,7 @@ CSVWorld::PathgridCreator::PathgridCreator(CSMWorld::Data& worldData, QUndoStack
     connect(mCell, &CSVWidget::DropLineEdit::returnPressed, this, &PathgridCreator::inputReturnPressed);
 }
 
-void CSVWorld::PathgridCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type)
-{
+void CSVWorld::PathgridCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {
     CSVWorld::GenericCreator::cloneMode(originId, type);
 
     // Look up cloned record in pathgrids table and set cell ID text.
@@ -59,46 +55,36 @@ void CSVWorld::PathgridCreator::cloneMode(const std::string& originId, const CSM
     mCell->setText(table.data(table.getModelIndex(originId, column)).toString());
 }
 
-std::string CSVWorld::PathgridCreator::getErrors() const
-{
+std::string CSVWorld::PathgridCreator::getErrors() const {
     const ESM::RefId cellId = ESM::RefId::stringRefId(getId());
 
     // Check user input for any errors.
     std::string errors;
-    if (cellId.empty())
-    {
+    if (cellId.empty()) {
         errors = "No cell ID selected";
-    }
-    else if (getData().getPathgrids().searchId(cellId) > -1)
-    {
+    } else if (getData().getPathgrids().searchId(cellId) > -1) {
         errors = "Pathgrid for selected cell ID already exists";
-    }
-    else if (getData().getCells().searchId(cellId) == -1)
-    {
+    } else if (getData().getCells().searchId(cellId) == -1) {
         errors = "Cell with selected cell ID does not exist";
     }
 
     return errors;
 }
 
-void CSVWorld::PathgridCreator::focus()
-{
+void CSVWorld::PathgridCreator::focus() {
     mCell->setFocus();
 }
 
-void CSVWorld::PathgridCreator::reset()
-{
+void CSVWorld::PathgridCreator::reset() {
     CSVWorld::GenericCreator::reset();
     mCell->setText("");
 }
 
-void CSVWorld::PathgridCreator::cellChanged()
-{
+void CSVWorld::PathgridCreator::cellChanged() {
     update();
 }
 
 CSVWorld::Creator* CSVWorld::PathgridCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const
-{
+    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
     return new PathgridCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

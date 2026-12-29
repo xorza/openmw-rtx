@@ -5,12 +5,10 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 
-bool initSDL()
-{
+bool initSDL() {
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
     // Required for determining screen resolution and such on the Graphics tab
-    if (!SDL_Init(SDL_INIT_VIDEO))
-    {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         return false;
     }
     static_cast<void>(signal(SIGINT, SIG_DFL)); // We don't want to use the SDL event loop in the launcher,
@@ -19,8 +17,7 @@ bool initSDL()
     return true;
 }
 
-void quitSDL()
-{
+void quitSDL() {
     // Disconnect from SDL processes
     SDL_Quit();
 }

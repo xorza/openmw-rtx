@@ -7,45 +7,45 @@
 
 namespace MWBase
 {
-    class World;
+class World;
 }
 
 namespace MWWorld
 {
-    class ConstPtr;
+class ConstPtr;
 }
 
 namespace MWSound
 {
-    struct WaterSoundUpdaterSettings
-    {
-        std::int32_t mNearWaterRadius{};
-        std::int32_t mNearWaterPoints{};
-        float mNearWaterIndoorTolerance{};
-        float mNearWaterOutdoorTolerance{};
-        ESM::RefId mNearWaterIndoorID;
-        ESM::RefId mNearWaterOutdoorID;
-    };
+struct WaterSoundUpdaterSettings
+{
+    std::int32_t mNearWaterRadius{};
+    std::int32_t mNearWaterPoints{};
+    float mNearWaterIndoorTolerance{};
+    float mNearWaterOutdoorTolerance{};
+    ESM::RefId mNearWaterIndoorID;
+    ESM::RefId mNearWaterOutdoorID;
+};
 
-    struct WaterSoundUpdate
-    {
-        ESM::RefId mId;
-        float mVolume{};
-    };
+struct WaterSoundUpdate
+{
+    ESM::RefId mId;
+    float mVolume{};
+};
 
-    class WaterSoundUpdater
-    {
-    public:
-        explicit WaterSoundUpdater(const WaterSoundUpdaterSettings& settings);
+class WaterSoundUpdater
+{
+public:
+    explicit WaterSoundUpdater(const WaterSoundUpdaterSettings& settings);
 
-        WaterSoundUpdate update(const MWWorld::ConstPtr& player, const MWBase::World& world) const;
+    WaterSoundUpdate update(const MWWorld::ConstPtr& player, const MWBase::World& world) const;
 
-        void setUnderwater(bool value) { mListenerUnderwater = value; }
+    void setUnderwater(bool value) { mListenerUnderwater = value; }
 
-    private:
-        const WaterSoundUpdaterSettings mSettings;
-        bool mListenerUnderwater = false;
+private:
+    const WaterSoundUpdaterSettings mSettings;
+    bool mListenerUnderwater = false;
 
-        float getVolume(const MWWorld::ConstPtr& player, const MWBase::World& world) const;
-    };
-}
+    float getVolume(const MWWorld::ConstPtr& player, const MWBase::World& world) const;
+};
+} // namespace MWSound

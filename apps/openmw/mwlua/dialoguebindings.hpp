@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initCoreDialogueBindings(const Context& context);
-}
+sol::table initCoreDialogueBindings(const Context& context);
+} // namespace MWLua

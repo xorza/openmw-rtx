@@ -14,8 +14,7 @@
 
 Wizard::InstallationTargetPage::InstallationTargetPage(QWidget* parent, const Files::ConfigurationManager& cfg)
     : QWizardPage(parent)
-    , mCfgMgr(cfg)
-{
+    , mCfgMgr(cfg) {
     setupUi(this);
     connect(browseButton, &QPushButton::clicked, this, &InstallationTargetPage::browseButtonClicked);
 
@@ -24,24 +23,20 @@ Wizard::InstallationTargetPage::InstallationTargetPage(QWidget* parent, const Fi
     registerField(QStringLiteral("installation.path*"), targetLineEdit);
 }
 
-void Wizard::InstallationTargetPage::initializePage()
-{
+void Wizard::InstallationTargetPage::initializePage() {
     const QDir dir(Files::pathToQString(mCfgMgr.getUserDataPath() / "basedata"));
     targetLineEdit->setText(QDir::toNativeSeparators(dir.absolutePath()));
 }
 
-bool Wizard::InstallationTargetPage::validatePage()
-{
+bool Wizard::InstallationTargetPage::validatePage() {
     const QString path(field(QStringLiteral("installation.path")).toString());
 
     qDebug() << "Validating path: " << path;
 
-    if (!QFile::exists(path))
-    {
+    if (!QFile::exists(path)) {
         QDir dir;
 
-        if (!dir.mkpath(path))
-        {
+        if (!dir.mkpath(path)) {
             QMessageBox msgBox(this);
             msgBox.setWindowTitle(tr("Error creating destination"));
             msgBox.setIcon(QMessageBox::Warning);
@@ -57,8 +52,7 @@ bool Wizard::InstallationTargetPage::validatePage()
 
     const QFileInfo info(path);
 
-    if (!info.isWritable())
-    {
+    if (!info.isWritable()) {
         QMessageBox msgBox(this);
         msgBox.setWindowTitle(tr("Insufficient permissions"));
         msgBox.setIcon(QMessageBox::Warning);
@@ -71,8 +65,7 @@ bool Wizard::InstallationTargetPage::validatePage()
         return false;
     }
 
-    if (MainWizard::findFiles(QStringLiteral("Morrowind"), path))
-    {
+    if (MainWizard::findFiles(QStringLiteral("Morrowind"), path)) {
         QMessageBox msgBox(this);
         msgBox.setWindowTitle(tr("Destination not empty"));
         msgBox.setIcon(QMessageBox::Warning);
@@ -89,8 +82,7 @@ bool Wizard::InstallationTargetPage::validatePage()
     return true;
 }
 
-void Wizard::InstallationTargetPage::browseButtonClicked()
-{
+void Wizard::InstallationTargetPage::browseButtonClicked() {
     const QString selectedPath = QFileDialog::getExistingDirectory(this, tr("Select where to install Morrowind"),
         QDir::homePath(), QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
@@ -100,7 +92,6 @@ void Wizard::InstallationTargetPage::browseButtonClicked()
         targetLineEdit->setText(info.absoluteFilePath());
 }
 
-std::int32_t Wizard::InstallationTargetPage::nextId() const
-{
+std::int32_t Wizard::InstallationTargetPage::nextId() const {
     return MainWizard::Page_LanguageSelection;
 }

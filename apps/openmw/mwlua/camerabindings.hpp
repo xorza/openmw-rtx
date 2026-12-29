@@ -4,5 +4,5 @@
 
 namespace MWLua
 {
-    sol::table initCameraPackage(sol::state_view lua);
+sol::table initCameraPackage(sol::state_view lua);
 }

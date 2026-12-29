@@ -20,20 +20,17 @@
 CSMTools::JournalCheckStage::JournalCheckStage(
     const CSMWorld::IdCollection<ESM::Dialogue>& journals, const CSMWorld::InfoCollection& journalInfos)
     : mJournals(journals)
-    , mJournalInfos(journalInfos)
-{
+    , mJournalInfos(journalInfos) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::JournalCheckStage::setup()
-{
+std::int32_t CSMTools::JournalCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
     mInfosByTopic = mJournalInfos.getInfosByTopic();
     return mJournals.getSize();
 }
 
-void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Dialogue>& journalRecord = mJournals.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -46,10 +43,8 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
     std::int32_t totalInfoCount = 0;
     std::set<std::int32_t> questIndices;
 
-    if (const auto infos = mInfosByTopic.find(journal.mId); infos != mInfosByTopic.end())
-    {
-        for (const CSMWorld::Record<CSMWorld::Info>* record : infos->second)
-        {
+    if (const auto infos = mInfosByTopic.find(journal.mId); infos != mInfosByTopic.end()) {
+        for (const CSMWorld::Record<CSMWorld::Info>* record : infos->second) {
             if (record->isDeleted())
                 continue;
 
@@ -57,8 +52,7 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
 
             totalInfoCount += 1;
 
-            if (journalInfo.mQuestStatus == ESM::DialInfo::QS_Name)
-            {
+            if (journalInfo.mQuestStatus == ESM::DialInfo::QS_Name) {
                 statusNamedCount += 1;
             }
 
@@ -66,15 +60,13 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
             if (mIgnoreBaseRecords && record->mState == CSMWorld::RecordBase::State_BaseOnly)
                 continue;
 
-            if (journalInfo.mResponse.empty())
-            {
+            if (journalInfo.mResponse.empty()) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_JournalInfo, journalInfo.mId);
                 messages.add(id, "Missing journal entry text", "", CSMDoc::Message::Severity_Warning);
             }
 
             // Duplicate index
-            if (!questIndices.insert(journalInfo.mData.mJournalIndex).second)
-            {
+            if (!questIndices.insert(journalInfo.mData.mJournalIndex).second) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_JournalInfo, journalInfo.mId);
                 messages.add(id, "Duplicated quest index " + std::to_string(journalInfo.mData.mJournalIndex), "",
                     CSMDoc::Message::Severity_Error);
@@ -82,13 +74,10 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
         }
     }
 
-    if (totalInfoCount == 0)
-    {
+    if (totalInfoCount == 0) {
         CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Journal, journal.mId);
         messages.add(id, "No related journal entry", "", CSMDoc::Message::Severity_Warning);
-    }
-    else if (statusNamedCount > 1)
-    {
+    } else if (statusNamedCount > 1) {
         CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Journal, journal.mId);
         messages.add(id, "Multiple entries with quest status 'Named'", "", CSMDoc::Message::Severity_Error);
     }

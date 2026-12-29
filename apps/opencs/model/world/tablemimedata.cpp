@@ -12,8 +12,7 @@
 
 CSMWorld::TableMimeData::TableMimeData(const UniversalId& id, const CSMDoc::Document& document)
     : mDocument(document)
-    , mTableOfDragStart(nullptr)
-{
+    , mTableOfDragStart(nullptr) {
     mUniversalId.push_back(id);
     mObjectsFormats << QString::fromUtf8(("tabledata/" + id.getTypeName()).c_str());
 }
@@ -21,23 +20,18 @@ CSMWorld::TableMimeData::TableMimeData(const UniversalId& id, const CSMDoc::Docu
 CSMWorld::TableMimeData::TableMimeData(const std::vector<CSMWorld::UniversalId>& id, const CSMDoc::Document& document)
     : mUniversalId(id)
     , mDocument(document)
-    , mTableOfDragStart(nullptr)
-{
-    for (auto& universalId : mUniversalId)
-    {
+    , mTableOfDragStart(nullptr) {
+    for (auto& universalId : mUniversalId) {
         mObjectsFormats << QString::fromUtf8(("tabledata/" + universalId.getTypeName()).c_str());
     }
 }
 
-QStringList CSMWorld::TableMimeData::formats() const
-{
+QStringList CSMWorld::TableMimeData::formats() const {
     return mObjectsFormats;
 }
 
-std::string CSMWorld::TableMimeData::getIcon() const
-{
-    if (mUniversalId.empty())
-    {
+std::string CSMWorld::TableMimeData::getIcon() const {
+    if (mUniversalId.empty()) {
         qDebug() << "TableMimeData object does not hold any records!"; // because throwing in the event loop tends to be
                                                                        // problematic
         throw std::runtime_error("TableMimeData object does not hold any records!");
@@ -46,17 +40,14 @@ std::string CSMWorld::TableMimeData::getIcon() const
     std::string tmpIcon;
     bool firstIteration = true;
 
-    for (const auto& id : mUniversalId)
-    {
-        if (firstIteration)
-        {
+    for (const auto& id : mUniversalId) {
+        if (firstIteration) {
             firstIteration = false;
             tmpIcon = id.getIcon();
             continue;
         }
 
-        if (tmpIcon != id.getIcon())
-        {
+        if (tmpIcon != id.getIcon()) {
             return ":multitype";
         }
 
@@ -66,13 +57,11 @@ std::string CSMWorld::TableMimeData::getIcon() const
     return mUniversalId.begin()->getIcon(); // All objects are of the same type;
 }
 
-std::vector<CSMWorld::UniversalId> CSMWorld::TableMimeData::getData() const
-{
+std::vector<CSMWorld::UniversalId> CSMWorld::TableMimeData::getData() const {
     return mUniversalId;
 }
 
-bool CSMWorld::TableMimeData::isReferencable(CSMWorld::ColumnBase::Display type) const
-{
+bool CSMWorld::TableMimeData::isReferencable(CSMWorld::ColumnBase::Display type) const {
     return (type == CSMWorld::ColumnBase::Display_Activator || type == CSMWorld::ColumnBase::Display_Potion
         || type == CSMWorld::ColumnBase::Display_Apparatus || type == CSMWorld::ColumnBase::Display_Armor
         || type == CSMWorld::ColumnBase::Display_Book || type == CSMWorld::ColumnBase::Display_Clothing
@@ -85,8 +74,7 @@ bool CSMWorld::TableMimeData::isReferencable(CSMWorld::ColumnBase::Display type)
         || type == CSMWorld::ColumnBase::Display_Repair || type == CSMWorld::ColumnBase::Display_Static
         || type == CSMWorld::ColumnBase::Display_Weapon);
 }
-bool CSMWorld::TableMimeData::isReferencable(CSMWorld::UniversalId::Type type)
-{
+bool CSMWorld::TableMimeData::isReferencable(CSMWorld::UniversalId::Type type) {
     return (type == CSMWorld::UniversalId::Type_Activator || type == CSMWorld::UniversalId::Type_Potion
         || type == CSMWorld::UniversalId::Type_Apparatus || type == CSMWorld::UniversalId::Type_Armor
         || type == CSMWorld::UniversalId::Type_Book || type == CSMWorld::UniversalId::Type_Clothing
@@ -100,22 +88,15 @@ bool CSMWorld::TableMimeData::isReferencable(CSMWorld::UniversalId::Type type)
         || type == CSMWorld::UniversalId::Type_Weapon);
 }
 
-bool CSMWorld::TableMimeData::holdsType(CSMWorld::UniversalId::Type type) const
-{
+bool CSMWorld::TableMimeData::holdsType(CSMWorld::UniversalId::Type type) const {
     bool referencable = (type == CSMWorld::UniversalId::Type_Referenceable);
-    for (const auto& universalId : mUniversalId)
-    {
-        if (referencable)
-        {
-            if (isReferencable(universalId.getType()))
-            {
+    for (const auto& universalId : mUniversalId) {
+        if (referencable) {
+            if (isReferencable(universalId.getType())) {
                 return true;
             }
-        }
-        else
-        {
-            if (universalId.getType() == type)
-            {
+        } else {
+            if (universalId.getType() == type) {
                 return true;
             }
         }
@@ -124,22 +105,15 @@ bool CSMWorld::TableMimeData::holdsType(CSMWorld::UniversalId::Type type) const
     return false;
 }
 
-bool CSMWorld::TableMimeData::holdsType(CSMWorld::ColumnBase::Display type) const
-{
+bool CSMWorld::TableMimeData::holdsType(CSMWorld::ColumnBase::Display type) const {
     bool referencable = (type == CSMWorld::ColumnBase::Display_Referenceable);
-    for (const auto& universalId : mUniversalId)
-    {
-        if (referencable)
-        {
-            if (isReferencable(universalId.getType()))
-            {
+    for (const auto& universalId : mUniversalId) {
+        if (referencable) {
+            if (isReferencable(universalId.getType())) {
                 return true;
             }
-        }
-        else
-        {
-            if (universalId.getType() == convertEnums(type))
-            {
+        } else {
+            if (universalId.getType() == convertEnums(type)) {
                 return true;
             }
         }
@@ -148,22 +122,15 @@ bool CSMWorld::TableMimeData::holdsType(CSMWorld::ColumnBase::Display type) cons
     return false;
 }
 
-CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::UniversalId::Type type) const
-{
+CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::UniversalId::Type type) const {
     bool referencable = (type == CSMWorld::UniversalId::Type_Referenceable);
-    for (const auto& universalId : mUniversalId)
-    {
-        if (referencable)
-        {
-            if (isReferencable(universalId.getType()))
-            {
+    for (const auto& universalId : mUniversalId) {
+        if (referencable) {
+            if (isReferencable(universalId.getType())) {
                 return universalId;
             }
-        }
-        else
-        {
-            if (universalId.getType() == type)
-            {
+        } else {
+            if (universalId.getType() == type) {
                 return universalId;
             }
         }
@@ -172,22 +139,15 @@ CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::Universa
     throw std::runtime_error("TableMimeData object does not hold object of the sought type");
 }
 
-CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::ColumnBase::Display type) const
-{
+CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::ColumnBase::Display type) const {
     bool referencable = (type == CSMWorld::ColumnBase::Display_Referenceable);
-    for (const auto& universalId : mUniversalId)
-    {
-        if (referencable)
-        {
-            if (isReferencable(universalId.getType()))
-            {
+    for (const auto& universalId : mUniversalId) {
+        if (referencable) {
+            if (isReferencable(universalId.getType())) {
                 return universalId;
             }
-        }
-        else
-        {
-            if (universalId.getType() == convertEnums(type))
-            {
+        } else {
+            if (universalId.getType() == convertEnums(type)) {
                 return universalId;
             }
         }
@@ -196,74 +156,72 @@ CSMWorld::UniversalId CSMWorld::TableMimeData::returnMatching(CSMWorld::ColumnBa
     throw std::runtime_error("TableMimeData object does not hold object of the sought type");
 }
 
-bool CSMWorld::TableMimeData::fromDocument(const CSMDoc::Document& document) const
-{
+bool CSMWorld::TableMimeData::fromDocument(const CSMDoc::Document& document) const {
     return &document == &mDocument;
 }
 
 namespace
 {
-    struct Mapping
-    {
-        CSMWorld::UniversalId::Type mUniversalIdType;
-        CSMWorld::ColumnBase::Display mDisplayType;
-    };
-
-    const Mapping mapping[] = {
-        { CSMWorld::UniversalId::Type_Race, CSMWorld::ColumnBase::Display_Race },
-        { CSMWorld::UniversalId::Type_Skill, CSMWorld::ColumnBase::Display_Skill },
-        { CSMWorld::UniversalId::Type_Class, CSMWorld::ColumnBase::Display_Class },
-        { CSMWorld::UniversalId::Type_Faction, CSMWorld::ColumnBase::Display_Faction },
-        { CSMWorld::UniversalId::Type_Sound, CSMWorld::ColumnBase::Display_Sound },
-        { CSMWorld::UniversalId::Type_Region, CSMWorld::ColumnBase::Display_Region },
-        { CSMWorld::UniversalId::Type_Birthsign, CSMWorld::ColumnBase::Display_Birthsign },
-        { CSMWorld::UniversalId::Type_Spell, CSMWorld::ColumnBase::Display_Spell },
-        { CSMWorld::UniversalId::Type_Cell, CSMWorld::ColumnBase::Display_Cell },
-        { CSMWorld::UniversalId::Type_Referenceable, CSMWorld::ColumnBase::Display_Referenceable },
-        { CSMWorld::UniversalId::Type_Activator, CSMWorld::ColumnBase::Display_Activator },
-        { CSMWorld::UniversalId::Type_Potion, CSMWorld::ColumnBase::Display_Potion },
-        { CSMWorld::UniversalId::Type_Apparatus, CSMWorld::ColumnBase::Display_Apparatus },
-        { CSMWorld::UniversalId::Type_Armor, CSMWorld::ColumnBase::Display_Armor },
-        { CSMWorld::UniversalId::Type_Book, CSMWorld::ColumnBase::Display_Book },
-        { CSMWorld::UniversalId::Type_Clothing, CSMWorld::ColumnBase::Display_Clothing },
-        { CSMWorld::UniversalId::Type_Container, CSMWorld::ColumnBase::Display_Container },
-        { CSMWorld::UniversalId::Type_Creature, CSMWorld::ColumnBase::Display_Creature },
-        { CSMWorld::UniversalId::Type_Door, CSMWorld::ColumnBase::Display_Door },
-        { CSMWorld::UniversalId::Type_Ingredient, CSMWorld::ColumnBase::Display_Ingredient },
-        { CSMWorld::UniversalId::Type_CreatureLevelledList, CSMWorld::ColumnBase::Display_CreatureLevelledList },
-        { CSMWorld::UniversalId::Type_ItemLevelledList, CSMWorld::ColumnBase::Display_ItemLevelledList },
-        { CSMWorld::UniversalId::Type_Light, CSMWorld::ColumnBase::Display_Light },
-        { CSMWorld::UniversalId::Type_Lockpick, CSMWorld::ColumnBase::Display_Lockpick },
-        { CSMWorld::UniversalId::Type_Miscellaneous, CSMWorld::ColumnBase::Display_Miscellaneous },
-        { CSMWorld::UniversalId::Type_Npc, CSMWorld::ColumnBase::Display_Npc },
-        { CSMWorld::UniversalId::Type_Probe, CSMWorld::ColumnBase::Display_Probe },
-        { CSMWorld::UniversalId::Type_Repair, CSMWorld::ColumnBase::Display_Repair },
-        { CSMWorld::UniversalId::Type_Static, CSMWorld::ColumnBase::Display_Static },
-        { CSMWorld::UniversalId::Type_Weapon, CSMWorld::ColumnBase::Display_Weapon },
-        { CSMWorld::UniversalId::Type_Reference, CSMWorld::ColumnBase::Display_Reference },
-        { CSMWorld::UniversalId::Type_Filter, CSMWorld::ColumnBase::Display_Filter },
-        { CSMWorld::UniversalId::Type_Topic, CSMWorld::ColumnBase::Display_Topic },
-        { CSMWorld::UniversalId::Type_Journal, CSMWorld::ColumnBase::Display_Journal },
-        { CSMWorld::UniversalId::Type_TopicInfo, CSMWorld::ColumnBase::Display_TopicInfo },
-        { CSMWorld::UniversalId::Type_JournalInfo, CSMWorld::ColumnBase::Display_JournalInfo },
-        { CSMWorld::UniversalId::Type_Scene, CSMWorld::ColumnBase::Display_Scene },
-        { CSMWorld::UniversalId::Type_Script, CSMWorld::ColumnBase::Display_Script },
-        { CSMWorld::UniversalId::Type_Mesh, CSMWorld::ColumnBase::Display_Mesh },
-        { CSMWorld::UniversalId::Type_Icon, CSMWorld::ColumnBase::Display_Icon },
-        { CSMWorld::UniversalId::Type_Music, CSMWorld::ColumnBase::Display_Music },
-        { CSMWorld::UniversalId::Type_SoundRes, CSMWorld::ColumnBase::Display_SoundRes },
-        { CSMWorld::UniversalId::Type_Texture, CSMWorld::ColumnBase::Display_Texture },
-        { CSMWorld::UniversalId::Type_Video, CSMWorld::ColumnBase::Display_Video },
-        { CSMWorld::UniversalId::Type_Global, CSMWorld::ColumnBase::Display_GlobalVariable },
-        { CSMWorld::UniversalId::Type_BodyPart, CSMWorld::ColumnBase::Display_BodyPart },
-        { CSMWorld::UniversalId::Type_Enchantment, CSMWorld::ColumnBase::Display_Enchantment },
-
-        { CSMWorld::UniversalId::Type_None, CSMWorld::ColumnBase::Display_None } // end marker
-    };
-}
-
-CSMWorld::UniversalId::Type CSMWorld::TableMimeData::convertEnums(ColumnBase::Display type)
+struct Mapping
 {
+    CSMWorld::UniversalId::Type mUniversalIdType;
+    CSMWorld::ColumnBase::Display mDisplayType;
+};
+
+const Mapping mapping[] = {
+    { CSMWorld::UniversalId::Type_Race, CSMWorld::ColumnBase::Display_Race },
+    { CSMWorld::UniversalId::Type_Skill, CSMWorld::ColumnBase::Display_Skill },
+    { CSMWorld::UniversalId::Type_Class, CSMWorld::ColumnBase::Display_Class },
+    { CSMWorld::UniversalId::Type_Faction, CSMWorld::ColumnBase::Display_Faction },
+    { CSMWorld::UniversalId::Type_Sound, CSMWorld::ColumnBase::Display_Sound },
+    { CSMWorld::UniversalId::Type_Region, CSMWorld::ColumnBase::Display_Region },
+    { CSMWorld::UniversalId::Type_Birthsign, CSMWorld::ColumnBase::Display_Birthsign },
+    { CSMWorld::UniversalId::Type_Spell, CSMWorld::ColumnBase::Display_Spell },
+    { CSMWorld::UniversalId::Type_Cell, CSMWorld::ColumnBase::Display_Cell },
+    { CSMWorld::UniversalId::Type_Referenceable, CSMWorld::ColumnBase::Display_Referenceable },
+    { CSMWorld::UniversalId::Type_Activator, CSMWorld::ColumnBase::Display_Activator },
+    { CSMWorld::UniversalId::Type_Potion, CSMWorld::ColumnBase::Display_Potion },
+    { CSMWorld::UniversalId::Type_Apparatus, CSMWorld::ColumnBase::Display_Apparatus },
+    { CSMWorld::UniversalId::Type_Armor, CSMWorld::ColumnBase::Display_Armor },
+    { CSMWorld::UniversalId::Type_Book, CSMWorld::ColumnBase::Display_Book },
+    { CSMWorld::UniversalId::Type_Clothing, CSMWorld::ColumnBase::Display_Clothing },
+    { CSMWorld::UniversalId::Type_Container, CSMWorld::ColumnBase::Display_Container },
+    { CSMWorld::UniversalId::Type_Creature, CSMWorld::ColumnBase::Display_Creature },
+    { CSMWorld::UniversalId::Type_Door, CSMWorld::ColumnBase::Display_Door },
+    { CSMWorld::UniversalId::Type_Ingredient, CSMWorld::ColumnBase::Display_Ingredient },
+    { CSMWorld::UniversalId::Type_CreatureLevelledList, CSMWorld::ColumnBase::Display_CreatureLevelledList },
+    { CSMWorld::UniversalId::Type_ItemLevelledList, CSMWorld::ColumnBase::Display_ItemLevelledList },
+    { CSMWorld::UniversalId::Type_Light, CSMWorld::ColumnBase::Display_Light },
+    { CSMWorld::UniversalId::Type_Lockpick, CSMWorld::ColumnBase::Display_Lockpick },
+    { CSMWorld::UniversalId::Type_Miscellaneous, CSMWorld::ColumnBase::Display_Miscellaneous },
+    { CSMWorld::UniversalId::Type_Npc, CSMWorld::ColumnBase::Display_Npc },
+    { CSMWorld::UniversalId::Type_Probe, CSMWorld::ColumnBase::Display_Probe },
+    { CSMWorld::UniversalId::Type_Repair, CSMWorld::ColumnBase::Display_Repair },
+    { CSMWorld::UniversalId::Type_Static, CSMWorld::ColumnBase::Display_Static },
+    { CSMWorld::UniversalId::Type_Weapon, CSMWorld::ColumnBase::Display_Weapon },
+    { CSMWorld::UniversalId::Type_Reference, CSMWorld::ColumnBase::Display_Reference },
+    { CSMWorld::UniversalId::Type_Filter, CSMWorld::ColumnBase::Display_Filter },
+    { CSMWorld::UniversalId::Type_Topic, CSMWorld::ColumnBase::Display_Topic },
+    { CSMWorld::UniversalId::Type_Journal, CSMWorld::ColumnBase::Display_Journal },
+    { CSMWorld::UniversalId::Type_TopicInfo, CSMWorld::ColumnBase::Display_TopicInfo },
+    { CSMWorld::UniversalId::Type_JournalInfo, CSMWorld::ColumnBase::Display_JournalInfo },
+    { CSMWorld::UniversalId::Type_Scene, CSMWorld::ColumnBase::Display_Scene },
+    { CSMWorld::UniversalId::Type_Script, CSMWorld::ColumnBase::Display_Script },
+    { CSMWorld::UniversalId::Type_Mesh, CSMWorld::ColumnBase::Display_Mesh },
+    { CSMWorld::UniversalId::Type_Icon, CSMWorld::ColumnBase::Display_Icon },
+    { CSMWorld::UniversalId::Type_Music, CSMWorld::ColumnBase::Display_Music },
+    { CSMWorld::UniversalId::Type_SoundRes, CSMWorld::ColumnBase::Display_SoundRes },
+    { CSMWorld::UniversalId::Type_Texture, CSMWorld::ColumnBase::Display_Texture },
+    { CSMWorld::UniversalId::Type_Video, CSMWorld::ColumnBase::Display_Video },
+    { CSMWorld::UniversalId::Type_Global, CSMWorld::ColumnBase::Display_GlobalVariable },
+    { CSMWorld::UniversalId::Type_BodyPart, CSMWorld::ColumnBase::Display_BodyPart },
+    { CSMWorld::UniversalId::Type_Enchantment, CSMWorld::ColumnBase::Display_Enchantment },
+
+    { CSMWorld::UniversalId::Type_None, CSMWorld::ColumnBase::Display_None } // end marker
+};
+} // namespace
+
+CSMWorld::UniversalId::Type CSMWorld::TableMimeData::convertEnums(ColumnBase::Display type) {
     for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i)
         if (mapping[i].mDisplayType == type)
             return mapping[i].mUniversalIdType;
@@ -271,8 +229,7 @@ CSMWorld::UniversalId::Type CSMWorld::TableMimeData::convertEnums(ColumnBase::Di
     return CSMWorld::UniversalId::Type_None;
 }
 
-CSMWorld::ColumnBase::Display CSMWorld::TableMimeData::convertEnums(UniversalId::Type type)
-{
+CSMWorld::ColumnBase::Display CSMWorld::TableMimeData::convertEnums(UniversalId::Type type) {
     for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i)
         if (mapping[i].mUniversalIdType == type)
             return mapping[i].mDisplayType;
@@ -280,7 +237,6 @@ CSMWorld::ColumnBase::Display CSMWorld::TableMimeData::convertEnums(UniversalId:
     return CSMWorld::ColumnBase::Display_None;
 }
 
-const CSMDoc::Document* CSMWorld::TableMimeData::getDocumentPtr() const
-{
+const CSMDoc::Document* CSMWorld::TableMimeData::getDocumentPtr() const {
     return &mDocument;
 }

@@ -17,65 +17,56 @@
 
 namespace CSVWidget
 {
-    class SceneToolbar;
+class SceneToolbar;
 }
 
 namespace CSVRender
 {
-    PathgridSelectionMode::PathgridSelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget)
-        : SelectionMode(parent, worldspaceWidget, Mask_Pathgrid)
-    {
-        mRemoveSelectedNodes = new QAction("Remove selected nodes", this);
-        mRemoveSelectedEdges = new QAction("Remove edges between selected nodes", this);
+PathgridSelectionMode::PathgridSelectionMode(CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget)
+    : SelectionMode(parent, worldspaceWidget, Mask_Pathgrid) {
+    mRemoveSelectedNodes = new QAction("Remove selected nodes", this);
+    mRemoveSelectedEdges = new QAction("Remove edges between selected nodes", this);
 
-        connect(mRemoveSelectedNodes, &QAction::triggered, this, &PathgridSelectionMode::removeSelectedNodes);
-        connect(mRemoveSelectedEdges, &QAction::triggered, this, &PathgridSelectionMode::removeSelectedEdges);
+    connect(mRemoveSelectedNodes, &QAction::triggered, this, &PathgridSelectionMode::removeSelectedNodes);
+    connect(mRemoveSelectedEdges, &QAction::triggered, this, &PathgridSelectionMode::removeSelectedEdges);
+}
+
+bool PathgridSelectionMode::createContextMenu(QMenu* menu) {
+    if (menu) {
+        SelectionMode::createContextMenu(menu);
+
+        menu->addAction(mRemoveSelectedNodes);
+        menu->addAction(mRemoveSelectedEdges);
     }
 
-    bool PathgridSelectionMode::createContextMenu(QMenu* menu)
-    {
-        if (menu)
-        {
-            SelectionMode::createContextMenu(menu);
+    return true;
+}
 
-            menu->addAction(mRemoveSelectedNodes);
-            menu->addAction(mRemoveSelectedEdges);
-        }
+void PathgridSelectionMode::removeSelectedNodes() {
+    std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
 
-        return true;
-    }
+    for (auto& selectedTag : selection) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get())) {
+            QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+            QString description = "Remove selected nodes";
 
-    void PathgridSelectionMode::removeSelectedNodes()
-    {
-        std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-
-        for (auto& selectedTag : selection)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get()))
-            {
-                QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                QString description = "Remove selected nodes";
-
-                CSMWorld::CommandMacro macro(undoStack, description);
-                tag->getPathgrid()->applyRemoveNodes(macro);
-            }
-        }
-    }
-
-    void PathgridSelectionMode::removeSelectedEdges()
-    {
-        std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
-
-        for (auto& selectedTag : selection)
-        {
-            if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get()))
-            {
-                QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
-                QString description = "Remove edges between selected nodes";
-
-                CSMWorld::CommandMacro macro(undoStack, description);
-                tag->getPathgrid()->applyRemoveEdges(macro);
-            }
+            CSMWorld::CommandMacro macro(undoStack, description);
+            tag->getPathgrid()->applyRemoveNodes(macro);
         }
     }
 }
+
+void PathgridSelectionMode::removeSelectedEdges() {
+    std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Pathgrid);
+
+    for (auto& selectedTag : selection) {
+        if (auto* tag = dynamic_cast<PathgridTag*>(selectedTag.get())) {
+            QUndoStack& undoStack = getWorldspaceWidget().getDocument().getUndoStack();
+            QString description = "Remove edges between selected nodes";
+
+            CSMWorld::CommandMacro macro(undoStack, description);
+            tag->getPathgrid()->applyRemoveEdges(macro);
+        }
+    }
+}
+} // namespace CSVRender

@@ -17,26 +17,22 @@
 CSMWorld::Resources::Resources(
     const VFS::Manager* vfs, std::string baseDirectory, UniversalId::Type type, const char* const* extensions)
     : mBaseDirectory(std::move(baseDirectory))
-    , mType(type)
-{
+    , mType(type) {
     recreate(vfs, extensions);
 }
 
-void CSMWorld::Resources::recreate(const VFS::Manager* vfs, const char* const* extensions)
-{
+void CSMWorld::Resources::recreate(const VFS::Manager* vfs, const char* const* extensions) {
     mFiles.clear();
     mIndex.clear();
 
     std::size_t baseSize = mBaseDirectory.size();
 
-    for (const auto& filepath : vfs->getRecursiveDirectoryIterator())
-    {
+    for (const auto& filepath : vfs->getRecursiveDirectoryIterator()) {
         const std::string_view view = filepath.view();
         if (view.size() < baseSize + 1 || !view.starts_with(mBaseDirectory) || view[baseSize] != '/')
             continue;
 
-        if (extensions)
-        {
+        if (extensions) {
             const auto extensionIndex = view.find_last_of('.');
 
             if (extensionIndex == std::string_view::npos)
@@ -60,22 +56,18 @@ void CSMWorld::Resources::recreate(const VFS::Manager* vfs, const char* const* e
     }
 }
 
-std::int32_t CSMWorld::Resources::getSize() const
-{
+std::int32_t CSMWorld::Resources::getSize() const {
     return static_cast<std::int32_t>(mFiles.size());
 }
 
-std::string CSMWorld::Resources::getId(std::int32_t index) const
-{
+std::string CSMWorld::Resources::getId(std::int32_t index) const {
     return mFiles.at(static_cast<std::size_t>(index));
 }
 
-std::int32_t CSMWorld::Resources::getIndex(const std::string& id) const
-{
+std::int32_t CSMWorld::Resources::getIndex(const std::string& id) const {
     std::int32_t index = searchId(id);
 
-    if (index == -1)
-    {
+    if (index == -1) {
         std::ostringstream stream;
         stream << "Invalid resource: " << mBaseDirectory << '/' << id;
 
@@ -85,8 +77,7 @@ std::int32_t CSMWorld::Resources::getIndex(const std::string& id) const
     return index;
 }
 
-std::int32_t CSMWorld::Resources::searchId(std::string_view id) const
-{
+std::int32_t CSMWorld::Resources::searchId(std::string_view id) const {
     std::string id2 = Misc::StringUtils::lowerCase(id);
 
     std::replace(id2.begin(), id2.end(), '\\', '/');
@@ -99,7 +90,6 @@ std::int32_t CSMWorld::Resources::searchId(std::string_view id) const
     return iter->second;
 }
 
-CSMWorld::UniversalId::Type CSMWorld::Resources::getType() const
-{
+CSMWorld::UniversalId::Type CSMWorld::Resources::getType() const {
     return mType;
 }

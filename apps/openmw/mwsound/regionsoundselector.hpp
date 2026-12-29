@@ -4,17 +4,17 @@
 
 namespace MWSound
 {
-    class RegionSoundSelector
-    {
-    public:
-        ESM::RefId getNextRandom(float duration, const ESM::RefId& regionName);
+class RegionSoundSelector
+{
+public:
+    ESM::RefId getNextRandom(float duration, const ESM::RefId& regionName);
 
-        RegionSoundSelector();
+    RegionSoundSelector();
 
-    private:
-        float mTimeToNextEnvSound = 0.0f;
-        float mTimePassed = 0.0;
-        float mMinTimeBetweenSounds;
-        float mMaxTimeBetweenSounds;
-    };
-}
+private:
+    float mTimeToNextEnvSound = 0.0f;
+    float mTimePassed = 0.0;
+    float mMinTimeBetweenSounds;
+    float mMaxTimeBetweenSounds;
+};
+} // namespace MWSound

@@ -12,21 +12,21 @@
 
 namespace DetourNavigator
 {
-    struct AgentBounds;
-    struct Version;
+struct AgentBounds;
+struct Version;
 
-    class RecastContext final : public rcContext
-    {
-    public:
-        explicit RecastContext(ESM::RefId worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds,
-            const Version& version, Debug::Level maxLogLevel);
+class RecastContext final : public rcContext
+{
+public:
+    explicit RecastContext(ESM::RefId worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds,
+        const Version& version, Debug::Level maxLogLevel);
 
-        const std::string& getPrefix() const { return mPrefix; }
+    const std::string& getPrefix() const { return mPrefix; }
 
-    private:
-        Debug::Level mMaxLogLevel;
-        std::string mPrefix;
+private:
+    Debug::Level mMaxLogLevel;
+    std::string mPrefix;
 
-        void doLog(rcLogCategory category, const char* msg, std::int32_t len) override;
-    };
-}
+    void doLog(rcLogCategory category, const char* msg, std::int32_t len) override;
+};
+} // namespace DetourNavigator

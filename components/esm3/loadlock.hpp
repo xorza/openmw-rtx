@@ -10,37 +10,37 @@
 namespace ESM
 {
 
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct Lockpick
+struct Lockpick
+{
+    constexpr static RecNameInts sRecordId = REC_LOCK;
+
+    /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
+    static std::string_view getRecordType() { return "Lockpick"; }
+
+    struct Data
     {
-        constexpr static RecNameInts sRecordId = REC_LOCK;
+        float mWeight;
+        std::int32_t mValue;
 
-        /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
-        static std::string_view getRecordType() { return "Lockpick"; }
+        float mQuality;
+        std::int32_t mUses;
+    }; // Size = 16
 
-        struct Data
-        {
-            float mWeight;
-            std::int32_t mValue;
+    Data mData{};
+    std::uint32_t mRecordFlags{};
+    RefId mId, mScript;
+    std::string mName;
+    Path mModel;
+    Path mIcon;
 
-            float mQuality;
-            std::int32_t mUses;
-        }; // Size = 16
+    void load(ESMReader& esm, bool& isDeleted);
+    void save(ESMWriter& esm, bool isDeleted = false) const;
 
-        Data mData{};
-        std::uint32_t mRecordFlags{};
-        RefId mId, mScript;
-        std::string mName;
-        Path mModel;
-        Path mIcon;
+    void blank();
+    ///< Set record to default state (does not touch the ID).
+};
 
-        void load(ESMReader& esm, bool& isDeleted);
-        void save(ESMWriter& esm, bool isDeleted = false) const;
-
-        void blank();
-        ///< Set record to default state (does not touch the ID).
-    };
-
-}
+} // namespace ESM

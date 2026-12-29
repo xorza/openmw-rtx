@@ -8,55 +8,55 @@
 
 namespace Rtx
 {
-    class Buffer;
-    class Device;
-    class GpuTimer;
+class Buffer;
+class Device;
+class GpuTimer;
 
-    /// Bins the sprite layer into the screen's tiles, on the device, ahead of the trace that reads
-    /// the tiles. `shaders/spritebin.h` says why this moved off the host; nothing here depends on
-    /// which scene it bins, so the world and a picture inside the interface both use it.
-    class SpriteBinPass
-    {
-    public:
-        explicit SpriteBinPass(const Device& device);
+/// Bins the sprite layer into the screen's tiles, on the device, ahead of the trace that reads
+/// the tiles. `shaders/spritebin.h` says why this moved off the host; nothing here depends on
+/// which scene it bins, so the world and a picture inside the interface both use it.
+class SpriteBinPass
+{
+public:
+    explicit SpriteBinPass(const Device& device);
 
-        /// Records the bin into `commands`, into a frame's own copy of the list that the frame before last finished
-        /// with. What is recorded after this reads the list through the barrier this ends with, and the host reads the
-        /// report `bin` names after the fence.
-        ///
-        /// @param list the buffer `bin.mList` addresses: the fill that zeroes the head needs its handle, and the
-        ///        assert that the list is as long as `bin` says needs its size.
-        /// @param presence the buffer `bin.mPresence` addresses, zeroed before the pass as the list's head is.
-        void record(VkCommandBuffer commands, const Shaders::SpriteBinConstants& bin, const Buffer& list,
-            const Buffer& presence, GpuTimer* timer) const;
+    /// Records the bin into `commands`, into a frame's own copy of the list that the frame before last finished
+    /// with. What is recorded after this reads the list through the barrier this ends with, and the host reads the
+    /// report `bin` names after the fence.
+    ///
+    /// @param list the buffer `bin.mList` addresses: the fill that zeroes the head needs its handle, and the
+    ///        assert that the list is as long as `bin` says needs its size.
+    /// @param presence the buffer `bin.mPresence` addresses, zeroed before the pass as the list's head is.
+    void record(VkCommandBuffer commands, const Shaders::SpriteBinConstants& bin, const Buffer& list,
+        const Buffer& presence, GpuTimer* timer) const;
 
-        /// `camera`'s image-plane axes as the binning reads them, `SpriteBinConstants::mFrame`: unit,
-        /// and the half-extents its basis scaled them by.
-        static Shaders::SpriteBinFrame frameOf(const Shaders::Camera& camera);
+    /// `camera`'s image-plane axes as the binning reads them, `SpriteBinConstants::mFrame`: unit,
+    /// and the half-extents its basis scaled them by.
+    static Shaders::SpriteBinFrame frameOf(const Shaders::Camera& camera);
 
-    private:
-        /// The three kernels' one layout: each is pushed the bin's constants and binds nothing of its own.
-        PipelineLayout mLayout;
-        ComputePipeline<Shaders::SpriteBinConstants> mRects;
-        ComputePipeline<Shaders::SpriteBinConstants> mStarts;
-        ComputePipeline<Shaders::SpriteBinConstants> mRuns;
-    };
+private:
+    /// The three kernels' one layout: each is pushed the bin's constants and binds nothing of its own.
+    PipelineLayout mLayout;
+    ComputePipeline<Shaders::SpriteBinConstants> mRects;
+    ComputePipeline<Shaders::SpriteBinConstants> mStarts;
+    ComputePipeline<Shaders::SpriteBinConstants> mRuns;
+};
 
-    /// Counts how many layers of its own emitter stand between each sprite and each light, on the
-    /// device, ahead of the bin and the trace that read them. `shaders/spriteshade.h` says why
-    /// nothing else computes it. Shared between scenes as `SpriteBinPass` is.
-    class SpriteShadePass
-    {
-    public:
-        explicit SpriteShadePass(const Device& device);
+/// Counts how many layers of its own emitter stand between each sprite and each light, on the
+/// device, ahead of the bin and the trace that read them. `shaders/spriteshade.h` says why
+/// nothing else computes it. Shared between scenes as `SpriteBinPass` is.
+class SpriteShadePass
+{
+public:
+    explicit SpriteShadePass(const Device& device);
 
-        /// Records the shading into `commands`, writing each sprite's two layer counts in place in
-        /// a frame's own copy. What is recorded after this reads them through the barrier this
-        /// ends with.
-        void record(VkCommandBuffer commands, const Shaders::SpriteShadeConstants& shade, GpuTimer* timer) const;
+    /// Records the shading into `commands`, writing each sprite's two layer counts in place in
+    /// a frame's own copy. What is recorded after this reads them through the barrier this
+    /// ends with.
+    void record(VkCommandBuffer commands, const Shaders::SpriteShadeConstants& shade, GpuTimer* timer) const;
 
-    private:
-        PipelineLayout mShadeLayout;
-        ComputePipeline<Shaders::SpriteShadeConstants> mShade;
-    };
-}
+private:
+    PipelineLayout mShadeLayout;
+    ComputePipeline<Shaders::SpriteShadeConstants> mShade;
+};
+} // namespace Rtx

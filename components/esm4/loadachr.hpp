@@ -39,38 +39,38 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct ActorCharacter
-    {
-        ESM::FormId mId; // from the header
-        ESM::RefId mParent; // cell FormId , from the loading sequence
-                            // NOTE: for exterior cells it will be the dummy cell FormId
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct ActorCharacter
+{
+    ESM::FormId mId; // from the header
+    ESM::RefId mParent; // cell FormId , from the loading sequence
+                        // NOTE: for exterior cells it will be the dummy cell FormId
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::FormId mBaseObj;
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::FormId mBaseObj;
 
-        ESM::Position mPos;
-        float mScale = 1.0f;
-        ESM::FormId mOwner;
-        ESM::FormId mGlobal;
+    ESM::Position mPos;
+    float mScale = 1.0f;
+    ESM::FormId mOwner;
+    ESM::FormId mGlobal;
 
-        EnableParent mEsp;
+    EnableParent mEsp;
 
-        std::int32_t mCount = 1;
+    std::int32_t mCount = 1;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACHR4;
-    };
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACHR4;
+};
 
-    struct ActorCreature : public ActorCharacter
-    {
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACRE4;
-    };
-}
+struct ActorCreature : public ActorCharacter
+{
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_ACRE4;
+};
+} // namespace ESM4

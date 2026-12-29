@@ -24,241 +24,207 @@
 
 namespace MWClass
 {
-    Clothing::Clothing()
-        : MWWorld::RegisteredClass<Clothing>(ESM::Clothing::sRecordId)
-    {
-    }
+Clothing::Clothing()
+    : MWWorld::RegisteredClass<Clothing>(ESM::Clothing::sRecordId) {}
 
-    void Clothing::insertObjectRendering(
-        const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const
-    {
-        if (!model.empty())
-        {
-            renderingInterface.getObjects().insertModel(ptr, model);
-        }
-    }
-
-    VFS::Path::NormalizedView Clothing::getModel(const MWWorld::ConstPtr& ptr) const
-    {
-        return getClassModel<ESM::Clothing>(ptr);
-    }
-
-    std::string_view Clothing::getName(const MWWorld::ConstPtr& ptr) const
-    {
-        return getNameOrId<ESM::Clothing>(ptr);
-    }
-
-    std::unique_ptr<MWWorld::Action> Clothing::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const
-    {
-        return defaultItemActivate(ptr, actor);
-    }
-
-    ESM::RefId Clothing::getScript(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return ref->mBase->mScript;
-    }
-
-    std::pair<std::vector<std::int32_t>, bool> Clothing::getEquipmentSlots(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        std::vector<std::int32_t> slots;
-
-        if (ref->mBase->mData.mType == ESM::Clothing::Ring)
-        {
-            slots.push_back((MWWorld::InventoryStore::Slot_LeftRing));
-            slots.push_back((MWWorld::InventoryStore::Slot_RightRing));
-        }
-        else
-        {
-            const std::int32_t size = 9;
-
-            static const std::int32_t sMapping[size][2]
-                = { { ESM::Clothing::Shirt, MWWorld::InventoryStore::Slot_Shirt },
-                      { ESM::Clothing::Belt, MWWorld::InventoryStore::Slot_Belt },
-                      { ESM::Clothing::Robe, MWWorld::InventoryStore::Slot_Robe },
-                      { ESM::Clothing::Pants, MWWorld::InventoryStore::Slot_Pants },
-                      { ESM::Clothing::Shoes, MWWorld::InventoryStore::Slot_Boots },
-                      { ESM::Clothing::LGlove, MWWorld::InventoryStore::Slot_LeftGauntlet },
-                      { ESM::Clothing::RGlove, MWWorld::InventoryStore::Slot_RightGauntlet },
-                      { ESM::Clothing::Skirt, MWWorld::InventoryStore::Slot_Skirt },
-                      { ESM::Clothing::Amulet, MWWorld::InventoryStore::Slot_Amulet } };
-
-            for (auto entry : sMapping)
-                if (entry[0] == ref->mBase->mData.mType)
-                {
-                    slots.push_back((entry[1]));
-                    break;
-                }
-        }
-
-        return std::make_pair(slots, false);
-    }
-
-    ESM::RefId Clothing::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        if (ref->mBase->mData.mType == ESM::Clothing::Shoes)
-            return ESM::Skill::Unarmored;
-
-        return {};
-    }
-
-    std::int32_t Clothing::getValue(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return ref->mBase->mData.mValue;
-    }
-
-    const ESM::RefId& Clothing::getUpSoundId(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-        static const ESM::RefId ringUp = ESM::RefId::stringRefId("Item Ring Up");
-        static const ESM::RefId clothsUp = ESM::RefId::stringRefId("Item Clothes Up");
-        if (ref->mBase->mData.mType == ESM::Clothing::Ring)
-        {
-            return ringUp;
-        }
-        return clothsUp;
-    }
-
-    const ESM::RefId& Clothing::getDownSoundId(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-        static const ESM::RefId ringDown = ESM::RefId::stringRefId("Item Ring Down");
-        static const ESM::RefId clothsDown = ESM::RefId::stringRefId("Item Clothes Down");
-        if (ref->mBase->mData.mType == ESM::Clothing::Ring)
-        {
-            return ringDown;
-        }
-        return clothsDown;
-    }
-
-    VFS::Path::NormalizedView Clothing::getInventoryIcon(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return ref->mBase->mIcon.getNormalized();
-    }
-
-    MWGui::ToolTipInfo Clothing::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        MWGui::ToolTipInfo info;
-        std::string_view name = getName(ptr);
-        info.caption = MyGUI::TextIterator::toTagsString(MyGUI::UString(name)) + MWGui::ToolTips::getCountString(count);
-        info.icon = ref->mBase->mIcon.getOriginal();
-
-        std::string text;
-
-        text += MWGui::ToolTips::getWeightString(ref->mBase->mData.mWeight, "#{sWeight}");
-        text += MWGui::ToolTips::getValueString(ref->mBase->mData.mValue, "#{sValue}");
-
-        if (MWBase::Environment::get().getWindowManager()->getFullHelp())
-        {
-            info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
-            info.extra += MWGui::ToolTips::getMiscString(ref->mBase->mScript.getRefIdString(), "Script");
-        }
-
-        info.enchant = ref->mBase->mEnchant;
-        if (!info.enchant.empty())
-            info.remainingEnchantCharge = static_cast<std::int32_t>(ptr.getCellRef().getEnchantmentCharge());
-
-        info.text = std::move(text);
-
-        return info;
-    }
-
-    ESM::RefId Clothing::getEnchantment(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return ref->mBase->mEnchant;
-    }
-
-    const ESM::RefId& Clothing::applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId,
-        std::int32_t enchCharge, const std::string& newName) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        ESM::Clothing newItem = *ref->mBase;
-        newItem.mId = ESM::RefId();
-        newItem.mName = newName;
-        newItem.mData.mEnchant = static_cast<std::uint16_t>(enchCharge);
-        newItem.mEnchant = enchId;
-        const ESM::Clothing* record = MWBase::Environment::get().getESMStore()->insert(newItem);
-        return record->mId;
-    }
-
-    std::pair<std::int32_t, std::string_view> Clothing::canBeEquipped(
-        const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const
-    {
-        // slots that this item can be equipped in
-        std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
-
-        if (slots.first.empty())
-            return { 0, {} };
-
-        if (npc.getClass().isNpc())
-        {
-            const ESM::RefId& npcRace = npc.get<ESM::NPC>()->mBase->mRace;
-
-            // Beast races cannot equip shoes / boots, or full helms (head part vs hair part)
-            const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(npcRace);
-            if (race->mData.mFlags & ESM::Race::Beast)
-            {
-                std::vector<ESM::PartReference> parts = ptr.get<ESM::Clothing>()->mBase->mParts.mParts;
-
-                for (auto& part : parts)
-                {
-                    if (part.mPart == ESM::PRT_Head)
-                        return { 0, "#{sNotifyMessage13}" };
-                    if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot)
-                        return { 0, "#{sNotifyMessage15}" };
-                }
-            }
-        }
-
-        return { 1, {} };
-    }
-
-    std::unique_ptr<MWWorld::Action> Clothing::use(const MWWorld::Ptr& ptr, bool force) const
-    {
-        std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionEquip>(ptr, force);
-
-        action->setSound(getUpSoundId(ptr));
-
-        return action;
-    }
-
-    MWWorld::Ptr Clothing::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return MWWorld::Ptr(cell.insert(ref), &cell);
-    }
-
-    std::int32_t Clothing::getEnchantmentPoints(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-
-        return ref->mBase->mData.mEnchant;
-    }
-
-    bool Clothing::canSell(const MWWorld::ConstPtr& item, std::int32_t npcServices) const
-    {
-        return (npcServices & ESM::NPC::Clothing)
-            || ((npcServices & ESM::NPC::MagicItems) && !getEnchantment(item).empty());
-    }
-
-    float Clothing::getWeight(const MWWorld::ConstPtr& ptr) const
-    {
-        const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
-        return ref->mBase->mData.mWeight;
+void Clothing::insertObjectRendering(
+    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    if (!model.empty()) {
+        renderingInterface.getObjects().insertModel(ptr, model);
     }
 }
+
+VFS::Path::NormalizedView Clothing::getModel(const MWWorld::ConstPtr& ptr) const {
+    return getClassModel<ESM::Clothing>(ptr);
+}
+
+std::string_view Clothing::getName(const MWWorld::ConstPtr& ptr) const {
+    return getNameOrId<ESM::Clothing>(ptr);
+}
+
+std::unique_ptr<MWWorld::Action> Clothing::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
+    return defaultItemActivate(ptr, actor);
+}
+
+ESM::RefId Clothing::getScript(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return ref->mBase->mScript;
+}
+
+std::pair<std::vector<std::int32_t>, bool> Clothing::getEquipmentSlots(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    std::vector<std::int32_t> slots;
+
+    if (ref->mBase->mData.mType == ESM::Clothing::Ring) {
+        slots.push_back((MWWorld::InventoryStore::Slot_LeftRing));
+        slots.push_back((MWWorld::InventoryStore::Slot_RightRing));
+    } else {
+        const std::int32_t size = 9;
+
+        static const std::int32_t sMapping[size][2] = { { ESM::Clothing::Shirt, MWWorld::InventoryStore::Slot_Shirt },
+            { ESM::Clothing::Belt, MWWorld::InventoryStore::Slot_Belt },
+            { ESM::Clothing::Robe, MWWorld::InventoryStore::Slot_Robe },
+            { ESM::Clothing::Pants, MWWorld::InventoryStore::Slot_Pants },
+            { ESM::Clothing::Shoes, MWWorld::InventoryStore::Slot_Boots },
+            { ESM::Clothing::LGlove, MWWorld::InventoryStore::Slot_LeftGauntlet },
+            { ESM::Clothing::RGlove, MWWorld::InventoryStore::Slot_RightGauntlet },
+            { ESM::Clothing::Skirt, MWWorld::InventoryStore::Slot_Skirt },
+            { ESM::Clothing::Amulet, MWWorld::InventoryStore::Slot_Amulet } };
+
+        for (auto entry : sMapping)
+            if (entry[0] == ref->mBase->mData.mType) {
+                slots.push_back((entry[1]));
+                break;
+            }
+    }
+
+    return std::make_pair(slots, false);
+}
+
+ESM::RefId Clothing::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    if (ref->mBase->mData.mType == ESM::Clothing::Shoes)
+        return ESM::Skill::Unarmored;
+
+    return {};
+}
+
+std::int32_t Clothing::getValue(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return ref->mBase->mData.mValue;
+}
+
+const ESM::RefId& Clothing::getUpSoundId(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+    static const ESM::RefId ringUp = ESM::RefId::stringRefId("Item Ring Up");
+    static const ESM::RefId clothsUp = ESM::RefId::stringRefId("Item Clothes Up");
+    if (ref->mBase->mData.mType == ESM::Clothing::Ring) {
+        return ringUp;
+    }
+    return clothsUp;
+}
+
+const ESM::RefId& Clothing::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+    static const ESM::RefId ringDown = ESM::RefId::stringRefId("Item Ring Down");
+    static const ESM::RefId clothsDown = ESM::RefId::stringRefId("Item Clothes Down");
+    if (ref->mBase->mData.mType == ESM::Clothing::Ring) {
+        return ringDown;
+    }
+    return clothsDown;
+}
+
+VFS::Path::NormalizedView Clothing::getInventoryIcon(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return ref->mBase->mIcon.getNormalized();
+}
+
+MWGui::ToolTipInfo Clothing::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    MWGui::ToolTipInfo info;
+    std::string_view name = getName(ptr);
+    info.caption = MyGUI::TextIterator::toTagsString(MyGUI::UString(name)) + MWGui::ToolTips::getCountString(count);
+    info.icon = ref->mBase->mIcon.getOriginal();
+
+    std::string text;
+
+    text += MWGui::ToolTips::getWeightString(ref->mBase->mData.mWeight, "#{sWeight}");
+    text += MWGui::ToolTips::getValueString(ref->mBase->mData.mValue, "#{sValue}");
+
+    if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
+        info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
+        info.extra += MWGui::ToolTips::getMiscString(ref->mBase->mScript.getRefIdString(), "Script");
+    }
+
+    info.enchant = ref->mBase->mEnchant;
+    if (!info.enchant.empty())
+        info.remainingEnchantCharge = static_cast<std::int32_t>(ptr.getCellRef().getEnchantmentCharge());
+
+    info.text = std::move(text);
+
+    return info;
+}
+
+ESM::RefId Clothing::getEnchantment(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return ref->mBase->mEnchant;
+}
+
+const ESM::RefId& Clothing::applyEnchantment(
+    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    ESM::Clothing newItem = *ref->mBase;
+    newItem.mId = ESM::RefId();
+    newItem.mName = newName;
+    newItem.mData.mEnchant = static_cast<std::uint16_t>(enchCharge);
+    newItem.mEnchant = enchId;
+    const ESM::Clothing* record = MWBase::Environment::get().getESMStore()->insert(newItem);
+    return record->mId;
+}
+
+std::pair<std::int32_t, std::string_view> Clothing::canBeEquipped(
+    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    // slots that this item can be equipped in
+    std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
+
+    if (slots.first.empty())
+        return { 0, {} };
+
+    if (npc.getClass().isNpc()) {
+        const ESM::RefId& npcRace = npc.get<ESM::NPC>()->mBase->mRace;
+
+        // Beast races cannot equip shoes / boots, or full helms (head part vs hair part)
+        const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(npcRace);
+        if (race->mData.mFlags & ESM::Race::Beast) {
+            std::vector<ESM::PartReference> parts = ptr.get<ESM::Clothing>()->mBase->mParts.mParts;
+
+            for (auto& part : parts) {
+                if (part.mPart == ESM::PRT_Head)
+                    return { 0, "#{sNotifyMessage13}" };
+                if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot)
+                    return { 0, "#{sNotifyMessage15}" };
+            }
+        }
+    }
+
+    return { 1, {} };
+}
+
+std::unique_ptr<MWWorld::Action> Clothing::use(const MWWorld::Ptr& ptr, bool force) const {
+    std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionEquip>(ptr, force);
+
+    action->setSound(getUpSoundId(ptr));
+
+    return action;
+}
+
+MWWorld::Ptr Clothing::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return MWWorld::Ptr(cell.insert(ref), &cell);
+}
+
+std::int32_t Clothing::getEnchantmentPoints(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+
+    return ref->mBase->mData.mEnchant;
+}
+
+bool Clothing::canSell(const MWWorld::ConstPtr& item, std::int32_t npcServices) const {
+    return (npcServices & ESM::NPC::Clothing)
+        || ((npcServices & ESM::NPC::MagicItems) && !getEnchantment(item).empty());
+}
+
+float Clothing::getWeight(const MWWorld::ConstPtr& ptr) const {
+    const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
+    return ref->mBase->mData.mWeight;
+}
+} // namespace MWClass

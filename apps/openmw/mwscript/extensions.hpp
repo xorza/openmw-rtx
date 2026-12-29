@@ -2,16 +2,16 @@
 
 namespace Compiler
 {
-    class Extensions;
+class Extensions;
 }
 
 namespace Interpreter
 {
-    class Interpreter;
+class Interpreter;
 }
 
 namespace MWScript
 {
-    void installOpcodes(Interpreter::Interpreter& interpreter, bool consoleOnly = false);
-    ///< \param consoleOnly include console only opcodes
-}
+void installOpcodes(Interpreter::Interpreter& interpreter, bool consoleOnly = false);
+///< \param consoleOnly include console only opcodes
+} // namespace MWScript

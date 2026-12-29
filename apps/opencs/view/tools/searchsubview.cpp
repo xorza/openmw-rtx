@@ -21,8 +21,7 @@
 #include "reporttable.hpp"
 #include "searchbox.hpp"
 
-void CSVTools::SearchSubView::replace(bool selection)
-{
+void CSVTools::SearchSubView::replace(bool selection) {
     if (!mAllowReplace)
         return;
 
@@ -41,24 +40,21 @@ void CSVTools::SearchSubView::replace(bool selection)
 
     // We are running through the indices in reverse order to avoid messing up multiple results
     // in a single string.
-    for (std::int32_t indice : std::views::reverse(indices))
-    {
+    for (std::int32_t indice : std::views::reverse(indices)) {
         const CSMWorld::UniversalId& id = model->getUniversalId(indice);
 
         CSMWorld::UniversalId::Type type = CSMWorld::UniversalId::getParentType(id.getType());
 
         CSMWorld::IdTableBase* table = &mDocument.getData().getTableModel<CSMWorld::IdTableBase>(type);
 
-        if (table != currentTable)
-        {
+        if (table != currentTable) {
             search.configure(table);
             currentTable = table;
         }
 
         std::string hint = model->getHint(indice);
 
-        if (search.replace(mDocument.getUndoStack(), table, id, hint, replace))
-        {
+        if (search.replace(mDocument.getUndoStack(), table, id, hint, replace)) {
             mTable->flagAsReplaced(indice);
 
             if (autoDelete)
@@ -67,16 +63,14 @@ void CSVTools::SearchSubView::replace(bool selection)
     }
 }
 
-void CSVTools::SearchSubView::showEvent(QShowEvent* event)
-{
+void CSVTools::SearchSubView::showEvent(QShowEvent* event) {
     CSVDoc::SubView::showEvent(event);
     mSearchBox.focus();
 }
 
 CSVTools::SearchSubView::SearchSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : CSVDoc::SubView(id)
-    , mDocument(document)
-{
+    , mDocument(document) {
     auto* layout = new QVBoxLayout;
 
     layout->addWidget(&mSearchBox);
@@ -111,24 +105,20 @@ CSVTools::SearchSubView::SearchSubView(const CSMWorld::UniversalId& id, CSMDoc::
     connect(&document, &CSMDoc::Document::operationDone, this, &SearchSubView::operationDone);
 }
 
-void CSVTools::SearchSubView::setEditLock(bool locked)
-{
+void CSVTools::SearchSubView::setEditLock(bool locked) {
     mAllowReplace = !locked;
     mSearchBox.setEditLock(locked);
 }
 
-void CSVTools::SearchSubView::setStatusBar(bool show)
-{
+void CSVTools::SearchSubView::setStatusBar(bool show) {
     mBottom->setStatusBar(show);
 }
 
-void CSVTools::SearchSubView::stateChanged(std::int32_t state, CSMDoc::Document* document)
-{
+void CSVTools::SearchSubView::stateChanged(std::int32_t state, CSMDoc::Document* document) {
     mSearchBox.setSearchMode(!(state & CSMDoc::State_Searching));
 }
 
-void CSVTools::SearchSubView::startSearch(const CSMTools::Search& search)
-{
+void CSVTools::SearchSubView::startSearch(const CSMTools::Search& search) {
     CSMPrefs::Category& settings = CSMPrefs::get()["Search & Replace"];
 
     mSearch = search;
@@ -138,27 +128,22 @@ void CSVTools::SearchSubView::startSearch(const CSMTools::Search& search)
     mDocument.runSearch(getUniversalId(), mSearch);
 }
 
-void CSVTools::SearchSubView::replaceRequest()
-{
+void CSVTools::SearchSubView::replaceRequest() {
     replace(true);
 }
 
-void CSVTools::SearchSubView::replaceAllRequest()
-{
+void CSVTools::SearchSubView::replaceAllRequest() {
     replace(false);
 }
 
-void CSVTools::SearchSubView::tableSizeUpdate()
-{
+void CSVTools::SearchSubView::tableSizeUpdate() {
     std::int32_t resultCount = mDocument.getReport(getUniversalId())->rowCount();
     mBottom->tableSizeChanged(resultCount, 0, 0);
     mSearchBox.setSearchResultCount(resultCount);
 }
 
-void CSVTools::SearchSubView::operationDone(std::int32_t type, bool failed)
-{
-    if (type == CSMDoc::State_Searching && !failed && !mDocument.getReport(getUniversalId())->rowCount())
-    {
+void CSVTools::SearchSubView::operationDone(std::int32_t type, bool failed) {
+    if (type == CSMDoc::State_Searching && !failed && !mDocument.getReport(getUniversalId())->rowCount()) {
         mBottom->setStatusMessage("No Results");
     }
 }

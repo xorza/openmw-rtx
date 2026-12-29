@@ -11,41 +11,41 @@ class QWidget;
 
 namespace CSVDoc
 {
-    class Operation : public QObject
-    {
-        Q_OBJECT
+class Operation : public QObject
+{
+    Q_OBJECT
 
-        std::int32_t mType;
-        bool mStalling;
-        QProgressBar* mProgressBar{};
-        QPushButton* mAbortButton{};
-        QHBoxLayout* mLayout{};
+    std::int32_t mType;
+    bool mStalling;
+    QProgressBar* mProgressBar{};
+    QPushButton* mAbortButton{};
+    QHBoxLayout* mLayout{};
 
-        // not implemented
-        Operation(const Operation&);
-        Operation& operator=(const Operation&);
+    // not implemented
+    Operation(const Operation&);
+    Operation& operator=(const Operation&);
 
-        void updateLabel(std::int32_t threads = -1);
+    void updateLabel(std::int32_t threads = -1);
 
-    public:
-        Operation(std::int32_t type, QWidget* parent);
-        ~Operation() override;
+public:
+    Operation(std::int32_t type, QWidget* parent);
+    ~Operation() override;
 
-        void setProgress(std::int32_t current, std::int32_t max, std::int32_t threads);
+    void setProgress(std::int32_t current, std::int32_t max, std::int32_t threads);
 
-        std::int32_t getType() const;
-        QHBoxLayout* getLayout() const;
+    std::int32_t getType() const;
+    QHBoxLayout* getLayout() const;
 
-    private:
-        void setBarColor(std::int32_t type);
-        void initWidgets();
+private:
+    void setBarColor(std::int32_t type);
+    void initWidgets();
 
-    signals:
+signals:
 
-        void abortOperation(std::int32_t type);
+    void abortOperation(std::int32_t type);
 
-    private slots:
+private slots:
 
-        void abortOperation();
-    };
-}
+    void abortOperation();
+};
+} // namespace CSVDoc

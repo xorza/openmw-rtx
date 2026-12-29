@@ -7,75 +7,68 @@
 
 namespace ESM
 {
-    // Found by argument-dependent lookup, which an unnamed namespace would hide.
-    // NOLINTBEGIN(misc-use-anonymous-namespace)
-    template <Misc::SameAsWithoutCvref<SOUNstruct> T>
-    static void decompose(T&& v, const auto& f)
-    {
-        f(v.mVolume, v.mMinRange, v.mMaxRange);
-    }
-    // NOLINTEND(misc-use-anonymous-namespace)
-
-    void Sound::load(ESMReader& esm, bool& isDeleted)
-    {
-        isDeleted = false;
-        mRecordFlags = esm.getRecordFlags();
-
-        bool hasName = false;
-        bool hasData = false;
-        while (esm.hasMoreSubs())
-        {
-            esm.getSubName();
-            switch (esm.retSubName().toInt())
-            {
-                case SREC_NAME:
-                    mId = esm.getRefId();
-                    hasName = true;
-                    break;
-                case fourCC("FNAM"):
-                    mSound = esm.getHString();
-                    break;
-                case fourCC("DATA"):
-                    esm.getSubComposite(mData);
-                    hasData = true;
-                    break;
-                case SREC_DELE:
-                    esm.skipHSub();
-                    isDeleted = true;
-                    break;
-                default:
-                    esm.fail("Unknown subrecord");
-                    break;
-            }
-        }
-
-        if (!hasName)
-            esm.fail("Missing NAME subrecord");
-        if (!hasData && !isDeleted)
-            esm.fail("Missing DATA subrecord");
-    }
-
-    void Sound::save(ESMWriter& esm, bool isDeleted) const
-    {
-        esm.writeHNCRefId("NAME", mId);
-
-        if (isDeleted)
-        {
-            esm.writeHNString("DELE", "", 3);
-            return;
-        }
-
-        esm.writeHNOCString("FNAM", mSound);
-        esm.writeNamedComposite("DATA", mData);
-    }
-
-    void Sound::blank()
-    {
-        mRecordFlags = 0;
-        mSound.clear();
-
-        mData.mVolume = 128;
-        mData.mMinRange = 0;
-        mData.mMaxRange = 255;
-    }
+// Found by argument-dependent lookup, which an unnamed namespace would hide.
+// NOLINTBEGIN(misc-use-anonymous-namespace)
+template <Misc::SameAsWithoutCvref<SOUNstruct> T>
+static void decompose(T&& v, const auto& f) {
+    f(v.mVolume, v.mMinRange, v.mMaxRange);
 }
+// NOLINTEND(misc-use-anonymous-namespace)
+
+void Sound::load(ESMReader& esm, bool& isDeleted) {
+    isDeleted = false;
+    mRecordFlags = esm.getRecordFlags();
+
+    bool hasName = false;
+    bool hasData = false;
+    while (esm.hasMoreSubs()) {
+        esm.getSubName();
+        switch (esm.retSubName().toInt()) {
+            case SREC_NAME:
+                mId = esm.getRefId();
+                hasName = true;
+                break;
+            case fourCC("FNAM"):
+                mSound = esm.getHString();
+                break;
+            case fourCC("DATA"):
+                esm.getSubComposite(mData);
+                hasData = true;
+                break;
+            case SREC_DELE:
+                esm.skipHSub();
+                isDeleted = true;
+                break;
+            default:
+                esm.fail("Unknown subrecord");
+                break;
+        }
+    }
+
+    if (!hasName)
+        esm.fail("Missing NAME subrecord");
+    if (!hasData && !isDeleted)
+        esm.fail("Missing DATA subrecord");
+}
+
+void Sound::save(ESMWriter& esm, bool isDeleted) const {
+    esm.writeHNCRefId("NAME", mId);
+
+    if (isDeleted) {
+        esm.writeHNString("DELE", "", 3);
+        return;
+    }
+
+    esm.writeHNOCString("FNAM", mSound);
+    esm.writeNamedComposite("DATA", mData);
+}
+
+void Sound::blank() {
+    mRecordFlags = 0;
+    mSound.clear();
+
+    mData.mVolume = 128;
+    mData.mMinRange = 0;
+    mData.mMaxRange = 255;
+}
+} // namespace ESM

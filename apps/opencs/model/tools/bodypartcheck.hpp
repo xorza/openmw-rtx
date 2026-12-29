@@ -8,38 +8,38 @@
 
 namespace CSMDoc
 {
-    class Messages;
+class Messages;
 }
 
 namespace CSMWorld
 {
-    class Resources;
+class Resources;
 }
 
 namespace ESM
 {
-    struct BodyPart;
-    struct Race;
-}
+struct BodyPart;
+struct Race;
+} // namespace ESM
 
 namespace CSMTools
 {
-    /// \brief VerifyStage: make sure that body part records are internally consistent
-    class BodyPartCheckStage : public CSMDoc::Stage
-    {
-        const CSMWorld::IdCollection<ESM::BodyPart>& mBodyParts;
-        const CSMWorld::Resources& mMeshes;
-        const CSMWorld::IdCollection<ESM::Race>& mRaces;
-        bool mIgnoreBaseRecords;
+/// \brief VerifyStage: make sure that body part records are internally consistent
+class BodyPartCheckStage : public CSMDoc::Stage
+{
+    const CSMWorld::IdCollection<ESM::BodyPart>& mBodyParts;
+    const CSMWorld::Resources& mMeshes;
+    const CSMWorld::IdCollection<ESM::Race>& mRaces;
+    bool mIgnoreBaseRecords;
 
-    public:
-        BodyPartCheckStage(const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts, const CSMWorld::Resources& meshes,
-            const CSMWorld::IdCollection<ESM::Race>& races);
+public:
+    BodyPartCheckStage(const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts, const CSMWorld::Resources& meshes,
+        const CSMWorld::IdCollection<ESM::Race>& races);
 
-        std::int32_t setup() override;
-        ///< \return number of steps
+    std::int32_t setup() override;
+    ///< \return number of steps
 
-        void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
-        ///< Messages resulting from this tage will be appended to \a messages.
-    };
-}
+    void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
+    ///< Messages resulting from this tage will be appended to \a messages.
+};
+} // namespace CSMTools

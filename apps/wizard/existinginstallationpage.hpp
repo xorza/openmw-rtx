@@ -6,27 +6,27 @@
 
 namespace Wizard
 {
-    class MainWizard;
+class MainWizard;
 
-    class ExistingInstallationPage : public QWizardPage, private Ui::ExistingInstallationPage
-    {
-        Q_OBJECT
-    public:
-        explicit ExistingInstallationPage(QWidget* parent);
+class ExistingInstallationPage : public QWizardPage, private Ui::ExistingInstallationPage
+{
+    Q_OBJECT
+public:
+    explicit ExistingInstallationPage(QWidget* parent);
 
-        std::int32_t nextId() const override;
-        bool isComplete() const override;
-        bool validatePage() override;
+    std::int32_t nextId() const override;
+    bool isComplete() const override;
+    bool validatePage() override;
 
-    private slots:
-        void browseButtonClicked();
-        void textChanged(const QString& text);
+private slots:
+    void browseButtonClicked();
+    void textChanged(const QString& text);
 
-    private:
-        MainWizard* mWizard;
+private:
+    MainWizard* mWizard;
 
-    protected:
-        void initializePage() override;
-    };
+protected:
+    void initializePage() override;
+};
 
-}
+} // namespace Wizard

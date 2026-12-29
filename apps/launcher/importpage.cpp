@@ -18,8 +18,7 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     , mCfgMgr(cfg)
     , mGameSettings(gameSettings)
     , mLauncherSettings(launcherSettings)
-    , mMain(parent)
-{
+    , mMain(parent) {
     setupUi(this);
 
     mWizardInvoker = new ProcessInvoker();
@@ -39,15 +38,13 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     // Detect Morrowind configuration files
     QStringList iniPaths;
 
-    for (const auto& path : mGameSettings.getDataDirs())
-    {
+    for (const auto& path : mGameSettings.getDataDirs()) {
         QDir dir(path.value);
         dir.setPath(dir.canonicalPath()); // Resolve symlinks
 
         if (dir.exists(QString("Morrowind.ini")))
             iniPaths.append(dir.absoluteFilePath(QString("Morrowind.ini")));
-        else
-        {
+        else {
             if (!dir.cdUp())
                 continue; // Cannot move from Data Files
 
@@ -56,35 +53,29 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
         }
     }
 
-    if (!iniPaths.isEmpty())
-    {
+    if (!iniPaths.isEmpty()) {
         settingsComboBox->addItems(iniPaths);
         importerButton->setEnabled(true);
-    }
-    else
-    {
+    } else {
         importerButton->setEnabled(false);
     }
 
     loadSettings();
 }
 
-Launcher::ImportPage::~ImportPage()
-{
+Launcher::ImportPage::~ImportPage() {
     delete mWizardInvoker;
     delete mImporterInvoker;
 }
 
-void Launcher::ImportPage::on_wizardButton_clicked()
-{
+void Launcher::ImportPage::on_wizardButton_clicked() {
     mMain->writeSettings();
 
     if (!mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false))
         return;
 }
 
-void Launcher::ImportPage::on_importerButton_clicked()
-{
+void Launcher::ImportPage::on_importerButton_clicked() {
     mMain->writeSettings();
 
     // Create the file if it doesn't already exist, else the importer will fail
@@ -92,10 +83,8 @@ void Launcher::ImportPage::on_importerButton_clicked()
     path /= "openmw.cfg";
     QFile file(path);
 
-    if (!file.exists())
-    {
-        if (!file.open(QIODevice::ReadWrite))
-        {
+    if (!file.exists()) {
+        if (!file.open(QIODevice::ReadWrite)) {
             // File cannot be created
             QMessageBox msgBox;
             msgBox.setWindowTitle(tr("Error writing OpenMW configuration file"));
@@ -134,14 +123,12 @@ void Launcher::ImportPage::on_importerButton_clicked()
     // start the progress bar as a "bouncing ball"
     progressBar->setMaximum(0);
     progressBar->setValue(0);
-    if (!mImporterInvoker->startProcess(QLatin1String("openmw-iniimporter"), arguments, false))
-    {
+    if (!mImporterInvoker->startProcess(QLatin1String("openmw-iniimporter"), arguments, false)) {
         resetProgressBar();
     }
 }
 
-void Launcher::ImportPage::on_browseButton_clicked()
-{
+void Launcher::ImportPage::on_browseButton_clicked() {
     QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), QDir::currentPath(),
         QString(tr("Morrowind configuration file (*.ini)")));
 
@@ -155,23 +142,20 @@ void Launcher::ImportPage::on_browseButton_clicked()
 
     const QString path(QDir::toNativeSeparators(info.absoluteFilePath()));
 
-    if (settingsComboBox->findText(path) == -1)
-    {
+    if (settingsComboBox->findText(path) == -1) {
         settingsComboBox->addItem(path);
         settingsComboBox->setCurrentIndex(settingsComboBox->findText(path));
         importerButton->setEnabled(true);
     }
 }
 
-void Launcher::ImportPage::wizardStarted()
-{
+void Launcher::ImportPage::wizardStarted() {
     mMain->hide(); // Hide the launcher
 
     wizardButton->setEnabled(false);
 }
 
-void Launcher::ImportPage::wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus)
-{
+void Launcher::ImportPage::wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
     if (exitCode != 0 || exitStatus == QProcess::CrashExit)
         return qApp->quit();
 
@@ -181,15 +165,12 @@ void Launcher::ImportPage::wizardFinished(std::int32_t exitCode, QProcess::ExitS
     mMain->show(); // Show the launcher again
 }
 
-void Launcher::ImportPage::importerStarted()
-{
+void Launcher::ImportPage::importerStarted() {
     importerButton->setEnabled(false);
 }
 
-void Launcher::ImportPage::importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus)
-{
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
-    {
+void Launcher::ImportPage::importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
         resetProgressBar();
 
         QMessageBox msgBox;
@@ -198,9 +179,7 @@ void Launcher::ImportPage::importerFinished(std::int32_t exitCode, QProcess::Exi
         msgBox.setIcon(QMessageBox::Warning);
         msgBox.setText(tr("Failed to import settings from INI file."));
         msgBox.exec();
-    }
-    else
-    {
+    } else {
         // indicate progress finished
         progressBar->setMaximum(1);
         progressBar->setValue(1);
@@ -212,20 +191,17 @@ void Launcher::ImportPage::importerFinished(std::int32_t exitCode, QProcess::Exi
     importerButton->setEnabled(true);
 }
 
-void Launcher::ImportPage::resetProgressBar()
-{
+void Launcher::ImportPage::resetProgressBar() {
     // set progress bar to 0 %
     progressBar->reset();
 }
 
-void Launcher::ImportPage::saveSettings()
-{
+void Launcher::ImportPage::saveSettings() {
     mLauncherSettings.setImportContentSetup(addonsCheckBox->isChecked());
     mLauncherSettings.setImportFontSetup(fontsCheckBox->isChecked());
 }
 
-bool Launcher::ImportPage::loadSettings()
-{
+bool Launcher::ImportPage::loadSettings() {
     addonsCheckBox->setChecked(mLauncherSettings.getImportContentSetup());
     fontsCheckBox->setChecked(mLauncherSettings.getImportFontSetup());
     return true;

@@ -10,156 +10,154 @@
 
 namespace Gui
 {
-    class Button : public MyGUI::Button
-    {
-        MYGUI_RTTI_DERIVED(Button)
-    };
+class Button : public MyGUI::Button
+{
+    MYGUI_RTTI_DERIVED(Button)
+};
 
-    class TextBox : public MyGUI::TextBox
-    {
-        MYGUI_RTTI_DERIVED(TextBox)
-    };
+class TextBox : public MyGUI::TextBox
+{
+    MYGUI_RTTI_DERIVED(TextBox)
+};
 
-    class EditBox : public MyGUI::EditBox
-    {
-        MYGUI_RTTI_DERIVED(EditBox)
-    };
+class EditBox : public MyGUI::EditBox
+{
+    MYGUI_RTTI_DERIVED(EditBox)
+};
 
-    class AutoSizedWidget
-    {
-    public:
-        AutoSizedWidget()
-            : mExpandDirection(MyGUI::Align::Right)
-        {
-        }
+class AutoSizedWidget
+{
+public:
+    AutoSizedWidget()
+        : mExpandDirection(MyGUI::Align::Right) {}
 
-        virtual MyGUI::IntSize getRequestedSize() = 0;
+    virtual MyGUI::IntSize getRequestedSize() = 0;
 
-        virtual ~AutoSizedWidget() = default;
+    virtual ~AutoSizedWidget() = default;
 
-        /// Sizes `self`, the widget this is, to what it asks for now, and the boxes it stands in
-        /// around it: for a text whose font was rasterized again, whose glyphs may be a pixel
-        /// wider or narrower.
-        void remeasure(MyGUI::Widget& self) { notifySizeChange(&self); }
+    /// Sizes `self`, the widget this is, to what it asks for now, and the boxes it stands in
+    /// around it: for a text whose font was rasterized again, whose glyphs may be a pixel
+    /// wider or narrower.
+    void remeasure(MyGUI::Widget& self) { notifySizeChange(&self); }
 
-    protected:
-        void notifySizeChange(MyGUI::Widget* w);
+protected:
+    void notifySizeChange(MyGUI::Widget* w);
 
-        MyGUI::Align mExpandDirection;
-    };
+    MyGUI::Align mExpandDirection;
+};
 
-    class AutoSizedTextBox : public AutoSizedWidget, public TextBox
-    {
-        MYGUI_RTTI_DERIVED(AutoSizedTextBox)
+class AutoSizedTextBox : public AutoSizedWidget, public TextBox
+{
+    MYGUI_RTTI_DERIVED(AutoSizedTextBox)
 
-    public:
-        MyGUI::IntSize getRequestedSize() override;
-        void setCaption(const MyGUI::UString& value) override;
+public:
+    MyGUI::IntSize getRequestedSize() override;
+    void setCaption(const MyGUI::UString& value) override;
 
-    protected:
-        void setPropertyOverride(std::string_view key, std::string_view value) override;
-    };
+protected:
+    void setPropertyOverride(std::string_view key, std::string_view value) override;
+};
 
-    class AutoSizedEditBox : public AutoSizedWidget, public EditBox
-    {
-        MYGUI_RTTI_DERIVED(AutoSizedEditBox)
+class AutoSizedEditBox : public AutoSizedWidget, public EditBox
+{
+    MYGUI_RTTI_DERIVED(AutoSizedEditBox)
 
-    public:
-        MyGUI::IntSize getRequestedSize() override;
-        void setCaption(const MyGUI::UString& value) override;
+public:
+    MyGUI::IntSize getRequestedSize() override;
+    void setCaption(const MyGUI::UString& value) override;
 
-        void initialiseOverride() override;
+    void initialiseOverride() override;
 
-    protected:
-        void setPropertyOverride(std::string_view key, std::string_view value) override;
-        std::int32_t getWidth();
-        bool mShrink = false;
-        bool mWasResized = false;
-        std::int32_t mMaxWidth = 0;
-    };
+protected:
+    void setPropertyOverride(std::string_view key, std::string_view value) override;
+    std::int32_t getWidth();
+    bool mShrink = false;
+    bool mWasResized = false;
+    std::int32_t mMaxWidth = 0;
+};
 
-    class AutoSizedButton : public AutoSizedWidget, public Button
-    {
-        MYGUI_RTTI_DERIVED(AutoSizedButton)
+class AutoSizedButton : public AutoSizedWidget, public Button
+{
+    MYGUI_RTTI_DERIVED(AutoSizedButton)
 
-    public:
-        MyGUI::IntSize getRequestedSize() override;
-        void setCaption(const MyGUI::UString& value) override;
+public:
+    MyGUI::IntSize getRequestedSize() override;
+    void setCaption(const MyGUI::UString& value) override;
 
-    protected:
-        void setPropertyOverride(std::string_view key, std::string_view value) override;
-    };
+protected:
+    void setPropertyOverride(std::string_view key, std::string_view value) override;
+};
 
-    /**
-     * @brief A container widget that automatically sizes its children
-     * @note the box being an AutoSizedWidget as well allows to put boxes inside a box
-     */
-    class Box : public AutoSizedWidget
-    {
-    public:
-        Box();
+/**
+ * @brief A container widget that automatically sizes its children
+ * @note the box being an AutoSizedWidget as well allows to put boxes inside a box
+ */
+class Box : public AutoSizedWidget
+{
+public:
+    Box();
 
-        ~Box() override = default;
+    ~Box() override = default;
 
-        void notifyChildrenSizeChanged();
+    void notifyChildrenSizeChanged();
 
-    protected:
-        virtual void align() = 0;
+protected:
+    virtual void align() = 0;
 
-        virtual bool _setPropertyImpl(std::string_view key, std::string_view value);
+    virtual bool _setPropertyImpl(std::string_view key, std::string_view value);
 
-        std::int32_t mSpacing; // how much space to put between elements
+    std::int32_t mSpacing; // how much space to put between elements
 
-        std::int32_t mPadding; // outer padding
+    std::int32_t mPadding; // outer padding
 
-        bool mAutoResize; // auto resize the box so that it exactly fits all elements
-    };
+    bool mAutoResize; // auto resize the box so that it exactly fits all elements
+};
 
-    class Spacer : public AutoSizedWidget, public MyGUI::Widget
-    {
-        MYGUI_RTTI_DERIVED(Spacer)
-    public:
-        Spacer();
+class Spacer : public AutoSizedWidget, public MyGUI::Widget
+{
+    MYGUI_RTTI_DERIVED(Spacer)
+public:
+    Spacer();
 
-        MyGUI::IntSize getRequestedSize() override { return MyGUI::IntSize(0, 0); }
-    };
+    MyGUI::IntSize getRequestedSize() override { return MyGUI::IntSize(0, 0); }
+};
 
-    class HBox : public Box, public MyGUI::Widget
-    {
-        MYGUI_RTTI_DERIVED(HBox)
+class HBox : public Box, public MyGUI::Widget
+{
+    MYGUI_RTTI_DERIVED(HBox)
 
-    public:
-        void setSize(const MyGUI::IntSize& value) override;
-        void setCoord(const MyGUI::IntCoord& value) override;
+public:
+    void setSize(const MyGUI::IntSize& value) override;
+    void setCoord(const MyGUI::IntCoord& value) override;
 
-    protected:
-        void initialiseOverride() override;
+protected:
+    void initialiseOverride() override;
 
-        void align() override;
-        MyGUI::IntSize getRequestedSize() override;
+    void align() override;
+    MyGUI::IntSize getRequestedSize() override;
 
-        void setPropertyOverride(std::string_view key, std::string_view value) override;
+    void setPropertyOverride(std::string_view key, std::string_view value) override;
 
-        void onWidgetCreated(MyGUI::Widget* widget) override;
-    };
+    void onWidgetCreated(MyGUI::Widget* widget) override;
+};
 
-    class VBox : public Box, public MyGUI::Widget
-    {
-        MYGUI_RTTI_DERIVED(VBox)
+class VBox : public Box, public MyGUI::Widget
+{
+    MYGUI_RTTI_DERIVED(VBox)
 
-    public:
-        void setSize(const MyGUI::IntSize& value) override;
-        void setCoord(const MyGUI::IntCoord& value) override;
+public:
+    void setSize(const MyGUI::IntSize& value) override;
+    void setCoord(const MyGUI::IntCoord& value) override;
 
-    protected:
-        void initialiseOverride() override;
+protected:
+    void initialiseOverride() override;
 
-        void align() override;
-        MyGUI::IntSize getRequestedSize() override;
+    void align() override;
+    MyGUI::IntSize getRequestedSize() override;
 
-        void setPropertyOverride(std::string_view key, std::string_view value) override;
+    void setPropertyOverride(std::string_view key, std::string_view value) override;
 
-        void onWidgetCreated(MyGUI::Widget* widget) override;
-    };
+    void onWidgetCreated(MyGUI::Widget* widget) override;
+};
 
-}
+} // namespace Gui

@@ -12,85 +12,84 @@
 
 namespace osg
 {
-    class Image;
+class Image;
 }
 
 namespace MyGUIRtx
 {
-    /// A picture the GUI draws with, held as a slot in the renderer's own table: what the two
-    /// kinds of texture here share, which is the slot, its size and its name. `Texture` is one the
-    /// interface makes and writes; a `MirrorTexture` mirrors a picture the game holds.
-    class SlotTexture : public MyGUI::ITexture
-    {
-    public:
-        ~SlotTexture() override;
+/// A picture the GUI draws with, held as a slot in the renderer's own table: what the two
+/// kinds of texture here share, which is the slot, its size and its name. `Texture` is one the
+/// interface makes and writes; a `MirrorTexture` mirrors a picture the game holds.
+class SlotTexture : public MyGUI::ITexture
+{
+public:
+    ~SlotTexture() override;
 
-        SlotTexture(const SlotTexture&) = delete;
-        SlotTexture& operator=(const SlotTexture&) = delete;
+    SlotTexture(const SlotTexture&) = delete;
+    SlotTexture& operator=(const SlotTexture&) = delete;
 
-        const std::string& getName() const override { return mName; }
+    const std::string& getName() const override { return mName; }
 
-        std::int32_t getWidth() const override { return mWidth; }
-        std::int32_t getHeight() const override { return mHeight; }
+    std::int32_t getWidth() const override { return mWidth; }
+    std::int32_t getHeight() const override { return mHeight; }
 
-        void saveToFile(const std::string& fname) override;
+    void saveToFile(const std::string& fname) override;
 
-        /// **Null, as it is in the other backend.** MyGUI can render a widget tree into a texture and
-        /// neither of these has ever let it, so nothing in the game depends on it.
-        MyGUI::IRenderTarget* getRenderTarget() override { return nullptr; }
+    /// **Null, as it is in the other backend.** MyGUI can render a widget tree into a texture and
+    /// neither of these has ever let it, so nothing in the game depends on it.
+    MyGUI::IRenderTarget* getRenderTarget() override { return nullptr; }
 
-        void setShader(const std::string& shaderName) override;
+    void setShader(const std::string& shaderName) override;
 
-        /// Where this sits in the renderer's table, or nothing while it holds none.
-        Rtx::GuiSlot getSlot() const { return mSlot; }
+    /// Where this sits in the renderer's table, or nothing while it holds none.
+    Rtx::GuiSlot getSlot() const { return mSlot; }
 
-        /// Brings the slot up to date with whatever the texture is of, ahead of a draw: a mirror
-        /// reads its image here, and a texture of the interface's own has nothing to read.
-        virtual void refresh() {}
+    /// Brings the slot up to date with whatever the texture is of, ahead of a draw: a mirror
+    /// reads its image here, and a texture of the interface's own has nothing to read.
+    virtual void refresh() {}
 
-    protected:
-        SlotTexture(std::string name, Rtx::GuiRenderer& renderer);
+protected:
+    SlotTexture(std::string name, Rtx::GuiRenderer& renderer);
 
-        /// A slot of this size, replacing whatever was held. The renderer may refuse it — a side past
-        /// the device's — and the size is held all the same, so the refusal is asked once a size
-        /// (`isSized`) and every write after it does nothing (`write`): the texture draws as nothing.
-        void take(std::int32_t width, std::int32_t height);
+    /// A slot of this size, replacing whatever was held. The renderer may refuse it — a side past
+    /// the device's — and the size is held all the same, so the refusal is asked once a size
+    /// (`isSized`) and every write after it does nothing (`write`): the texture draws as nothing.
+    void take(std::int32_t width, std::int32_t height);
 
-        /// Whether the size held is `width` by `height`, its slot taken or refused.
-        bool isSized(std::int32_t width, std::int32_t height) const { return mWidth == width && mHeight == height; }
+    /// Whether the size held is `width` by `height`, its slot taken or refused.
+    bool isSized(std::int32_t width, std::int32_t height) const { return mWidth == width && mHeight == height; }
 
-        /// Lends `region` of the slot, hands its bytes to `fill`, and sends them; nothing at all
-        /// where the renderer refused the slot.
-        template <class Fill>
-        void write(const Rtx::GuiRegion& region, Fill&& fill)
-        {
-            if (mSlot.isNone())
-                return;
-            fill(mRenderer.lendGuiTexture(mSlot, region));
-            mRenderer.sendGuiTexture(mSlot);
-        }
+    /// Lends `region` of the slot, hands its bytes to `fill`, and sends them; nothing at all
+    /// where the renderer refused the slot.
+    template <class Fill>
+    void write(const Rtx::GuiRegion& region, Fill&& fill) {
+        if (mSlot.isNone())
+            return;
+        fill(mRenderer.lendGuiTexture(mSlot, region));
+        mRenderer.sendGuiTexture(mSlot);
+    }
 
-        /// Takes the slot back and forgets the size, so the next `take` starts clean.
-        void drop();
+    /// Takes the slot back and forgets the size, so the next `take` starts clean.
+    void drop();
 
-        /// The whole surface, which is what every write but a painted rectangle covers.
-        Rtx::GuiRegion whole() const;
+    /// The whole surface, which is what every write but a painted rectangle covers.
+    Rtx::GuiRegion whole() const;
 
-        /// Sends `image`, the slot's size, as the whole of it at four bytes a pixel. One `memcpy`
-        /// where the image already is that; by its bytes, its widened texels or its blocks, as the core reads them,
-        /// where it is a format the core knows; and by `osg::Image::getColor`, a virtual call and a `Vec4f` a pixel,
-        /// for what is left.
-        void sendImage(const osg::Image& image);
+    /// Sends `image`, the slot's size, as the whole of it at four bytes a pixel. One `memcpy`
+    /// where the image already is that; by its bytes, its widened texels or its blocks, as the core reads them,
+    /// where it is a format the core knows; and by `osg::Image::getColor`, a virtual call and a `Vec4f` a pixel,
+    /// for what is left.
+    void sendImage(const osg::Image& image);
 
-        Rtx::GuiRenderer& mRenderer;
+    Rtx::GuiRenderer& mRenderer;
 
-    private:
-        /// `image` into `into`, the slot's size at four bytes a pixel: `sendImage`'s reading.
-        void fillWith(const osg::Image& image, std::uint8_t* into) const;
+private:
+    /// `image` into `into`, the slot's size at four bytes a pixel: `sendImage`'s reading.
+    void fillWith(const osg::Image& image, std::uint8_t* into) const;
 
-        std::string mName;
-        Rtx::GuiSlot mSlot;
-        std::int32_t mWidth = 0;
-        std::int32_t mHeight = 0;
-    };
-}
+    std::string mName;
+    Rtx::GuiSlot mSlot;
+    std::int32_t mWidth = 0;
+    std::int32_t mHeight = 0;
+};
+} // namespace MyGUIRtx

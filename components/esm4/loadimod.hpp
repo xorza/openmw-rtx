@@ -40,39 +40,39 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct ItemMod
+struct ItemMod
+{
+    struct Data
     {
-        struct Data
-        {
-            std::uint32_t mValue{ 0 };
-            float mWeight{ 0.f };
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-        std::string mText;
-        std::string mIcon;
-        std::string mMiniIcon;
-
-        ESM::FormId mScriptId;
-        ESM::FormId mPickUpSound;
-        ESM::FormId mDropSound;
-
-        float mBoundRadius{};
-
-        Data mData;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_IMOD4;
+        std::uint32_t mValue{ 0 };
+        float mWeight{ 0.f };
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+    std::string mText;
+    std::string mIcon;
+    std::string mMiniIcon;
+
+    ESM::FormId mScriptId;
+    ESM::FormId mPickUpSound;
+    ESM::FormId mDropSound;
+
+    float mBoundRadius{};
+
+    Data mData;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_IMOD4;
+};
+} // namespace ESM4

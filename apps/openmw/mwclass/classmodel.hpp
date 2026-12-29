@@ -8,10 +8,9 @@
 
 namespace MWClass
 {
-    template <class Class>
-    VFS::Path::NormalizedView getClassModel(const MWWorld::ConstPtr& ptr)
-    {
-        const MWWorld::LiveCellRef<Class>* ref = ptr.get<Class>();
-        return ref->mBase->mModel.getNormalized();
-    }
+template <class Class>
+VFS::Path::NormalizedView getClassModel(const MWWorld::ConstPtr& ptr) {
+    const MWWorld::LiveCellRef<Class>* ref = ptr.get<Class>();
+    return ref->mBase->mModel.getNormalized();
 }
+} // namespace MWClass

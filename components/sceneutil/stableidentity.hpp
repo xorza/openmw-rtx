@@ -12,62 +12,56 @@
 
 namespace SceneUtil
 {
-    /// A number the engine stamps on a node it stands something at, so that whatever mirrors the graph
-    /// tells one thing from the next by what it is and not by where its node sits in memory. One per
-    /// reference root, per cell root and for the player; everything under such a node is told apart by its
-    /// place in the subtree.
-    ///
-    /// Kept in the node's user data slot rather than among its user objects, so a reader finds it in one
-    /// load rather than a scan; the game writes nothing else there on the nodes it stamps.
-    class StableIdentity final : public osg::Object
-    {
-    public:
-        StableIdentity() = default;
+/// A number the engine stamps on a node it stands something at, so that whatever mirrors the graph
+/// tells one thing from the next by what it is and not by where its node sits in memory. One per
+/// reference root, per cell root and for the player; everything under such a node is told apart by its
+/// place in the subtree.
+///
+/// Kept in the node's user data slot rather than among its user objects, so a reader finds it in one
+/// load rather than a scan; the game writes nothing else there on the nodes it stamps.
+class StableIdentity final : public osg::Object
+{
+public:
+    StableIdentity() = default;
 
-        explicit StableIdentity(const std::uint64_t id)
-            : mId(id)
-        {
-        }
+    explicit StableIdentity(const std::uint64_t id)
+        : mId(id) {}
 
-        StableIdentity(const StableIdentity& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
-            : osg::Object(copy, copyop)
-            , mId(copy.mId)
-        {
-        }
-        ~StableIdentity() override = default;
-        StableIdentity& operator=(const StableIdentity&) = delete;
+    StableIdentity(const StableIdentity& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
+        : osg::Object(copy, copyop)
+        , mId(copy.mId) {}
+    ~StableIdentity() override = default;
+    StableIdentity& operator=(const StableIdentity&) = delete;
 
-        META_Object(SceneUtil, StableIdentity)
+    META_Object(SceneUtil, StableIdentity)
 
-        std::uint64_t getId() const { return mId; }
+    std::uint64_t getId() const { return mId; }
 
-        /// Stamps `node`, once for its life: a node stamped again is met by a mirror as something new,
-        /// stood again with no history for a reprojection, so a second stamp is refused.
-        static void stamp(osg::Node& node, const std::uint64_t id)
-        {
-            assert(node.getUserData() == nullptr
-                && "a node stamped twice, or over another user data: a stable identity is for the node's life");
-            node.setUserData(new StableIdentity(id));
-        }
+    /// Stamps `node`, once for its life: a node stamped again is met by a mirror as something new,
+    /// stood again with no history for a reprojection, so a second stamp is refused.
+    static void stamp(osg::Node& node, const std::uint64_t id) {
+        assert(node.getUserData() == nullptr
+            && "a node stamped twice, or over another user data: a stable identity is for the node's life");
+        node.setUserData(new StableIdentity(id));
+    }
 
-        /// The identity `node` carries, or null where the engine stamped none.
-        static const StableIdentity* find(const osg::Node& node)
-        {
-            const osg::UserDataContainer* held = node.getUserDataContainer();
-            if (held == nullptr)
-                return nullptr;
+    /// The identity `node` carries, or null where the engine stamped none.
+    static const StableIdentity* find(const osg::Node& node) {
+        const osg::UserDataContainer* held = node.getUserDataContainer();
+        if (held == nullptr)
+            return nullptr;
 
-            // An exact type test and not a `dynamic_cast`, which the class being final makes the same
-            // answer: the cast searches the class hierarchy for every stamped node on every frame, and
-            // was profiled at a fortieth of the frame thread's time.
-            const osg::Referenced* data = held->getUserData();
-            if (data == nullptr || typeid(*data) != typeid(StableIdentity))
-                return nullptr;
+        // An exact type test and not a `dynamic_cast`, which the class being final makes the same
+        // answer: the cast searches the class hierarchy for every stamped node on every frame, and
+        // was profiled at a fortieth of the frame thread's time.
+        const osg::Referenced* data = held->getUserData();
+        if (data == nullptr || typeid(*data) != typeid(StableIdentity))
+            return nullptr;
 
-            return static_cast<const StableIdentity*>(data);
-        }
+        return static_cast<const StableIdentity*>(data);
+    }
 
-    private:
-        std::uint64_t mId = 0;
-    };
-}
+private:
+    std::uint64_t mId = 0;
+};
+} // namespace SceneUtil

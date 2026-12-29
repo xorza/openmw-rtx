@@ -11,53 +11,53 @@ class QWidget;
 
 namespace CSMPrefs
 {
-    class Shortcut;
+class Shortcut;
 
-    /// Users of this class should install it as an event handler
-    class ShortcutEventHandler : public QObject
+/// Users of this class should install it as an event handler
+class ShortcutEventHandler : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit ShortcutEventHandler(QObject* parent);
+
+    void addShortcut(Shortcut* shortcut);
+    void removeShortcut(Shortcut* shortcut);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    typedef std::vector<Shortcut*> ShortcutList;
+    // Child, Parent
+    typedef std::map<QWidget*, QWidget*> WidgetMap;
+    typedef std::map<QWidget*, ShortcutList> ShortcutMap;
+
+    enum MatchResult
     {
-        Q_OBJECT
-
-    public:
-        explicit ShortcutEventHandler(QObject* parent);
-
-        void addShortcut(Shortcut* shortcut);
-        void removeShortcut(Shortcut* shortcut);
-
-    protected:
-        bool eventFilter(QObject* watched, QEvent* event) override;
-
-    private:
-        typedef std::vector<Shortcut*> ShortcutList;
-        // Child, Parent
-        typedef std::map<QWidget*, QWidget*> WidgetMap;
-        typedef std::map<QWidget*, ShortcutList> ShortcutMap;
-
-        enum MatchResult
-        {
-            Matches_WithMod,
-            Matches_NoMod,
-            Matches_Not
-        };
-
-        void updateParent(QWidget* widget);
-
-        bool activate(QWidget* widget, QKeyCombination keyCombination);
-
-        bool deactivate(QWidget* widget, QKeyCombination keyCombination);
-
-        bool checkModifier(QKeyCombination keyCombination, Shortcut* shortcut, bool activate);
-
-        MatchResult match(std::uint32_t mod, std::uint32_t button, std::uint32_t value);
-
-        // Prefers Matches_WithMod and a larger number of buttons
-        static bool sort(const std::pair<MatchResult, Shortcut*>& left, const std::pair<MatchResult, Shortcut*>& right);
-
-        WidgetMap mChildParentRelations;
-        ShortcutMap mWidgetShortcuts;
-
-    private slots:
-
-        void widgetDestroyed();
+        Matches_WithMod,
+        Matches_NoMod,
+        Matches_Not
     };
-}
+
+    void updateParent(QWidget* widget);
+
+    bool activate(QWidget* widget, QKeyCombination keyCombination);
+
+    bool deactivate(QWidget* widget, QKeyCombination keyCombination);
+
+    bool checkModifier(QKeyCombination keyCombination, Shortcut* shortcut, bool activate);
+
+    MatchResult match(std::uint32_t mod, std::uint32_t button, std::uint32_t value);
+
+    // Prefers Matches_WithMod and a larger number of buttons
+    static bool sort(const std::pair<MatchResult, Shortcut*>& left, const std::pair<MatchResult, Shortcut*>& right);
+
+    WidgetMap mChildParentRelations;
+    ShortcutMap mWidgetShortcuts;
+
+private slots:
+
+    void widgetDestroyed();
+};
+} // namespace CSMPrefs

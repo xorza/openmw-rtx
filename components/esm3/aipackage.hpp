@@ -9,95 +9,94 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    struct AIData
+struct AIData
+{
+    std::uint16_t mHello; // This is the base value for greeting distance [0, 65535]
+    std::uint8_t mFight, mFlee, mAlarm; // These are probabilities [0, 100]
+    std::int32_t mServices; // See the Services enum
+
+    void blank();
+    ///< Set record to default state (does not touch the ID).
+}; // 12 bytes
+
+struct AIWander
+{
+    std::int16_t mDistance;
+    std::int16_t mDuration;
+    std::uint8_t mTimeOfDay;
+    std::uint8_t mIdle[8];
+    std::uint8_t mShouldRepeat;
+};
+
+struct AITravel
+{
+    float mX, mY, mZ;
+    std::uint8_t mShouldRepeat;
+};
+
+struct AITarget
+{
+    float mX, mY, mZ;
+    std::int16_t mDuration;
+    NAME32 mId;
+    std::uint8_t mShouldRepeat;
+};
+
+struct AIActivate
+{
+    NAME32 mName;
+    std::uint8_t mShouldRepeat;
+};
+
+enum AiPackageType : std::uint32_t
+{
+    /// A package not read yet, which no file holds.
+    AI_None = 0,
+    AI_Wander = 0x575f4941,
+    AI_Travel = 0x545f4941,
+    AI_Follow = 0x465f4941,
+    AI_Escort = 0x455f4941,
+    AI_Activate = 0x415f4941,
+};
+
+inline constexpr std::uint32_t AI_CNDT = 0x54444e43;
+
+/// \note Used for storaging packages in a single container
+/// w/o manual memory allocation accordingly to policy standards
+struct AIPackage
+{
+    AiPackageType mType{};
+
+    // Anonymous union
+    union
     {
-        std::uint16_t mHello; // This is the base value for greeting distance [0, 65535]
-        std::uint8_t mFight, mFlee, mAlarm; // These are probabilities [0, 100]
-        std::int32_t mServices; // See the Services enum
-
-        void blank();
-        ///< Set record to default state (does not touch the ID).
-    }; // 12 bytes
-
-    struct AIWander
-    {
-        std::int16_t mDistance;
-        std::int16_t mDuration;
-        std::uint8_t mTimeOfDay;
-        std::uint8_t mIdle[8];
-        std::uint8_t mShouldRepeat;
+        AIWander mWander{};
+        AITravel mTravel;
+        AITarget mTarget;
+        AIActivate mActivate;
     };
 
-    struct AITravel
-    {
-        float mX, mY, mZ;
-        std::uint8_t mShouldRepeat;
-    };
+    /// \note for AITarget only, placed here to stick with union,
+    /// overhead should be not so awful
+    std::string mCellName;
+};
 
-    struct AITarget
-    {
-        float mX, mY, mZ;
-        std::int16_t mDuration;
-        NAME32 mId;
-        std::uint8_t mShouldRepeat;
-    };
+struct AIPackageList
+{
+    std::vector<AIPackage> mList;
 
-    struct AIActivate
-    {
-        NAME32 mName;
-        std::uint8_t mShouldRepeat;
-    };
+    /// Add a single AIPackage, assumes subrecord name was already read
+    void add(ESMReader& esm);
 
-    enum AiPackageType : std::uint32_t
-    {
-        /// A package not read yet, which no file holds.
-        AI_None = 0,
-        AI_Wander = 0x575f4941,
-        AI_Travel = 0x545f4941,
-        AI_Follow = 0x465f4941,
-        AI_Escort = 0x455f4941,
-        AI_Activate = 0x415f4941,
-    };
+    void save(ESMWriter& esm) const;
+};
 
-    inline constexpr std::uint32_t AI_CNDT = 0x54444e43;
-
-    /// \note Used for storaging packages in a single container
-    /// w/o manual memory allocation accordingly to policy standards
-    struct AIPackage
-    {
-        AiPackageType mType{};
-
-        // Anonymous union
-        union
-        {
-            AIWander mWander{};
-            AITravel mTravel;
-            AITarget mTarget;
-            AIActivate mActivate;
-        };
-
-        /// \note for AITarget only, placed here to stick with union,
-        /// overhead should be not so awful
-        std::string mCellName;
-    };
-
-    struct AIPackageList
-    {
-        std::vector<AIPackage> mList;
-
-        /// Add a single AIPackage, assumes subrecord name was already read
-        void add(ESMReader& esm);
-
-        void save(ESMWriter& esm) const;
-    };
-
-    template <Misc::SameAsWithoutCvref<AIData> T>
-    void decompose(T&& v, const auto& f)
-    {
-        char padding[3] = { 0, 0, 0 };
-        f(v.mHello, v.mFight, v.mFlee, v.mAlarm, padding, v.mServices);
-    }
+template <Misc::SameAsWithoutCvref<AIData> T>
+void decompose(T&& v, const auto& f) {
+    char padding[3] = { 0, 0, 0 };
+    f(v.mHello, v.mFight, v.mFlee, v.mAlarm, padding, v.mServices);
 }
+} // namespace ESM

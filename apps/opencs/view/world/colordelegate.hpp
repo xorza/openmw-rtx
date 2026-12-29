@@ -8,29 +8,29 @@ class QPainter;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 namespace CSVWorld
 {
-    class ColorDelegate : public CommandDelegate
-    {
-    public:
-        ColorDelegate(CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent);
+class ColorDelegate : public CommandDelegate
+{
+public:
+    ColorDelegate(CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent);
 
-        void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-    };
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+};
 
-    class ColorDelegateFactory : public CommandDelegateFactory
-    {
-    public:
-        CommandDelegate* makeDelegate(
-            CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
-        ///< The ownership of the returned CommandDelegate is transferred to the caller.
-    };
-}
+class ColorDelegateFactory : public CommandDelegateFactory
+{
+public:
+    CommandDelegate* makeDelegate(
+        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
+    ///< The ownership of the returned CommandDelegate is transferred to the caller.
+};
+} // namespace CSVWorld

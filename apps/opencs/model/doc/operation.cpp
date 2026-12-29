@@ -14,40 +14,36 @@
 
 namespace CSMDoc
 {
-    namespace
-    {
-        std::string_view operationToString(State value)
-        {
-            switch (value)
-            {
-                case State_Saving:
-                    return "Saving";
-                case State_Merging:
-                    return "Merging";
-                case State_Verifying:
-                    return "Verifying";
-                case State_Searching:
-                    return "Searching";
-                case State_Loading:
-                    return "Loading";
-                default:
-                    break;
-            }
-            return "Unknown";
-        }
-    }
-}
-
-void CSMDoc::Operation::prepareStages()
+namespace
 {
+std::string_view operationToString(State value) {
+    switch (value) {
+        case State_Saving:
+            return "Saving";
+        case State_Merging:
+            return "Merging";
+        case State_Verifying:
+            return "Verifying";
+        case State_Searching:
+            return "Searching";
+        case State_Loading:
+            return "Loading";
+        default:
+            break;
+    }
+    return "Unknown";
+}
+} // namespace
+} // namespace CSMDoc
+
+void CSMDoc::Operation::prepareStages() {
     mCurrentStage = mStages.begin();
     mCurrentStep = 0;
     mCurrentStepTotal = 0;
     mTotalSteps = 0;
     mError = false;
 
-    for (auto& [stage, stepsNumber] : mStages)
-    {
+    for (auto& [stage, stepsNumber] : mStages) {
         stepsNumber = stage->setup();
         mTotalSteps += stepsNumber;
     }
@@ -63,63 +59,50 @@ CSMDoc::Operation::Operation(State type, bool finalAlways)
     , mFinalAlways(finalAlways)
     , mError(false)
     , mPrepared(false)
-    , mDefaultSeverity(Message::Severity_Error)
-{
-}
+    , mDefaultSeverity(Message::Severity_Error) {}
 
-CSMDoc::Operation::~Operation()
-{
+CSMDoc::Operation::~Operation() {
     for (auto& [stage, _] : mStages)
         delete stage;
 }
 
-void CSMDoc::Operation::run()
-{
+void CSMDoc::Operation::run() {
     mPrepared = false;
     mStart = std::chrono::steady_clock::now();
     QMetaObject::invokeMethod(this, &Operation::executeStage, Qt::QueuedConnection);
 }
 
-void CSMDoc::Operation::appendStage(Stage* stage)
-{
+void CSMDoc::Operation::appendStage(Stage* stage) {
     mStages.emplace_back(stage, 0);
 }
 
-void CSMDoc::Operation::setDefaultSeverity(Message::Severity severity)
-{
+void CSMDoc::Operation::setDefaultSeverity(Message::Severity severity) {
     mDefaultSeverity = severity;
 }
 
-bool CSMDoc::Operation::hasError() const
-{
+bool CSMDoc::Operation::hasError() const {
     return mError;
 }
 
-void CSMDoc::Operation::abort()
-{
+void CSMDoc::Operation::abort() {
     if (!mStart.has_value())
         return;
 
     mError = true;
 
-    if (mFinalAlways)
-    {
+    if (mFinalAlways) {
         // The step inside the test is the loop it means.
         // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions)
-        if (mStages.begin() != mStages.end() && mCurrentStage != --mStages.end())
-        {
+        if (mStages.begin() != mStages.end() && mCurrentStage != --mStages.end()) {
             mCurrentStep = 0;
             mCurrentStage = --mStages.end();
         }
-    }
-    else
+    } else
         mCurrentStage = mStages.end();
 }
 
-void CSMDoc::Operation::executeStage()
-{
-    if (!mPrepared)
-    {
+void CSMDoc::Operation::executeStage() {
+    if (!mPrepared) {
         prepareStages();
         mPrepared = true;
     }
@@ -129,21 +112,14 @@ void CSMDoc::Operation::executeStage()
     const auto batchStart = std::chrono::steady_clock::now();
     static constexpr auto batchBudget = std::chrono::milliseconds(33);
 
-    while (mCurrentStage != mStages.end())
-    {
-        if (mCurrentStep >= mCurrentStage->second)
-        {
+    while (mCurrentStage != mStages.end()) {
+        if (mCurrentStep >= mCurrentStage->second) {
             mCurrentStep = 0;
             ++mCurrentStage;
-        }
-        else
-        {
-            try
-            {
+        } else {
+            try {
                 mCurrentStage->first->perform(mCurrentStep++, messages);
-            }
-            catch (const std::exception& e)
-            {
+            } catch (const std::exception& e) {
                 emit reportMessage(
                     Message(CSMWorld::UniversalId(), e.what(), "", Message::Severity_SeriousError), mType);
                 abort();
@@ -161,10 +137,8 @@ void CSMDoc::Operation::executeStage()
     for (const auto& message : messages)
         emit reportMessage(message, mType);
 
-    if (mCurrentStage == mStages.end())
-    {
-        if (mStart.has_value())
-        {
+    if (mCurrentStage == mStages.end()) {
+        if (mStart.has_value()) {
             const auto duration = std::chrono::steady_clock::now() - *mStart;
             Log(Debug::Verbose) << operationToString(mType) << " operation is completed in "
                                 << std::chrono::duration_cast<std::chrono::duration<double>>(duration).count() << 's';
@@ -178,12 +152,10 @@ void CSMDoc::Operation::executeStage()
     QMetaObject::invokeMethod(this, &Operation::executeStage, Qt::QueuedConnection);
 }
 
-void CSMDoc::Operation::operationDone()
-{
+void CSMDoc::Operation::operationDone() {
     emit done(mType, mError);
 }
 
-void CSMDoc::Operation::cleanup()
-{
+void CSMDoc::Operation::cleanup() {
     moveToThread(QCoreApplication::instance()->thread());
 }

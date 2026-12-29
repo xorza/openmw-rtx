@@ -36,17 +36,13 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Header::load(ESM4::Reader& reader)
-{
+void ESM4::Header::load(ESM4::Reader& reader) {
     mFlags = reader.hdr().record.flags; // 0x01 = Rec_ESM, 0x80 = Rec_Localized
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
-            case ESM::fourCC("HEDR"):
-            {
+        switch (subHdr.typeId) {
+            case ESM::fourCC("HEDR"): {
                 if (!reader.getExact(mData.version) || !reader.getExact(mData.records)
                     || !reader.getExact(mData.nextObjectId))
                     throw std::runtime_error("TES4 HEDR data read error");
@@ -72,8 +68,7 @@ void ESM4::Header::load(ESM4::Reader& reader)
                 mMaster.push_back(std::move(m));
                 break;
             }
-            case ESM::fourCC("DATA"):
-            {
+            case ESM::fourCC("DATA"): {
                 if (mMaster.empty())
                     throw std::runtime_error(
                         "Failed to read TES4 DATA subrecord: there is no preceding MAST subrecord");
@@ -82,11 +77,9 @@ void ESM4::Header::load(ESM4::Reader& reader)
                     throw std::runtime_error("TES4 DATA data read error");
                 break;
             }
-            case ESM::fourCC("ONAM"):
-            {
+            case ESM::fourCC("ONAM"): {
                 mOverrides.resize(subHdr.dataSize / sizeof(ESM::FormId32));
-                for (ESM::FormId& mOverride : mOverrides)
-                {
+                for (ESM::FormId& mOverride : mOverrides) {
                     std::uint32_t v = 0;
                     if (!reader.getExact(v))
                         throw std::runtime_error("TES4 ONAM data read error");

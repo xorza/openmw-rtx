@@ -2,11 +2,11 @@
 
 namespace Nif
 {
-    struct NiNode;
+struct NiNode;
 
-    struct Parent
-    {
-        const NiNode& mNiNode;
-        const Parent* mParent;
-    };
-}
+struct Parent
+{
+    const NiNode& mNiNode;
+    const Parent* mParent;
+};
+} // namespace Nif

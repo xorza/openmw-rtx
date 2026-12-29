@@ -6,37 +6,29 @@
 #include <AL/alc.h>
 #include <AL/alext.h>
 
-std::vector<std::string> Launcher::enumerateOpenALDevices()
-{
+std::vector<std::string> Launcher::enumerateOpenALDevices() {
     std::vector<std::string> devlist;
     const ALCchar* devnames = nullptr;
 
-    if (alcIsExtensionPresent(nullptr, "ALC_ENUMERATE_ALL_EXT"))
-    {
+    if (alcIsExtensionPresent(nullptr, "ALC_ENUMERATE_ALL_EXT")) {
         devnames = alcGetString(nullptr, ALC_ALL_DEVICES_SPECIFIER);
-    }
-    else
-    {
+    } else {
         devnames = alcGetString(nullptr, ALC_DEVICE_SPECIFIER);
     }
 
-    while (devnames && *devnames)
-    {
+    while (devnames && *devnames) {
         devlist.emplace_back(devnames);
         devnames += strlen(devnames) + 1;
     }
     return devlist;
 }
 
-std::vector<std::string> Launcher::enumerateOpenALDevicesHrtf()
-{
+std::vector<std::string> Launcher::enumerateOpenALDevicesHrtf() {
     std::vector<std::string> ret;
 
     ALCdevice* device = alcOpenDevice(nullptr);
-    if (device)
-    {
-        if (alcIsExtensionPresent(device, "ALC_SOFT_HRTF"))
-        {
+    if (device) {
+        if (alcIsExtensionPresent(device, "ALC_SOFT_HRTF")) {
             LPALCGETSTRINGISOFT alcGetStringiSOFT = nullptr;
             void* funcPtr = alcGetProcAddress(device, "alcGetStringiSOFT");
             // An object pointer becomes a function pointer, which no cast spells portably.
@@ -45,8 +37,7 @@ std::vector<std::string> Launcher::enumerateOpenALDevicesHrtf()
             ALCint numHrtf = 0;
             alcGetIntegerv(device, ALC_NUM_HRTF_SPECIFIERS_SOFT, 1, &numHrtf);
             ret.reserve(static_cast<std::size_t>(numHrtf));
-            for (ALCint i = 0; i < numHrtf; ++i)
-            {
+            for (ALCint i = 0; i < numHrtf; ++i) {
                 const ALCchar* entry = alcGetStringiSOFT(device, ALC_HRTF_SPECIFIER_SOFT, i);
                 if (strcmp(entry, "") == 0)
                     break;

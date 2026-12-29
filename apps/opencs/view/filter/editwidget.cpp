@@ -28,8 +28,7 @@
 CSVFilter::EditWidget::EditWidget(CSMWorld::Data& worldData, QWidget* parent)
     : QLineEdit(parent)
     , mParser(worldData)
-    , mIsEmpty(true)
-{
+    , mIsEmpty(true) {
     mPalette = palette();
     connect(this, &QLineEdit::textChanged, this, &EditWidget::textChanged);
 
@@ -53,27 +52,21 @@ CSVFilter::EditWidget::EditWidget(CSMWorld::Data& worldData, QWidget* parent)
     setText("!string(\"ID\", \".*\")");
 }
 
-void CSVFilter::EditWidget::textChanged(const QString& text)
-{
+void CSVFilter::EditWidget::textChanged(const QString& text) {
     // no need to parse and apply filter if it was empty and now is empty too.
     // e.g. - we modifiing content of filter with already opened some other (big) tables.
-    if (text.length() == 0)
-    {
+    if (text.length() == 0) {
         if (mIsEmpty)
             return;
         else
             mIsEmpty = true;
-    }
-    else
+    } else
         mIsEmpty = false;
 
-    if (mParser.parse(text.toUtf8().constData()))
-    {
+    if (mParser.parse(text.toUtf8().constData())) {
         setPalette(mPalette);
         emit filterChanged(mParser.getFilter());
-    }
-    else
-    {
+    } else {
         QPalette palette(mPalette);
         palette.setColor(QPalette::Text, Qt::red);
         setPalette(palette);
@@ -82,30 +75,25 @@ void CSVFilter::EditWidget::textChanged(const QString& text)
     }
 }
 
-void CSVFilter::EditWidget::filterDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
-{
+void CSVFilter::EditWidget::filterDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     for (std::int32_t i = topLeft.column(); i <= bottomRight.column(); ++i)
         if (i != mStateColumnIndex && i != mDescColumnIndex)
             textChanged(text());
 }
 
-void CSVFilter::EditWidget::filterRowsRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSVFilter::EditWidget::filterRowsRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     textChanged(text());
 }
 
-void CSVFilter::EditWidget::filterRowsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
+void CSVFilter::EditWidget::filterRowsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     textChanged(text());
 }
 
-void CSVFilter::EditWidget::createFilterRequest(const std::vector<FilterData>& sourceFilter, Qt::DropAction action)
-{
+void CSVFilter::EditWidget::createFilterRequest(const std::vector<FilterData>& sourceFilter, Qt::DropAction action) {
     FilterType filterType = FilterType::String;
     std::vector<FilterData> newFilter;
 
-    for (auto filterData : sourceFilter)
-    {
+    for (auto filterData : sourceFilter) {
         FilterData newFilterData;
         std::pair<std::string, FilterType> pair = std::visit(FilterVisitor(), filterData.searchData);
         std::string searchString = pair.first;
@@ -163,69 +151,53 @@ void CSVFilter::EditWidget::createFilterRequest(const std::vector<FilterData>& s
         replaceMode = true;
     }
 
-    if (!replaceMode)
-    {
+    if (!replaceMode) {
         oldContent.remove('!');
     }
 
     std::stringstream ss;
 
-    if (multipleElements)
-    {
-        if (replaceMode)
-        {
+    if (multipleElements) {
+        if (replaceMode) {
             ss << "!or(";
-        }
-        else
-        {
+        } else {
             ss << orAnd << oldContent.toUtf8().constData() << ',';
         }
 
-        for (std::size_t i = 0; i < count; ++i)
-        {
+        for (std::size_t i = 0; i < count; ++i) {
             ss << generateFilter(newFilter[i], filterType);
 
-            if (i + 1 != count)
-            {
+            if (i + 1 != count) {
                 ss << ", ";
             }
         }
 
         ss << ')';
-    }
-    else
-    {
-        if (!replaceMode)
-        {
+    } else {
+        if (!replaceMode) {
             ss << orAnd << oldContent.toUtf8().constData() << ',';
-        }
-        else
-        {
+        } else {
             ss << '!';
         }
 
         ss << generateFilter(newFilter[0], filterType);
 
-        if (!replaceMode)
-        {
+        if (!replaceMode) {
             ss << ')';
         }
     }
 
-    if (ss.str().length() > 4)
-    {
+    if (ss.str().length() > 4) {
         clear();
         insert(QString::fromUtf8(ss.str().c_str()));
     }
 }
 
-std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, FilterType filterType) const
-{
+std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, FilterType filterType) const {
     const std::size_t columns = filterData.columns.size();
 
     bool multipleColumns = false;
-    switch (columns)
-    {
+    switch (columns) {
         case 0: // empty
             return {}; // no column to filter
 
@@ -241,8 +213,7 @@ std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, 
     std::string quotesResolved;
     if (std::get_if<std::string>(&filterData.searchData))
         quotesResolved = std::get<std::string>(filterData.searchData);
-    else
-    {
+    else {
         Log(Debug::Warning) << "Generating record filter failed.";
         return {};
     }
@@ -251,35 +222,29 @@ std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, 
 
     std::stringstream ss;
 
-    if (multipleColumns)
-    {
+    if (multipleColumns) {
         ss << "or(";
-        for (std::size_t i = 0; i < columns; ++i)
-        {
+        for (std::size_t i = 0; i < columns; ++i) {
             ss << filterTypeName(filterType) << "(" << '"' << filterData.columns[i] << '"' << ',' << quotesResolved
                << ')';
             if (i + 1 != columns)
                 ss << ',';
         }
         ss << ')';
-    }
-    else
-    {
+    } else {
         ss << filterTypeName(filterType) << '(' << '"' << filterData.columns[0] << "\"," << quotesResolved << ")";
     }
 
     return ss.str();
 }
 
-void CSVFilter::EditWidget::contextMenuEvent(QContextMenuEvent* event)
-{
+void CSVFilter::EditWidget::contextMenuEvent(QContextMenuEvent* event) {
     QMenu* menu = createStandardContextMenu();
     menu->addAction(mHelpAction);
     menu->exec(event->globalPos());
     delete menu;
 }
 
-void CSVFilter::EditWidget::openHelp()
-{
+void CSVFilter::EditWidget::openHelp() {
     Misc::HelpViewer::openHelp("manuals/openmw-cs/record-filters.html");
 }

@@ -21,26 +21,24 @@ class QObject;
 
 namespace
 {
-    void setQSurfaceFormat()
-    {
-        osg::DisplaySettings* ds = osg::DisplaySettings::instance().get();
-        QSurfaceFormat format = QSurfaceFormat::defaultFormat();
-        format.setVersion(2, 1);
-        format.setRenderableType(QSurfaceFormat::OpenGL);
-        format.setDepthBufferSize(24);
-        format.setSamples(ds->getMultiSamples());
-        format.setStencilBufferSize(static_cast<std::int32_t>(ds->getMinimumNumStencilBits()));
-        format.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
-        format.setAlphaBufferSize(static_cast<std::int32_t>(ds->getMinimumNumAlphaBits()));
-        QSurfaceFormat::setDefaultFormat(format);
-    }
+void setQSurfaceFormat() {
+    osg::DisplaySettings* ds = osg::DisplaySettings::instance().get();
+    QSurfaceFormat format = QSurfaceFormat::defaultFormat();
+    format.setVersion(2, 1);
+    format.setRenderableType(QSurfaceFormat::OpenGL);
+    format.setDepthBufferSize(24);
+    format.setSamples(ds->getMultiSamples());
+    format.setStencilBufferSize(static_cast<std::int32_t>(ds->getMinimumNumStencilBits()));
+    format.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
+    format.setAlphaBufferSize(static_cast<std::int32_t>(ds->getMinimumNumAlphaBits()));
+    QSurfaceFormat::setDefaultFormat(format);
 }
+} // namespace
 
 // Qt's Q_INIT_RESOURCE declares its function in the caller's namespace, where an unnamed one would hide the
 // definition the resource compiler gives the global one.
 // NOLINTNEXTLINE(misc-use-anonymous-namespace)
-static std::int32_t runApplication(std::int32_t argc, char* argv[])
-{
+static std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Platform::init();
 
     Q_INIT_RESOURCE(resources);
@@ -65,8 +63,7 @@ static std::int32_t runApplication(std::int32_t argc, char* argv[])
     // already. Before any thread starts; a locale the system lacks leaves the one it had.
     static_cast<void>(setlocale(LC_NUMERIC, "C")); // NOLINT(concurrency-mt-unsafe): the editor's first act
 
-    if (!editor.makeIPCServer())
-    {
+    if (!editor.makeIPCServer()) {
         editor.connectToIPCServer();
         return 0;
     }
@@ -74,7 +71,6 @@ static std::int32_t runApplication(std::int32_t argc, char* argv[])
     return editor.run();
 }
 
-int main(std::int32_t argc, char* argv[])
-{
+int main(std::int32_t argc, char* argv[]) {
     return Debug::wrapApplication(&runApplication, argc, argv, "OpenMW-CS");
 }

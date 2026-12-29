@@ -12,73 +12,71 @@
 namespace Files
 {
 
+/**
+ * \struct Path
+ *
+ * \tparam P - Path strategy class type (depends on target system)
+ *
+ */
+template <class P = TargetPath>
+struct FixedPath
+{
+    typedef P PathType;
+
     /**
-     * \struct Path
+     * \brief Path constructor.
      *
-     * \tparam P - Path strategy class type (depends on target system)
-     *
+     * \param [in] applicationName - Name of the application
      */
-    template <class P = TargetPath>
-    struct FixedPath
-    {
-        typedef P PathType;
+    explicit FixedPath(const std::string& applicationName)
+        : mPath(applicationName + "/")
+        , mUserConfigPath(mPath.getUserConfigPath())
+        , mUserDataPath(mPath.getUserDataPath())
+        , mGlobalConfigPath(mPath.getGlobalConfigPath())
+        , mLocalPath(mPath.getLocalPath())
+        , mGlobalDataPath(mPath.getGlobalDataPath())
+        , mCachePath(mPath.getCachePath())
+        , mUserLocalDataPath(mPath.getUserLocalDataPath()) {}
 
-        /**
-         * \brief Path constructor.
-         *
-         * \param [in] applicationName - Name of the application
-         */
-        explicit FixedPath(const std::string& applicationName)
-            : mPath(applicationName + "/")
-            , mUserConfigPath(mPath.getUserConfigPath())
-            , mUserDataPath(mPath.getUserDataPath())
-            , mGlobalConfigPath(mPath.getGlobalConfigPath())
-            , mLocalPath(mPath.getLocalPath())
-            , mGlobalDataPath(mPath.getGlobalDataPath())
-            , mCachePath(mPath.getCachePath())
-            , mUserLocalDataPath(mPath.getUserLocalDataPath())
-        {
-        }
+    /**
+     * \brief Return path pointing to the user local configuration directory.
+     */
+    const std::filesystem::path& getUserConfigPath() const { return mUserConfigPath; }
 
-        /**
-         * \brief Return path pointing to the user local configuration directory.
-         */
-        const std::filesystem::path& getUserConfigPath() const { return mUserConfigPath; }
+    const std::filesystem::path& getUserDataPath() const { return mUserDataPath; }
 
-        const std::filesystem::path& getUserDataPath() const { return mUserDataPath; }
+    /**
+     * \brief Return path pointing to the global (system) configuration directory.
+     */
+    const std::filesystem::path& getGlobalConfigPath() const { return mGlobalConfigPath; }
 
-        /**
-         * \brief Return path pointing to the global (system) configuration directory.
-         */
-        const std::filesystem::path& getGlobalConfigPath() const { return mGlobalConfigPath; }
+    /**
+     * \brief Return path pointing to the directory where application was started.
+     */
+    const std::filesystem::path& getLocalPath() const { return mLocalPath; }
 
-        /**
-         * \brief Return path pointing to the directory where application was started.
-         */
-        const std::filesystem::path& getLocalPath() const { return mLocalPath; }
+    std::vector<std::filesystem::path> getInstallPaths() const { return mPath.getInstallPaths(); }
 
-        std::vector<std::filesystem::path> getInstallPaths() const { return mPath.getInstallPaths(); }
+    const std::filesystem::path& getGlobalDataPath() const { return mGlobalDataPath; }
 
-        const std::filesystem::path& getGlobalDataPath() const { return mGlobalDataPath; }
+    const std::filesystem::path& getCachePath() const { return mCachePath; }
 
-        const std::filesystem::path& getCachePath() const { return mCachePath; }
+    /// The user's data kept on this machine alone: `%LOCALAPPDATA%` on Windows, the user data
+    /// folder elsewhere. Empty where the system names none.
+    const std::filesystem::path& getUserLocalDataPath() const { return mUserLocalDataPath; }
 
-        /// The user's data kept on this machine alone: `%LOCALAPPDATA%` on Windows, the user data
-        /// folder elsewhere. Empty where the system names none.
-        const std::filesystem::path& getUserLocalDataPath() const { return mUserLocalDataPath; }
+private:
+    PathType mPath;
 
-    private:
-        PathType mPath;
+    std::filesystem::path mUserConfigPath; /**< User path  */
+    std::filesystem::path mUserDataPath;
+    std::filesystem::path mGlobalConfigPath; /**< Global path */
+    std::filesystem::path mLocalPath; /**< It is the same directory where application was run */
 
-        std::filesystem::path mUserConfigPath; /**< User path  */
-        std::filesystem::path mUserDataPath;
-        std::filesystem::path mGlobalConfigPath; /**< Global path */
-        std::filesystem::path mLocalPath; /**< It is the same directory where application was run */
+    std::filesystem::path mGlobalDataPath; /**< Global application data path */
 
-        std::filesystem::path mGlobalDataPath; /**< Global application data path */
-
-        std::filesystem::path mCachePath;
-        std::filesystem::path mUserLocalDataPath;
-    };
+    std::filesystem::path mCachePath;
+    std::filesystem::path mUserLocalDataPath;
+};
 
 } /* namespace Files */

@@ -34,37 +34,35 @@
 
 namespace Fg
 {
-    Egt readEgt(Files::IStreamPtr&& stream)
-    {
-        Stream egt(std::move(stream));
+Egt readEgt(Files::IStreamPtr&& stream) {
+    Stream egt(std::move(stream));
 
-        if (egt.readFileType() != FileType::Egt)
-            throw std::runtime_error("Fg::readEgt: not a known EGT file type");
+    if (egt.readFileType() != FileType::Egt)
+        throw std::runtime_error("Fg::readEgt: not a known EGT file type");
 
-        Egt result;
-        result.mNumRows = egt.read<std::uint32_t>();
-        result.mNumColumns = egt.read<std::uint32_t>();
-        const std::size_t numSymTextureModes = egt.read<std::uint32_t>();
-        const std::size_t numAsymTextureModes = egt.read<std::uint32_t>();
-        result.mTextureBasisVersion = egt.read<std::uint32_t>();
+    Egt result;
+    result.mNumRows = egt.read<std::uint32_t>();
+    result.mNumColumns = egt.read<std::uint32_t>();
+    const std::size_t numSymTextureModes = egt.read<std::uint32_t>();
+    const std::size_t numAsymTextureModes = egt.read<std::uint32_t>();
+    result.mTextureBasisVersion = egt.read<std::uint32_t>();
 
-        egt.skipChecked(36); // Reserved
+    egt.skipChecked(36); // Reserved
 
-        const std::size_t modeSize = 3 * result.mNumRows * result.mNumColumns; // * sizeof(std::int8_t)
-        const auto readModes = [&](std::size_t numModes, std::vector<Egt::Mode>& modes) {
-            modes.reserve(numModes);
-            for (std::size_t j = 0; j < numModes; ++j)
-            {
-                Egt::Mode& mode = modes.emplace_back();
-                mode.mScale = egt.read<float>();
-                // (R image + G image + B image) for each mode j
-                egt.readArray(mode.mValues, modeSize);
-            }
-        };
-        egt.checkRead((numSymTextureModes + numAsymTextureModes) * (sizeof(float) + modeSize));
-        readModes(numSymTextureModes, result.mSymTextureModes);
-        readModes(numAsymTextureModes, result.mAsymTextureModes);
+    const std::size_t modeSize = 3 * result.mNumRows * result.mNumColumns; // * sizeof(std::int8_t)
+    const auto readModes = [&](std::size_t numModes, std::vector<Egt::Mode>& modes) {
+        modes.reserve(numModes);
+        for (std::size_t j = 0; j < numModes; ++j) {
+            Egt::Mode& mode = modes.emplace_back();
+            mode.mScale = egt.read<float>();
+            // (R image + G image + B image) for each mode j
+            egt.readArray(mode.mValues, modeSize);
+        }
+    };
+    egt.checkRead((numSymTextureModes + numAsymTextureModes) * (sizeof(float) + modeSize));
+    readModes(numSymTextureModes, result.mSymTextureModes);
+    readModes(numAsymTextureModes, result.mAsymTextureModes);
 
-        return result;
-    }
+    return result;
 }
+} // namespace Fg

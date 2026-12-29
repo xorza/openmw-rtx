@@ -39,92 +39,92 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    struct BodyPartData
-    {
+struct BodyPartData
+{
 #pragma pack(push, 1)
-        struct BPND
-        {
-            float damageMult;
+    struct BPND
+    {
+        float damageMult;
 
-            // Severable
-            // IK Data
-            // IK Data - Biped Data
-            // Explodable
-            // IK Data - Is Head
-            // IK Data - Headtracking
-            // To Hit Chance - Absolute
-            std::uint8_t flags;
+        // Severable
+        // IK Data
+        // IK Data - Biped Data
+        // Explodable
+        // IK Data - Is Head
+        // IK Data - Headtracking
+        // To Hit Chance - Absolute
+        std::uint8_t flags;
 
-            // Torso
-            // Head
-            // Eye
-            // LookAt
-            // Fly Grab
-            // Saddle
-            std::uint8_t partType;
+        // Torso
+        // Head
+        // Eye
+        // LookAt
+        // Fly Grab
+        // Saddle
+        std::uint8_t partType;
 
-            std::uint8_t healthPercent;
-            std::int8_t actorValue; //(Actor Values)
-            std::uint8_t toHitChance;
+        std::uint8_t healthPercent;
+        std::int8_t actorValue; //(Actor Values)
+        std::uint8_t toHitChance;
 
-            std::uint8_t explExplosionChance; // %
-            std::uint16_t explDebrisCount;
-            ESM::FormId32 explDebris;
-            ESM::FormId32 explExplosion;
-            float trackingMaxAngle;
-            float explDebrisScale;
+        std::uint8_t explExplosionChance; // %
+        std::uint16_t explDebrisCount;
+        ESM::FormId32 explDebris;
+        ESM::FormId32 explExplosion;
+        float trackingMaxAngle;
+        float explDebrisScale;
 
-            std::int32_t sevDebrisCount;
-            ESM::FormId32 sevDebris;
-            ESM::FormId32 sevExplosion;
-            float sevDebrisScale;
+        std::int32_t sevDebrisCount;
+        ESM::FormId32 sevDebris;
+        ESM::FormId32 sevExplosion;
+        float sevDebrisScale;
 
-            // Struct - Gore Effects Positioning
-            float transX;
-            float transY;
-            float transZ;
-            float rotX;
-            float rotY;
-            float rotZ;
+        // Struct - Gore Effects Positioning
+        float transX;
+        float transY;
+        float transZ;
+        float rotX;
+        float rotY;
+        float rotZ;
 
-            ESM::FormId32 sevImpactDataSet;
-            ESM::FormId32 explImpactDataSet;
-            std::uint8_t sevDecalCount;
-            std::uint8_t explDecalCount;
-            std::uint16_t Unknown;
-            float limbReplacementScale;
-        };
+        ESM::FormId32 sevImpactDataSet;
+        ESM::FormId32 explImpactDataSet;
+        std::uint8_t sevDecalCount;
+        std::uint8_t explDecalCount;
+        std::uint16_t Unknown;
+        float limbReplacementScale;
+    };
 #pragma pack(pop)
 
-        struct BodyPart
-        {
-            std::string mPartName;
-            std::string mNodeName;
-            std::string mVATSTarget;
-            std::string mIKStartNode;
-            BPND mData{};
-            std::string mLimbReplacementModel;
-            std::string mGoreEffectsTarget;
+    struct BodyPart
+    {
+        std::string mPartName;
+        std::string mNodeName;
+        std::string mVATSTarget;
+        std::string mIKStartNode;
+        BPND mData{};
+        std::string mLimbReplacementModel;
+        std::string mGoreEffectsTarget;
 
-            void clear();
-        };
-
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-
-        std::string mEditorId;
-        std::string mFullName;
-        ESM::Path mModel;
-
-        std::vector<BodyPart> mBodyParts;
-
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
-
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_BPTD4;
+        void clear();
     };
-}
+
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+
+    std::string mEditorId;
+    std::string mFullName;
+    ESM::Path mModel;
+
+    std::vector<BodyPart> mBodyParts;
+
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
+
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_BPTD4;
+};
+} // namespace ESM4

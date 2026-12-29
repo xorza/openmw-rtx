@@ -6,8 +6,7 @@
 
 CSMDoc::OperationHolder::OperationHolder(QObject* parent, Operation* operation)
     : QObject(parent)
-    , mOperation(operation)
-{
+    , mOperation(operation) {
     connect(mOperation, &Operation::progress, this, &OperationHolder::progress);
 
     connect(mOperation, &Operation::reportMessage, this, &OperationHolder::reportMessage);
@@ -25,18 +24,15 @@ CSMDoc::OperationHolder::OperationHolder(QObject* parent, Operation* operation)
     connect(&mThread, &QThread::finished, mOperation, &Operation::cleanup, Qt::DirectConnection);
 }
 
-CSMDoc::OperationHolder::~OperationHolder()
-{
+CSMDoc::OperationHolder::~OperationHolder() {
     quit();
 }
 
-bool CSMDoc::OperationHolder::isRunning() const
-{
+bool CSMDoc::OperationHolder::isRunning() const {
     return mThread.isRunning();
 }
 
-void CSMDoc::OperationHolder::start()
-{
+void CSMDoc::OperationHolder::start() {
     if (!mOperation || mThread.isRunning())
         return;
 
@@ -44,29 +40,24 @@ void CSMDoc::OperationHolder::start()
     mThread.start();
 }
 
-void CSMDoc::OperationHolder::abort()
-{
+void CSMDoc::OperationHolder::abort() {
     emit abortSignal();
 }
 
-void CSMDoc::OperationHolder::quit()
-{
-    if (mThread.isRunning())
-    {
+void CSMDoc::OperationHolder::quit() {
+    if (mThread.isRunning()) {
         abort();
         mThread.quit();
         mThread.wait();
     }
 
-    if (mOperation)
-    {
+    if (mOperation) {
         delete mOperation;
         mOperation = nullptr;
     }
 }
 
-void CSMDoc::OperationHolder::doneSlot(std::int32_t type, bool failed)
-{
+void CSMDoc::OperationHolder::doneSlot(std::int32_t type, bool failed) {
     mThread.quit();
     mThread.wait();
     emit done(type, failed);

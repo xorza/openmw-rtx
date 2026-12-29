@@ -5,12 +5,11 @@
 namespace ESSImport
 {
 
-    void convertSCPT(const SCPT& scpt, ESM::GlobalScript& out)
-    {
-        out.mId = ESM::RefId::stringRefId(scpt.mSCHD.mName.toString());
-        out.mRunning = scpt.mRunning;
-        out.mTargetRef = scpt.mRefNum;
-        convertSCRI(scpt.mSCRI, out.mLocals);
-    }
-
+void convertSCPT(const SCPT& scpt, ESM::GlobalScript& out) {
+    out.mId = ESM::RefId::stringRefId(scpt.mSCHD.mName.toString());
+    out.mRunning = scpt.mRunning;
+    out.mTargetRef = scpt.mRefNum;
+    convertSCRI(scpt.mSCRI, out.mLocals);
 }
+
+} // namespace ESSImport

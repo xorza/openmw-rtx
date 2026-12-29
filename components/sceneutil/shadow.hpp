@@ -6,62 +6,62 @@
 
 namespace osg
 {
-    class StateSet;
-    class Group;
-}
+class StateSet;
+class Group;
+} // namespace osg
 
 namespace osgShadow
 {
-    class ShadowSettings;
-    class ShadowedScene;
-}
+class ShadowSettings;
+class ShadowedScene;
+} // namespace osgShadow
 
 namespace Settings
 {
-    struct ShadowsCategory;
+struct ShadowsCategory;
 }
 
 namespace SceneUtil
 {
-    class MWShadowTechnique;
-    class ShadowManager
-    {
-    public:
-        static Shader::ShaderManager::DefineMap getShadowsDisabledDefines();
+class MWShadowTechnique;
+class ShadowManager
+{
+public:
+    static Shader::ShaderManager::DefineMap getShadowsDisabledDefines();
 
-        static const ShadowManager& instance();
+    static const ShadowManager& instance();
 
-        explicit ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const osg::ref_ptr<osg::Group>& rootNode,
-            std::uint32_t outdoorShadowCastingMask, std::uint32_t indoorShadowCastingMask, std::uint32_t worldMask,
-            const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager);
-        ~ShadowManager();
-        ShadowManager(const ShadowManager&) = delete;
-        ShadowManager& operator=(const ShadowManager&) = delete;
+    explicit ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const osg::ref_ptr<osg::Group>& rootNode,
+        std::uint32_t outdoorShadowCastingMask, std::uint32_t indoorShadowCastingMask, std::uint32_t worldMask,
+        const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager);
+    ~ShadowManager();
+    ShadowManager(const ShadowManager&) = delete;
+    ShadowManager& operator=(const ShadowManager&) = delete;
 
-        void setupShadowSettings(const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager);
-        void setOutdoorShadowCastingMask(std::uint32_t mask);
-        void setIndoorShadowCastingMask(std::uint32_t mask);
+    void setupShadowSettings(const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager);
+    void setOutdoorShadowCastingMask(std::uint32_t mask);
+    void setIndoorShadowCastingMask(std::uint32_t mask);
 
-        void setupShaders(Shader::ShaderManager& shaderManager) const;
+    void setupShaders(Shader::ShaderManager& shaderManager) const;
 
-        void disableShadowsForStateSet(osg::StateSet& stateset) const;
+    void disableShadowsForStateSet(osg::StateSet& stateset) const;
 
-        Shader::ShaderManager::DefineMap getShadowDefines(const Settings::ShadowsCategory& settings) const;
+    Shader::ShaderManager::DefineMap getShadowDefines(const Settings::ShadowsCategory& settings) const;
 
-        void enableIndoorMode(const Settings::ShadowsCategory& settings);
+    void enableIndoorMode(const Settings::ShadowsCategory& settings);
 
-        void enableOutdoorMode();
+    void enableOutdoorMode();
 
-    protected:
-        static ShadowManager* sInstance;
+protected:
+    static ShadowManager* sInstance;
 
-        bool mEnableShadows{};
+    bool mEnableShadows{};
 
-        osg::ref_ptr<osgShadow::ShadowedScene> mShadowedScene;
-        osg::ref_ptr<osgShadow::ShadowSettings> mShadowSettings;
-        osg::ref_ptr<MWShadowTechnique> mShadowTechnique;
+    osg::ref_ptr<osgShadow::ShadowedScene> mShadowedScene;
+    osg::ref_ptr<osgShadow::ShadowSettings> mShadowSettings;
+    osg::ref_ptr<MWShadowTechnique> mShadowTechnique;
 
-        std::uint32_t mOutdoorShadowCastingMask;
-        std::uint32_t mIndoorShadowCastingMask;
-    };
-}
+    std::uint32_t mOutdoorShadowCastingMask;
+    std::uint32_t mIndoorShadowCastingMask;
+};
+} // namespace SceneUtil

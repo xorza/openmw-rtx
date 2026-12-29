@@ -34,21 +34,17 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Outfit::load(ESM4::Reader& reader)
-{
+void ESM4::Outfit::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
-            case ESM::fourCC("INAM"):
-            {
+            case ESM::fourCC("INAM"): {
                 mInventory.resize(subHdr.dataSize / sizeof(ESM::FormId32));
                 for (ESM::FormId& formId : mInventory)
                     reader.getFormId(formId);

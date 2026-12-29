@@ -10,21 +10,21 @@ class QDialogButtonBox;
 
 namespace Launcher
 {
-    class TextInputDialog : public QDialog
-    {
-        Q_OBJECT
+class TextInputDialog : public QDialog
+{
+    Q_OBJECT
 
-    public:
-        explicit TextInputDialog(const QString& title, const QString& text, QWidget* parent = nullptr);
-        ~TextInputDialog() override = default;
+public:
+    explicit TextInputDialog(const QString& title, const QString& text, QWidget* parent = nullptr);
+    ~TextInputDialog() override = default;
 
-        inline LineEdit* lineEdit() { return mLineEdit; }
-        void setOkButtonEnabled(bool enabled);
+    inline LineEdit* lineEdit() { return mLineEdit; }
+    void setOkButtonEnabled(bool enabled);
 
-        std::int32_t exec() override;
+    std::int32_t exec() override;
 
-    private:
-        QDialogButtonBox* mButtonBox;
-        LineEdit* mLineEdit;
-    };
-}
+private:
+    QDialogButtonBox* mButtonBox;
+    LineEdit* mLineEdit;
+};
+} // namespace Launcher

@@ -5,26 +5,22 @@
 #include "cell.hpp"
 #include "idcollection.hpp"
 
-void CSMWorld::Pathgrid::load(ESM::ESMReader& esm, bool& isDeleted, const IdCollection<Cell>& cells)
-{
+void CSMWorld::Pathgrid::load(ESM::ESMReader& esm, bool& isDeleted, const IdCollection<Cell>& cells) {
     load(esm, isDeleted);
 
     // correct ID
-    if (!mId.empty() && !mId.startsWith("#") && cells.searchId(mId) == -1)
-    {
+    if (!mId.empty() && !mId.startsWith("#") && cells.searchId(mId) == -1) {
         std::ostringstream stream;
         stream << "#" << mData.mX << " " << mData.mY;
         mId = ESM::RefId::stringRefId(stream.str());
     }
 }
 
-void CSMWorld::Pathgrid::load(ESM::ESMReader& esm, bool& isDeleted)
-{
+void CSMWorld::Pathgrid::load(ESM::ESMReader& esm, bool& isDeleted) {
     ESM::Pathgrid::load(esm, isDeleted);
 
     mId = mCell;
-    if (mCell.empty())
-    {
+    if (mCell.empty()) {
         std::ostringstream stream;
         stream << "#" << mData.mX << " " << mData.mY;
         mId = ESM::RefId::stringRefId(stream.str());

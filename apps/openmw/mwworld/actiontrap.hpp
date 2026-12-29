@@ -6,21 +6,19 @@
 
 namespace MWWorld
 {
-    class ActionTrap : public Action
-    {
-        ESM::RefId mSpellId;
-        MWWorld::Ptr mTrapSource;
+class ActionTrap : public Action
+{
+    ESM::RefId mSpellId;
+    MWWorld::Ptr mTrapSource;
 
-        void executeImp(const Ptr& actor) override;
+    void executeImp(const Ptr& actor) override;
 
-    public:
-        /// @param spellId
-        /// @param trapSource
-        ActionTrap(const ESM::RefId& spellId, const Ptr& trapSource)
-            : Action(false, trapSource)
-            , mSpellId(spellId)
-            , mTrapSource(trapSource)
-        {
-        }
-    };
-}
+public:
+    /// @param spellId
+    /// @param trapSource
+    ActionTrap(const ESM::RefId& spellId, const Ptr& trapSource)
+        : Action(false, trapSource)
+        , mSpellId(spellId)
+        , mTrapSource(trapSource) {}
+};
+} // namespace MWWorld

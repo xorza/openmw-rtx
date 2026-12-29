@@ -14,57 +14,54 @@
 namespace MyGUIPlatform
 {
 
-    /// \brief  Custom MyGUI::ILogListener interface implementation
-    /// being able to portably handle UTF-8 encoded path.
-    /// \todo try patching MyGUI to make this easier
-    class CustomLogListener : public MyGUI::ILogListener
-    {
-    public:
-        explicit CustomLogListener(std::filesystem::path name)
-            : mFileName(std::move(name))
-        {
-        }
+/// \brief  Custom MyGUI::ILogListener interface implementation
+/// being able to portably handle UTF-8 encoded path.
+/// \todo try patching MyGUI to make this easier
+class CustomLogListener : public MyGUI::ILogListener
+{
+public:
+    explicit CustomLogListener(std::filesystem::path name)
+        : mFileName(std::move(name)) {}
 
-        ~CustomLogListener() override {}
+    ~CustomLogListener() override {}
 
-        void open() override;
-        void close() override;
-        void flush() override;
+    void open() override;
+    void close() override;
+    void flush() override;
 
-        void log(std::string_view section, MyGUI::LogLevel level, const struct tm* time, std::string_view message,
-            std::string_view file, std::int32_t line) override;
+    void log(std::string_view section, MyGUI::LogLevel level, const struct tm* time, std::string_view message,
+        std::string_view file, std::int32_t line) override;
 
-    private:
-        std::ofstream mStream;
-        std::filesystem::path mFileName;
-    };
+private:
+    std::ofstream mStream;
+    std::filesystem::path mFileName;
+};
 
-    /// \brief Helper class holding data that required during
-    /// MyGUI log creation
-    class LogFacility
-    {
-        MyGUI::ConsoleLogListener mConsole;
-        CustomLogListener mFile;
-        MyGUI::LevelLogFilter mFilter;
-        MyGUI::LogSource mSource;
+/// \brief Helper class holding data that required during
+/// MyGUI log creation
+class LogFacility
+{
+    MyGUI::ConsoleLogListener mConsole;
+    CustomLogListener mFile;
+    MyGUI::LevelLogFilter mFilter;
+    MyGUI::LogSource mSource;
 
-        MyGUI::LogLevel getCurrentLogLevel() const;
+    MyGUI::LogLevel getCurrentLogLevel() const;
 
-    public:
-        LogFacility(const std::filesystem::path& output, bool console)
-            : mFile(output)
-        {
-            mConsole.setEnabled(console);
-            mFilter.setLoggingLevel(getCurrentLogLevel());
+public:
+    LogFacility(const std::filesystem::path& output, bool console)
+        : mFile(output) {
+        mConsole.setEnabled(console);
+        mFilter.setLoggingLevel(getCurrentLogLevel());
 
-            mSource.addLogListener(&mFile);
-            mSource.addLogListener(&mConsole);
-            mSource.setLogFilter(&mFilter);
+        mSource.addLogListener(&mFile);
+        mSource.addLogListener(&mConsole);
+        mSource.setLogFilter(&mFilter);
 
-            mSource.open();
-        }
+        mSource.open();
+    }
 
-        MyGUI::LogSource* getSource() { return &mSource; }
-    };
+    MyGUI::LogSource* getSource() { return &mSource; }
+};
 
-}
+} // namespace MyGUIPlatform

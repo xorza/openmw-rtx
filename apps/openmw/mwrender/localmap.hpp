@@ -15,201 +15,201 @@
 
 namespace MyGUI
 {
-    class ITexture;
+class ITexture;
 }
 
 namespace MWWorld
 {
-    class CellStore;
+class CellStore;
 }
 
 namespace ESM
 {
-    struct FogTexture;
+struct FogTexture;
 }
 
 namespace osg
 {
-    class Texture2D;
-    class Image;
-    class Node;
-}
+class Texture2D;
+class Image;
+class Node;
+} // namespace osg
 
 namespace SceneUtil
 {
-    class PaintedTexture;
+class PaintedTexture;
 }
 
 namespace Terrain
 {
-    class Storage;
+class Storage;
 }
 
 namespace MWRender
 {
-    class OffscreenView;
-    class Renderer;
+class OffscreenView;
+class Renderer;
 
-    /// The heights a picture taken straight down has to reach between.
-    struct DepthRange
+/// The heights a picture taken straight down has to reach between.
+struct DepthRange
+{
+    float mMin = 0.f;
+    float mMax = 0.f;
+
+    bool operator==(const DepthRange&) const = default;
+};
+
+/// What an exterior tile is drawn between: the loaded scene's bound, as upstream read it, and
+/// the cell's own land under it — which is in that bound only where a renderer builds the
+/// ground into the graph, and the ray tracer does not. `land` is nothing for a cell with no
+/// land record.
+///
+/// A lift, read by both renderers. The rasterizer's chunk lies inside the sphere wherever it
+/// is loaded, so the union is upstream's number there; where the quad tree has not built the
+/// chunk yet — a distant cell whose tile the map asks for first — upstream clipped the land,
+/// and this does not.
+DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<DepthRange>& land);
+
+///
+/// \brief Local map rendering
+///
+class LocalMap
+{
+public:
+    /// @param sceneRoot what a tile is a picture of, and what its interior bounds are read off
+    /// @param storage where an exterior tile reads its land's heights
+    LocalMap(Renderer& renderer, osg::Node& sceneRoot, Terrain::Storage& storage);
+    ~LocalMap();
+
+    /**
+     * Clear all savegame-specific data (i.e. fog of war textures)
+     */
+    void clear();
+
+    /**
+     * Request a map render for the given cell. Render textures will be immediately created and can be retrieved
+     * with the getMapView function.
+     */
+    void requestMap(const MWWorld::CellStore* cell);
+
+    void addCell(MWWorld::CellStore* cell);
+    void removeExteriorCell(std::int32_t x, std::int32_t y);
+
+    void removeCell(MWWorld::CellStore* cell);
+
+    /// The picture of this segment, for a widget to show, or null where the cell has not been mapped. Shared,
+    /// so that a widget still showing it keeps it alive after the segment has been dropped or redrawn into a
+    /// new view.
+    std::shared_ptr<OffscreenView> getMapView(std::int32_t x, std::int32_t y);
+
+    /// The fog of war over this segment, for a widget to show, or null where it has none.
+    std::unique_ptr<MyGUI::ITexture> makeFogOfWarGuiTexture(std::int32_t x, std::int32_t y);
+
+    /// The renderer the tiles are drawn by, which the world map's overlay is made by too
+    Renderer& getRenderer() { return mRenderer; }
+
+    /// How far from the eye the ground is built, or 0 where it reaches no further than the loaded cells
+    float getGroundReach() const;
+
+    /**
+     * Set the position & direction of the player, and returns the position in map space through the reference
+     * parameters.
+     * @remarks This is used to draw a "fog of war" effect
+     * to hide areas on the map the player has not discovered yet.
+     */
+    void updatePlayer(const osg::Vec3f& position, const osg::Quat& orientation, float& u, float& v, std::int32_t& x,
+        std::int32_t& y, osg::Vec3f& direction);
+
+    /**
+     * Save the fog of war for this cell to its CellStore.
+     * @remarks This should be called when unloading a cell, and for all active cells prior to saving the game.
+     */
+    void saveFogOfWar(MWWorld::CellStore* cell) const;
+
+    /**
+     * Get the interior map texture index and normalized position on this texture, given a world position
+     */
+    void worldToInteriorMapPosition(osg::Vec2f pos, float& nX, float& nY, std::int32_t& x, std::int32_t& y) const;
+
+    osg::Vec2f interiorMapToWorldPosition(float nX, float nY, std::int32_t x, std::int32_t y) const;
+
+    /**
+     * Check if a given position is explored by the player (i.e. not obscured by fog of war)
+     */
+    bool isPositionExplored(float nX, float nY, std::int32_t x, std::int32_t y);
+
+    MyGUI::IntRect getInteriorGrid() const;
+
+private:
+    Renderer& mRenderer;
+    osg::ref_ptr<osg::Node> mSceneRoot;
+    Terrain::Storage& mStorage;
+
+    enum NeighbourCellFlag : std::uint8_t
     {
-        float mMin = 0.f;
-        float mMax = 0.f;
-
-        bool operator==(const DepthRange&) const = default;
+        NeighbourCellTopLeft = 1,
+        NeighbourCellTopCenter = 1 << 1,
+        NeighbourCellTopRight = 1 << 2,
+        NeighbourCellMiddleLeft = 1 << 3,
+        NeighbourCellMiddleRight = 1 << 4,
+        NeighbourCellBottomLeft = 1 << 5,
+        NeighbourCellBottomCenter = 1 << 6,
+        NeighbourCellBottomRight = 1 << 7,
     };
 
-    /// What an exterior tile is drawn between: the loaded scene's bound, as upstream read it, and
-    /// the cell's own land under it — which is in that bound only where a renderer builds the
-    /// ground into the graph, and the ray tracer does not. `land` is nothing for a cell with no
-    /// land record.
-    ///
-    /// A lift, read by both renderers. The rasterizer's chunk lies inside the sphere wherever it
-    /// is loaded, so the union is upstream's number there; where the quad tree has not built the
-    /// chunk yet — a distant cell whose tile the map asks for first — upstream clipped the land,
-    /// and this does not.
-    DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<DepthRange>& land);
-
-    ///
-    /// \brief Local map rendering
-    ///
-    class LocalMap
+    struct MapSegment
     {
-    public:
-        /// @param sceneRoot what a tile is a picture of, and what its interior bounds are read off
-        /// @param storage where an exterior tile reads its land's heights
-        LocalMap(Renderer& renderer, osg::Node& sceneRoot, Terrain::Storage& storage);
-        ~LocalMap();
+        void initFogOfWar();
+        void loadFogOfWar(const ESM::FogTexture& esm);
+        void saveFogOfWar(ESM::FogTexture& fog) const;
 
-        /**
-         * Clear all savegame-specific data (i.e. fog of war textures)
-         */
-        void clear();
+        /// Makes `image` the fog: into the texture's own image where there is one, so what is
+        /// drawn from it keeps its identity, and as a new texture otherwise.
+        void adoptFogOfWar(osg::ref_ptr<osg::Image> image);
 
-        /**
-         * Request a map render for the given cell. Render textures will be immediately created and can be retrieved
-         * with the getMapView function.
-         */
-        void requestMap(const MWWorld::CellStore* cell);
+        std::uint8_t mLastRenderNeighbourFlags = 0;
+        bool mHasFogState = false;
 
-        void addCell(MWWorld::CellStore* cell);
-        void removeExteriorCell(std::int32_t x, std::int32_t y);
+        std::shared_ptr<OffscreenView> mView;
 
-        void removeCell(MWWorld::CellStore* cell);
+        // What mView was described with; another range or resolution rebuilds it
+        DepthRange mRange;
+        std::int32_t mResolution = 0;
 
-        /// The picture of this segment, for a widget to show, or null where the cell has not been mapped. Shared,
-        /// so that a widget still showing it keeps it alive after the segment has been dropped or redrawn into a
-        /// new view.
-        std::shared_ptr<OffscreenView> getMapView(std::int32_t x, std::int32_t y);
-
-        /// The fog of war over this segment, for a widget to show, or null where it has none.
-        std::unique_ptr<MyGUI::ITexture> makeFogOfWarGuiTexture(std::int32_t x, std::int32_t y);
-
-        /// The renderer the tiles are drawn by, which the world map's overlay is made by too
-        Renderer& getRenderer() { return mRenderer; }
-
-        /// How far from the eye the ground is built, or 0 where it reaches no further than the loaded cells
-        float getGroundReach() const;
-
-        /**
-         * Set the position & direction of the player, and returns the position in map space through the reference
-         * parameters.
-         * @remarks This is used to draw a "fog of war" effect
-         * to hide areas on the map the player has not discovered yet.
-         */
-        void updatePlayer(const osg::Vec3f& position, const osg::Quat& orientation, float& u, float& v, std::int32_t& x,
-            std::int32_t& y, osg::Vec3f& direction);
-
-        /**
-         * Save the fog of war for this cell to its CellStore.
-         * @remarks This should be called when unloading a cell, and for all active cells prior to saving the game.
-         */
-        void saveFogOfWar(MWWorld::CellStore* cell) const;
-
-        /**
-         * Get the interior map texture index and normalized position on this texture, given a world position
-         */
-        void worldToInteriorMapPosition(osg::Vec2f pos, float& nX, float& nY, std::int32_t& x, std::int32_t& y) const;
-
-        osg::Vec2f interiorMapToWorldPosition(float nX, float nY, std::int32_t x, std::int32_t y) const;
-
-        /**
-         * Check if a given position is explored by the player (i.e. not obscured by fog of war)
-         */
-        bool isPositionExplored(float nX, float nY, std::int32_t x, std::int32_t y);
-
-        MyGUI::IntRect getInteriorGrid() const;
-
-    private:
-        Renderer& mRenderer;
-        osg::ref_ptr<osg::Node> mSceneRoot;
-        Terrain::Storage& mStorage;
-
-        enum NeighbourCellFlag : std::uint8_t
-        {
-            NeighbourCellTopLeft = 1,
-            NeighbourCellTopCenter = 1 << 1,
-            NeighbourCellTopRight = 1 << 2,
-            NeighbourCellMiddleLeft = 1 << 3,
-            NeighbourCellMiddleRight = 1 << 4,
-            NeighbourCellBottomLeft = 1 << 5,
-            NeighbourCellBottomCenter = 1 << 6,
-            NeighbourCellBottomRight = 1 << 7,
-        };
-
-        struct MapSegment
-        {
-            void initFogOfWar();
-            void loadFogOfWar(const ESM::FogTexture& esm);
-            void saveFogOfWar(ESM::FogTexture& fog) const;
-
-            /// Makes `image` the fog: into the texture's own image where there is one, so what is
-            /// drawn from it keeps its identity, and as a new texture otherwise.
-            void adoptFogOfWar(osg::ref_ptr<osg::Image> image);
-
-            std::uint8_t mLastRenderNeighbourFlags = 0;
-            bool mHasFogState = false;
-
-            std::shared_ptr<OffscreenView> mView;
-
-            // What mView was described with; another range or resolution rebuilds it
-            DepthRange mRange;
-            std::int32_t mResolution = 0;
-
-            osg::ref_ptr<SceneUtil::PaintedTexture> mFogOfWarTexture;
-            osg::ref_ptr<osg::Image> mFogOfWarImage;
-        };
-
-        typedef std::map<std::pair<std::int32_t, std::int32_t>, MapSegment> SegmentMap;
-        SegmentMap mExteriorSegments;
-        SegmentMap mInteriorSegments;
-
-        /// A tile's side in pixels: the setting's at the interface's raster as it is now, so a tile
-        /// drawn after a scale or a display moved is as sharp as the text beside it.
-        std::int32_t mapResolution() const;
-
-        // the dynamic texture is a bottleneck, so don't set this too high
-        static const std::int32_t sFogOfWarResolution = 32;
-
-        // size of a map segment (for exteriors, 1 cell)
-        std::int32_t mMapWorldSize;
-
-        std::int32_t mCellDistance;
-
-        float mAngle;
-        osg::Vec2f rotatePoint(const osg::Vec2f& point, const osg::Vec2f& center, const float angle) const;
-
-        void requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& segment);
-        void requestInteriorMap(const MWWorld::CellStore* cell);
-
-        void draw(std::int32_t segmentX, std::int32_t segmentY, float left, float top, const osg::Vec3d& upVector,
-            const DepthRange& range);
-
-        osg::BoundingBox mBounds;
-        osg::Vec2f mCenter;
-        bool mInterior;
-
-        std::uint8_t getExteriorNeighbourFlags(std::int32_t cellX, std::int32_t cellY) const;
+        osg::ref_ptr<SceneUtil::PaintedTexture> mFogOfWarTexture;
+        osg::ref_ptr<osg::Image> mFogOfWarImage;
     };
 
-}
+    typedef std::map<std::pair<std::int32_t, std::int32_t>, MapSegment> SegmentMap;
+    SegmentMap mExteriorSegments;
+    SegmentMap mInteriorSegments;
+
+    /// A tile's side in pixels: the setting's at the interface's raster as it is now, so a tile
+    /// drawn after a scale or a display moved is as sharp as the text beside it.
+    std::int32_t mapResolution() const;
+
+    // the dynamic texture is a bottleneck, so don't set this too high
+    static const std::int32_t sFogOfWarResolution = 32;
+
+    // size of a map segment (for exteriors, 1 cell)
+    std::int32_t mMapWorldSize;
+
+    std::int32_t mCellDistance;
+
+    float mAngle;
+    osg::Vec2f rotatePoint(const osg::Vec2f& point, const osg::Vec2f& center, const float angle) const;
+
+    void requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& segment);
+    void requestInteriorMap(const MWWorld::CellStore* cell);
+
+    void draw(std::int32_t segmentX, std::int32_t segmentY, float left, float top, const osg::Vec3d& upVector,
+        const DepthRange& range);
+
+    osg::BoundingBox mBounds;
+    osg::Vec2f mCenter;
+    bool mInterior;
+
+    std::uint8_t getExteriorNeighbourFlags(std::int32_t cellX, std::int32_t cellY) const;
+};
+
+} // namespace MWRender

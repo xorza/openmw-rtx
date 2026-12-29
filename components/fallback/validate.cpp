@@ -228,38 +228,31 @@ static const std::set<std::string_view> allowedKeysUnused = { "Inventory_Uniform
     "Water_TileTextureDivisor", "Weather_AlphaReduce", "Weather_Ashstorm_Storm_Threshold",
     "Weather_Blight_Disease_Chance", "Weather_Blight_Storm_Threshold" };
 
-bool Fallback::isAllowedIntFallbackKey(std::string_view key)
-{
+bool Fallback::isAllowedIntFallbackKey(std::string_view key) {
     return allowedKeysInt.contains(key);
 }
 
-bool Fallback::isAllowedFloatFallbackKey(std::string_view key)
-{
+bool Fallback::isAllowedFloatFallbackKey(std::string_view key) {
     return allowedKeysFloat.contains(key);
 }
 
-bool Fallback::isAllowedNonNumericFallbackKey(std::string_view key)
-{
+bool Fallback::isAllowedNonNumericFallbackKey(std::string_view key) {
     return allowedKeysNonNumeric.contains(key) || key.starts_with("Blood_Texture_")
         || key.starts_with("Level_Up_Level");
 }
 
-bool Fallback::isAllowedUnusedFallbackKey(std::string_view key)
-{
+bool Fallback::isAllowedUnusedFallbackKey(std::string_view key) {
     return allowedKeysUnused.contains(key);
 }
 
-void Fallback::validate(boost::any& v, std::vector<std::string> const& tokens, FallbackMap*, std::int32_t)
-{
-    if (v.empty())
-    {
+void Fallback::validate(boost::any& v, std::vector<std::string> const& tokens, FallbackMap*, std::int32_t) {
+    if (v.empty()) {
         v = boost::any(FallbackMap());
     }
 
     auto* map = boost::any_cast<FallbackMap>(&v);
 
-    for (const auto& token : tokens)
-    {
+    for (const auto& token : tokens) {
         // **An empty value is a value**, as Morrowind.ini's blank movie lines import: the game reads it as unset,
         // where refusing it ended the game at its start.
         std::size_t sep = token.find(',');

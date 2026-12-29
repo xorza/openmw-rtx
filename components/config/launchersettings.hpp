@@ -14,131 +14,131 @@ class QTextStream;
 
 namespace Config
 {
-    class GameSettings;
+class GameSettings;
 
-    class LauncherSettings
+class LauncherSettings
+{
+public:
+    static constexpr char sLauncherConfigFileName[] = "launcher.cfg";
+    static constexpr char sLauncherConfigBackupFileName[] = "launcher-wd.dat";
+
+    /// Keys of a section this version does not use, in file order, written back as read
+    using UnknownKeys = QList<QPair<QString, QString>>;
+
+    struct Settings
     {
-    public:
-        static constexpr char sLauncherConfigFileName[] = "launcher.cfg";
-        static constexpr char sLauncherConfigBackupFileName[] = "launcher-wd.dat";
-
-        /// Keys of a section this version does not use, in file order, written back as read
-        using UnknownKeys = QList<QPair<QString, QString>>;
-
-        struct Settings
-        {
-            QString mLanguage;
-            bool mWatchdog = false;
-            UnknownKeys mUnknown;
-        };
-
-        struct MainWindow
-        {
-            std::int32_t mWidth = 0;
-            std::int32_t mHeight = 0;
-            std::int32_t mPosX = 0;
-            std::int32_t mPosY = 0;
-        };
-
-        struct General
-        {
-            bool mFirstRun = true;
-            MainWindow mMainWindow;
-            UnknownKeys mUnknown;
-        };
-
-        struct Profile
-        {
-            QStringList mArchives;
-            QStringList mData;
-            QStringList mContent;
-            QStringList mUserFilesInOrder;
-        };
-
-        struct Profiles
-        {
-            QString mCurrentProfile;
-            std::map<QString, Profile> mValues;
-            UnknownKeys mUnknown;
-        };
-
-        struct Importer
-        {
-            bool mImportContentSetup = true;
-            bool mImportFontSetup = true;
-            UnknownKeys mUnknown;
-        };
-
-        void readFile(QTextStream& stream, bool missingOnly = false);
-
-        void clear();
-
-        void writeFile(QTextStream& stream) const;
-
-        /// \return names of all Content Lists in the launcher's .cfg file.
-        QStringList getContentLists();
-
-        /// Set initially selected content list to match values from openmw.cfg, creating if necessary
-        void setContentList(const GameSettings& gameSettings);
-
-        /// Create a Content List (or replace if it already exists)
-        void setContentList(const QString& contentListName, const QStringList& dirNames,
-            const QStringList& archiveNames, const QStringList& fileNames, const QStringList& userFilesInOrder);
-
-        void removeContentList(const QString& value);
-
-        void setCurrentContentListName(const QString& value) { mProfiles.mCurrentProfile = value; }
-
-        QString getCurrentContentListName() const { return mProfiles.mCurrentProfile; }
-
-        QStringList getDataDirectoryList(const QString& contentListName) const;
-        QStringList getUserFilesInOrder(const QString& contentListName) const;
-        QStringList getArchiveList(const QString& contentListName) const;
-        QStringList getContentListFiles(const QString& contentListName) const;
-
-        bool isFirstRun() const { return mGeneral.mFirstRun; }
-
-        void resetFirstRun() { mGeneral.mFirstRun = false; }
-
-        QString getLanguage() const { return mSettings.mLanguage; }
-
-        void setLanguage(const QString& value) { mSettings.mLanguage = value; }
-
-        bool getWatchdog() const { return mSettings.mWatchdog; }
-
-        MainWindow getMainWindow() const { return mGeneral.mMainWindow; }
-
-        void setMainWindow(const MainWindow& value) { mGeneral.mMainWindow = value; }
-
-        bool getImportContentSetup() const { return mImporter.mImportContentSetup; }
-
-        void setImportContentSetup(bool value) { mImporter.mImportContentSetup = value; }
-
-        bool getImportFontSetup() const { return mImporter.mImportFontSetup; }
-
-        void setImportFontSetup(bool value) { mImporter.mImportFontSetup = value; }
-
-    private:
-        Settings mSettings;
-        Profiles mProfiles;
-        General mGeneral;
-        Importer mImporter;
-        QSet<QString> mReadKeys;
-        /// Sections this version does not know at all, in name order, written back as read
-        QMap<QString, UnknownKeys> mUnknownSections;
-
-        bool setValue(const QString& sectionPrefix, const QString& key, const QString& value);
-
-        const Profile* findProfile(const QString& name) const;
+        QString mLanguage;
+        bool mWatchdog = false;
+        UnknownKeys mUnknown;
     };
 
-    /// The encoding the game reads a language's content in, as `openmw.cfg` names it: Polish and
-    /// Russian have one of their own, and every other language reads win1252.
-    QString encodingOfLanguage(const QString& language);
+    struct MainWindow
+    {
+        std::int32_t mWidth = 0;
+        std::int32_t mHeight = 0;
+        std::int32_t mPosX = 0;
+        std::int32_t mPosY = 0;
+    };
 
-    /// The language of `languages` the launcher shows for a game that reads `encoding`: `stored` where
-    /// it is one of them and reads that encoding, else the first that does, else `stored`. A language only
-    /// chooses the encoding, which `openmw.cfg` holds, so a profile whose `launcher.cfg` names another
-    /// language or none keeps the encoding it has.
-    QString languageForEncoding(const QStringList& languages, const QString& stored, const QString& encoding);
-}
+    struct General
+    {
+        bool mFirstRun = true;
+        MainWindow mMainWindow;
+        UnknownKeys mUnknown;
+    };
+
+    struct Profile
+    {
+        QStringList mArchives;
+        QStringList mData;
+        QStringList mContent;
+        QStringList mUserFilesInOrder;
+    };
+
+    struct Profiles
+    {
+        QString mCurrentProfile;
+        std::map<QString, Profile> mValues;
+        UnknownKeys mUnknown;
+    };
+
+    struct Importer
+    {
+        bool mImportContentSetup = true;
+        bool mImportFontSetup = true;
+        UnknownKeys mUnknown;
+    };
+
+    void readFile(QTextStream& stream, bool missingOnly = false);
+
+    void clear();
+
+    void writeFile(QTextStream& stream) const;
+
+    /// \return names of all Content Lists in the launcher's .cfg file.
+    QStringList getContentLists();
+
+    /// Set initially selected content list to match values from openmw.cfg, creating if necessary
+    void setContentList(const GameSettings& gameSettings);
+
+    /// Create a Content List (or replace if it already exists)
+    void setContentList(const QString& contentListName, const QStringList& dirNames, const QStringList& archiveNames,
+        const QStringList& fileNames, const QStringList& userFilesInOrder);
+
+    void removeContentList(const QString& value);
+
+    void setCurrentContentListName(const QString& value) { mProfiles.mCurrentProfile = value; }
+
+    QString getCurrentContentListName() const { return mProfiles.mCurrentProfile; }
+
+    QStringList getDataDirectoryList(const QString& contentListName) const;
+    QStringList getUserFilesInOrder(const QString& contentListName) const;
+    QStringList getArchiveList(const QString& contentListName) const;
+    QStringList getContentListFiles(const QString& contentListName) const;
+
+    bool isFirstRun() const { return mGeneral.mFirstRun; }
+
+    void resetFirstRun() { mGeneral.mFirstRun = false; }
+
+    QString getLanguage() const { return mSettings.mLanguage; }
+
+    void setLanguage(const QString& value) { mSettings.mLanguage = value; }
+
+    bool getWatchdog() const { return mSettings.mWatchdog; }
+
+    MainWindow getMainWindow() const { return mGeneral.mMainWindow; }
+
+    void setMainWindow(const MainWindow& value) { mGeneral.mMainWindow = value; }
+
+    bool getImportContentSetup() const { return mImporter.mImportContentSetup; }
+
+    void setImportContentSetup(bool value) { mImporter.mImportContentSetup = value; }
+
+    bool getImportFontSetup() const { return mImporter.mImportFontSetup; }
+
+    void setImportFontSetup(bool value) { mImporter.mImportFontSetup = value; }
+
+private:
+    Settings mSettings;
+    Profiles mProfiles;
+    General mGeneral;
+    Importer mImporter;
+    QSet<QString> mReadKeys;
+    /// Sections this version does not know at all, in name order, written back as read
+    QMap<QString, UnknownKeys> mUnknownSections;
+
+    bool setValue(const QString& sectionPrefix, const QString& key, const QString& value);
+
+    const Profile* findProfile(const QString& name) const;
+};
+
+/// The encoding the game reads a language's content in, as `openmw.cfg` names it: Polish and
+/// Russian have one of their own, and every other language reads win1252.
+QString encodingOfLanguage(const QString& language);
+
+/// The language of `languages` the launcher shows for a game that reads `encoding`: `stored` where
+/// it is one of them and reads that encoding, else the first that does, else `stored`. A language only
+/// chooses the encoding, which `openmw.cfg` holds, so a profile whose `launcher.cfg` names another
+/// language or none keeps the encoding it has.
+QString languageForEncoding(const QStringList& languages, const QString& stored, const QString& encoding);
+} // namespace Config

@@ -14,66 +14,66 @@
 
 namespace osg
 {
-    class StateSet;
+class StateSet;
 }
 
 namespace Fx
 {
-    class Technique;
+class Technique;
 
-    class Pass
+class Pass
+{
+public:
+    enum class Order
     {
-    public:
-        enum class Order
-        {
-            Forward,
-            Post
-        };
-
-        enum class Type
-        {
-            None,
-            Pixel,
-            Compute
-        };
-
-        friend class Technique;
-
-        explicit Pass(Type type = Type::Pixel, Order order = Order::Post, bool ubo = false);
-
-        void compile(Technique& technique, std::string_view preamble);
-
-        std::string getTarget() const { return mTarget; }
-
-        const std::array<std::string, 3>& getRenderTargets() const { return mRenderTargets; }
-
-        void prepareStateSet(osg::StateSet* stateSet, const std::string& name) const;
-
-        std::string getName() const { return mName; }
-
-        void dirty();
-
-    private:
-        std::string getPassHeader(Technique& technique, std::string_view preamble, bool fragOut = false);
-
-        bool mCompiled;
-
-        osg::ref_ptr<osg::Shader> mVertex;
-        osg::ref_ptr<osg::Shader> mFragment;
-        osg::ref_ptr<osg::Shader> mCompute;
-
-        Type mType;
-        Order mOrder;
-        std::string mName;
-        bool mLegacyGLSL;
-        bool mUBO;
-
-        std::array<std::string, 3> mRenderTargets;
-
-        std::string mTarget;
-
-        std::optional<osg::BlendFunc::BlendFuncMode> mBlendSource;
-        std::optional<osg::BlendFunc::BlendFuncMode> mBlendDest;
-        std::optional<osg::BlendEquation::Equation> mBlendEq;
+        Forward,
+        Post
     };
-}
+
+    enum class Type
+    {
+        None,
+        Pixel,
+        Compute
+    };
+
+    friend class Technique;
+
+    explicit Pass(Type type = Type::Pixel, Order order = Order::Post, bool ubo = false);
+
+    void compile(Technique& technique, std::string_view preamble);
+
+    std::string getTarget() const { return mTarget; }
+
+    const std::array<std::string, 3>& getRenderTargets() const { return mRenderTargets; }
+
+    void prepareStateSet(osg::StateSet* stateSet, const std::string& name) const;
+
+    std::string getName() const { return mName; }
+
+    void dirty();
+
+private:
+    std::string getPassHeader(Technique& technique, std::string_view preamble, bool fragOut = false);
+
+    bool mCompiled;
+
+    osg::ref_ptr<osg::Shader> mVertex;
+    osg::ref_ptr<osg::Shader> mFragment;
+    osg::ref_ptr<osg::Shader> mCompute;
+
+    Type mType;
+    Order mOrder;
+    std::string mName;
+    bool mLegacyGLSL;
+    bool mUBO;
+
+    std::array<std::string, 3> mRenderTargets;
+
+    std::string mTarget;
+
+    std::optional<osg::BlendFunc::BlendFuncMode> mBlendSource;
+    std::optional<osg::BlendFunc::BlendFuncMode> mBlendDest;
+    std::optional<osg::BlendEquation::Equation> mBlendEq;
+};
+} // namespace Fx

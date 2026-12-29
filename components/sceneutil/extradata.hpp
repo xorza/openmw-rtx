@@ -2,23 +2,23 @@
 
 namespace osg
 {
-    class Node;
+class Node;
 }
 
 namespace SceneUtil
 {
-    struct SoftEffectConfig
-    {
-        float mSize = 45.f;
-        float mFalloffDepth = 300.f;
-        bool mFalloff = false;
-    };
+struct SoftEffectConfig
+{
+    float mSize = 45.f;
+    float mFalloffDepth = 300.f;
+    bool mFalloff = false;
+};
 
-    struct DistortionConfig
-    {
-        float mStrength = 0.1f;
-    };
+struct DistortionConfig
+{
+    float mStrength = 0.1f;
+};
 
-    void setupSoftEffect(osg::Node& node, const SoftEffectConfig& config);
-    void setupDistortion(osg::Node& node, const DistortionConfig& config);
-}
+void setupSoftEffect(osg::Node& node, const SoftEffectConfig& config);
+void setupDistortion(osg::Node& node, const DistortionConfig& config);
+} // namespace SceneUtil

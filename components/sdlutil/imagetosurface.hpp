@@ -6,14 +6,14 @@ struct SDL_Surface;
 
 namespace osg
 {
-    class Image;
+class Image;
 }
 
 namespace SDLUtil
 {
-    typedef std::unique_ptr<SDL_Surface, void (*)(SDL_Surface*)> SurfaceUniquePtr;
+typedef std::unique_ptr<SDL_Surface, void (*)(SDL_Surface*)> SurfaceUniquePtr;
 
-    /// Convert an osg::Image to an SDL_Surface.
-    SurfaceUniquePtr imageToSurface(osg::Image* image, bool flip = false);
+/// Convert an osg::Image to an SDL_Surface.
+SurfaceUniquePtr imageToSurface(osg::Image* image, bool flip = false);
 
-}
+} // namespace SDLUtil

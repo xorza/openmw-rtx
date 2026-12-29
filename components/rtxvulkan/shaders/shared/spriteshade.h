@@ -53,46 +53,46 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// How many lights each emitter is shaded against, which is what the dispatch and the order
-    /// buffer are both scaled by.
+/// How many lights each emitter is shaded against, which is what the dispatch and the order
+/// buffer are both scaled by.
+///
+/// **The one number both sides need.** Everything else the shading is made of — the grid, the
+/// widest sprite it allows, which of the two lights a workgroup has — is the shader's alone and
+/// is spelled there.
+const uint SPRITE_SHADE_LIGHTS = 2u;
+
+/// What the dispatch is handed.
+struct SpriteShadeConstants
+{
+    uint64 mSprites;
+    uint64 mEmitters;
+
+    /// Scratch: one key per sprite per light, which is where each run is sorted.
     ///
-    /// **The one number both sides need.** Everything else the shading is made of — the grid, the
-    /// widest sprite it allows, which of the two lights a workgroup has — is the shader's alone and
-    /// is spelled there.
-    const uint SPRITE_SHADE_LIGHTS = 2u;
+    /// **A buffer and not shared memory**, so that a run of any length is shaded by the one
+    /// implementation. Light `l`'s key for sprite `s` sits at `l * mCount + s`, so the two
+    /// workgroups an emitter gets never write the same word. Nothing reads it after the
+    /// dispatch, and nothing carries it between frames.
+    uint64 mOrder;
 
-    /// What the dispatch is handed.
-    struct SpriteShadeConstants
-    {
-        uint64 mSprites;
-        uint64 mEmitters;
+    /// Unit, toward the sun. The sky is straight up and is not carried.
+    vec3 mToSun;
 
-        /// Scratch: one key per sprite per light, which is where each run is sorted.
-        ///
-        /// **A buffer and not shared memory**, so that a run of any length is shaded by the one
-        /// implementation. Light `l`'s key for sprite `s` sits at `l * mCount + s`, so the two
-        /// workgroups an emitter gets never write the same word. Nothing reads it after the
-        /// dispatch, and nothing carries it between frames.
-        uint64 mOrder;
+    /// How many emitters there are. The dispatch is this times `mLights`.
+    uint mEmitterCount;
 
-        /// Unit, toward the sun. The sky is straight up and is not carried.
-        vec3 mToSun;
+    /// How many sprites there are, which is the stride between the two lights in `mOrder`.
+    uint mCount;
 
-        /// How many emitters there are. The dispatch is this times `mLights`.
-        uint mEmitterCount;
-
-        /// How many sprites there are, which is the stride between the two lights in `mOrder`.
-        uint mCount;
-
-        /// How many of `SPRITE_SHADE_LIGHTS` the frame shades by: the sky's alone, the first, where the sun
-        /// lights nothing, a night's frame and a room's, whose puffs take no sun to thin (`puffLight`).
-        uint mLights;
-    };
+    /// How many of `SPRITE_SHADE_LIGHTS` the frame shades by: the sky's alone, the first, where the sun
+    /// lights nothing, a night's frame and a room's, whose puffs take no sun to thin (`puffLight`).
+    uint mLights;
+};
 
 #ifdef RTX_HOST
 
-    static_assert(offsetof(SpriteShadeConstants, mLights) + sizeof(uint) == 48,
-        "SpriteShadeConstants must be scalar-packed on every side");
+static_assert(offsetof(SpriteShadeConstants, mLights) + sizeof(uint) == 48,
+    "SpriteShadeConstants must be scalar-packed on every side");
 }
 
 #endif

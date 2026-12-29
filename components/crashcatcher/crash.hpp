@@ -12,42 +12,40 @@
 /// process. What starts it is `crashinstall.hpp`'s.
 namespace Crash
 {
-    /// Once for each frame the game draws, a loading screen's included: one relaxed store.
-    void heartbeat();
+/// Once for each frame the game draws, a loading screen's included: one relaxed store.
+void heartbeat();
 
-    /// The bytes of a value `annotate` keeps, past which the value is cut.
-    inline constexpr std::size_t sAnnotationLength = 255;
+/// The bytes of a value `annotate` keeps, past which the value is cut.
+inline constexpr std::size_t sAnnotationLength = 255;
 
-    /// A key and a value every later report carries: the version, the renderer, the device.
-    /// **From one thread**, the one that first annotates, since Crashpad's dictionary locks nothing;
-    /// a debug build stops at a second.
-    void annotate(std::string_view key, std::string_view value);
+/// A key and a value every later report carries: the version, the renderer, the device.
+/// **From one thread**, the one that first annotates, since Crashpad's dictionary locks nothing;
+/// a debug build stops at a second.
+void annotate(std::string_view key, std::string_view value);
 
-    /// **Ends the process as a crash**, for a failure nothing can go on from: every thread is dumped
-    /// where the failure was found, before anything unwinds, and `reason` heads the summary, cut to
-    /// what a note holds. What is longer the caller logs first. Without a catcher, `reason` goes to
-    /// the standard error and the process aborts all the same.
-    [[noreturn]] void fatal(std::string_view reason);
+/// **Ends the process as a crash**, for a failure nothing can go on from: every thread is dumped
+/// where the failure was found, before anything unwinds, and `reason` heads the summary, cut to
+/// what a note holds. What is longer the caller logs first. Without a catcher, `reason` goes to
+/// the standard error and the process aborts all the same.
+[[noreturn]] void fatal(std::string_view reason);
 
-    /// A contract the code keeps, said once for every build: one compare and a cold call that never returns, which
-    /// ends the process as a crash whose report names `what`. Not a trap, which the builds players run would report
-    /// as `SIGILL` and nothing else, and not `__builtin_unreachable`: a violated contract would then run on into
-    /// whatever it dereferenced. A path no contract compare guards, such as the end of a switch that names every case,
-    /// calls `fatal` itself. Never for what the world might supply: a contract is the code's, and untrusted input is a
-    /// throw.
-    inline void contract(const bool held, const char* what)
-    {
-        if (!held)
-            fatal(what);
-    }
-
-    /// `pointer`, which the code holds is never null, as `contract` holds it: for a getter that may
-    /// answer null in general and cannot where it is called.
-    template <class T>
-    T* notNull(T* pointer, const char* what)
-    {
-        if (pointer == nullptr)
-            fatal(what);
-        return pointer;
-    }
+/// A contract the code keeps, said once for every build: one compare and a cold call that never returns, which
+/// ends the process as a crash whose report names `what`. Not a trap, which the builds players run would report
+/// as `SIGILL` and nothing else, and not `__builtin_unreachable`: a violated contract would then run on into
+/// whatever it dereferenced. A path no contract compare guards, such as the end of a switch that names every case,
+/// calls `fatal` itself. Never for what the world might supply: a contract is the code's, and untrusted input is a
+/// throw.
+inline void contract(const bool held, const char* what) {
+    if (!held)
+        fatal(what);
 }
+
+/// `pointer`, which the code holds is never null, as `contract` holds it: for a getter that may
+/// answer null in general and cannot where it is called.
+template <class T>
+T* notNull(T* pointer, const char* what) {
+    if (pointer == nullptr)
+        fatal(what);
+    return pointer;
+}
+} // namespace Crash

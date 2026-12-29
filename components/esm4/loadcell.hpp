@@ -45,76 +45,75 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
-    struct ReaderContext;
-    struct CellGroup;
+class Reader;
+class Writer;
+struct ReaderContext;
+struct CellGroup;
 
-    enum CellFlags // TES4                     TES5
-    { // -----------------------  ------------------------------------
-        CELL_Interior = 0x0001, // Can't travel from here   Interior
-        CELL_HasWater = 0x0002, // Has water (Int)          Has Water (Int)
-        CELL_NoTravel = 0x0004, //                          not Can't Travel From Here(Int only)
-        CELL_HideLand = 0x0008, // Force hide land (Ext)    No LOD Water
-                                // Oblivion interior (Int)
-        CELL_Public = 0x0020, // Public place             Public Area
-        CELL_HandChgd = 0x0040, // Hand changed             Hand Changed
-        CELL_QuasiExt = 0x0080, // Behave like exterior     Show Sky
-        CELL_SkyLight = 0x0100 //                          Use Sky Lighting
-    };
+enum CellFlags // TES4                     TES5
+{ // -----------------------  ------------------------------------
+    CELL_Interior = 0x0001, // Can't travel from here   Interior
+    CELL_HasWater = 0x0002, // Has water (Int)          Has Water (Int)
+    CELL_NoTravel = 0x0004, //                          not Can't Travel From Here(Int only)
+    CELL_HideLand = 0x0008, // Force hide land (Ext)    No LOD Water
+                            // Oblivion interior (Int)
+    CELL_Public = 0x0020, // Public place             Public Area
+    CELL_HandChgd = 0x0040, // Hand changed             Hand Changed
+    CELL_QuasiExt = 0x0080, // Behave like exterior     Show Sky
+    CELL_SkyLight = 0x0100 //                          Use Sky Lighting
+};
 
-    // Unlike TES3, multiple cells can have the same exterior co-ordinates.
-    // The cells need to be organised under world spaces.
-    struct Cell
-    {
-        static constexpr std::int32_t sSize = Constants::ESM4CellSizeInUnits;
+// Unlike TES3, multiple cells can have the same exterior co-ordinates.
+// The cells need to be organised under world spaces.
+struct Cell
+{
+    static constexpr std::int32_t sSize = Constants::ESM4CellSizeInUnits;
 
-        ESM::RefId mId; // from the header
-        std::uint32_t mFlags = 0; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+    ESM::RefId mId; // from the header
+    std::uint32_t mFlags = 0; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        ESM::RefId mParent; // world formId (for grouping cells), from the loading sequence
+    ESM::RefId mParent; // world formId (for grouping cells), from the loading sequence
 
-        std::string mEditorId;
-        std::string mFullName;
-        std::uint16_t mCellFlags = 0; // TES5 can also be 8 bits
+    std::string mEditorId;
+    std::string mFullName;
+    std::uint16_t mCellFlags = 0; // TES5 can also be 8 bits
 
-        std::int32_t mX = 0;
-        std::int32_t mY = 0;
+    std::int32_t mX = 0;
+    std::int32_t mY = 0;
 
-        ESM::FormId mOwner;
-        ESM::FormId mGlobal;
-        ESM::FormId mClimate;
-        ESM::FormId mWater;
-        float mWaterHeight = 0.f;
+    ESM::FormId mOwner;
+    ESM::FormId mGlobal;
+    ESM::FormId mClimate;
+    ESM::FormId mWater;
+    float mWaterHeight = 0.f;
 
-        std::vector<ESM::FormId> mRegions;
-        Lighting mLighting;
+    std::vector<ESM::FormId> mRegions;
+    Lighting mLighting;
 
-        ESM::FormId mLightingTemplate; // FO3/FNV
-        std::uint32_t mLightingTemplateFlags = 0; // FO3/FNV
+    ESM::FormId mLightingTemplate; // FO3/FNV
+    std::uint32_t mLightingTemplateFlags = 0; // FO3/FNV
 
-        ESM::FormId mAcousticSpace; // FO3/FNV/TES5
-        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
-        MusicType mMusicType = MusicType::MusicType_Default; // TES4/FO3/FNV
+    ESM::FormId mAcousticSpace; // FO3/FNV/TES5
+    ESM::FormId mMusic; // FO3/FNV/TES5/FO4
+    MusicType mMusicType = MusicType::MusicType_Default; // TES4/FO3/FNV
 
-        CellGroup* mCellGroup = nullptr;
+    CellGroup* mCellGroup = nullptr;
 
-        ESM4::ReaderContext mReaderContext;
+    ESM4::ReaderContext mReaderContext;
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        void blank();
+    void blank();
 
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_CELL4;
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_CELL4;
 
-        std::int32_t getGridX() const { return mX; }
-        std::int32_t getGridY() const { return mY; }
-        bool isExterior() const { return !(mCellFlags & CELL_Interior); }
-        ESM::ExteriorCellLocation getExteriorCellLocation() const
-        {
-            return ESM::ExteriorCellLocation(mX, mY, isExterior() ? mParent : mId);
-        }
-    };
-}
+    std::int32_t getGridX() const { return mX; }
+    std::int32_t getGridY() const { return mY; }
+    bool isExterior() const { return !(mCellFlags & CELL_Interior); }
+    ESM::ExteriorCellLocation getExteriorCellLocation() const {
+        return ESM::ExteriorCellLocation(mX, mY, isExterior() ? mParent : mId);
+    }
+};
+} // namespace ESM4

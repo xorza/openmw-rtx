@@ -24,302 +24,258 @@
 
 namespace MWInput
 {
-    InputManager::InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
-        const std::filesystem::path& userFile, bool userFileExists,
-        const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile)
-        : mControlsDisabled(false)
-        , mInputWrapper(std::move(inputWrapper))
-        , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
-        , mControlSwitch(std::make_unique<ControlSwitch>())
-        , mActionManager(std::make_unique<ActionManager>(mBindingsManager.get(), renderer))
-        , mKeyboardManager(std::make_unique<KeyboardManager>(mBindingsManager.get(), renderer.getWindow()))
-        , mMouseManager(std::make_unique<MouseManager>(mBindingsManager.get(), mInputWrapper.get(), renderer))
-        , mControllerManager(std::make_unique<ControllerManager>(mBindingsManager.get(), mMouseManager.get(),
-              renderer.getWindow(), userControllerBindingsFile, controllerBindingsFile))
-        , mSensorManager(std::make_unique<SensorManager>(renderer.getWindow()))
-        , mGyroManager(std::make_unique<GyroManager>())
-    {
-        mInputWrapper->setWindowEventCallback(MWBase::Environment::get().getWindowManager());
-        mInputWrapper->setKeyboardEventCallback(mKeyboardManager.get());
-        mInputWrapper->setMouseEventCallback(mMouseManager.get());
-        mInputWrapper->setControllerEventCallback(mControllerManager.get());
-        mInputWrapper->setSensorEventCallback(mSensorManager.get());
-    }
+InputManager::InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
+    const std::filesystem::path& userFile, bool userFileExists, const std::filesystem::path& userControllerBindingsFile,
+    const std::filesystem::path& controllerBindingsFile)
+    : mControlsDisabled(false)
+    , mInputWrapper(std::move(inputWrapper))
+    , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
+    , mControlSwitch(std::make_unique<ControlSwitch>())
+    , mActionManager(std::make_unique<ActionManager>(mBindingsManager.get(), renderer))
+    , mKeyboardManager(std::make_unique<KeyboardManager>(mBindingsManager.get(), renderer.getWindow()))
+    , mMouseManager(std::make_unique<MouseManager>(mBindingsManager.get(), mInputWrapper.get(), renderer))
+    , mControllerManager(std::make_unique<ControllerManager>(mBindingsManager.get(), mMouseManager.get(),
+          renderer.getWindow(), userControllerBindingsFile, controllerBindingsFile))
+    , mSensorManager(std::make_unique<SensorManager>(renderer.getWindow()))
+    , mGyroManager(std::make_unique<GyroManager>()) {
+    mInputWrapper->setWindowEventCallback(MWBase::Environment::get().getWindowManager());
+    mInputWrapper->setKeyboardEventCallback(mKeyboardManager.get());
+    mInputWrapper->setMouseEventCallback(mMouseManager.get());
+    mInputWrapper->setControllerEventCallback(mControllerManager.get());
+    mInputWrapper->setSensorEventCallback(mSensorManager.get());
+}
 
-    void InputManager::clear()
-    {
-        // Enable all controls
-        mControlSwitch->clear();
-    }
+void InputManager::clear() {
+    // Enable all controls
+    mControlSwitch->clear();
+}
 
-    InputManager::~InputManager() {}
+InputManager::~InputManager() {}
 
-    void InputManager::update(float dt, bool disableControls, bool disableEvents)
-    {
-        mControlsDisabled = disableControls;
+void InputManager::update(float dt, bool disableControls, bool disableEvents) {
+    mControlsDisabled = disableControls;
 
-        mInputWrapper->setMouseVisible(MWBase::Environment::get().getWindowManager()->getCursorVisible());
-        mInputWrapper->capture(disableEvents);
-        mMouseManager->takeFrameMotion();
+    mInputWrapper->setMouseVisible(MWBase::Environment::get().getWindowManager()->getCursorVisible());
+    mInputWrapper->capture(disableEvents);
+    mMouseManager->takeFrameMotion();
 
-        if (disableControls)
-        {
-            mMouseManager->updateCursorMode();
-            return;
-        }
-
-        mBindingsManager->update(dt);
-
+    if (disableControls) {
         mMouseManager->updateCursorMode();
+        return;
+    }
 
-        mControllerManager->update(dt);
-        mMouseManager->update(dt);
-        mSensorManager->update(dt);
-        mActionManager->update(dt);
+    mBindingsManager->update(dt);
 
-        if (Settings::input().mEnableGyroscope)
-        {
-            bool controllerAvailable = mControllerManager->isGyroAvailable();
-            bool sensorAvailable = mSensorManager->isGyroAvailable();
-            if (controllerAvailable || sensorAvailable)
-            {
-                mGyroManager->update(
-                    dt, controllerAvailable ? mControllerManager->getGyroValues() : mSensorManager->getGyroValues());
-            }
+    mMouseManager->updateCursorMode();
+
+    mControllerManager->update(dt);
+    mMouseManager->update(dt);
+    mSensorManager->update(dt);
+    mActionManager->update(dt);
+
+    if (Settings::input().mEnableGyroscope) {
+        bool controllerAvailable = mControllerManager->isGyroAvailable();
+        bool sensorAvailable = mSensorManager->isGyroAvailable();
+        if (controllerAvailable || sensorAvailable) {
+            mGyroManager->update(
+                dt, controllerAvailable ? mControllerManager->getGyroValues() : mSensorManager->getGyroValues());
         }
-    }
-
-    void InputManager::setDragDrop(bool dragDrop)
-    {
-        mBindingsManager->setDragDrop(dragDrop);
-    }
-
-    void InputManager::setGamepadGuiCursorEnabled(bool enabled)
-    {
-        mControllerManager->setGamepadGuiCursorEnabled(enabled);
-    }
-
-    bool InputManager::isGamepadGuiCursorEnabled()
-    {
-        return mControllerManager->gamepadGuiCursorEnabled();
-    }
-
-    void InputManager::changeInputMode(bool guiMode)
-    {
-        if (guiMode)
-            MWBase::Environment::get().getWindowManager()->showCrosshair(false);
-
-        bool isCursorVisible
-            = guiMode && (!mControllerManager->joystickLastUsed() || mControllerManager->gamepadGuiCursorEnabled());
-        MWBase::Environment::get().getWindowManager()->setCursorVisible(isCursorVisible);
-
-        // What a stick did while a menu kept its events, once the menu is gone; nothing where the controller's input
-        // is off, which the controls never heard.
-        if (!guiMode && Settings::input().mEnableController)
-            mControllerManager->catchUpAxes();
-
-        if (!guiMode)
-            setCursorMode(MWBase::CursorMode::Locked);
-        else if (MWBase::Environment::get().getWindowManager()->containsMode(MWGui::GM_MainMenu)
-            || MWBase::Environment::get().getWindowManager()->isConsoleMode())
-            setCursorMode(MWBase::CursorMode::Free);
-        else
-            setCursorMode(Settings::input().mGrabCursor ? MWBase::CursorMode::Confined : MWBase::CursorMode::Free);
-        // if not in gui mode, the camera decides whether to show crosshair or not.
-    }
-
-    void InputManager::setCursorMode(MWBase::CursorMode mode)
-    {
-        const bool guiCursorEnabled = mode != MWBase::CursorMode::Locked;
-        mControllerManager->setGuiCursorEnabled(guiCursorEnabled);
-        mMouseManager->setGuiCursorEnabled(guiCursorEnabled);
-        mGyroManager->setGuiCursorEnabled(guiCursorEnabled);
-        mMouseManager->setMouseLookEnabled(!guiCursorEnabled);
-        MWBase::Environment::get().getWindowManager()->setCursorInteractionEnabled(guiCursorEnabled);
-        mBindingsManager->setPlayerControlsEnabled(!guiCursorEnabled);
-        mMouseManager->setCursorMode(mode);
-    }
-
-    MWBase::CursorMode InputManager::getCursorMode() const
-    {
-        return mMouseManager->getCursorMode();
-    }
-
-    void InputManager::setCursorPosition(const osg::Vec2f& position)
-    {
-        mMouseManager->setCursorPosition(position);
-    }
-
-    osg::Vec2f InputManager::getCursorPosition() const
-    {
-        return mMouseManager->getCursorPosition();
-    }
-
-    void InputManager::processChangedSettings(const Settings::CategorySettingVector& changed)
-    {
-        mSensorManager->processChangedSettings(changed);
-    }
-
-    bool InputManager::getControlSwitch(std::string_view sw)
-    {
-        return mControlSwitch->get(sw);
-    }
-
-    void InputManager::toggleControlSwitch(std::string_view sw, bool value)
-    {
-        mControlSwitch->set(sw, value);
-    }
-
-    void InputManager::resetIdleTime()
-    {
-        mActionManager->resetIdleTime();
-    }
-
-    bool InputManager::isIdle() const
-    {
-        return mActionManager->getIdleTime() > 0.5f;
-    }
-
-    std::string_view InputManager::getActionDescription(std::int32_t action) const
-    {
-        return mBindingsManager->getActionDescription(action);
-    }
-
-    std::string InputManager::getActionKeyBindingName(std::int32_t action) const
-    {
-        return mBindingsManager->getActionKeyBindingName(action);
-    }
-
-    std::string InputManager::getActionControllerBindingName(std::int32_t action) const
-    {
-        return mBindingsManager->getActionControllerBindingName(action);
-    }
-
-    bool InputManager::actionIsActive(std::int32_t action) const
-    {
-        return mBindingsManager->actionIsActive(action);
-    }
-
-    float InputManager::getActionValue(std::int32_t action) const
-    {
-        return mBindingsManager->getActionValue(action);
-    }
-
-    bool InputManager::isControllerButtonPressed(SDL_GamepadButton button) const
-    {
-        return mControllerManager->isButtonPressed(button);
-    }
-
-    float InputManager::getControllerAxisValue(SDL_GamepadAxis axis) const
-    {
-        return mControllerManager->getAxisValue(axis);
-    }
-
-    float InputManager::getMouseMoveX() const
-    {
-        return mMouseManager->getMouseMoveX();
-    }
-
-    float InputManager::getMouseMoveY() const
-    {
-        return mMouseManager->getMouseMoveY();
-    }
-
-    void InputManager::warpMouseToWidget(MyGUI::Widget* widget)
-    {
-        // This is currently used to simulate mouse movement when the gamepad UI is used.
-        // Sometimes this is called in reaction to layout changes.
-        // It's a bad idea to do this if the user triggered one with the actual mouse.
-
-        // Don't warp if a gamepad wasn't in use when this was triggered.
-        if (!joystickLastUsed())
-            return;
-
-        // Don't warp if the mouse button is actively being held.
-        // TODO: this should be a method somewhere so that it can be reused in, e.g., Lua bindings
-        if (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK)
-            return;
-
-        // Don't warp if an emulated mouse press is occurring.
-        if (isGamepadGuiCursorEnabled() && isControllerButtonPressed(SDL_GAMEPAD_BUTTON_SOUTH))
-            return;
-
-        MWBase::Environment::get().getWindowManager()->setCursorVisible(false);
-        mMouseManager->warpMouseToWidget(widget);
-        mMouseManager->injectMouseMove(1, 0, 0);
-        MWBase::Environment::get().getWindowManager()->setCursorActive(true);
-    }
-
-    const std::initializer_list<std::int32_t>& InputManager::getActionKeySorting()
-    {
-        return mBindingsManager->getActionKeySorting();
-    }
-
-    const std::initializer_list<std::int32_t>& InputManager::getActionControllerSorting()
-    {
-        return mBindingsManager->getActionControllerSorting();
-    }
-
-    void InputManager::enableDetectingBindingMode(std::int32_t action, bool keyboard)
-    {
-        mBindingsManager->enableDetectingBindingMode(action, keyboard);
-    }
-
-    std::size_t InputManager::countSavedGameRecords() const
-    {
-        return mControlSwitch->countSavedGameRecords();
-    }
-
-    void InputManager::write(ESM::ESMWriter& writer, Loading::Listener& progress)
-    {
-        mControlSwitch->write(writer, progress);
-    }
-
-    void InputManager::readRecord(ESM::ESMReader& reader, std::uint32_t type)
-    {
-        if (type == ESM::REC_INPU)
-        {
-            mControlSwitch->readRecord(reader, type);
-        }
-    }
-
-    void InputManager::resetToDefaultKeyBindings()
-    {
-        mBindingsManager->loadKeyDefaults(true);
-    }
-
-    void InputManager::resetToDefaultControllerBindings()
-    {
-        mBindingsManager->loadControllerDefaults(true);
-    }
-
-    void InputManager::setJoystickLastUsed(bool enabled)
-    {
-        mControllerManager->setJoystickLastUsed(enabled);
-    }
-
-    bool InputManager::joystickLastUsed()
-    {
-        return mControllerManager->joystickLastUsed();
-    }
-
-    std::string InputManager::getControllerButtonIcon(std::int32_t button)
-    {
-        return mControllerManager->getControllerButtonIcon(button);
-    }
-
-    std::string InputManager::getControllerAxisIcon(std::int32_t axis)
-    {
-        return mControllerManager->getControllerAxisIcon(axis);
-    }
-
-    void InputManager::executeAction(std::int32_t action)
-    {
-        mActionManager->executeAction(action);
-    }
-
-    void InputManager::saveBindings()
-    {
-        mBindingsManager->saveBindings();
     }
 }
+
+void InputManager::setDragDrop(bool dragDrop) {
+    mBindingsManager->setDragDrop(dragDrop);
+}
+
+void InputManager::setGamepadGuiCursorEnabled(bool enabled) {
+    mControllerManager->setGamepadGuiCursorEnabled(enabled);
+}
+
+bool InputManager::isGamepadGuiCursorEnabled() {
+    return mControllerManager->gamepadGuiCursorEnabled();
+}
+
+void InputManager::changeInputMode(bool guiMode) {
+    if (guiMode)
+        MWBase::Environment::get().getWindowManager()->showCrosshair(false);
+
+    bool isCursorVisible
+        = guiMode && (!mControllerManager->joystickLastUsed() || mControllerManager->gamepadGuiCursorEnabled());
+    MWBase::Environment::get().getWindowManager()->setCursorVisible(isCursorVisible);
+
+    // What a stick did while a menu kept its events, once the menu is gone; nothing where the controller's input
+    // is off, which the controls never heard.
+    if (!guiMode && Settings::input().mEnableController)
+        mControllerManager->catchUpAxes();
+
+    if (!guiMode)
+        setCursorMode(MWBase::CursorMode::Locked);
+    else if (MWBase::Environment::get().getWindowManager()->containsMode(MWGui::GM_MainMenu)
+        || MWBase::Environment::get().getWindowManager()->isConsoleMode())
+        setCursorMode(MWBase::CursorMode::Free);
+    else
+        setCursorMode(Settings::input().mGrabCursor ? MWBase::CursorMode::Confined : MWBase::CursorMode::Free);
+    // if not in gui mode, the camera decides whether to show crosshair or not.
+}
+
+void InputManager::setCursorMode(MWBase::CursorMode mode) {
+    const bool guiCursorEnabled = mode != MWBase::CursorMode::Locked;
+    mControllerManager->setGuiCursorEnabled(guiCursorEnabled);
+    mMouseManager->setGuiCursorEnabled(guiCursorEnabled);
+    mGyroManager->setGuiCursorEnabled(guiCursorEnabled);
+    mMouseManager->setMouseLookEnabled(!guiCursorEnabled);
+    MWBase::Environment::get().getWindowManager()->setCursorInteractionEnabled(guiCursorEnabled);
+    mBindingsManager->setPlayerControlsEnabled(!guiCursorEnabled);
+    mMouseManager->setCursorMode(mode);
+}
+
+MWBase::CursorMode InputManager::getCursorMode() const {
+    return mMouseManager->getCursorMode();
+}
+
+void InputManager::setCursorPosition(const osg::Vec2f& position) {
+    mMouseManager->setCursorPosition(position);
+}
+
+osg::Vec2f InputManager::getCursorPosition() const {
+    return mMouseManager->getCursorPosition();
+}
+
+void InputManager::processChangedSettings(const Settings::CategorySettingVector& changed) {
+    mSensorManager->processChangedSettings(changed);
+}
+
+bool InputManager::getControlSwitch(std::string_view sw) {
+    return mControlSwitch->get(sw);
+}
+
+void InputManager::toggleControlSwitch(std::string_view sw, bool value) {
+    mControlSwitch->set(sw, value);
+}
+
+void InputManager::resetIdleTime() {
+    mActionManager->resetIdleTime();
+}
+
+bool InputManager::isIdle() const {
+    return mActionManager->getIdleTime() > 0.5f;
+}
+
+std::string_view InputManager::getActionDescription(std::int32_t action) const {
+    return mBindingsManager->getActionDescription(action);
+}
+
+std::string InputManager::getActionKeyBindingName(std::int32_t action) const {
+    return mBindingsManager->getActionKeyBindingName(action);
+}
+
+std::string InputManager::getActionControllerBindingName(std::int32_t action) const {
+    return mBindingsManager->getActionControllerBindingName(action);
+}
+
+bool InputManager::actionIsActive(std::int32_t action) const {
+    return mBindingsManager->actionIsActive(action);
+}
+
+float InputManager::getActionValue(std::int32_t action) const {
+    return mBindingsManager->getActionValue(action);
+}
+
+bool InputManager::isControllerButtonPressed(SDL_GamepadButton button) const {
+    return mControllerManager->isButtonPressed(button);
+}
+
+float InputManager::getControllerAxisValue(SDL_GamepadAxis axis) const {
+    return mControllerManager->getAxisValue(axis);
+}
+
+float InputManager::getMouseMoveX() const {
+    return mMouseManager->getMouseMoveX();
+}
+
+float InputManager::getMouseMoveY() const {
+    return mMouseManager->getMouseMoveY();
+}
+
+void InputManager::warpMouseToWidget(MyGUI::Widget* widget) {
+    // This is currently used to simulate mouse movement when the gamepad UI is used.
+    // Sometimes this is called in reaction to layout changes.
+    // It's a bad idea to do this if the user triggered one with the actual mouse.
+
+    // Don't warp if a gamepad wasn't in use when this was triggered.
+    if (!joystickLastUsed())
+        return;
+
+    // Don't warp if the mouse button is actively being held.
+    // TODO: this should be a method somewhere so that it can be reused in, e.g., Lua bindings
+    if (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK)
+        return;
+
+    // Don't warp if an emulated mouse press is occurring.
+    if (isGamepadGuiCursorEnabled() && isControllerButtonPressed(SDL_GAMEPAD_BUTTON_SOUTH))
+        return;
+
+    MWBase::Environment::get().getWindowManager()->setCursorVisible(false);
+    mMouseManager->warpMouseToWidget(widget);
+    mMouseManager->injectMouseMove(1, 0, 0);
+    MWBase::Environment::get().getWindowManager()->setCursorActive(true);
+}
+
+const std::initializer_list<std::int32_t>& InputManager::getActionKeySorting() {
+    return mBindingsManager->getActionKeySorting();
+}
+
+const std::initializer_list<std::int32_t>& InputManager::getActionControllerSorting() {
+    return mBindingsManager->getActionControllerSorting();
+}
+
+void InputManager::enableDetectingBindingMode(std::int32_t action, bool keyboard) {
+    mBindingsManager->enableDetectingBindingMode(action, keyboard);
+}
+
+std::size_t InputManager::countSavedGameRecords() const {
+    return mControlSwitch->countSavedGameRecords();
+}
+
+void InputManager::write(ESM::ESMWriter& writer, Loading::Listener& progress) {
+    mControlSwitch->write(writer, progress);
+}
+
+void InputManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
+    if (type == ESM::REC_INPU) {
+        mControlSwitch->readRecord(reader, type);
+    }
+}
+
+void InputManager::resetToDefaultKeyBindings() {
+    mBindingsManager->loadKeyDefaults(true);
+}
+
+void InputManager::resetToDefaultControllerBindings() {
+    mBindingsManager->loadControllerDefaults(true);
+}
+
+void InputManager::setJoystickLastUsed(bool enabled) {
+    mControllerManager->setJoystickLastUsed(enabled);
+}
+
+bool InputManager::joystickLastUsed() {
+    return mControllerManager->joystickLastUsed();
+}
+
+std::string InputManager::getControllerButtonIcon(std::int32_t button) {
+    return mControllerManager->getControllerButtonIcon(button);
+}
+
+std::string InputManager::getControllerAxisIcon(std::int32_t axis) {
+    return mControllerManager->getControllerAxisIcon(axis);
+}
+
+void InputManager::executeAction(std::int32_t action) {
+    mActionManager->executeAction(action);
+}
+
+void InputManager::saveBindings() {
+    mBindingsManager->saveBindings();
+}
+} // namespace MWInput

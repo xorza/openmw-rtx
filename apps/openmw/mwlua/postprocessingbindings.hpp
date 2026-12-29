@@ -4,7 +4,7 @@
 
 namespace MWLua
 {
-    struct Context;
+struct Context;
 
-    sol::table initPostprocessingPackage(const Context& context);
-}
+sol::table initPostprocessingPackage(const Context& context);
+} // namespace MWLua

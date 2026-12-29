@@ -4,22 +4,19 @@
 #include <BulletCollision/Gimpact/btBoxCollision.h>
 #include <LinearMath/btTransform.h>
 
-inline bool operator==(const btAABB& lhs, const btAABB& rhs)
-{
+inline bool operator==(const btAABB& lhs, const btAABB& rhs) {
     return lhs.m_min == rhs.m_min && lhs.m_max == rhs.m_max;
 }
 
-inline bool operator!=(const btAABB& lhs, const btAABB& rhs)
-{
+inline bool operator!=(const btAABB& lhs, const btAABB& rhs) {
     return !(lhs == rhs);
 }
 
 namespace BulletHelpers
 {
-    inline btAABB getAabb(const btCollisionShape& shape, const btTransform& transform)
-    {
-        btAABB result;
-        shape.getAabb(transform, result.m_min, result.m_max);
-        return result;
-    }
+inline btAABB getAabb(const btCollisionShape& shape, const btTransform& transform) {
+    btAABB result;
+    shape.getAabb(transform, result.m_min, result.m_max);
+    return result;
 }
+} // namespace BulletHelpers

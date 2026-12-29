@@ -5,17 +5,17 @@
 
 namespace Loading
 {
-    class Listener;
+class Listener;
 }
 
 namespace MWWorld
 {
 
-    struct ContentLoader
-    {
-        virtual ~ContentLoader() = default;
+struct ContentLoader
+{
+    virtual ~ContentLoader() = default;
 
-        virtual void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) = 0;
-    };
+    virtual void load(const std::filesystem::path& filepath, std::int32_t& index, Loading::Listener* listener) = 0;
+};
 
 } /* namespace MWWorld */

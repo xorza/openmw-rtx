@@ -9,58 +9,57 @@
 
 namespace osg
 {
-    class Camera;
-    class FrameBufferObject;
-    class Texture2D;
-    class Texture2DMultisample;
-    class Texture2DArray;
-}
+class Camera;
+class FrameBufferObject;
+class Texture2D;
+class Texture2DMultisample;
+class Texture2DArray;
+} // namespace osg
 
 namespace osgViewer
 {
-    class Viewer;
+class Viewer;
 }
 
 namespace osgUtil
 {
-    class CullVisitor;
+class CullVisitor;
 }
 
 namespace SceneUtil
 {
-    class MWShadowTechnique;
+class MWShadowTechnique;
 }
 
 namespace Stereo
 {
-    struct MultiviewFrustumCallback;
-    struct ShadowFrustumCallback;
+struct MultiviewFrustumCallback;
+struct ShadowFrustumCallback;
 
-    void joinBoundingBoxes(
-        const osg::Matrix& masterProjection, const osg::Matrix& slaveProjection, osg::BoundingBoxd& bb);
+void joinBoundingBoxes(const osg::Matrix& masterProjection, const osg::Matrix& slaveProjection, osg::BoundingBoxd& bb);
 
-    class StereoFrustumManager
-    {
-    public:
-        StereoFrustumManager(bool sharedShadowMaps, osg::Camera* camera);
-        ~StereoFrustumManager();
+class StereoFrustumManager
+{
+public:
+    StereoFrustumManager(bool sharedShadowMaps, osg::Camera* camera);
+    ~StereoFrustumManager();
 
-        void update(const std::array<osg::Matrix, 2>& projections);
+    void update(const std::array<osg::Matrix, 2>& projections);
 
-        const osg::BoundingBoxd& boundingBox() const { return mBoundingBox; }
+    const osg::BoundingBoxd& boundingBox() const { return mBoundingBox; }
 
-        void setShadowTechnique(SceneUtil::MWShadowTechnique* shadowTechnique);
+    void setShadowTechnique(SceneUtil::MWShadowTechnique* shadowTechnique);
 
-        void customFrustumCallback(
-            osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace, osgUtil::CullVisitor*& sharedFrustumHint);
+    void customFrustumCallback(
+        osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace, osgUtil::CullVisitor*& sharedFrustumHint);
 
-    private:
-        osg::ref_ptr<osg::Camera> mCamera;
-        osg::ref_ptr<SceneUtil::MWShadowTechnique> mShadowTechnique;
-        osg::ref_ptr<ShadowFrustumCallback> mShadowFrustumCallback;
-        std::map<osgUtil::CullVisitor*, osgUtil::CullVisitor*> mSharedFrustums;
-        osg::BoundingBoxd mBoundingBox;
+private:
+    osg::ref_ptr<osg::Camera> mCamera;
+    osg::ref_ptr<SceneUtil::MWShadowTechnique> mShadowTechnique;
+    osg::ref_ptr<ShadowFrustumCallback> mShadowFrustumCallback;
+    std::map<osgUtil::CullVisitor*, osgUtil::CullVisitor*> mSharedFrustums;
+    osg::BoundingBoxd mBoundingBox;
 
-        std::unique_ptr<MultiviewFrustumCallback> mMultiviewFrustumCallback;
-    };
-}
+    std::unique_ptr<MultiviewFrustumCallback> mMultiviewFrustumCallback;
+};
+} // namespace Stereo

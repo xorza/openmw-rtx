@@ -6,23 +6,19 @@
 
 namespace MWWorld
 {
-    ActionAlchemy::ActionAlchemy(bool force)
-        : Action(false)
-        , mForce(force)
-    {
+ActionAlchemy::ActionAlchemy(bool force)
+    : Action(false)
+    , mForce(force) {}
+
+void ActionAlchemy::executeImp(const Ptr& actor) {
+    if (actor != MWMechanics::getPlayer())
+        return;
+
+    if (!mForce && MWMechanics::isPlayerInCombat()) { // Ensure we're not in combat
+        MWBase::Environment::get().getWindowManager()->messageBox("#{sInventoryMessage3}");
+        return;
     }
 
-    void ActionAlchemy::executeImp(const Ptr& actor)
-    {
-        if (actor != MWMechanics::getPlayer())
-            return;
-
-        if (!mForce && MWMechanics::isPlayerInCombat())
-        { // Ensure we're not in combat
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sInventoryMessage3}");
-            return;
-        }
-
-        MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Alchemy);
-    }
+    MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Alchemy);
 }
+} // namespace MWWorld

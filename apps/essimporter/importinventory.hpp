@@ -11,30 +11,30 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    struct ContItem
+struct ContItem
+{
+    std::int32_t mCount;
+    ESM::NAME32 mItem;
+};
+
+struct Inventory
+{
+    struct InventoryItem : public ESM::CellRef
     {
-        std::int32_t mCount;
-        ESM::NAME32 mItem;
+        std::string mId;
+        std::int32_t mCount{};
+        std::int32_t mRelativeEquipmentSlot{};
+        SCRI mSCRI;
     };
+    std::vector<InventoryItem> mItems;
 
-    struct Inventory
-    {
-        struct InventoryItem : public ESM::CellRef
-        {
-            std::string mId;
-            std::int32_t mCount{};
-            std::int32_t mRelativeEquipmentSlot{};
-            SCRI mSCRI;
-        };
-        std::vector<InventoryItem> mItems;
+    void load(ESM::ESMReader& esm);
+};
 
-        void load(ESM::ESMReader& esm);
-    };
-
-}
+} // namespace ESSImport

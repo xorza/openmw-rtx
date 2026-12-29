@@ -15,101 +15,101 @@ class QPixmap;
 
 namespace CSMDoc
 {
-    class Document;
+class Document;
 }
 
 namespace CSMWorld
 {
-    class CommandDispatcher;
+class CommandDispatcher;
 }
 
 namespace CSMPrefs
 {
-    class Setting;
+class Setting;
 }
 
 namespace CSVWorld
 {
-    class CommandDelegate;
+class CommandDelegate;
 
-    struct Icon
+struct Icon
+{
+    std::int32_t mValue{};
+    QIcon mIcon;
+    QString mName;
+};
+
+class DataDisplayDelegate : public EnumDelegate
+{
+    Q_OBJECT
+public:
+    typedef std::vector<Icon> IconList;
+    typedef std::vector<std::pair<std::int32_t, QString>> ValueList;
+
+protected:
+    enum DisplayMode
     {
-        std::int32_t mValue{};
-        QIcon mIcon;
-        QString mName;
+        Mode_TextOnly,
+        Mode_IconOnly,
+        Mode_IconAndText
     };
 
-    class DataDisplayDelegate : public EnumDelegate
-    {
-        Q_OBJECT
-    public:
-        typedef std::vector<Icon> IconList;
-        typedef std::vector<std::pair<std::int32_t, QString>> ValueList;
+    DisplayMode mDisplayMode;
+    IconList mIcons;
 
-    protected:
-        enum DisplayMode
-        {
-            Mode_TextOnly,
-            Mode_IconOnly,
-            Mode_IconAndText
-        };
+private:
+    std::vector<std::pair<std::int32_t, QPixmap>> mPixmaps;
+    QSize mIconSize;
+    std::int32_t mHorizontalMargin;
+    std::int32_t mTextLeftOffset;
+    QColor mPixmapsColor;
+    qreal mUiScale;
 
-        DisplayMode mDisplayMode;
-        IconList mIcons;
+    std::string mSettingKey;
 
-    private:
-        std::vector<std::pair<std::int32_t, QPixmap>> mPixmaps;
-        QSize mIconSize;
-        std::int32_t mHorizontalMargin;
-        std::int32_t mTextLeftOffset;
-        QColor mPixmapsColor;
-        qreal mUiScale;
+public:
+    DataDisplayDelegate(const ValueList& values, IconList icons, CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document, const std::string& pageName, const std::string& settingName, QObject* parent);
 
-        std::string mSettingKey;
+    ~DataDisplayDelegate() override = default;
 
-    public:
-        DataDisplayDelegate(const ValueList& values, IconList icons, CSMWorld::CommandDispatcher* dispatcher,
-            CSMDoc::Document& document, const std::string& pageName, const std::string& settingName, QObject* parent);
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-        ~DataDisplayDelegate() override = default;
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-        void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    /// pass a QSize defining height / width of icon. Default is QSize (16,16).
+    void setIconSize(const QSize& size);
 
-        QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    /// offset the horizontal position of the text from the right edge of the icon.  Default is 8 pixels.
+    void setTextLeftOffset(std::int32_t offset);
 
-        /// pass a QSize defining height / width of icon. Default is QSize (16,16).
-        void setIconSize(const QSize& size);
+    bool eventFilter(QObject* target, QEvent* event) override;
 
-        /// offset the horizontal position of the text from the right edge of the icon.  Default is 8 pixels.
-        void setTextLeftOffset(std::int32_t offset);
+private:
+    /// update the display mode based on a passed string
+    void updateDisplayMode(const std::string&);
 
-        bool eventFilter(QObject* target, QEvent* event) override;
+    /// custom paint function for painting the icon.  Mode_IconAndText and Mode_Icon only.
+    void paintIcon(QPainter* painter, const QStyleOptionViewItem& option, std::int32_t i) const;
 
-    private:
-        /// update the display mode based on a passed string
-        void updateDisplayMode(const std::string&);
+    /// rebuild the list of pixmaps from the provided icons (called when icon size is changed)
+    void buildPixmaps();
 
-        /// custom paint function for painting the icon.  Mode_IconAndText and Mode_Icon only.
-        void paintIcon(QPainter* painter, const QStyleOptionViewItem& option, std::int32_t i) const;
+    void settingChanged(const CSMPrefs::Setting* setting) override;
+};
 
-        /// rebuild the list of pixmaps from the provided icons (called when icon size is changed)
-        void buildPixmaps();
+class DataDisplayDelegateFactory : public EnumDelegateFactory
+{
+protected:
+    DataDisplayDelegate::IconList mIcons;
 
-        void settingChanged(const CSMPrefs::Setting* setting) override;
-    };
+public:
+    CommandDelegate* makeDelegate(
+        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
+    ///< The ownership of the returned CommandDelegate is transferred to the caller.
 
-    class DataDisplayDelegateFactory : public EnumDelegateFactory
-    {
-    protected:
-        DataDisplayDelegate::IconList mIcons;
+protected:
+    void add(std::int32_t enumValue, const QString& enumName, const QString& iconFilename);
+};
 
-    public:
-        CommandDelegate* makeDelegate(
-            CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
-        ///< The ownership of the returned CommandDelegate is transferred to the caller.
-
-    protected:
-        void add(std::int32_t enumValue, const QString& enumName, const QString& iconFilename);
-    };
-
-}
+} // namespace CSVWorld

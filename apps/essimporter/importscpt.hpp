@@ -10,34 +10,34 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    struct SCHD
-    {
-        ESM::NAME32 mName;
-        std::uint32_t mNumShorts;
-        std::uint32_t mNumLongs;
-        std::uint32_t mNumFloats;
-        std::uint32_t mScriptDataSize;
-        std::uint32_t mStringTableSize;
-    };
+struct SCHD
+{
+    ESM::NAME32 mName;
+    std::uint32_t mNumShorts;
+    std::uint32_t mNumLongs;
+    std::uint32_t mNumFloats;
+    std::uint32_t mScriptDataSize;
+    std::uint32_t mStringTableSize;
+};
 
-    // A running global script
-    struct SCPT
-    {
-        SCHD mSCHD{};
+// A running global script
+struct SCPT
+{
+    SCHD mSCHD{};
 
-        // values of local variables
-        SCRI mSCRI;
+    // values of local variables
+    SCRI mSCRI;
 
-        bool mRunning{};
-        ESM::RefNum mRefNum; // Targeted reference
+    bool mRunning{};
+    ESM::RefNum mRefNum; // Targeted reference
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

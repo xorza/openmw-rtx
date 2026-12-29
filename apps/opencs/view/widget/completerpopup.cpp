@@ -3,22 +3,18 @@
 #include <cstdint>
 
 CSVWidget::CompleterPopup::CompleterPopup(QWidget* parent)
-    : QListView(parent)
-{
+    : QListView(parent) {
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setSelectionBehavior(QAbstractItemView::SelectRows);
     setSelectionMode(QAbstractItemView::SingleSelection);
 }
 
-std::int32_t CSVWidget::CompleterPopup::sizeHintForRow(std::int32_t row) const
-{
-    if (model() == nullptr)
-    {
+std::int32_t CSVWidget::CompleterPopup::sizeHintForRow(std::int32_t row) const {
+    if (model() == nullptr) {
         return -1;
     }
-    if (row < 0 || row >= model()->rowCount())
-    {
+    if (row < 0 || row >= model()->rowCount()) {
         return -1;
     }
 

@@ -30,12 +30,10 @@
 #include "loader.hpp"
 #include "view.hpp"
 
-void CSVDoc::ViewManager::updateIndices()
-{
+void CSVDoc::ViewManager::updateIndices() {
     std::map<CSMDoc::Document*, std::pair<std::int32_t, std::int32_t>> documents;
 
-    for (auto* view : mViews)
-    {
+    for (auto* view : mViews) {
         auto document = documents.find(view->getDocument());
 
         if (document == documents.end())
@@ -48,8 +46,7 @@ void CSVDoc::ViewManager::updateIndices()
 CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     : mDocumentManager(documentManager)
     , mExitOnSaveStateChange(false)
-    , mUserWarned(false)
-{
+    , mUserWarned(false) {
     mDelegateFactories = new CSVWorld::CommandDelegateFactoryCollection;
 
     mDelegateFactories->add(CSMWorld::ColumnBase::Display_GmstVarType,
@@ -65,8 +62,7 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     mDelegateFactories->add(CSMWorld::ColumnBase::Display_Colour, new CSVWorld::ColorDelegateFactory());
 
     std::vector<CSMWorld::ColumnBase::Display> idCompletionColumns = CSMWorld::IdCompletionManager::getDisplayTypes();
-    for (const auto& display : idCompletionColumns)
-    {
+    for (const auto& display : idCompletionColumns) {
         mDelegateFactories->add(display, new CSVWorld::IdCompletionDelegateFactory());
     }
 
@@ -129,18 +125,15 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     connect(&mLoader, &Loader::close, &mDocumentManager, &CSMDoc::DocumentManager::removeDocument);
 }
 
-CSVDoc::ViewManager::~ViewManager()
-{
+CSVDoc::ViewManager::~ViewManager() {
     delete mDelegateFactories;
 
     for (auto* view : mViews)
         delete view;
 }
 
-CSVDoc::View* CSVDoc::ViewManager::addView(CSMDoc::Document* document)
-{
-    if (countViews(document) == 0)
-    {
+CSVDoc::View* CSVDoc::ViewManager::addView(CSMDoc::Document* document) {
+    if (countViews(document) == 0) {
         // new document
         connect(document, &CSMDoc::Document::stateChanged, this, &ViewManager::documentStateChanged);
 
@@ -169,16 +162,14 @@ CSVDoc::View* CSVDoc::ViewManager::addView(CSMDoc::Document* document)
 }
 
 CSVDoc::View* CSVDoc::ViewManager::addView(
-    CSMDoc::Document* document, const CSMWorld::UniversalId& id, const std::string& hint)
-{
+    CSMDoc::Document* document, const CSMWorld::UniversalId& id, const std::string& hint) {
     View* view = addView(document);
     view->addSubView(id, hint);
 
     return view;
 }
 
-std::int32_t CSVDoc::ViewManager::countViews(const CSMDoc::Document* document) const
-{
+std::int32_t CSVDoc::ViewManager::countViews(const CSMDoc::Document* document) const {
     std::int32_t count = 0;
 
     for (auto* view : mViews)
@@ -188,20 +179,17 @@ std::int32_t CSVDoc::ViewManager::countViews(const CSMDoc::Document* document) c
     return count;
 }
 
-bool CSVDoc::ViewManager::closeRequest(View* view)
-{
+bool CSVDoc::ViewManager::closeRequest(View* view) {
     auto iter = std::find(mViews.begin(), mViews.end(), view);
 
     bool continueWithClose = false;
 
-    if (iter != mViews.end())
-    {
+    if (iter != mViews.end()) {
         bool last = countViews(view->getDocument()) <= 1;
 
         if (last)
             continueWithClose = notifySaveOnClose(view);
-        else
-        {
+        else {
             (*iter)->deleteLater();
             mViews.erase(iter);
 
@@ -213,13 +201,10 @@ bool CSVDoc::ViewManager::closeRequest(View* view)
 }
 
 // NOTE: This method assumes that it is called only if the last document
-void CSVDoc::ViewManager::removeDocAndView(CSMDoc::Document* document)
-{
-    for (auto iter(mViews.begin()); iter != mViews.end(); ++iter)
-    {
+void CSVDoc::ViewManager::removeDocAndView(CSMDoc::Document* document) {
+    for (auto iter(mViews.begin()); iter != mViews.end(); ++iter) {
         // the first match should also be the only match
-        if ((*iter)->getDocument() == document)
-        {
+        if ((*iter)->getDocument() == document) {
             mDocumentManager.removeDocument(document);
             (*iter)->deleteLater();
             mViews.erase(iter);
@@ -230,8 +215,7 @@ void CSVDoc::ViewManager::removeDocAndView(CSMDoc::Document* document)
     }
 }
 
-bool CSVDoc::ViewManager::notifySaveOnClose(CSVDoc::View* view)
-{
+bool CSVDoc::ViewManager::notifySaveOnClose(CSVDoc::View* view) {
     bool result = true;
     CSMDoc::Document* document = view->getDocument();
 
@@ -246,8 +230,7 @@ bool CSVDoc::ViewManager::notifySaveOnClose(CSVDoc::View* view)
     return result;
 }
 
-bool CSVDoc::ViewManager::showModifiedDocumentMessageBox(CSVDoc::View* view)
-{
+bool CSVDoc::ViewManager::showModifiedDocumentMessageBox(CSVDoc::View* view) {
     emit closeMessageBox();
 
     QMessageBox messageBox(view);
@@ -272,8 +255,7 @@ bool CSVDoc::ViewManager::showModifiedDocumentMessageBox(CSVDoc::View* view)
     std::int32_t response = messageBox.exec();
     mUserWarned = false;
 
-    switch (response)
-    {
+    switch (response) {
         case QMessageBox::Save:
 
             document->save();
@@ -300,8 +282,7 @@ bool CSVDoc::ViewManager::showModifiedDocumentMessageBox(CSVDoc::View* view)
     return retVal;
 }
 
-bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view)
-{
+bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view) {
     QMessageBox messageBox;
     CSMDoc::Document* document = view->getDocument();
 
@@ -326,15 +307,13 @@ bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view)
     mUserWarned = false;
 
     // if closed by the warning handler, defaults to the RejectRole button (closeButton)
-    if (messageBox.clickedButton() == waitButton)
-    {
+    if (messageBox.clickedButton() == waitButton) {
         // save the View iterator for shutdown after the save operation ends
         mExitOnSaveStateChange = true;
         retVal = false;
     }
 
-    else if (messageBox.clickedButton() == closeButton)
-    {
+    else if (messageBox.clickedButton() == closeButton) {
         // disconnect to avoid segmentation fault
         disconnect(document, &CSMDoc::Document::stateChanged, this, &ViewManager::onExitWarningHandler);
 
@@ -342,8 +321,7 @@ bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view)
         mExitOnSaveStateChange = true;
     }
 
-    else if (messageBox.clickedButton() == cancelButton)
-    {
+    else if (messageBox.clickedButton() == cancelButton) {
         // abort shutdown, allow save to complete
         // disconnection to prevent unintended view closures
         mExitOnSaveStateChange = false;
@@ -354,25 +332,21 @@ bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view)
     return retVal;
 }
 
-void CSVDoc::ViewManager::documentStateChanged(std::int32_t state, CSMDoc::Document* document)
-{
+void CSVDoc::ViewManager::documentStateChanged(std::int32_t state, CSMDoc::Document* document) {
     for (auto* view : mViews)
         if (view->getDocument() == document)
             view->updateDocumentState();
 }
 
 void CSVDoc::ViewManager::progress(
-    std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document)
-{
+    std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document) {
     for (auto* view : mViews)
         if (view->getDocument() == document)
             view->updateProgress(current, max, type, threads);
 }
 
-void CSVDoc::ViewManager::onExitWarningHandler(std::int32_t state, CSMDoc::Document* document)
-{
-    if (!(state & CSMDoc::State_Saving))
-    {
+void CSVDoc::ViewManager::onExitWarningHandler(std::int32_t state, CSMDoc::Document* document) {
+    if (!(state & CSMDoc::State_Saving)) {
         // if the user is being warned (message box is active), shut down the message box,
         // as there is no save operation currently running
         if (mUserWarned)
@@ -385,18 +359,15 @@ void CSVDoc::ViewManager::onExitWarningHandler(std::int32_t state, CSMDoc::Docum
     }
 }
 
-bool CSVDoc::ViewManager::removeDocument(CSVDoc::View* view)
-{
+bool CSVDoc::ViewManager::removeDocument(CSVDoc::View* view) {
     if (!notifySaveOnClose(view))
         return false;
-    else
-    {
+    else {
         // don't bother closing views or updating indicies, but remove from mViews
         CSMDoc::Document* document = view->getDocument();
         std::vector<View*> remainingViews;
         auto iter = mViews.begin();
-        for (; iter != mViews.end(); ++iter)
-        {
+        for (; iter != mViews.end(); ++iter) {
             if (document == (*iter)->getDocument())
                 (*iter)->setVisible(false);
             else
@@ -408,8 +379,7 @@ bool CSVDoc::ViewManager::removeDocument(CSVDoc::View* view)
     return true;
 }
 
-void CSVDoc::ViewManager::exitApplication(CSVDoc::View* view)
-{
+void CSVDoc::ViewManager::exitApplication(CSVDoc::View* view) {
     if (!removeDocument(view)) // close the current document first
         return;
 

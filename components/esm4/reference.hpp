@@ -37,23 +37,23 @@
 
 namespace ESM4
 {
-    // REFR, ACHR, ACRE
-    struct EnableParent
-    {
-        ESM::FormId parent;
-        std::uint32_t flags{};
+// REFR, ACHR, ACRE
+struct EnableParent
+{
+    ESM::FormId parent;
+    std::uint32_t flags{};
 
-        enum Flags
-        {
-            Flag_Inversed = 0x1, // Set enable state opposite to the parent
-            Flag_PopIn = 0x2,
-        };
-    };
-
-    struct LODReference
+    enum Flags
     {
-        ESM::FormId baseObj;
-        ESM::Position placement;
-        float scale{};
+        Flag_Inversed = 0x1, // Set enable state opposite to the parent
+        Flag_PopIn = 0x2,
     };
-}
+};
+
+struct LODReference
+{
+    ESM::FormId baseObj;
+    ESM::Position placement;
+    float scale{};
+};
+} // namespace ESM4

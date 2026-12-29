@@ -22,147 +22,127 @@
 
 namespace
 {
-    class ScreenCaptureWorkItem : public SceneUtil::WorkItem
-    {
-    public:
-        ScreenCaptureWorkItem(const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation>& impl,
-            const osg::Image& image, std::uint32_t contextId)
-            : mImpl(impl)
-            , mImage(new osg::Image(image))
-            , mContextId(contextId)
-        {
-            assert(mImpl != nullptr);
-        }
-
-        void doWork() override
-        {
-            if (mAborted)
-                return;
-
-            try
-            {
-                (*mImpl)(*mImage, mContextId);
-            }
-            catch (const std::exception& e)
-            {
-                Log(Debug::Error) << "ScreenCaptureWorkItem exception: " << e.what();
-            }
-        }
-
-        void abort() override { mAborted = true; }
-
-    private:
-        const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> mImpl;
-        const osg::ref_ptr<const osg::Image> mImage;
-        const std::uint32_t mContextId;
-        std::atomic_bool mAborted{ false };
-    };
-}
-
-namespace SceneUtil
+class ScreenCaptureWorkItem : public SceneUtil::WorkItem
 {
-    std::filesystem::path writeScreenshotToFile(
-        const std::filesystem::path& screenshotPath, const std::string& screenshotFormat, const osg::Image& image)
-    {
-        // Count screenshots.
-        std::int32_t shotCount = 0;
-
-        // Find the first unused filename with a do-while
-        std::ostringstream stream;
-        std::string lastFileName;
-        std::filesystem::path lastFilePath;
-        do
-        {
-            // Reset the stream
-            stream.str("");
-            stream.clear();
-
-            stream << "screenshot" << std::setw(3) << std::setfill('0') << shotCount++ << "." << screenshotFormat;
-
-            lastFileName = stream.str();
-            lastFilePath = screenshotPath / lastFileName;
-
-        } while (std::filesystem::exists(lastFilePath));
-
-        std::ofstream outStream;
-        outStream.open(lastFilePath, std::ios::binary);
-
-        osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(screenshotFormat);
-        if (!readerwriter)
-        {
-            Log(Debug::Error) << "Error: Can't write screenshot, no '" << screenshotFormat << "' readerwriter found";
-            return std::string();
-        }
-
-        osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(image, outStream);
-        if (!result.success())
-        {
-            Log(Debug::Error) << "Error: Can't write screenshot: " << result.message() << " code " << result.status();
-            return std::string();
-        }
-
-        return lastFileName;
-    }
-
-    WriteScreenshotToFileOperation::WriteScreenshotToFileOperation(
-        std::filesystem::path screenshotPath, std::string screenshotFormat, std::function<void(std::string)> callback)
-        : mScreenshotPath(std::move(screenshotPath))
-        , mScreenshotFormat(std::move(screenshotFormat))
-        , mCallback(std::move(callback))
-    {
-    }
-
-    void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const std::uint32_t /*contextId*/)
-    {
-        std::filesystem::path fileName;
-        try
-        {
-            fileName = writeScreenshotToFile(mScreenshotPath, mScreenshotFormat, image);
-        }
-        catch (const std::exception& e)
-        {
-            Log(Debug::Error) << "Failed to write screenshot to file with path=\"" << mScreenshotPath << "\", format=\""
-                              << mScreenshotFormat << "\": " << e.what();
-        }
-        if (fileName.empty())
-            mCallback(std::string());
-        else
-        {
-            mCallback(Files::pathToUnicodeString(fileName));
-            Log(Debug::Info) << mScreenshotPath / fileName << " has been saved";
-        }
-    }
-
-    AsyncScreenCaptureOperation::AsyncScreenCaptureOperation(
-        std::shared_ptr<WorkQueue> queue, osg::ref_ptr<CaptureOperation> impl)
-        : mQueue(std::move(queue))
-        , mImpl(std::move(impl))
-    {
-        assert(mQueue != nullptr);
+public:
+    ScreenCaptureWorkItem(const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation>& impl,
+        const osg::Image& image, std::uint32_t contextId)
+        : mImpl(impl)
+        , mImage(new osg::Image(image))
+        , mContextId(contextId) {
         assert(mImpl != nullptr);
     }
 
-    AsyncScreenCaptureOperation::~AsyncScreenCaptureOperation()
-    {
-        stop();
+    void doWork() override {
+        if (mAborted)
+            return;
+
+        try {
+            (*mImpl)(*mImage, mContextId);
+        } catch (const std::exception& e) {
+            Log(Debug::Error) << "ScreenCaptureWorkItem exception: " << e.what();
+        }
     }
 
-    void AsyncScreenCaptureOperation::stop()
-    {
-        for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
-            item->abort();
+    void abort() override { mAborted = true; }
 
-        for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
-            item->waitTillDone();
+private:
+    const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> mImpl;
+    const osg::ref_ptr<const osg::Image> mImage;
+    const std::uint32_t mContextId;
+    std::atomic_bool mAborted{ false };
+};
+} // namespace
+
+namespace SceneUtil
+{
+std::filesystem::path writeScreenshotToFile(
+    const std::filesystem::path& screenshotPath, const std::string& screenshotFormat, const osg::Image& image) {
+    // Count screenshots.
+    std::int32_t shotCount = 0;
+
+    // Find the first unused filename with a do-while
+    std::ostringstream stream;
+    std::string lastFileName;
+    std::filesystem::path lastFilePath;
+    do {
+        // Reset the stream
+        stream.str("");
+        stream.clear();
+
+        stream << "screenshot" << std::setw(3) << std::setfill('0') << shotCount++ << "." << screenshotFormat;
+
+        lastFileName = stream.str();
+        lastFilePath = screenshotPath / lastFileName;
+
+    } while (std::filesystem::exists(lastFilePath));
+
+    std::ofstream outStream;
+    outStream.open(lastFilePath, std::ios::binary);
+
+    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension(screenshotFormat);
+    if (!readerwriter) {
+        Log(Debug::Error) << "Error: Can't write screenshot, no '" << screenshotFormat << "' readerwriter found";
+        return std::string();
     }
 
-    void AsyncScreenCaptureOperation::operator()(const osg::Image& image, const std::uint32_t contextId)
-    {
-        std::shared_ptr<SceneUtil::WorkItem> item = std::make_shared<ScreenCaptureWorkItem>(mImpl, image, contextId);
-        mQueue->addWorkItem(item);
-        const auto isDone = [](const std::shared_ptr<SceneUtil::WorkItem>& v) { return v->isDone(); };
-        const auto workItems = mWorkItems.lock();
-        workItems->erase(std::remove_if(workItems->begin(), workItems->end(), isDone), workItems->end());
-        workItems->emplace_back(std::move(item));
+    osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(image, outStream);
+    if (!result.success()) {
+        Log(Debug::Error) << "Error: Can't write screenshot: " << result.message() << " code " << result.status();
+        return std::string();
+    }
+
+    return lastFileName;
+}
+
+WriteScreenshotToFileOperation::WriteScreenshotToFileOperation(
+    std::filesystem::path screenshotPath, std::string screenshotFormat, std::function<void(std::string)> callback)
+    : mScreenshotPath(std::move(screenshotPath))
+    , mScreenshotFormat(std::move(screenshotFormat))
+    , mCallback(std::move(callback)) {}
+
+void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const std::uint32_t /*contextId*/) {
+    std::filesystem::path fileName;
+    try {
+        fileName = writeScreenshotToFile(mScreenshotPath, mScreenshotFormat, image);
+    } catch (const std::exception& e) {
+        Log(Debug::Error) << "Failed to write screenshot to file with path=\"" << mScreenshotPath << "\", format=\""
+                          << mScreenshotFormat << "\": " << e.what();
+    }
+    if (fileName.empty())
+        mCallback(std::string());
+    else {
+        mCallback(Files::pathToUnicodeString(fileName));
+        Log(Debug::Info) << mScreenshotPath / fileName << " has been saved";
     }
 }
+
+AsyncScreenCaptureOperation::AsyncScreenCaptureOperation(
+    std::shared_ptr<WorkQueue> queue, osg::ref_ptr<CaptureOperation> impl)
+    : mQueue(std::move(queue))
+    , mImpl(std::move(impl)) {
+    assert(mQueue != nullptr);
+    assert(mImpl != nullptr);
+}
+
+AsyncScreenCaptureOperation::~AsyncScreenCaptureOperation() {
+    stop();
+}
+
+void AsyncScreenCaptureOperation::stop() {
+    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
+        item->abort();
+
+    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
+        item->waitTillDone();
+}
+
+void AsyncScreenCaptureOperation::operator()(const osg::Image& image, const std::uint32_t contextId) {
+    std::shared_ptr<SceneUtil::WorkItem> item = std::make_shared<ScreenCaptureWorkItem>(mImpl, image, contextId);
+    mQueue->addWorkItem(item);
+    const auto isDone = [](const std::shared_ptr<SceneUtil::WorkItem>& v) { return v->isDone(); };
+    const auto workItems = mWorkItems.lock();
+    workItems->erase(std::remove_if(workItems->begin(), workItems->end(), isDone), workItems->end());
+    workItems->emplace_back(std::move(item));
+}
+} // namespace SceneUtil

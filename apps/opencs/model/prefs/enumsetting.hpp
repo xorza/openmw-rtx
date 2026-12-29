@@ -14,29 +14,29 @@ class QComboBox;
 
 namespace CSMPrefs
 {
-    class Category;
+class Category;
 
-    class EnumSetting final : public TypedSetting<std::string>
-    {
-        Q_OBJECT
+class EnumSetting final : public TypedSetting<std::string>
+{
+    Q_OBJECT
 
-        std::string mTooltip;
-        std::span<const EnumValueView> mValues;
-        QComboBox* mWidget;
+    std::string mTooltip;
+    std::span<const EnumValueView> mValues;
+    QComboBox* mWidget;
 
-    public:
-        explicit EnumSetting(Category* parent, QMutex* mutex, std::string_view key, const QString& label,
-            std::span<const EnumValueView> values, Settings::Index& index);
+public:
+    explicit EnumSetting(Category* parent, QMutex* mutex, std::string_view key, const QString& label,
+        std::span<const EnumValueView> values, Settings::Index& index);
 
-        EnumSetting& setTooltip(const std::string& tooltip);
+    EnumSetting& setTooltip(const std::string& tooltip);
 
-        /// Return label, input widget.
-        SettingWidgets makeWidgets(QWidget* parent) override;
+    /// Return label, input widget.
+    SettingWidgets makeWidgets(QWidget* parent) override;
 
-        void updateWidget() override;
+    void updateWidget() override;
 
-    private slots:
+private slots:
 
-        void valueChanged(std::int32_t value);
-    };
-}
+    void valueChanged(std::int32_t value);
+};
+} // namespace CSMPrefs

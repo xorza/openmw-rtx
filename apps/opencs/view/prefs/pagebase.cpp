@@ -9,17 +9,13 @@
 
 CSVPrefs::PageBase::PageBase(CSMPrefs::Category& category, QWidget* parent)
     : QScrollArea(parent)
-    , mCategory(category)
-{
-}
+    , mCategory(category) {}
 
-CSMPrefs::Category& CSVPrefs::PageBase::getCategory()
-{
+CSMPrefs::Category& CSVPrefs::PageBase::getCategory() {
     return mCategory;
 }
 
-void CSVPrefs::PageBase::contextMenuEvent(QContextMenuEvent* e)
-{
+void CSVPrefs::PageBase::contextMenuEvent(QContextMenuEvent* e) {
     auto* menu = new QMenu();
 
     menu->addAction("Reset category to default", this, SLOT(resetCategory()));
@@ -29,12 +25,10 @@ void CSVPrefs::PageBase::contextMenuEvent(QContextMenuEvent* e)
     delete menu;
 }
 
-void CSVPrefs::PageBase::resetCategory()
-{
+void CSVPrefs::PageBase::resetCategory() {
     CSMPrefs::State::get().resetCategory(getCategory().getKey());
 }
 
-void CSVPrefs::PageBase::resetAll()
-{
+void CSVPrefs::PageBase::resetAll() {
     CSMPrefs::State::get().resetAll();
 }

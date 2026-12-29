@@ -41,69 +41,69 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    enum SoundDescriptorType : std::uint32_t
-    {
-        SNDR_Type_Standard = 0x1EEF540A, // TES5, FO4
-        SNDR_Type_Compound = 0x54651A43, // FO4
-        SNDR_Type_AutoWeapon = 0xED157AE3, // FO4
-    };
+enum SoundDescriptorType : std::uint32_t
+{
+    SNDR_Type_Standard = 0x1EEF540A, // TES5, FO4
+    SNDR_Type_Compound = 0x54651A43, // FO4
+    SNDR_Type_AutoWeapon = 0xED157AE3, // FO4
+};
 
-    enum SoundDescriptorLoopType : std::uint8_t
-    {
-        SNDR_LoopType_None = 0x00,
-        SNDR_LoopType_Loop = 0x08,
-        SNDR_LoopType_Envelope_Fast = 0x10,
-        SNDR_LoopType_Envelope_Slow = 0x20,
-    };
+enum SoundDescriptorLoopType : std::uint8_t
+{
+    SNDR_LoopType_None = 0x00,
+    SNDR_LoopType_Loop = 0x08,
+    SNDR_LoopType_Envelope_Fast = 0x10,
+    SNDR_LoopType_Envelope_Slow = 0x20,
+};
 
 #pragma pack(push, 1)
-    struct LoopInfo
-    {
-        std::uint8_t mUnknown = 0;
-        SoundDescriptorLoopType mLoopType = SNDR_LoopType_None;
-        std::uint8_t mSidechain = 0;
-        std::uint8_t mRumble = 0;
-    };
+struct LoopInfo
+{
+    std::uint8_t mUnknown = 0;
+    SoundDescriptorLoopType mLoopType = SNDR_LoopType_None;
+    std::uint8_t mSidechain = 0;
+    std::uint8_t mRumble = 0;
+};
 
-    struct SoundInfo
-    {
-        std::int8_t mFrequencyAdjustment; // %, signed
-        std::int8_t mFrequencyVariance; // %
-        std::uint8_t mPriority; // default 128
-        std::uint8_t mDBVariance;
-        std::uint16_t mStaticAttenuation; // divide by 100 to get value in dB
-    };
+struct SoundInfo
+{
+    std::int8_t mFrequencyAdjustment; // %, signed
+    std::int8_t mFrequencyVariance; // %
+    std::uint8_t mPriority; // default 128
+    std::uint8_t mDBVariance;
+    std::uint16_t mStaticAttenuation; // divide by 100 to get value in dB
+};
 #pragma pack(pop)
 
-    struct SoundReference
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
-        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
+struct SoundReference
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+    ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
-        std::string mEditorId;
+    std::string mEditorId;
 
-        ESM::FormId mSoundCategory; // SNCT
-        ESM::FormId mSoundId; // another SNDR
-        ESM::FormId mOutputModel; // SOPM
-        ESM::FormId mBaseDescriptor; // BNAM
+    ESM::FormId mSoundCategory; // SNCT
+    ESM::FormId mSoundId; // another SNDR
+    ESM::FormId mOutputModel; // SOPM
+    ESM::FormId mBaseDescriptor; // BNAM
 
-        SoundDescriptorType mDescriptorType = SNDR_Type_Standard;
-        std::vector<ESM::FormId> mDescriptors;
+    SoundDescriptorType mDescriptorType = SNDR_Type_Standard;
+    std::vector<ESM::FormId> mDescriptors;
 
-        std::vector<std::string> mAlternateSoundFiles;
-        LoopInfo mLoopInfo{};
-        SoundInfo mData{};
+    std::vector<std::string> mAlternateSoundFiles;
+    LoopInfo mLoopInfo{};
+    SoundInfo mData{};
 
-        TargetCondition mTargetCondition{};
+    TargetCondition mTargetCondition{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SNDR4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SNDR4;
+};
+} // namespace ESM4

@@ -37,33 +37,33 @@
 
 namespace ESM4
 {
-    class Reader;
-    class Writer;
+class Reader;
+class Writer;
 
-    // FIXME: duplicate with Npc
-    struct ColourRGB
-    {
-        std::uint8_t red;
-        std::uint8_t green;
-        std::uint8_t blue;
-        std::uint8_t custom; // alpha?
-    };
+// FIXME: duplicate with Npc
+struct ColourRGB
+{
+    std::uint8_t red;
+    std::uint8_t green;
+    std::uint8_t blue;
+    std::uint8_t custom; // alpha?
+};
 
-    struct Colour
-    {
-        ESM::FormId mId; // from the header
-        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
+struct Colour
+{
+    ESM::FormId mId; // from the header
+    std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
-        std::string mEditorId;
-        std::string mFullName;
+    std::string mEditorId;
+    std::string mFullName;
 
-        ColourRGB mColour{};
-        std::uint32_t mPlayable{};
+    ColourRGB mColour{};
+    std::uint32_t mPlayable{};
 
-        void load(ESM4::Reader& reader);
-        // void save(ESM4::Writer& writer) const;
+    void load(ESM4::Reader& reader);
+    // void save(ESM4::Writer& writer) const;
 
-        // void blank();
-        static constexpr ESM::RecNameInts sRecordId = ESM::REC_CLFM4;
-    };
-}
+    // void blank();
+    static constexpr ESM::RecNameInts sRecordId = ESM::REC_CLFM4;
+};
+} // namespace ESM4

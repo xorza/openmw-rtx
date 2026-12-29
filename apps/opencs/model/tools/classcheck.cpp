@@ -16,20 +16,17 @@
 #include <components/esm3/loadclas.hpp>
 
 CSMTools::ClassCheckStage::ClassCheckStage(const CSMWorld::IdCollection<ESM::Class>& classes)
-    : mClasses(classes)
-{
+    : mClasses(classes) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::ClassCheckStage::setup()
-{
+std::int32_t CSMTools::ClassCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mClasses.getSize();
 }
 
-void CSMTools::ClassCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::ClassCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Class>& record = mClasses.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -50,18 +47,15 @@ void CSMTools::ClassCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
 
     // test for invalid attributes
     std::map<ESM::RefId, std::int32_t> attributeCount;
-    for (std::size_t i = 0; i < classRecord.mData.mAttribute.size(); ++i)
-    {
+    for (std::size_t i = 0; i < classRecord.mData.mAttribute.size(); ++i) {
         ESM::RefId attribute = classRecord.mData.mAttribute[i];
         if (attribute.empty())
             messages.add(id, "Attribute #" + std::to_string(i) + " is not set", {}, CSMDoc::Message::Severity_Error);
-        else
-        {
+        else {
             auto it = attributeCount.find(attribute);
             if (it == attributeCount.end())
                 attributeCount.emplace(attribute, 1);
-            else
-            {
+            else {
                 if (it->second == 1)
                     messages.add(id, "Same attribute is listed twice", {}, CSMDoc::Message::Severity_Error);
                 ++it->second;
@@ -78,8 +72,7 @@ void CSMTools::ClassCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
         ++skills[skill];
 
     for (auto& skill : skills)
-        if (skill.second > 1)
-        {
+        if (skill.second > 1) {
             messages.add(id, "Skill " + skill.first.toString() + " is listed more than once", "",
                 CSMDoc::Message::Severity_Error);
         }

@@ -7,18 +7,18 @@
 
 namespace ESM
 {
-    class ESMReader;
-    class ESMWriter;
+class ESMReader;
+class ESMWriter;
 
-    // format 0, saved games only
+// format 0, saved games only
 
-    struct QuestState
-    {
-        ESM::RefId mTopic; // lower case id
-        std::int32_t mState{};
-        std::uint8_t mFinished{};
+struct QuestState
+{
+    ESM::RefId mTopic; // lower case id
+    std::int32_t mState{};
+    std::uint8_t mFinished{};
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-}
+    void load(ESMReader& esm);
+    void save(ESMWriter& esm) const;
+};
+} // namespace ESM

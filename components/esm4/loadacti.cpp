@@ -35,17 +35,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Activator::load(ESM4::Reader& reader)
-{
+void ESM4::Activator::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -71,16 +68,13 @@ void ESM4::Activator::load(ESM4::Reader& reader)
                 reader.getFormId(mRadioTemplate);
                 break; // FNV
             case ESM::fourCC("RNAM"):
-                switch (mGameFormat)
-                {
+                switch (mGameFormat) {
                     case ESM::GameFormat::FO3:
-                    case ESM::GameFormat::FNV:
-                    {
+                    case ESM::GameFormat::FNV: {
                         reader.getFormId(mRadioStation); // Radio station
                         break;
                     }
-                    case ESM::GameFormat::TES5:
-                    {
+                    case ESM::GameFormat::TES5: {
                         reader.getLocalizedString(mActivationPrompt); // Activation text override
                         break;
                     }
@@ -139,8 +133,7 @@ void ESM4::Activator::load(ESM4::Reader& reader)
 //{
 // }
 
-bool ESM4::Activator::isFlaggedMarker() const
-{
+bool ESM4::Activator::isFlaggedMarker() const {
     return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
         && (mFlags & ESM4::Rec_Marker) != 0;
 }

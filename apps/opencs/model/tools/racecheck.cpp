@@ -12,8 +12,7 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/esm3/loadrace.hpp>
 
-void CSMTools::RaceCheckStage::performPerRecord(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::RaceCheckStage::performPerRecord(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Race>& record = mRaces.getRecord(stage);
 
     if (record.isDeleted())
@@ -56,8 +55,7 @@ void CSMTools::RaceCheckStage::performPerRecord(std::int32_t stage, CSMDoc::Mess
     /// \todo check data members that can't be edited in the table view
 }
 
-void CSMTools::RaceCheckStage::performFinal(CSMDoc::Messages& messages)
-{
+void CSMTools::RaceCheckStage::performFinal(CSMDoc::Messages& messages) {
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Races);
 
     if (!mPlayable)
@@ -66,21 +64,18 @@ void CSMTools::RaceCheckStage::performFinal(CSMDoc::Messages& messages)
 
 CSMTools::RaceCheckStage::RaceCheckStage(const CSMWorld::IdCollection<ESM::Race>& races)
     : mRaces(races)
-    , mPlayable(false)
-{
+    , mPlayable(false) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::RaceCheckStage::setup()
-{
+std::int32_t CSMTools::RaceCheckStage::setup() {
     mPlayable = false;
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mRaces.getSize() + 1;
 }
 
-void CSMTools::RaceCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::RaceCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     if (stage == mRaces.getSize())
         performFinal(messages);
     else

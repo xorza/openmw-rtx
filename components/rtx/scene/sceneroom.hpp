@@ -6,60 +6,60 @@
 
 namespace Rtx
 {
-    /// What a scene's tables are made with room for before one grows, which makes the table again on
-    /// the frame that needs it and rewrites it whole: the backend's on the device, and the scene's own
-    /// rows on the host (`SceneDesc`), so both grow at the same points. A picture's scene is opened at
-    /// what it holds, nought, since a doll grows by a piece of armour and not by a town.
-    struct SceneRoom
-    {
-        /// Placement slots: the top level, its rows and the instance rows.
-        std::uint32_t mPlacements = 0;
+/// What a scene's tables are made with room for before one grows, which makes the table again on
+/// the frame that needs it and rewrites it whole: the backend's on the device, and the scene's own
+/// rows on the host (`SceneDesc`), so both grow at the same points. A picture's scene is opened at
+/// what it holds, nought, since a doll grows by a piece of armour and not by a town.
+struct SceneRoom
+{
+    /// Placement slots: the top level, its rows and the instance rows.
+    std::uint32_t mPlacements = 0;
 
-        /// Mesh rows.
-        std::uint32_t mMeshes = 0;
+    /// Mesh rows.
+    std::uint32_t mMeshes = 0;
 
-        /// Deformer rows: a rig's or a morph's, which every mesh it poses names.
-        std::uint32_t mDeformers = 0;
+    /// Deformer rows: a rig's or a morph's, which every mesh it poses names.
+    std::uint32_t mDeformers = 0;
 
-        /// Material rows, the untextured one among them (`Shaders::MATERIAL_ROW_FIRST`).
-        std::uint32_t mMaterials = 0;
+    /// Material rows, the untextured one among them (`Shaders::MATERIAL_ROW_FIRST`).
+    std::uint32_t mMaterials = 0;
 
-        /// Texture rows, on the host alone: the device's array is made whole at its capacity
-        /// whatever the room.
-        std::uint32_t mTextures = 0;
+    /// Texture rows, on the host alone: the device's array is made whole at its capacity
+    /// whatever the room.
+    std::uint32_t mTextures = 0;
 
-        /// The runs' tables, in elements: the materials' layers and their weights, the rigs' runs and
-        /// influences, the morphs' offsets, the poses' words, and the deforming meshes' bind
-        /// vertices.
-        std::uint32_t mLayers = 0;
-        std::uint32_t mMasks = 0;
-        std::uint32_t mRigRuns = 0;
-        std::uint32_t mInfluences = 0;
-        std::uint32_t mOffsets = 0;
-        std::uint32_t mPoseWords = 0;
-        std::uint32_t mBindVertices = 0;
-    };
+    /// The runs' tables, in elements: the materials' layers and their weights, the rigs' runs and
+    /// influences, the morphs' offsets, the poses' words, and the deforming meshes' bind
+    /// vertices.
+    std::uint32_t mLayers = 0;
+    std::uint32_t mMasks = 0;
+    std::uint32_t mRigRuns = 0;
+    std::uint32_t mInfluences = 0;
+    std::uint32_t mOffsets = 0;
+    std::uint32_t mPoseWords = 0;
+    std::uint32_t mBindVertices = 0;
+};
 
-    /// What a world's tables are made with room for. A growth past the room is a table and both its
-    /// copies made again on the frame a cell arrives on, its room owed under content's ceiling where it is the
-    /// largest growth owed (`OwedGrowth`) and not made ahead. The placements are some one and a half times the suites'
-    /// largest place (80,324), the slots a bench held at the ship's first place (87,964) under it; meshes and materials
-    /// five times the most one session through every place held (5,641 and 1,561), for a mod list's; the deformers
-    /// as many as the mirror keeps identities of (`sWorldExtractorRoom`); the runs' tables
-    /// twice what that session and the crossing reached, to a power of two, read off `ContentMemory`. A growth past one
-    /// copies the table on the device rather than staging it whole. The textures are every slot the array has
-    /// (`TextureTable::sCapacity`): a row holds two `osg::ref_ptr`, which OpenSceneGraph 3.6.5 gives
-    /// no move, so a growth copied every row's path and image on the frame a cell arrived.
-    inline constexpr SceneRoom sWorldRoom{ .mPlacements = 1u << 17,
-        .mMeshes = 1u << 15,
-        .mDeformers = 1u << 11,
-        .mMaterials = 1u << 13,
-        .mTextures = Shaders::TEXTURE_NEUTRAL,
-        .mLayers = 1u << 13,
-        .mMasks = 1u << 23,
-        .mRigRuns = 1u << 16,
-        .mInfluences = 1u << 14,
-        .mOffsets = 1u << 16,
-        .mPoseWords = 1u << 14,
-        .mBindVertices = 1u << 17 };
-}
+/// What a world's tables are made with room for. A growth past the room is a table and both its
+/// copies made again on the frame a cell arrives on, its room owed under content's ceiling where it is the
+/// largest growth owed (`OwedGrowth`) and not made ahead. The placements are some one and a half times the suites'
+/// largest place (80,324), the slots a bench held at the ship's first place (87,964) under it; meshes and materials
+/// five times the most one session through every place held (5,641 and 1,561), for a mod list's; the deformers
+/// as many as the mirror keeps identities of (`sWorldExtractorRoom`); the runs' tables
+/// twice what that session and the crossing reached, to a power of two, read off `ContentMemory`. A growth past one
+/// copies the table on the device rather than staging it whole. The textures are every slot the array has
+/// (`TextureTable::sCapacity`): a row holds two `osg::ref_ptr`, which OpenSceneGraph 3.6.5 gives
+/// no move, so a growth copied every row's path and image on the frame a cell arrived.
+inline constexpr SceneRoom sWorldRoom{ .mPlacements = 1u << 17,
+    .mMeshes = 1u << 15,
+    .mDeformers = 1u << 11,
+    .mMaterials = 1u << 13,
+    .mTextures = Shaders::TEXTURE_NEUTRAL,
+    .mLayers = 1u << 13,
+    .mMasks = 1u << 23,
+    .mRigRuns = 1u << 16,
+    .mInfluences = 1u << 14,
+    .mOffsets = 1u << 16,
+    .mPoseWords = 1u << 14,
+    .mBindVertices = 1u << 17 };
+} // namespace Rtx

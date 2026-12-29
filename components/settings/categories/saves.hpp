@@ -9,12 +9,12 @@
 
 namespace Settings
 {
-    struct SavesCategory : WithIndex
-    {
-        using WithIndex::WithIndex;
+struct SavesCategory : WithIndex
+{
+    using WithIndex::WithIndex;
 
-        SettingValue<std::string> mCharacter{ mIndex, "Saves", "character" };
-        SettingValue<bool> mAutosave{ mIndex, "Saves", "autosave" };
-        SettingValue<std::int32_t> mMaxQuicksaves{ mIndex, "Saves", "max quicksaves", makeMaxSanitizerInt(1) };
-    };
-}
+    SettingValue<std::string> mCharacter{ mIndex, "Saves", "character" };
+    SettingValue<bool> mAutosave{ mIndex, "Saves", "autosave" };
+    SettingValue<std::int32_t> mMaxQuicksaves{ mIndex, "Saves", "max quicksaves", makeMaxSanitizerInt(1) };
+};
+} // namespace Settings

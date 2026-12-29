@@ -4,11 +4,11 @@
 
 namespace CSVRender
 {
-    class InstanceMoveMode : public CSVWidget::ModeButton
-    {
-        Q_OBJECT
+class InstanceMoveMode : public CSVWidget::ModeButton
+{
+    Q_OBJECT
 
-    public:
-        explicit InstanceMoveMode(QWidget* parent = nullptr);
-    };
-}
+public:
+    explicit InstanceMoveMode(QWidget* parent = nullptr);
+};
+} // namespace CSVRender

@@ -21,8 +21,7 @@ CSVDoc::FileDialog::FileDialog(QWidget* parent)
     , mAction(ContentAction_Undefined)
     , mFileWidget(nullptr)
     , mAdjusterWidget(nullptr)
-    , mDialogBuilt(false)
-{
+    , mDialogBuilt(false) {
     ui->setupUi(this);
     resize(400, 400);
 
@@ -33,33 +32,27 @@ CSVDoc::FileDialog::FileDialog(QWidget* parent)
 
 CSVDoc::FileDialog::~FileDialog() = default;
 
-void CSVDoc::FileDialog::addFiles(const std::vector<std::filesystem::path>& dataDirs)
-{
-    for (const auto& dir : dataDirs)
-    {
+void CSVDoc::FileDialog::addFiles(const std::vector<std::filesystem::path>& dataDirs) {
+    for (const auto& dir : dataDirs) {
         QString path = Files::pathToQString(dir);
         mSelector->addFiles(path);
     }
     mSelector->sortFiles();
 }
 
-void CSVDoc::FileDialog::setEncoding(const QString& encoding)
-{
+void CSVDoc::FileDialog::setEncoding(const QString& encoding) {
     mSelector->setEncoding(encoding);
 }
 
-void CSVDoc::FileDialog::clearFiles()
-{
+void CSVDoc::FileDialog::clearFiles() {
     mSelector->clearFiles();
 }
 
-void CSVDoc::FileDialog::setContentList(const QStringList& fileList, bool orderOnly)
-{
+void CSVDoc::FileDialog::setContentList(const QStringList& fileList, bool orderOnly) {
     mSelector->setContentList(fileList, orderOnly);
 }
 
-QStringList CSVDoc::FileDialog::selectedFilePaths()
-{
+QStringList CSVDoc::FileDialog::selectedFilePaths() {
     QStringList filePaths;
 
     for (ContentSelectorModel::EsmFile* file : mSelector->selectedFiles())
@@ -68,19 +61,16 @@ QStringList CSVDoc::FileDialog::selectedFilePaths()
     return filePaths;
 }
 
-void CSVDoc::FileDialog::setLocalData(const std::filesystem::path& localData)
-{
+void CSVDoc::FileDialog::setLocalData(const std::filesystem::path& localData) {
     mAdjusterWidget->setLocalData(localData);
 }
 
-void CSVDoc::FileDialog::showDialog(ContentAction action)
-{
+void CSVDoc::FileDialog::showDialog(ContentAction action) {
     mAction = action;
 
     ui->projectGroupBoxLayout->insertWidget(0, mAdjusterWidget);
 
-    switch (mAction)
-    {
+    switch (mAction) {
         case ContentAction_New:
             buildNewFileView();
             break;
@@ -95,8 +85,7 @@ void CSVDoc::FileDialog::showDialog(ContentAction action)
 
     mAdjusterWidget->setFilenameCheck(mAction == ContentAction_New);
 
-    if (!mDialogBuilt)
-    {
+    if (!mDialogBuilt) {
         // connections common to both dialog view flavors
         connect(mSelector, &ContentSelectorView::ContentSelector::signalCurrentGamefileIndexChanged, this,
             qOverload<std::int32_t>(&FileDialog::slotUpdateAcceptButton));
@@ -110,16 +99,14 @@ void CSVDoc::FileDialog::showDialog(ContentAction action)
     activateWindow();
 }
 
-void CSVDoc::FileDialog::buildNewFileView()
-{
+void CSVDoc::FileDialog::buildNewFileView() {
     setWindowTitle(tr("Create a new addon"));
 
     QPushButton* createButton = ui->projectButtonBox->button(QDialogButtonBox::Ok);
     createButton->setText("Create");
     createButton->setEnabled(false);
 
-    if (!mFileWidget)
-    {
+    if (!mFileWidget) {
         mFileWidget = new FileWidget(this);
 
         mFileWidget->setType(true);
@@ -136,8 +123,7 @@ void CSVDoc::FileDialog::buildNewFileView()
     connect(ui->projectButtonBox, &QDialogButtonBox::accepted, this, &FileDialog::slotNewFile);
 }
 
-void CSVDoc::FileDialog::buildOpenFileView()
-{
+void CSVDoc::FileDialog::buildOpenFileView() {
     setWindowTitle(tr("Open"));
     ui->projectGroupBox->setTitle(QString(""));
     ui->projectButtonBox->button(QDialogButtonBox::Ok)->setText("Open");
@@ -146,21 +132,18 @@ void CSVDoc::FileDialog::buildOpenFileView()
     else
         ui->projectButtonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
 
-    if (!mDialogBuilt)
-    {
+    if (!mDialogBuilt) {
         connect(mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
             &FileDialog::slotAddonDataChanged);
     }
     connect(ui->projectButtonBox, &QDialogButtonBox::accepted, this, &FileDialog::slotOpenFile);
 }
 
-void CSVDoc::FileDialog::slotAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright)
-{
+void CSVDoc::FileDialog::slotAddonDataChanged(const QModelIndex& topleft, const QModelIndex& bottomright) {
     slotUpdateAcceptButton(0);
 }
 
-void CSVDoc::FileDialog::slotUpdateAcceptButton(std::int32_t)
-{
+void CSVDoc::FileDialog::slotUpdateAcceptButton(std::int32_t) {
     QString name = "";
 
     if (mFileWidget && mAction == ContentAction_New)
@@ -169,51 +152,43 @@ void CSVDoc::FileDialog::slotUpdateAcceptButton(std::int32_t)
     slotUpdateAcceptButton(name, true);
 }
 
-void CSVDoc::FileDialog::slotUpdateAcceptButton(const QString& name, bool)
-{
+void CSVDoc::FileDialog::slotUpdateAcceptButton(const QString& name, bool) {
     bool success = !mSelector->selectedFiles().empty();
 
     bool isNew = (mAction == ContentAction_New);
 
     if (isNew)
         success = !name.isEmpty();
-    else if (success)
-    {
+    else if (success) {
         ContentSelectorModel::EsmFile* file = mSelector->selectedFiles().back();
         mAdjusterWidget->setName(file->filePath(), !file->isGameFile());
-    }
-    else
+    } else
         mAdjusterWidget->setName("", true);
 
     ui->projectButtonBox->button(QDialogButtonBox::Ok)->setEnabled(success);
 }
 
-QString CSVDoc::FileDialog::filename() const
-{
+QString CSVDoc::FileDialog::filename() const {
     if (mAction == ContentAction_New)
         return "";
 
     return mSelector->currentFile();
 }
 
-void CSVDoc::FileDialog::slotRejected()
-{
+void CSVDoc::FileDialog::slotRejected() {
     emit rejected();
     disconnect(ui->projectButtonBox, &QDialogButtonBox::accepted, this, &FileDialog::slotNewFile);
     disconnect(ui->projectButtonBox, &QDialogButtonBox::accepted, this, &FileDialog::slotOpenFile);
-    if (mFileWidget)
-    {
+    if (mFileWidget) {
         delete mFileWidget;
         mFileWidget = nullptr;
     }
     close();
 }
 
-void CSVDoc::FileDialog::slotNewFile()
-{
+void CSVDoc::FileDialog::slotNewFile() {
     emit signalCreateNewFile(mAdjusterWidget->getPath());
-    if (mFileWidget)
-    {
+    if (mFileWidget) {
         delete mFileWidget;
         mFileWidget = nullptr;
     }
@@ -221,8 +196,7 @@ void CSVDoc::FileDialog::slotNewFile()
     close();
 }
 
-void CSVDoc::FileDialog::slotOpenFile()
-{
+void CSVDoc::FileDialog::slotOpenFile() {
     ContentSelectorModel::EsmFile* file = mSelector->selectedFiles().back();
 
     mAdjusterWidget->setName(file->filePath(), !file->isGameFile());

@@ -12,13 +12,10 @@ CSMFilter::ValueNode::ValueNode(std::int32_t columnId, Type lowerType, Type uppe
     , mLower(lower)
     , mUpper(upper)
     , mLowerType(lowerType)
-    , mUpperType(upperType)
-{
-}
+    , mUpperType(upperType) {}
 
 bool CSMFilter::ValueNode::test(
-    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const
-{
+    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
     const auto iter = columns.find(mColumnId);
 
     if (iter == columns.end())
@@ -37,8 +34,7 @@ bool CSMFilter::ValueNode::test(
 
     double value = data.toDouble();
 
-    switch (mLowerType)
-    {
+    switch (mLowerType) {
         case Type_Closed:
             if (value < mLower)
                 return false;
@@ -51,8 +47,7 @@ bool CSMFilter::ValueNode::test(
             break;
     }
 
-    switch (mUpperType)
-    {
+    switch (mUpperType) {
         case Type_Closed:
             if (value > mUpper)
                 return false;
@@ -68,13 +63,11 @@ bool CSMFilter::ValueNode::test(
     return true;
 }
 
-std::vector<std::int32_t> CSMFilter::ValueNode::getReferencedColumns() const
-{
+std::vector<std::int32_t> CSMFilter::ValueNode::getReferencedColumns() const {
     return std::vector<std::int32_t>(1, mColumnId);
 }
 
-std::string CSMFilter::ValueNode::toString(bool numericColumns) const
-{
+std::string CSMFilter::ValueNode::toString(bool numericColumns) const {
     std::ostringstream stream;
 
     stream << "value (";
@@ -88,10 +81,8 @@ std::string CSMFilter::ValueNode::toString(bool numericColumns) const
 
     if (mLower == mUpper && mLowerType != Type_Infinite && mUpperType != Type_Infinite)
         stream << mLower;
-    else
-    {
-        switch (mLowerType)
-        {
+    else {
+        switch (mLowerType) {
             case Type_Closed:
                 stream << "[" << mLower;
                 break;
@@ -105,8 +96,7 @@ std::string CSMFilter::ValueNode::toString(bool numericColumns) const
 
         stream << ", ";
 
-        switch (mUpperType)
-        {
+        switch (mUpperType) {
             case Type_Closed:
                 stream << mUpper << "]";
                 break;

@@ -4,19 +4,19 @@
 
 namespace ESM
 {
-    class ESMReader;
+class ESMReader;
 }
 
 namespace ESSImport
 {
 
-    /// Journal
-    struct JOUR
-    {
-        // The entire journal, in HTML
-        std::string mText;
+/// Journal
+struct JOUR
+{
+    // The entire journal, in HTML
+    std::string mText;
 
-        void load(ESM::ESMReader& esm);
-    };
+    void load(ESM::ESMReader& esm);
+};
 
-}
+} // namespace ESSImport

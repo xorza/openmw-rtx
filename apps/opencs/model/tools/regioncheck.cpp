@@ -13,20 +13,17 @@
 #include <components/esm3/loadregn.hpp>
 
 CSMTools::RegionCheckStage::RegionCheckStage(const CSMWorld::IdCollection<ESM::Region>& regions)
-    : mRegions(regions)
-{
+    : mRegions(regions) {
     mIgnoreBaseRecords = false;
 }
 
-std::int32_t CSMTools::RegionCheckStage::setup()
-{
+std::int32_t CSMTools::RegionCheckStage::setup() {
     mIgnoreBaseRecords = CSMPrefs::get()["Reports"]["ignore-base-records"].isTrue();
 
     return mRegions.getSize();
 }
 
-void CSMTools::RegionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages)
-{
+void CSMTools::RegionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     const CSMWorld::Record<ESM::Region>& record = mRegions.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
@@ -50,8 +47,7 @@ void CSMTools::RegionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
     if (chances != 100)
         messages.add(id, "Weather chances do not add up to 100", "", CSMDoc::Message::Severity_Error);
 
-    for (const ESM::Region::SoundRef& sound : region.mSoundList)
-    {
+    for (const ESM::Region::SoundRef& sound : region.mSoundList) {
         if (sound.mChance > 100)
             messages.add(id, "Chance of '" + sound.mSound.getRefIdString() + "' sound to play is over 100 percent", "",
                 CSMDoc::Message::Severity_Warning);

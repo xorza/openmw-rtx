@@ -36,203 +36,177 @@
 
 namespace Crash::Monitor
 {
-    std::optional<std::uint32_t> exitCode(const Platform::ProcessHold&)
-    {
-        return std::nullopt;
+std::optional<std::uint32_t> exitCode(const Platform::ProcessHold&) {
+    return std::nullopt;
+}
+
+bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
+    const std::function<bool(const crashpad::ProcessSnapshot&)>& use) {
+    // Every thread is attached, and so stopped, as the snapshot reads it, and let go with the
+    // connection.
+    crashpad::DirectPtraceConnection connection;
+    if (!connection.Initialize(static_cast<pid_t>(game.id())))
+        return false;
+    crashpad::ProcessSnapshotLinux snapshot;
+    if (!snapshot.Initialize(&connection))
+        return false;
+    snapshot.SetReportID(stamp.mReport);
+    snapshot.SetClientID(stamp.mClient);
+    for (const auto& [key, value] : stamp.mAnnotations)
+        snapshot.AddAnnotation(key, value);
+    return use(snapshot);
+}
+
+namespace
+{
+/// **Crashpad's handler with a hand on its dumps**: each crash's takes the lock a hang's dump
+/// takes, so the two never read the game through ptrace at once, which one of them would
+/// fail; and one whose dump failed is said.
+class HeldHandler final : public crashpad::ExceptionHandlerServer::Delegate
+{
+public:
+    HeldHandler(crashpad::ExceptionHandlerServer::Delegate& handler, const HandlerParts& parts)
+        : mHandler(handler)
+        , mParts(parts) {}
+
+    bool HandleException(pid_t client, uid_t user, const crashpad::ExceptionHandlerProtocol::ClientInformation& info,
+        crashpad::VMAddress stack, pid_t* thread, crashpad::UUID* report) override {
+        const std::scoped_lock lock(mParts.mReading);
+        return said(mHandler.HandleException(client, user, info, stack, thread, report));
     }
 
-    bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
-        const std::function<bool(const crashpad::ProcessSnapshot&)>& use)
-    {
-        // Every thread is attached, and so stopped, as the snapshot reads it, and let go with the
-        // connection.
-        crashpad::DirectPtraceConnection connection;
-        if (!connection.Initialize(static_cast<pid_t>(game.id())))
-            return false;
-        crashpad::ProcessSnapshotLinux snapshot;
-        if (!snapshot.Initialize(&connection))
-            return false;
-        snapshot.SetReportID(stamp.mReport);
-        snapshot.SetClientID(stamp.mClient);
-        for (const auto& [key, value] : stamp.mAnnotations)
-            snapshot.AddAnnotation(key, value);
-        return use(snapshot);
+    bool HandleExceptionWithBroker(pid_t client, uid_t user,
+        const crashpad::ExceptionHandlerProtocol::ClientInformation& info, std::int32_t broker,
+        crashpad::UUID* report) override {
+        const std::scoped_lock lock(mParts.mReading);
+        return said(mHandler.HandleExceptionWithBroker(client, user, info, broker, report));
     }
 
-    namespace
-    {
-        /// **Crashpad's handler with a hand on its dumps**: each crash's takes the lock a hang's dump
-        /// takes, so the two never read the game through ptrace at once, which one of them would
-        /// fail; and one whose dump failed is said.
-        class HeldHandler final : public crashpad::ExceptionHandlerServer::Delegate
-        {
-        public:
-            HeldHandler(crashpad::ExceptionHandlerServer::Delegate& handler, const HandlerParts& parts)
-                : mHandler(handler)
-                , mParts(parts)
-            {
-            }
+    void AddAttachment(const base::FilePath& attachment) override { mHandler.AddAttachment(attachment); }
+    void RemoveAttachment(const base::FilePath& attachment) override { mHandler.RemoveAttachment(attachment); }
+    void RequestRetry() override { mHandler.RequestRetry(); }
 
-            bool HandleException(pid_t client, uid_t user,
-                const crashpad::ExceptionHandlerProtocol::ClientInformation& info, crashpad::VMAddress stack,
-                pid_t* thread, crashpad::UUID* report) override
-            {
-                const std::scoped_lock lock(mParts.mReading);
-                return said(mHandler.HandleException(client, user, info, stack, thread, report));
-            }
-
-            bool HandleExceptionWithBroker(pid_t client, uid_t user,
-                const crashpad::ExceptionHandlerProtocol::ClientInformation& info, std::int32_t broker,
-                crashpad::UUID* report) override
-            {
-                const std::scoped_lock lock(mParts.mReading);
-                return said(mHandler.HandleExceptionWithBroker(client, user, info, broker, report));
-            }
-
-            void AddAttachment(const base::FilePath& attachment) override { mHandler.AddAttachment(attachment); }
-            void RemoveAttachment(const base::FilePath& attachment) override { mHandler.RemoveAttachment(attachment); }
-            void RequestRetry() override { mHandler.RequestRetry(); }
-
-        private:
-            bool said(bool written)
-            {
-                if (!written)
-                    mParts.mUnwritten.store(true, std::memory_order_release);
-                return written;
-            }
-
-            crashpad::ExceptionHandlerServer::Delegate& mHandler;
-            const HandlerParts& mParts;
-        };
+private:
+    bool said(bool written) {
+        if (!written)
+            mParts.mUnwritten.store(true, std::memory_order_release);
+        return written;
     }
 
-    std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts& parts)
-    {
-        // **What `StartHandler` on Linux hands its handler and nothing else**: the database, the
-        // annotations, the socket and that it is shared. Anything more is a client this monitor
-        // was not built with.
-        base::FilePath database;
-        std::map<std::string, std::string> annotations;
-        std::int32_t socket = -1;
-        bool shared = false;
-        for (std::size_t at = 1; at < arguments.size(); ++at)
-        {
-            const std::string_view argument = arguments[at];
-            if (const auto path = optionValue(argument, "--database"))
-                database = base::FilePath(std::string(*path));
-            else if (const auto annotation = optionValue(argument, "--annotation"))
-            {
-                const std::size_t equals = annotation->find('=');
-                if (equals == std::string_view::npos)
-                {
-                    LOG(ERROR) << "the monitor's handler was given an annotation with no value: " << argument;
-                    return EXIT_FAILURE;
-                }
-                annotations.emplace(annotation->substr(0, equals), annotation->substr(equals + 1));
-            }
-            else if (const auto descriptor = optionValue(argument, "--initial-client-fd"))
-            {
-                const std::from_chars_result parsed
-                    = std::from_chars(descriptor->data(), descriptor->data() + descriptor->size(), socket);
-                if (parsed.ec != std::errc() || parsed.ptr != descriptor->data() + descriptor->size())
-                {
-                    LOG(ERROR) << "the monitor's handler was given no socket it reads: " << argument;
-                    return EXIT_FAILURE;
-                }
-            }
-            else if (argument == "--shared-client-connection")
-                shared = true;
-            else
-            {
-                LOG(ERROR) << "the monitor's handler was given what no client of this build gives: " << argument;
+    crashpad::ExceptionHandlerServer::Delegate& mHandler;
+    const HandlerParts& mParts;
+};
+} // namespace
+
+std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts& parts) {
+    // **What `StartHandler` on Linux hands its handler and nothing else**: the database, the
+    // annotations, the socket and that it is shared. Anything more is a client this monitor
+    // was not built with.
+    base::FilePath database;
+    std::map<std::string, std::string> annotations;
+    std::int32_t socket = -1;
+    bool shared = false;
+    for (std::size_t at = 1; at < arguments.size(); ++at) {
+        const std::string_view argument = arguments[at];
+        if (const auto path = optionValue(argument, "--database"))
+            database = base::FilePath(std::string(*path));
+        else if (const auto annotation = optionValue(argument, "--annotation")) {
+            const std::size_t equals = annotation->find('=');
+            if (equals == std::string_view::npos) {
+                LOG(ERROR) << "the monitor's handler was given an annotation with no value: " << argument;
                 return EXIT_FAILURE;
             }
-        }
-        if (database.empty() || socket < 0)
-        {
-            LOG(ERROR) << "the monitor's handler was given no database or no socket";
+            annotations.emplace(annotation->substr(0, equals), annotation->substr(equals + 1));
+        } else if (const auto descriptor = optionValue(argument, "--initial-client-fd")) {
+            const std::from_chars_result parsed
+                = std::from_chars(descriptor->data(), descriptor->data() + descriptor->size(), socket);
+            if (parsed.ec != std::errc() || parsed.ptr != descriptor->data() + descriptor->size()) {
+                LOG(ERROR) << "the monitor's handler was given no socket it reads: " << argument;
+                return EXIT_FAILURE;
+            }
+        } else if (argument == "--shared-client-connection")
+            shared = true;
+        else {
+            LOG(ERROR) << "the monitor's handler was given what no client of this build gives: " << argument;
             return EXIT_FAILURE;
         }
-
-        const std::unique_ptr<crashpad::CrashReportDatabase> reports
-            = crashpad::CrashReportDatabase::Initialize(database);
-        if (reports == nullptr)
-            return EXIT_FAILURE;
-
-        // As `HandlerMain` keeps the database within its default bounds.
-        crashpad::PruneCrashReportThread prune(reports.get(), crashpad::PruneCondition::GetDefault());
-        prune.Start();
-
-        const std::vector<base::FilePath> attachments;
-        crashpad::CrashReportExceptionHandler handler(reports.get(), nullptr, &annotations, &attachments, true, false,
-            &parts.mSources, false, nullptr, nullptr, nullptr);
-        HeldHandler held(handler, parts);
-
-        crashpad::ExceptionHandlerServer server;
-        const bool served = server.InitializeWithClient(crashpad::ScopedFileHandle(socket), shared);
-        if (served)
-            server.Run(&held);
-        prune.Stop();
-        return served ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (database.empty() || socket < 0) {
+        LOG(ERROR) << "the monitor's handler was given no database or no socket";
+        return EXIT_FAILURE;
     }
 
-    bool isHeld(const Platform::ProcessHold& game)
-    {
-        const std::string folder = "/proc/" + std::to_string(game.id());
-        std::string text;
-        if (Platform::readWhole(folder + "/stat", text, Platform::sUnbounded).isOk())
-        {
-            // `T` stopped, `t` stopped by a tracer.
-            const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(text);
-            if (stat.has_value() && (stat->mState == 'T' || stat->mState == 't'))
-                return true;
-        }
+    const std::unique_ptr<crashpad::CrashReportDatabase> reports = crashpad::CrashReportDatabase::Initialize(database);
+    if (reports == nullptr)
+        return EXIT_FAILURE;
 
-        // A tracer that lets the game run stands at a breakpoint as often as not.
-        if (!Platform::readWhole(folder + "/status", text, Platform::sUnbounded).isOk())
-            return false;
-        return Platform::LinuxText::tracerPid(text).value_or(0) != 0;
-    }
+    // As `HandlerMain` keeps the database within its default bounds.
+    crashpad::PruneCrashReportThread prune(reports.get(), crashpad::PruneCondition::GetDefault());
+    prune.Start();
 
-    std::string describeExitCode(std::uint32_t code)
-    {
-        return hex(code);
-    }
+    const std::vector<base::FilePath> attachments;
+    crashpad::CrashReportExceptionHandler handler(reports.get(), nullptr, &annotations, &attachments, true, false,
+        &parts.mSources, false, nullptr, nullptr, nullptr);
+    HeldHandler held(handler, parts);
 
-    bool isCrashCode(std::uint32_t)
-    {
-        // No code reaches a monitor that is not the game's parent.
-        return false;
-    }
-
-    std::string describeException(const crashpad::ExceptionSnapshot& exception, std::uint32_t process)
-    {
-        const std::uint32_t code = exception.Exception();
-        if (code == 0xFFFFFFFFu)
-            return {};
-
-        static constexpr std::array<std::pair<std::uint32_t, std::string_view>, 7> sNames{ {
-            { SIGSEGV, "SIGSEGV" },
-            { SIGBUS, "SIGBUS" },
-            { SIGILL, "SIGILL" },
-            { SIGFPE, "SIGFPE" },
-            { SIGABRT, "SIGABRT" },
-            { SIGTRAP, "SIGTRAP" },
-            { SIGSYS, "SIGSYS" },
-        } };
-        std::string text = nameOf(sNames, code, "signal " + std::to_string(code));
-
-        // A code of nought or less is a signal sent rather than a fault, `kill` or `raise`, whose
-        // address is no fault's. Crashpad keeps the sender's id first among the codes of the signals
-        // that carry one: the game's own, as `abort` sends it, says nothing more.
-        if (static_cast<std::int32_t>(exception.ExceptionInfo()) <= 0)
-        {
-            const std::vector<std::uint64_t>& codes = exception.Codes();
-            if (!codes.empty() && codes[0] != process)
-                text += " sent by process " + std::to_string(codes[0]);
-        }
-        else if (code == SIGSEGV || code == SIGBUS)
-            text += " at " + hex(exception.ExceptionAddress());
-        return text;
-    }
+    crashpad::ExceptionHandlerServer server;
+    const bool served = server.InitializeWithClient(crashpad::ScopedFileHandle(socket), shared);
+    if (served)
+        server.Run(&held);
+    prune.Stop();
+    return served ? EXIT_SUCCESS : EXIT_FAILURE;
 }
+
+bool isHeld(const Platform::ProcessHold& game) {
+    const std::string folder = "/proc/" + std::to_string(game.id());
+    std::string text;
+    if (Platform::readWhole(folder + "/stat", text, Platform::sUnbounded).isOk()) {
+        // `T` stopped, `t` stopped by a tracer.
+        const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(text);
+        if (stat.has_value() && (stat->mState == 'T' || stat->mState == 't'))
+            return true;
+    }
+
+    // A tracer that lets the game run stands at a breakpoint as often as not.
+    if (!Platform::readWhole(folder + "/status", text, Platform::sUnbounded).isOk())
+        return false;
+    return Platform::LinuxText::tracerPid(text).value_or(0) != 0;
+}
+
+std::string describeExitCode(std::uint32_t code) {
+    return hex(code);
+}
+
+bool isCrashCode(std::uint32_t) {
+    // No code reaches a monitor that is not the game's parent.
+    return false;
+}
+
+std::string describeException(const crashpad::ExceptionSnapshot& exception, std::uint32_t process) {
+    const std::uint32_t code = exception.Exception();
+    if (code == 0xFFFFFFFFu)
+        return {};
+
+    static constexpr std::array<std::pair<std::uint32_t, std::string_view>, 7> sNames{ {
+        { SIGSEGV, "SIGSEGV" },
+        { SIGBUS, "SIGBUS" },
+        { SIGILL, "SIGILL" },
+        { SIGFPE, "SIGFPE" },
+        { SIGABRT, "SIGABRT" },
+        { SIGTRAP, "SIGTRAP" },
+        { SIGSYS, "SIGSYS" },
+    } };
+    std::string text = nameOf(sNames, code, "signal " + std::to_string(code));
+
+    // A code of nought or less is a signal sent rather than a fault, `kill` or `raise`, whose
+    // address is no fault's. Crashpad keeps the sender's id first among the codes of the signals
+    // that carry one: the game's own, as `abort` sends it, says nothing more.
+    if (static_cast<std::int32_t>(exception.ExceptionInfo()) <= 0) {
+        const std::vector<std::uint64_t>& codes = exception.Codes();
+        if (!codes.empty() && codes[0] != process)
+            text += " sent by process " + std::to_string(codes[0]);
+    } else if (code == SIGSEGV || code == SIGBUS)
+        text += " at " + hex(exception.ExceptionAddress());
+    return text;
+}
+} // namespace Crash::Monitor

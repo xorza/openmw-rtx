@@ -4,5 +4,5 @@
 
 namespace ESM
 {
-    using RefNum = ESM::FormId;
+using RefNum = ESM::FormId;
 }

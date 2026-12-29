@@ -18,103 +18,90 @@
 
 namespace
 {
-    void loadSettingBool(const Settings::SettingValue<bool>& value, QCheckBox& checkbox)
-    {
-        checkbox.setCheckState(value ? Qt::Checked : Qt::Unchecked);
-    }
-
-    void saveSettingBool(const QCheckBox& checkbox, Settings::SettingValue<bool>& value)
-    {
-        value.set(checkbox.checkState() == Qt::Checked);
-    }
-
-    void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QComboBox& comboBox)
-    {
-        comboBox.setCurrentIndex(value);
-    }
-
-    void loadSettingInt(const Settings::SettingValue<DetourNavigator::CollisionShapeType>& value, QComboBox& comboBox)
-    {
-        comboBox.setCurrentIndex(static_cast<std::int32_t>(value.get()));
-    }
-
-    void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<std::int32_t>& value)
-    {
-        value.set(comboBox.currentIndex());
-    }
-
-    void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<DetourNavigator::CollisionShapeType>& value)
-    {
-        value.set(static_cast<DetourNavigator::CollisionShapeType>(comboBox.currentIndex()));
-    }
-
-    void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QSpinBox& spinBox)
-    {
-        spinBox.setValue(value);
-    }
-
-    void saveSettingInt(const QSpinBox& spinBox, Settings::SettingValue<std::int32_t>& value)
-    {
-        value.set(spinBox.value());
-    }
-
-    std::int32_t toIndex(Settings::HrtfMode value)
-    {
-        switch (value)
-        {
-            case Settings::HrtfMode::Auto:
-                return 0;
-            case Settings::HrtfMode::Disable:
-                return 1;
-            case Settings::HrtfMode::Enable:
-                return 2;
-        }
-        return 0;
-    }
-
-    enum FileTypeRoles
-    {
-        Role_ThisFile = Qt::ItemDataRole::UserRole,
-        Role_IsMainUserConfigDirectory,
-        Role_ConfigDirectory,
-        Role_LauncherLog,
-        Role_OpenMWCfg,
-        Role_OpenMWLog,
-        Role_OpenMWCSLog,
-        Role_SettingsCfg,
-    };
-
-    struct FileType
-    {
-        FileTypeRoles itemDataRole;
-        const char* name;
-        bool showInAllConfigDirectories;
-    };
-
-    const std::array configDirectoryFiles{
-        FileType{ Role_LauncherLog, "launcher.log", false },
-        FileType{ Role_OpenMWCfg, "openmw.cfg", true },
-        FileType{ Role_OpenMWLog, "openmw.log", false },
-        FileType{ Role_OpenMWCSLog, "openmw-cs.log", false },
-        FileType{ Role_SettingsCfg, "settings.cfg", true },
-    };
+void loadSettingBool(const Settings::SettingValue<bool>& value, QCheckBox& checkbox) {
+    checkbox.setCheckState(value ? Qt::Checked : Qt::Unchecked);
 }
+
+void saveSettingBool(const QCheckBox& checkbox, Settings::SettingValue<bool>& value) {
+    value.set(checkbox.checkState() == Qt::Checked);
+}
+
+void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QComboBox& comboBox) {
+    comboBox.setCurrentIndex(value);
+}
+
+void loadSettingInt(const Settings::SettingValue<DetourNavigator::CollisionShapeType>& value, QComboBox& comboBox) {
+    comboBox.setCurrentIndex(static_cast<std::int32_t>(value.get()));
+}
+
+void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<std::int32_t>& value) {
+    value.set(comboBox.currentIndex());
+}
+
+void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<DetourNavigator::CollisionShapeType>& value) {
+    value.set(static_cast<DetourNavigator::CollisionShapeType>(comboBox.currentIndex()));
+}
+
+void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QSpinBox& spinBox) {
+    spinBox.setValue(value);
+}
+
+void saveSettingInt(const QSpinBox& spinBox, Settings::SettingValue<std::int32_t>& value) {
+    value.set(spinBox.value());
+}
+
+std::int32_t toIndex(Settings::HrtfMode value) {
+    switch (value) {
+        case Settings::HrtfMode::Auto:
+            return 0;
+        case Settings::HrtfMode::Disable:
+            return 1;
+        case Settings::HrtfMode::Enable:
+            return 2;
+    }
+    return 0;
+}
+
+enum FileTypeRoles
+{
+    Role_ThisFile = Qt::ItemDataRole::UserRole,
+    Role_IsMainUserConfigDirectory,
+    Role_ConfigDirectory,
+    Role_LauncherLog,
+    Role_OpenMWCfg,
+    Role_OpenMWLog,
+    Role_OpenMWCSLog,
+    Role_SettingsCfg,
+};
+
+struct FileType
+{
+    FileTypeRoles itemDataRole;
+    const char* name;
+    bool showInAllConfigDirectories;
+};
+
+const std::array configDirectoryFiles{
+    FileType{ Role_LauncherLog, "launcher.log", false },
+    FileType{ Role_OpenMWCfg, "openmw.cfg", true },
+    FileType{ Role_OpenMWLog, "openmw.log", false },
+    FileType{ Role_OpenMWCSLog, "openmw-cs.log", false },
+    FileType{ Role_SettingsCfg, "settings.cfg", true },
+};
+} // namespace
 
 Launcher::SettingsPage::SettingsPage(
     const Files::ConfigurationManager& configurationManager, Config::GameSettings& gameSettings, QWidget* parent)
     : QWidget(parent)
     , mCfgMgr(configurationManager)
-    , mGameSettings(gameSettings)
-{
+    , mGameSettings(gameSettings) {
     setObjectName("SettingsPage");
     setupUi(this);
 
-    for (const std::string& name : Launcher::enumerateOpenALDevices())
-    {
+    for (const std::string& name : Launcher::enumerateOpenALDevices()) {
         audioDeviceSelectorComboBox->addItem(QString::fromStdString(name), QString::fromStdString(name));
     }
-    for (const std::string& name : Launcher::enumerateOpenALDevicesHrtf())
-    {
+    for (const std::string& name : Launcher::enumerateOpenALDevicesHrtf()) {
         hrtfProfileSelectorComboBox->addItem(QString::fromStdString(name), QString::fromStdString(name));
     }
 
@@ -134,8 +121,7 @@ Launcher::SettingsPage::SettingsPage(
 
     QList<QAction*> openFileActions;
     openFileActions.reserve(configDirectoryFiles.size());
-    for (const auto& fileType : configDirectoryFiles)
-    {
+    for (const auto& fileType : configDirectoryFiles) {
         auto* action = new QAction(tr("Open %1").arg(fileType.name), configsList);
         connect(action, &QAction::triggered, [this, role = fileType.itemDataRole]() {
             QVariant fileUrl = configsList->currentItem()->data(0, role);
@@ -147,19 +133,16 @@ Launcher::SettingsPage::SettingsPage(
 
     connect(configsList, &QTreeWidget::customContextMenuRequested,
         [actionOpenDir, openFileActions, this](const QPoint& pos) {
-            if (configsList->currentItem())
-            {
+            if (configsList->currentItem()) {
                 QMenu contextMenu;
 
                 contextMenu.addAction(actionOpenDir);
 
                 bool topLevel = !configsList->currentItem()->parent();
 
-                for (qsizetype i = 0; i < openFileActions.size(); ++i)
-                {
+                for (qsizetype i = 0; i < openFileActions.size(); ++i) {
                     if (configsList->currentItem()->data(0, Role_IsMainUserConfigDirectory).toBool()
-                        || configDirectoryFiles[static_cast<std::size_t>(i)].showInAllConfigDirectories)
-                    {
+                        || configDirectoryFiles[static_cast<std::size_t>(i)].showInAllConfigDirectories) {
                         QVariant fileUrl = configsList->currentItem()->data(
                             0, configDirectoryFiles[static_cast<std::size_t>(i)].itemDataRole);
                         bool fileExists = fileUrl.isValid();
@@ -174,22 +157,19 @@ Launcher::SettingsPage::SettingsPage(
         });
 }
 
-void Launcher::SettingsPage::loadCellsForAutocomplete(const QStringList& cellNames)
-{
+void Launcher::SettingsPage::loadCellsForAutocomplete(const QStringList& cellNames) {
     // Update the list of suggestions for the "Start default character at" field
     mCellNameCompleterModel.setStringList(cellNames);
     mCellNameCompleter.setCompletionMode(QCompleter::PopupCompletion);
     mCellNameCompleter.setCaseSensitivity(Qt::CaseSensitivity::CaseInsensitive);
 }
 
-void Launcher::SettingsPage::slotSkipMenuToggled(bool checked)
-{
+void Launcher::SettingsPage::slotSkipMenuToggled(bool checked) {
     startDefaultCharacterAtLabel->setEnabled(checked);
     startDefaultCharacterAtField->setEnabled(checked);
 }
 
-void Launcher::SettingsPage::on_runScriptAfterStartupBrowseButton_clicked()
-{
+void Launcher::SettingsPage::on_runScriptAfterStartupBrowseButton_clicked() {
     QString scriptFile = QFileDialog::getOpenFileName(
         this, QObject::tr("Select script file"), QDir::currentPath(), QString(tr("Text file (*.txt)")));
 
@@ -205,8 +185,7 @@ void Launcher::SettingsPage::on_runScriptAfterStartupBrowseButton_clicked()
     runScriptAfterStartupField->setText(path);
 }
 
-bool Launcher::SettingsPage::loadSettings()
-{
+bool Launcher::SettingsPage::loadSettings() {
     // Game mechanics
     {
         loadSettingBool(Settings::game().mCanLootDuringDeathAnimation, *canLootDuringDeathAnimationCheckBox);
@@ -241,8 +220,7 @@ bool Launcher::SettingsPage::loadSettings()
         loadSettingBool(Settings::game().mUseMagicItemAnimations, *magicItemAnimationsCheckBox);
         connect(animSourcesCheckBox, &QCheckBox::toggled, this, &SettingsPage::slotAnimSourcesToggled);
         loadSettingBool(Settings::game().mUseAdditionalAnimSources, *animSourcesCheckBox);
-        if (animSourcesCheckBox->checkState() != Qt::Unchecked)
-        {
+        if (animSourcesCheckBox->checkState() != Qt::Unchecked) {
             loadSettingBool(Settings::game().mWeaponSheathing, *weaponSheathingCheckBox);
             loadSettingBool(Settings::game().mShieldSheathing, *shieldSheathingCheckBox);
         }
@@ -262,23 +240,19 @@ bool Launcher::SettingsPage::loadSettings()
     // Audio
     {
         const std::string& selectedAudioDevice = Settings::sound().mDevice;
-        if (selectedAudioDevice.empty() == false)
-        {
+        if (selectedAudioDevice.empty() == false) {
             std::int32_t audioDeviceIndex
                 = audioDeviceSelectorComboBox->findData(QString::fromStdString(selectedAudioDevice));
-            if (audioDeviceIndex != -1)
-            {
+            if (audioDeviceIndex != -1) {
                 audioDeviceSelectorComboBox->setCurrentIndex(audioDeviceIndex);
             }
         }
         enableHRTFComboBox->setCurrentIndex(toIndex(Settings::sound().mHrtfEnable));
         const std::string& selectedHRTFProfile = Settings::sound().mHrtf;
-        if (selectedHRTFProfile.empty() == false)
-        {
+        if (selectedHRTFProfile.empty() == false) {
             std::int32_t hrtfProfileIndex
                 = hrtfProfileSelectorComboBox->findData(QString::fromStdString(selectedHRTFProfile));
-            if (hrtfProfileIndex != -1)
-            {
+            if (hrtfProfileIndex != -1) {
                 hrtfProfileSelectorComboBox->setCurrentIndex(hrtfProfileIndex);
             }
         }
@@ -332,8 +306,7 @@ bool Launcher::SettingsPage::loadSettings()
         loadSettingBool(Settings::input().mGrabCursor, *grabCursorCheckBox);
 
         bool skipMenu = mGameSettings.value("skip-menu").value.toInt() == 1;
-        if (skipMenu)
-        {
+        if (skipMenu) {
             skipMenuCheckBox->setCheckState(Qt::Checked);
         }
         startDefaultCharacterAtLabel->setEnabled(skipMenu);
@@ -345,28 +318,23 @@ bool Launcher::SettingsPage::loadSettings()
     return true;
 }
 
-void Launcher::SettingsPage::populateLoadedConfigs()
-{
+void Launcher::SettingsPage::populateLoadedConfigs() {
     configsList->clear();
 
-    for (const auto& path : mCfgMgr.getActiveConfigPaths())
-    {
+    for (const auto& path : mCfgMgr.getActiveConfigPaths()) {
         QString configPath = QDir(Files::pathToQString(path)).absolutePath();
         QString toolTipText;
 
         bool isMainUserConfig = path == mCfgMgr.getUserConfigPath();
 
-        if (path == mCfgMgr.getLocalPath())
-        {
+        if (path == mCfgMgr.getLocalPath()) {
             if (isMainUserConfig)
                 toolTipText = tr(
                     "Local config directory used because it contains an openmw.cfg.\n"
                     "Logs and settings changed through the launcher and in-game will be saved here.");
             else
                 toolTipText = tr("Local config directory used because it contains an openmw.cfg.");
-        }
-        else if (path == mCfgMgr.getGlobalPath())
-        {
+        } else if (path == mCfgMgr.getGlobalPath()) {
             if (isMainUserConfig)
                 toolTipText = tr(
                     "Global config directory used because local directory did not contain an openmw.cfg.\n"
@@ -374,21 +342,16 @@ void Launcher::SettingsPage::populateLoadedConfigs()
                     "This is typically a symptom of a broken OpenMW installation or bad package.");
             else
                 toolTipText = tr("Global config directory used because local directory did not contain an openmw.cfg.");
-        }
-        else
-        {
+        } else {
             Config::SettingValue configSetting;
-            for (const auto& v : mGameSettings.values(QString("config")))
-            {
-                if (Files::pathFromQString(v.value) == path)
-                {
+            for (const auto& v : mGameSettings.values(QString("config"))) {
+                if (Files::pathFromQString(v.value) == path) {
                     configSetting = v;
                     break;
                 }
             }
 
-            if (!configSetting.value.isEmpty())
-            {
+            if (!configSetting.value.isEmpty()) {
                 const QFileInfo configPathInfo = QFileInfo(configSetting.context + "/openmw.cfg");
                 if (isMainUserConfig)
                     toolTipText = tr(
@@ -398,8 +361,7 @@ void Launcher::SettingsPage::populateLoadedConfigs()
                 else
                     toolTipText = tr("User config directory used because %1 contains the line config=%2.")
                                       .arg(configPathInfo.absoluteFilePath(), configSetting.originalRepresentation);
-            }
-            else if (isMainUserConfig)
+            } else if (isMainUserConfig)
                 toolTipText = tr("Logs and settings changed through the launcher and in-game will be saved here.");
         }
 
@@ -413,11 +375,9 @@ void Launcher::SettingsPage::populateLoadedConfigs()
         configItem->setData(0, Role_IsMainUserConfigDirectory, isMainUserConfig);
         configItem->setData(0, Role_ConfigDirectory, directoryUrl);
 
-        for (const auto& fileType : configDirectoryFiles)
-        {
+        for (const auto& fileType : configDirectoryFiles) {
             if ((isMainUserConfig || fileType.showInAllConfigDirectories)
-                && std::filesystem::exists(path / fileType.name))
-            {
+                && std::filesystem::exists(path / fileType.name)) {
                 auto* fileItem = new QTreeWidgetItem(configItem);
                 fileItem->setText(0, fileType.name);
 
@@ -434,8 +394,7 @@ void Launcher::SettingsPage::populateLoadedConfigs()
     }
 }
 
-void Launcher::SettingsPage::saveSettings()
-{
+void Launcher::SettingsPage::saveSettings() {
     // Game mechanics
     {
         saveSettingBool(*canLootDuringDeathAnimationCheckBox, Settings::game().mCanLootDuringDeathAnimation);
@@ -549,8 +508,7 @@ void Launcher::SettingsPage::saveSettings()
             mGameSettings.setValue("skip-menu", { QString::number(skipMenu) });
 
         QString startCell = startDefaultCharacterAtField->text();
-        if (startCell != mGameSettings.value("start").value)
-        {
+        if (startCell != mGameSettings.value("start").value) {
             mGameSettings.setValue("start", { startCell });
         }
         QString scriptRun = runScriptAfterStartupField->text();
@@ -559,34 +517,28 @@ void Launcher::SettingsPage::saveSettings()
     }
 }
 
-void Launcher::SettingsPage::slotLoadedCellsChanged(const QStringList& cellNames)
-{
+void Launcher::SettingsPage::slotLoadedCellsChanged(const QStringList& cellNames) {
     loadCellsForAutocomplete(cellNames);
 }
 
-void Launcher::SettingsPage::slotAnimSourcesToggled(bool checked)
-{
+void Launcher::SettingsPage::slotAnimSourcesToggled(bool checked) {
     weaponSheathingCheckBox->setEnabled(checked);
     shieldSheathingCheckBox->setEnabled(checked);
-    if (!checked)
-    {
+    if (!checked) {
         weaponSheathingCheckBox->setCheckState(Qt::Unchecked);
         shieldSheathingCheckBox->setCheckState(Qt::Unchecked);
     }
 }
 
-void Launcher::SettingsPage::slotControllerMenusToggled(bool checked)
-{
+void Launcher::SettingsPage::slotControllerMenusToggled(bool checked) {
     controllerMenuTooltipsCheckBox->setEnabled(checked);
 }
 
-void Launcher::SettingsPage::slotObjectPagingToggled(bool checked)
-{
+void Launcher::SettingsPage::slotObjectPagingToggled(bool checked) {
     objectPagingMinSizeComboBox->setEnabled(checked);
 }
 
-void Launcher::SettingsPage::slotOpenFile(QTreeWidgetItem* item)
-{
+void Launcher::SettingsPage::slotOpenFile(QTreeWidgetItem* item) {
     QUrl configFolderUrl = item->data(0, Role_ThisFile).toUrl();
     QDesktopServices::openUrl(configFolderUrl);
 }

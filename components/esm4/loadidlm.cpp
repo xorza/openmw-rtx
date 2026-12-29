@@ -34,17 +34,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::IdleMarker::load(ESM4::Reader& reader)
-{
+void ESM4::IdleMarker::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -63,8 +60,7 @@ void ESM4::IdleMarker::load(ESM4::Reader& reader)
             case ESM::fourCC("IDLT"):
                 reader.get(mIdleTimer);
                 break;
-            case ESM::fourCC("IDLA"):
-            {
+            case ESM::fourCC("IDLA"): {
                 if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV) // 4 or 8 bytes
                 {
                     reader.skipSubRecordData();

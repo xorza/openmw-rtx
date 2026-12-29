@@ -10,8 +10,7 @@
 #include <QVBoxLayout>
 
 CSVWidget::ColorPickerPopup::ColorPickerPopup(QWidget* parent)
-    : QFrame(parent)
-{
+    : QFrame(parent) {
     setWindowFlags(Qt::Popup);
     setFrameStyle(QFrame::Box | static_cast<std::int32_t>(QFrame::Plain));
     hide();
@@ -30,8 +29,7 @@ CSVWidget::ColorPickerPopup::ColorPickerPopup(QWidget* parent)
     setFixedSize(mColorPicker->size());
 }
 
-void CSVWidget::ColorPickerPopup::showPicker(const QPoint& position, const QColor& initialColor)
-{
+void CSVWidget::ColorPickerPopup::showPicker(const QPoint& position, const QColor& initialColor) {
     QRect geometry = this->geometry();
     geometry.moveTo(position);
     setGeometry(geometry);
@@ -42,11 +40,9 @@ void CSVWidget::ColorPickerPopup::showPicker(const QPoint& position, const QColo
         mColorPicker->setCurrentColor(color);
 }
 
-void CSVWidget::ColorPickerPopup::mousePressEvent(QMouseEvent* event)
-{
+void CSVWidget::ColorPickerPopup::mousePressEvent(QMouseEvent* event) {
     auto* button = qobject_cast<QPushButton*>(parentWidget());
-    if (button != nullptr)
-    {
+    if (button != nullptr) {
         QStyleOptionButton option;
         option.initFrom(button);
         QRect buttonRect = option.rect;
@@ -54,23 +50,20 @@ void CSVWidget::ColorPickerPopup::mousePressEvent(QMouseEvent* event)
 
         // If the mouse is pressed above the pop-up parent,
         // the pop-up will be hidden and the pressed signal won't be repeated for the parent
-        if (buttonRect.contains(event->globalPosition().toPoint()) || buttonRect.contains(event->position().toPoint()))
-        {
+        if (buttonRect.contains(event->globalPosition().toPoint())
+            || buttonRect.contains(event->position().toPoint())) {
             setAttribute(Qt::WA_NoMouseReplay);
         }
     }
     QFrame::mousePressEvent(event);
 }
 
-bool CSVWidget::ColorPickerPopup::eventFilter(QObject* object, QEvent* event)
-{
-    if (object == mColorPicker && event->type() == QEvent::KeyPress)
-    {
+bool CSVWidget::ColorPickerPopup::eventFilter(QObject* object, QEvent* event) {
+    if (object == mColorPicker && event->type() == QEvent::KeyPress) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
         // Prevent QColorDialog from closing when Escape is pressed.
         // Instead, hide the popup.
-        if (keyEvent->key() == Qt::Key_Escape)
-        {
+        if (keyEvent->key() == Qt::Key_Escape) {
             hide();
             return true;
         }

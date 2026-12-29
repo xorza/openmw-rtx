@@ -4,30 +4,30 @@
 
 namespace Compiler
 {
-    /// \brief Exception: Error while parsing the source
+/// \brief Exception: Error while parsing the source
 
-    class SourceException : public std::exception
-    {
-    public:
-        const char* what() const noexcept override { return "Compile error"; }
-        ///< Return error message
-    };
+class SourceException : public std::exception
+{
+public:
+    const char* what() const noexcept override { return "Compile error"; }
+    ///< Return error message
+};
 
-    /// \brief Exception: File error
+/// \brief Exception: File error
 
-    class FileException : public SourceException
-    {
-    public:
-        const char* what() const noexcept override { return "Can't read file"; }
-        ///< Return error message
-    };
+class FileException : public SourceException
+{
+public:
+    const char* what() const noexcept override { return "Can't read file"; }
+    ///< Return error message
+};
 
-    /// \brief Exception: EOF condition encountered
+/// \brief Exception: EOF condition encountered
 
-    class EOFException : public SourceException
-    {
-    public:
-        const char* what() const noexcept override { return "End of file"; }
-        ///< Return error message
-    };
-}
+class EOFException : public SourceException
+{
+public:
+    const char* what() const noexcept override { return "End of file"; }
+    ///< Return error message
+};
+} // namespace Compiler

@@ -35,17 +35,14 @@
 #include "reader.hpp"
 // #include "writer.hpp"
 
-void ESM4::Sound::load(ESM4::Reader& reader)
-{
+void ESM4::Sound::load(ESM4::Reader& reader) {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mGameFormat = reader.gameFormat();
 
-    while (reader.getSubRecordHeader())
-    {
+    while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-        switch (subHdr.typeId)
-        {
+        switch (subHdr.typeId) {
             case ESM::fourCC("EDID"):
                 reader.getZString(mEditorId);
                 break;
@@ -60,12 +57,10 @@ void ESM4::Sound::load(ESM4::Reader& reader)
                     reader.get(&mData, 8);
                 else if (subHdr.dataSize == 12)
                     reader.get(mData);
-                else if (subHdr.dataSize == 36)
-                {
+                else if (subHdr.dataSize == 36) {
                     reader.get(mData);
                     reader.get(mExtra);
-                }
-                else
+                } else
                     reader.skipSubRecordData();
                 break;
             case ESM::fourCC("SDSC"): // TES5, FO4
@@ -91,8 +86,7 @@ void ESM4::Sound::load(ESM4::Reader& reader)
 //{
 // }
 
-bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const
-{
+bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const {
     const std::int32_t start = mData.mStartTime;
     const std::int32_t stop = mData.mStopTime;
     const auto timeSlot = static_cast<std::int32_t>(hour * 256.f / 24.f);
