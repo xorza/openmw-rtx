@@ -43,10 +43,10 @@ struct Callback
         sol::optional<ScriptId> scriptId = mHiddenData[ScriptsContainer::sScriptIdKey];
         if (scriptId.has_value()) {
             return LuaUtil::call(scriptId.value(), mFunc, std::forward<Args>(args)...);
-        } else {
-            Log(Debug::Debug) << "Ignored callback to the removed script "
-                              << mHiddenData.get<std::string>(ScriptsContainer::sScriptDebugNameKey);
         }
+        Log(Debug::Debug) << "Ignored callback to the removed script "
+                          << mHiddenData.get<std::string>(ScriptsContainer::sScriptDebugNameKey);
+
         return sol::nil;
     }
 

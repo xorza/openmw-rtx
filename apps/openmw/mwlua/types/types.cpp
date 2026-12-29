@@ -128,9 +128,8 @@ std::string_view getLuaObjectTypeName(ESM::RecNameInts type, std::string_view fa
     auto it = luaObjectTypeInfo.find(type);
     if (it != luaObjectTypeInfo.end()) {
         return it->second;
-    } else {
-        return fallback;
     }
+    return fallback;
 }
 
 std::string_view getLuaObjectTypeName(const MWWorld::Ptr& ptr) {

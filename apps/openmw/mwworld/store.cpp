@@ -827,12 +827,11 @@ ESM::Cell* Store<ESM::Cell>::insert(const ESM::Cell& cell) {
         auto result = mDynamicExt.emplace(key, insertedCell).first;
         mSharedExt.push_back(result->second);
         return result->second;
-    } else {
-        // duplicate insertions are avoided by search(ESM::Cell &)
-        auto result = mDynamicInt.emplace(cell.mName, insertedCell).first;
-        mSharedInt.push_back(result->second);
-        return result->second;
     }
+    // duplicate insertions are avoided by search(ESM::Cell &)
+    auto result = mDynamicInt.emplace(cell.mName, insertedCell).first;
+    mSharedInt.push_back(result->second);
+    return result->second;
 }
 
 // Pathgrid

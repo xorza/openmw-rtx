@@ -52,9 +52,8 @@ std::string_view bodyPartLabel(std::int32_t idx) {
             "Tail",
         };
         return bodyPartLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view meshPartLabel(std::int32_t idx) {
@@ -77,9 +76,8 @@ std::string_view meshPartLabel(std::int32_t idx) {
             "Tail",
         };
         return meshPartLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view meshTypeLabel(std::int32_t idx) {
@@ -90,9 +88,8 @@ std::string_view meshTypeLabel(std::int32_t idx) {
             "Armor",
         };
         return meshTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view clothingTypeLabel(std::int32_t idx) {
@@ -110,9 +107,8 @@ std::string_view clothingTypeLabel(std::int32_t idx) {
             "Amulet",
         };
         return clothingTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view armorTypeLabel(std::int32_t idx) {
@@ -131,9 +127,8 @@ std::string_view armorTypeLabel(std::int32_t idx) {
             "Right Bracer",
         };
         return armorTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view dialogTypeLabel(std::int32_t idx) {
@@ -146,11 +141,11 @@ std::string_view dialogTypeLabel(std::int32_t idx) {
             "Journal",
         };
         return dialogTypeLabels[idx];
-    } else if (idx == -1) {
-        return "Deleted";
-    } else {
-        return "Invalid";
     }
+    if (idx == -1) {
+        return "Deleted";
+    }
+    return "Invalid";
 }
 
 std::string_view questStatusLabel(std::int32_t idx) {
@@ -163,9 +158,8 @@ std::string_view questStatusLabel(std::int32_t idx) {
             "Deleted",
         };
         return questStatusLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view creatureTypeLabel(std::int32_t idx) {
@@ -177,9 +171,8 @@ std::string_view creatureTypeLabel(std::int32_t idx) {
             "Humanoid",
         };
         return creatureTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view soundTypeLabel(std::int32_t idx) {
@@ -195,9 +188,8 @@ std::string_view soundTypeLabel(std::int32_t idx) {
             "Land",
         };
         return soundTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view weaponTypeLabel(std::int32_t idx) {
@@ -219,9 +211,8 @@ std::string_view weaponTypeLabel(std::int32_t idx) {
             "Bolt",
         };
         return weaponTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view aiTypeLabel(ESM::AiPackageType type) {
@@ -253,9 +244,8 @@ std::string_view spellTypeLabel(std::int32_t idx) {
             "Powers",
         };
         return spellTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view specializationLabel(std::int32_t idx) {
@@ -266,9 +256,8 @@ std::string_view specializationLabel(std::int32_t idx) {
             "Stealth",
         };
         return specializationLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view apparatusTypeLabel(std::int32_t idx) {
@@ -280,9 +269,8 @@ std::string_view apparatusTypeLabel(std::int32_t idx) {
             "Retort",
         };
         return apparatusTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view rangeTypeLabel(std::int32_t idx) {
@@ -293,9 +281,8 @@ std::string_view rangeTypeLabel(std::int32_t idx) {
             "Target",
         };
         return rangeTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view schoolLabel(std::int32_t idx) {
@@ -309,9 +296,8 @@ std::string_view schoolLabel(std::int32_t idx) {
             "Restoration",
         };
         return schoolLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view enchantTypeLabel(std::int32_t idx) {
@@ -323,9 +309,8 @@ std::string_view enchantTypeLabel(std::int32_t idx) {
             "Constant Effect",
         };
         return enchantTypeLabels[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 std::string_view ruleFunction(std::int32_t idx) {
@@ -408,9 +393,8 @@ std::string_view ruleFunction(std::int32_t idx) {
             "Werewolf Kills",
         };
         return ruleFunctions[idx];
-    } else {
-        return "Invalid";
     }
+    return "Invalid";
 }
 
 // The "unused flag bits" should probably be defined alongside the

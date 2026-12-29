@@ -890,7 +890,8 @@ LocalScripts* LuaManager::createLocalScripts(
     const std::uint32_t type = getLiveCellRefType(ptr.mRef);
     if (type == ESM::REC_STAT) {
         throw std::runtime_error("Lua scripts on static objects are not allowed");
-    } else if (type == ESM::REC_INTERNAL_PLAYER) {
+    }
+    if (type == ESM::REC_INTERNAL_PLAYER) {
         scripts = std::make_shared<PlayerScripts>(&mLua, LObject(getId(ptr)));
         scripts->setAutoStartConf(mConfiguration.getPlayerConf());
         for (const auto& [name, package] : mPlayerPackages) {

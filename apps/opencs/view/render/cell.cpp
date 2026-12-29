@@ -679,7 +679,6 @@ void CSVRender::Cell::reset(std::uint32_t elementMask) {
 CSVRender::Object* CSVRender::Cell::getObjectByReferenceId(const std::string& referenceId) {
     if (auto iter = mObjects.find(Misc::StringUtils::lowerCase(referenceId)); iter != mObjects.end()) {
         return iter->second;
-    } else {
-        return nullptr;
     }
+    return nullptr;
 }

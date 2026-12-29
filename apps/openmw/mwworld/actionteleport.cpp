@@ -53,11 +53,10 @@ void ActionTeleport::teleport(const Ptr& actor) {
         if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(world->getPlayerPtr())) {
             actor.getClass().getCreatureStats(actor).getAiSequence().stopCombat();
             return;
-        } else {
-            teleported = world->moveObject(
-                actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true
-            );
         }
+        teleported = world->moveObject(
+            actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true
+        );
     }
 
     if (!world->isWaterWalkingCastableOnTarget(teleported) && MWMechanics::hasWaterWalking(teleported)) {

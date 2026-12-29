@@ -156,11 +156,10 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
             buffer.append(QString("\n%1=%2").arg(key, i.value().toString()));
             mSettings.remove(i.key());
             continue;
-        } else {
-            // Not at last section, add the key at the index
-            buffer.insert(index - 1, QString("\n%1=%2").arg(key, i.value().toString()));
-            mSettings.remove(i.key());
         }
+        // Not at last section, add the key at the index
+        buffer.insert(index - 1, QString("\n%1=%2").arg(key, i.value().toString()));
+        mSettings.remove(i.key());
     }
 
     const auto iniPath = Files::pathFromQString(path);

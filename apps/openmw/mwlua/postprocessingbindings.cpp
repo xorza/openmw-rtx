@@ -230,7 +230,8 @@ sol::table initPostprocessingPackage(const Context& context) {
             }
             if (self.mQueuedAction == Shader::Action_Enable) {
                 return true;
-            } else if (self.mQueuedAction == Shader::Action_Disable) {
+            }
+            if (self.mQueuedAction == Shader::Action_Disable) {
                 return false;
             }
             return MWBase::Environment::get().getWorld()->getPostProcessor()->isTechniqueEnabled(self.mShader);

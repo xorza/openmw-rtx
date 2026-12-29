@@ -366,27 +366,29 @@ std::string_view Utf8Encoder::getLegacyEnc(std::string_view input) {
 ToUTF8::FromType ToUTF8::calculateEncoding(std::string_view encodingName) {
     if (encodingName == "win1250") {
         return ToUTF8::WINDOWS_1250;
-    } else if (encodingName == "win1251") {
-        return ToUTF8::WINDOWS_1251;
-    } else if (encodingName == "win1252") {
-        return ToUTF8::WINDOWS_1252;
-    } else {
-        throw std::runtime_error(
-            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
-        );
     }
+    if (encodingName == "win1251") {
+        return ToUTF8::WINDOWS_1251;
+    }
+    if (encodingName == "win1252") {
+        return ToUTF8::WINDOWS_1252;
+    }
+    throw std::runtime_error(
+        "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
+    );
 }
 
 std::string ToUTF8::encodingUsingMessage(std::string_view encodingName) {
     if (encodingName == "win1250") {
         return "Using Central and Eastern European font encoding.";
-    } else if (encodingName == "win1251") {
-        return "Using Cyrillic font encoding.";
-    } else if (encodingName == "win1252") {
-        return "Using default (English) font encoding.";
-    } else {
-        throw std::runtime_error(
-            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
-        );
     }
+    if (encodingName == "win1251") {
+        return "Using Cyrillic font encoding.";
+    }
+    if (encodingName == "win1252") {
+        return "Using default (English) font encoding.";
+    }
+    throw std::runtime_error(
+        "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
+    );
 }

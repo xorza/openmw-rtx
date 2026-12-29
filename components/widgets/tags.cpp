@@ -38,7 +38,8 @@ bool replaceTag(std::string_view tag, MyGUI::UString& out) {
         );
         out = col.print();
         return true;
-    } else if (tag.starts_with(fontcolourhtml)) {
+    }
+    if (tag.starts_with(fontcolourhtml)) {
         std::string fallbackName = "FontColor_color_";
         fallbackName += tag.substr(fontcolourhtml.length());
         std::string_view str = Fallback::Map::getString(fallbackName);

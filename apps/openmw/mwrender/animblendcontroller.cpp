@@ -45,10 +45,9 @@ float cubicIn(float x) {
 float cubicInOut(float x) {
     if (x < 0.5f) {
         return 4.f * x * x * x; // 4x^3
-    } else {
-        float x2 = -2.f * x + 2.f;
-        return 1.f - (x2 * x2 * x2) / 2.f; // (1 - (-2x + 2)^3)/2
     }
+    float x2 = -2.f * x + 2.f;
+    return 1.f - (x2 * x2 * x2) / 2.f; // (1 - (-2x + 2)^3)/2
 }
 
 float quartOut(float t) {
@@ -63,10 +62,9 @@ float quartIn(float t) {
 float quartInOut(float x) {
     if (x < 0.5f) {
         return 8.f * x * x * x * x; // 8x^4
-    } else {
-        float x2 = -2.f * x + 2.f;
-        return 1.f - (x2 * x2 * x2 * x2) / 2.f; // 1 - ((-2x + 2)^4)/2
     }
+    float x2 = -2.f * x + 2.f;
+    return 1.f - (x2 * x2 * x2 * x2) / 2.f; // 1 - ((-2x + 2)^4)/2
 }
 
 float springOutGeneric(float x, float lambda) {

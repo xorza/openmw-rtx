@@ -299,12 +299,10 @@ sol::object safeGet(const sol::lua_table& table, const Key& key) {
         sol::protected_function_result result = index.value()(table, key);
         if (result.valid()) {
             return result.get<sol::object>();
-        } else {
-            throw result.get<sol::error>();
         }
-    } else {
-        return table.raw_get<sol::object>(key);
+        throw result.get<sol::error>();
     }
+    return table.raw_get<sol::object>(key);
 }
 
 // getFieldOrNil(table, "a", "b", "c") returns table["a"]["b"]["c"] or nil if some of the fields doesn't exist.

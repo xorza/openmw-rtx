@@ -32,7 +32,8 @@ struct MWScriptTest : public ::testing::Test
         }
         if (mErrorHandler.isGood()) {
             return CompiledScript(mParser.getProgram(), mParser.getLocals());
-        } else if (!shouldFail) {
+        }
+        if (!shouldFail) {
             logErrors();
         }
         return {};

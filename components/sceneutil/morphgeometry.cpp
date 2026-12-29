@@ -126,41 +126,40 @@ osg::BoundingBox MorphGeometry::computeBoundingBox() const {
         return mSourceGeometry->getBoundingBox();
     }
     // once it animates, use a bounding box that encompasses all possible animations so as to avoid recalculating
-    else {
-        mMorphedBoundingBox = true;
 
-        const auto* sourceVerts = static_cast<const osg::Vec3Array*>(mSourceGeometry->getVertexArray());
-        if (!mMorphTargets.empty()) {
-            sourceVerts = mMorphTargets[0].getOffsets();
-        }
-        std::vector<osg::BoundingBox> vertBounds(sourceVerts->size());
+    mMorphedBoundingBox = true;
 
-        // Since we don't know what combinations of morphs are being applied we need to keep track of a bounding box
-        // for each vertex. The minimum/maximum of the box is the minimum/maximum offset the vertex can have from
-        // its starting position.
-
-        // Start with zero offsets which will happen when no morphs are applied.
-        for (auto& vertBound : vertBounds) {
-            vertBound.set(osg::Vec3f(0, 0, 0), osg::Vec3f(0, 0, 0));
-        }
-
-        for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i) {
-            const osg::Vec3Array& offsets = *mMorphTargets[i].getOffsets();
-            for (std::uint32_t j = 0; j < offsets.size() && j < vertBounds.size(); ++j) {
-                osg::BoundingBox& bounds = vertBounds[j];
-                bounds.expandBy(bounds._max + offsets[j]);
-                bounds.expandBy(bounds._min + offsets[j]);
-            }
-        }
-
-        osg::BoundingBox box;
-        for (std::uint32_t i = 0; i < vertBounds.size(); ++i) {
-            vertBounds[i]._max += (*sourceVerts)[i];
-            vertBounds[i]._min += (*sourceVerts)[i];
-            box.expandBy(vertBounds[i]);
-        }
-        return box;
+    const auto* sourceVerts = static_cast<const osg::Vec3Array*>(mSourceGeometry->getVertexArray());
+    if (!mMorphTargets.empty()) {
+        sourceVerts = mMorphTargets[0].getOffsets();
     }
+    std::vector<osg::BoundingBox> vertBounds(sourceVerts->size());
+
+    // Since we don't know what combinations of morphs are being applied we need to keep track of a bounding box
+    // for each vertex. The minimum/maximum of the box is the minimum/maximum offset the vertex can have from
+    // its starting position.
+
+    // Start with zero offsets which will happen when no morphs are applied.
+    for (auto& vertBound : vertBounds) {
+        vertBound.set(osg::Vec3f(0, 0, 0), osg::Vec3f(0, 0, 0));
+    }
+
+    for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i) {
+        const osg::Vec3Array& offsets = *mMorphTargets[i].getOffsets();
+        for (std::uint32_t j = 0; j < offsets.size() && j < vertBounds.size(); ++j) {
+            osg::BoundingBox& bounds = vertBounds[j];
+            bounds.expandBy(bounds._max + offsets[j]);
+            bounds.expandBy(bounds._min + offsets[j]);
+        }
+    }
+
+    osg::BoundingBox box;
+    for (std::uint32_t i = 0; i < vertBounds.size(); ++i) {
+        vertBounds[i]._max += (*sourceVerts)[i];
+        vertBounds[i]._min += (*sourceVerts)[i];
+        box.expandBy(vertBounds[i]);
+    }
+    return box;
 }
 
 void MorphGeometry::cull(osg::NodeVisitor* nv) {

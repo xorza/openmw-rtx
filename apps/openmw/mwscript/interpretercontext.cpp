@@ -37,45 +37,42 @@ namespace MWScript
 MWWorld::Ptr InterpreterContext::getReferenceImp(const ESM::RefId& id, bool activeOnly, bool doThrow) const {
     if (!id.empty()) {
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);
-    } else {
-        if (mReference.isEmpty() && mGlobalScriptDesc) {
-            mReference = mGlobalScriptDesc->getPtr();
-        }
-
-        if (mReference.isEmpty() && doThrow) {
-            throw MissingImplicitRefError();
-        }
-
-        return mReference;
     }
+    if (mReference.isEmpty() && mGlobalScriptDesc) {
+        mReference = mGlobalScriptDesc->getPtr();
+    }
+
+    if (mReference.isEmpty() && doThrow) {
+        throw MissingImplicitRefError();
+    }
+
+    return mReference;
 }
 
 const Locals& InterpreterContext::getMemberLocals(bool global, ESM::RefId& id) const {
     if (global) {
         return MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(id);
-    } else {
-        const MWWorld::Ptr ptr = getReferenceImp(id, false);
-
-        id = ptr.getClass().getScript(ptr);
-
-        ptr.getRefData().setLocals(*MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(id));
-
-        return ptr.getRefData().getLocals();
     }
+    const MWWorld::Ptr ptr = getReferenceImp(id, false);
+
+    id = ptr.getClass().getScript(ptr);
+
+    ptr.getRefData().setLocals(*MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(id));
+
+    return ptr.getRefData().getLocals();
 }
 
 Locals& InterpreterContext::getMemberLocals(bool global, ESM::RefId& id) {
     if (global) {
         return MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(id);
-    } else {
-        const MWWorld::Ptr ptr = getReferenceImp(id, false);
-
-        id = ptr.getClass().getScript(ptr);
-
-        ptr.getRefData().setLocals(*MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(id));
-
-        return ptr.getRefData().getLocals();
     }
+    const MWWorld::Ptr ptr = getReferenceImp(id, false);
+
+    id = ptr.getClass().getScript(ptr);
+
+    ptr.getRefData().setLocals(*MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(id));
+
+    return ptr.getRefData().getLocals();
 }
 
 MissingImplicitRefError::MissingImplicitRefError()
@@ -135,7 +132,8 @@ InterpreterContext::InterpreterContext(std::shared_ptr<GlobalScriptDesc> globalS
 ESM::RefId InterpreterContext::getTarget() const {
     if (!mReference.isEmpty()) {
         return mReference.mRef->mRef.getRefId();
-    } else if (mGlobalScriptDesc) {
+    }
+    if (mGlobalScriptDesc) {
         return mGlobalScriptDesc->getId();
     }
     return ESM::RefId();
@@ -252,9 +250,8 @@ std::string InterpreterContext::getActionBinding(std::string_view targetAction) 
         if (desc == targetAction) {
             if (input->joystickLastUsed()) {
                 return input->getActionControllerBindingName(action);
-            } else {
-                return input->getActionKeyBindingName(action);
             }
+            return input->getActionKeyBindingName(action);
         }
     }
 

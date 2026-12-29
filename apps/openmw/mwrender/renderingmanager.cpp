@@ -399,20 +399,24 @@ bool RenderingManager::toggleRenderMode(RenderMode mode) {
     }
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    else if (mode == Render_Wireframe) {
+    if (mode == Render_Wireframe) {
         return mRenderer.toggleRenderMode(mode);
-    } else if (mode == Render_Water) {
+    }
+    if (mode == Render_Water) {
         return mFrame.getWater().mToggled = !mFrame.getWater().mToggled;
-    } else if (mode == Render_Scene) {
+    }
+    if (mode == Render_Scene) {
         // Asked of the renderer, because a cull mask is only the rasterizer's way of saying it
         return mRenderer.toggleRenderMode(mode);
     }
     // NOLINTEND(bugprone-branch-clone)
-    else if (mode == Render_NavMesh) {
+    if (mode == Render_NavMesh) {
         return mNavMesh->toggle();
-    } else if (mode == Render_ActorsPaths) {
+    }
+    if (mode == Render_ActorsPaths) {
         return mActorsPaths->toggle();
-    } else if (mode == Render_RecastMesh) {
+    }
+    if (mode == Render_RecastMesh) {
         return mRecastMesh->toggle();
     }
     return false;

@@ -193,10 +193,9 @@ std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::F
     {
         const std::array<char, 2> str{ static_cast<char>(mapUtf8Char(c)), '\0' };
         return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
-    } else {
-        const std::array<char, 2> str{ static_cast<char>(c), '\0' };
-        return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
     }
+    const std::array<char, 2> str{ static_cast<char>(c), '\0' };
+    return utf8ToUnicode(encoder.getUtf8(std::string_view(str.data(), 1)));
 }
 
 [[noreturn]] void fail(std::istream& stream, VFS::Path::NormalizedView fileName, std::string_view message) {

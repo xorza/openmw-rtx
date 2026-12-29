@@ -51,9 +51,8 @@ QVariant CSMTools::ReportModel::data(const QModelIndex& index, std::int32_t role
 
             if (role == Qt::UserRole) {
                 return QString::fromUtf8(mRows.at(static_cast<std::size_t>(index.row())).mId.getTypeName().c_str());
-            } else {
-                return static_cast<std::int32_t>(mRows.at(static_cast<std::size_t>(index.row())).mId.getType());
             }
+            return static_cast<std::int32_t>(mRows.at(static_cast<std::size_t>(index.row())).mId.getType());
 
         case Column_Id: {
             CSMWorld::UniversalId id = mRows.at(static_cast<std::size_t>(index.row())).mId;

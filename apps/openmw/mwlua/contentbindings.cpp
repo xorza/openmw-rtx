@@ -139,9 +139,11 @@ sol::table initGameSettingBindings(sol::state_view& lua, MWWorld::Store<ESM::Gam
             }
             if (gmst->mValue.getType() == ESM::VT_String) {
                 return sol::make_object(state, gmst->mValue.getString());
-            } else if (gmst->mValue.getType() == ESM::VT_None) {
+            }
+            if (gmst->mValue.getType() == ESM::VT_None) {
                 return sol::make_object(state, std::string_view{});
-            } else if (gmst->mValue.getType() == ESM::VT_Int) {
+            }
+            if (gmst->mValue.getType() == ESM::VT_Int) {
                 return sol::make_object(state, gmst->mValue.getInteger());
             }
             return sol::make_object(state, gmst->mValue.getFloat());

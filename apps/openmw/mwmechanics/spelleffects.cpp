@@ -383,7 +383,8 @@ MWMechanics::MagicApplicationResult::Type applyProtections(
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResisted}");
             }
             return MWMechanics::MagicApplicationResult::Type::REMOVED;
-        } else if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)) {
+        }
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)) {
             effect.mMinMagnitude *= magnitudeMult;
             effect.mMaxMagnitude *= magnitudeMult;
         }
@@ -478,7 +479,8 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
         || effect.mEffectId == ESM::MagicEffect::DivineIntervention) {
         if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        } else if (world->isTeleportingEnabled()) {
+        }
+        if (world->isTeleportingEnabled()) {
             std::string_view marker
                 = (effect.mEffectId == ESM::MagicEffect::DivineIntervention) ? "divinemarker" : "templemarker";
             world->teleportToClosestMarker(target, ESM::RefId::stringRefId(marker));
@@ -499,7 +501,8 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
     } else if (effect.mEffectId == ESM::MagicEffect::Mark) {
         if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        } else if (world->isTeleportingEnabled()) {
+        }
+        if (world->isTeleportingEnabled()) {
             world->getPlayer().markPosition(target.getCell(), target.getRefData().getPosition());
         } else if (caster == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sTeleportDisabled}");
@@ -507,7 +510,8 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
     } else if (effect.mEffectId == ESM::MagicEffect::Recall) {
         if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        } else if (world->isTeleportingEnabled()) {
+        }
+        if (world->isTeleportingEnabled()) {
             MWWorld::CellStore* markedCell = nullptr;
             ESM::Position markedPosition;
 
@@ -529,7 +533,8 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
         if (caster.isEmpty() || !caster.getClass().isActor() || target == getPlayer()
             || (effect.mEffectId == ESM::MagicEffect::CommandCreature) == target.getClass().isNpc()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        } else if (effect.mMagnitude >= static_cast<float>(target.getClass().getCreatureStats(target).getLevel())) {
+        }
+        if (effect.mMagnitude >= static_cast<float>(target.getClass().getCreatureStats(target).getLevel())) {
             MWMechanics::AiFollow package(caster, true);
             target.getClass().getCreatureStats(target).getAiSequence().stack(package, target);
         }
@@ -561,12 +566,12 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
     } else if (effect.mEffectId == ESM::MagicEffect::TurnUndead) {
         if (target.getClass().isNpc() || target.get<ESM::Creature>()->mBase->mData.mType != ESM::Creature::Undead) {
             return ESM::ActiveEffect::Flag_Invalid;
-        } else {
-            auto& creatureStats = target.getClass().getCreatureStats(target);
-            Stat<std::int32_t> stat = creatureStats.getAiSetting(AiSetting::Flee);
-            stat.setModifier(static_cast<std::int32_t>(static_cast<float>(stat.getModifier()) + effect.mMagnitude));
-            creatureStats.setAiSetting(AiSetting::Flee, stat);
         }
+        auto& creatureStats = target.getClass().getCreatureStats(target);
+        Stat<std::int32_t> stat = creatureStats.getAiSetting(AiSetting::Flee);
+        stat.setModifier(static_cast<std::int32_t>(static_cast<float>(stat.getModifier()) + effect.mMagnitude));
+        creatureStats.setAiSetting(AiSetting::Flee, stat);
+
     } else if (effect.mEffectId == ESM::MagicEffect::FrenzyCreature
         || effect.mEffectId == ESM::MagicEffect::FrenzyHumanoid) {
         return modifyAiSetting(target, effect, ESM::MagicEffect::FrenzyCreature, AiSetting::Fight, effect.mMagnitude);
@@ -727,25 +732,25 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
     } else if (effect.mEffectId == ESM::MagicEffect::DrainHealth) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            // Unlike Absorb and Damage effects Drain effects can bring stats below zero
-            adjustDynamicStat(target, Stats::Health, -effect.mMagnitude, true);
-            receivedMagicDamage = affectedHealth = true;
         }
+        // Unlike Absorb and Damage effects Drain effects can bring stats below zero
+        adjustDynamicStat(target, Stats::Health, -effect.mMagnitude, true);
+        receivedMagicDamage = affectedHealth = true;
+
     } else if (effect.mEffectId == ESM::MagicEffect::DrainMagicka) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            // Unlike Absorb and Damage effects Drain effects can bring stats below zero
-            adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude, true);
         }
+        // Unlike Absorb and Damage effects Drain effects can bring stats below zero
+        adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude, true);
+
     } else if (effect.mEffectId == ESM::MagicEffect::DrainFatigue) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            // Unlike Absorb and Damage effects Drain effects can bring stats below zero
-            adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude, true);
         }
+        // Unlike Absorb and Damage effects Drain effects can bring stats below zero
+        adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude, true);
+
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyHealth) {
         if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Health, effect.mMagnitude);
@@ -801,51 +806,51 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbHealth) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            adjustDynamicStat(target, Stats::Health, -effect.mMagnitude);
-            if (!caster.isEmpty()) {
-                adjustDynamicStat(caster, Stats::Health, effect.mMagnitude);
-            }
-            receivedMagicDamage = affectedHealth = true;
         }
+        adjustDynamicStat(target, Stats::Health, -effect.mMagnitude);
+        if (!caster.isEmpty()) {
+            adjustDynamicStat(caster, Stats::Health, effect.mMagnitude);
+        }
+        receivedMagicDamage = affectedHealth = true;
+
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbMagicka) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude);
-            if (!caster.isEmpty()) {
-                adjustDynamicStat(caster, Stats::Magicka, effect.mMagnitude);
-            }
         }
+        adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude);
+        if (!caster.isEmpty()) {
+            adjustDynamicStat(caster, Stats::Magicka, effect.mMagnitude);
+        }
+
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbFatigue) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude);
-            if (!caster.isEmpty()) {
-                adjustDynamicStat(caster, Stats::Fatigue, effect.mMagnitude);
-            }
         }
+        adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude);
+        if (!caster.isEmpty()) {
+            adjustDynamicStat(caster, Stats::Fatigue, effect.mMagnitude);
+        }
+
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbAttribute) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            damageAttribute(target, effect, effect.mMagnitude);
-            if (!caster.isEmpty()) {
-                fortifyAttribute(caster, effect, effect.mMagnitude);
-            }
         }
+        damageAttribute(target, effect, effect.mMagnitude);
+        if (!caster.isEmpty()) {
+            fortifyAttribute(caster, effect, effect.mMagnitude);
+        }
+
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbSkill) {
         if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        } else {
-            if (target.getClass().isNpc()) {
-                damageSkill(target, effect, effect.mMagnitude);
-            }
-            if (!caster.isEmpty() && caster.getClass().isNpc()) {
-                fortifySkill(caster, effect, effect.mMagnitude);
-            }
         }
+        if (target.getClass().isNpc()) {
+            damageSkill(target, effect, effect.mMagnitude);
+        }
+        if (!caster.isEmpty() && caster.getClass().isNpc()) {
+            fortifySkill(caster, effect, effect.mMagnitude);
+        }
+
     } else if (effect.mEffectId == ESM::MagicEffect::DisintegrateArmor) {
         if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
@@ -1133,7 +1138,8 @@ MagicApplicationResult applyMagicEffect(
             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicCorprusWorsens}");
         }
         return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
-    } else if (shouldRemoveEffect(target, effect)) {
+    }
+    if (shouldRemoveEffect(target, effect)) {
         onMagicEffectRemoved(target, spellParams, effect);
         return { MagicApplicationResult::Type::REMOVED, receivedMagicDamage, affectedHealth };
     }
@@ -1142,7 +1148,8 @@ MagicApplicationResult applyMagicEffect(
         if (magicEffect->mData.mFlags & ESM::MagicEffect::Flags::AppliedOnce) {
             effect.mTimeLeft -= dt;
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
-        } else if (!static_cast<bool>(dt)) {
+        }
+        if (!static_cast<bool>(dt)) {
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
         }
     }

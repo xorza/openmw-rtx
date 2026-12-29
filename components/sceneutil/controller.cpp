@@ -21,9 +21,8 @@ bool Controller::hasInput() const {
 float Controller::getInputValue(osg::NodeVisitor* nv) {
     if (mFunction) {
         return mFunction->calculate(mSource->getValue(nv));
-    } else {
-        return mSource->getValue(nv);
     }
+    return mSource->getValue(nv);
 }
 
 void Controller::setSource(std::shared_ptr<ControllerSource> source) {

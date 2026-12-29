@@ -358,12 +358,11 @@ void DialogueWindow::onTradeComplete() {
 bool DialogueWindow::exit() {
     if ((MWBase::Environment::get().getDialogueManager()->isInChoice())) {
         return false;
-    } else {
-        resetReference();
-        MWBase::Environment::get().getDialogueManager()->goodbyeSelected();
-        mTopicsList->scrollToTop();
-        return true;
     }
+    resetReference();
+    MWBase::Environment::get().getDialogueManager()->goodbyeSelected();
+    mTopicsList->scrollToTop();
+    return true;
 }
 
 void DialogueWindow::onWindowResize(MyGUI::Window* sender) {

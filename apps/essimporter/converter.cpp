@@ -313,84 +313,83 @@ void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const {
             esm.writeHNT("OBJE", 0);
             objstate.save(esm);
             continue;
-        } else {
-            std::int32_t refIndex = 0;
-            std::string outStringId;
-            splitIndexedRefId(cellref.mIndexedRefId, refIndex, outStringId);
-            out.mRefID = ESM::RefId::stringRefId(outStringId);
-
-            auto npccIt = mContext->mNpcChanges.find(std::make_pair(refIndex, out.mRefID));
-            if (npccIt != mContext->mNpcChanges.end()) {
-                ESM::NpcState objstate;
-                objstate.blank();
-                objstate.mRef = out;
-                objstate.mRef.mRefID = out.mRefID;
-                // TODO: need more micromanagement here so we don't overwrite values
-                // from the ESM with default values
-                if (cellref.mActorData.mHasACDT) {
-                    convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
-                } else {
-                    objstate.mCreatureStats.mMissingACDT = true;
-                }
-                if (cellref.mActorData.mHasACSC) {
-                    convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
-                }
-                convertNpcData(cellref.mActorData, objstate.mNpcStats);
-                convertNPCC(npccIt->second, objstate);
-                convertCellRef(cellref, objstate);
-
-                mContext->generateRefNum(objstate.mRef.mRefNum);
-                mContext->mActorIdMap.emplace(std::make_pair(refIndex, out.mRefID), objstate.mRef.mRefNum);
-
-                esm.writeHNT("OBJE", ESM::REC_NPC_);
-                objstate.save(esm);
-                continue;
-            }
-
-            auto cntcIt = mContext->mContainerChanges.find(std::make_pair(refIndex, out.mRefID));
-            if (cntcIt != mContext->mContainerChanges.end()) {
-                ESM::ContainerState objstate;
-                objstate.blank();
-                objstate.mRef = out;
-                objstate.mRef.mRefID = out.mRefID;
-                convertCNTC(cntcIt->second, objstate);
-                convertCellRef(cellref, objstate);
-                esm.writeHNT("OBJE", ESM::REC_CONT);
-                objstate.save(esm);
-                continue;
-            }
-
-            auto crecIt = mContext->mCreatureChanges.find(std::make_pair(refIndex, out.mRefID));
-            if (crecIt != mContext->mCreatureChanges.end()) {
-                ESM::CreatureState objstate;
-                objstate.blank();
-                objstate.mRef = out;
-                objstate.mRef.mRefID = out.mRefID;
-                // TODO: need more micromanagement here so we don't overwrite values
-                // from the ESM with default values
-                if (cellref.mActorData.mHasACDT) {
-                    convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
-                } else {
-                    objstate.mCreatureStats.mMissingACDT = true;
-                }
-                if (cellref.mActorData.mHasACSC) {
-                    convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
-                }
-                convertCREC(crecIt->second, objstate);
-                convertCellRef(cellref, objstate);
-
-                mContext->generateRefNum(objstate.mRef.mRefNum);
-                mContext->mActorIdMap.emplace(std::make_pair(refIndex, out.mRefID), objstate.mRef.mRefNum);
-
-                esm.writeHNT("OBJE", ESM::REC_CREA);
-                objstate.save(esm);
-                continue;
-            }
-
-            std::stringstream error;
-            error << "Can't find type for " << cellref.mIndexedRefId << std::endl;
-            throw std::runtime_error(error.str());
         }
+        std::int32_t refIndex = 0;
+        std::string outStringId;
+        splitIndexedRefId(cellref.mIndexedRefId, refIndex, outStringId);
+        out.mRefID = ESM::RefId::stringRefId(outStringId);
+
+        auto npccIt = mContext->mNpcChanges.find(std::make_pair(refIndex, out.mRefID));
+        if (npccIt != mContext->mNpcChanges.end()) {
+            ESM::NpcState objstate;
+            objstate.blank();
+            objstate.mRef = out;
+            objstate.mRef.mRefID = out.mRefID;
+            // TODO: need more micromanagement here so we don't overwrite values
+            // from the ESM with default values
+            if (cellref.mActorData.mHasACDT) {
+                convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
+            } else {
+                objstate.mCreatureStats.mMissingACDT = true;
+            }
+            if (cellref.mActorData.mHasACSC) {
+                convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
+            }
+            convertNpcData(cellref.mActorData, objstate.mNpcStats);
+            convertNPCC(npccIt->second, objstate);
+            convertCellRef(cellref, objstate);
+
+            mContext->generateRefNum(objstate.mRef.mRefNum);
+            mContext->mActorIdMap.emplace(std::make_pair(refIndex, out.mRefID), objstate.mRef.mRefNum);
+
+            esm.writeHNT("OBJE", ESM::REC_NPC_);
+            objstate.save(esm);
+            continue;
+        }
+
+        auto cntcIt = mContext->mContainerChanges.find(std::make_pair(refIndex, out.mRefID));
+        if (cntcIt != mContext->mContainerChanges.end()) {
+            ESM::ContainerState objstate;
+            objstate.blank();
+            objstate.mRef = out;
+            objstate.mRef.mRefID = out.mRefID;
+            convertCNTC(cntcIt->second, objstate);
+            convertCellRef(cellref, objstate);
+            esm.writeHNT("OBJE", ESM::REC_CONT);
+            objstate.save(esm);
+            continue;
+        }
+
+        auto crecIt = mContext->mCreatureChanges.find(std::make_pair(refIndex, out.mRefID));
+        if (crecIt != mContext->mCreatureChanges.end()) {
+            ESM::CreatureState objstate;
+            objstate.blank();
+            objstate.mRef = out;
+            objstate.mRef.mRefID = out.mRefID;
+            // TODO: need more micromanagement here so we don't overwrite values
+            // from the ESM with default values
+            if (cellref.mActorData.mHasACDT) {
+                convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
+            } else {
+                objstate.mCreatureStats.mMissingACDT = true;
+            }
+            if (cellref.mActorData.mHasACSC) {
+                convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
+            }
+            convertCREC(crecIt->second, objstate);
+            convertCellRef(cellref, objstate);
+
+            mContext->generateRefNum(objstate.mRef.mRefNum);
+            mContext->mActorIdMap.emplace(std::make_pair(refIndex, out.mRefID), objstate.mRef.mRefNum);
+
+            esm.writeHNT("OBJE", ESM::REC_CREA);
+            objstate.save(esm);
+            continue;
+        }
+
+        std::stringstream error;
+        error << "Can't find type for " << cellref.mIndexedRefId << std::endl;
+        throw std::runtime_error(error.str());
     }
 
     esm.endRecord(ESM::REC_CSTA);

@@ -228,9 +228,8 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
     if (found == keyFocusList.end()) {
         if (isCycle) {
             return selectFirstWidget();
-        } else {
-            return false;
         }
+        return false;
     }
 
     bool forward = (direction == D_Next || direction == D_Right || direction == D_Down);
@@ -253,11 +252,14 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
     // NOLINTBEGIN(bugprone-branch-clone)
     if (direction == D_Right && (horizdiff <= 0 || isVertical)) {
         return false;
-    } else if (direction == D_Left && (horizdiff >= 0 || isVertical)) {
+    }
+    if (direction == D_Left && (horizdiff >= 0 || isVertical)) {
         return false;
-    } else if (direction == D_Down && (vertdiff <= 0 || !isVertical)) {
+    }
+    if (direction == D_Down && (vertdiff <= 0 || !isVertical)) {
         return false;
-    } else if (direction == D_Up && (vertdiff >= 0 || !isVertical)) {
+    }
+    if (direction == D_Up && (vertdiff >= 0 || !isVertical)) {
         return false;
     }
     // NOLINTEND(bugprone-branch-clone)

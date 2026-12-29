@@ -118,7 +118,8 @@ void initCellBindings(const std::string& prefix, const Context& context) {
     cellT["hasTag"] = [](const CellT& c, std::string_view tag) -> bool {
         if (tag == "NoSleep") {
             return (c.mStore->getCell()->noSleep()) != 0;
-        } else if (tag == "QuasiExterior") {
+        }
+        if (tag == "QuasiExterior") {
             return (c.mStore->getCell()->isQuasiExterior()) != 0;
         }
         return false;
@@ -136,9 +137,8 @@ void initCellBindings(const std::string& prefix, const Context& context) {
     cellT["waterLevel"] = sol::readonly_property([](const CellT& c) -> sol::optional<float> {
         if (c.mStore->getCell()->hasWater()) {
             return c.mStore->getWaterLevel();
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     });
 
     cellT["pathGrid"] = sol::readonly_property([](const CellT& c) -> const ESM::Pathgrid* {

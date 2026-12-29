@@ -61,9 +61,8 @@ void SpellState::load(ESMReader& esm) {
             if (esm.isNextSub("BASE")) {
                 esm.restoreContext(restorePoint);
                 return;
-            } else {
-                esm.getHNT(info.mArg, "ARG_");
             }
+            esm.getHNT(info.mArg, "ARG_");
 
             esm.getHNT(info.mMagnitude, "MAGN");
             permEffectList.push_back(info);

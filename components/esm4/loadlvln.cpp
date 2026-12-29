@@ -65,9 +65,8 @@ void ESM4::LevelledNpc::load(ESM4::Reader& reader) {
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
                         break;
-                    } else {
-                        throw std::runtime_error("ESM4::LVLN::load - " + mEditorId + " LVLO size error");
                     }
+                    throw std::runtime_error("ESM4::LVLN::load - " + mEditorId + " LVLO size error");
                 }
                 //              else if (format == ESM::GameFormat::FO3 || format == ESM::GameFormat::FNV
                 //              || format == ESM::GameFormat::TES5)
@@ -80,9 +79,8 @@ void ESM4::LevelledNpc::load(ESM4::Reader& reader) {
                 //                  reader.get(count);
                 //                  lvlo.count = static_cast<std::uint16_t>(count);
                 //              }
-                else {
-                    reader.get(lvlo);
-                }
+
+                reader.get(lvlo);
 
                 reader.adjustFormId(lvlo.item);
                 mLvlObject.push_back(lvlo);

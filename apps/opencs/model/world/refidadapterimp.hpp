@@ -1842,9 +1842,8 @@ public:
 
         if (subColIndex == 0) {
             return QString::fromUtf8(content.getRefIdString().c_str());
-        } else {
-            throw std::runtime_error("Trying to access non-existing column in the nested table!");
         }
+        throw std::runtime_error("Trying to access non-existing column in the nested table!");
     }
 
     void setNestedData(
@@ -2202,23 +2201,24 @@ public:
             case 1: // wander dist
                 if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mDistance;
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 2: // wander/follow dur
                 if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mDuration;
-                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
-                    return content.mTarget.mDuration;
-                } else {
-                    return QVariant();
                 }
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
+                    return content.mTarget.mDuration;
+                }
+                return QVariant();
+
             case 3: // wander ToD
                 if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mTimeOfDay; // FIXME: not sure of the format
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 4: // wander idle
             case 5:
             case 6:
@@ -2229,63 +2229,69 @@ public:
             case 11:
                 if (content.mType == ESM::AI_Wander) {
                     return static_cast<std::int32_t>(content.mWander.mIdle[subColIndex - 4]);
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 12: // repeat
                 if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mShouldRepeat != 0;
-                } else if (content.mType == ESM::AI_Travel) {
-                    return content.mTravel.mShouldRepeat != 0;
-                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
-                    return content.mTarget.mShouldRepeat != 0;
-                } else if (content.mType == ESM::AI_Activate) {
-                    return content.mActivate.mShouldRepeat != 0;
-                } else {
-                    return QVariant();
                 }
+                if (content.mType == ESM::AI_Travel) {
+                    return content.mTravel.mShouldRepeat != 0;
+                }
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
+                    return content.mTarget.mShouldRepeat != 0;
+                }
+                if (content.mType == ESM::AI_Activate) {
+                    return content.mActivate.mShouldRepeat != 0;
+                }
+                return QVariant();
+
             case 13: // activate name
                 if (content.mType == ESM::AI_Activate) {
                     return QString(content.mActivate.mName.toString().c_str());
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 14: // target id
                 if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return QString(content.mTarget.mId.toString().c_str());
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 15: // target cell
                 if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return QString::fromUtf8(content.mCellName.c_str());
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
+
             case 16:
                 if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mX;
-                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
-                    return content.mTarget.mX;
-                } else {
-                    return QVariant();
                 }
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
+                    return content.mTarget.mX;
+                }
+                return QVariant();
+
             case 17:
                 if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mY;
-                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
-                    return content.mTarget.mY;
-                } else {
-                    return QVariant();
                 }
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
+                    return content.mTarget.mY;
+                }
+                return QVariant();
+
             case 18:
                 if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mZ;
-                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
-                    return content.mTarget.mZ;
-                } else {
-                    return QVariant();
                 }
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
+                    return content.mTarget.mZ;
+                }
+                return QVariant();
+
             default:
                 throw std::runtime_error("Trying to access non-existing column in the nested table!");
         }
@@ -2571,9 +2577,8 @@ public:
             case 0: {
                 if (content.mPart < ESM::PRT_Count) {
                     return content.mPart;
-                } else {
-                    throw std::runtime_error("Part Reference Type unexpected value");
                 }
+                throw std::runtime_error("Part Reference Type unexpected value");
             }
             case 1:
                 return QString(content.mMale.getRefIdString().c_str());
@@ -2797,10 +2802,9 @@ public:
                     if (value.toBool()) {
                         leveled.mFlags |= ESM::CreatureLevList::AllLevels;
                         break;
-                    } else {
-                        leveled.mFlags &= ~ESM::CreatureLevList::AllLevels;
-                        break;
                     }
+                    leveled.mFlags &= ~ESM::CreatureLevList::AllLevels;
+                    break;
                 }
                 case 2:
                     leveled.mChanceNone = static_cast<std::uint8_t>(value.toInt());
@@ -2814,19 +2818,17 @@ public:
                     if (value.toBool()) {
                         leveled.mFlags |= ESM::ItemLevList::Each;
                         break;
-                    } else {
-                        leveled.mFlags &= ~ESM::ItemLevList::Each;
-                        break;
                     }
+                    leveled.mFlags &= ~ESM::ItemLevList::Each;
+                    break;
                 }
                 case 1: {
                     if (value.toBool()) {
                         leveled.mFlags |= ESM::ItemLevList::AllLevels;
                         break;
-                    } else {
-                        leveled.mFlags &= ~ESM::ItemLevList::AllLevels;
-                        break;
                     }
+                    leveled.mFlags &= ~ESM::ItemLevList::AllLevels;
+                    break;
                 }
                 case 2:
                     leveled.mChanceNone = static_cast<std::uint8_t>(value.toInt());

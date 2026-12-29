@@ -175,16 +175,14 @@ QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(
         case 1: {
             if (targetSkill) {
                 return ESM::Skill::refIdToIndex(record.get().mData.mSkills[subRowIndex]);
-            } else {
-                return QVariant();
             }
+            return QVariant();
         }
         case 2: {
             if (targetAttribute) {
                 return ESM::Attribute::refIdToIndex(record.get().mData.mAttributes[subRowIndex]);
-            } else {
-                return QVariant();
             }
+            return QVariant();
         }
         default:
             throw std::runtime_error("Trying to access non-existing column in the nested table!");
@@ -906,9 +904,8 @@ QVariant CSMWorld::NpcRefIdAdapter::getData(
     if (column == mColumns.mAttributes || column == mColumns.mSkills) {
         if ((record.get().mFlags & ESM::NPC::Autocalc) != 0) {
             return QVariant::fromValue(ColumnBase::TableEdit_None);
-        } else {
-            return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
         }
+        return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
     }
 
     if (column == mColumns.mMisc) {
@@ -1049,7 +1046,8 @@ QVariant CSMWorld::NpcAttributesRefIdAdapter::getNestedData(
 
     if (subColIndex == 0) {
         return subRowIndex;
-    } else if (subColIndex == 1) {
+    }
+    if (subColIndex == 1) {
         const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
         if (!attribute.empty()) {
             return static_cast<std::int32_t>(npcStruct.getAttribute(attribute));
@@ -1160,11 +1158,11 @@ QVariant CSMWorld::NpcSkillsRefIdAdapter::getNestedData(
 
     if (subColIndex == 0) {
         return subRowIndex;
-    } else if (subColIndex == 1) {
-        return static_cast<std::int32_t>(npcStruct.getSkill(skill));
-    } else {
-        return QVariant(); // throw an exception here?
     }
+    if (subColIndex == 1) {
+        return static_cast<std::int32_t>(npcStruct.getSkill(skill));
+    }
+    return QVariant(); // throw an exception here?
 }
 
 void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(
@@ -1444,7 +1442,8 @@ QVariant CSMWorld::CreatureAttributesRefIdAdapter::getNestedData(
 
     if (subColIndex == 0) {
         return subRowIndex;
-    } else if (subColIndex == 1) {
+    }
+    if (subColIndex == 1) {
         const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
         if (!attribute.empty()) {
             return creature.mData.getAttribute(attribute);
@@ -1551,11 +1550,11 @@ QVariant CSMWorld::CreatureAttackRefIdAdapter::getNestedData(
 
     if (subColIndex == 0) {
         return subRowIndex + 1;
-    } else if (subColIndex == 1 || subColIndex == 2) {
-        return creature.mData.mAttack[(subRowIndex * 2) + (subColIndex - 1)];
-    } else {
-        throw std::runtime_error("index out of range");
     }
+    if (subColIndex == 1 || subColIndex == 2) {
+        return creature.mData.mAttack[(subRowIndex * 2) + (subColIndex - 1)];
+    }
+    throw std::runtime_error("index out of range");
 }
 
 void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(

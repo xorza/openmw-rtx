@@ -179,7 +179,7 @@ QWidget* CSVWorld::CommandDelegate::createEditor(
     }
     // For tables the pop-up of the color editor should appear immediately after the editor creation
     // (the third parameter of ColorEditor's constructor)
-    else if (display == CSMWorld::ColumnBase::Display_Colour) {
+    if (display == CSMWorld::ColumnBase::Display_Colour) {
         return new CSVWidget::ColorEditor(index.data().toInt(), parent, true);
     }
     return createEditor(parent, option, index, display);

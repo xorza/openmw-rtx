@@ -444,15 +444,20 @@ void Manager::recordInit(std::string_view setting, std::string_view category) {
 GyroscopeAxis parseGyroscopeAxis(std::string_view value) {
     if (value == "x") {
         return GyroscopeAxis::X;
-    } else if (value == "y") {
+    }
+    if (value == "y") {
         return GyroscopeAxis::Y;
-    } else if (value == "z") {
+    }
+    if (value == "z") {
         return GyroscopeAxis::Z;
-    } else if (value == "-x") {
+    }
+    if (value == "-x") {
         return GyroscopeAxis::MinusX;
-    } else if (value == "-y") {
+    }
+    if (value == "-y") {
         return GyroscopeAxis::MinusY;
-    } else if (value == "-z") {
+    }
+    if (value == "-z") {
         return GyroscopeAxis::MinusZ;
     }
 

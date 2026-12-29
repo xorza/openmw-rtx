@@ -154,7 +154,8 @@ void addPropertyFromTable(const sol::table& rec, std::string_view key, ESM::RefI
 ESM::IndexedENAMstruct tableToEnamStruct(const sol::object& value) {
     if (value.is<MutableENAMstruct>()) {
         return value.as<MutableENAMstruct>().find();
-    } else if (value.is<ESM::IndexedENAMstruct>()) {
+    }
+    if (value.is<ESM::IndexedENAMstruct>()) {
         return value.as<ESM::IndexedENAMstruct>();
     }
     sol::lua_table table = value.as<sol::lua_table>();

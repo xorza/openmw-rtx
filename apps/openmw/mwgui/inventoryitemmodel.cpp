@@ -81,7 +81,8 @@ void InventoryItemModel::removeItem(const ItemStack& item, std::size_t count) {
     if (removed == 0) {
         error << "Item '" << item.mBase.getCellRef().getRefId() << "' was not found in container store to remove";
         throw std::runtime_error(error.str());
-    } else if (std::cmp_less(removed, count)) {
+    }
+    if (std::cmp_less(removed, count)) {
         error << "Not enough items '" << item.mBase.getCellRef().getRefId() << "' in the stack to remove ("
               << static_cast<std::int32_t>(count) << " requested, " << removed << " found)";
         throw std::runtime_error(error.str());

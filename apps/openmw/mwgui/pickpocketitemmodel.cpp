@@ -124,9 +124,8 @@ bool PickpocketItemModel::stealItem(const MWWorld::Ptr& item, std::int32_t count
         mPickpocketDetected = true;
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
         return false;
-    } else {
-        player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
     }
+    player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
 
     return true;
 }

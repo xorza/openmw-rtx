@@ -62,12 +62,10 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader) {
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
                         break;
-                    } else {
-                        throw std::runtime_error("ESM4::LVLI::load - " + mEditorId + " LVLO size error");
                     }
-                } else {
-                    reader.get(lvlo);
+                    throw std::runtime_error("ESM4::LVLI::load - " + mEditorId + " LVLO size error");
                 }
+                reader.get(lvlo);
 
                 reader.adjustFormId(lvlo.item);
                 mLvlObject.push_back(lvlo);
@@ -96,33 +94,29 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader) {
 bool ESM4::LevelledItem::calcAllLvlLessThanPlayer() const {
     if (mHasLvlItemFlags) {
         return (mLvlItemFlags & 0x01) != 0;
-    } else {
-        return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
     }
+    return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
 }
 
 bool ESM4::LevelledItem::calcEachItemInCount() const {
     if (mHasLvlItemFlags) {
         return (mLvlItemFlags & 0x02) != 0;
-    } else {
-        return mData != 0;
     }
+    return mData != 0;
 }
 
 std::int8_t ESM4::LevelledItem::chanceNone() const {
     if (mHasLvlItemFlags) {
         return mChanceNone;
-    } else {
-        return static_cast<std::int8_t>((mChanceNone & 0x7f)); // FIXME: 0x80 is just a guess
     }
+    return static_cast<std::int8_t>((mChanceNone & 0x7f)); // FIXME: 0x80 is just a guess
 }
 
 bool ESM4::LevelledItem::useAll() const {
     if (mHasLvlItemFlags) {
         return (mLvlItemFlags & 0x04) != 0;
-    } else {
-        return false;
     }
+    return false;
 }
 
 // void ESM4::LevelledItem::save(ESM4::Writer& writer) const

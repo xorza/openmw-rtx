@@ -59,9 +59,8 @@ WeakCache<Key, T>::iterator::iterator(WeakCache* cache, typename Map::iterator c
         mPtr = mCurrent->second.lock();
         if (mPtr) {
             break;
-        } else {
-            mCache->mDirty.push_back(mCurrent->first);
         }
+        mCache->mDirty.push_back(mCurrent->first);
     }
 }
 
@@ -100,9 +99,8 @@ typename WeakCache<Key, T>::StrongPtr WeakCache<Key, T>::get(Key key) {
     auto searchIt = mData.find(key);
     if (searchIt != mData.end()) {
         return searchIt->second.lock();
-    } else {
-        return StrongPtr();
     }
+    return StrongPtr();
 }
 
 template <typename Key, typename T>

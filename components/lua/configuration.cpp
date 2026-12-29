@@ -143,9 +143,8 @@ std::optional<std::int32_t> ScriptsConfiguration::findId(VFS::Path::NormalizedVi
     auto it = mPathToIndex.find(path);
     if (it != mPathToIndex.end()) {
         return it->second;
-    } else {
-        return std::nullopt;
     }
+    return std::nullopt;
 }
 
 ScriptIdsWithInitializationData ScriptsConfiguration::getConfByFlag(ESM::LuaScriptCfg::Flags flag) const {

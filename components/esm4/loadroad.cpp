@@ -71,13 +71,12 @@ void ESM4::Road::load(ESM4::Reader& reader) {
                         for (std::size_t k = 0; k < mNodes.size(); ++k) {
                             if (linkPt.x != mNodes[k].x || linkPt.y != mNodes[k].y || linkPt.z != mNodes[k].z) {
                                 continue;
-                            } else {
-                                link.endNode = static_cast<std::int16_t>(k);
-                                mLinks.push_back(link);
-
-                                found = true;
-                                break;
                             }
+                            link.endNode = static_cast<std::int16_t>(k);
+                            mLinks.push_back(link);
+
+                            found = true;
+                            break;
                         }
 
                         if (!found) {

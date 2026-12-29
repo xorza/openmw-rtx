@@ -19,10 +19,9 @@ std::string trim_ws(const std::string& s) {
     n = s.find_first_not_of(" \t\r\n");
     if (n == std::string::npos) {
         return std::string();
-    } else {
-        n2 = s.find_last_not_of(" \t\r\n");
-        return s.substr(n, n2 - n + 1);
     }
+    n2 = s.find_last_not_of(" \t\r\n");
+    return s.substr(n, n2 - n + 1);
 }
 } // namespace
 

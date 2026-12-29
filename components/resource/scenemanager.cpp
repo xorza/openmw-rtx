@@ -835,11 +835,11 @@ osg::ref_ptr<osg::Node> load(
         const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
         nifVersion = file->mVersion;
         return NifOsg::Loader::load(*file, imageManager, materialMgr);
-    } else if (ext == "spt") {
-        return SptOsg::Loader::load(*sptFileManager->get(normalizedFilename), normalizedFilename, imageManager);
-    } else {
-        return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
     }
+    if (ext == "spt") {
+        return SptOsg::Loader::load(*sptFileManager->get(normalizedFilename), normalizedFilename, imageManager);
+    }
+    return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
 }
 
 class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
@@ -864,11 +864,10 @@ public:
         if (option & SceneUtil::Optimizer::FLATTEN_STATIC_TRANSFORMS) {
             if (node->asGeometry() && node->className() == std::string("Geometry")) {
                 return true;
-            } else {
-                // ParticleSystem would have to convert space of all the processors, RigGeometry would have to
-                // convert bones... theoretically possible, but very complicated
-                return false;
             }
+            // ParticleSystem would have to convert space of all the processors, RigGeometry would have to
+            // convert bones... theoretically possible, but very complicated
+            return false;
         }
         return (option & optimizer->getPermissibleOptimizationsForObject(node)) != 0;
     }

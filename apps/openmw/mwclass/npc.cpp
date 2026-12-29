@@ -1155,9 +1155,11 @@ ESM::RefId Npc::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_view n
             ESM::RefId skill = boots->getClass().getEquipmentSkill(*boots);
             if (skill == ESM::Skill::LightArmor) {
                 return (name == "left") ? npcParts.mFootLightLeft : npcParts.mFootLightRight;
-            } else if (skill == ESM::Skill::MediumArmor) {
+            }
+            if (skill == ESM::Skill::MediumArmor) {
                 return (name == "left") ? npcParts.mFootMediumLeft : npcParts.mFootMediumRight;
-            } else if (skill == ESM::Skill::HeavyArmor) {
+            }
+            if (skill == ESM::Skill::HeavyArmor) {
                 return (name == "left") ? npcParts.mFootHeavyLeft : npcParts.mFootHeavyRight;
             }
         }

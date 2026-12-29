@@ -28,7 +28,8 @@ std::string CSMTools::MagicEffectCheckStage::checkObject(
     CSMWorld::RefIdData::LocalIndex index = mObjects.getDataSet().searchId(id);
     if (index.first == -1) {
         return (column + " '" + id.getRefIdString() + "' does not exist");
-    } else if (index.second != type.getType()) {
+    }
+    if (index.second != type.getType()) {
         return (column + " '" + id.getRefIdString() + "' does not have " + type.getTypeName() + " type");
     }
     return std::string();

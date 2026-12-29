@@ -95,11 +95,10 @@ std::int32_t ControllerButtonsOverlay::updateButton(
         mButtons[button].mHBox->setVisible(false);
         mButtons[button].mHBox->setUserString("Hidden", "true");
         return 0;
-    } else {
-        mButtons[button].mHBox->setVisible(true);
-        mButtons[button].mHBox->setUserString("Hidden", "false");
-        mButtons[button].mText->setCaptionWithReplacing(buttonStr);
-        return 1;
     }
+    mButtons[button].mHBox->setVisible(true);
+    mButtons[button].mHBox->setUserString("Hidden", "false");
+    mButtons[button].mText->setCaptionWithReplacing(buttonStr);
+    return 1;
 }
 } // namespace MWGui

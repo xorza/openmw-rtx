@@ -106,13 +106,12 @@ UpdateNavMeshStatus NavMeshCacheItem::updateTile(
         }
         ++mVersion.mRevision;
         return UpdateNavMeshStatusBuilder().added(true).removed(removed).getResult();
-    } else {
-        if (removed) {
-            mUsedTiles.erase(position);
-            ++mVersion.mRevision;
-        }
-        return UpdateNavMeshStatusBuilder().removed(removed).failed((addStatus & DT_OUT_OF_MEMORY) != 0).getResult();
     }
+    if (removed) {
+        mUsedTiles.erase(position);
+        ++mVersion.mRevision;
+    }
+    return UpdateNavMeshStatusBuilder().removed(removed).failed((addStatus & DT_OUT_OF_MEMORY) != 0).getResult();
 }
 
 UpdateNavMeshStatus NavMeshCacheItem::removeTile(const TilePosition& position) {

@@ -62,9 +62,8 @@ QVariant CSMWorld::IdTree::data(const QModelIndex& index, std::int32_t role) con
         }
 
         return mNestedCollection->getNestedData(parentAddress.first, parentAddress.second, index.row(), index.column());
-    } else {
-        return IdTable::data(index, role);
     }
+    return IdTable::data(index, role);
 }
 
 QVariant CSMWorld::IdTree::nestedHeaderData(
@@ -131,9 +130,8 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
             }
 
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
     if (!IdTable::setData(index, value, role)) {
         return false;
@@ -166,9 +164,8 @@ Qt::ItemFlags CSMWorld::IdTree::flags(const QModelIndex& index) const {
         }
 
         return flags;
-    } else {
-        return IdTable::flags(index);
     }
+    return IdTable::flags(index);
 }
 
 bool CSMWorld::IdTree::removeRows(std::int32_t row, std::int32_t count, const QModelIndex& parent) {
@@ -187,9 +184,8 @@ bool CSMWorld::IdTree::removeRows(std::int32_t row, std::int32_t count, const QM
         );
 
         return true;
-    } else {
-        return IdTable::removeRows(row, count, parent);
     }
+    return IdTable::removeRows(row, count, parent);
 }
 
 void CSMWorld::IdTree::addNestedRow(const QModelIndex& parent, std::int32_t position) {

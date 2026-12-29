@@ -242,10 +242,9 @@ public:
             );
             node->setBoundingBox(boundingBox);
             return node;
-        } else {
-            addChildren(node);
-            return node;
         }
+        addChildren(node);
+        return node;
     }
 
     osg::ref_ptr<RootNode> getRootNode() { return mRootNode; }

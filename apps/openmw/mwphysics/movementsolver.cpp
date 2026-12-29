@@ -68,9 +68,8 @@ public:
             mNormal = contact.m_normalWorldOnB;
             mDelta = delta;
             return mDistance;
-        } else {
-            return 0.0;
         }
+        return 0.0;
     }
 
     btScalar mMaxX = 0.0;
@@ -487,10 +486,9 @@ void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* coll
     if (actor.mStuckFrames >= 10) {
         if ((actor.mLastStuckPosition - actor.mPosition).length2() < 100) {
             return;
-        } else {
-            actor.mStuckFrames = 0;
-            actor.mLastStuckPosition = { 0, 0, 0 };
         }
+        actor.mStuckFrames = 0;
+        actor.mLastStuckPosition = { 0, 0, 0 };
     }
 
     // use vanilla-accurate collision hull position hack (do same hitbox offset hack as movement solver)

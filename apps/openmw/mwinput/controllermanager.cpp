@@ -358,7 +358,8 @@ bool ControllerManager::gamepadToGuiControl(const SDL_GamepadAxisEvent& arg) {
         if (arg.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
             handleTriggerPress(arg.value, mRightTriggerGuiPressed, [&] { winMgr->cycleActiveControllerWindow(true); });
             return true;
-        } else if (arg.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) {
+        }
+        if (arg.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) {
             handleTriggerPress(arg.value, mLeftTriggerGuiPressed, [&] { winMgr->cycleActiveControllerWindow(false); });
             return true;
         }
@@ -393,7 +394,8 @@ bool ControllerManager::gamepadToGuiControl(const SDL_GamepadAxisEvent& arg) {
             if (topWin->onControllerThumbstickEvent(arg)) {
                 // Window handled the event.
                 return true;
-            } else if (arg.axis == SDL_GAMEPAD_AXIS_RIGHTX || arg.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
+            }
+            if (arg.axis == SDL_GAMEPAD_AXIS_RIGHTX || arg.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
                 // Only right-stick scroll if mouse is visible or there's a widget to scroll.
                 return !winMgr->getCursorVisible() && topWin->getControllerScrollWidget() == nullptr;
             }
@@ -452,9 +454,8 @@ bool ControllerManager::isButtonPressed(SDL_GamepadButton button) const {
     SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
     if (cntrl) {
         return SDL_GetGamepadButton(cntrl, button);
-    } else {
-        return false;
     }
+    return false;
 }
 
 void ControllerManager::enableGyroSensor() {
@@ -539,7 +540,8 @@ std::string ControllerManager::getControllerButtonIcon(std::int32_t button) {
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
             if (isXbox) {
                 return "textures/omw_xbox_button_lb.dds";
-            } else if (isSwitch) {
+            }
+            if (isSwitch) {
                 return "textures/omw_switch_button_l.dds";
             }
             return "textures/omw_steam_button_l1.dds";
@@ -548,7 +550,8 @@ std::string ControllerManager::getControllerButtonIcon(std::int32_t button) {
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
             if (isXbox) {
                 return "textures/omw_xbox_button_rb.dds";
-            } else if (isSwitch) {
+            }
+            if (isSwitch) {
                 return "textures/omw_switch_button_r.dds";
             }
             return "textures/omw_steam_button_r1.dds";
@@ -584,14 +587,16 @@ std::string ControllerManager::getControllerAxisIcon(std::int32_t axis) {
         case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
             if (isXbox) {
                 return "textures/omw_xbox_button_lt.dds";
-            } else if (isSwitch) {
+            }
+            if (isSwitch) {
                 return "textures/omw_switch_button_zl.dds";
             }
             return "textures/omw_steam_button_l2.dds";
         case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
             if (isXbox) {
                 return "textures/omw_xbox_button_rt.dds";
-            } else if (isSwitch) {
+            }
+            if (isSwitch) {
                 return "textures/omw_switch_button_zr.dds";
             }
             return "textures/omw_steam_button_r2.dds";

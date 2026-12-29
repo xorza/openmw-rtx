@@ -111,12 +111,11 @@ ViewDataEntry::ViewDataEntry()
 bool ViewDataEntry::set(QuadTreeNode* node) {
     if (node == mNode) {
         return false;
-    } else {
-        mNode = node;
-        // clear cached data
-        mRenderingNode = nullptr;
-        return true;
     }
+    mNode = node;
+    // clear cached data
+    mRenderingNode = nullptr;
+    return true;
 }
 
 ViewData* ViewDataMap::getViewData(
@@ -151,7 +150,8 @@ ViewData* ViewDataMap::getViewData(
         if (mostSuitableView && mostSuitableView != vd) {
             vd->copyFrom(*mostSuitableView);
             return vd;
-        } else if (!mostSuitableView) {
+        }
+        if (!mostSuitableView) {
             if (vd->getWorldUpdateRevision() != mWorldUpdateRevision) {
                 vd->setWorldUpdateRevision(static_cast<std::int32_t>(mWorldUpdateRevision));
                 vd->clear();

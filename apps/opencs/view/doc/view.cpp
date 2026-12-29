@@ -820,7 +820,8 @@ void CSVDoc::View::addSubView(const CSMWorld::UniversalId& id, const std::string
             std::sort(orderedTopViews.begin(), orderedTopViews.end(), [](auto* a, auto* b) {
                 if (a->x() != b->x()) {
                     return a->x() < b->x();
-                } else if (a->y() != b->y()) {
+                }
+                if (a->y() != b->y()) {
                     return a->y() < b->y();
                 }
                 return a->getUniversalId() < b->getUniversalId();

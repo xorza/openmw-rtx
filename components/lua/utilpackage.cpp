@@ -166,9 +166,8 @@ void addVectorMethods(sol::usertype<T>& vectorType) {
         float len = glm::length(v);
         if (len == 0) {
             return std::make_tuple(T(0.0f), 0.f);
-        } else {
-            return std::make_tuple(v * (1.f / len), len);
         }
+        return std::make_tuple(v * (1.f / len), len);
     };
     // glm's operator* / operator/ on two vectors is already component-wise.
     vectorType["emul"] = [](const T& a, const T& b) { return a * b; };

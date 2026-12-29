@@ -127,9 +127,8 @@ float ActionWeapon::getCombatRange(bool& isRanged) const {
     if (MWMechanics::getWeaponType(weapon->mData.mType)->mWeaponClass != ESM::WeaponType::Melee) {
         isRanged = true;
         return fProjectileMaxSpeed;
-    } else {
-        return weapon->mData.mReach * fCombatDistance;
     }
+    return weapon->mData.mReach * fCombatDistance;
 }
 
 const ESM::Weapon* ActionWeapon::getWeapon() const {

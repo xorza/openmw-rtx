@@ -737,7 +737,8 @@ void StatsWindow::onPinToggled() {
 void StatsWindow::onTitleDoubleClicked() {
     if (Settings::gui().mControllerMenus) {
         return;
-    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
+    }
+    if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
         auto* t = mMainWidget->castType<MyGUI::Window>();
         onWindowResize(t);

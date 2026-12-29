@@ -22,9 +22,8 @@ std::filesystem::path getEnv(const std::string& envVariable, const std::filesyst
     std::filesystem::path dir(result);
     if (dir.empty()) {
         return fallback;
-    } else {
-        return dir;
     }
+    return dir;
 }
 } // namespace
 

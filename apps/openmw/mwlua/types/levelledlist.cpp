@@ -77,7 +77,8 @@ namespace
 ESM::LevelledListBase::LevelItem tableToLevelItem(const sol::object& value) {
     if (value.is<MutableLevelItem>()) {
         return value.as<MutableLevelItem>().find();
-    } else if (value.is<ESM::LevelledListBase::LevelItem>()) {
+    }
+    if (value.is<ESM::LevelledListBase::LevelItem>()) {
         return value.as<ESM::LevelledListBase::LevelItem>();
     }
     sol::lua_table table = value.as<sol::lua_table>();

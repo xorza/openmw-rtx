@@ -73,13 +73,15 @@ bool ModifierSetting::eventFilter(QObject* target, QEvent* event) {
         std::int32_t key = keyEvent->key();
 
         return handleEvent(target, mod, key);
-    } else if (event->type() == QEvent::MouseButtonPress) {
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
         auto* mouseEvent = static_cast<QMouseEvent*>(event);
         std::int32_t mod = static_cast<std::int32_t>(mouseEvent->modifiers());
         auto button = static_cast<std::int32_t>(mouseEvent->button());
 
         return handleEvent(target, mod, button);
-    } else if (event->type() == QEvent::FocusOut) {
+    }
+    if (event->type() == QEvent::FocusOut) {
         resetState();
     }
 

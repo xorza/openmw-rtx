@@ -291,16 +291,18 @@ std::int32_t call(Arguments& info) {
 
     if (info.mode == "list") {
         return list(bsa, info);
-    } else if (info.mode == "extract") {
-        return extract(bsa, info);
-    } else if (info.mode == "extractall") {
-        return extractAll(bsa, info);
-    } else if (info.mode == "add") {
-        return add(bsa, info);
-    } else {
-        std::cout << "Unsupported mode. That is not supposed to happen." << std::endl;
-        return 1;
     }
+    if (info.mode == "extract") {
+        return extract(bsa, info);
+    }
+    if (info.mode == "extractall") {
+        return extractAll(bsa, info);
+    }
+    if (info.mode == "add") {
+        return add(bsa, info);
+    }
+    std::cout << "Unsupported mode. That is not supposed to happen." << std::endl;
+    return 1;
 }
 } // namespace
 

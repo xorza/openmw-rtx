@@ -112,9 +112,8 @@ ESM::RefId ESMReader::getCellId() {
         cellId.load(*this);
         if (cellId.mPaged) {
             return ESM::RefId::esm3ExteriorCell(cellId.mIndex.mX, cellId.mIndex.mY);
-        } else {
-            return ESM::RefId::stringRefId(cellId.mWorldspace);
         }
+        return ESM::RefId::stringRefId(cellId.mWorldspace);
     }
     return getHNRefId("NAME");
 }
@@ -491,9 +490,8 @@ RefId ESMReader::getRefIdImpl(std::size_t size) {
             getT(formId.mContentFile);
             if (applyContentFileMapping(formId)) {
                 return RefId(formId);
-            } else {
-                return RefId(); // content file was removed from load order
             }
+            return RefId(); // content file was removed from load order
         }
         case RefIdType::Generated: {
             std::uint64_t generated{};

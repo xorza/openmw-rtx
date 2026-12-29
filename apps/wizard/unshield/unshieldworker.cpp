@@ -323,10 +323,9 @@ bool Wizard::UnshieldWorker::installFiles(
 
         if (single) {
             return copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource);
-        } else {
-            if (!copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource)) {
-                return false;
-            }
+        }
+        if (!copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource)) {
+            return false;
         }
     }
 
@@ -520,9 +519,8 @@ bool Wizard::UnshieldWorker::setupComponent(Component component) {
     if (installComponent(component, cabFile)) {
         setComponentDone(component, true);
         return true;
-    } else {
-        return false;
     }
+    return false;
 
     return true;
 }

@@ -106,7 +106,8 @@ bool Scanner::scanToken(Parser& parser) {
     if (!get(c)) {
         parser.parseEOF(*this);
         return false;
-    } else if (c == ';') {
+    }
+    if (c == ';') {
         std::string comment;
 
         c.appendTo(comment);
@@ -115,9 +116,8 @@ bool Scanner::scanToken(Parser& parser) {
             if (c == '\n') {
                 putback(c);
                 break;
-            } else {
-                c.appendTo(comment);
             }
+            c.appendTo(comment);
         }
 
         TokenLoc loc(mLoc);
@@ -127,16 +127,17 @@ bool Scanner::scanToken(Parser& parser) {
     }
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    else if (c.isWhitespace()) {
+    if (c.isWhitespace()) {
         mLoc.mLiteral.clear();
         return true;
-    } else if (c == ':') {
+    }
+    if (c == ':') {
         // treat : as a whitespace :(
         mLoc.mLiteral.clear();
         return true;
     }
     // NOLINTEND(bugprone-branch-clone)
-    else if (c.isAlpha() || c == '_' || c == '"') {
+    if (c.isAlpha() || c == '_' || c == '"') {
         mIgnoreSpecial = false;
         bool cont = false;
 
@@ -258,7 +259,8 @@ bool Scanner::scanName(MultiChar& c, Parser& parser, bool& cont, std::string nam
 
     if (!scanName(name)) {
         return false;
-    } else if (name.empty()) {
+    }
+    if (name.empty()) {
         return true;
     }
 
@@ -333,7 +335,7 @@ bool Scanner::scanName(std::string& name) {
             //                        break;
             //                    }
             //                }
-            else if (c == '\n') {
+            if (c == '\n') {
                 if (mIgnoreNewline) {
                     mErrorHandler.warning("string contains newline character, make sure that it is intended", mLoc);
                 } else {
@@ -342,7 +344,8 @@ bool Scanner::scanName(std::string& name) {
                         // ignore comments
                         if (name[i] == ';') {
                             break;
-                        } else if (name[i] != '\t' && name[i] != ' ' && name[i] != '\r') {
+                        }
+                        if (name[i] != '\t' && name[i] != ' ' && name[i] != '\r') {
                             allWhitespace = false;
                             break;
                         }

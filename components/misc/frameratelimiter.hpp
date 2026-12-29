@@ -41,8 +41,7 @@ private:
 inline Misc::FrameRateLimiter makeFrameRateLimiter(float frameRateLimit) {
     if (frameRateLimit > 0.0f) {
         return Misc::FrameRateLimiter(std::chrono::duration<float>(1.0f / frameRateLimit));
-    } else {
-        return Misc::FrameRateLimiter(std::chrono::steady_clock::duration::zero());
     }
+    return Misc::FrameRateLimiter(std::chrono::steady_clock::duration::zero());
 }
 } // namespace Misc

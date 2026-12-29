@@ -312,13 +312,12 @@ osg::ref_ptr<osg::Node> Groundcover::getChunk(
     osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(id);
     if (obj) {
         return static_cast<osg::Node*>(obj.get());
-    } else {
-        InstanceMap instances;
-        collectInstances(instances, size, center);
-        osg::ref_ptr<osg::Node> node = createChunk(instances, center);
-        mCache->addEntryToObjectCache(id, node.get());
-        return node;
     }
+    InstanceMap instances;
+    collectInstances(instances, size, center);
+    osg::ref_ptr<osg::Node> node = createChunk(instances, center);
+    mCache->addEntryToObjectCache(id, node.get());
+    return node;
 }
 
 Groundcover::Groundcover(

@@ -55,9 +55,8 @@ bool TerrainStorage::hasData(ESM::ExteriorCellLocation cellLocation) {
         }
 
         return esmStore.get<ESM4::Land>().search(cellLocation) != nullptr;
-    } else {
-        return esmStore.get<ESM::Land>().search(cellLocation.mX, cellLocation.mY) != nullptr;
     }
+    return esmStore.get<ESM::Land>().search(cellLocation.mX, cellLocation.mY) != nullptr;
 }
 
 namespace

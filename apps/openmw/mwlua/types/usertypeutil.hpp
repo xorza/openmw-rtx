@@ -198,9 +198,8 @@ Record initFromTemplate(const sol::table& rec) {
     if (rec["template"] != sol::nil) {
         if (rec["template"].is<MutableRecord<Record>>()) {
             return rec["template"].get<MutableRecord<Record>>().find();
-        } else {
-            return LuaUtil::cast<Record>(rec["template"]);
         }
+        return LuaUtil::cast<Record>(rec["template"]);
     }
     Record out;
     out.blank();

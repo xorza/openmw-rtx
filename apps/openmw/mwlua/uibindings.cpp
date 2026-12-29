@@ -271,9 +271,8 @@ sol::table registerUiApi(const Context& context) {
         std::size_t index = LuaUi::Layer::indexOf(name);
         if (index == LuaUi::Layer::count()) {
             return sol::nullopt;
-        } else {
-            return static_cast<std::size_t>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(index)));
         }
+        return static_cast<std::size_t>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(index)));
     };
     layersTable["insertAfter"] = [context](std::string afterName, std::string name, const sol::object& opt) {
         LuaUi::Layer::Options options{};
@@ -318,9 +317,8 @@ sol::table registerUiApi(const Context& context) {
             auto next = [](const sol::table& l, std::size_t i) -> sol::optional<std::tuple<std::size_t, LuaUi::Layer>> {
                 if (i < LuaUi::Layer::count()) {
                     return std::make_tuple(i + 1, LuaUi::Layer(i));
-                } else {
-                    return sol::nullopt;
                 }
+                return sol::nullopt;
             };
             return std::make_tuple(next, layers, 0);
         };
@@ -607,9 +605,8 @@ sol::table initUserInterfacePackage(const Context& context) {
     sol::object cached = context.getTypePackage("openmw_ui");
     if (cached != sol::nil) {
         return cached;
-    } else {
-        sol::table api = LuaUtil::makeReadOnly(registerUiApi(context));
-        return context.setTypePackage(api, "openmw_ui");
     }
+    sol::table api = LuaUtil::makeReadOnly(registerUiApi(context));
+    return context.setTypePackage(api, "openmw_ui");
 }
 } // namespace MWLua

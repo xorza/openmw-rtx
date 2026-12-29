@@ -75,12 +75,10 @@ ESM::RefId getLevelledItem(
     if (ref.getPtr().getType() != ESM::ItemLevList::sRecordId
         && ref.getPtr().getType() != ESM::CreatureLevList::sRecordId) {
         return item;
-    } else {
-        if (ref.getPtr().getType() == ESM::ItemLevList::sRecordId) {
-            return getLevelledItem(ref.getPtr().get<ESM::ItemLevList>()->mBase, false, prng, level);
-        } else {
-            return getLevelledItem(ref.getPtr().get<ESM::CreatureLevList>()->mBase, true, prng, level);
-        }
     }
+    if (ref.getPtr().getType() == ESM::ItemLevList::sRecordId) {
+        return getLevelledItem(ref.getPtr().get<ESM::ItemLevList>()->mBase, false, prng, level);
+    }
+    return getLevelledItem(ref.getPtr().get<ESM::CreatureLevList>()->mBase, true, prng, level);
 }
 } // namespace MWMechanics

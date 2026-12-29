@@ -26,7 +26,8 @@ std::size_t MWGui::wrap(std::size_t index, std::size_t max, std::int32_t delta) 
         // NOLINTBEGIN(bugprone-branch-clone)
         if (absDelta >= max) {
             return 0;
-        } else if (index >= max - absDelta) {
+        }
+        if (index >= max - absDelta) {
             return 0;
         }
         // NOLINTEND(bugprone-branch-clone)

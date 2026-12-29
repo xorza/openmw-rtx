@@ -253,7 +253,8 @@ std::string setLayer(WidgetExtension* ext, const sol::table& layout) {
     std::string newLayer = layout.get_or(LayoutKeys::layer, std::string());
     if (!newLayer.empty() && !MyGUI::LayerManager::getInstance().isExist(newLayer)) {
         throw std::logic_error(std::string("Layer ") + newLayer + " doesn't exist");
-    } else if (newLayer != currentLayer) {
+    }
+    if (newLayer != currentLayer) {
         MyGUI::LayerManager::getInstance().attachToLayerNode(newLayer, ext->widget());
     }
     return newLayer;

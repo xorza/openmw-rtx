@@ -308,26 +308,23 @@ osg::Vec3f PhysicsSystem::getHalfExtents(const MWWorld::ConstPtr& actor) const {
     const Actor* physactor = getActor(actor);
     if (physactor) {
         return physactor->getHalfExtents();
-    } else {
-        return osg::Vec3f();
     }
+    return osg::Vec3f();
 }
 
 osg::Vec3f PhysicsSystem::getOriginalHalfExtents(const MWWorld::ConstPtr& actor) const {
     if (const Actor* physactor = getActor(actor)) {
         return physactor->getOriginalHalfExtents();
-    } else {
-        return osg::Vec3f();
     }
+    return osg::Vec3f();
 }
 
 osg::Vec3f PhysicsSystem::getRenderingHalfExtents(const MWWorld::ConstPtr& actor) const {
     const Actor* physactor = getActor(actor);
     if (physactor) {
         return physactor->getRenderingHalfExtents();
-    } else {
-        return osg::Vec3f();
     }
+    return osg::Vec3f();
 }
 
 osg::BoundingBox PhysicsSystem::getBoundingBox(const MWWorld::ConstPtr& object) const {
@@ -344,9 +341,8 @@ osg::Vec3f PhysicsSystem::getCollisionObjectPosition(const MWWorld::ConstPtr& ac
     const Actor* physactor = getActor(actor);
     if (physactor) {
         return osg::Vec3f(physactor->getCollisionObjectPosition());
-    } else {
-        return osg::Vec3f();
     }
+    return osg::Vec3f();
 }
 
 std::vector<ContactPoint> PhysicsSystem::getCollisionsPoints(

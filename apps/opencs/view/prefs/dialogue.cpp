@@ -56,9 +56,8 @@ CSVPrefs::PageBase* CSVPrefs::Dialogue::makePage(const std::string& key) {
     // special case page code goes here
     if (key == "Key Bindings") {
         return new KeyBindingPage(CSMPrefs::get()[key], mContent);
-    } else {
-        return new Page(CSMPrefs::get()[key], mContent);
     }
+    return new Page(CSMPrefs::get()[key], mContent);
 }
 
 CSVPrefs::Dialogue::Dialogue() {

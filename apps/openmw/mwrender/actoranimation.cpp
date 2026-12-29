@@ -280,7 +280,8 @@ bool ActorAnimation::useShieldAnimations() const {
             const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
             const ESM::RefId weaponType = ref->mBase->mData.mType;
             return !(MWMechanics::getWeaponType(weaponType)->mFlags & ESM::WeaponType::TwoHanded);
-        } else if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId) {
+        }
+        if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId) {
             return true;
         }
     }

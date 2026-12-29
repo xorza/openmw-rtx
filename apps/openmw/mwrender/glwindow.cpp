@@ -58,11 +58,10 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
                         SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, static_cast<std::int32_t>(antialiasing))
                     );
                     continue;
-                } else {
-                    std::stringstream error;
-                    error << "Failed to create SDL window: " << SDL_GetError();
-                    throw std::runtime_error(error.str());
                 }
+                std::stringstream error;
+                error << "Failed to create SDL window: " << SDL_GetError();
+                throw std::runtime_error(error.str());
             }
         }
 

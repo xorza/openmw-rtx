@@ -271,9 +271,8 @@ bool AiCombat::attack(
             storage.startFleeing();
             MWBase::Environment::get().getDialogueManager()->say(actor, ESM::RefId::stringRefId("flee"));
             return false;
-        } else {
-            storage.stopFleeing();
         }
+        storage.stopFleeing();
     }
 
     bool isRangedCombat = false;
@@ -733,11 +732,11 @@ std::string_view chooseBestAttack(const ESM::Weapon* weapon) {
         float roll = Misc::Rng::rollClosedProbability(prng) * static_cast<float>((slash + chop + thrust));
         if (roll <= static_cast<float>(slash)) {
             return "slash";
-        } else if (roll <= static_cast<float>((slash + thrust))) {
-            return "thrust";
-        } else {
-            return "chop";
         }
+        if (roll <= static_cast<float>((slash + thrust))) {
+            return "thrust";
+        }
+        return "chop";
     }
     return MWMechanics::CharacterController::getRandomAttackType();
 }

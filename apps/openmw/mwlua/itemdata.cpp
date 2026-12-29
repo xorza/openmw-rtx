@@ -60,7 +60,8 @@ public:
         if (prop == "condition") {
             if (ptr.mRef->getType() == ESM::REC_LIGH) {
                 return sol::make_object(context.mLua->unsafeState(), ptr.getClass().getRemainingUsageTime(ptr));
-            } else if (ptr.getClass().hasItemHealth(ptr)) {
+            }
+            if (ptr.getClass().hasItemHealth(ptr)) {
                 return sol::make_object(
                     context.mLua->unsafeState(),
                     static_cast<float>(ptr.getClass().getItemHealth(ptr)) + ptr.getCellRef().getChargeIntRemainder()

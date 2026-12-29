@@ -151,10 +151,9 @@ void CompositeMapRenderer::setImmediate(const std::shared_ptr<CompositeMap>& com
     auto found = mCompileSet.find(compositeMap);
     if (found == mCompileSet.end()) {
         return;
-    } else {
-        mImmediateCompileSet.insert(compositeMap);
-        mCompileSet.erase(found);
     }
+    mImmediateCompileSet.insert(compositeMap);
+    mCompileSet.erase(found);
 }
 
 std::size_t CompositeMapRenderer::getCompileSetSize() const {

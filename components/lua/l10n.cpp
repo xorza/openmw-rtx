@@ -72,9 +72,8 @@ sol::function initL10nLoader(lua_State* state, L10n::Manager* manager) {
     return sol::make_object(lua, [manager](std::string_view contextName, sol::optional<std::string> fallbackLocale) {
         if (fallbackLocale) {
             return L10nContext{ manager->getContext(contextName, *fallbackLocale) };
-        } else {
-            return L10nContext{ manager->getContext(contextName) };
         }
+        return L10nContext{ manager->getContext(contextName) };
     });
 }
 } // namespace LuaUtil

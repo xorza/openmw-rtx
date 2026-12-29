@@ -138,9 +138,8 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         MWWorld::Ptr target = p.getTarget();
         if (target.isEmpty()) {
             return sol::nullopt;
-        } else {
-            return LObject(getId(target));
         }
+        return LObject(getId(target));
     });
     aiPackage["sideWithTarget"] = sol::readonly_property([](const AiPackage& p) { return p.sideWithTarget(); });
     aiPackage["destPosition"] = sol::readonly_property([](const AiPackage& p) { return p.getDestination(); });
@@ -169,18 +168,16 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
         if (ai.isEmpty()) {
             return false;
-        } else {
-            return ai.isFleeing();
         }
+        return ai.isFleeing();
     };
     selfAPI["_getActiveAiPackage"] = [](SelfObject& self) -> sol::optional<std::shared_ptr<AiPackage>> {
         const MWWorld::Ptr& ptr = self.ptr();
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
         if (ai.isEmpty()) {
             return sol::nullopt;
-        } else {
-            return *ai.begin();
         }
+        return *ai.begin();
     };
     selfAPI["_iterateAndFilterAiSequence"] = [](SelfObject& self, sol::function callback) {
         const MWWorld::Ptr& ptr = self.ptr();

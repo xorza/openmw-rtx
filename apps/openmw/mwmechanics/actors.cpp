@@ -793,7 +793,8 @@ void Actors::engageCombat(
                     if (package->sideWithTarget()) {
                         followerOrEscorter = true;
                         break;
-                    } else if (package->getTypeId() != MWMechanics::AiPackageTypeId::Combat) {
+                    }
+                    if (package->getTypeId() != MWMechanics::AiPackageTypeId::Combat) {
                         break;
                     }
                 }
@@ -1208,9 +1209,8 @@ void Actors::updateVisibility(const MWWorld::Ptr& ptr, CharacterController& ctrl
     if (dist > static_cast<float>(actorsProcessingRange)) {
         ptr.getRefData().getBaseNode()->setNodeMask(0);
         return;
-    } else {
-        ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Actor);
     }
+    ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Actor);
 
     // Fade away actors on large distance (>90% of actor's processing distance)
     float visibilityRatio = 1.0;
@@ -1995,10 +1995,9 @@ bool Actors::playAnimationGroup(
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->getCharacterController().playGroup(groupName, mode, number, scripted);
-    } else {
-        Log(Debug::Warning) << "Warning: Actors::playAnimationGroup: Unable to find " << ptr.getCellRef().getRefId();
-        return false;
     }
+    Log(Debug::Warning) << "Warning: Actors::playAnimationGroup: Unable to find " << ptr.getCellRef().getRefId();
+    return false;
 }
 
 bool Actors::playAnimationGroupLua(
@@ -2150,7 +2149,8 @@ std::vector<MWWorld::Ptr> Actors::getActorsSidingWith(const MWWorld::Ptr& actorP
                     }
                 }
                 break;
-            } else if (package->getTypeId() > AiPackageTypeId::Wander
+            }
+            if (package->getTypeId() > AiPackageTypeId::Wander
                 && package->getTypeId() <= AiPackageTypeId::Activate) { // Don't count "fake" package types
                 break;
             }
@@ -2207,7 +2207,8 @@ std::vector<std::int32_t> Actors::getActorsFollowingIndices(const MWWorld::Ptr& 
         if (package->followTargetThroughDoors() && package->targetIs(actor)) {
             list.push_back(static_cast<const AiFollow*>(package.get())->getFollowIndex());
             return false;
-        } else if (package->getTypeId() != AiPackageTypeId::Combat && package->getTypeId() != AiPackageTypeId::Wander) {
+        }
+        if (package->getTypeId() != AiPackageTypeId::Combat && package->getTypeId() != AiPackageTypeId::Wander) {
             return false;
         }
         return true;
@@ -2223,8 +2224,8 @@ std::map<std::int32_t, MWWorld::Ptr> Actors::getActorsFollowingByIndex(const MWW
                 const std::int32_t index = static_cast<const AiFollow*>(package.get())->getFollowIndex();
                 map[index] = otherActor.getPtr();
                 return false;
-            } else if (package->getTypeId() != AiPackageTypeId::Combat
-                && package->getTypeId() != AiPackageTypeId::Wander) {
+            }
+            if (package->getTypeId() != AiPackageTypeId::Combat && package->getTypeId() != AiPackageTypeId::Wander) {
                 return false;
             }
             return true;

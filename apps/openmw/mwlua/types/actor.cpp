@@ -217,9 +217,8 @@ void addActorBindings(sol::table actor, const Context& context) {
         const MWWorld::Class& cls = o.ptr().getClass();
         if (cls.isActor()) {
             return cls.getCreatureStats(o.ptr()).getDrawState();
-        } else {
-            throw std::runtime_error("Actor expected");
         }
+        throw std::runtime_error("Actor expected");
     };
     actor["stance"] = actor["getStance"]; // for compatibility; should be removed later
     actor["setStance"] = [](const SelfObject& self, std::int32_t stance) {
@@ -279,9 +278,8 @@ void addActorBindings(sol::table actor, const Context& context) {
         MWBase::Environment::get().getWorldModel()->registerPtr(*it);
         if (o.isGObject()) {
             return sol::make_object(thisState, GObject(*it));
-        } else {
-            return sol::make_object(thisState, LObject(*it));
         }
+        return sol::make_object(thisState, LObject(*it));
     };
     actor["setSelectedEnchantedItem"] = [context](const SelfObject& obj, const sol::object& item) {
         const MWWorld::Ptr& ptr = obj.ptr();
@@ -370,9 +368,8 @@ void addActorBindings(sol::table actor, const Context& context) {
         MWBase::Environment::get().getWorldModel()->registerPtr(*it);
         if (o.isGObject()) {
             return sol::make_object(thisState, GObject(*it));
-        } else {
-            return sol::make_object(thisState, LObject(*it));
         }
+        return sol::make_object(thisState, LObject(*it));
     };
     actor["getEquipment"] = sol::overload(getAllEquipment, getEquipmentFromSlot);
     actor["equipment"] = actor["getEquipment"]; // for compatibility; should be removed later

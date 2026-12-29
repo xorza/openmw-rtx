@@ -825,18 +825,16 @@ CSVRender::Cell* CSVRender::PagedWorldspaceWidget::getCell(const osg::Vec3d& poi
     auto searchResult = mCells.find(coords);
     if (searchResult != mCells.end()) {
         return searchResult->second;
-    } else {
-        return nullptr;
     }
+    return nullptr;
 }
 
 CSVRender::Cell* CSVRender::PagedWorldspaceWidget::getCell(const CSMWorld::CellCoordinates& coords) const {
     auto searchResult = mCells.find(coords);
     if (searchResult != mCells.end()) {
         return searchResult->second;
-    } else {
-        return nullptr;
     }
+    return nullptr;
 }
 
 void CSVRender::PagedWorldspaceWidget::setCellAlteredHeight(

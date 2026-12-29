@@ -454,9 +454,8 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
         if (const auto& markerHit = checkTag<ObjectMarkerTag>(hit)) {
             if (mSelectionMarker->hitBehindMarker(markerHit->worldPos, mView->getCamera())) {
                 return WorldspaceHitResult{ false, nullptr, 0, 0, 0, start + direction };
-            } else {
-                return *markerHit;
             }
+            return *markerHit;
         }
     }
     if (auto hit = checkTag<TagBase>(firstHit)) {

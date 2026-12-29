@@ -242,10 +242,9 @@ bool ExprParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scan
         pushIntegerLiteral(value);
         mTokenLoc = loc;
         return true;
-    } else {
-        scanner.putbackInt(value, loc);
-        return false;
     }
+    scanner.putbackInt(value, loc);
+    return false;
 }
 
 bool ExprParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
@@ -261,10 +260,9 @@ bool ExprParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) 
         pushFloatLiteral(value);
         mTokenLoc = loc;
         return true;
-    } else {
-        scanner.putbackFloat(value, loc);
-        return false;
     }
+    scanner.putbackFloat(value, loc);
+    return false;
 }
 
 bool ExprParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
@@ -275,10 +273,9 @@ bool ExprParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
             }
 
             return Parser::parseName(name, loc, scanner);
-        } else {
-            mExplicit.clear();
-            getErrorHandler().warning("Stray explicit reference", loc);
         }
+        mExplicit.clear();
+        getErrorHandler().warning("Stray explicit reference", loc);
     }
 
     mFirst = false;
@@ -325,10 +322,9 @@ bool ExprParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
         mTokenLoc = loc;
         getErrorHandler().warning("Parsing a non-variable string as a number: " + stream.str(), loc);
         return true;
-    } else {
-        scanner.putbackName(name, loc);
-        return false;
     }
+    scanner.putbackName(name, loc);
+    return false;
 }
 
 bool ExprParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
@@ -475,10 +471,9 @@ bool ExprParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& s
             mOperators.push_back('(');
             mTokenLoc = loc;
             return true;
-        } else {
-            scanner.putbackSpecial(code, loc);
-            return false;
         }
+        scanner.putbackSpecial(code, loc);
+        return false;
     }
 
     if (code == Scanner::S_close && !mNextOperand) {
@@ -641,9 +636,9 @@ std::int32_t ExprParser::parseArguments(
 
             if (parser.isEmpty()) {
                 break;
-            } else {
-                getErrorHandler().warning("Extra argument", parser.getTokenLoc());
             }
+            getErrorHandler().warning("Extra argument", parser.getTokenLoc());
+
         } else if (argument == 'z') {
             discardParser.reset();
             discardParser.setOptional(true);
@@ -652,9 +647,9 @@ std::int32_t ExprParser::parseArguments(
 
             if (discardParser.isEmpty()) {
                 break;
-            } else {
-                getErrorHandler().warning("Extra argument", discardParser.getTokenLoc());
             }
+            getErrorHandler().warning("Extra argument", discardParser.getTokenLoc());
+
         } else if (argument == 'j') {
             /// \todo disable this when operating in strict mode
             junkParser.reset();

@@ -33,9 +33,11 @@ void addBodyPartBindings(sol::table bodypart, const Context& context) {
     record["type"] = sol::readonly_property([](const ESM::BodyPart& rec) -> std::optional<std::string_view> {
         if (rec.mData.mType == ESM::BodyPart::MT_Skin) {
             return "skin";
-        } else if (rec.mData.mType == ESM::BodyPart::MT_Clothing) {
+        }
+        if (rec.mData.mType == ESM::BodyPart::MT_Clothing) {
             return "clothing";
-        } else if (rec.mData.mType == ESM::BodyPart::MT_Armor) {
+        }
+        if (rec.mData.mType == ESM::BodyPart::MT_Armor) {
             return "armor";
         }
         return {};

@@ -365,12 +365,12 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
 
     if (isReturnNeeded) {
         return;
-    } else if (isDelayNeeded) {
+    }
+    if (isDelayNeeded) {
         mActivated = key;
         return;
-    } else {
-        mActivated = nullptr;
     }
+    mActivated = nullptr;
 
     if (key->type == ESM::QuickKeys::Type::Item || key->type == ESM::QuickKeys::Type::MagicItem) {
         MWWorld::Ptr item = *key->button->getUserData<MWWorld::Ptr>();

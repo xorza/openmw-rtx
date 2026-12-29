@@ -179,11 +179,10 @@ std::int32_t NestedIdCollection<ESXRecordT>::getNestedColumnsCount(std::int32_t 
     if (row >= 0 && row < numRecords) {
         const Record<ESXRecordT>& record = Collection<ESXRecordT>::getRecord(row);
         return getAdapter(nestedColumn).getColumnsCount(record);
-    } else {
-        // If the row is invalid (or there no records), retrieve the column count using a blank record
-        const Record<ESXRecordT> record;
-        return getAdapter(nestedColumn).getColumnsCount(record);
     }
+    // If the row is invalid (or there no records), retrieve the column count using a blank record
+    const Record<ESXRecordT> record;
+    return getAdapter(nestedColumn).getColumnsCount(record);
 }
 
 template <typename ESXRecordT>

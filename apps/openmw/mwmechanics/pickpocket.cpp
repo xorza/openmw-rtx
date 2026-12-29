@@ -41,10 +41,9 @@ bool Pickpocket::getDetected(float valueTerm) {
     std::int32_t roll = Misc::Rng::roll0to99(prng);
     if (t < pcSneak / static_cast<float>(iPickMinChance)) {
         return (roll > static_cast<std::int32_t>(pcSneak / static_cast<float>(iPickMinChance)));
-    } else {
-        t = std::min(static_cast<float>(iPickMaxChance), t);
-        return (roll > static_cast<std::int32_t>(t));
     }
+    t = std::min(static_cast<float>(iPickMaxChance), t);
+    return (roll > static_cast<std::int32_t>(t));
 }
 
 bool Pickpocket::pick(const MWWorld::Ptr& item, std::int32_t count) {

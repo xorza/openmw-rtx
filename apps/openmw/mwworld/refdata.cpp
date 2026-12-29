@@ -292,9 +292,8 @@ bool RefData::activate() {
     if (mFlags & Flag_SuppressActivate) {
         mFlags |= Flag_OnActivate | Flag_ActivationBuffered;
         return false;
-    } else {
-        return true;
     }
+    return true;
 }
 
 bool RefData::onActivate() {

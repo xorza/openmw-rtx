@@ -1481,19 +1481,17 @@ osg::ref_ptr<osg::Node> getModelInstance(
             cache.insert(std::make_pair(model, created));
 
             return sceneMgr->getInstance(created);
-        } else {
-            return sceneMgr->getInstance(found->second);
         }
-    } else {
-        osg::ref_ptr<osg::Node> created = sceneMgr->getInstance(VFS::Path::toNormalized(model));
-
-        if (inject) {
-            injectCustomBones(created, defaultSkeleton, resourceSystem);
-            injectCustomBones(created, model, resourceSystem);
-        }
-
-        return created;
+        return sceneMgr->getInstance(found->second);
     }
+    osg::ref_ptr<osg::Node> created = sceneMgr->getInstance(VFS::Path::toNormalized(model));
+
+    if (inject) {
+        injectCustomBones(created, defaultSkeleton, resourceSystem);
+        injectCustomBones(created, model, resourceSystem);
+    }
+
+    return created;
 }
 } // namespace
 
@@ -1805,9 +1803,8 @@ const osg::Node* Animation::getNode(std::string_view name) const {
     auto found = getNodeMap().find(name);
     if (found == getNodeMap().end()) {
         return nullptr;
-    } else {
-        return found->second;
     }
+    return found->second;
 }
 
 std::optional<osg::Matrixf> Animation::getNodeWorldTransform(std::string_view name) const {
@@ -2128,8 +2125,7 @@ PartHolder::~PartHolder() {
 float Animation::AnimState::getCompletion() const {
     if (mStopTime > mStartTime) {
         return (getTime() - mStartTime) / (mStopTime - mStartTime);
-    } else {
-        return mPlaying ? 0.0f : 1.0f;
     }
+    return mPlaying ? 0.0f : 1.0f;
 }
 } // namespace MWRender

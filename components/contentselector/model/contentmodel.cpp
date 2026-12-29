@@ -166,11 +166,11 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std:
         case Qt::DecorationRole: {
             if (file->isMissing()) {
                 return mErrorIcon;
-            } else if (isLoadOrderError(file)) {
-                return mWarningIcon;
-            } else {
-                return QVariant();
             }
+            if (isLoadOrderError(file)) {
+                return mWarningIcon;
+            }
+            return QVariant();
         }
 
         case Qt::FontRole: {
@@ -224,7 +224,8 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std:
         case Qt::UserRole: {
             if (file == mGameFile) {
                 return ContentType_GameFile;
-            } else if (flags(index)) {
+            }
+            if (flags(index)) {
                 return ContentType_Addon;
             }
 
@@ -746,9 +747,8 @@ QString ContentSelectorModel::ContentModel::toolTip(const EsmFile* file) const {
         text += ("</b>");
         text += file->toolTip();
         return text;
-    } else {
-        return file->toolTip();
     }
+    return file->toolTip();
 }
 
 void ContentSelectorModel::ContentModel::refreshModel(std::initializer_list<std::int32_t> roles) {

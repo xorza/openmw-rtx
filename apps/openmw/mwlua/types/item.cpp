@@ -13,9 +13,8 @@ void addItemBindings(sol::table item, const Context& context) {
         float charge = object.ptr().getCellRef().getEnchantmentCharge();
         if (charge == -1) {
             return sol::nullopt;
-        } else {
-            return charge;
         }
+        return charge;
     };
     item["setEnchantmentCharge"] = [](const GObject& object, sol::optional<float> charge) {
         object.ptr().getCellRef().setEnchantmentCharge(charge.value_or(-1));

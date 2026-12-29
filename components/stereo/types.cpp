@@ -69,14 +69,13 @@ osg::Matrix View::viewMatrix(bool useGLConventions) {
         viewMatrix.setTrans(-position);
         viewMatrix.postMultRotate(orientation.conj());
         return viewMatrix;
-    } else {
-        osg::Vec3d forward = orientation * osg::Vec3d(0, 1, 0);
-        osg::Vec3d up = orientation * osg::Vec3d(0, 0, 1);
-        osg::Matrix viewMatrix;
-        viewMatrix.makeLookAt(position, position + forward, up);
-
-        return viewMatrix;
     }
+    osg::Vec3d forward = orientation * osg::Vec3d(0, 1, 0);
+    osg::Vec3d up = orientation * osg::Vec3d(0, 0, 1);
+    osg::Matrix viewMatrix;
+    viewMatrix.makeLookAt(position, position + forward, up);
+
+    return viewMatrix;
 }
 
 osg::Matrix View::perspectiveMatrix(float near, float far, bool reverseZ) {

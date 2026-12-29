@@ -332,20 +332,19 @@ bool GlMapOverlay::copyResult(osg::Camera* camera, std::uint32_t frame) {
     auto it = mPendingImageDest.find(camera);
     if (it == mPendingImageDest.end()) {
         return true;
-    } else {
-        ImageDest& imageDest = it->second;
-        if (imageDest.mFrameDone == 0) {
-            imageDest.mFrameDone = frame + 2; // wait an extra frame to ensure the draw thread has completed its frame.
-        }
-        if (imageDest.mFrameDone > frame) {
-            ++it;
-            return false;
-        }
-
-        mOverlayImage->copySubImage(imageDest.mX, imageDest.mY, 0, imageDest.mImage);
-        mPendingImageDest.erase(it);
-        return true;
     }
+    ImageDest& imageDest = it->second;
+    if (imageDest.mFrameDone == 0) {
+        imageDest.mFrameDone = frame + 2; // wait an extra frame to ensure the draw thread has completed its frame.
+    }
+    if (imageDest.mFrameDone > frame) {
+        ++it;
+        return false;
+    }
+
+    mOverlayImage->copySubImage(imageDest.mX, imageDest.mY, 0, imageDest.mImage);
+    mPendingImageDest.erase(it);
+    return true;
 }
 
 void GlMapOverlay::markForRemoval(osg::Camera* camera) {

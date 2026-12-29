@@ -247,7 +247,8 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
                 applyPurges(ptr, &spellIt);
             }
             continue;
-        } else if (!spellIt->hasFlag(ESM::ActiveSpells::Flag_Temporary)) {
+        }
+        if (!spellIt->hasFlag(ESM::ActiveSpells::Flag_Temporary)) {
             ++spellIt;
             continue;
         }

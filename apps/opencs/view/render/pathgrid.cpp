@@ -638,13 +638,15 @@ std::int32_t Pathgrid::clampToCell(std::int32_t v) {
     // NOLINTBEGIN(bugprone-branch-clone)
     if (mInterior) {
         return v;
-    } else if (v > cellExtent) {
-        return cellExtent;
-    } else if (v < 0) {
-        return 0;
-    } else {
-        return v;
     }
+    if (v > cellExtent) {
+        return cellExtent;
+    }
+    if (v < 0) {
+        return 0;
+    }
+    return v;
+
     // NOLINTEND(bugprone-branch-clone)
 }
 } // namespace CSVRender

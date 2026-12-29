@@ -554,7 +554,8 @@ bool ReviewDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
                 break;
         }
         return true;
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
+    }
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onBackClicked(mButtons[4]);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onOkClicked(mButtons[5]);

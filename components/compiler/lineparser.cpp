@@ -73,7 +73,8 @@ bool LineParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scan
         scanner.putbackInt(value, loc);
         parseExpression(scanner, loc);
         return true;
-    } else if (mState == SetState) {
+    }
+    if (mState == SetState) {
         // Allow ints to be used as variable names
         return parseName(loc.mLiteral, loc, scanner);
     }

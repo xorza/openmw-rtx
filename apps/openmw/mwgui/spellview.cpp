@@ -163,12 +163,11 @@ void SpellView::incrementalUpdate() {
             if (nameButton->getCaption() != (spell.mName + captionSuffix)) {
                 fullUpdateRequired = true;
                 break;
-            } else {
-                maxSpellIndexFound = spellIndex;
-                auto* costButton = reinterpret_cast<Gui::SharedStateButton*>(line.mRightWidget);
-                if ((costButton != nullptr) && (costButton->getCaption() != spell.mCostColumn)) {
-                    costButton->setCaption(spell.mCostColumn);
-                }
+            }
+            maxSpellIndexFound = spellIndex;
+            auto* costButton = reinterpret_cast<Gui::SharedStateButton*>(line.mRightWidget);
+            if ((costButton != nullptr) && (costButton->getCaption() != spell.mCostColumn)) {
+                costButton->setCaption(spell.mCostColumn);
             }
         }
     }
@@ -355,9 +354,8 @@ void SpellView::onControllerButton(const std::uint8_t button) {
             for (std::size_t groupIndex : mGroupIndices) {
                 if (groupIndex >= mControllerFocus) {
                     break;
-                } else {
-                    prevGroupIndex = groupIndex;
                 }
+                prevGroupIndex = groupIndex;
             }
             mControllerFocus = prevGroupIndex;
         } break;

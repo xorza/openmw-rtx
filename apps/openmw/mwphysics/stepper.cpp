@@ -137,19 +137,18 @@ bool Stepper::step(
         // problems.
         if (canStepDown(mDownStepper)) {
             break;
-        } else {
-            // do not try attempt 3 if we just tried attempt 2 and the horizontal distance was rather large
-            // (forces actor to get snug against the defective ledge for attempt 3 to be tried)
-            if (attempt == 2 && moveDistance > upDistance - (mDownStepper.mFraction * downStepSize)) {
-                return false;
-            }
-            // do next attempt if first iteration of movement solver and not out of attempts
-            if (firstIteration && attempt < 3) {
-                continue;
-            }
-
+        }
+        // do not try attempt 3 if we just tried attempt 2 and the horizontal distance was rather large
+        // (forces actor to get snug against the defective ledge for attempt 3 to be tried)
+        if (attempt == 2 && moveDistance > upDistance - (mDownStepper.mFraction * downStepSize)) {
             return false;
         }
+        // do next attempt if first iteration of movement solver and not out of attempts
+        if (firstIteration && attempt < 3) {
+            continue;
+        }
+
+        return false;
     }
 
     // note: can't downstep onto actors so no need to pick safety margin

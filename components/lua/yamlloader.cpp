@@ -88,11 +88,14 @@ sol::object getNode(const YAML::Node& node, const sol::state_view& lua, std::uin
 
     if (node.IsMap()) {
         return getMap(node, lua, depth);
-    } else if (node.IsSequence()) {
+    }
+    if (node.IsSequence()) {
         return getArray(node, lua, depth);
-    } else if (node.IsScalar()) {
+    }
+    if (node.IsScalar()) {
         return getScalar(node, lua);
-    } else if (node.IsNull()) {
+    }
+    if (node.IsNull()) {
         return sol::nil;
     }
 

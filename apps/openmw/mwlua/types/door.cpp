@@ -147,9 +147,8 @@ void addDoorBindings(sol::table door, const Context& context) {
         }
         if (o.isGObject()) {
             return sol::make_object(thisState, GCell{ cell });
-        } else {
-            return sol::make_object(thisState, LCell{ cell });
         }
+        return sol::make_object(thisState, LCell{ cell });
     };
 
     addRecordFunctionBinding<ESM::Door>(door, context);
@@ -176,9 +175,8 @@ void addESM4DoorBindings(sol::table door, const Context& context) {
         }
         if (o.isGObject()) {
             return sol::make_object(lua, GCell{ cell });
-        } else {
-            return sol::make_object(lua, LCell{ cell });
         }
+        return sol::make_object(lua, LCell{ cell });
     };
 
     addRecordFunctionBinding<ESM4::Door>(door, context, "ESM4Door");

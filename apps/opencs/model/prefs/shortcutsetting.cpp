@@ -77,7 +77,8 @@ bool ShortcutSetting::eventFilter(QObject* target, QEvent* event) {
         std::int32_t key = keyEvent->key();
 
         return handleEvent(target, mod, key, true);
-    } else if (event->type() == QEvent::KeyRelease) {
+    }
+    if (event->type() == QEvent::KeyRelease) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
         if (keyEvent->isAutoRepeat()) {
             return true;
@@ -87,19 +88,22 @@ bool ShortcutSetting::eventFilter(QObject* target, QEvent* event) {
         std::int32_t key = keyEvent->key();
 
         return handleEvent(target, mod, key, false);
-    } else if (event->type() == QEvent::MouseButtonPress) {
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
         auto* mouseEvent = static_cast<QMouseEvent*>(event);
         std::int32_t mod = static_cast<std::int32_t>(mouseEvent->modifiers());
         auto key = static_cast<std::int32_t>(mouseEvent->button());
 
         return handleEvent(target, mod, key, true);
-    } else if (event->type() == QEvent::MouseButtonRelease) {
+    }
+    if (event->type() == QEvent::MouseButtonRelease) {
         auto* mouseEvent = static_cast<QMouseEvent*>(event);
         std::int32_t mod = static_cast<std::int32_t>(mouseEvent->modifiers());
         auto key = static_cast<std::int32_t>(mouseEvent->button());
 
         return handleEvent(target, mod, key, false);
-    } else if (event->type() == QEvent::FocusOut) {
+    }
+    if (event->type() == QEvent::FocusOut) {
         resetState();
     }
 

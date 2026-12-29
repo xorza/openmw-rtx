@@ -275,7 +275,8 @@ public:
         if (scale == 0.f) {
             // no traverse
             return;
-        } else if (scale == 1.f) {
+        }
+        if (scale == 1.f) {
             traverse(node, cv);
         } else {
             osg::Matrix modelView = *cv->getModelViewMatrix();
@@ -346,17 +347,14 @@ public:
         if (fade == 0.f) {
             // no traverse
             return;
-        } else {
-            osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
-
-            stateset->addUniform(
-                new osg::Uniform("diffuseColor", osg::Vec4f(mColor.x(), mColor.y(), mColor.z(), fade))
-            );
-
-            cv->pushStateSet(stateset);
-            traverse(node, cv);
-            cv->popStateSet();
         }
+        osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
+
+        stateset->addUniform(new osg::Uniform("diffuseColor", osg::Vec4f(mColor.x(), mColor.y(), mColor.z(), fade)));
+
+        cv->pushStateSet(stateset);
+        traverse(node, cv);
+        cv->popStateSet();
     }
 
     void setTimeOfDayFade(float val) { mTimeOfDayFade = val; }
@@ -632,11 +630,10 @@ bool CameraRelativeTransform::computeLocalToWorldMatrix(osg::Matrix& matrix, osg
     if (_referenceFrame == RELATIVE_RF) {
         matrix.setTrans(osg::Vec3f(0.f, 0.f, 0.f));
         return false;
-    } else // absolute
-    {
-        matrix.makeIdentity();
-        return true;
-    }
+    } // absolute
+
+    matrix.makeIdentity();
+    return true;
 }
 
 osg::BoundingSphere CameraRelativeTransform::computeBound() const {

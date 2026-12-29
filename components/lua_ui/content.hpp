@@ -28,9 +28,8 @@ public:
     sol::object at(std::size_t index) const {
         if (index < size()) {
             return mTable.get<sol::object>(toLua(index));
-        } else {
-            throw std::range_error("Invalid Content index");
         }
+        throw std::range_error("Invalid Content index");
     }
 
 private:

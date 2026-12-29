@@ -91,9 +91,8 @@ sol::table initMenuPackage(const Context& context) {
         const MWState::Character* character = manager->getCurrentCharacter();
         if (character) {
             return character->getPath().filename().string();
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     };
 
     api["saveGame"] = [context](std::string_view description, sol::optional<std::string_view> slotName) {

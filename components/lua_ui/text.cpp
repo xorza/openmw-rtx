@@ -58,9 +58,8 @@ const std::vector<std::string_view>& LuaText::allUsedProperties() const {
 MyGUI::IntSize LuaText::calculateSize() const {
     if (mAutoSized) {
         return getTextSize();
-    } else {
-        return WidgetExtension::calculateSize();
     }
+    return WidgetExtension::calculateSize();
 }
 
 MyGUI::IntCoord LuaText::getTextRegion() const {

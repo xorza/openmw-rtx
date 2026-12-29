@@ -27,28 +27,32 @@ std::string getCountString(std::int32_t count) {
     if (MWBase::Environment::get().getWindowManager()->getFontSize() > 16) {
         if (count > 999999999) {
             return MyGUI::utility::toString(count / 1000000000) + "b";
-        } else if (count > 99999999) {
-            return ">9m";
-        } else if (count > 999999) {
-            return MyGUI::utility::toString(count / 1000000) + "m";
-        } else if (count > 99999) {
-            return ">9k";
-        } else if (count > 999) {
-            return MyGUI::utility::toString(count / 1000) + "k";
-        } else {
-            return MyGUI::utility::toString(count);
         }
+        if (count > 99999999) {
+            return ">9m";
+        }
+        if (count > 999999) {
+            return MyGUI::utility::toString(count / 1000000) + "m";
+        }
+        if (count > 99999) {
+            return ">9k";
+        }
+        if (count > 999) {
+            return MyGUI::utility::toString(count / 1000) + "k";
+        }
+        return MyGUI::utility::toString(count);
     }
 
     if (count > 999999999) {
         return MyGUI::utility::toString(count / 1000000000) + "b";
-    } else if (count > 999999) {
-        return MyGUI::utility::toString(count / 1000000) + "m";
-    } else if (count > 9999) {
-        return MyGUI::utility::toString(count / 1000) + "k";
-    } else {
-        return MyGUI::utility::toString(count);
     }
+    if (count > 999999) {
+        return MyGUI::utility::toString(count / 1000000) + "m";
+    }
+    if (count > 9999) {
+        return MyGUI::utility::toString(count / 1000) + "k";
+    }
+    return MyGUI::utility::toString(count);
 }
 } // namespace
 

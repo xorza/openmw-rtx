@@ -173,9 +173,7 @@ ESM::RefId Armor::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInt
         return ESM::Skill::MediumArmor;
     }
 
-    else {
-        return ESM::Skill::HeavyArmor;
-    }
+    return ESM::Skill::HeavyArmor;
 }
 
 std::int32_t Armor::getValue(const MWWorld::ConstPtr& ptr) const {
@@ -192,11 +190,11 @@ const ESM::RefId& Armor::getUpSoundId(const MWWorld::ConstPtr& ptr) const {
 
     if (es == ESM::Skill::LightArmor) {
         return lightUp;
-    } else if (es == ESM::Skill::MediumArmor) {
-        return mediumUp;
-    } else {
-        return heavyUp;
     }
+    if (es == ESM::Skill::MediumArmor) {
+        return mediumUp;
+    }
+    return heavyUp;
 }
 
 const ESM::RefId& Armor::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
@@ -206,11 +204,11 @@ const ESM::RefId& Armor::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
     static const ESM::RefId heavyDown = ESM::RefId::stringRefId("Item Armor Heavy Down");
     if (es == ESM::Skill::LightArmor) {
         return lightDown;
-    } else if (es == ESM::Skill::MediumArmor) {
-        return mediumDown;
-    } else {
-        return heavyDown;
     }
+    if (es == ESM::Skill::MediumArmor) {
+        return mediumDown;
+    }
+    return heavyDown;
 }
 
 VFS::Path::NormalizedView Armor::getInventoryIcon(const MWWorld::ConstPtr& ptr) const {
@@ -337,9 +335,8 @@ float Armor::getSkillAdjustedArmorRating(
 
     if (ref->mBase->mData.mWeight == 0) {
         return static_cast<float>(ref->mBase->mData.mArmor);
-    } else {
-        return static_cast<float>(ref->mBase->mData.mArmor) * armorSkill / static_cast<float>(iBaseArmorSkill);
     }
+    return static_cast<float>(ref->mBase->mData.mArmor) * armorSkill / static_cast<float>(iBaseArmorSkill);
 }
 
 std::pair<std::int32_t, std::string_view> Armor::canBeEquipped(

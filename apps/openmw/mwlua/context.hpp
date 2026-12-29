@@ -84,9 +84,8 @@ struct Context
         sol::object cached = getCachedPackage(key);
         if (cached != sol::nil) {
             return cached;
-        } else {
-            return setCachedPackage(factory(), key);
         }
+        return setCachedPackage(factory(), key);
     }
 
     bool initializeOnce(std::string_view key) const {

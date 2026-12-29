@@ -652,7 +652,8 @@ void WindowManager::updateVisible() {
             }
         }
         return;
-    } else if (getMode() != GM_Inventory) {
+    }
+    if (getMode() != GM_Inventory) {
         mMap->setVisible(false);
         mStatsWindow->setVisible(false);
         mSpellWindow->setVisible(false);
@@ -2609,9 +2610,8 @@ bool WindowManager::injectKeyPress(MyGUI::KeyCode key, std::uint32_t text, bool 
             }
         }
         return false;
-    } else {
-        return true;
     }
+    return true;
 }
 
 bool WindowManager::injectKeyRelease(MyGUI::KeyCode key) {

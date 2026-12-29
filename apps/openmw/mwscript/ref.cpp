@@ -12,9 +12,8 @@ MWWorld::Ptr MWScript::ExplicitRef::operator()(Interpreter::Runtime& runtime, bo
 
     if (required) {
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);
-    } else {
-        return MWBase::Environment::get().getWorld()->searchPtr(id, activeOnly);
     }
+    return MWBase::Environment::get().getWorld()->searchPtr(id, activeOnly);
 }
 
 MWWorld::Ptr MWScript::ImplicitRef::operator()(Interpreter::Runtime& runtime, bool required, bool activeOnly) const {

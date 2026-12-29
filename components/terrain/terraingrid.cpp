@@ -81,21 +81,20 @@ osg::ref_ptr<osg::Node> TerrainGrid::buildTerrain(osg::Group* parent, float chun
         buildTerrain(group, newChunkSize, chunkCenter + osg::Vec2f(-newChunkSize / 2.f, newChunkSize / 2.f));
         buildTerrain(group, newChunkSize, chunkCenter + osg::Vec2f(-newChunkSize / 2.f, -newChunkSize / 2.f));
         return group;
-    } else {
-        osg::ref_ptr<osg::Node> node = mChunkManager->getChunk(chunkSize, chunkCenter, 0, 0, false, osg::Vec3f(), true);
-        if (!node) {
-            return nullptr;
-        }
-
-        const float cellWorldSize = mStorage->getCellWorldSize(mWorldspace);
-        osg::ref_ptr<SceneUtil::PositionAttitudeTransform> pat = new SceneUtil::PositionAttitudeTransform;
-        pat->setPosition(osg::Vec3f(chunkCenter.x() * cellWorldSize, chunkCenter.y() * cellWorldSize, 0.f));
-        pat->addChild(node);
-        if (parent) {
-            parent->addChild(pat);
-        }
-        return pat;
     }
+    osg::ref_ptr<osg::Node> node = mChunkManager->getChunk(chunkSize, chunkCenter, 0, 0, false, osg::Vec3f(), true);
+    if (!node) {
+        return nullptr;
+    }
+
+    const float cellWorldSize = mStorage->getCellWorldSize(mWorldspace);
+    osg::ref_ptr<SceneUtil::PositionAttitudeTransform> pat = new SceneUtil::PositionAttitudeTransform;
+    pat->setPosition(osg::Vec3f(chunkCenter.x() * cellWorldSize, chunkCenter.y() * cellWorldSize, 0.f));
+    pat->addChild(node);
+    if (parent) {
+        parent->addChild(pat);
+    }
+    return pat;
 }
 
 void TerrainGrid::loadCell(std::int32_t x, std::int32_t y) {

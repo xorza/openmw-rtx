@@ -85,9 +85,8 @@ const ESM::RefId& Cell::updateId() {
 ESM::RefId Cell::generateIdForCell(bool exterior, std::string_view cellName, std::int32_t x, std::int32_t y) {
     if (!exterior) {
         return ESM::RefId::stringRefId(cellName);
-    } else {
-        return ESM::RefId::esm3ExteriorCell(x, y);
     }
+    return ESM::RefId::esm3ExteriorCell(x, y);
 }
 
 void Cell::loadNameAndData(ESMReader& esm, bool& isDeleted) {

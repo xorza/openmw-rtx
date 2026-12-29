@@ -1003,7 +1003,8 @@ public:
         std::int32_t currentRank = ptr.getClass().getNpcStats(ptr).getFactionRank(factionID);
         if (currentRank == 0) {
             return;
-        } else if (currentRank > 0) {
+        }
+        if (currentRank > 0) {
             ptr.getClass().getNpcStats(ptr).setFactionRank(factionID, currentRank - 1);
         } else {
             std::int32_t rank = ptr.getClass().getPrimaryFactionRank(ptr);

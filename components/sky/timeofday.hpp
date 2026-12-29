@@ -40,9 +40,8 @@ struct TimeOfDaySettings
         auto it = mSunriseTransitions.find(type);
         if (it != mSunriseTransitions.end()) {
             return it->second;
-        } else {
-            return { 1.f, 1.f, 1.f, 1.f };
         }
+        return { 1.f, 1.f, 1.f, 1.f };
     }
 
     void addSetting(const std::string& type) {

@@ -237,7 +237,7 @@ public:
             return;
         }
         // Calls to unresolved containers affect the base record instead
-        else if (ptr.getClass().getType() == ESM::Container::sRecordId
+        if (ptr.getClass().getType() == ESM::Container::sRecordId
             && (!ptr.getRefData().getCustomData() || !ptr.getClass().getContainerStore(ptr).isResolved())) {
             ptr.getClass().modifyBaseInventory(ptr.getCellRef().getRefId(), item, -count);
             const ESM::Container* baseRecord
@@ -452,7 +452,8 @@ public:
         if (it == invStore.end()) {
             runtime.push(-1);
             return;
-        } else if (it->getType() != ESM::Weapon::sRecordId) {
+        }
+        if (it->getType() != ESM::Weapon::sRecordId) {
             if (it->getType() == ESM::Lockpick::sRecordId) {
                 runtime.push(-2);
             } else if (it->getType() == ESM::Probe::sRecordId) {

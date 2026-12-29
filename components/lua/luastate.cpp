@@ -31,11 +31,11 @@ VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const V
     VFS::Path::Normalized path(pathValue);
     if (vfs.exists(path)) {
         return path;
-    } else if (vfs.exists(pathWithInit)) {
-        return pathWithInit;
-    } else {
-        throw std::runtime_error("module not found: " + std::string(packageName));
     }
+    if (vfs.exists(pathWithInit)) {
+        return pathWithInit;
+    }
+    throw std::runtime_error("module not found: " + std::string(packageName));
 }
 
 std::filesystem::path packageNameToPath(
@@ -393,9 +393,8 @@ sol::protected_function_result LuaState::runInNewSandbox(
     auto maybeRunLoader = [&hiddenData, scriptId](const sol::object& package) -> sol::object {
         if (package.is<sol::function>()) {
             return call(scriptId, package.as<sol::function>(), hiddenData);
-        } else {
-            return package;
         }
+        return package;
     };
     sol::table loaded(mSol, sol::create);
     for (const auto& [key, value] : mCommonPackages) {
@@ -424,9 +423,8 @@ sol::environment LuaState::newInternalLibEnvironment() {
 sol::protected_function_result LuaState::throwIfError(sol::protected_function_result&& res) {
     if (!res.valid()) {
         throw std::runtime_error(std::string("Lua error: ") += res.get<sol::error>().what());
-    } else {
-        return std::move(res);
     }
+    return std::move(res);
 }
 
 sol::function LuaState::loadScriptAndCache(const VFS::Path::Normalized& path) {
@@ -472,11 +470,11 @@ std::string getLuaVersion() {
 std::string toString(const sol::object& obj) {
     if (obj == sol::nil) {
         return "nil";
-    } else if (obj.get_type() == sol::type::string) {
-        return "\"" + obj.as<std::string>() + "\"";
-    } else {
-        return call(sol::state_view(obj.lua_state())["tostring"], obj);
     }
+    if (obj.get_type() == sol::type::string) {
+        return "\"" + obj.as<std::string>() + "\"";
+    }
+    return call(sol::state_view(obj.lua_state())["tostring"], obj);
 }
 
 std::string Internal::formatCastingError(const sol::object& obj, const std::type_info& t) {

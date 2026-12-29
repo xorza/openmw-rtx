@@ -152,10 +152,9 @@ void addCellGetters(sol::table& api, const Context& context) {
         if (index < cells3Store->getSize()) {
             const ESM::Cell* cellRecord = cells3Store->at(index);
             return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false) };
-        } else {
-            const ESM4::Cell* cellRecord = cells4Store->at(index - cells3Store->getSize());
-            return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false) };
         }
+        const ESM4::Cell* cellRecord = cells4Store->at(index - cells3Store->getSize());
+        return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false) };
     };
     cells[sol::meta_function::pairs] = view["ipairsForArray"].template get<sol::function>();
     cells[sol::meta_function::ipairs] = view["ipairsForArray"].template get<sol::function>();

@@ -51,9 +51,8 @@ struct MWScriptRef
     MWScript::Locals& getLocals() {
         if (mObj) {
             return mObj->ptr().getRefData().getLocals();
-        } else {
-            return MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(mId);
         }
+        return MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(mId);
     }
 
     bool isRunning() const {
@@ -102,7 +101,8 @@ float getGlobalVariableValue(const std::string_view globalId) {
     char varType = MWBase::Environment::get().getWorld()->getGlobalVariableType(globalId);
     if (varType == 'f') {
         return MWBase::Environment::get().getWorld()->getGlobalFloat(globalId);
-    } else if (varType == 's' || varType == 'l') {
+    }
+    if (varType == 's' || varType == 'l') {
         return static_cast<float>(MWBase::Environment::get().getWorld()->getGlobalInt(globalId));
     }
     return 0;
@@ -131,9 +131,8 @@ sol::table initMWScriptBindings(const Context& context) {
         auto scriptId = ESM::RefId::deserializeText(recordId);
         if (MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(scriptId)) {
             return MWScriptRef{ scriptId, sol::nullopt };
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     };
     api["startGlobalScript"]
         = [context](std::string_view recordId, sol::optional<GObject> target, sol::optional<GObject> player) -> bool {
@@ -257,9 +256,8 @@ sol::table initMWScriptBindings(const Context& context) {
         const MWWorld::Ptr* ptr = script->getPtrIfPresent();
         if (ptr && !ptr->isEmpty()) {
             return GObject(*ptr);
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     });
     mwscript["player"] = sol::readonly_property([](const MWScriptRef&) {
         return GObject(MWBase::Environment::get().getWorld()->getPlayerPtr());
@@ -271,9 +269,8 @@ sol::table initMWScriptBindings(const Context& context) {
             const std::string name = Misc::StringUtils::lowerCase(var);
             if (s.mRef.getLocals().hasVar(s.mRef.mId, name)) {
                 return s.mRef.getLocals().getVarAsDouble(s.mRef.mId, name);
-            } else {
-                return sol::nullopt;
             }
+            return sol::nullopt;
         },
         [](MWScriptVariables& s, std::size_t index) -> sol::optional<double> {
             auto& locals = s.mRef.getLocals();

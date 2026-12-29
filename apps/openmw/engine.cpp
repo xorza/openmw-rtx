@@ -174,9 +174,8 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
             if (!mWindowManager->isWindowVisible()) {
                 mSoundManager->pausePlayback();
                 return false;
-            } else {
-                mSoundManager->resumePlayback();
             }
+            mSoundManager->resumePlayback();
 
             // sound
             if (mUseSound) {

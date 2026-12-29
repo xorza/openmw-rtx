@@ -66,9 +66,8 @@ Parser::~Parser() = default;
 bool Parser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
     if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected numeric value", loc);
-    } else {
-        scanner.putbackInt(value, loc);
     }
+    scanner.putbackInt(value, loc);
 
     return false;
 }
@@ -81,9 +80,8 @@ bool Parser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner)
 bool Parser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
     if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected floating point value", loc);
-    } else {
-        scanner.putbackFloat(value, loc);
     }
+    scanner.putbackFloat(value, loc);
 
     return false;
 }
@@ -96,9 +94,8 @@ bool Parser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
 bool Parser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected name", loc);
-    } else {
-        scanner.putbackName(name, loc);
     }
+    scanner.putbackName(name, loc);
 
     return false;
 }
@@ -111,9 +108,8 @@ bool Parser::parseName(const std::string& name, const TokenLoc& loc, Scanner& sc
 bool Parser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
     if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected keyword", loc);
-    } else {
-        scanner.putbackKeyword(keyword, loc);
     }
+    scanner.putbackKeyword(keyword, loc);
 
     return false;
 }
@@ -126,9 +122,8 @@ bool Parser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& sc
 bool Parser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
     if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected special token", loc);
-    } else {
-        scanner.putbackSpecial(code, loc);
     }
+    scanner.putbackSpecial(code, loc);
 
     return false;
 }

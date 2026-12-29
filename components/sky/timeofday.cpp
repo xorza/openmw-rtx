@@ -34,8 +34,7 @@ T TimeOfDayInterpolator<T>::getValue(
         return mNightValue;
     }
     // sunrise
-    else if (gameHour >= timeSettings.mNightEnd - preSunriseTime
-        && gameHour <= timeSettings.mDayStart + postSunriseTime) {
+    if (gameHour >= timeSettings.mNightEnd - preSunriseTime && gameHour <= timeSettings.mDayStart + postSunriseTime) {
         float duration = timeSettings.mDayStart + postSunriseTime - timeSettings.mNightEnd + preSunriseTime;
         float middle = timeSettings.mNightEnd - preSunriseTime + duration / 2.f;
 
@@ -47,23 +46,21 @@ T TimeOfDayInterpolator<T>::getValue(
                 factor = advance / duration * 2;
             }
             return lerp(mSunriseValue, mNightValue, factor);
-        } else {
-            // fade out
-            float advance = gameHour - middle;
-            float factor = 1.f;
-            if (duration > 0) {
-                factor = advance / duration * 2;
-            }
-            return lerp(mSunriseValue, mDayValue, factor);
         }
+        // fade out
+        float advance = gameHour - middle;
+        float factor = 1.f;
+        if (duration > 0) {
+            factor = advance / duration * 2;
+        }
+        return lerp(mSunriseValue, mDayValue, factor);
     }
     // day
-    else if (gameHour > timeSettings.mDayStart + postSunriseTime && gameHour < timeSettings.mDayEnd - preSunsetTime) {
+    if (gameHour > timeSettings.mDayStart + postSunriseTime && gameHour < timeSettings.mDayEnd - preSunsetTime) {
         return mDayValue;
     }
     // sunset
-    else if (gameHour >= timeSettings.mDayEnd - preSunsetTime
-        && gameHour <= timeSettings.mNightStart + postSunsetTime) {
+    if (gameHour >= timeSettings.mDayEnd - preSunsetTime && gameHour <= timeSettings.mNightStart + postSunsetTime) {
         float duration = timeSettings.mNightStart + postSunsetTime - timeSettings.mDayEnd + preSunsetTime;
         float middle = timeSettings.mDayEnd - preSunsetTime + duration / 2.f;
 
@@ -75,15 +72,14 @@ T TimeOfDayInterpolator<T>::getValue(
                 factor = advance / duration * 2;
             }
             return lerp(mSunsetValue, mDayValue, factor);
-        } else {
-            // fade out
-            float advance = gameHour - middle;
-            float factor = 1.f;
-            if (duration > 0) {
-                factor = advance / duration * 2;
-            }
-            return lerp(mSunsetValue, mNightValue, factor);
         }
+        // fade out
+        float advance = gameHour - middle;
+        float factor = 1.f;
+        if (duration > 0) {
+            factor = advance / duration * 2;
+        }
+        return lerp(mSunsetValue, mNightValue, factor);
     }
     // shut up compiler
     return T();

@@ -867,7 +867,8 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
 
         if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
             return false;
-        } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) // B: Back
+        }
+        if (arg.button == SDL_GAMEPAD_BUTTON_EAST) // B: Back
         {
             if (mStates.size() > 1) {
                 // Pop the current book. If in quest mode, reopen the quest list.

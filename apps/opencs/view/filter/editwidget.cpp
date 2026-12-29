@@ -58,9 +58,9 @@ void CSVFilter::EditWidget::textChanged(const QString& text) {
     if (text.length() == 0) {
         if (mIsEmpty) {
             return;
-        } else {
-            mIsEmpty = true;
         }
+        mIsEmpty = true;
+
     } else {
         mIsEmpty = false;
     }

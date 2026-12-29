@@ -243,9 +243,8 @@ double LoadingScreen::getTargetFrameRate() const {
     double frameRateLimit = mRenderer.getFrameRateLimit();
     if (frameRateLimit > 0) {
         return std::min(frameRateLimit, mTargetFrameRate);
-    } else {
-        return mTargetFrameRate;
     }
+    return mTargetFrameRate;
 }
 
 void LoadingScreen::loadingOn() {

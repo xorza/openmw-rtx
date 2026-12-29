@@ -139,30 +139,29 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
         if (!uncompress) {
             Log(Debug::Error) << "Error loading " << path << ": no S3TC texture compression support installed";
             return mWarningImage;
-        } else {
-            // decompress texture in software if not supported by GPU
-            // requires update to getColor() to be released with OSG 3.6
-            osg::ref_ptr<osg::Image> newImage = new osg::Image;
-            newImage->setFileName(image->getFileName());
-            newImage->setOrigin(image->getOrigin());
-            newImage->allocateImage(
-                image->s(), image->t(), image->r(), image->isImageTranslucent() ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE
-            );
-            for (std::int32_t s = 0; s < image->s(); ++s) {
-                for (std::int32_t t = 0; t < image->t(); ++t) {
-                    for (std::int32_t r = 0; r < image->r(); ++r) {
-                        newImage->setColor(
-                            image->getColor(
-                                static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
-                                static_cast<std::uint32_t>(r)
-                            ),
+        }
+        // decompress texture in software if not supported by GPU
+        // requires update to getColor() to be released with OSG 3.6
+        osg::ref_ptr<osg::Image> newImage = new osg::Image;
+        newImage->setFileName(image->getFileName());
+        newImage->setOrigin(image->getOrigin());
+        newImage->allocateImage(
+            image->s(), image->t(), image->r(), image->isImageTranslucent() ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE
+        );
+        for (std::int32_t s = 0; s < image->s(); ++s) {
+            for (std::int32_t t = 0; t < image->t(); ++t) {
+                for (std::int32_t r = 0; r < image->r(); ++r) {
+                    newImage->setColor(
+                        image->getColor(
                             static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r)
-                        );
-                    }
+                        ),
+                        static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r)
+                    );
                 }
             }
-            image = newImage;
         }
+        image = newImage;
+
     } else if (killAlpha) {
         osg::ref_ptr<osg::Image> newImage = new osg::Image;
         newImage->setFileName(image->getFileName());

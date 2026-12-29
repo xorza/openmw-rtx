@@ -101,10 +101,9 @@ bool Objects::playAnimationGroup(
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->playGroup(groupName, mode, number, scripted);
-    } else {
-        Log(Debug::Warning) << "Warning: Objects::playAnimationGroup: Unable to find " << ptr.getCellRef().getRefId();
-        return false;
     }
+    Log(Debug::Warning) << "Warning: Objects::playAnimationGroup: Unable to find " << ptr.getCellRef().getRefId();
+    return false;
 }
 
 bool Objects::playAnimationGroupLua(

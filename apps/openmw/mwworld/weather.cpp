@@ -483,13 +483,14 @@ inline float MoonModel::shadowBlend(float angle) const {
     float fadeStartAngle2 = 180.0f - mFadeStartAngle;
     if ((angle >= mFadeEndAngle) && (angle < mFadeStartAngle)) {
         return (angle - mFadeEndAngle) / fadeAngle;
-    } else if ((angle >= mFadeStartAngle) && (angle < fadeStartAngle2)) {
-        return 1.0f;
-    } else if ((angle >= fadeStartAngle2) && (angle < fadeEndAngle2)) {
-        return (fadeEndAngle2 - angle) / fadeAngle;
-    } else {
-        return 0.0f;
     }
+    if ((angle >= mFadeStartAngle) && (angle < fadeStartAngle2)) {
+        return 1.0f;
+    }
+    if ((angle >= fadeStartAngle2) && (angle < fadeEndAngle2)) {
+        return (fadeEndAngle2 - angle) / fadeAngle;
+    }
+    return 0.0f;
 }
 
 inline float MoonModel::hourlyAlpha(float gameHour) const {
@@ -506,13 +507,14 @@ inline float MoonModel::hourlyAlpha(float gameHour) const {
     // 4. From Fade In Finish to Fade Out Start: 1 (solid)
     if ((gameHour >= mFadeOutStart) && (gameHour < adjustedFadeOutFinish)) {
         return (adjustedFadeOutFinish - gameHour) / (adjustedFadeOutFinish - mFadeOutStart);
-    } else if ((gameHour >= adjustedFadeOutFinish) && (gameHour < mFadeInStart)) {
-        return 0.0f;
-    } else if ((gameHour >= mFadeInStart) && (gameHour < mFadeInFinish)) {
-        return (gameHour - mFadeInStart) / (mFadeInFinish - mFadeInStart);
-    } else {
-        return 1.0f;
     }
+    if ((gameHour >= adjustedFadeOutFinish) && (gameHour < mFadeInStart)) {
+        return 0.0f;
+    }
+    if ((gameHour >= mFadeInStart) && (gameHour < mFadeInFinish)) {
+        return (gameHour - mFadeInStart) / (mFadeInFinish - mFadeInStart);
+    }
+    return 1.0f;
 }
 
 inline float MoonModel::earlyMoonShadowAlpha(float angle) const {
@@ -533,13 +535,14 @@ inline float MoonModel::earlyMoonShadowAlpha(float angle) const {
     float moonShadowEarlyFadeAngle2 = fadeEndAngle2 + mMoonShadowEarlyFadeAngle;
     if ((angle >= moonShadowEarlyFadeAngle1) && (angle < mFadeEndAngle)) {
         return (angle - moonShadowEarlyFadeAngle1) / mMoonShadowEarlyFadeAngle;
-    } else if ((angle >= mFadeEndAngle) && (angle < fadeEndAngle2)) {
-        return 1.0f;
-    } else if ((angle >= fadeEndAngle2) && (angle < moonShadowEarlyFadeAngle2)) {
-        return (moonShadowEarlyFadeAngle2 - angle) / mMoonShadowEarlyFadeAngle;
-    } else {
-        return 0.0f;
     }
+    if ((angle >= mFadeEndAngle) && (angle < fadeEndAngle2)) {
+        return 1.0f;
+    }
+    if ((angle >= fadeEndAngle2) && (angle < moonShadowEarlyFadeAngle2)) {
+        return (moonShadowEarlyFadeAngle2 - angle) / mMoonShadowEarlyFadeAngle;
+    }
+    return 0.0f;
 }
 
 void WeatherStore::reset() {
@@ -993,9 +996,11 @@ bool WeatherManager::useTorches(float hour) const {
 float WeatherManager::getSunPercentage(float hour) const {
     if (hour <= mTimeSettings.mNightEnd || hour >= mTimeSettings.mNightStart) {
         return 0.f;
-    } else if (hour <= mTimeSettings.mDayStart) {
+    }
+    if (hour <= mTimeSettings.mDayStart) {
         return (hour - mTimeSettings.mNightEnd) / mSunriseDuration;
-    } else if (hour > mTimeSettings.mDayEnd) {
+    }
+    if (hour > mTimeSettings.mDayEnd) {
         return 1.f - ((hour - mTimeSettings.mDayEnd) / mSunsetDuration);
     }
     return 1.f;

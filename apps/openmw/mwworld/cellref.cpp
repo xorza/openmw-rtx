@@ -100,10 +100,9 @@ ESM::RefId CellRef::getDestCell() const {
     auto esm3Visit = [&](const ESM::CellRef& ref) -> ESM::RefId {
         if (!ref.mDestCell.empty()) {
             return ESM::RefId::stringRefId(ref.mDestCell);
-        } else {
-            const auto cellPos = ESM::positionToExteriorCellLocation(ref.mDoorDest.pos[0], ref.mDoorDest.pos[1]);
-            return ESM::RefId::esm3ExteriorCell(cellPos.mX, cellPos.mY);
         }
+        const auto cellPos = ESM::positionToExteriorCellLocation(ref.mDoorDest.pos[0], ref.mDoorDest.pos[1]);
+        return ESM::RefId::esm3ExteriorCell(cellPos.mX, cellPos.mY);
     };
     auto esm4Visit = [&](const ESM4::Reference& ref) -> ESM::RefId {
         if (ref.mDoor.destDoor.isZeroOrUnset()) {
@@ -150,11 +149,11 @@ float CellRef::getNormalizedEnchantmentCharge(const ESM::Enchantment& enchantmen
     const std::int32_t maxCharge = MWMechanics::getEnchantmentCharge(enchantment);
     if (maxCharge == 0) {
         return 0;
-    } else if (getEnchantmentCharge() == -1) {
-        return 1;
-    } else {
-        return getEnchantmentCharge() / static_cast<float>(maxCharge);
     }
+    if (getEnchantmentCharge() == -1) {
+        return 1;
+    }
+    return getEnchantmentCharge() / static_cast<float>(maxCharge);
 }
 
 void CellRef::setEnchantmentCharge(float charge) {

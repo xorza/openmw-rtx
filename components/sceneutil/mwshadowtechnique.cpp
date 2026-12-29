@@ -1140,10 +1140,7 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
                 cv.setComputeNearFarMode(cachedNearFarMode);
                 return;
             }
-            else
-            {
-                OSG_INFO << "User provided a shared frustum hint, but it was not valid." << std::endl;
-            }
+            OSG_INFO << "User provided a shared frustum hint, but it was not valid." << std::endl;
         }
     }
 
@@ -1889,11 +1886,8 @@ bool MWShadowTechnique::computeShadowCameraSettings(Frustum& frustum, LightData&
             OSG_INFO<<"Warning nothing available to create shadows"<<zMax<<std::endl;
             return false;
         }
-        else
-        {
-            projectionMatrix.makeOrtho(xMin,xMax, yMin, yMax,0.0,zMax-zMin);
-            viewMatrix.makeLookAt(frustum.center+positionedLight.lightDir*zMin, frustum.center+positionedLight.lightDir*zMax, lightUp);
-        }
+        projectionMatrix.makeOrtho(xMin,xMax, yMin, yMax,0.0,zMax-zMin);
+        viewMatrix.makeLookAt(frustum.center+positionedLight.lightDir*zMin, frustum.center+positionedLight.lightDir*zMax, lightUp);
     }
     else
     {

@@ -68,7 +68,8 @@ ESM::RefId worldspaceAt(const sol::object& cellOrId) {
     }
     if (cell == nullptr) {
         throw std::runtime_error("Invalid cell");
-    } else if (!cell->isExterior()) {
+    }
+    if (!cell->isExterior()) {
         throw std::runtime_error("Cell cannot be interior");
     }
 

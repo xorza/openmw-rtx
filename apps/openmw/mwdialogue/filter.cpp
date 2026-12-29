@@ -37,9 +37,11 @@ bool matchesStaticFilters(const MWDialogue::SelectWrapper& select, const MWWorld
     if (actor.getClass().isNpc()) {
         if (select.getFunction() == ESM::DialogueCondition::Function_NotFaction) {
             return actor.getClass().getPrimaryFaction(actor) != selectId;
-        } else if (select.getFunction() == ESM::DialogueCondition::Function_NotClass) {
+        }
+        if (select.getFunction() == ESM::DialogueCondition::Function_NotClass) {
             return actor.get<ESM::NPC>()->mBase->mClass != selectId;
-        } else if (select.getFunction() == ESM::DialogueCondition::Function_NotRace) {
+        }
+        if (select.getFunction() == ESM::DialogueCondition::Function_NotRace) {
             return actor.get<ESM::NPC>()->mBase->mRace != selectId;
         }
     }
@@ -727,9 +729,8 @@ MWDialogue::Filter::Response MWDialogue::Filter::search(
 
     if (suitableInfos.empty()) {
         return {};
-    } else {
-        return suitableInfos[0];
     }
+    return suitableInfos[0];
 }
 
 bool MWDialogue::Filter::couldPotentiallyMatch(const ESM::DialInfo& info) const {

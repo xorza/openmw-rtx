@@ -231,14 +231,16 @@ int main(std::int32_t argc, char** argv) {
 
         if (info.mode == "dump") {
             return load(info, nullptr);
-        } else if (info.mode == "clone") {
-            return clone(info);
-        } else if (info.mode == "comp") {
-            return comp(info);
-        } else {
-            std::cout << "Invalid or no mode specified, dying horribly. Have a nice day." << std::endl;
-            return 1;
         }
+        if (info.mode == "clone") {
+            return clone(info);
+        }
+        if (info.mode == "comp") {
+            return comp(info);
+        }
+        std::cout << "Invalid or no mode specified, dying horribly. Have a nice day." << std::endl;
+        return 1;
+
     } catch (std::exception& e) {
         std::cerr << "ERROR: " << e.what() << std::endl;
         return 1;

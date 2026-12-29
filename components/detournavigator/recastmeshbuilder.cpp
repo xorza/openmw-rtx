@@ -141,11 +141,14 @@ void RecastMeshBuilder::addObject(
 ) {
     if (shape.isCompound()) {
         return addObject(static_cast<const btCompoundShape&>(shape), transform, areaType);
-    } else if (shape.getShapeType() == TERRAIN_SHAPE_PROXYTYPE) {
+    }
+    if (shape.getShapeType() == TERRAIN_SHAPE_PROXYTYPE) {
         return addObject(static_cast<const btHeightfieldTerrainShape&>(shape), transform, areaType);
-    } else if (shape.isConcave()) {
+    }
+    if (shape.isConcave()) {
         return addObject(static_cast<const btConcaveShape&>(shape), transform, areaType);
-    } else if (shape.getShapeType() == BOX_SHAPE_PROXYTYPE) {
+    }
+    if (shape.getShapeType() == BOX_SHAPE_PROXYTYPE) {
         return addObject(static_cast<const btBoxShape&>(shape), transform, areaType);
     }
     std::ostringstream message;

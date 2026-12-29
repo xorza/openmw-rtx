@@ -769,9 +769,8 @@ bool MechanicsManager::playAnimationGroup(
 ) {
     if (ptr.getClass().isActor()) {
         return mActors.playAnimationGroup(ptr, groupName, mode, number, scripted);
-    } else {
-        return mObjects.playAnimationGroup(ptr, groupName, mode, number, scripted);
     }
+    return mObjects.playAnimationGroup(ptr, groupName, mode, number, scripted);
 }
 
 bool MechanicsManager::playAnimationGroupLua(
@@ -785,9 +784,8 @@ bool MechanicsManager::playAnimationGroupLua(
 ) {
     if (ptr.getClass().isActor()) {
         return mActors.playAnimationGroupLua(ptr, groupName, loops, speed, startKey, stopKey, forceLoop);
-    } else {
-        return mObjects.playAnimationGroupLua(ptr, groupName, loops, speed, startKey, stopKey, forceLoop);
     }
+    return mObjects.playAnimationGroupLua(ptr, groupName, loops, speed, startKey, stopKey, forceLoop);
 }
 
 void MechanicsManager::enableLuaAnimations(const MWWorld::Ptr& ptr, bool enable) {
@@ -809,9 +807,8 @@ void MechanicsManager::skipAnimation(const MWWorld::Ptr& ptr) {
 bool MechanicsManager::checkAnimationPlaying(const MWWorld::Ptr& ptr, std::string_view groupName) {
     if (ptr.getClass().isActor()) {
         return mActors.checkAnimationPlaying(ptr, groupName);
-    } else {
-        return false;
     }
+    return false;
 }
 
 bool MechanicsManager::checkScriptedAnimationPlaying(const MWWorld::Ptr& ptr) const {
@@ -825,9 +822,8 @@ bool MechanicsManager::checkScriptedAnimationPlaying(const MWWorld::Ptr& ptr) co
 bool MechanicsManager::onOpen(const MWWorld::Ptr& ptr) {
     if (ptr.getClass().isActor()) {
         return true;
-    } else {
-        return mObjects.onOpen(ptr);
     }
+    return mObjects.onOpen(ptr);
 }
 
 void MechanicsManager::onClose(const MWWorld::Ptr& ptr) {
@@ -966,9 +962,8 @@ bool MechanicsManager::sleepInBed(const MWWorld::Ptr& ptr, const MWWorld::Ptr& b
     if (commitCrime(ptr, victim, OT_SleepingInOwnedBed, bed.getCellRef().getFaction())) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage64}");
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 void MechanicsManager::unlockAttempted(const MWWorld::Ptr& ptr, const MWWorld::Ptr& item) {
@@ -988,13 +983,12 @@ std::vector<std::pair<ESM::RefId, std::int32_t>> MechanicsManager::getStolenItem
     auto it = mStolenItems.find(itemid);
     if (it == mStolenItems.end()) {
         return result;
-    } else {
-        const OwnerMap& owners = it->second;
-        for (const auto& owner : owners) {
-            result.emplace_back(owner.first.first, owner.second);
-        }
-        return result;
     }
+    const OwnerMap& owners = it->second;
+    for (const auto& owner : owners) {
+        result.emplace_back(owner.first.first, owner.second);
+    }
+    return result;
 }
 
 bool MechanicsManager::isItemStolenFrom(const ESM::RefId& itemid, const MWWorld::Ptr& ptr) {

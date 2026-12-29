@@ -21,9 +21,8 @@ ShadowManager* ShadowManager::sInstance = nullptr;
 const ShadowManager& ShadowManager::instance() {
     if (sInstance) {
         return *sInstance;
-    } else {
-        throw std::logic_error("No ShadowManager exists yet");
     }
+    throw std::logic_error("No ShadowManager exists yet");
 }
 
 void ShadowManager::setupShadowSettings(

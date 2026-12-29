@@ -14,7 +14,8 @@ namespace ESSImport
 std::int32_t translateDynamicIndex(std::int32_t mwIndex) {
     if (mwIndex == 1) {
         return 2;
-    } else if (mwIndex == 2) {
+    }
+    if (mwIndex == 2) {
         return 1;
     }
     return mwIndex;

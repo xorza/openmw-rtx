@@ -774,13 +774,13 @@ void MWWorld::ContainerStore::addInitialItemImp(
                 addInitialItem(ptr.getCellRef().getRefId(), owner, count > 0 ? 1 : -1, prng, true);
             }
             return;
-        } else {
-            const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
-            if (itemId.empty()) {
-                return;
-            }
-            addInitialItem(itemId, owner, count, prng, false);
         }
+        const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
+        if (itemId.empty()) {
+            return;
+        }
+        addInitialItem(itemId, owner, count, prng, false);
+
     } else {
         ptr.getCellRef().setOwner(owner);
         MWWorld::ContainerStoreIterator it = addImp(ptr, count, false);

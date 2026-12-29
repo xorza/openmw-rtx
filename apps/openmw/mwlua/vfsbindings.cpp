@@ -273,7 +273,8 @@ sol::table initVFSPackage(const Context& context) {
                     "Error when handling '" + self.mFileName + "': bad argument #" + std::to_string(i + 1)
                     + " to 'read' (invalid format)"
                 );
-            } else if (args[static_cast<std::ptrdiff_t>(i)].is<std::int32_t>()) {
+            }
+            if (args[static_cast<std::ptrdiff_t>(i)].is<std::int32_t>()) {
                 std::int32_t number = args[static_cast<std::ptrdiff_t>(i)].as<std::int32_t>();
                 auto result = readCharactersFromFile(lua, self, static_cast<std::size_t>(number));
                 values.push_back(result);

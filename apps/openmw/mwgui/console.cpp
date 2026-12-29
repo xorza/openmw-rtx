@@ -672,11 +672,11 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
                 output += '"';
             }
             return output.append(matches.front() + std::string("\" "));
-        } else if (hasFrontQuote) {
-            return output.append(matches.front() + std::string("\" "));
-        } else {
-            return output.append(matches.front() + std::string(" "));
         }
+        if (hasFrontQuote) {
+            return output.append(matches.front() + std::string("\" "));
+        }
+        return output.append(matches.front() + std::string(" "));
     }
 
     /* Check if all matching strings match further than input. If yes complete to this match. */

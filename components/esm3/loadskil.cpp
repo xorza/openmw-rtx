@@ -100,7 +100,8 @@ void Skill::load(ESMReader& esm, bool& isDeleted) {
     }
     if (!hasIndex) {
         esm.fail("Missing INDX");
-    } else if (index < 0 || index >= Length) {
+    }
+    if (index < 0 || index >= Length) {
         esm.fail("Invalid INDX");
     }
     if (!hasData) {

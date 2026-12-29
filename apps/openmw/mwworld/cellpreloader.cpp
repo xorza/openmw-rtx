@@ -408,20 +408,19 @@ void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid>
             mTerrainPreloadPositions.clear();
         }
         return;
-    } else {
-        if (mTerrainViews.size() > positions.size()) {
-            mTerrainViews.resize(positions.size());
-        } else if (mTerrainViews.size() < positions.size()) {
-            for (std::size_t i = mTerrainViews.size(); i < positions.size(); ++i) {
-                mTerrainViews.emplace_back(mTerrain->createView());
-            }
+    }
+    if (mTerrainViews.size() > positions.size()) {
+        mTerrainViews.resize(positions.size());
+    } else if (mTerrainViews.size() < positions.size()) {
+        for (std::size_t i = mTerrainViews.size(); i < positions.size(); ++i) {
+            mTerrainViews.emplace_back(mTerrain->createView());
         }
+    }
 
-        mTerrainPreloadPositions.assign(positions.begin(), positions.end());
-        if (!positions.empty()) {
-            mTerrainPreloadItem = std::make_shared<TerrainPreloadItem>(mTerrainViews, mTerrain, positions);
-            mWorkQueue->addWorkItem(mTerrainPreloadItem);
-        }
+    mTerrainPreloadPositions.assign(positions.begin(), positions.end());
+    if (!positions.empty()) {
+        mTerrainPreloadItem = std::make_shared<TerrainPreloadItem>(mTerrainViews, mTerrain, positions);
+        mWorkQueue->addWorkItem(mTerrainPreloadItem);
     }
 }
 

@@ -41,9 +41,8 @@ constexpr EvadeDirection evadeDirections[] = {
 bool proximityToDoor(const MWWorld::Ptr& actor, float minDist) {
     if (getNearbyDoor(actor, minDist).isEmpty()) {
         return false;
-    } else {
-        return true;
     }
+    return true;
 }
 
 namespace

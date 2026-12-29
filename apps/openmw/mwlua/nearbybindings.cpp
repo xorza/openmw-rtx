@@ -80,24 +80,21 @@ sol::table initNearbyPackage(const Context& context) {
     rayResult["hitPos"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
         if (r.mHit) {
             return Misc::Convert::toGlm(r.mHitPos);
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     });
     rayResult["hitNormal"]
         = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
               if (r.mHit) {
                   return Misc::Convert::toGlm(r.mHitNormal);
-              } else {
-                  return sol::nullopt;
               }
+              return sol::nullopt;
           });
     rayResult["hitObject"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<LObject> {
         if (r.mHitObject.isEmpty()) {
             return sol::nullopt;
-        } else {
-            return LObject(getId(r.mHitObject));
         }
+        return LObject(getId(r.mHitObject));
     });
 
     api["COLLISION_TYPE"] = LuaUtil::makeStrictReadOnly(
@@ -132,14 +129,13 @@ sol::table initNearbyPackage(const Context& context) {
         const MWPhysics::RayCastingInterface* rayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
         if (radius <= 0) {
             return rayCasting->castRay(from, to, ignore, {}, collisionType);
-        } else {
-            for (const auto& ptr : ignore) {
-                if (!ptr.isEmpty()) {
-                    throw std::logic_error("Currently castRay doesn't support `ignore` when radius > 0");
-                }
-            }
-            return rayCasting->castSphere(from, to, radius, collisionType);
         }
+        for (const auto& ptr : ignore) {
+            if (!ptr.isEmpty()) {
+                throw std::logic_error("Currently castRay doesn't support `ignore` when radius > 0");
+            }
+        }
+        return rayCasting->castSphere(from, to, radius, collisionType);
     };
     // TODO: async raycasting
     /*api["asyncCastRay"] = [luaManager = context.mLuaManager](

@@ -70,9 +70,8 @@ void CSMDoc::Loader::load() {
                 if (document->getData().continueLoading(messages)) {
                     iter->second.mRecordsLeft = false;
                     break;
-                } else {
-                    ++(iter->second.mRecordsLoaded);
                 }
+                ++(iter->second.mRecordsLoaded);
             }
 
             CSMWorld::UniversalId log(CSMWorld::UniversalId::Type_LoadErrorLog, 0);

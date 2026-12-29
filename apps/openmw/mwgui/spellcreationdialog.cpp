@@ -672,12 +672,12 @@ bool SpellCreationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& 
     if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
         return true;
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
+    }
+    if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onBuyButtonClicked(mBuyButton);
         return true;
-    } else {
-        return EffectEditorBase::onControllerButtonEvent(arg);
     }
+    return EffectEditorBase::onControllerButtonEvent(arg);
 }
 
 // ------------------------------------------------------------------------------------------------

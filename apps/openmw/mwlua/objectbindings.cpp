@@ -179,9 +179,8 @@ void registerObjectList(const std::string& prefix, const Context& context) {
             return ObjectT(
                 (*list.mIds)[static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)))]
             );
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     };
     listT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
     listT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -191,18 +190,16 @@ osg::Vec3f toEulerRotation(const sol::object& transform, bool isActor) {
     if (transform.is<LuaUtil::TransformQ>()) {
         const glm::quat& q = transform.as<LuaUtil::TransformQ>().mQ;
         return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(q) : Misc::toEulerAnglesZYX(q));
-    } else {
-        const glm::mat4& m = LuaUtil::cast<LuaUtil::TransformM>(transform).mM;
-        return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(m) : Misc::toEulerAnglesZYX(m));
     }
+    const glm::mat4& m = LuaUtil::cast<LuaUtil::TransformM>(transform).mM;
+    return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(m) : Misc::toEulerAnglesZYX(m));
 }
 
 osg::Quat toQuat(const ESM::Position& pos, bool isActor) {
     if (isActor) {
         return osg::Quat(pos.rot[0], osg::Vec3(-1, 0, 0)) * osg::Quat(pos.rot[2], osg::Vec3(0, 0, -1));
-    } else {
-        return Misc::Convert::makeOsgQuat(pos.rot);
     }
+    return Misc::Convert::makeOsgQuat(pos.rot);
 }
 
 template <class ObjectT>
@@ -216,9 +213,8 @@ void addOwnerbindings(sol::usertype<ObjectT>& objectT, const std::string& prefix
         ESM::RefId owner = o.mObj.ptr().getCellRef().getOwner();
         if (owner.empty()) {
             return sol::nullopt;
-        } else {
-            return owner.serializeText();
         }
+        return owner.serializeText();
     };
     auto setOwnerRecordId = [](const OwnerT& o, sol::optional<std::string_view> ownerId) {
         if (!o.mMutable) {
@@ -243,9 +239,8 @@ void addOwnerbindings(sol::usertype<ObjectT>& objectT, const std::string& prefix
         ESM::RefId owner = o.mObj.ptr().getCellRef().getFaction();
         if (owner.empty()) {
             return sol::nullopt;
-        } else {
-            return owner.serializeText();
         }
+        return owner.serializeText();
     };
     auto setOwnerFactionId = [](const OwnerT& o, sol::optional<std::string> ownerId) {
         ESM::RefId ownerFac;
@@ -329,17 +324,15 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
         if (ptr.isInCell() && ptr.getCell() != &wm->getDraftCell()) {
             return Cell<ObjectT>{ ptr.getCell() };
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     });
     objectT["parentContainer"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<ObjectT> {
         const MWWorld::Ptr& ptr = o.ptr();
         if (ptr.getContainerStore()) {
             return ObjectT(ptr.getContainerStore()->getPtr());
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     });
     objectT["position"] = sol::readonly_property([](const ObjectT& o) -> glm::vec3 {
         return Misc::Convert::toGlm(o.ptr().getRefData().getPosition().asVec3());
@@ -475,9 +468,8 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
             LocalScripts* localScripts = ptr.getRefData().getLuaScripts();
             if (localScripts) {
                 return localScripts->hasScript(*scriptId);
-            } else {
-                return false;
             }
+            return false;
         };
         objectT["removeScript"] = [lua = context.mLua](const GObject& object, std::string_view path) {
             const LuaUtil::ScriptsConfiguration& cfg = lua->getConfiguration();

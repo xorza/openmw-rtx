@@ -381,7 +381,8 @@ std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
             bpo::store(Files::parse_config_file(configFileStream, description, true), variables);
             processPaths(variables, path);
             return variables;
-        } else if (!mSilent) {
+        }
+        if (!mSilent) {
             Log(Debug::Error) << "Loading failed.";
         }
     }
@@ -395,9 +396,8 @@ const std::filesystem::path& ConfigurationManager::getGlobalPath() const {
 const std::filesystem::path& ConfigurationManager::getUserConfigPath() const {
     if (mActiveConfigPaths.empty()) {
         return mFixedPath.getUserConfigPath();
-    } else {
-        return mActiveConfigPaths.back();
     }
+    return mActiveConfigPaths.back();
 }
 
 const std::filesystem::path& ConfigurationManager::getUserDataPath() const {

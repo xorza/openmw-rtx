@@ -321,9 +321,8 @@ void NPC::blankNpdt() {
 std::int32_t NPC::getFactionRank() const {
     if (mFaction.empty()) {
         return -1;
-    } else {
-        return mNpdt.mRank;
     }
+    return mNpdt.mRank;
 }
 
 const std::vector<Transport::Dest>& NPC::getTransport() const {

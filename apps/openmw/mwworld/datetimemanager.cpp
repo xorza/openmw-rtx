@@ -174,9 +174,8 @@ std::string_view DateTimeManager::getMonthName(std::int32_t month) const {
     }
     if (month < 0 || std::cmp_greater_equal(month, months.size())) {
         return {};
-    } else {
-        return months[static_cast<std::size_t>(month)];
     }
+    return months[static_cast<std::size_t>(month)];
 }
 
 std::string DateTimeManager::formatTimeOfDay(float hour) const {

@@ -91,15 +91,16 @@ std::string_view getBestAttack(const ESM::Weapon* weapon) {
     // NOLINTBEGIN(bugprone-branch-clone)
     if (slash == chop && slash == thrust) {
         return "slash";
-    } else if (thrust >= chop && thrust >= slash) {
+    }
+    if (thrust >= chop && thrust >= slash) {
         return "thrust";
-    } else if (slash >= chop && slash >= thrust) {
+    }
+    if (slash >= chop && slash >= thrust) {
         return "slash";
     }
     // NOLINTEND(bugprone-branch-clone)
-    else {
-        return "chop";
-    }
+
+    return "chop";
 }
 
 // Converts a movement Run state to its equivalent Walk state, if there is one.

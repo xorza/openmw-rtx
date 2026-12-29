@@ -701,20 +701,18 @@ bool AiWander::playIdle(const MWWorld::Ptr& actor, std::uint16_t idleSelect) {
     if ((GroupIndex_MinIdle <= idleSelect) && (idleSelect <= GroupIndex_MaxIdle)) {
         const std::string_view groupName = sIdleSelectToGroupName[idleSelect - GroupIndex_MinIdle];
         return MWBase::Environment::get().getMechanicsManager()->playAnimationGroup(actor, groupName, 0, 1);
-    } else {
-        Log(Debug::Verbose) << "Attempted to play out of range idle animation \"" << idleSelect << "\" for "
-                            << actor.getCellRef().getRefId();
-        return false;
     }
+    Log(Debug::Verbose) << "Attempted to play out of range idle animation \"" << idleSelect << "\" for "
+                        << actor.getCellRef().getRefId();
+    return false;
 }
 
 bool AiWander::checkIdle(const MWWorld::Ptr& actor, std::uint16_t idleSelect) {
     if ((GroupIndex_MinIdle <= idleSelect) && (idleSelect <= GroupIndex_MaxIdle)) {
         const std::string_view groupName = sIdleSelectToGroupName[idleSelect - GroupIndex_MinIdle];
         return MWBase::Environment::get().getMechanicsManager()->checkAnimationPlaying(actor, groupName);
-    } else {
-        return false;
     }
+    return false;
 }
 
 std::uint16_t AiWander::getRandomIdle() const {

@@ -41,7 +41,8 @@ static Iterator partialBinarySearch(Iterator begin, Iterator end, const T& key) 
 
         if (comp == 0) {
             return middle;
-        } else if (comp > 0) {
+        }
+        if (comp > 0) {
             end = middle;
         } else {
             begin = middle + 1;

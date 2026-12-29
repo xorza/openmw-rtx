@@ -312,9 +312,8 @@ std::int32_t Enchanting::getGemCharge() const {
     const ESM::Creature* soul = store.get<ESM::Creature>().search(mSoulGemPtr.getCellRef().getSoul());
     if (soul) {
         return soul->mData.mSoul;
-    } else {
-        return 0;
     }
+    return 0;
 }
 
 std::int32_t Enchanting::getMaxEnchantValue() const {

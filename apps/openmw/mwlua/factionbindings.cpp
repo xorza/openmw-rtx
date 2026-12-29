@@ -202,7 +202,8 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
         const ESM::RankData& data = attributes.find();
         if (index == 1) {
             return data.mAttribute1;
-        } else if (index == 2) {
+        }
+        if (index == 2) {
             return data.mAttribute2;
         }
         return {};

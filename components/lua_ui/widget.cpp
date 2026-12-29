@@ -403,9 +403,8 @@ MyGUI::IntSize WidgetExtension::parentSize() const {
     }
     if (mTemplateChild) {
         return mParent->templateScalingSize();
-    } else {
-        return mParent->childScalingSize();
     }
+    return mParent->childScalingSize();
 }
 
 MyGUI::IntPoint WidgetExtension::getContentOffset() const {

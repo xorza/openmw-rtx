@@ -190,7 +190,8 @@ float rateMagicItem(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor, const MW
 
     if (enchantment->mData.mType == ESM::Enchantment::CastOnce) {
         return rateEffects(enchantment->mEffects, actor, enemy);
-    } else if (enchantment->mData.mType == ESM::Enchantment::WhenUsed) {
+    }
+    if (enchantment->mData.mType == ESM::Enchantment::WhenUsed) {
         // Creatures can not wear armor/clothing, so allow creatures to use non-equipped items,
         if (actor.getClass().isNpc() && !actor.getClass().getInventoryStore(actor).isEquipped(ptr)) {
             return 0.f;
@@ -248,7 +249,8 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         || effect.mEffectID == ESM::MagicEffect::CommandCreature
         || effect.mEffectID == ESM::MagicEffect::CommandHumanoid) {
         return 0.f;
-    } else if (effect.mEffectID == ESM::MagicEffect::Chameleon) {
+    }
+    if (effect.mEffectID == ESM::MagicEffect::Chameleon) {
         const MWWorld::Store<ESM::GameSetting>& gmst
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         static const float fCombatInvisoMult = gmst.find("fCombatInvisoMult")->mValue.getFloat();
@@ -381,7 +383,8 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
     } else if (effect.mEffectID == ESM::MagicEffect::BoundShield) {
         if (!actor.getClass().hasInventoryStore(actor)) {
             return 0.f;
-        } else if (!actor.getClass().isNpc()) {
+        }
+        if (!actor.getClass().isNpc()) {
             // If the actor is an NPC they can benefit from the armor rating, otherwise check if we've got a
             // one-handed weapon to use with the shield
             const auto& store = actor.getClass().getInventoryStore(actor);

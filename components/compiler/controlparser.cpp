@@ -64,7 +64,8 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
         }
 
         return true;
-    } else if (keyword == Scanner::K_if || keyword == Scanner::K_while) {
+    }
+    if (keyword == Scanner::K_if || keyword == Scanner::K_while) {
         // nested
         ControlParser parser(getErrorHandler(), getContext(), mLocals, mLiterals);
 
@@ -75,14 +76,13 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
         parser.appendCode(mCodeBlock);
 
         return true;
-    } else {
-        mLineParser.reset();
-        if (mLineParser.parseKeyword(keyword, loc, scanner)) {
-            scanner.scan(mLineParser);
-        }
-
-        return true;
     }
+    mLineParser.reset();
+    if (mLineParser.parseKeyword(keyword, loc, scanner)) {
+        scanner.scan(mLineParser);
+    }
+
+    return true;
 }
 
 bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
@@ -116,7 +116,8 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
 
         mState = WhileEndwhileState;
         return true;
-    } else if (keyword == Scanner::K_if || keyword == Scanner::K_while) {
+    }
+    if (keyword == Scanner::K_if || keyword == Scanner::K_while) {
         // nested
         ControlParser parser(getErrorHandler(), getContext(), mLocals, mLiterals);
 
@@ -127,14 +128,13 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
         parser.appendCode(mCodeBlock);
 
         return true;
-    } else {
-        mLineParser.reset();
-        if (mLineParser.parseKeyword(keyword, loc, scanner)) {
-            scanner.scan(mLineParser);
-        }
-
-        return true;
     }
+    mLineParser.reset();
+    if (mLineParser.parseKeyword(keyword, loc, scanner)) {
+        scanner.scan(mLineParser);
+    }
+
+    return true;
 }
 
 ControlParser::ControlParser(ErrorHandler& errorHandler, const Context& context, Locals& locals, Literals& literals)
@@ -155,7 +155,8 @@ bool ControlParser::parseName(const std::string& name, const TokenLoc& loc, Scan
         mLineParser.reset();
         scanner.scan(mLineParser);
         return true;
-    } else if (mState == IfElseJunkState) {
+    }
+    if (mState == IfElseJunkState) {
         getErrorHandler().warning("Extra text after else", loc);
         SkipParser skip(getErrorHandler(), getContext());
         scanner.scan(skip);
@@ -178,7 +179,8 @@ bool ControlParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scan
 
             mState = IfEndState;
             return true;
-        } else if (keyword == Scanner::K_while) {
+        }
+        if (keyword == Scanner::K_while) {
             mExprParser.reset();
             scanner.scan(mExprParser);
 

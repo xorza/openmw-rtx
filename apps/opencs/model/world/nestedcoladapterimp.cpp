@@ -501,9 +501,8 @@ QVariant InfoListAdapter::getData(
 
     if (subColIndex == 0) {
         return QString(info.mResultScript.c_str());
-    } else {
-        throw std::runtime_error("Trying to access non-existing column in the nested table!");
     }
+    throw std::runtime_error("Trying to access non-existing column in the nested table!");
 }
 
 void InfoListAdapter::setData(
@@ -594,9 +593,8 @@ QVariant InfoConditionAdapter::getData(
         case 1: {
             if (infoSelectWrapper.hasVariable()) {
                 return QString(infoSelectWrapper.getVariableName().c_str());
-            } else {
-                return "";
             }
+            return "";
         }
         case 2: {
             return infoSelectWrapper.getRelationType() - ESM::DialogueCondition::Comp_Eq;
@@ -888,9 +886,8 @@ QVariant CellListAdapter::getData(
         case 5: {
             if (isInterior && interiorWater) {
                 return cell.mWater;
-            } else {
-                return DisableTag::getVariant();
             }
+            return DisableTag::getVariant();
         }
         case 6:
             return isInterior ? DisableTag::getVariant() : cell.mMapColor; // TODO: how to select?
@@ -1018,7 +1015,8 @@ QVariant RegionWeatherAdapter::getData(
 
     if (subColIndex == 0 && subRowIndex >= 0 && subRowIndex < ESM::Weather::Length) {
         return weatherNames[subRowIndex];
-    } else if (subColIndex == 1) {
+    }
+    if (subColIndex == 1) {
         const ESM::RefId id = ESM::Weather::indexToRefId(subRowIndex);
         if (!id.empty()) {
             const auto it = region.mData.mProbabilities.find(id);

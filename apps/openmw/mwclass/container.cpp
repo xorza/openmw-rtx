@@ -181,18 +181,16 @@ std::unique_ptr<MWWorld::Action> Container::activate(const MWWorld::Ptr& ptr, co
             }
 
             return std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
-        } else {
-            // Activate trap
-            std::unique_ptr<MWWorld::Action> action
-                = std::make_unique<MWWorld::ActionTrap>(ptr.getCellRef().getTrap(), ptr);
-            action->setSound(ESM::RefId::stringRefId("Disarm Trap Fail"));
-            return action;
         }
-    } else {
-        std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
-        action->setSound(ESM::RefId::stringRefId("LockedChest"));
+        // Activate trap
+        std::unique_ptr<MWWorld::Action> action
+            = std::make_unique<MWWorld::ActionTrap>(ptr.getCellRef().getTrap(), ptr);
+        action->setSound(ESM::RefId::stringRefId("Disarm Trap Fail"));
         return action;
     }
+    std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
+    action->setSound(ESM::RefId::stringRefId("LockedChest"));
+    return action;
 }
 
 std::string_view Container::getName(const MWWorld::ConstPtr& ptr) const {

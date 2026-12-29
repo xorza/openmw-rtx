@@ -12,8 +12,7 @@ MyGUI::Widget* Window::getSkinWidget(const std::string& name) {
     if (widgets.empty()) {
         MYGUI_ASSERT(false, "widget name '" << name << "' not found in skin of layout '" << getName() << "'");
         return nullptr;
-    } else {
-        return widgets[0];
     }
+    return widgets[0];
 }
 } // namespace MWGui

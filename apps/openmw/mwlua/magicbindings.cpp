@@ -172,41 +172,45 @@ const ESM::RefId& idOf(const sol::object& object) {
 ESM::RefId toSpellId(const sol::object& spellOrId) {
     if (spellOrId.is<ESM::Spell>()) {
         return idOf<ESM::Spell>(spellOrId);
-    } else {
-        return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
     }
+    return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
 }
 
 ESM::RefId toRecordId(const sol::object& recordOrId) {
     if (recordOrId.is<ESM::Spell>()) {
         return idOf<ESM::Spell>(recordOrId);
-    } else if (recordOrId.is<ESM::Potion>()) {
-        return idOf<ESM::Potion>(recordOrId);
-    } else if (recordOrId.is<ESM::Ingredient>()) {
-        return idOf<ESM::Ingredient>(recordOrId);
-    } else if (recordOrId.is<ESM::Enchantment>()) {
-        return idOf<ESM::Enchantment>(recordOrId);
-    } else if (recordOrId.is<ESM::Armor>()) {
-        return idOf<ESM::Armor>(recordOrId);
-    } else if (recordOrId.is<ESM::Book>()) {
-        return idOf<ESM::Book>(recordOrId);
-    } else if (recordOrId.is<ESM::Clothing>()) {
-        return idOf<ESM::Clothing>(recordOrId);
-    } else if (recordOrId.is<ESM::Weapon>()) {
-        return idOf<ESM::Weapon>(recordOrId);
-    } else {
-        return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(recordOrId));
     }
+    if (recordOrId.is<ESM::Potion>()) {
+        return idOf<ESM::Potion>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Ingredient>()) {
+        return idOf<ESM::Ingredient>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Enchantment>()) {
+        return idOf<ESM::Enchantment>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Armor>()) {
+        return idOf<ESM::Armor>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Book>()) {
+        return idOf<ESM::Book>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Clothing>()) {
+        return idOf<ESM::Clothing>(recordOrId);
+    }
+    if (recordOrId.is<ESM::Weapon>()) {
+        return idOf<ESM::Weapon>(recordOrId);
+    }
+    return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(recordOrId));
 }
 
 const ESM::Spell* toSpell(const sol::object& spellOrId) {
     if (spellOrId.is<ESM::Spell>()) {
         return spellOrId.as<const ESM::Spell*>();
-    } else {
-        auto& store = MWBase::Environment::get().getWorld()->getStore();
-        auto refId = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
-        return store.get<ESM::Spell>().find(refId);
     }
+    auto& store = MWBase::Environment::get().getWorld()->getStore();
+    auto refId = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
+    return store.get<ESM::Spell>().find(refId);
 }
 } // namespace
 
@@ -303,18 +307,16 @@ sol::table initCoreMagicBindings(const Context& context) {
               auto* rec = magicEffectStore->find(self.mEffectId);
               if (rec->mData.mFlags & ESM::MagicEffect::TargetSkill) {
                   return self.getSkillOrAttribute().serializeText();
-              } else {
-                  return sol::nullopt;
               }
+              return sol::nullopt;
           });
     activeSpellEffectT["affectedAttribute"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<std::string> {
               auto* rec = magicEffectStore->find(self.mEffectId);
               if (rec->mData.mFlags & ESM::MagicEffect::TargetAttribute) {
                   return self.getSkillOrAttribute().serializeText();
-              } else {
-                  return sol::nullopt;
               }
+              return sol::nullopt;
           });
     activeSpellEffectT["magnitudeThisFrame"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
@@ -387,22 +389,19 @@ sol::table initCoreMagicBindings(const Context& context) {
               }
               if (activeSpell.mActor.isGObject()) {
                   return sol::make_object(lua, GObject(itemPtr));
-              } else {
-                  return sol::make_object(lua, LObject(itemPtr));
               }
+              return sol::make_object(lua, LObject(itemPtr));
           });
     activeSpellT["caster"]
         = sol::readonly_property([lua = state.lua_state()](const ActiveSpell& activeSpell) -> sol::object {
               auto caster = MWBase::Environment::get().getWorldModel()->getPtr(activeSpell.mParams.getCaster());
               if (caster.isEmpty()) {
                   return sol::nil;
-              } else {
-                  if (activeSpell.mActor.isGObject()) {
-                      return sol::make_object(lua, GObject(getId(caster)));
-                  } else {
-                      return sol::make_object(lua, LObject(getId(caster)));
-                  }
               }
+              if (activeSpell.mActor.isGObject()) {
+                  return sol::make_object(lua, GObject(getId(caster)));
+              }
+              return sol::make_object(lua, LObject(getId(caster)));
           });
     activeSpellT["effects"]
         = sol::readonly_property([lua = state.lua_state()](const ActiveSpell& activeSpell) -> sol::table {
@@ -583,9 +582,8 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
         }
         if (spellId.empty()) {
             return sol::nullopt;
-        } else {
-            return spellStore->find(spellId);
         }
+        return spellStore->find(spellId);
     };
     actor["setSelectedSpell"] = [context, spellStore](const SelfObject& o, const sol::object& spellOrId) {
         const MWWorld::Ptr& ptr = o.ptr();
@@ -745,9 +743,8 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
                 auto params = sol::make_object(lua, ActiveSpell{ self.mActor, *self.mIterator });
                 self.advance();
                 return { id, params };
-            } else {
-                return { sol::lua_nil, sol::lua_nil };
             }
+            return { sol::lua_nil, sol::lua_nil };
         });
     };
 

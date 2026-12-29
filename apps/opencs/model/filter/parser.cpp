@@ -570,7 +570,8 @@ bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined) {
     if (allowPredefined && token == Token(Token::Type_EOS)) {
         mFilter.reset();
         return true;
-    } else if (!allowPredefined || token == Token(Token::Type_OneShot)) {
+    }
+    if (!allowPredefined || token == Token(Token::Type_OneShot)) {
         std::shared_ptr<Node> node = parseImp(true, token != Token(Token::Type_OneShot));
 
         if (mError) {
@@ -593,7 +594,7 @@ bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined) {
     }
     // We do not use isString() here, because there could be a pre-defined filter with an ID that is
     // equal a filter keyword.
-    else if (token.mType == Token::Type_String) {
+    if (token.mType == Token::Type_String) {
         if (getNextToken() != Token(Token::Type_EOS)) {
             error();
             return false;
@@ -614,10 +615,9 @@ bool CSMFilter::Parser::parse(const std::string& filter, bool allowPredefined) {
         }
 
         return parse(record.get().mFilter, false);
-    } else {
-        error();
-        return false;
     }
+    error();
+    return false;
 }
 
 std::shared_ptr<CSMFilter::Node> CSMFilter::Parser::getFilter() const {

@@ -11,24 +11,25 @@ const std::string& getActorSkeleton(bool firstPerson, bool isFemale, bool isBeas
     if (!firstPerson) {
         if (isWerewolf) {
             return Settings::models().mWolfskin.get().value();
-        } else if (isBeast) {
+        }
+        if (isBeast) {
             return Settings::models().mBaseanimkna.get().value();
-        } else if (isFemale) {
+        }
+        if (isFemale) {
             return Settings::models().mBaseanimfemale.get().value();
-        } else {
-            return Settings::models().mBaseanim.get().value();
         }
-    } else {
-        if (isWerewolf) {
-            return Settings::models().mWolfskin1st.get().value();
-        } else if (isBeast) {
-            return Settings::models().mBaseanimkna1st.get().value();
-        } else if (isFemale) {
-            return Settings::models().mBaseanimfemale1st.get().value();
-        } else {
-            return Settings::models().mXbaseanim1st.get().value();
-        }
+        return Settings::models().mBaseanim.get().value();
     }
+    if (isWerewolf) {
+        return Settings::models().mWolfskin1st.get().value();
+    }
+    if (isBeast) {
+        return Settings::models().mBaseanimkna1st.get().value();
+    }
+    if (isFemale) {
+        return Settings::models().mBaseanimfemale1st.get().value();
+    }
+    return Settings::models().mXbaseanim1st.get().value();
 }
 
 bool isDefaultActorSkeleton(VFS::Path::NormalizedView model) {

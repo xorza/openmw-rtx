@@ -37,15 +37,17 @@ public:
         auto c = static_cast<std::uint8_t>(ch);
         if (c <= 127) {
             return 0;
-        } else if ((c & 0xE0) == 0xC0) {
-            return 1;
-        } else if ((c & 0xF0) == 0xE0) {
-            return 2;
-        } else if ((c & 0xF8) == 0xF0) {
-            return 3;
-        } else {
-            return -1;
         }
+        if ((c & 0xE0) == 0xC0) {
+            return 1;
+        }
+        if ((c & 0xF0) == 0xE0) {
+            return 2;
+        }
+        if ((c & 0xF8) == 0xF0) {
+            return 3;
+        }
+        return -1;
     }
 
     bool operator==(const char ch) const { return mData[0] == ch && mData[1] == 0 && mData[2] == 0 && mData[3] == 0; }

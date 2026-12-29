@@ -129,20 +129,19 @@ std::ostream& operator<<(std::ostream& stream, const Flag value) {
 std::ostream& operator<<(std::ostream& stream, const WriteFlags& value) {
     if (value.mValue == Flag_none) {
         return stream << Flag_none;
-    } else {
-        bool first = true;
-        for (const auto flag : { Flag_walk, Flag_swim, Flag_openDoor, Flag_usePathgrid }) {
-            if (value.mValue & flag) {
-                if (!first) {
-                    stream << " | ";
-                }
-                first = false;
-                stream << flag;
-            }
-        }
-
-        return stream;
     }
+    bool first = true;
+    for (const auto flag : { Flag_walk, Flag_swim, Flag_openDoor, Flag_usePathgrid }) {
+        if (value.mValue & flag) {
+            if (!first) {
+                stream << " | ";
+            }
+            first = false;
+            stream << flag;
+        }
+    }
+
+    return stream;
 }
 
 std::ostream& operator<<(std::ostream& stream, AreaType value) {

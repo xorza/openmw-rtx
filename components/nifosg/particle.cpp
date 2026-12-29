@@ -36,7 +36,8 @@ public:
         if (auto morph = dynamic_cast<SceneUtil::MorphGeometry*>(&drawable)) {
             mGeometry = morph->getSourceGeometry();
             return;
-        } else if (auto rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable)) {
+        }
+        if (auto rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable)) {
             mGeometry = rig->getSourceGeometry();
             return;
         }

@@ -344,7 +344,8 @@ void Technique::parseBlockImp<Lexer::Vertex>() {
 
     if (pass->mCompute) {
         error("'compute' block already defined. Usage is ambiguous.");
-    } else if (!pass->mVertex) {
+    }
+    if (!pass->mVertex) {
         pass->mVertex = new osg::Shader(osg::Shader::VERTEX, getBlockWithLineDirective());
     } else {
         error(std::format("duplicate vertex shader for block '{}'", mBlockName));
@@ -370,7 +371,8 @@ void Technique::parseBlockImp<Lexer::Fragment>() {
 
     if (pass->mCompute) {
         error("'compute' block already defined. Usage is ambiguous.");
-    } else if (!pass->mFragment) {
+    }
+    if (!pass->mFragment) {
         pass->mFragment = new osg::Shader(osg::Shader::FRAGMENT, getBlockWithLineDirective());
     } else {
         error(std::format("duplicate fragment shader for block '{}'", mBlockName));
@@ -395,9 +397,11 @@ void Technique::parseBlockImp<Lexer::Compute>() {
 
     if (pass->mFragment) {
         error("'fragment' block already defined. Usage is ambiguous.");
-    } else if (pass->mVertex) {
+    }
+    if (pass->mVertex) {
         error("'vertex' block already defined. Usage is ambiguous.");
-    } else if (!pass->mFragment) {
+    }
+    if (!pass->mFragment) {
         pass->mCompute = new osg::Shader(osg::Shader::COMPUTE, getBlockWithLineDirective());
     } else {
         error(std::format("duplicate compute shader for block '{}'", mBlockName));
@@ -641,9 +645,8 @@ void Technique::expect(std::string_view err) {
     if (!std::holds_alternative<T>(mToken)) {
         if (err.empty()) {
             error(std::format("Expected {}", T::mRepresentation));
-        } else {
-            error(std::format("{}. Expected {}", err, T::mRepresentation));
         }
+        error(std::format("{}. Expected {}", err, T::mRepresentation));
     }
 }
 
@@ -653,9 +656,8 @@ void Technique::expect(std::string_view err) {
     if (!std::holds_alternative<T>(mToken) && !std::holds_alternative<T2>(mToken)) {
         if (err.empty()) {
             error(std::format("Expected {} or {}", T::mRepresentation, T2::mRepresentation));
-        } else {
-            error(std::format("{}. Expected {} or {}", err, T::mRepresentation, T2::mRepresentation));
         }
+        error(std::format("{}. Expected {} or {}", err, T::mRepresentation, T2::mRepresentation));
     }
 }
 
@@ -809,9 +811,8 @@ void Technique::parseBlockHeader() {
         if (std::holds_alternative<Lexer::Comma>(mToken)) {
             if (std::holds_alternative<Lexer::Close_Parenthesis>(mLexer->peek())) {
                 error(std::format("leading comma in '{}' is not allowed", mBlockName));
-            } else {
-                continue;
             }
+            continue;
         }
 
         if (std::holds_alternative<Lexer::Close_Parenthesis>(mToken)) {

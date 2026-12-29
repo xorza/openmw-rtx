@@ -124,11 +124,11 @@ VFS::Path::Normalized ActorAdapter::ActorData::getSkeleton() const {
 
     if (beast) {
         return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanimkna"].toString());
-    } else if (mFemale) {
-        return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanimfemale"].toString());
-    } else {
-        return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanim"].toString());
     }
+    if (mFemale) {
+        return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanimfemale"].toString());
+    }
+    return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanim"].toString());
 }
 
 ESM::RefId ActorAdapter::ActorData::getPart(ESM::PartReferenceType index) const {

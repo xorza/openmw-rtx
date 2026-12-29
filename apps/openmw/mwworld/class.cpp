@@ -87,17 +87,15 @@ bool Class::hasItemHealth(const ConstPtr& ptr) const {
 std::int32_t Class::getItemHealth(const ConstPtr& ptr) const {
     if (ptr.getCellRef().getCharge() == -1) {
         return getItemMaxHealth(ptr);
-    } else {
-        return ptr.getCellRef().getCharge();
     }
+    return ptr.getCellRef().getCharge();
 }
 
 float Class::getItemNormalizedHealth(const ConstPtr& ptr) const {
     if (getItemMaxHealth(ptr) == 0) {
         return 0.f;
-    } else {
-        return static_cast<float>(getItemHealth(ptr)) / static_cast<float>(getItemMaxHealth(ptr));
     }
+    return static_cast<float>(getItemHealth(ptr)) / static_cast<float>(getItemMaxHealth(ptr));
 }
 
 std::int32_t Class::getItemMaxHealth(const ConstPtr& ptr) const {

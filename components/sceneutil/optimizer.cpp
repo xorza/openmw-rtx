@@ -260,8 +260,7 @@ class CollectLowestTransformsVisitor : public BaseOptimizerVisitor
                 const osg::Drawable* drawable = node->asDrawable();
                 if (drawable)
                      return isOperationPermissibleForObject(drawable);
-                else
-                    return isOperationPermissibleForObject(node);
+                return isOperationPermissibleForObject(node);
             }
             return true;
         }
@@ -1081,10 +1080,10 @@ struct LessGeometryPrimitiveType
             ++i)
         {
             if (lhs->getPrimitiveSet(i)->getType()<rhs->getPrimitiveSet(i)->getType()) return true;
-            else if (rhs->getPrimitiveSet(i)->getType()<lhs->getPrimitiveSet(i)->getType()) return false;
+            if (rhs->getPrimitiveSet(i)->getType()<lhs->getPrimitiveSet(i)->getType()) return false;
 
             if (lhs->getPrimitiveSet(i)->getMode()<rhs->getPrimitiveSet(i)->getMode()) return true;
-            else if (rhs->getPrimitiveSet(i)->getMode()<lhs->getPrimitiveSet(i)->getMode()) return false;
+            if (rhs->getPrimitiveSet(i)->getMode()<lhs->getPrimitiveSet(i)->getMode()) return false;
 
         }
         return lhs->getNumPrimitiveSets()<rhs->getNumPrimitiveSets();
@@ -2000,17 +1999,14 @@ void Optimizer::MergeGroupsVisitor::apply(osg::Group &group)
         {
             if (groupSet.size() <= 1)
                 continue;
-            else
+            osg::Group* first = *groupSet.begin();
+            for (auto groupIt = ++groupSet.begin(); groupIt != groupSet.end(); ++groupIt)
             {
-                osg::Group* first = *groupSet.begin();
-                for (auto groupIt = ++groupSet.begin(); groupIt != groupSet.end(); ++groupIt)
-                {
-                    osg::Group* toMerge = *groupIt;
-                    for (std::uint32_t i=0; i<toMerge->getNumChildren(); ++i)
-                        first->addChild(toMerge->getChild(i));
-                    toMerge->removeChildren(0, toMerge->getNumChildren());
-                    group.removeChild(toMerge);
-                }
+                osg::Group* toMerge = *groupIt;
+                for (std::uint32_t i=0; i<toMerge->getNumChildren(); ++i)
+                    first->addChild(toMerge->getChild(i));
+                toMerge->removeChildren(0, toMerge->getNumChildren());
+                group.removeChild(toMerge);
             }
         }
         traverse(group);

@@ -113,6 +113,7 @@ Checks:
   - 'readability-container-data-pointer'
   - 'readability-container-size-empty'
   - 'readability-duplicate-include'
+  - 'readability-else-after-return'
   - 'readability-identifier-naming'
   - 'readability-inconsistent-declaration-parameter-name'
   - 'readability-misleading-indentation'
@@ -187,6 +188,10 @@ CheckOptions:
   # game's threads start.
   concurrency-mt-unsafe.FunctionSet: glibc
   cppcoreguidelines-init-variables.MathHeader: '<cmath>'
+  # An `else` stays where its end would widen a name's scope: one the condition declares, or one of its own that the
+  # code after it would then share.
+  readability-else-after-return.WarnOnConditionVariables: false
+  readability-else-after-return.WarnOnUnfixable: false
   # The fixed widths `<cstdint>` spells, `std::`-qualified (AGENTS.md, "Fixed-width integers").
   google-runtime-int.SignedTypePrefix: 'std::int'
   google-runtime-int.UnsignedTypePrefix: 'std::uint'

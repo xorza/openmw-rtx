@@ -46,27 +46,25 @@ constexpr std::uint32_t sEsm4RecnameFlag = 0x00800000;
 constexpr std::uint32_t esm3Recname(const char (&name)[5]) {
     if ((fourCC(name) & sEsm4RecnameFlag) == 0) {
         return fourCC(name);
-    } else {
-        throw std::logic_error(
-            "there must be no collision between esm3 records and esm4 records"
-        ); // The throw errors ensures at
-           // compile time that no collision
-           // between ESM4 and ESM3 is
-           // possible
     }
+    throw std::logic_error(
+        "there must be no collision between esm3 records and esm4 records"
+    ); // The throw errors ensures at
+       // compile time that no collision
+       // between ESM4 and ESM3 is
+       // possible
 }
 
 constexpr std::uint32_t esm4Recname(const ESM4::RecordTypes recType) {
     if ((recType & sEsm4RecnameFlag) == 0) {
         return (recType | sEsm4RecnameFlag);
-    } else {
-        throw std::logic_error(
-            "there must be no collision between esm3 records and esm4 records"
-        ); // The throw errors ensures at
-           // compile time that no collision
-           // between ESM4 and ESM3 is
-           // possible
     }
+    throw std::logic_error(
+        "there must be no collision between esm3 records and esm4 records"
+    ); // The throw errors ensures at
+       // compile time that no collision
+       // between ESM4 and ESM3 is
+       // possible
 }
 
 enum RecNameInts : std::uint32_t

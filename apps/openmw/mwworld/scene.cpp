@@ -509,14 +509,13 @@ void Scene::loadCell(
             const HeightfieldShape shape = [&]() -> HeightfieldShape {
                 if (data == nullptr) {
                     return DetourNavigator::HeightfieldPlane{ static_cast<float>(ESM::Land::DEFAULT_HEIGHT) };
-                } else {
-                    DetourNavigator::HeightfieldSurface heights{};
-                    heights.mHeights = data->getHeights().data();
-                    heights.mSize = static_cast<std::size_t>(data->getLandSize());
-                    heights.mMinHeight = data->getMinHeight();
-                    heights.mMaxHeight = data->getMaxHeight();
-                    return heights;
                 }
+                DetourNavigator::HeightfieldSurface heights{};
+                heights.mHeights = data->getHeights().data();
+                heights.mSize = static_cast<std::size_t>(data->getLandSize());
+                heights.mMinHeight = data->getMinHeight();
+                heights.mMaxHeight = data->getMaxHeight();
+                return heights;
             }();
             mNavigator.addHeightfield(cellPosition, worldsize, shape, navigatorUpdateGuard);
         }

@@ -245,13 +245,13 @@ sol::table initUtf8Package(sol::state_view& lua) {
                     return *(it + n - 1);
                 }
                 break;
-            } else if (*it > iv) /* a continuation byte */
+            }
+            if (*it > iv) /* a continuation byte */
             {
                 if (n == 0) {
                     return *(it - 1); /* special case */
-                } else {
-                    throw std::runtime_error("initial position is a continuation byte");
                 }
+                throw std::runtime_error("initial position is a continuation byte");
             }
         }
 

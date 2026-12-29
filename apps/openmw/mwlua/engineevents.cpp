@@ -169,9 +169,8 @@ private:
     LocalScripts* getLocalScripts(const MWWorld::Ptr& ptr) const {
         if (ptr.isEmpty()) {
             return nullptr;
-        } else {
-            return ptr.getRefData().getLuaScripts();
         }
+        return ptr.getRefData().getLuaScripts();
     }
 
     LocalScripts* getLocalScripts(ESM::RefNum id) const { return getLocalScripts(getPtr(id)); }

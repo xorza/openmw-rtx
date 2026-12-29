@@ -421,9 +421,8 @@ public:
     const ESM::Cell* at(std::size_t index) const {
         if (index < mSharedInt.size()) {
             return mSharedInt.at(index);
-        } else {
-            return mSharedExt.at(index - mSharedInt.size());
         }
+        return mSharedExt.at(index - mSharedInt.size());
     }
 
     void listIdentifier(std::vector<ESM::RefId>& list) const override;

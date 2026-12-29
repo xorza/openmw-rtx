@@ -160,9 +160,8 @@ bool FFmpegDecoder::getAVAudioData() {
                     )
                     < 0) {
                     return false;
-                } else {
-                    mDataBufLen = mFrame->nb_samples;
                 }
+                mDataBufLen = mFrame->nb_samples;
             }
 
             if (swr_convert(

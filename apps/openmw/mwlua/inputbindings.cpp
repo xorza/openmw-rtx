@@ -92,9 +92,8 @@ sol::table initInputPackage(const Context& context) {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
                     if (!nextKey.has_value()) {
                         return sol::nullopt;
-                    } else {
-                        return std::make_tuple(*nextKey, registry[*nextKey].value());
                     }
+                    return std::make_tuple(*nextKey, registry[*nextKey].value());
                 };
                 return std::make_tuple(next, self, sol::nil);
             };
@@ -135,9 +134,8 @@ sol::table initInputPackage(const Context& context) {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
                     if (!nextKey.has_value()) {
                         return sol::nullopt;
-                    } else {
-                        return std::make_tuple(*nextKey, registry[*nextKey].value());
                     }
+                    return std::make_tuple(*nextKey, registry[*nextKey].value());
                 };
                 return std::make_tuple(next, self, sol::nil);
             };
@@ -242,9 +240,8 @@ sol::table initInputPackage(const Context& context) {
         const auto* state = SDL_GetKeyboardState(&maxCode);
         if (code >= 0 && code < maxCode) {
             return state[code] != 0;
-        } else {
-            return false;
         }
+        return false;
     };
     api["isShiftPressed"] = []() -> bool { return SDL_GetModState() & SDL_KMOD_SHIFT; };
     api["isCtrlPressed"] = []() -> bool { return SDL_GetModState() & SDL_KMOD_CTRL; };
@@ -266,9 +263,8 @@ sol::table initInputPackage(const Context& context) {
     api["getAxisValue"] = [input](std::int32_t axis) {
         if (axis < SDL_GAMEPAD_AXIS_COUNT) {
             return input->getControllerAxisValue(static_cast<SDL_GamepadAxis>(axis));
-        } else {
-            return input->getActionValue(axis - SDL_GAMEPAD_AXIS_COUNT) * 2 - 1;
         }
+        return input->getActionValue(axis - SDL_GAMEPAD_AXIS_COUNT) * 2 - 1;
     };
 
     // input.CONTROL_SWITCH is deprecated, remove after releasing 0.49

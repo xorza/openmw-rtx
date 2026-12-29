@@ -78,11 +78,11 @@ T parseProperty(
 
     if (propOptional.has_value()) {
         return propOptional.value();
-    } else if (templateOptional.has_value()) {
-        return templateOptional.value();
-    } else {
-        return defaultValue;
     }
+    if (templateOptional.has_value()) {
+        return templateOptional.value();
+    }
+    return defaultValue;
 }
 
 template <typename T>

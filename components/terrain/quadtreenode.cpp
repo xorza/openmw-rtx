@@ -12,25 +12,24 @@ namespace Terrain
 float distance(const osg::BoundingBox& box, const osg::Vec3f& v) {
     if (box.contains(v)) {
         return 0;
-    } else {
-        osg::Vec3f maxDist(0, 0, 0);
-        if (v.x() < box.xMin()) {
-            maxDist.x() = box.xMin() - v.x();
-        } else if (v.x() > box.xMax()) {
-            maxDist.x() = v.x() - box.xMax();
-        }
-        if (v.y() < box.yMin()) {
-            maxDist.y() = box.yMin() - v.y();
-        } else if (v.y() > box.yMax()) {
-            maxDist.y() = v.y() - box.yMax();
-        }
-        if (v.z() < box.zMin()) {
-            maxDist.z() = box.zMin() - v.z();
-        } else if (v.z() > box.zMax()) {
-            maxDist.z() = v.z() - box.zMax();
-        }
-        return maxDist.length();
     }
+    osg::Vec3f maxDist(0, 0, 0);
+    if (v.x() < box.xMin()) {
+        maxDist.x() = box.xMin() - v.x();
+    } else if (v.x() > box.xMax()) {
+        maxDist.x() = v.x() - box.xMax();
+    }
+    if (v.y() < box.yMin()) {
+        maxDist.y() = box.yMin() - v.y();
+    } else if (v.y() > box.yMax()) {
+        maxDist.y() = v.y() - box.yMax();
+    }
+    if (v.z() < box.zMin()) {
+        maxDist.z() = box.zMin() - v.z();
+    } else if (v.z() > box.zMax()) {
+        maxDist.z() = v.z() - box.zMax();
+    }
+    return maxDist.length();
 }
 
 namespace
@@ -73,9 +72,8 @@ QuadTreeNode* searchNeighbour(QuadTreeNode* currentNode, Direction dir) {
 
     if (nextNode && nextNode->getNumChildren()) {
         return nextNode->getChild(reflect(currentNode->getDirection(), dir));
-    } else {
-        return nullptr;
     }
+    return nullptr;
 }
 } // namespace
 
@@ -118,7 +116,8 @@ void QuadTreeNode::traverseNodes(ViewData* vd, const osg::Vec3f& viewPoint, LodC
     LodCallback::ReturnValue lodResult = lodCallback->isSufficientDetail(this, distance(viewPoint));
     if (lodResult == LodCallback::StopTraversal) {
         return;
-    } else if (lodResult == LodCallback::Deeper && getNumChildren()) {
+    }
+    if (lodResult == LodCallback::Deeper && getNumChildren()) {
         for (std::uint32_t i = 0; i < getNumChildren(); ++i) {
             getChild(i)->traverseNodes(vd, viewPoint, lodCallback);
         }

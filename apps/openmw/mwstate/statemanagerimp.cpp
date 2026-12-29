@@ -436,7 +436,8 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         ESM::FormatVersion version = reader.getFormatVersion();
         if (version > ESM::CurrentSaveGameFormatVersion) {
             throw SaveVersionTooNewError(version);
-        } else if (version < ESM::MinSupportedSaveGameFormatVersion) {
+        }
+        if (version < ESM::MinSupportedSaveGameFormatVersion) {
             throw SaveVersionTooOldError(version);
         }
 

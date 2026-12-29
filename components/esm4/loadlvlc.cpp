@@ -69,12 +69,10 @@ void ESM4::LevelledCreature::load(ESM4::Reader& reader) {
                         // LVLC TesKvatchCreature LVLO lev 1, item 1393819648, count 2
                         // 0x0001, 0x5314 0000, 0x0002
                         break;
-                    } else {
-                        throw std::runtime_error("ESM4::LVLC::load - " + mEditorId + " LVLO size error");
                     }
-                } else {
-                    reader.get(lvlo);
+                    throw std::runtime_error("ESM4::LVLC::load - " + mEditorId + " LVLO size error");
                 }
+                reader.get(lvlo);
 
                 reader.adjustFormId(lvlo.item);
                 mLvlObject.push_back(lvlo);
@@ -92,25 +90,22 @@ void ESM4::LevelledCreature::load(ESM4::Reader& reader) {
 bool ESM4::LevelledCreature::calcAllLvlLessThanPlayer() const {
     if (mHasLvlCreaFlags) {
         return (mLvlCreaFlags & 0x01) != 0;
-    } else {
-        return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
     }
+    return (mChanceNone & 0x80) != 0; // FIXME: 0x80 is just a guess
 }
 
 bool ESM4::LevelledCreature::calcEachItemInCount() const {
     if (mHasLvlCreaFlags) {
         return (mLvlCreaFlags & 0x02) != 0;
-    } else {
-        return true; // FIXME: just a guess
     }
+    return true; // FIXME: just a guess
 }
 
 std::int8_t ESM4::LevelledCreature::chanceNone() const {
     if (mHasLvlCreaFlags) {
         return mChanceNone;
-    } else {
-        return static_cast<std::int8_t>((mChanceNone & 0x7f)); // FIXME: 0x80 is just a guess
     }
+    return static_cast<std::int8_t>((mChanceNone & 0x7f)); // FIXME: 0x80 is just a guess
 }
 
 // void ESM4::LevelledCreature::save(ESM4::Writer& writer) const

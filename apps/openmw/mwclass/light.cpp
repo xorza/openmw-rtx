@@ -203,9 +203,8 @@ float Light::getRemainingUsageTime(const MWWorld::ConstPtr& ptr) const {
     const MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
     if (ptr.getCellRef().getCharge() == -1) {
         return static_cast<float>(ref->mBase->mData.mTime);
-    } else {
-        return ptr.getCellRef().getChargeFloat();
     }
+    return ptr.getCellRef().getChargeFloat();
 }
 
 MWWorld::Ptr Light::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const {

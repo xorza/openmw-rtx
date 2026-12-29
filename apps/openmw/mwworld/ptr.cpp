@@ -18,9 +18,8 @@ std::string SafePtr::toString() const {
     update();
     if (mPtr.isEmpty()) {
         return "object" + mId.toString() + " (not found)";
-    } else {
-        return mPtr.toString();
     }
+    return mPtr.toString();
 }
 
 void SafePtr::update() const {

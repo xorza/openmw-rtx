@@ -861,9 +861,8 @@ std::int32_t Storage::getCellVertices(ESM::RefId worldspace) {
 std::int32_t Storage::getTextureTileCount(float chunkSize, ESM::RefId worldspace) {
     if (ESM::isEsm4Ext(worldspace)) {
         return static_cast<std::int32_t>(2 * ESM4::Land::sQuadTexturePerSide * chunkSize);
-    } else {
-        return static_cast<std::int32_t>(ESM::Land::LAND_TEXTURE_SIZE * chunkSize);
     }
+    return static_cast<std::int32_t>(ESM::Land::LAND_TEXTURE_SIZE * chunkSize);
 }
 
 } // namespace ESMTerrain

@@ -180,13 +180,14 @@ bool CSMTools::TopicInfoCheckStage::verifyActor(
     if (index.first == -1) {
         messages.add(id, "Actor '" + actorString + "' does not exist", "", CSMDoc::Message::Severity_Error);
         return false;
-    } else if (mReferencables.getRecord(index).isDeleted()) {
+    }
+    if (mReferencables.getRecord(index).isDeleted()) {
         messages.add(
             id, "Deleted actor '" + actorString + "' is being referenced", "", CSMDoc::Message::Severity_Error
         );
         return false;
-    } else if (index.second != CSMWorld::UniversalId::Type_Npc
-        && index.second != CSMWorld::UniversalId::Type_Creature) {
+    }
+    if (index.second != CSMWorld::UniversalId::Type_Npc && index.second != CSMWorld::UniversalId::Type_Creature) {
         CSMWorld::UniversalId tempId(index.second, actor);
         std::ostringstream stream;
         stream << "Object '" << actor << "' has invalid type " << tempId.getTypeName()
@@ -258,34 +259,34 @@ bool CSMTools::TopicInfoCheckStage::verifyItem(
     if (index.first == -1) {
         messages.add(id, ("Item '" + idString + "' does not exist"), "", CSMDoc::Message::Severity_Error);
         return false;
-    } else if (mReferencables.getRecord(index).isDeleted()) {
+    }
+    if (mReferencables.getRecord(index).isDeleted()) {
         messages.add(id, ("Deleted item '" + idString + "' is being referenced"), "", CSMDoc::Message::Severity_Error);
         return false;
-    } else {
-        switch (index.second) {
-            case CSMWorld::UniversalId::Type_Potion:
-            case CSMWorld::UniversalId::Type_Apparatus:
-            case CSMWorld::UniversalId::Type_Armor:
-            case CSMWorld::UniversalId::Type_Book:
-            case CSMWorld::UniversalId::Type_Clothing:
-            case CSMWorld::UniversalId::Type_Ingredient:
-            case CSMWorld::UniversalId::Type_Light:
-            case CSMWorld::UniversalId::Type_Lockpick:
-            case CSMWorld::UniversalId::Type_Miscellaneous:
-            case CSMWorld::UniversalId::Type_Probe:
-            case CSMWorld::UniversalId::Type_Repair:
-            case CSMWorld::UniversalId::Type_Weapon:
-            case CSMWorld::UniversalId::Type_ItemLevelledList:
-                break;
+    }
+    switch (index.second) {
+        case CSMWorld::UniversalId::Type_Potion:
+        case CSMWorld::UniversalId::Type_Apparatus:
+        case CSMWorld::UniversalId::Type_Armor:
+        case CSMWorld::UniversalId::Type_Book:
+        case CSMWorld::UniversalId::Type_Clothing:
+        case CSMWorld::UniversalId::Type_Ingredient:
+        case CSMWorld::UniversalId::Type_Light:
+        case CSMWorld::UniversalId::Type_Lockpick:
+        case CSMWorld::UniversalId::Type_Miscellaneous:
+        case CSMWorld::UniversalId::Type_Probe:
+        case CSMWorld::UniversalId::Type_Repair:
+        case CSMWorld::UniversalId::Type_Weapon:
+        case CSMWorld::UniversalId::Type_ItemLevelledList:
+            break;
 
-            default: {
-                CSMWorld::UniversalId tempId(index.second, item);
-                std::ostringstream stream;
-                stream << "Object '" << item << "' has invalid type " << tempId.getTypeName()
-                       << " (an item can be a potion, an armor piece, a book and so on)";
-                messages.add(id, stream.str(), "", CSMDoc::Message::Severity_Error);
-                return false;
-            }
+        default: {
+            CSMWorld::UniversalId tempId(index.second, item);
+            std::ostringstream stream;
+            stream << "Object '" << item << "' has invalid type " << tempId.getTypeName()
+                   << " (an item can be a potion, an armor piece, a book and so on)";
+            messages.add(id, stream.str(), "", CSMDoc::Message::Severity_Error);
+            return false;
         }
     }
 
@@ -302,12 +303,14 @@ bool CSMTools::TopicInfoCheckStage::verifySelectStruct(
     if (select.mFunction == ESM::DialogueCondition::Function_None) {
         messages.add(id, "Invalid condition '" + infoCondition.toString() + "'", "", CSMDoc::Message::Severity_Error);
         return false;
-    } else if (infoCondition.conditionIsAlwaysTrue()) {
+    }
+    if (infoCondition.conditionIsAlwaysTrue()) {
         messages.add(
             id, "Condition '" + infoCondition.toString() + "' is always true", "", CSMDoc::Message::Severity_Warning
         );
         return false;
-    } else if (infoCondition.conditionIsNeverTrue()) {
+    }
+    if (infoCondition.conditionIsNeverTrue()) {
         messages.add(
             id, "Condition '" + infoCondition.toString() + "' is never true", "", CSMDoc::Message::Severity_Warning
         );
@@ -320,29 +323,36 @@ bool CSMTools::TopicInfoCheckStage::verifySelectStruct(
     if (select.mFunction == ESM::DialogueCondition::Function_Global
         && !verifyId(ESM::RefId::stringRefId(select.mVariable), mGlobals, id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_Journal
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_Journal
         && !verifyId(ESM::RefId::stringRefId(select.mVariable), mJournals, id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_Item
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_Item
         && !verifyItem(ESM::RefId::stringRefId(select.mVariable), id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_Dead
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_Dead
         && !verifyActor(ESM::RefId::stringRefId(select.mVariable), id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_NotId
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_NotId
         && !verifyActor(ESM::RefId::stringRefId(select.mVariable), id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_NotFaction
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_NotFaction
         && !verifyId(ESM::RefId::stringRefId(select.mVariable), mFactions, id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_NotClass
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_NotClass
         && !verifyId(ESM::RefId::stringRefId(select.mVariable), mClasses, id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_NotRace
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_NotRace
         && !verifyId(ESM::RefId::stringRefId(select.mVariable), mRaces, id, messages)) {
         return false;
-    } else if (select.mFunction == ESM::DialogueCondition::Function_NotCell
-        && !verifyCell(select.mVariable, id, messages)) {
+    }
+    if (select.mFunction == ESM::DialogueCondition::Function_NotCell && !verifyCell(select.mVariable, id, messages)) {
         return false;
     }
     // NOLINTEND(bugprone-branch-clone)
@@ -378,7 +388,8 @@ bool CSMTools::TopicInfoCheckStage::verifyId(
             CSMDoc::Message::Severity_Error
         );
         return false;
-    } else if (collection.getRecord(index).isDeleted()) {
+    }
+    if (collection.getRecord(index).isDeleted()) {
         messages.add(
             id,
             "Deleted " + std::string(T::getRecordType()) + " record '" + name.getRefIdString()

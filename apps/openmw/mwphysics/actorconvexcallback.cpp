@@ -72,9 +72,8 @@ btScalar ActorConvexCallback::addSingleResult(
                 convexResult.m_hitFraction = 0.0f;
                 convexResult.m_hitNormalLocal = Misc::Convert::toBullet(normal);
                 return ClosestConvexResultCallback::addSingleResult(convexResult, true);
-            } else {
-                return 1;
             }
+            return 1;
         }
     }
     if (convexResult.m_hitCollisionObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Projectile) {

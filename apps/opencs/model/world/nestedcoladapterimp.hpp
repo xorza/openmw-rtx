@@ -374,16 +374,14 @@ public:
             case 1: {
                 if (targetSkill) {
                     return ESM::Skill::refIdToIndex(effect.mSkill);
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
             }
             case 2: {
                 if (targetAttribute) {
                     return ESM::Attribute::refIdToIndex(effect.mAttribute);
-                } else {
-                    return QVariant();
                 }
+                return QVariant();
             }
             case 3:
                 return effect.mRange;

@@ -31,7 +31,8 @@ bool Compiler::DeclarationParser::parseName(const std::string& name, const Token
 
         mState = State_End;
         return true;
-    } else if (mState == State_End) {
+    }
+    if (mState == State_End) {
         getErrorHandler().warning("Extra text after local variable declaration", loc);
         SkipParser skip(getErrorHandler(), getContext());
         scanner.scan(skip);

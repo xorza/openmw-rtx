@@ -259,11 +259,11 @@ ShortcutEventHandler::MatchResult ShortcutEventHandler::match(
 ) {
     if ((mod | button) == value) {
         return Matches_WithMod;
-    } else if (button == value) {
-        return Matches_NoMod;
-    } else {
-        return Matches_Not;
     }
+    if (button == value) {
+        return Matches_NoMod;
+    }
+    return Matches_Not;
 }
 
 bool ShortcutEventHandler::sort(
@@ -272,9 +272,8 @@ bool ShortcutEventHandler::sort(
 ) {
     if (left.first == Matches_WithMod && right.first == Matches_NoMod) {
         return true;
-    } else {
-        return left.second->getPosition() > right.second->getPosition();
     }
+    return left.second->getPosition() > right.second->getPosition();
 }
 
 void ShortcutEventHandler::widgetDestroyed() {

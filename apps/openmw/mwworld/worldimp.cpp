@@ -1948,9 +1948,8 @@ bool World::canPlaceObject(float cursorX, float cursorY) {
         }
 
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 Ptr World::copyObjectToCell(
@@ -2155,9 +2154,8 @@ bool World::isWaterWalkingCastableOnTarget(const MWWorld::ConstPtr& target) cons
         || (isUnderwater(cell, target.getRefData().getPosition().asVec3())
             && !mPhysics->canMoveToWaterSurface(target, waterlevel))) {
         return false; // not castable if too deep or if not enough room to move actor to surface
-    } else {
-        return true;
     }
+    return true;
 }
 
 bool World::isOnGround(const MWWorld::Ptr& ptr) const {
@@ -2441,17 +2439,15 @@ void World::hurtCollidingActors(const ConstPtr& object, float healthPerSecond) {
 float World::getWindSpeed() const {
     if (isCellExterior() || isCellQuasiExterior()) {
         return mWeatherManager->getWindSpeed();
-    } else {
-        return 0.f;
     }
+    return 0.f;
 }
 
 bool World::isInStorm() const {
     if (isCellExterior() || isCellQuasiExterior()) {
         return mWeatherManager->isInStorm();
-    } else {
-        return false;
     }
+    return false;
 }
 
 osg::Vec3f World::getStormDirection() const {
@@ -2539,9 +2535,8 @@ float World::getDistToNearestRayHit(const osg::Vec3f& from, const osg::Vec3f& di
 
     if (!result.mHit) {
         return maxDist;
-    } else {
-        return (result.mHitPos - from).length();
     }
+    return (result.mHitPos - from).length();
 }
 
 void World::enableActorCollision(const MWWorld::Ptr& actor, bool enable) {
@@ -2676,7 +2671,8 @@ ESM::RefId World::findExteriorPosition(std::string_view nameId, ESM::Position& p
                 = std::from_chars(nameId.data() + comma + 1, nameId.data() + nameId.size(), y);
             if (xResult.ec == std::errc::result_out_of_range || yResult.ec == std::errc::result_out_of_range) {
                 throw std::runtime_error("Cell coordinates out of range.");
-            } else if (xResult.ec == std::errc{} && yResult.ec == std::errc{}) {
+            }
+            if (xResult.ec == std::errc{} && yResult.ec == std::errc{}) {
                 cellStore = &mWorldModel.getExterior(ESM::ExteriorCellLocation(x, y, ESM::Cell::sDefaultWorldspaceId));
             }
             // ignore std::errc::invalid_argument, as this means that name probably refers to a interior cell
@@ -3051,13 +3047,12 @@ bool World::useTorches() const {
     if (cell->isExterior()) {
         float hour = getTimeStamp().getHour();
         return mWeatherManager->useTorches(hour);
-    } else {
-        const MWWorld::Cell& cellVariant = *cell->getCell();
-        std::uint32_t ambient = cellVariant.getMood().mAmbiantColor;
-        auto ambientTotal
-            = static_cast<std::int32_t>((ambient & 0xff) + ((ambient >> 8) & 0xff) + ((ambient >> 16) & 0xff));
-        return !cell->getCell()->noSleep() && ambientTotal <= 201;
     }
+    const MWWorld::Cell& cellVariant = *cell->getCell();
+    std::uint32_t ambient = cellVariant.getMood().mAmbiantColor;
+    auto ambientTotal
+        = static_cast<std::int32_t>((ambient & 0xff) + ((ambient >> 8) & 0xff) + ((ambient >> 16) & 0xff));
+    return !cell->getCell()->noSleep() && ambientTotal <= 201;
 }
 
 const osg::Vec4f& World::getSunLightPosition() const {
@@ -3107,11 +3102,10 @@ bool World::findInteriorPositionInWorldSpace(const MWWorld::CellStore* cell, osg
                     ESM::Position pos = ref.mRef.getDoorDest();
                     result = pos.asVec3();
                     return true;
-                } else {
-                    ESM::RefId dest = ref.mRef.getDestCell();
-                    if (!checkedCells.contains(dest) && !currentCells.contains(dest)) {
-                        nextCells.insert(dest);
-                    }
+                }
+                ESM::RefId dest = ref.mRef.getDestCell();
+                if (!checkedCells.contains(dest) && !currentCells.contains(dest)) {
+                    nextCells.insert(dest);
                 }
             }
 
@@ -3161,11 +3155,10 @@ MWWorld::ConstPtr World::getClosestMarker(const MWWorld::ConstPtr& ptr, const ES
                 if (ref.mRef.getDestCell().is<ESM::ESM3ExteriorCellRefId>()) {
                     osg::Vec3f worldPos = ref.mRef.getDoorDest().asVec3();
                     return getClosestMarkerFromExteriorPosition(worldPos, id);
-                } else {
-                    const auto& dest = ref.mRef.getDestCell();
-                    if (!checkedCells.contains(dest) && !currentCells.contains(dest)) {
-                        nextCells.insert(dest);
-                    }
+                }
+                const auto& dest = ref.mRef.getDestCell();
+                if (!checkedCells.contains(dest) && !currentCells.contains(dest)) {
+                    nextCells.insert(dest);
                 }
             }
         }
@@ -3484,18 +3477,17 @@ void World::goToJail() {
         mDaysInPrison = std::max(1, bounty / iDaysinPrisonMod);
 
         return;
-    } else {
-        if (MWBase::Environment::get().getMechanicsManager()->isAttackPreparing(player)) {
-            player.getClass().getCreatureStats(player).setAttackingOrSpell(false);
-        }
-
-        mPlayer->setDrawState(MWMechanics::DrawState::Nothing);
-        mGoToJail = false;
-
-        MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Dialogue);
-
-        MWBase::Environment::get().getWindowManager()->goToJail(mDaysInPrison);
     }
+    if (MWBase::Environment::get().getMechanicsManager()->isAttackPreparing(player)) {
+        player.getClass().getCreatureStats(player).setAttackingOrSpell(false);
+    }
+
+    mPlayer->setDrawState(MWMechanics::DrawState::Nothing);
+    mGoToJail = false;
+
+    MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Dialogue);
+
+    MWBase::Environment::get().getWindowManager()->goToJail(mDaysInPrison);
 }
 
 bool World::isPlayerInJail() const {
@@ -3526,9 +3518,8 @@ osg::Vec3f World::getHalfExtents(const ConstPtr& object, bool rendering) const {
     // Handle actors separately because of bodyparts
     if (rendering) {
         return mPhysics->getRenderingHalfExtents(object);
-    } else {
-        return mPhysics->getHalfExtents(object);
     }
+    return mPhysics->getHalfExtents(object);
 }
 
 std::filesystem::path World::exportSceneGraph(const Ptr& ptr) {
@@ -3687,9 +3678,8 @@ DetourNavigator::AgentBounds World::getPathfindingAgentBounds(const MWWorld::Con
     if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior()) {
         return DetourNavigator::AgentBounds{ Settings::game().mActorCollisionShapeType,
             Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
-    } else {
-        return DetourNavigator::AgentBounds{ physicsActor->getCollisionShapeType(), physicsActor->getHalfExtents() };
     }
+    return DetourNavigator::AgentBounds{ physicsActor->getCollisionShapeType(), physicsActor->getHalfExtents() };
 }
 
 bool World::hasCollisionWithDoor(

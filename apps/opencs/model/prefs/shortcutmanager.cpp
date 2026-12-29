@@ -44,9 +44,8 @@ bool ShortcutManager::getSequence(std::string_view name, QKeySequence& sequence)
         sequence = item->second;
 
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 void ShortcutManager::setSequence(std::string_view name, const QKeySequence& sequence) {
@@ -72,9 +71,8 @@ bool ShortcutManager::getModifier(std::string_view name, std::int32_t& modifier)
         modifier = item->second;
 
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 void ShortcutManager::setModifier(std::string_view name, std::int32_t modifier) {
@@ -139,9 +137,8 @@ std::string ShortcutManager::convertToString(std::int32_t modifier) const {
     auto searchResult = mNames.find(modifier);
     if (searchResult != mNames.end()) {
         return searchResult->second;
-    } else {
-        return "";
     }
+    return "";
 }
 
 std::string ShortcutManager::convertToString(const QKeySequence& sequence, std::int32_t modifier) const {

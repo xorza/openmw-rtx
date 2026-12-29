@@ -154,15 +154,14 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const {
     if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
         if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidIntRange());
-        } else {
-            return conditionIsAlwaysTrue(getConditionIntRange(), getValidIntRange());
         }
-    } else if (mComparisonType == Comparison_Numeric) {
+        return conditionIsAlwaysTrue(getConditionIntRange(), getValidIntRange());
+    }
+    if (mComparisonType == Comparison_Numeric) {
         if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidFloatRange());
-        } else {
-            return conditionIsAlwaysTrue(getConditionIntRange(), getValidFloatRange());
         }
+        return conditionIsAlwaysTrue(getConditionIntRange(), getValidFloatRange());
     }
 
     return false;
@@ -172,15 +171,14 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue() const {
     if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
         if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsNeverTrue(getConditionFloatRange(), getValidIntRange());
-        } else {
-            return conditionIsNeverTrue(getConditionIntRange(), getValidIntRange());
         }
-    } else if (mComparisonType == Comparison_Numeric) {
+        return conditionIsNeverTrue(getConditionIntRange(), getValidIntRange());
+    }
+    if (mComparisonType == Comparison_Numeric) {
         if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsNeverTrue(getConditionFloatRange(), getValidFloatRange());
-        } else {
-            return conditionIsNeverTrue(getConditionIntRange(), getValidFloatRange());
         }
+        return conditionIsNeverTrue(getConditionIntRange(), getValidFloatRange());
     }
 
     return false;
@@ -344,9 +342,9 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getCondi
         case ESM::DialogueCondition::Comp_Gt:
             if (value == intMax) {
                 return invalidRange;
-            } else {
-                return std::pair<std::int32_t, std::int32_t>(value + 1, intMax);
             }
+            return std::pair<std::int32_t, std::int32_t>(value + 1, intMax);
+
             break;
 
         case ESM::DialogueCondition::Comp_Ge:
@@ -355,9 +353,8 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::ConstInfoSelectWrapper::getCondi
         case ESM::DialogueCondition::Comp_Ls:
             if (value == intMin) {
                 return invalidRange;
-            } else {
-                return std::pair<std::int32_t, std::int32_t>(intMin, value - 1);
             }
+            return std::pair<std::int32_t, std::int32_t>(intMin, value - 1);
 
         case ESM::DialogueCondition::Comp_Le:
             return std::pair<std::int32_t, std::int32_t>(intMin, value);

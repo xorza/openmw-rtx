@@ -57,7 +57,8 @@ struct PtrResolvingVisitor
     MWWorld::Ptr operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const {
         if (pair.first.isSet()) {
             return MWBase::Environment::get().getWorldModel()->getPtr(pair.first);
-        } else if (pair.second.empty()) {
+        }
+        if (pair.second.empty()) {
             return MWWorld::Ptr();
         }
         return MWBase::Environment::get().getWorld()->searchPtr(pair.second, false);

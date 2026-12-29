@@ -75,9 +75,11 @@ MWSound::PlayMode getPlayMode(const PlaySoundArgs& args, bool is3D) {
 
     if (args.mLoop && !args.mScale) {
         return MWSound::PlayMode::LoopNoEnvNoScaling;
-    } else if (args.mLoop) {
+    }
+    if (args.mLoop) {
         return MWSound::PlayMode::LoopNoEnv;
-    } else if (!args.mScale) {
+    }
+    if (!args.mScale) {
         return MWSound::PlayMode::NoEnvNoScaling;
     }
     return MWSound::PlayMode::NoEnv;

@@ -679,7 +679,8 @@ TEST_F(LuaScriptsContainerTest, LoadOrderChange) {
     LuaUtil::BasicSerializer serializer2([](std::int32_t contentFileIndex) -> std::int32_t {
         if (contentFileIndex == 12) {
             return 34;
-        } else if (contentFileIndex == 37) {
+        }
+        if (contentFileIndex == 37) {
             return 12;
         }
         return contentFileIndex;

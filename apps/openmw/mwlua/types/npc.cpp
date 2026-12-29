@@ -264,9 +264,8 @@ void addNpcBindings(sol::table npc, const Context& context) {
         const MWWorld::Class& cls = o.ptr().getClass();
         if (cls.isNpc()) {
             return cls.getNpcStats(o.ptr()).isWerewolf();
-        } else {
-            throw std::runtime_error("NPC or Player expected");
         }
+        throw std::runtime_error("NPC or Player expected");
     };
 
     npc["setWerewolf"] = [context](const Object& obj, bool werewolf) -> void {

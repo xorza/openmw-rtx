@@ -30,9 +30,11 @@ bool MWState::operator<(const Slot& left, const Slot& right) {
 bool MWState::operator<(const Character& left, const Character& right) {
     if (left.mSlots.empty() && right.mSlots.empty()) {
         return left.mPath < right.mPath;
-    } else if (left.mSlots.empty()) {
+    }
+    if (left.mSlots.empty()) {
         return false;
-    } else if (right.mSlots.empty()) {
+    }
+    if (right.mSlots.empty()) {
         return true;
     }
     return right.mSlots.back() < left.mSlots.back();

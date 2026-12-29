@@ -984,13 +984,15 @@ bool SettingsWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) 
     if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onOkButtonClicked(mOkButton);
         return true;
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
+    }
+    if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         std::size_t index = mSettingsTab->getIndexSelected();
         index = wrap(index, mSettingsTab->getItemCount(), -1);
         mSettingsTab->setIndexSelected(index);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         return true;
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
+    }
+    if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
         std::size_t index = mSettingsTab->getIndexSelected();
         index = wrap(index, mSettingsTab->getItemCount(), 1);
         mSettingsTab->setIndexSelected(index);

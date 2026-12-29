@@ -178,48 +178,45 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
                     > MWBase::Environment::get().getWorld()->getMaxActivationDistance()) {
                 // player activated teleport door with telekinesis
                 return std::make_unique<MWWorld::FailedAction>();
-            } else {
-                std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionTeleport>(
-                    ptr.getCellRef().getDestCell(), ptr.getCellRef().getDoorDest(), true
-                );
-                action->setSound(openSound);
-                return action;
             }
-        } else {
-            // animated door
-            std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionDoor>(ptr);
-            const auto doorState = getDoorState(ptr);
-            bool opening = true;
-            float doorRot = ptr.getRefData().getPosition().rot[2] - ptr.getCellRef().getPosition().rot[2];
-            if (doorState == MWWorld::DoorState::Opening) {
-                opening = false;
-            }
-            if (doorState == MWWorld::DoorState::Idle && doorRot != 0) {
-                opening = false;
-            }
-
-            if (opening) {
-                MWBase::Environment::get().getSoundManager()->fadeOutSound3D(ptr, closeSound, 0.5f);
-                // Doors rotate at 90 degrees per second, so start the sound at
-                // where it would be at the current rotation.
-                float offset = doorRot / (osg::PIf * 0.5f);
-                action->setSoundOffset(offset);
-                action->setSound(openSound);
-            } else {
-                MWBase::Environment::get().getSoundManager()->fadeOutSound3D(ptr, openSound, 0.5f);
-                float offset = 1.0f - doorRot / (osg::PIf * 0.5f);
-                action->setSoundOffset(std::max(offset, 0.0f));
-                action->setSound(closeSound);
-            }
-
+            std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionTeleport>(
+                ptr.getCellRef().getDestCell(), ptr.getCellRef().getDoorDest(), true
+            );
+            action->setSound(openSound);
             return action;
         }
-    } else {
-        // locked, and we can't open.
-        std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
-        action->setSound(lockedSound);
+        // animated door
+        std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionDoor>(ptr);
+        const auto doorState = getDoorState(ptr);
+        bool opening = true;
+        float doorRot = ptr.getRefData().getPosition().rot[2] - ptr.getCellRef().getPosition().rot[2];
+        if (doorState == MWWorld::DoorState::Opening) {
+            opening = false;
+        }
+        if (doorState == MWWorld::DoorState::Idle && doorRot != 0) {
+            opening = false;
+        }
+
+        if (opening) {
+            MWBase::Environment::get().getSoundManager()->fadeOutSound3D(ptr, closeSound, 0.5f);
+            // Doors rotate at 90 degrees per second, so start the sound at
+            // where it would be at the current rotation.
+            float offset = doorRot / (osg::PIf * 0.5f);
+            action->setSoundOffset(offset);
+            action->setSound(openSound);
+        } else {
+            MWBase::Environment::get().getSoundManager()->fadeOutSound3D(ptr, openSound, 0.5f);
+            float offset = 1.0f - doorRot / (osg::PIf * 0.5f);
+            action->setSoundOffset(std::max(offset, 0.0f));
+            action->setSound(closeSound);
+        }
+
         return action;
     }
+    // locked, and we can't open.
+    std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
+    action->setSound(lockedSound);
+    return action;
 }
 
 bool Door::canLock(const MWWorld::ConstPtr& ptr) const {
@@ -229,9 +226,8 @@ bool Door::canLock(const MWWorld::ConstPtr& ptr) const {
 bool Door::allowTelekinesis(const MWWorld::ConstPtr& ptr) const {
     if (ptr.getCellRef().getTeleport() && !ptr.getCellRef().isLocked() && ptr.getCellRef().getTrap().empty()) {
         return false;
-    } else {
-        return true;
     }
+    return true;
 }
 
 ESM::RefId Door::getScript(const MWWorld::ConstPtr& ptr) const {

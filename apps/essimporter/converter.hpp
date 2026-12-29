@@ -509,9 +509,8 @@ public:
     ESM::RefId validateWeatherID(std::int32_t weatherID) const {
         if (weatherID >= -1 && weatherID < 10) {
             return ESM::Weather::indexToRefId(weatherID);
-        } else {
-            throw std::runtime_error("Invalid weather ID: " + std::to_string(weatherID));
         }
+        throw std::runtime_error("Invalid weather ID: " + std::to_string(weatherID));
     }
 
     void write(ESM::ESMWriter& esm) const override {

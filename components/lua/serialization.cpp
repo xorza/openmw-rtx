@@ -198,9 +198,8 @@ void serializeUserdata(BinaryData& out, const sol::userdata& data, const Userdat
     }
     if (customSerializer && customSerializer->serialize(out, data)) {
         return;
-    } else {
-        throw std::runtime_error("Value is not serializable.");
     }
+    throw std::runtime_error("Value is not serializable.");
 }
 
 void serialize(
@@ -214,7 +213,8 @@ void serialize(
     }
     if (obj.is<sol::function>()) {
         throw std::runtime_error("Functions are not allowed to be serialized.");
-    } else if (obj.is<sol::userdata>()) {
+    }
+    if (obj.is<sol::userdata>()) {
         serializeUserdata(out, obj, customSerializer);
     } else if (obj.is<sol::lua_table>()) {
         if (recursionCounter >= 32) {

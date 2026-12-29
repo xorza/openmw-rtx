@@ -79,9 +79,8 @@ std::string_view Storage::topicStandardForm(std::string_view phrase) const {
 
     if (phraseFormsIterator != mPhraseForms.end()) {
         return phraseFormsIterator->second;
-    } else {
-        return phrase;
     }
+    return phrase;
 }
 
 std::string_view Storage::topicKeyword(std::string_view phrase) const {

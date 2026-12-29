@@ -1212,7 +1212,8 @@ void MapWindow::onPinToggled() {
 void MapWindow::onTitleDoubleClicked() {
     if (Settings::gui().mControllerMenus) {
         return;
-    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
+    }
+    if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
     } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Map);

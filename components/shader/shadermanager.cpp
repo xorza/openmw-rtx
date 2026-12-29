@@ -55,9 +55,11 @@ osg::Shader::Type getShaderType(const std::string& templateName) {
 std::string_view getRootPrefix(std::string_view path) {
     if (path.starts_with("lib")) {
         return "lib";
-    } else if (path.starts_with("compatibility")) {
+    }
+    if (path.starts_with("compatibility")) {
         return "compatibility";
-    } else if (path.starts_with("core")) {
+    }
+    if (path.starts_with("core")) {
         return "core";
     }
     return {};
@@ -467,9 +469,9 @@ bool parseDefines(
             if (forIterators.empty()) {
                 Log(Debug::Error) << "Shader " << templateName << " error: endforeach without foreach";
                 return false;
-            } else {
-                forIterators.pop_back();
             }
+            forIterators.pop_back();
+
         }
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)

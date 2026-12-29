@@ -627,10 +627,9 @@ void Reader::parse(Files::IStreamPtr&& stream) {
         // TODO: 20.3.1.2 uses DJB hashes instead of strings
         if (hasRecTypeHashes) {
             throw Nif::Exception("Hashed record types are unsupported", mFilename);
-        } else {
-            nif.getSizedStrings(recTypes, nif.get<std::uint16_t>());
-            nif.readVector(recTypeIndices, recordsCount);
         }
+        nif.getSizedStrings(recTypes, nif.get<std::uint16_t>());
+        nif.readVector(recTypeIndices, recordsCount);
     }
 
     if (hasRecordSizes) // Record sizes

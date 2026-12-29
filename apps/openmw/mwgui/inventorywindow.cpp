@@ -590,7 +590,8 @@ void InventoryWindow::onPinToggled() {
 void InventoryWindow::onTitleDoubleClicked() {
     if (Settings::gui().mControllerMenus && mGuiMode == GM_Inventory) {
         return;
-    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
+    }
+    if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         toggleMaximized();
     } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Inventory);

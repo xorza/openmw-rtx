@@ -130,7 +130,8 @@ void Variant::read(ESMReader& esm, Format format) {
 void Variant::write(ESMWriter& esm, Format format) const {
     if (mType == VT_Unknown) {
         throw std::runtime_error("can not serialise variant of unknown type");
-    } else if (mType == VT_None) {
+    }
+    if (mType == VT_None) {
         if (format == Format_Global) {
             throw std::runtime_error("can not serialise variant of type none to global format");
         }

@@ -133,9 +133,8 @@ void WaitDialog::onOpen() {
         mProgressBar.setVisible(true);
         setVisible(false);
         return;
-    } else {
-        mProgressBar.setVisible(false);
     }
+    mProgressBar.setVisible(false);
 
     if (!MWBase::Environment::get().getWindowManager()->getRestEnabled()) {
         MWBase::Environment::get().getWindowManager()->popGuiMode();

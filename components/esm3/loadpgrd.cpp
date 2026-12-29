@@ -74,15 +74,15 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
                 std::uint32_t size = esm.getSubSize();
                 if (size != getCompositeSize(Point{}) * mData.mPoints) {
                     esm.fail("Path point subrecord size mismatch");
-                } else {
-                    mPoints.reserve(mData.mPoints);
-                    for (std::uint16_t i = 0; i < mData.mPoints; ++i) {
-                        Point p;
-                        esm.getComposite(p);
-                        mPoints.push_back(p);
-                        edgeCount += p.mConnectionNum;
-                    }
                 }
+                mPoints.reserve(mData.mPoints);
+                for (std::uint16_t i = 0; i < mData.mPoints; ++i) {
+                    Point p;
+                    esm.getComposite(p);
+                    mPoints.push_back(p);
+                    edgeCount += p.mConnectionNum;
+                }
+
                 break;
             }
             case fourCC("PGRC"): {

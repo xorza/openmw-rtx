@@ -17,9 +17,8 @@ void StateSetUpdater::operator()(osg::Node* node, osg::NodeVisitor* nv) {
 
     if (isCullVisitor) {
         return applyCull(node, static_cast<osgUtil::CullVisitor*>(nv));
-    } else {
-        return applyUpdate(node, nv);
     }
+    return applyUpdate(node, nv);
 }
 
 void StateSetUpdater::applyUpdate(osg::Node* node, osg::NodeVisitor* nv) {

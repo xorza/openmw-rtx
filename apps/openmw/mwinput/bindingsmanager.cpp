@@ -558,9 +558,11 @@ std::string BindingsManager::getActionKeyBindingName(std::int32_t action) {
     ICS::InputControlSystem::MouseWheelClick wheel = mInputBinder->getMouseWheelBinding(c, ICS::Control::INCREASE);
     if (key != SDL_SCANCODE_UNKNOWN) {
         return MyGUI::TextIterator::toTagsString(mInputBinder->scancodeToString(key));
-    } else if (mouse != ICS_MAX_DEVICE_BUTTONS) {
+    }
+    if (mouse != ICS_MAX_DEVICE_BUTTONS) {
         return "#{sMouse} " + std::to_string(mouse);
-    } else if (wheel != ICS::InputControlSystem::MouseWheelClick::UNASSIGNED) {
+    }
+    if (wheel != ICS::InputControlSystem::MouseWheelClick::UNASSIGNED) {
         switch (wheel) {
             case ICS::InputControlSystem::MouseWheelClick::UP:
                 return "Mouse Wheel Up";
@@ -591,15 +593,14 @@ std::string BindingsManager::getActionControllerBindingName(std::int32_t action)
         return SDLUtil::sdlControllerAxisToString(
             mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
         );
-    } else if (mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
-        != ICS_MAX_DEVICE_BUTTONS) {
+    }
+    if (mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE) != ICS_MAX_DEVICE_BUTTONS) {
         return SDLUtil::sdlControllerButtonToString(
             getControllerOrNull(),
             static_cast<std::int32_t>(mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE))
         );
-    } else {
-        return "#{Interface:None}";
     }
+    return "#{Interface:None}";
 }
 
 const std::initializer_list<std::int32_t>& BindingsManager::getActionKeySorting() {
@@ -709,9 +710,8 @@ SDL_Gamepad* BindingsManager::getControllerOrNull() const {
     const auto& controllers = mInputBinder->getJoystickInstanceMap();
     if (controllers.empty()) {
         return nullptr;
-    } else {
-        return controllers.begin()->second;
     }
+    return controllers.begin()->second;
 }
 
 void BindingsManager::actionValueChanged(std::int32_t action, float currentValue, float previousValue) {

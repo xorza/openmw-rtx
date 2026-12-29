@@ -48,18 +48,17 @@ void ESM4::Ingredient::load(ESM4::Reader& reader) {
                 if (mFullName.empty()) {
                     reader.getLocalizedString(mFullName);
                     break;
-                } else // in TES4 subsequent FULL records are script effect names
-                {
-                    // FIXME: should be part of a struct?
-                    std::string scriptEffectName;
-                    if (!reader.getZString(scriptEffectName)) {
-                        throw std::runtime_error("INGR FULL data read error");
-                    }
+                } // in TES4 subsequent FULL records are script effect names
 
-                    mScriptEffect.push_back(std::move(scriptEffectName));
-
-                    break;
+                // FIXME: should be part of a struct?
+                std::string scriptEffectName;
+                if (!reader.getZString(scriptEffectName)) {
+                    throw std::runtime_error("INGR FULL data read error");
                 }
+
+                mScriptEffect.push_back(std::move(scriptEffectName));
+
+                break;
             }
             case ESM::fourCC("DATA"): {
                 // if (format == ESM::GameFormat::TES5)

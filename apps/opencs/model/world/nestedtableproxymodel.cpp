@@ -43,9 +43,8 @@ QModelIndex CSMWorld::NestedTableProxyModel::mapFromSource(const QModelIndex& so
     const QModelIndex& parent = mMainModel->getNestedModelIndex(mId, mParentColumn);
     if (testedParent == parent) {
         return createIndex(sourceIndex.row(), sourceIndex.column());
-    } else {
-        return QModelIndex();
     }
+    return QModelIndex();
 }
 
 QModelIndex CSMWorld::NestedTableProxyModel::mapToSource(const QModelIndex& proxyIndex) const {

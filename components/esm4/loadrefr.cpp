@@ -136,7 +136,8 @@ void ESM4::Reference::load(ESM4::Reader& reader) {
                     reader.get(data);
                     // std::cout << "REFR XSED " << std::hex << (int)data << std::endl;
                     break;
-                } else if (subHdr.dataSize == 4) {
+                }
+                if (subHdr.dataSize == 4) {
                     std::uint32_t data = 0;
                     reader.get(data);
                     // std::cout << "REFR XSED " << std::hex << (int)data << std::endl;

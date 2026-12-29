@@ -316,18 +316,17 @@ public:
 
             if (children.size() == 1) {
                 return children.front().first.release();
-            } else {
-                auto* n = new osg::LOD;
-                for (const auto& [child, range] : children) {
-                    n->addChild(child, range.first, range.second);
-                }
-                n->setRangeMode(lod->getRangeMode());
-                n->setCenterMode(lod->getCenterMode());
-                n->setCenter(lod->getCenter());
-                n->setRadius(lod->getRadius());
-                n->setDataVariance(osg::Object::STATIC);
-                return n;
             }
+            auto* n = new osg::LOD;
+            for (const auto& [child, range] : children) {
+                n->addChild(child, range.first, range.second);
+            }
+            n->setRangeMode(lod->getRangeMode());
+            n->setCenterMode(lod->getCenterMode());
+            n->setCenter(lod->getCenter());
+            n->setRadius(lod->getRadius());
+            n->setDataVariance(osg::Object::STATIC);
+            return n;
         }
         if (const auto* sq = dynamic_cast<const osg::Sequence*>(node)) {
             auto* n = new osg::Group;
@@ -407,9 +406,8 @@ public:
             d->setUserDataContainer(nullptr);
             d->setName("");
             return d;
-        } else {
-            return const_cast<osg::Drawable*>(drawable);
         }
+        return const_cast<osg::Drawable*>(drawable);
     }
 
     osg::Callback* operator()(const osg::Callback* callback) const override { return nullptr; }
@@ -949,9 +947,8 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
                 || (cnode->getName() == "Collada visual scene group"
                     && dynamic_cast<const osgAnimation::BasicAnimationManager*>(cnode->getUpdateCallback()))) {
                 continue;
-            } else {
-                refnums.push_back(refNum);
             }
+            refnums.push_back(refNum);
         }
 
         {
@@ -1261,9 +1258,8 @@ bool ObjectPaging::unlockCache() {
         mRefTrackerLocked = false;
         if (mRefTracker == mRefTrackerNew) {
             return false;
-        } else {
-            mRefTracker = mRefTrackerNew;
         }
+        mRefTracker = mRefTrackerNew;
     }
     mCache->clear();
     return true;

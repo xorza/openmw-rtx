@@ -92,7 +92,8 @@ void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event) {
         }
         cursor.endEditBlock();
         return;
-    } else if (event->key() == Qt::Key_Tab) {
+    }
+    if (event->key() == Qt::Key_Tab) {
         QTextCursor cursor = textCursor();
         if (cursor.hasSelection()) {
             prependToEachLine(cursor, "\t");

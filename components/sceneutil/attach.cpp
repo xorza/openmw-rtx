@@ -142,65 +142,62 @@ osg::ref_ptr<osg::Node> attach(
             master->asGroup()->addChild(newHandle);
             mergeUserData(toAttach->getUserDataContainer(), newHandle);
             return newHandle;
-        } else {
-            master->asGroup()->addChild(handle);
-            mergeUserData(toAttach->getUserDataContainer(), handle);
-            return handle;
         }
-    } else {
-        osg::ref_ptr<osg::Node> clonedToAttach = sceneManager->getInstance(toAttach);
+        master->asGroup()->addChild(handle);
+        mergeUserData(toAttach->getUserDataContainer(), handle);
+        return handle;
+    }
+    osg::ref_ptr<osg::Node> clonedToAttach = sceneManager->getInstance(toAttach);
 
-        FindByNameVisitor findBoneOffset("BoneOffset");
-        clonedToAttach->accept(findBoneOffset);
+    FindByNameVisitor findBoneOffset("BoneOffset");
+    clonedToAttach->accept(findBoneOffset);
 
-        osg::ref_ptr<osg::PositionAttitudeTransform> trans;
+    osg::ref_ptr<osg::PositionAttitudeTransform> trans;
 
-        if (findBoneOffset.mFoundNode) {
-            auto* boneOffset = dynamic_cast<osg::MatrixTransform*>(findBoneOffset.mFoundNode);
-            if (!boneOffset) {
-                throw std::runtime_error("BoneOffset must be a MatrixTransform");
-            }
-
-            trans = new osg::PositionAttitudeTransform;
-            trans->setPosition(boneOffset->getMatrix().getTrans());
-
-            // Now that we used it, get rid of the redundant node.
-            if (boneOffset->getNumChildren() == 0 && boneOffset->getNumParents() == 1) {
-                boneOffset->getParent(0)->removeChild(boneOffset);
-            }
+    if (findBoneOffset.mFoundNode) {
+        auto* boneOffset = dynamic_cast<osg::MatrixTransform*>(findBoneOffset.mFoundNode);
+        if (!boneOffset) {
+            throw std::runtime_error("BoneOffset must be a MatrixTransform");
         }
 
-        if (attachNode->getName().find("Left") != std::string::npos) {
-            if (!trans) {
-                trans = new osg::PositionAttitudeTransform;
-            }
-            trans->setScale(osg::Vec3f(-1.f, 1.f, 1.f));
+        trans = new osg::PositionAttitudeTransform;
+        trans->setPosition(boneOffset->getMatrix().getTrans());
 
-            // Need to invert culling because of the negative scale
-            // Note: for absolute correctness we would need to check the current front face for every mesh then
-            // invert it However MW isn't doing this either, so don't. Assuming all meshes are using backface
-            // culling is more efficient.
-            static const osg::ref_ptr<osg::StateSet> frontFaceStateSet = makeFrontFaceStateSet();
-
-            trans->setStateSet(frontFaceStateSet);
-        }
-
-        if (attitude) {
-            if (!trans) {
-                trans = new osg::PositionAttitudeTransform;
-            }
-            trans->setAttitude(*attitude);
-        }
-
-        if (trans) {
-            attachNode->addChild(trans);
-            trans->addChild(clonedToAttach);
-            return trans;
-        } else {
-            attachNode->addChild(clonedToAttach);
-            return clonedToAttach;
+        // Now that we used it, get rid of the redundant node.
+        if (boneOffset->getNumChildren() == 0 && boneOffset->getNumParents() == 1) {
+            boneOffset->getParent(0)->removeChild(boneOffset);
         }
     }
+
+    if (attachNode->getName().find("Left") != std::string::npos) {
+        if (!trans) {
+            trans = new osg::PositionAttitudeTransform;
+        }
+        trans->setScale(osg::Vec3f(-1.f, 1.f, 1.f));
+
+        // Need to invert culling because of the negative scale
+        // Note: for absolute correctness we would need to check the current front face for every mesh then
+        // invert it However MW isn't doing this either, so don't. Assuming all meshes are using backface
+        // culling is more efficient.
+        static const osg::ref_ptr<osg::StateSet> frontFaceStateSet = makeFrontFaceStateSet();
+
+        trans->setStateSet(frontFaceStateSet);
+    }
+
+    if (attitude) {
+        if (!trans) {
+            trans = new osg::PositionAttitudeTransform;
+        }
+        trans->setAttitude(*attitude);
+    }
+
+    if (trans) {
+        attachNode->addChild(trans);
+        trans->addChild(clonedToAttach);
+        return trans;
+    }
+    attachNode->addChild(clonedToAttach);
+    return clonedToAttach;
 }
 
 } // namespace SceneUtil

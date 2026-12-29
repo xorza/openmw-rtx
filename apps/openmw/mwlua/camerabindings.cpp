@@ -35,9 +35,8 @@ sol::table initCameraPackage(sol::state_view lua) {
         std::optional<CameraMode> mode = camera->getQueuedMode();
         if (mode) {
             return static_cast<std::int32_t>(*mode);
-        } else {
-            return sol::nullopt;
         }
+        return sol::nullopt;
     };
     api["setMode"] = [camera](std::int32_t mode, sol::optional<bool> force) {
         camera->setMode(static_cast<CameraMode>(mode), force ? *force : false);

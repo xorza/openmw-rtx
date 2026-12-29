@@ -184,7 +184,7 @@ class Optimizer
         {
             auto itr = _permissibleOptimizationsMap.find(object);
             if (itr!=_permissibleOptimizationsMap.end()) return itr->second;
-            else return 0xffffffff;
+            return 0xffffffff;
         }
 
 
@@ -192,32 +192,28 @@ class Optimizer
         {
             if (_isOperationPermissibleForObjectCallback.valid())
                 return _isOperationPermissibleForObjectCallback->isOperationPermissibleForObjectImplementation(this,object,option);
-            else
-                return isOperationPermissibleForObjectImplementation(object,option);
+            return isOperationPermissibleForObjectImplementation(object,option);
         }
 
         inline bool isOperationPermissibleForObject(const osg::StateAttribute* object, std::uint32_t option) const
         {
             if (_isOperationPermissibleForObjectCallback.valid())
                 return _isOperationPermissibleForObjectCallback->isOperationPermissibleForObjectImplementation(this,object,option);
-            else
-                return isOperationPermissibleForObjectImplementation(object,option);
+            return isOperationPermissibleForObjectImplementation(object,option);
         }
 
         inline bool isOperationPermissibleForObject(const osg::Drawable* object, std::uint32_t option) const
         {
             if (_isOperationPermissibleForObjectCallback.valid())
                 return _isOperationPermissibleForObjectCallback->isOperationPermissibleForObjectImplementation(this,object,option);
-            else
-                return isOperationPermissibleForObjectImplementation(object,option);
+            return isOperationPermissibleForObjectImplementation(object,option);
         }
 
         inline bool isOperationPermissibleForObject(const osg::Node* object, std::uint32_t option) const
         {
             if (_isOperationPermissibleForObjectCallback.valid())
                 return _isOperationPermissibleForObjectCallback->isOperationPermissibleForObjectImplementation(this,object,option);
-            else
-                return isOperationPermissibleForObjectImplementation(object,option);
+            return isOperationPermissibleForObjectImplementation(object,option);
         }
 
         bool isOperationPermissibleForObjectImplementation(const osg::StateSet* stateset, std::uint32_t option) const

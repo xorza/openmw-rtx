@@ -281,13 +281,12 @@ osg::ref_ptr<osg::Texture> createMultiviewCompatibleTexture(
             tex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
             tex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
             return tex;
-        } else {
-            auto tex = new osg::Texture2D();
-            tex->setTextureSize(width, height);
-            tex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            tex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            return tex;
         }
+        auto tex = new osg::Texture2D();
+        tex->setTextureSize(width, height);
+        tex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        tex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        return tex;
     }
 }
 

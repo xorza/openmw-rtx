@@ -98,11 +98,11 @@ void ESM::LuaScriptsCfg::adjustRefNums(const ESMReader& esm) {
     auto adjustRefNumFn = [&esm](std::int32_t contentFile) -> std::int32_t {
         if (contentFile == 0) {
             return esm.getIndex();
-        } else if (contentFile > 0 && std::cmp_less_equal(contentFile, esm.getParentFileIndices().size())) {
-            return esm.getParentFileIndices()[static_cast<std::size_t>(contentFile - 1)];
-        } else {
-            throw std::runtime_error("Incorrect contentFile index");
         }
+        if (contentFile > 0 && std::cmp_less_equal(contentFile, esm.getParentFileIndices().size())) {
+            return esm.getParentFileIndices()[static_cast<std::size_t>(contentFile - 1)];
+        }
+        throw std::runtime_error("Incorrect contentFile index");
     };
 
     LuaUtil::LuaStatePtr state(luaL_newstate());

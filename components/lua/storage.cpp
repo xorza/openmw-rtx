@@ -48,9 +48,8 @@ const LuaStorage::Value& LuaStorage::Section::get(std::string_view key) const {
     auto it = mValues.find(key);
     if (it != mValues.end()) {
         return it->second;
-    } else {
-        return sEmpty;
     }
+    return sEmpty;
 }
 
 void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKey) {

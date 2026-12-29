@@ -473,9 +473,8 @@ MWWorld::ContainerStore& Creature::getContainerStore(const MWWorld::Ptr& ptr) co
 MWWorld::InventoryStore& Creature::getInventoryStore(const MWWorld::Ptr& ptr) const {
     if (hasInventoryStore(ptr)) {
         return static_cast<MWWorld::InventoryStore&>(getContainerStore(ptr));
-    } else {
-        throw std::runtime_error("this creature has no inventory store");
     }
+    throw std::runtime_error("this creature has no inventory store");
 }
 
 bool Creature::hasInventoryStore(const MWWorld::ConstPtr& ptr) const {

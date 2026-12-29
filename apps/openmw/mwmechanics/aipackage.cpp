@@ -199,7 +199,8 @@ bool MWMechanics::AiPackage::pathTo(
         smoothTurn(actor, getXAngleToPoint(position, dest), 0);
         world->removeActorPath(actor);
         return true;
-    } else if (mPathFinder.getPath().empty()) {
+    }
+    if (mPathFinder.getPath().empty()) {
         return false;
     }
 
@@ -389,11 +390,10 @@ bool MWMechanics::AiPackage::checkWayIsClearForActor(
             mShortcutFailPos = osg::Vec3f();
         }
         return true;
-    } else {
-        if (mShortcutFailPos == osg::Vec3f()) {
-            mShortcutProhibited = true;
-            mShortcutFailPos = startPoint;
-        }
+    }
+    if (mShortcutFailPos == osg::Vec3f()) {
+        mShortcutProhibited = true;
+        mShortcutFailPos = startPoint;
     }
 
     return false;
@@ -417,9 +417,8 @@ bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position) {
         float maxThreshold = (2.0f * ESM::Land::REAL_SIZE) - distanceFromEdge;
         return (position.x() < minThreshold) || (maxThreshold < position.x()) || (position.y() < minThreshold)
             || (maxThreshold < position.y());
-    } else {
-        return false;
     }
+    return false;
 }
 
 bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& actor, const osg::Vec3f& dest) {
